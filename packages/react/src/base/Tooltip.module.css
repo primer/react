@@ -1,0 +1,10 @@
+@layer primer.components.base {
+  @scope (.Tooltip) {
+    :scope {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+    }
+  }
+}

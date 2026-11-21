@@ -1,0 +1,110 @@
+@layer primer.components.base {
+  @supports (anchor-name: --anchor-position) {
+    @scope (.Anchor) {
+      :scope {
+        anchor-name: var(--anchor-position-name);
+      }
+    }
+
+    @scope (.Target) {
+      :scope {
+        --anchor-position-gap: var(--base-size-4);
+
+        position: fixed;
+        inset: auto;
+        position-anchor: var(--anchor-position-name);
+        position-area: self-block-end span-self-inline-end;
+        position-try-fallbacks:
+          flip-block,
+          flip-inline,
+          flip-block flip-inline;
+        position-visibility: anchors-visible;
+
+        &[popover] {
+          inset: auto;
+          margin: 0;
+        }
+
+        &[data-placement='above'][data-alignment='start'] {
+          position-area: self-block-start span-self-inline-end;
+        }
+
+        &[data-placement='above'][data-alignment='center'] {
+          position-area: self-block-start;
+        }
+
+        &[data-placement='above'][data-alignment='end'] {
+          position-area: self-block-start span-self-inline-start;
+        }
+
+        &[data-placement='below'][data-alignment='start'] {
+          position-area: self-block-end span-self-inline-end;
+        }
+
+        &[data-placement='below'][data-alignment='center'] {
+          position-area: self-block-end;
+        }
+
+        &[data-placement='below'][data-alignment='end'] {
+          position-area: self-block-end span-self-inline-start;
+        }
+
+        &[data-placement='start'][data-alignment='start'] {
+          position-area: self-inline-start span-self-block-end;
+        }
+
+        &[data-placement='start'][data-alignment='center'] {
+          position-area: self-inline-start;
+        }
+
+        &[data-placement='start'][data-alignment='end'] {
+          position-area: self-inline-start span-self-block-start;
+        }
+
+        &[data-placement='end'][data-alignment='start'] {
+          position-area: self-inline-end span-self-block-end;
+        }
+
+        &[data-placement='end'][data-alignment='center'] {
+          position-area: self-inline-end;
+        }
+
+        &[data-placement='end'][data-alignment='end'] {
+          position-area: self-inline-end span-self-block-start;
+        }
+
+        /* stylelint-disable primer/spacing -- supports the custom gap value */
+        &[data-placement='above'] {
+          margin-block-end: var(--anchor-position-gap);
+        }
+
+        &[data-placement='below'] {
+          margin-block-start: var(--anchor-position-gap);
+        }
+
+        &[data-placement='start'] {
+          margin-inline-end: var(--anchor-position-gap);
+        }
+
+        &[data-placement='end'] {
+          margin-inline-start: var(--anchor-position-gap);
+        }
+        /* stylelint-enable primer/spacing */
+
+        &[data-fallback-strategy='none'] {
+          position-try-fallbacks: none;
+        }
+
+        &[data-fallback-strategy='opposite-side'][data-placement='above'],
+        &[data-fallback-strategy='opposite-side'][data-placement='below'] {
+          position-try-fallbacks: flip-block;
+        }
+
+        &[data-fallback-strategy='opposite-side'][data-placement='start'],
+        &[data-fallback-strategy='opposite-side'][data-placement='end'] {
+          position-try-fallbacks: flip-inline;
+        }
+      }
+    }
+  }
+}
