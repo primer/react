@@ -203,6 +203,12 @@ test('migration report lists migrated, not migrated, and excluded files', () => 
     )
     assert.match(report.stdout, /## Migrated \(1\)[\s\S]*Button\.stories\.tsx/)
     assert.match(report.stdout, /## Excluded \(1\)[\s\S]*Hook\.stories\.tsx/)
+    const overlapping = run(
+      path.join(directory, '*.stories.tsx'),
+      path.relative(process.cwd(), path.join(directory, 'Button.stories.tsx')),
+    )
+    assert.equal(overlapping.status, 0, overlapping.stderr)
+    assert.match(overlapping.stdout, /Migrated: 1 of 2 in-scope files \(50%\)/)
     const unmatched = run(path.join(directory, 'missing*.stories.tsx'))
     assert.equal(unmatched.status, 1)
     assert.match(unmatched.stderr, /No story files matched/)
