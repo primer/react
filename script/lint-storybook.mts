@@ -5,7 +5,11 @@ import glob from 'fast-glob'
 import ts from 'typescript'
 
 export function lintStory(filename: string, source: string): string[] {
-  const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  return inspectStory(filename, source) ?? []
+}
+
+export function inspectStory(filename: string, source: string): string[] | undefined {
+  const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
   const variables = new Map<string, ts.Expression>()
   const assignments = new Map<string, Map<string, ts.Expression>>()
   const exports = new Map<string, ts.Expression | undefined>()
@@ -67,7 +71,8 @@ export function lintStory(filename: string, source: string): string[] {
     }
     const object = resolve(node)
     if (!object || !ts.isObjectLiteralExpression(object)) return undefined
-    for (const member of [...object.properties].reverse()) {
+    for (let index = object.properties.length - 1; index >= 0; index--) {
+      const member = object.properties[index]
       if (
         member.name &&
         (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)) &&
@@ -110,7 +115,7 @@ export function lintStory(filename: string, source: string): string[] {
     titleNode && (ts.isStringLiteral(titleNode) || ts.isNoSubstitutionTemplateLiteral(titleNode))
       ? titleNode.text
       : undefined
-  if (title && /^(Behaviors|Hooks|Octicons)\//.test(title)) return errors
+  if (title && /^(Behaviors|Hooks|Octicons)\//.test(title)) return undefined
 
   const basename = path.basename(filename)
   const match = /^([^.]+)(?:\.[^.]+)*?(?:\.(features|examples|dev))?\.stories\.tsx$/.exec(basename)

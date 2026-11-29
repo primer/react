@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {mkdtempSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs'
+import {mkdtempSync, rmSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {test} from 'node:test'
@@ -168,6 +168,47 @@ test('does not accept component-name substrings or unclassified split files', ()
 test('does not apply component conventions to non-component namespaces', () => {
   for (const title of ['Behaviors/Portal', 'Hooks/useFocusTrap', 'Octicons/Customization']) {
     assert.deepEqual(lintStory('Example.stories.tsx', `export default {title: '${title}'}`), [])
+  }
+})
+
+test('uses the last matching object property', () => {
+  const source = componentStory.replace(
+    "title: 'Components/Button'",
+    "title: 'Components/Other', title: 'Components/Button'",
+  )
+  assert.deepEqual(lintStory('Button.stories.tsx', source), [])
+  assert.match(
+    lintStory('Button.stories.tsx', source.replace("title: 'Components/Button'", "title: 'Components/Other'")).join(
+      '\n',
+    ),
+    /Use title/,
+  )
+})
+
+test('migration report lists migrated, not migrated, and excluded files', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'primer-storybook-report-'))
+  const script = fileURLToPath(new URL('./storybook-migration-status.mts', import.meta.url))
+  const run = (...args: string[]) => spawnSync(process.execPath, [script, ...args], {encoding: 'utf8'})
+  try {
+    writeFileSync(path.join(directory, 'Button.stories.tsx'), componentStory)
+    writeFileSync(path.join(directory, 'Other.stories.tsx'), `export default {title: 'Components/Other'}`)
+    writeFileSync(path.join(directory, 'Hook.stories.tsx'), `export default {title: 'Hooks/useHook'}`)
+    const report = run(path.join(directory, '*.stories.tsx'))
+    assert.equal(report.status, 0, report.stderr)
+    assert.match(report.stdout, /Migrated: 1 of 2 in-scope files \(50%\)/)
+    assert.match(report.stdout, /Excluded: 1 files/)
+    assert.match(
+      report.stdout,
+      /## Not migrated \(1\)[\s\S]*Other\.stories\.tsx[\s\S]*Component stories must export Playground/,
+    )
+    assert.match(report.stdout, /## Migrated \(1\)[\s\S]*Button\.stories\.tsx/)
+    assert.match(report.stdout, /## Excluded \(1\)[\s\S]*Hook\.stories\.tsx/)
+    const unmatched = run(path.join(directory, 'missing*.stories.tsx'))
+    assert.equal(unmatched.status, 1)
+    assert.match(unmatched.stderr, /No story files matched/)
+    assert.equal(unmatched.stdout, '')
+  } finally {
+    rmSync(directory, {recursive: true, force: true})
   }
 })
 

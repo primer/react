@@ -72,6 +72,10 @@ violations are reported, not automatically migrated or added to the main lint
 command. The non-component namespaces `Behaviors/`, `Hooks/`, and `Octicons/`
 are outside its scope.
 
+The daily Migration Status workflow reports each in-scope file as migrated or
+not migrated based on these checks, and lists excluded files separately. Run
+`node script/storybook-migration-status.mts` locally to generate the report.
+
 Keep meta, args, and argTypes statically readable (inline objects or local
 variables, including `as` / `satisfies`). The linter does not execute imported
 helpers or imported spreads; it reports controls it cannot verify. It also cannot
