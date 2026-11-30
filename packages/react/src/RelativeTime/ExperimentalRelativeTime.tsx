@@ -167,12 +167,14 @@ function getRelativeTimeUnit(duration: Duration, now: number): [number, Intl.Rel
     const currentDate = relativeTo.getUTCDate()
     const newMonthDate = new Date(relativeTo)
     newMonthDate.setUTCDate(1)
+    newMonthDate.setUTCFullYear(currentYear + years * sign)
     newMonthDate.setUTCMonth(currentMonth + months * sign + 1)
     newMonthDate.setUTCDate(0)
     const monthDateCorrection = Math.max(0, currentDate - newMonthDate.getUTCDate())
     const newDate = new Date(relativeTo)
+    // Normalize the day first so Feb 29 cannot overflow into March in a non-leap target year.
+    newDate.setUTCDate(1)
     newDate.setUTCFullYear(currentYear + years * sign)
-    newDate.setUTCDate(currentDate - monthDateCorrection)
     newDate.setUTCMonth(currentMonth + months * sign)
     newDate.setUTCDate(currentDate - monthDateCorrection + days * sign)
     const yearDiff = newDate.getUTCFullYear() - relativeTo.getUTCFullYear()
@@ -375,7 +377,7 @@ function getFormattedText(props: ExperimentalRelativeTimeProps, date: Date | und
     if (format === 'micro') {
       const microUnit = value === 0 ? 'minute' : unit
       if (tense !== 'auto') {
-        const options = {numeric: 'always', style: 'narrow'} as const
+        const options = {numeric: 'always', style: formatStyle} as const
         const formatter = getCachedFormatter(
           `relative:${getFormatterCacheKey(lang, options)}`,
           () => new Intl.RelativeTimeFormat(lang, options),

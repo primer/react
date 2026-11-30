@@ -71,6 +71,20 @@ describe('ExperimentalRelativeTime', () => {
     expect(renderToString(ui)).toContain('1y</time>')
   })
 
+  it.each([
+    {now: '2024-02-28T12:00:00Z', date: '2023-02-28T12:00:00Z', text: '1y'},
+    {now: '2024-02-29T12:00:00Z', date: '2023-02-28T12:00:00Z', text: '1y'},
+    {now: '2024-03-01T12:00:00Z', date: '2023-02-28T12:00:00Z', text: '1y'},
+    {now: '2024-02-29T12:00:00Z', date: '2025-02-28T12:00:00Z', text: '1y'},
+    {now: '2020-02-29T12:00:00Z', date: '2024-02-29T12:00:00Z', text: '4y'},
+  ])('does not move ages backwards on a leap-day reference: $now / $date', ({now, date, text}) => {
+    vi.setSystemTime(new Date(now))
+    const ui = <ExperimentalRelativeTime datetime={date} referenceTime={Date.parse(now)} format="micro" />
+    const {container} = render(ui)
+    expect(container.textContent).toBe(text)
+    expect(renderToString(ui)).toContain(`${text}</time>`)
+  })
+
   it('supports style and precision', () => {
     const {container, rerender} = render(<ExperimentalRelativeTime datetime={datetime} formatStyle="short" />)
     expect(container.textContent).toBe('1 min. ago')
@@ -257,6 +271,17 @@ describe('ExperimentalRelativeTime', () => {
   ] as const)('preserves micro relative tense: $tense / $offset', ({tense, offset, text}) => {
     const {container} = render(
       <ExperimentalRelativeTime date={new Date(referenceTime + offset)} format="micro" tense={tense} />,
+    )
+    expect(container.textContent).toBe(text)
+  })
+
+  it.each([
+    {formatStyle: 'long', text: '1 minute ago'},
+    {formatStyle: 'short', text: '1 min. ago'},
+    {formatStyle: 'narrow', text: '1m ago'},
+  ] as const)('honors explicit $formatStyle style with micro tense', ({formatStyle, text}) => {
+    const {container} = render(
+      <ExperimentalRelativeTime datetime={datetime} format="micro" tense="past" formatStyle={formatStyle} />,
     )
     expect(container.textContent).toBe(text)
   })
