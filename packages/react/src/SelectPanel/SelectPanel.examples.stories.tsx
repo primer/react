@@ -752,9 +752,10 @@ const longNamedUsers: ItemInput[] = [
   {login: 'siddharth-kshetrapal', name: 'Siddharth NoMiddleName Kshetrapal'},
 ].map(user => ({
   ...user,
-  id: user.login,
+  id: `${user.login}-${user.name}`,
   text: user.login,
-  description: user.name,
+  // eslint-disable-next-line primer-react/direct-slot-children -- FilteredActionList renders children directly inside ActionList.Item.
+  children: <ActionList.Description truncate>{user.name}</ActionList.Description>,
   leadingVisual: () => <Avatar src="https://github.com/primer.png" size={16} />,
 }))
 

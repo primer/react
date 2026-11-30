@@ -2,4 +2,4 @@
 "@primer/react": patch
 ---
 
-ActionList: With inline descriptions, long titles and descriptions no longer wrap. Description is truncated to keep in a single row.
+ActionList: Prevent labels from shrinking with inline descriptions. Descriptions truncate when `truncate` is enabled and continue to wrap by default.

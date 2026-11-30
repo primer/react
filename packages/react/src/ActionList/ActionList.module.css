@@ -656,7 +656,6 @@ default block */
     font-weight: var(--base-text-weight-semibold);
     /* stylelint-disable-next-line declaration-property-value-keyword-no-deprecated */
     word-break: break-word;
-    flex-shrink: 0;
   }
 
   /* inline */
@@ -675,9 +674,6 @@ default block */
     & .Description {
       /* stylelint-disable-next-line primer/typography */
       line-height: 16px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
   }
 }
