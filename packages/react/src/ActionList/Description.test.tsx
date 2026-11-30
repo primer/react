@@ -60,6 +60,20 @@ describe('ActionList.Description', () => {
       'ActionList.Item--DividerContainer',
     )
   })
+  it('should keep a long inline label within the available width', () => {
+    const {container} = HTMLRender(
+      <ActionList style={{width: 200}}>
+        <ActionList.Item>
+          Description with truncation and complex children
+          <ActionList.Description truncate>Additional description</ActionList.Description>
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    const wrapper = container.querySelector(`.${classes.ItemDescriptionWrap}`)!
+    const label = container.querySelector(`.${classes.ItemLabel}`)!
+    expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(wrapper.getBoundingClientRect().width)
+  })
   it('should support a custom `className`', () => {
     const Element = () => {
       return (

@@ -669,6 +669,7 @@ default block */
     & .ItemLabel {
       word-break: normal;
       flex-shrink: 0;
+      max-width: 100%;
     }
 
     & .Description {
