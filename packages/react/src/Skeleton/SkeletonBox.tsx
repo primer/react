@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react'
 import {type CSSProperties, type HTMLProps} from 'react'
 import {clsx} from 'clsx'
 import classes from './SkeletonBox.module.css'
+import skeletonClasses from './skeleton.module.css'
 
 export type SkeletonBoxProps = {
   /** Height of the skeleton "box". Accepts any valid CSS `height` value. */
@@ -12,10 +13,11 @@ export type SkeletonBoxProps = {
   className?: string
   /** Controls whether and how long to delay rendering the SkeletonBox. Set to 'short' to delay by 300ms, 'long' to delay by 1000ms, or provide a custom number of milliseconds.*/
   delay?: 'short' | 'long' | number
+  'data-component'?: string
 } & HTMLProps<HTMLElement>
 
 export const SkeletonBox = React.forwardRef<HTMLElement, SkeletonBoxProps>(function SkeletonBox(
-  {height, width, className, style, delay, ...props},
+  {height, width, className, style, delay, 'data-component': dataComponent = 'SkeletonBox', ...props},
   ref,
 ) {
   const [isVisible, setIsVisible] = useState(!delay)
@@ -40,9 +42,10 @@ export const SkeletonBox = React.forwardRef<HTMLElement, SkeletonBoxProps>(funct
   return (
     <div
       ref={ref as React.RefObject<HTMLDivElement>}
-      className={clsx(className, classes.SkeletonBox)}
+      className={clsx(className, classes.SkeletonBox, skeletonClasses.skeleton)}
       style={{height, width, ...(style || {})}}
       {...props}
+      data-component={dataComponent}
     />
   )
 })

@@ -6,7 +6,7 @@ import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
-import {useAnchoredPosition, useProvidedRefOrCreate, useRenderForcingRef} from '../hooks'
+import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate, useRenderForcingRef} from '../hooks'
 import {useId} from '../hooks/useId'
 import type {AnchorPosition, PositionSettings} from '@primer/behaviors'
 import {type ResponsiveValue} from '../hooks/useResponsiveValue'
@@ -15,7 +15,8 @@ import {XIcon} from '@primer/octicons-react'
 import classes from './AnchoredOverlay.module.css'
 import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
-import {widthMap} from '../Overlay/Overlay'
+import {widthMap} from '../Overlay/constants'
+import {reactMajorVersion} from '../utils/environment'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
@@ -124,6 +125,18 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
    * and the browser supports native CSS anchor positioning. Has no effect otherwise. Defaults to `"portal"`.
    */
   renderAs?: 'portal' | 'popover'
+  /**
+   * Settings for CSS anchor positioning behavior when CSS anchor positioning is active.
+   *
+   * `fallbackStrategy` controls CSS fallback behavior:
+   * - `"default"`: use built-in CSS fallback rules.
+   * - `"none"`: keep the requested side with no CSS fallbacks.
+   * - `"opposite-side"`: only allow fallback to the opposite side.
+   *
+   * `disable`: When `true`, opts this overlay out of native CSS anchor positioning (and the Popover API)
+   *   even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.
+   */
+  cssAnchorPositioningSettings?: {fallbackStrategy?: 'default' | 'none' | 'opposite-side'; disable?: boolean}
 }
 
 export type AnchoredOverlayProps = AnchoredOverlayBaseProps &
@@ -167,6 +180,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   displayCloseButton = true,
   closeButtonProps = defaultCloseButtonProps,
   renderAs = 'portal',
+  cssAnchorPositioningSettings,
 }) => {
   const cssAnchorPositioningFlag = useFeatureFlag('primer_react_css_anchor_positioning')
   // Lazy initial state so feature detection runs once per mount on the client.
@@ -180,7 +194,10 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   )
 
   const cssAnchorPositioning =
-    cssAnchorPositioningFlag && supportsNativeCSSAnchorPositioning && !overlayProps?.portalContainerName
+    cssAnchorPositioningFlag &&
+    supportsNativeCSSAnchorPositioning &&
+    !overlayProps?.portalContainerName &&
+    !cssAnchorPositioningSettings?.disable
   // Only use Popover API when both CSS anchor positioning is enabled AND renderAs is true
   const shouldRenderAsPopover = cssAnchorPositioning && renderAs === 'popover'
   const anchorRef = useProvidedRefOrCreate(externalAnchorRef)
@@ -191,6 +208,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   }
   const [overlayRef, updateOverlayRef] = useRenderForcingRef<HTMLDivElement>()
   const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null)
+  const mergedOverlayRef = useMergedRefs(updateOverlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
   const anchorId = useId(externalAnchorId)
 
   const onClickOutside = useCallback(() => onClose?.('click-outside'), [onClose])
@@ -257,6 +275,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
 
   useEffect(() => {
     // ensure overlay ref gets cleared when closed, so position can reset between closing/re-opening
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (!open && overlayRef.current) {
       updateOverlayRef(null)
     }
@@ -274,6 +293,11 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   })
 
   const popoverId = useId()
+  const popoverTargetProps = shouldRenderAsPopover
+    ? reactMajorVersion >= 19
+      ? {popoverTarget: popoverId}
+      : {popovertarget: popoverId}
+    : {}
   const id = popoverId.replaceAll(':', '_') // popoverId can contain colons which are invalid in CSS custom property names, so we replace them with underscores
   const anchorName = `--anchored-overlay-anchor-${id}`
 
@@ -300,6 +324,17 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     let pendingPositionFrame: number | null = null
     if (open && currentOverlay) {
       currentOverlay.style.setProperty('position-anchor', resolvedAnchorName)
+
+      const positionTryFallbacks = getCSSAnchorPositionTryFallbacks(
+        side,
+        cssAnchorPositioningSettings?.fallbackStrategy ?? 'default',
+      )
+
+      if (positionTryFallbacks) {
+        currentOverlay.style.setProperty('position-try-fallbacks', positionTryFallbacks)
+      } else {
+        currentOverlay.style.removeProperty('position-try-fallbacks')
+      }
 
       // Defer the getBoundingClientRect read into a `requestAnimationFrame` so the style write above
       // does not force a synchronous layout.
@@ -344,11 +379,22 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       // The overlay may no longer be in the DOM at this point, so we need to check for its presence before trying to update it.
       if (currentOverlay) {
         currentOverlay.style.removeProperty('position-anchor')
+        currentOverlay.style.removeProperty('position-try-fallbacks')
       }
     }
     // overlayRef is a stable ref object; including it in deps is unnecessary.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cssAnchorPositioning, shouldRenderAsPopover, open, anchorElement, overlayElement, id, width])
+  }, [
+    cssAnchorPositioning,
+    shouldRenderAsPopover,
+    open,
+    anchorElement,
+    overlayElement,
+    id,
+    width,
+    side,
+    cssAnchorPositioningSettings?.fallbackStrategy,
+  ])
 
   const showXIcon = onClose && variant.narrow === 'fullscreen' && displayCloseButton
   const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']
@@ -368,7 +414,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           tabIndex: 0,
           onClick: onAnchorClick,
           onKeyDown: onAnchorKeyDown,
-          ...(shouldRenderAsPopover ? {popoverTarget: popoverId} : {}),
+          ...popoverTargetProps,
         })}
       {open ? (
         <Overlay
@@ -391,13 +437,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
           {...restOverlayProps}
           {...(shouldRenderAsPopover ? {id: popoverId} : {})}
-          ref={node => {
-            if (overlayProps?.ref) {
-              assignRef(overlayProps.ref, node)
-            }
-            updateOverlayRef(node)
-            setOverlayElement(node)
-          }}
+          ref={node => mergedOverlayRef(node)}
           data-anchor-position={cssAnchorPositioning}
           data-side={cssAnchorPositioning ? side : position?.anchorSide}
         >
@@ -405,6 +445,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
             <div className={classes.ResponsiveCloseButtonContainer}>
               <IconButton
                 {...(closeButtonProps as IconButtonProps)}
+                data-component="AnchoredOverlay.CloseButton"
                 type="button"
                 variant="invisible"
                 icon={XIcon}
@@ -474,15 +515,34 @@ function getDefaultPosition(
   return {horizontal, leftOffset, rightOffset, suggestedSide}
 }
 
-function assignRef<T>(
-  ref: React.MutableRefObject<T | null> | ((instance: T | null) => void) | null | undefined,
-  value: T | null,
-) {
-  if (typeof ref === 'function') {
-    ref(value)
-  } else if (ref) {
-    ref.current = value
+function getCSSAnchorPositionTryFallbacks(
+  side: PositionSettings['side'],
+  strategy: 'default' | 'none' | 'opposite-side',
+): string | undefined {
+  // Disable all CSS fallbacks (including those defined in the stylesheet).
+  if (strategy === 'none') return 'none'
+
+  // Restrict fallbacks to flipping to the opposite side along the relevant axis.
+  if (strategy === 'opposite-side') {
+    switch (side) {
+      case 'outside-top':
+      case 'outside-bottom':
+      case 'inside-top':
+      case 'inside-bottom':
+        return 'flip-block'
+      case 'outside-left':
+      case 'outside-right':
+      case 'inside-left':
+      case 'inside-right':
+        return 'flip-inline'
+      default:
+        return undefined
+    }
   }
+
+  // 'default': don't write an inline `position-try-fallbacks`, so the
+  // stylesheet-defined fallback list on `.AnchoredOverlay` takes effect.
+  return undefined
 }
 
 AnchoredOverlay.displayName = 'AnchoredOverlay'

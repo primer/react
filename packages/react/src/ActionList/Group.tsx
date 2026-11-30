@@ -12,6 +12,7 @@ import {GroupHeadingTrailingAction} from './GroupHeadingTrailingAction'
 import {LeadingVisual} from './Visuals'
 import {useFeatureFlag} from '../FeatureFlags'
 import type {SlotConfig} from '../hooks/useSlots'
+import {GroupContext} from './GroupContext'
 
 const GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG = 'primer_react_action_list_group_heading_trailing_action'
 const GROUP_HEADING_LEADING_VISUAL_FEATURE_FLAG = 'primer_react_action_list_group_heading_leading_visual'
@@ -68,12 +69,6 @@ export type ActionListGroupProps = React.HTMLAttributes<HTMLLIElement> & {
    */
   selectionVariant?: ActionListProps['selectionVariant'] | false
 }
-
-type ContextProps = Pick<ActionListGroupProps, 'selectionVariant'> & {groupHeadingId: string | undefined}
-export const GroupContext = React.createContext<ContextProps>({
-  groupHeadingId: undefined,
-  selectionVariant: undefined,
-})
 
 export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProps>> = ({
   title,

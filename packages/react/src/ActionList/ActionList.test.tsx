@@ -1,10 +1,12 @@
+import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
-import {render as HTMLRender} from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import {render as HTMLRender, act, fireEvent} from '@testing-library/react'
 import {ActionList} from '.'
+import {createRef} from 'react'
 import {ActionListContainerContext} from './ActionListContainerContext'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionList.module.css'
+import {FeatureFlags} from '../FeatureFlags'
 
 describe('ActionList', () => {
   implementsClassName(ActionList, classes.ActionList)
@@ -48,23 +50,25 @@ describe('ActionList', () => {
     )
 
     await userEvent.tab() // tab into the story, this should focus on the first button
-    expect(document.activeElement).toHaveTextContent('Option 1')
+    await expect.element(page.getByRole('option', {name: 'Option 1', exact: true})).toHaveFocus()
 
     await userEvent.keyboard('{ArrowDown}')
-    expect(document.activeElement).toHaveTextContent('Option 2')
+    await expect.element(page.getByRole('option', {name: 'Option 2', exact: true})).toHaveFocus()
 
     await userEvent.keyboard('{ArrowDown}')
-    expect(document.activeElement).toHaveTextContent('Option 3')
+    await expect.element(page.getByRole('option', {name: 'Option 3', exact: true})).toHaveFocus()
 
     await userEvent.keyboard('{ArrowDown}')
-    expect(document.activeElement).toHaveTextContent('Option 4')
+    await expect.element(page.getByRole('option', {name: 'Option 4', exact: true})).toHaveFocus()
 
     await userEvent.keyboard('{ArrowDown}')
-    expect(document.activeElement).toHaveAccessibleName('Option 5')
-    expect(document.activeElement).toHaveAccessibleDescription('Unavailable due to an outage')
+    const inactiveOption = page.getByRole('option', {name: 'Option 5', exact: true})
+    await expect.element(inactiveOption).toHaveFocus()
+    await expect.element(inactiveOption).toHaveAccessibleName('Option 5')
+    await expect.element(inactiveOption).toHaveAccessibleDescription('Unavailable due to an outage')
 
     await userEvent.keyboard('{ArrowUp}')
-    expect(document.activeElement).toHaveTextContent('Option 4')
+    await expect.element(page.getByRole('option', {name: 'Option 4', exact: true})).toHaveFocus()
   })
 
   it('divider should support a custom `className`', () => {
@@ -137,10 +141,10 @@ describe('ActionList', () => {
     )
 
     await userEvent.tab() // tab into the story, this should focus on the first button
-    expect(document.activeElement).toHaveTextContent('Option 1')
+    await expect.element(page.getByRole('option', {name: 'Option 1', exact: true})).toHaveFocus()
 
     await userEvent.keyboard('{ArrowDown}')
-    expect(document.activeElement).toHaveTextContent('Option 1')
+    await expect.element(page.getByRole('option', {name: 'Option 1', exact: true})).toHaveFocus()
 
     expect(container.querySelector('li[aria-disabled="true"]')?.nextElementSibling).toHaveTextContent('Option 4')
     expect(container.querySelector('li[aria-disabled="true"]')?.nextElementSibling).toHaveAttribute('tabindex', '0')
@@ -240,23 +244,30 @@ describe('ActionList', () => {
     expect(item.getAttribute('aria-labelledby')).not.toContain(descriptionId)
   })
 
-  it('should support size prop on LinkItem', () => {
+  it('should support size prop on Item and LinkItem', () => {
     const {container} = HTMLRender(
       <ActionList>
+        <ActionList.Item size="small">Small Item</ActionList.Item>
         <ActionList.LinkItem href="//github.com" size="large">
           Large Link Item
         </ActionList.LinkItem>
         <ActionList.LinkItem href="//github.com" size="medium">
           Medium Link Item
         </ActionList.LinkItem>
+        <ActionList.LinkItem href="//github.com" size="small">
+          Small Link Item
+        </ActionList.LinkItem>
         <ActionList.LinkItem href="//github.com">Default Link Item</ActionList.LinkItem>
       </ActionList>,
     )
 
+    const buttonElement = container.querySelector('button')
     const linkElements = container.querySelectorAll('a')
+    expect(buttonElement).toHaveAttribute('data-size', 'small')
     expect(linkElements[0]).toHaveAttribute('data-size', 'large')
     expect(linkElements[1]).toHaveAttribute('data-size', 'medium')
-    expect(linkElements[2]).toHaveAttribute('data-size', 'medium') // default should be medium
+    expect(linkElements[2]).toHaveAttribute('data-size', 'small')
+    expect(linkElements[3]).toHaveAttribute('data-size', 'medium') // default should be medium
   })
 })
 
@@ -531,7 +542,7 @@ describe('ActionList with role="tree"', () => {
       </ActionList>,
     )
 
-    const item = document.querySelector('[role="treeitem"]')!
+    const item = page.getByRole('treeitem')
     await userEvent.click(item)
     expect(onSelect).toHaveBeenCalledTimes(1)
   })
@@ -546,8 +557,10 @@ describe('ActionList with role="tree"', () => {
       </ActionList>,
     )
 
-    const item = document.querySelector('[role="treeitem"]')!
-    ;(item as HTMLElement).focus()
+    const item = page.getByRole('treeitem')
+    act(() => {
+      item.element().focus()
+    })
     await userEvent.keyboard('{Enter}')
     expect(onSelect).toHaveBeenCalledTimes(1)
   })
@@ -562,8 +575,8 @@ describe('ActionList with role="tree"', () => {
       </ActionList>,
     )
 
-    const item = document.querySelector('[role="treeitem"]')!
-    await userEvent.click(item)
+    const item = page.getByRole('treeitem')
+    fireEvent.click(item.element())
     expect(onSelect).not.toHaveBeenCalled()
   })
 
@@ -579,5 +592,51 @@ describe('ActionList with role="tree"', () => {
 
     expect(container.querySelector('[data-component="ActionList.LeadingVisual"]')).toBeInTheDocument()
     expect(container.querySelector('[data-component="ActionList.TrailingVisual"]')).toBeInTheDocument()
+  })
+
+  it('does not set data-item-gap by default', () => {
+    const {container} = HTMLRender(
+      <ActionList aria-label="Links">
+        <ActionList.LinkItem href="#">Home</ActionList.LinkItem>
+        <ActionList.LinkItem href="#">About</ActionList.LinkItem>
+      </ActionList>,
+    )
+
+    expect(container.querySelector('[data-component="ActionList"]')).not.toHaveAttribute('data-item-gap')
+  })
+
+  it('does not set data-item-gap on a standalone ActionList even when the primer_react_action_list_item_gap feature flag is enabled', () => {
+    const {container} = HTMLRender(
+      <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
+        <ActionList aria-label="Links">
+          <ActionList.LinkItem href="#">Home</ActionList.LinkItem>
+          <ActionList.LinkItem href="#">About</ActionList.LinkItem>
+        </ActionList>
+      </FeatureFlags>,
+    )
+
+    expect(container.querySelector('[data-component="ActionList"]')).not.toHaveAttribute('data-item-gap')
+  })
+})
+
+describe('ActionList forwarded ref', () => {
+  it('forwards a ref object to the element', () => {
+    const ref = createRef<HTMLUListElement>()
+    HTMLRender(
+      <ActionList ref={ref}>
+        <ActionList.Item>Item</ActionList.Item>
+      </ActionList>,
+    )
+    expect(ref.current).toBeInstanceOf(HTMLElement)
+  })
+
+  it('calls a callback ref with the element', () => {
+    const refCallback = vi.fn()
+    HTMLRender(
+      <ActionList ref={refCallback}>
+        <ActionList.Item>Item</ActionList.Item>
+      </ActionList>,
+    )
+    expect(refCallback.mock.calls.some(([el]) => el instanceof HTMLElement)).toBe(true)
   })
 })

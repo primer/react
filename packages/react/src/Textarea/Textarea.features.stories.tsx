@@ -1,5 +1,7 @@
 import {useState} from 'react'
-import {FormControl, Heading, Stack} from '..'
+import FormControl from '../FormControl'
+import Heading from '../Heading'
+import {Stack} from '../Stack'
 import Textarea from '../Textarea'
 
 export default {
@@ -104,6 +106,15 @@ export const CustomResizeBehavior = () => (
       <Textarea resize="vertical" />
     </FormControl>
   </Stack>
+)
+
+export const AutoSize = () => (
+  <form>
+    <FormControl>
+      <FormControl.Label>Automatically growing textarea</FormControl.Label>
+      <Textarea autoSize />
+    </FormControl>
+  </form>
 )
 
 export const MinimumHeight = () => (

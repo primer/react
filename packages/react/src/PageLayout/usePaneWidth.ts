@@ -31,7 +31,11 @@ export type UsePaneWidthOptions = {
   widthStorageKey?: string
   paneRef: React.RefObject<HTMLDivElement | null>
   handleRef: React.RefObject<HTMLDivElement | null>
-  contentWrapperRef: React.RefObject<HTMLDivElement | null>
+  /**
+   * Optional ref to the content wrapper element. Only used by PageLayout for its
+   * viewport/content math during resize. Standalone consumers can omit this.
+   */
+  contentWrapperRef?: React.RefObject<HTMLDivElement | null>
   /**
    * When true, custom max width values are capped to the viewport-based max.
    * This prevents overflow in non-wrapping flex layouts (e.g., Sidebar).
@@ -42,6 +46,13 @@ export type UsePaneWidthOptions = {
   onResizeEnd?: (width: number) => void
   /** Current/controlled width value in pixels (used instead of internal state; default from `width` is still used for reset) */
   currentWidth?: number
+  /**
+   * Formats the `aria-valuetext` written during mount and viewport resize.
+   * Should match the formatter passed to `DragHandle` so screen-reader output
+   * stays consistent across drag, mount, and resize updates.
+   * @default valueNow => `Pane width ${valueNow} pixels`
+   */
+  formatValueText?: (valueNow: number) => string
 }
 
 export type UsePaneWidthResult = {
@@ -126,18 +137,26 @@ export function getMaxWidthDiffFromViewport(): number {
   return window.innerWidth >= DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT ? WIDE_MAX_WIDTH_DIFF : DEFAULT_MAX_WIDTH_DIFF
 }
 
+/**
+ * Default formatter for the drag handle's `aria-valuetext`.
+ * Kept in sync between the rendered attribute and drag-time DOM writes.
+ */
+export const defaultFormatValueText = (valueNow: number): string => `Pane width ${valueNow} pixels`
+
 // Helper to update ARIA slider attributes via direct DOM manipulation
 // This avoids re-renders when values change during drag or on viewport resize
 export const updateAriaValues = (
   handle: HTMLElement | null,
   values: {current?: number; min?: number; max?: number},
+  formatValueText?: (valueNow: number) => string,
 ) => {
   if (!handle) return
+  const format = formatValueText ?? defaultFormatValueText
   if (values.min !== undefined) handle.setAttribute('aria-valuemin', String(values.min))
   if (values.max !== undefined) handle.setAttribute('aria-valuemax', String(values.max))
   if (values.current !== undefined) {
     handle.setAttribute('aria-valuenow', String(values.current))
-    handle.setAttribute('aria-valuetext', `Pane width ${values.current} pixels`)
+    handle.setAttribute('aria-valuetext', format(values.current))
   }
 }
 
@@ -190,6 +209,7 @@ export function usePaneWidth({
   constrainToViewport = false,
   onResizeEnd,
   currentWidth: controlledWidth,
+  formatValueText,
 }: UsePaneWidthOptions): UsePaneWidthResult {
   // Derive constraints from width configuration
   const isCustomWidth = isCustomWidthOptions(width)
@@ -329,12 +349,19 @@ export function usePaneWidth({
     getMaxPaneWidthRef.current = getMaxPaneWidth
   })
 
+  // Stable ref to the value-text formatter so mount/resize ARIA writes use the
+  // same formatter as DragHandle without re-subscribing the resize effect.
+  const formatValueTextRef = React.useRef(formatValueText)
+  useIsomorphicLayoutEffect(() => {
+    formatValueTextRef.current = formatValueText
+  })
+
   // Update CSS variable, refs, and ARIA on mount and window resize.
   // Strategy: Only sync when resize stops (debounced) to avoid layout thrashing on large DOMs
   useIsomorphicLayoutEffect(() => {
     if (!resizable) return
 
-    let lastViewportWidth = window.innerWidth
+    const viewportState = {lastWidth: window.innerWidth}
 
     // Full sync of refs, ARIA, and state (debounced, runs when resize stops)
     const syncAll = () => {
@@ -342,11 +369,11 @@ export function usePaneWidth({
 
       // Only update the cached diff value if we crossed the breakpoint
       const crossedBreakpoint =
-        (lastViewportWidth < DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT &&
+        (viewportState.lastWidth < DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT &&
           currentViewportWidth >= DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT) ||
-        (lastViewportWidth >= DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT &&
+        (viewportState.lastWidth >= DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT &&
           currentViewportWidth < DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT)
-      lastViewportWidth = currentViewportWidth
+      viewportState.lastWidth = currentViewportWidth
 
       if (crossedBreakpoint) {
         maxWidthDiffRef.current = getMaxWidthDiffFromViewport()
@@ -365,7 +392,11 @@ export function usePaneWidth({
       }
 
       // Update ARIA via DOM - cheap, no React re-render
-      updateAriaValues(handleRef.current, {max: actualMax, current: currentWidthRef.current})
+      updateAriaValues(
+        handleRef.current,
+        {max: actualMax, current: currentWidthRef.current},
+        formatValueTextRef.current,
+      )
 
       // Only trigger React re-render if values actually changed.
       // startTransition doesn't bail out on same-value updates like normal setState,
@@ -389,7 +420,11 @@ export function usePaneWidth({
     const initialMax = getMaxPaneWidthRef.current()
     maxPaneWidthRef.current = initialMax
     paneRef.current?.style.setProperty('--pane-max-width', `${initialMax}px`)
-    updateAriaValues(handleRef.current, {min: minPaneWidth, max: initialMax, current: currentWidthRef.current})
+    updateAriaValues(
+      handleRef.current,
+      {min: minPaneWidth, max: initialMax, current: currentWidthRef.current},
+      formatValueTextRef.current,
+    )
     // Sync React state via a transition so it doesn't force a synchronous
     // re-render before paint (i.e. a Profiler `nested-update`). The DOM and
     // ARIA values above are already correct; this state is only consumed by
@@ -405,24 +440,26 @@ export function usePaneWidth({
     // while still limiting update frequency
     const THROTTLE_MS = 16 // ~60fps
     const DEBOUNCE_MS = 150 // Delay before removing containment after resize stops
-    let lastUpdateTime = 0
-    let pendingUpdate = false
-    let rafId: number | null = null
-    let debounceId: ReturnType<typeof setTimeout> | null = null
-    let isResizing = false
+    const resizeState = {
+      lastUpdateTime: 0,
+      pendingUpdate: false,
+      rafId: null as number | null,
+      debounceId: null as ReturnType<typeof setTimeout> | null,
+      isResizing: false,
+    }
 
     const startResizeOptimizations = () => {
-      if (isResizing) return
-      isResizing = true
+      if (resizeState.isResizing) return
+      resizeState.isResizing = true
       paneRef.current?.setAttribute('data-dragging', 'true')
-      contentWrapperRef.current?.setAttribute('data-dragging', 'true')
+      contentWrapperRef?.current?.setAttribute('data-dragging', 'true')
     }
 
     const endResizeOptimizations = () => {
-      if (!isResizing) return
-      isResizing = false
+      if (!resizeState.isResizing) return
+      resizeState.isResizing = false
       paneRef.current?.removeAttribute('data-dragging')
-      contentWrapperRef.current?.removeAttribute('data-dragging')
+      contentWrapperRef?.current?.removeAttribute('data-dragging')
     }
 
     const handleResize = () => {
@@ -430,23 +467,23 @@ export function usePaneWidth({
       startResizeOptimizations()
 
       const now = Date.now()
-      if (now - lastUpdateTime >= THROTTLE_MS) {
-        lastUpdateTime = now
+      if (now - resizeState.lastUpdateTime >= THROTTLE_MS) {
+        resizeState.lastUpdateTime = now
         syncAll()
-      } else if (!pendingUpdate) {
-        pendingUpdate = true
-        rafId = requestAnimationFrame(() => {
-          pendingUpdate = false
-          rafId = null
-          lastUpdateTime = Date.now()
+      } else if (!resizeState.pendingUpdate) {
+        resizeState.pendingUpdate = true
+        resizeState.rafId = requestAnimationFrame(() => {
+          resizeState.pendingUpdate = false
+          resizeState.rafId = null
+          resizeState.lastUpdateTime = Date.now()
           syncAll()
         })
       }
 
       // Debounce the cleanup — remove containment after resize stops
-      if (debounceId !== null) clearTimeout(debounceId)
-      debounceId = setTimeout(() => {
-        debounceId = null
+      if (resizeState.debounceId !== null) clearTimeout(resizeState.debounceId)
+      resizeState.debounceId = setTimeout(() => {
+        resizeState.debounceId = null
         endResizeOptimizations()
       }, DEBOUNCE_MS)
     }
@@ -454,8 +491,8 @@ export function usePaneWidth({
     // eslint-disable-next-line github/prefer-observers -- Uses window resize events instead of ResizeObserver to avoid INP issues. ResizeObserver on document.documentElement fires on any content change (typing, etc), while window resize only fires on actual viewport changes.
     window.addEventListener('resize', handleResize)
     return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId)
-      if (debounceId !== null) clearTimeout(debounceId)
+      if (resizeState.rafId !== null) cancelAnimationFrame(resizeState.rafId)
+      if (resizeState.debounceId !== null) clearTimeout(resizeState.debounceId)
       endResizeOptimizations()
       window.removeEventListener('resize', handleResize)
     }

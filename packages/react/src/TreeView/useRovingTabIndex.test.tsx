@@ -1,3 +1,4 @@
+import {page, userEvent} from 'vitest/browser'
 import {fireEvent, render, act, cleanup as cleanupRTL} from '@testing-library/react'
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import React from 'react'
@@ -55,6 +56,7 @@ describe('getElementState', () => {
 
 describe('getFirstChildElement', () => {
   it('returns the first child treeitem', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="parent">
@@ -74,6 +76,7 @@ describe('getFirstChildElement', () => {
   })
 
   it('returns undefined when there are no children', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="leaf">Leaf</li>
@@ -88,6 +91,7 @@ describe('getFirstChildElement', () => {
 
 describe('getParentElement', () => {
   it('returns the parent treeitem', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="parent">
@@ -106,6 +110,7 @@ describe('getParentElement', () => {
   })
 
   it('returns undefined for top-level treeitems', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item">Item</li>
@@ -120,6 +125,7 @@ describe('getParentElement', () => {
 
 describe('getFirstElement', () => {
   it('returns the first treeitem in the tree', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="first">First</li>
@@ -137,6 +143,7 @@ describe('getFirstElement', () => {
 
 describe('getLastElement', () => {
   it('returns the last visible treeitem in the tree', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="first">First</li>
@@ -152,6 +159,7 @@ describe('getLastElement', () => {
   })
 
   it('skips treeitems inside collapsed subtrees', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="first">First</li>
@@ -174,6 +182,7 @@ describe('getLastElement', () => {
 
 describe('getVisibleElement', () => {
   it('returns the next visible treeitem', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -189,6 +198,7 @@ describe('getVisibleElement', () => {
   })
 
   it('returns the previous visible treeitem', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -204,6 +214,7 @@ describe('getVisibleElement', () => {
   })
 
   it('returns undefined at the end of the tree', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -217,6 +228,7 @@ describe('getVisibleElement', () => {
   })
 
   it('returns undefined at the start of the tree', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -230,6 +242,7 @@ describe('getVisibleElement', () => {
   })
 
   it('skips treeitems inside collapsed subtrees', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -264,6 +277,7 @@ describe('getVisibleElement', () => {
 
 describe('getNextFocusableElement', () => {
   it('focuses first child on ArrowRight from open node', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="parent">
@@ -283,6 +297,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('returns undefined on ArrowRight from closed node (node should open)', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="false" id="closed">
@@ -301,6 +316,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('returns undefined on ArrowLeft from open node (node should close)', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="open">
@@ -319,6 +335,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('focuses parent on ArrowLeft from closed node', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="parent">
@@ -337,6 +354,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('focuses parent on ArrowLeft from end node', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="parent">
@@ -355,6 +373,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('focuses next visible element on ArrowDown', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -369,6 +388,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('focuses previous visible element on ArrowUp', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -383,6 +403,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('focuses first element on Home', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -398,6 +419,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('focuses last element on End', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -413,6 +435,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('focuses parent on Backspace', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="parent">
@@ -431,6 +454,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('does nothing on ArrowRight from end node', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="end-node">End node</li>
@@ -444,6 +468,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('returns undefined on ArrowDown at the end of the tree', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" id="item-1">Item 1</li>
@@ -458,6 +483,7 @@ describe('getNextFocusableElement', () => {
   })
 
   it('navigates into expanded children on ArrowDown', () => {
+    // eslint-disable-next-line github/unescaped-html-literal
     const container = createTree(`
       <ul role="tree">
         <li role="treeitem" aria-expanded="true" id="parent">
@@ -476,6 +502,51 @@ describe('getNextFocusableElement', () => {
     expect(result?.id).toBe('child-1')
     cleanup(container)
   })
+})
+
+describe('TreeView page navigation', () => {
+  afterEach(cleanupRTL)
+
+  for (const withCollapsedChildren of [false, true]) {
+    describe(`withCollapsedChildren=${withCollapsedChildren}`, () => {
+      it.each([
+        {height: 64, key: 'PageDown', from: 0, to: 2},
+        {height: 64, key: 'PageUp', from: 2, to: 0},
+        {height: 64, key: 'PageDown', from: 3, to: 3},
+        {height: 64, key: 'PageUp', from: 0, to: 0},
+        {height: 16, key: 'PageDown', from: 0, to: 1},
+        {height: 16, key: 'PageUp', from: 1, to: 0},
+      ])('$key moves from visible item $from to $to in a $height px container', ({height, key, from, to}) => {
+        const {getAllByRole} = render(
+          <div style={{height, overflowY: 'auto'}}>
+            <ul role="tree" aria-label="Paging test" style={{margin: 0, padding: 0, listStyle: 'none'}}>
+              <li role="treeitem" aria-expanded={false} aria-selected={false}>
+                <span style={{display: 'block', height: 32}}>Parent</span>
+                {withCollapsedChildren && (
+                  <ul role="group" hidden>
+                    <li role="treeitem" aria-selected={false}>
+                      <span style={{display: 'block', height: 32}}>Hidden child 1</span>
+                    </li>
+                    <li role="treeitem" aria-selected={false}>
+                      <span style={{display: 'block', height: 32}}>Hidden child 2</span>
+                    </li>
+                  </ul>
+                )}
+              </li>
+              {[1, 2, 3].map(index => (
+                <li key={index} role="treeitem" aria-selected={false}>
+                  <span style={{display: 'block', height: 32}}>Sibling {index}</span>
+                </li>
+              ))}
+            </ul>
+          </div>,
+        )
+        const visibleItems = getAllByRole('treeitem')
+
+        expect(getNextFocusableElement(visibleItems[from], new KeyboardEvent('keydown', {key}))).toBe(visibleItems[to])
+      })
+    })
+  }
 })
 
 // Test component that uses the useRovingTabIndex hook directly
@@ -515,57 +586,91 @@ function TreeWithRovingTabIndex({
 describe('useRovingTabIndex hook', () => {
   afterEach(cleanupRTL)
 
-  it('moves focus with keyboard navigation', () => {
-    const {getByRole} = render(
+  it('moves focus with keyboard navigation', async () => {
+    render(
       <TreeWithRovingTabIndex>
+        {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
         <li role="treeitem" tabIndex={0} id="item-1">
           Item 1
         </li>
+        {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
         <li role="treeitem" tabIndex={0} id="item-2">
           Item 2
         </li>
+        {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
         <li role="treeitem" tabIndex={0} id="item-3">
           Item 3
         </li>
       </TreeWithRovingTabIndex>,
     )
 
-    const tree = getByRole('tree')
-    const item1 = tree.querySelector('#item-1') as HTMLElement
-    const item2 = tree.querySelector('#item-2') as HTMLElement
+    const tree = page.getByRole('tree')
+    const item1 = tree.getByRole('treeitem', {name: 'Item 1'})
+    const item2 = tree.getByRole('treeitem', {name: 'Item 2'})
 
-    act(() => item1.focus())
-    expect(item1).toHaveFocus()
+    act(() => item1.element().focus())
+    await expect.element(item1).toHaveFocus()
 
-    fireEvent.keyDown(document.activeElement || document.body, {key: 'ArrowDown'})
-    expect(item2).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    await expect.element(item2).toHaveFocus()
 
-    fireEvent.keyDown(document.activeElement || document.body, {key: 'ArrowUp'})
-    expect(item1).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect.element(item1).toHaveFocus()
   })
 
+  it.each(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Backspace'])(
+    'keeps focus on a nested control when pressing %s',
+    async key => {
+      render(
+        <TreeWithRovingTabIndex>
+          <li role="treeitem" aria-selected="false" aria-label="Item 1" tabIndex={0}>
+            Item 1
+            <button type="button" tabIndex={-1}>
+              Nested action
+            </button>
+          </li>
+          <li role="treeitem" aria-selected="false" tabIndex={0}>
+            Item 2
+          </li>
+        </TreeWithRovingTabIndex>,
+      )
+
+      const item = page.getByRole('treeitem', {name: 'Item 1'})
+      const button = page.getByRole('button', {name: 'Nested action'})
+
+      act(() => item.element().focus())
+      act(() => button.element().focus())
+      await expect.element(button).toHaveFocus()
+
+      expect(fireEvent.keyDown(button.element(), {key})).toBe(false)
+      expect(button.element()).toHaveFocus()
+    },
+  )
+
   describe('preventScroll', () => {
-    it('defaults to preventScroll=true', () => {
+    it('defaults to preventScroll=true', async () => {
       const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
 
-      const {getByRole} = render(
+      render(
         <TreeWithRovingTabIndex>
+          {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
           <li role="treeitem" tabIndex={0} id="item-1">
             Item 1
           </li>
+          {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
           <li role="treeitem" tabIndex={0} id="item-2">
             Item 2
           </li>
         </TreeWithRovingTabIndex>,
       )
 
-      const tree = getByRole('tree')
-      const item1 = tree.querySelector('#item-1') as HTMLElement
+      const tree = page.getByRole('tree')
+      const item1 = tree.getByRole('treeitem', {name: 'Item 1'})
 
-      act(() => item1.focus())
+      act(() => item1.element().focus())
       focusSpy.mockClear()
 
-      fireEvent.keyDown(document.activeElement || document.body, {key: 'ArrowDown'})
+      await userEvent.keyboard('{ArrowDown}')
 
       // When preventScroll is true, the focus zone should call focus with preventScroll: true
       const focusCalls = focusSpy.mock.calls
@@ -578,27 +683,29 @@ describe('useRovingTabIndex hook', () => {
       focusSpy.mockRestore()
     })
 
-    it('allows scrolling when preventScroll is false', () => {
+    it('allows scrolling when preventScroll is false', async () => {
       const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
 
-      const {getByRole} = render(
+      render(
         <TreeWithRovingTabIndex preventScroll={false}>
+          {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
           <li role="treeitem" tabIndex={0} id="item-1">
             Item 1
           </li>
+          {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
           <li role="treeitem" tabIndex={0} id="item-2">
             Item 2
           </li>
         </TreeWithRovingTabIndex>,
       )
 
-      const tree = getByRole('tree')
-      const item1 = tree.querySelector('#item-1') as HTMLElement
+      const tree = page.getByRole('tree')
+      const item1 = tree.getByRole('treeitem', {name: 'Item 1'})
 
-      act(() => item1.focus())
+      act(() => item1.element().focus())
       focusSpy.mockClear()
 
-      fireEvent.keyDown(document.activeElement || document.body, {key: 'ArrowDown'})
+      await userEvent.keyboard('{ArrowDown}')
 
       // When preventScroll is false, focus calls should not include preventScroll: true
       const focusCalls = focusSpy.mock.calls
@@ -613,28 +720,28 @@ describe('useRovingTabIndex hook', () => {
   })
 
   describe('mouse click bypass', () => {
-    it('does not redirect focus when mouseDownRef is true (click scenario)', () => {
-      const {getByRole} = render(
+    it('does not redirect focus when mouseDownRef is true (click scenario)', async () => {
+      render(
         <TreeWithRovingTabIndex>
+          {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
           <li role="treeitem" tabIndex={0} id="item-1">
             Item 1
           </li>
+          {/* eslint-disable-next-line jsx-a11y/role-has-required-aria-props */}
           <li role="treeitem" tabIndex={0} id="item-2" aria-current="true">
             Item 2
           </li>
         </TreeWithRovingTabIndex>,
       )
 
-      const tree = getByRole('tree')
-      const item1 = tree.querySelector('#item-1') as HTMLElement
+      const tree = page.getByRole('tree')
+      const item1 = tree.getByRole('treeitem', {name: 'Item 1'})
 
-      // Simulate a mouse click: mouseDown sets the ref, then focus happens
-      fireEvent.mouseDown(tree)
-      act(() => item1.focus())
+      await userEvent.click(item1)
 
       // Focus should stay on item-1 (not redirected to aria-current item)
       // because mouseDownRef is true during click
-      expect(item1).toHaveFocus()
+      await expect.element(item1).toHaveFocus()
     })
   })
 })

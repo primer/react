@@ -5,12 +5,14 @@ import type {TextInputProps} from '../TextInput'
 import classes from './FilteredActionList.module.css'
 
 export interface FilteredActionListInputProps extends Partial<Omit<TextInputProps, 'onChange' | 'onKeyDown'>> {
-  inputRef: React.RefObject<HTMLInputElement | null>
+  inputRef: React.Ref<HTMLInputElement | null>
   onInputChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onInputFocus?: React.FocusEventHandler<HTMLInputElement>
   onInputKeyPress?: React.KeyboardEventHandler<HTMLInputElement>
   onInputKeyDown?: React.KeyboardEventHandler<HTMLInputElement>
   placeholderText?: string
-  listId: string
+  /** ID of the rendered list. Omit it while the list is not rendered. */
+  listId?: string
   inputDescriptionTextId: string
   loading: boolean
   fullScreenOnNarrow?: boolean
@@ -20,6 +22,7 @@ export function FilteredActionListInput({
   inputRef,
   value,
   onInputChange,
+  onInputFocus,
   onInputKeyPress,
   onInputKeyDown,
   placeholderText,
@@ -28,6 +31,7 @@ export function FilteredActionListInput({
   loading,
   fullScreenOnNarrow,
   className,
+  onFocus,
   ...restTextInputProps
 }: FilteredActionListInputProps): React.JSX.Element {
   return (
@@ -40,11 +44,15 @@ export function FilteredActionListInput({
         color="fg.default"
         value={value}
         onChange={onInputChange}
+        onFocus={event => {
+          onInputFocus?.(event)
+          onFocus?.(event)
+        }}
         onKeyPress={onInputKeyPress}
         onKeyDown={onInputKeyDown}
         placeholder={placeholderText}
         role="combobox"
-        aria-expanded="true"
+        aria-expanded={listId !== undefined}
         aria-autocomplete="list"
         aria-controls={listId}
         aria-label={placeholderText}

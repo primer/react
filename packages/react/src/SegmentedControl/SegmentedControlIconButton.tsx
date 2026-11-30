@@ -38,7 +38,11 @@ export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildre
   const {'aria-disabled': ariaDisabled, ...rest} = props
 
   return (
-    <li className={clsx(classes.Item, className)} data-selected={selected || undefined}>
+    <li
+      className={clsx(classes.Item, className)}
+      data-selected={selected || undefined}
+      data-component="SegmentedControl.IconButton"
+    >
       <Tooltip
         type={description ? undefined : 'label'}
         text={description ? description : ariaLabel}
@@ -46,7 +50,7 @@ export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildre
       >
         <button
           type="button"
-          aria-current={selected}
+          aria-pressed={selected}
           // If description is provided, we will use the tooltip to describe the button, so we need to keep the aria-label to label the button.
           aria-label={description ? ariaLabel : undefined}
           aria-disabled={disabled || ariaDisabled || undefined}
