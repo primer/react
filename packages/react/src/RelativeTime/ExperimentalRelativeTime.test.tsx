@@ -125,6 +125,41 @@ describe('ExperimentalRelativeTime', () => {
     expect(container.firstChild).not.toHaveAttribute('timeZone')
   })
 
+  it('omits English calendar prefixes for non-English locales while preserving overrides', () => {
+    const props = {datetime, referenceTime, lang: 'fr', threshold: 'P0D'} as const
+    const {container, rerender} = render(<ExperimentalRelativeTime {...props} />)
+    expect(container.textContent).toBe('7 mars')
+    expect(renderToString(<ExperimentalRelativeTime {...props} />)).toContain('7 mars</time>')
+    rerender(<ExperimentalRelativeTime {...props} prefix="le" />)
+    expect(container.textContent).toBe('le 7 mars')
+  })
+
+  it('uses the supplied hour cycle for date formatting and generated titles', () => {
+    const {container} = render(
+      <ExperimentalRelativeTime
+        datetime="2024-03-07T00:30:00Z"
+        format="datetime"
+        hour="numeric"
+        minute="2-digit"
+        hourCycle="h23"
+      />,
+    )
+    expect(container.textContent).toContain('00:30')
+    expect(container.firstChild).toHaveAttribute('title', expect.stringContaining('00:30'))
+    expect(container.firstChild).not.toHaveAttribute('hourCycle')
+  })
+
+  it('shares the hour cycle in SSR and provider-based absolute formatting', () => {
+    const ui = (
+      <RelativeTimeProvider referenceTime={referenceTime} hourCycle="h23" preferAbsoluteTime>
+        <ExperimentalRelativeTime datetime="2024-03-07T00:30:00Z" />
+      </RelativeTimeProvider>
+    )
+    expect(renderToString(ui)).toContain('Today 00:30 UTC</time>')
+    const {container} = render(ui)
+    expect(container.textContent).toBe('Today 00:30 UTC')
+  })
+
   it('keeps the year when the displayed date belongs to a different local year', () => {
     vi.setSystemTime(new Date('2025-01-02T12:00:00Z'))
     const {container} = render(

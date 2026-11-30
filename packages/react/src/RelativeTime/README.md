@@ -40,7 +40,8 @@ function App() {
   change**. Use shared inputs for matching initial relative output.
 - Locale and time zone default to `en` and `UTC` on **both** hosts. Browser or
   document defaults are not read during rendering. Pass user settings explicitly;
-  the server cannot infer the browser's time zone.
+  the server cannot infer the browser's time zone. Pass `hourCycle` as well when
+  SSR knows the viewer's 12/24-hour preference.
 - Explicit children are an SSR fallback and are preserved for hydration (including
   `0`, empty strings, and markup), then replaced by formatted text on the client.
   Missing/invalid dates preserve children and omit generated datetime/title values.
@@ -56,6 +57,8 @@ The experiment supports auto, relative, datetime, duration, elapsed, and micro
 formats; tense, threshold, precision, format style, empty date-format fields,
 custom titles, refs, and live updates. `preferAbsoluteTime` preserves duration and
 elapsed formats but applies to micro timestamps as well as other date displays.
+The default calendar prefix is `on` for English locales and empty for other
+locales; consumers can supply a localized `prefix` explicitly.
 Micro timestamps with past/future tense include the localized relative suffix;
 an explicit threshold switches them to calendar dates beyond that cutoff.
 Formatting objects are

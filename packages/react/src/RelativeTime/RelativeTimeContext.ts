@@ -5,6 +5,7 @@ export interface RelativeTimeProviderProps {
   referenceTime?: number
   lang?: string
   timeZone?: string
+  hourCycle?: Intl.DateTimeFormatOptions['hourCycle']
   /** User preference for absolute timestamps. Duration formats remain durations. */
   preferAbsoluteTime?: boolean
 }

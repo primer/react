@@ -41,6 +41,7 @@ export interface ExperimentalRelativeTimeProps extends Omit<React.ComponentProps
   lang?: string
   /** Time zone shared by the server and client. Defaults to UTC. */
   timeZone?: string
+  hourCycle?: Intl.DateTimeFormatOptions['hourCycle']
   /**
    * Request timestamp in milliseconds since the epoch. Serialize the same value to
    * the client to render relative text during SSR without a hydration mismatch.
@@ -270,6 +271,7 @@ function getDateTimeOptions({
   year,
   timeZoneName,
   timeZone = 'UTC',
+  hourCycle,
   formatStyle = 'short',
   lang = 'en',
 }: Pick<
@@ -283,6 +285,7 @@ function getDateTimeOptions({
   | 'year'
   | 'timeZoneName'
   | 'timeZone'
+  | 'hourCycle'
   | 'formatStyle'
   | 'lang'
 > & {
@@ -308,6 +311,7 @@ function getDateTimeOptions({
         : (year ?? (yearFormatter.format(date) === yearFormatter.format(new Date(now)) ? undefined : 'numeric')),
     timeZoneName: timeZoneName || undefined,
     timeZone,
+    hourCycle,
   }
 }
 
@@ -355,12 +359,12 @@ function getFormattedText(props: ExperimentalRelativeTimeProps, date: Date | und
     tense = 'auto',
     precision = format === 'micro' ? 'minute' : 'second',
     threshold = 'P30D',
-    prefix = format === 'datetime' ? '' : 'on',
     lang = 'en',
+    prefix = format === 'datetime' || !/^en(?:-|$)/i.test(lang) ? '' : 'on',
     formatStyle = format === 'micro' || format === 'elapsed' ? 'narrow' : 'long',
   } = props
   if (props.preferAbsoluteTime && format !== 'duration' && format !== 'elapsed') {
-    return getPreferredAbsoluteText(date, now, lang, props.timeZone ?? 'UTC')
+    return getPreferredAbsoluteText(date, now, lang, props.timeZone ?? 'UTC', props.hourCycle)
   }
   const duration = elapsedTime(date, now, precision)
   const microThreshold = getThresholdMilliseconds(now, props.threshold)
@@ -418,9 +422,15 @@ function getFormattedText(props: ExperimentalRelativeTimeProps, date: Date | und
   return `${prefix} ${formatter.format(date)}`.trim()
 }
 
-function getPreferredAbsoluteText(date: Date, now: number, lang: string, timeZone: string) {
+function getPreferredAbsoluteText(
+  date: Date,
+  now: number,
+  lang: string,
+  timeZone: string,
+  hourCycle: Intl.DateTimeFormatOptions['hourCycle'],
+) {
   function format(value: Date, options: Intl.DateTimeFormatOptions) {
-    const resolved = {...options, timeZone}
+    const resolved = {...options, timeZone, hourCycle}
     return getCachedFormatter(
       `datetime:${getFormatterCacheKey(lang, resolved)}`,
       () => new Intl.DateTimeFormat(lang, resolved),
@@ -440,7 +450,12 @@ function getPreferredAbsoluteText(date: Date, now: number, lang: string, timeZon
   return format(date, {...timeOptions, day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric'})
 }
 
-function getTitle(date: Date | undefined, lang: string, timeZone: string) {
+function getTitle(
+  date: Date | undefined,
+  lang: string,
+  timeZone: string,
+  hourCycle: Intl.DateTimeFormatOptions['hourCycle'],
+) {
   if (!date) return undefined
   const options = {
     day: 'numeric',
@@ -450,6 +465,7 @@ function getTitle(date: Date | undefined, lang: string, timeZone: string) {
     minute: '2-digit',
     timeZoneName: 'short',
     timeZone,
+    hourCycle,
   } satisfies Intl.DateTimeFormatOptions
   const formatter = getCachedFormatter(
     `datetime:${getFormatterCacheKey(lang, options)}`,
@@ -508,6 +524,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
       year,
       timeZoneName,
       timeZone: timeZoneProp,
+      hourCycle: hourCycleProp,
       lang: langProp,
       referenceTime: referenceTimeProp,
       preferAbsoluteTime: preferAbsoluteTimeProp,
@@ -522,6 +539,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
     const context = useContext(RelativeTimeContext)
     const lang = langProp ?? context.lang ?? 'en'
     const timeZone = timeZoneProp ?? context.timeZone ?? 'UTC'
+    const hourCycle = hourCycleProp ?? context.hourCycle
     const requestedReferenceTime = referenceTimeProp ?? context.referenceTime
     const referenceTime =
       requestedReferenceTime !== undefined && Number.isFinite(requestedReferenceTime)
@@ -560,6 +578,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
               timeZoneName,
               lang,
               timeZone,
+              hourCycle,
               formatStyle,
               preferAbsoluteTime,
             },
@@ -567,7 +586,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
             renderTime,
           )
     const displayedText = !isClient && children !== undefined ? children : (formattedText ?? children)
-    const formattedTitle = title ?? (noTitle ? undefined : getTitle(date, lang, timeZone))
+    const formattedTitle = title ?? (noTitle ? undefined : getTitle(date, lang, timeZone, hourCycle))
     const elementRef = useRef<HTMLTimeElement>(null)
     const ref = useMergedRefs(forwardedRef, elementRef)
     const previous = useRef<{text: string; title: string} | undefined>(undefined)
