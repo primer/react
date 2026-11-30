@@ -1,4 +1,4 @@
-# React-first RelativeTime (local implementation)
+# React-first RelativeTime (experimental)
 
 This work combines the serialized-attribute fix from #8478 with the native React
 experiment from #8250. Stable `RelativeTime` still renders `<relative-time>`;
@@ -54,8 +54,11 @@ function App() {
 
 The experiment supports auto, relative, datetime, duration, elapsed, and micro
 formats; tense, threshold, precision, format style, empty date-format fields,
-custom titles, refs, and live updates. `preferAbsoluteTime` preserves duration
-formats and uses absolute timestamps for other formats. Formatting objects are
+custom titles, refs, and live updates. `preferAbsoluteTime` preserves duration and
+elapsed formats but applies to micro timestamps as well as other date displays.
+Micro timestamps with past/future tense include the localized relative suffix;
+an explicit threshold switches them to calendar dates beyond that cutoff.
+Formatting objects are
 cached with a bounded cache; duration formatting does not switch algorithms based
 on the host's `Intl.DurationFormat` availability.
 
@@ -67,14 +70,14 @@ This is deliberately **not** an unqualified stable replacement yet:
 
 - Stable refs target `RelativeTimeElement`; experimental refs target
   `HTMLTimeElement`. Element methods and formatting attributes are not reproduced.
-- `week` and `millisecond` precision remain stable-only (as in #8250).
+- `week` and `millisecond` precision remain stable-only.
 - Document `lang`, `time-zone`, and `data-prefers-absolute-time` inheritance must
   be replaced by explicit provider inputs before migrating consumers that rely on
   it. Preference updates must update the provider too.
 - Tests that inspect custom-element attributes/shadow text and screenshot masks
   targeting `relative-time` need to account for native `<time>` output.
 - Large list scheduling still needs profiling before broad rollout; this local
-  version uses adaptive, cleaned-up timers per mounted timestamp.
+  implementation uses adaptive, cleaned-up timers per mounted timestamp.
 
 ## Local checks
 

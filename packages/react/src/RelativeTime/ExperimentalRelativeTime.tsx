@@ -243,6 +243,12 @@ function applyDuration(date: Date, duration: string) {
   return result
 }
 
+function getThresholdMilliseconds(now: number, threshold: string | undefined) {
+  if (!threshold) return undefined
+  const end = applyDuration(new Date(now), threshold)
+  return end && Number.isFinite(end.getTime()) ? Math.abs(end.getTime() - now) : undefined
+}
+
 function isWithinThreshold(date: Date, now: number, threshold: string) {
   const thresholdDate = applyDuration(new Date(now), threshold)
   const validThresholdDate = thresholdDate ?? applyDuration(new Date(now), 'P30D')!
@@ -351,8 +357,13 @@ function getFormattedText(props: ExperimentalRelativeTimeProps, date: Date | und
     lang = 'en',
     formatStyle = format === 'micro' || format === 'elapsed' ? 'narrow' : 'long',
   } = props
+  if (props.preferAbsoluteTime && format !== 'duration' && format !== 'elapsed') {
+    return getPreferredAbsoluteText(date, now, lang, props.timeZone ?? 'UTC')
+  }
   const duration = elapsedTime(date, now, precision)
-  const formatAsDuration = format === 'duration' || format === 'elapsed' || format === 'micro'
+  const microThreshold = getThresholdMilliseconds(now, props.threshold)
+  const microWithinThreshold = microThreshold === undefined || Math.abs(date.getTime() - now) <= microThreshold
+  const formatAsDuration = format === 'duration' || format === 'elapsed' || (format === 'micro' && microWithinThreshold)
 
   if (formatAsDuration) {
     const constrainedDuration =
@@ -363,6 +374,14 @@ function getFormattedText(props: ExperimentalRelativeTimeProps, date: Date | und
 
     if (format === 'micro') {
       const microUnit = value === 0 ? 'minute' : unit
+      if (tense !== 'auto') {
+        const options = {numeric: 'always', style: 'narrow'} as const
+        const formatter = getCachedFormatter(
+          `relative:${getFormatterCacheKey(lang, options)}`,
+          () => new Intl.RelativeTimeFormat(lang, options),
+        )
+        return formatter.format(Math.max(1, Math.abs(value)) * (tense === 'past' ? -1 : 1), microUnit)
+      }
       const numberOptions = {style: 'unit', unit: microUnit, unitDisplay: formatStyle} as const
       const formatter = getCachedFormatter(
         `number:${getFormatterCacheKey(lang, numberOptions)}`,
@@ -373,8 +392,6 @@ function getFormattedText(props: ExperimentalRelativeTimeProps, date: Date | und
 
     return getDurationText(constrainedDuration, lang, formatStyle, precision)
   }
-
-  if (props.preferAbsoluteTime) return getPreferredAbsoluteText(date, now, lang, props.timeZone ?? 'UTC')
 
   if ((format === 'auto' || format === 'relative') && (tense !== 'auto' || isWithinThreshold(date, now, threshold))) {
     const constrainedDuration =
@@ -444,6 +461,7 @@ function getUpdateInterval(
   format: RelativeTimeFormat,
   precision: RelativeTimePrecision,
   now: number,
+  threshold: string | undefined,
 ) {
   if (!date) return undefined
   if (format === 'datetime') return 3_600_000
@@ -451,11 +469,21 @@ function getUpdateInterval(
   if ((format === 'duration' || format === 'elapsed') && precision === 'minute') return 60_000
 
   const difference = Math.abs(now - date.getTime())
-  if (difference < 60_000) return 1000
-  if (difference < 3_600_000) {
-    return date.getTime() > now ? Math.min(60_000, difference - 60_000 + 1000) : 60_000
+  const future = date.getTime() > now
+  let interval = 1000
+  if (difference >= 3_600_000) {
+    interval = future ? Math.min(3_600_000, difference - 3_600_000 + 1000) : 3_600_000
+  } else if (difference >= 60_000) {
+    interval = future ? Math.min(60_000, difference - 60_000 + 1000) : 60_000
   }
-  return date.getTime() > now ? Math.min(3_600_000, difference - 3_600_000 + 1000) : 3_600_000
+  const microThreshold = format === 'micro' ? getThresholdMilliseconds(now, threshold) : undefined
+  if (microThreshold !== undefined) {
+    const untilBoundary = future ? difference - microThreshold : microThreshold - difference
+    if (untilBoundary >= 0) {
+      interval = Math.min(interval, Math.max(1, untilBoundary + (future ? 0 : 1)))
+    }
+  }
+  return interval
 }
 
 const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativeTimeProps>(
@@ -549,7 +577,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
       const date = new Date(timestamp)
       let timer: number
       function schedule() {
-        const interval = getUpdateInterval(date, format, precision, Date.now())!
+        const interval = getUpdateInterval(date, format, precision, Date.now(), threshold)!
         timer = window.setTimeout(() => {
           setNow(Date.now())
           // Recompute the cadence: future dates move from hours to seconds away.
@@ -558,7 +586,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
       }
       schedule()
       return () => window.clearTimeout(timer)
-    }, [timestamp, format, precision])
+    }, [timestamp, format, precision, threshold])
 
     useEffect(() => {
       const element = elementRef.current

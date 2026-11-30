@@ -230,7 +230,7 @@ describe('ExperimentalRelativeTime', () => {
     expect(container.textContent).toBe('Today 12:22 PM UTC')
     rerender(
       <RelativeTimeProvider preferAbsoluteTime>
-        <ExperimentalRelativeTime datetime={datetime} format="micro" />
+        <ExperimentalRelativeTime datetime={datetime} format="elapsed" />
       </RelativeTimeProvider>,
     )
     expect(container.textContent).toBe('1m')
@@ -248,6 +248,47 @@ describe('ExperimentalRelativeTime', () => {
     )
     expect(container.textContent).toMatch(/^Mar 7, /)
     expect(container.textContent).not.toContain('Today')
+  })
+
+  it.each([
+    {tense: 'past', offset: -60_000, text: '1m ago'},
+    {tense: 'future', offset: 60_000, text: 'in 1m'},
+    {tense: 'past', offset: 60_000, text: '1m ago'},
+  ] as const)('preserves micro relative tense: $tense / $offset', ({tense, offset, text}) => {
+    const {container} = render(
+      <ExperimentalRelativeTime date={new Date(referenceTime + offset)} format="micro" tense={tense} />,
+    )
+    expect(container.textContent).toBe(text)
+  })
+
+  it('honors absolute-time preference for micro timestamps', () => {
+    const {container, rerender} = render(
+      <ExperimentalRelativeTime datetime={datetime} format="micro" tense="past" preferAbsoluteTime />,
+    )
+    expect(container.textContent).toBe('Today 12:22 PM UTC')
+    rerender(<ExperimentalRelativeTime datetime={datetime} format="micro" tense="past" />)
+    expect(container.textContent).toBe('1m ago')
+  })
+
+  it('uses calendar dates beyond an explicitly supplied micro threshold', () => {
+    const date = new Date(referenceTime - 31 * 86_400_000)
+    const {container, rerender} = render(
+      <ExperimentalRelativeTime date={date} format="micro" tense="past" threshold="P30D" />,
+    )
+    expect(container.textContent).toMatch(/^on /)
+    rerender(<ExperimentalRelativeTime date={date} format="micro" tense="past" />)
+    expect(container.textContent).not.toMatch(/^on /)
+    expect(container.textContent).toMatch(/ago$/)
+  })
+
+  it('updates at the micro threshold instead of waiting for the hourly timer', () => {
+    const date = new Date(referenceTime - 30 * 86_400_000 + 1)
+    const {container} = render(<ExperimentalRelativeTime date={date} format="micro" tense="past" threshold="P30D" />)
+    expect(container.textContent).not.toMatch(/^on /)
+    act(() => vi.advanceTimersByTime(1))
+    expect(container.textContent).not.toMatch(/^on /)
+    act(() => vi.advanceTimersByTime(1))
+    expect(container.textContent).toMatch(/^on /)
   })
 
   it('uses the latest callback without notifying on callback identity changes', () => {

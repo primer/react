@@ -154,7 +154,8 @@ jobs:
         continue-on-error: true
         run: |
           version=$(jq -r .version packages/react/package.json)
-          npm view "@primer/react@$version" version dist --json
+          # Metadata only: report the explicitly published canary without changing the install age policy.
+          npm view "@primer/react@$version" version dist --json --min-release-age=0 --prefer-online
 
       - name: Report versions
         uses: primer/.github/.github/actions/report-versions@v2.4.0
