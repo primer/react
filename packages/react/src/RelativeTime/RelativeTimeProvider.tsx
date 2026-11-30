@@ -1,0 +1,19 @@
+import {useMemo, type PropsWithChildren} from 'react'
+import {RelativeTimeContext, type RelativeTimeProviderProps} from './RelativeTimeContext'
+
+export type {RelativeTimeProviderProps} from './RelativeTimeContext'
+
+/** Shared, request-scoped formatting inputs for server rendering and hydration. */
+export function RelativeTimeProvider({
+  children,
+  referenceTime,
+  lang,
+  timeZone,
+  preferAbsoluteTime,
+}: PropsWithChildren<RelativeTimeProviderProps>) {
+  const value = useMemo(
+    () => ({referenceTime, lang, timeZone, preferAbsoluteTime}),
+    [referenceTime, lang, timeZone, preferAbsoluteTime],
+  )
+  return <RelativeTimeContext.Provider value={value}>{children}</RelativeTimeContext.Provider>
+}
