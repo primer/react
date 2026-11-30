@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "dist/**", "lib/**", "lib-esm/**", "generated/**"]
+      "outputs": [".next/**", "dist/**", "generated/**"]
     },
     "build:storybook": {
       "dependsOn": ["^build"],
@@ -11,6 +11,10 @@
     },
     "lint:npm": {
       "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "lint:react-compiler": {
+      "dependsOn": [],
       "outputs": []
     },
     "type-check": {

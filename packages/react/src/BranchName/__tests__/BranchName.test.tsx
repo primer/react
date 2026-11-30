@@ -6,8 +6,14 @@ import {implementsClassName} from '../../utils/testing'
 
 describe('BranchName', () => {
   implementsClassName(BranchName, classes.BranchName)
+
   it('renders an <a> by default', () => {
     const {container} = HTMLRender(<BranchName />)
     expect(container.firstChild?.nodeName).toEqual('A')
+  })
+
+  it('renders data-component attribute', async () => {
+    const {container} = HTMLRender(<BranchName />)
+    await expect.element(container.querySelector<HTMLElement>('[data-component="BranchName"]')).toBeInTheDocument()
   })
 })

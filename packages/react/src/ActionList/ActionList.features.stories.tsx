@@ -25,11 +25,13 @@ import {
   PeopleIcon,
   FileDirectoryIcon,
   PlusCircleIcon,
+  PlusIcon,
   GitPullRequestIcon,
   IssueOpenedIcon,
   ProjectIcon,
 } from '@primer/octicons-react'
 import {KeybindingHint} from '../KeybindingHint'
+import {FeatureFlags} from '../FeatureFlags'
 import classes from './ActionList.features.stories.module.css'
 
 export default {
@@ -208,6 +210,26 @@ export const ItemDividers = () => (
     <ActionList.Item>Quote reply</ActionList.Item>
     <ActionList.Item>Edit comment</ActionList.Item>
   </ActionList>
+)
+
+export const DisableItemGap = () => (
+  <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
+    <ActionList.ContainerContext.Provider value={{container: 'NavList'}}>
+      <Heading as="h3">Default item gap</Heading>
+      <ActionList>
+        <ActionList.Item>Copy link</ActionList.Item>
+        <ActionList.Item>Quote reply</ActionList.Item>
+        <ActionList.Item>Edit comment</ActionList.Item>
+      </ActionList>
+
+      <Heading as="h3">Item gap disabled</Heading>
+      <ActionList disableItemGap>
+        <ActionList.Item>Copy link</ActionList.Item>
+        <ActionList.Item>Quote reply</ActionList.Item>
+        <ActionList.Item>Edit comment</ActionList.Item>
+      </ActionList>
+    </ActionList.ContainerContext.Provider>
+  </FeatureFlags>
 )
 
 export const SingleDivider = () => (
@@ -999,6 +1021,41 @@ export const WithTrailingAction = () => {
   )
 }
 
+export const WithTrailingActionOnGroupHeading = () => (
+  <FeatureFlags flags={{primer_react_action_list_group_heading_trailing_action: true}}>
+    <ActionList>
+      <ActionList.Group>
+        <ActionList.GroupHeading as="h3">
+          Custom fields
+          <ActionList.GroupHeading.TrailingAction label="New field" icon={PlusIcon} />
+        </ActionList.GroupHeading>
+        <ActionList.Item>
+          <ActionList.LeadingVisual>
+            <FileDirectoryIcon />
+          </ActionList.LeadingVisual>
+          Field 1
+        </ActionList.Item>
+        <ActionList.Item>
+          <ActionList.LeadingVisual>
+            <FileDirectoryIcon />
+          </ActionList.LeadingVisual>
+          Field 2
+        </ActionList.Item>
+      </ActionList.Group>
+      <ActionList.Group>
+        <ActionList.GroupHeading as="h3" variant="filled">
+          Repositories
+          <ActionList.GroupHeading.TrailingAction as="a" href="#" label="Manage repositories" icon={ProjectIcon} />
+        </ActionList.GroupHeading>
+        <ActionList.Item>primer/react</ActionList.Item>
+        <ActionList.Item>primer/primitives</ActionList.Item>
+      </ActionList.Group>
+    </ActionList>
+  </FeatureFlags>
+)
+
+WithTrailingActionOnGroupHeading.storyName = 'With TrailingAction on GroupHeading (behind feature flag)'
+
 export const FullVariant = () => (
   <ActionList variant="full">
     <ActionList.Item>Copy link</ActionList.Item>
@@ -1018,6 +1075,20 @@ export const LargeItem = () => (
     </ActionList.Item>
     <ActionList.Item size="large">
       Large item
+      <ActionList.Description variant="block">With block description</ActionList.Description>
+    </ActionList.Item>
+  </ActionList>
+)
+
+export const SmallItem = () => (
+  <ActionList>
+    <ActionList.Item size="small">Small item</ActionList.Item>
+    <ActionList.Item size="small">
+      Small item
+      <ActionList.Description>With inline description</ActionList.Description>
+    </ActionList.Item>
+    <ActionList.Item size="small">
+      Small item
       <ActionList.Description variant="block">With block description</ActionList.Description>
     </ActionList.Item>
   </ActionList>

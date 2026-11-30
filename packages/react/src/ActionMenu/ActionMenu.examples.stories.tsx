@@ -1,5 +1,14 @@
 import React, {useState, useCallback} from 'react'
-import {ActionMenu, ActionList, Button, IconButton, FormControl, TextInput, Dialog, Text} from '../'
+import {flushSync} from 'react-dom'
+import type {StoryObj} from '@storybook/react-vite'
+import {expect, userEvent, within} from 'storybook/test'
+import {ActionMenu} from '.'
+import {ActionList} from '../ActionList'
+import {Button, IconButton} from '../Button'
+import FormControl from '../FormControl'
+import TextInput from '../TextInput'
+import {Dialog} from '../Dialog'
+import Text from '../Text'
 import {
   GearIcon,
   MilestoneIcon,
@@ -194,6 +203,66 @@ export const ControlledMenu = () => {
   )
 }
 
+export const PreventFocusOnClose: StoryObj = {
+  render: function PreventFocusOnCloseExample() {
+    const [open, setOpen] = React.useState(false)
+    const [preview, setPreview] = React.useState(false)
+    const editorRef = React.useRef<HTMLInputElement>(null)
+    const selectionRef = React.useRef({start: 0, end: 0})
+
+    const onOpenChange = (nextOpen: boolean) => {
+      const editor = editorRef.current
+      if (nextOpen) {
+        selectionRef.current = {start: editor?.selectionStart ?? 0, end: editor?.selectionEnd ?? 0}
+        setOpen(true)
+      } else {
+        // Unmount the menu and its focus trap before restoring the editor selection.
+        flushSync(() => setOpen(false))
+        editor?.focus()
+        editor?.setSelectionRange(selectionRef.current.start, selectionRef.current.end)
+      }
+    }
+
+    return (
+      <>
+        <FormControl>
+          <FormControl.Label>Document</FormControl.Label>
+          <TextInput ref={editorRef} defaultValue="Edit this document, then change the link presentation." />
+        </FormControl>
+        <ActionMenu open={open} onOpenChange={onOpenChange}>
+          <ActionMenu.Button key={preview ? 'preview' : 'link'}>
+            {preview ? 'Preview actions' : 'Link actions'}
+          </ActionMenu.Button>
+          <ActionMenu.Overlay preventFocusOnClose>
+            <ActionList>
+              <ActionList.Item onSelect={() => setPreview(true)}>Convert to preview</ActionList.Item>
+              <ActionList.Item onSelect={() => setPreview(false)}>Convert to link</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      </>
+    )
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement)
+    const editor = canvas.getByRole<HTMLInputElement>('textbox', {name: 'Document'})
+    await userEvent.click(editor)
+    await userEvent.keyboard('{Home}{ArrowRight}{ArrowRight}{ArrowRight}')
+    const selectionStart = editor.selectionStart
+    const selectionEnd = editor.selectionEnd
+    const anchor = canvas.getByRole('button', {name: 'Link actions'})
+
+    await userEvent.click(anchor)
+    await userEvent.click(within(canvasElement.ownerDocument.body).getByRole('menuitem', {name: 'Convert to preview'}))
+
+    await expect(anchor).not.toBeInTheDocument()
+    await expect(canvas.getByRole('button', {name: 'Preview actions'})).not.toHaveFocus()
+    await expect(editor).toHaveFocus()
+    await expect(editor.selectionStart).toBe(selectionStart)
+    await expect(editor.selectionEnd).toBe(selectionEnd)
+  },
+}
+
 export const ShortcutMenu = () => {
   const [open, setOpen] = React.useState(false)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
@@ -263,51 +332,52 @@ export const ShortcutMenu = () => {
   )
 }
 
-export const ContextMenu = () => {
-  const ListItemWithContextMenu = ({children}: {children: string}) => {
-    const handleContextMenu: React.MouseEventHandler<HTMLElement> = event => {
-      event.preventDefault()
-      setOpen(true)
-    }
+const ListItemWithContextMenu = ({children}: {children: string}) => {
+  const [open, setOpen] = React.useState(false)
 
-    const [open, setOpen] = React.useState(false)
-    const triggerRef = React.useRef<HTMLButtonElement>(null)
-
-    return (
-      <li onContextMenu={handleContextMenu}>
-        <ActionMenu open={open} onOpenChange={setOpen} anchorRef={triggerRef}>
-          <ActionMenu.Anchor>
-            <Button ref={triggerRef} variant="invisible" onClick={handleContextMenu}>
-              {children}
-            </Button>
-          </ActionMenu.Anchor>
-          <ActionMenu.Overlay>
-            <ActionList>
-              <ActionList.Item>
-                Copy link
-                <ActionList.TrailingVisual>⌘C</ActionList.TrailingVisual>
-              </ActionList.Item>
-              <ActionList.Item>
-                Quote reply
-                <ActionList.TrailingVisual>⌘Q</ActionList.TrailingVisual>
-              </ActionList.Item>
-              <ActionList.Item>
-                Edit comment
-                <ActionList.TrailingVisual>⌘E</ActionList.TrailingVisual>
-              </ActionList.Item>
-              <ActionList.LinkItem href="#">View file</ActionList.LinkItem>
-              <ActionList.Divider />
-              <ActionList.Item variant="danger">
-                Delete file
-                <ActionList.TrailingVisual>⌘D</ActionList.TrailingVisual>
-              </ActionList.Item>
-            </ActionList>
-          </ActionMenu.Overlay>
-        </ActionMenu>
-      </li>
-    )
+  const handleContextMenu: React.MouseEventHandler<HTMLElement> = event => {
+    event.preventDefault()
+    setOpen(true)
   }
 
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+
+  return (
+    <li onContextMenu={handleContextMenu}>
+      <ActionMenu open={open} onOpenChange={setOpen} anchorRef={triggerRef}>
+        <ActionMenu.Anchor>
+          <Button ref={triggerRef} variant="invisible" onClick={handleContextMenu}>
+            {children}
+          </Button>
+        </ActionMenu.Anchor>
+        <ActionMenu.Overlay>
+          <ActionList>
+            <ActionList.Item>
+              Copy link
+              <ActionList.TrailingVisual>⌘C</ActionList.TrailingVisual>
+            </ActionList.Item>
+            <ActionList.Item>
+              Quote reply
+              <ActionList.TrailingVisual>⌘Q</ActionList.TrailingVisual>
+            </ActionList.Item>
+            <ActionList.Item>
+              Edit comment
+              <ActionList.TrailingVisual>⌘E</ActionList.TrailingVisual>
+            </ActionList.Item>
+            <ActionList.LinkItem href="#">View file</ActionList.LinkItem>
+            <ActionList.Divider />
+            <ActionList.Item variant="danger">
+              Delete file
+              <ActionList.TrailingVisual>⌘D</ActionList.TrailingVisual>
+            </ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
+    </li>
+  )
+}
+
+export const ContextMenu = () => {
   return (
     <>
       <div>Right click the list items below to see the context menu</div>
@@ -705,7 +775,7 @@ export const InsideDialog = () => {
 
           <ActionMenu>
             <ActionMenu.Button>Actions</ActionMenu.Button>
-            <ActionMenu.Overlay width="medium" displayInViewport={true}>
+            <ActionMenu.Overlay width="medium">
               <ActionList>
                 <ActionList.Item onSelect={() => alert('Save clicked')}>
                   Save
@@ -752,6 +822,98 @@ export const InsideDialog = () => {
           </Text>
         </Dialog>
       )}
+    </div>
+  )
+}
+
+export const CenteredOnPage = () => {
+  const [open, setOpen] = React.useState(false)
+
+  return (
+    <div className={classes.CustomPositionMiddle}>
+      <ActionMenu open={open} onOpenChange={setOpen}>
+        <ActionMenu.Button>Open menu</ActionMenu.Button>
+        <ActionMenu.Overlay width="medium">
+          <ActionList>
+            <ActionList.Item onSelect={() => alert('Copy link clicked')}>
+              Copy link
+              <ActionList.TrailingVisual>⌘C</ActionList.TrailingVisual>
+            </ActionList.Item>
+            <ActionList.Item onSelect={() => alert('Quote reply clicked')}>
+              Quote reply
+              <ActionList.TrailingVisual>⌘Q</ActionList.TrailingVisual>
+            </ActionList.Item>
+            <ActionList.Item onSelect={() => alert('Edit comment clicked')}>
+              Edit comment
+              <ActionList.TrailingVisual>⌘E</ActionList.TrailingVisual>
+            </ActionList.Item>
+            <ActionList.Divider />
+            <ActionList.Item variant="danger" onSelect={() => alert('Delete file clicked')}>
+              Delete file
+              <ActionList.TrailingVisual>⌘D</ActionList.TrailingVisual>
+            </ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
+    </div>
+  )
+}
+
+export const TwoActionMenus = () => {
+  return (
+    <div style={{display: 'flex', gap: '1rem', padding: '1rem'}}>
+      <ActionMenu>
+        <ActionMenu.Button className="Testing">First menu</ActionMenu.Button>
+        <ActionMenu.Overlay width="medium">
+          <ActionList>
+            <ActionList.Item onSelect={() => alert('Copy clicked')}>
+              <ActionList.LeadingVisual>
+                <CopyIcon />
+              </ActionList.LeadingVisual>
+              Copy
+              <ActionList.TrailingVisual>⌘C</ActionList.TrailingVisual>
+            </ActionList.Item>
+            <ActionList.Item onSelect={() => alert('Archive clicked')}>
+              <ActionList.LeadingVisual>
+                <ArchiveIcon />
+              </ActionList.LeadingVisual>
+              Archive
+            </ActionList.Item>
+            <ActionList.Divider />
+            <ActionList.Item variant="danger" onSelect={() => alert('Delete clicked')}>
+              Delete
+              <ActionList.TrailingVisual>⌘D</ActionList.TrailingVisual>
+            </ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
+
+      <ActionMenu>
+        <ActionMenu.Button leadingVisual={GearIcon}>Second menu</ActionMenu.Button>
+        <ActionMenu.Overlay width="medium">
+          <ActionList>
+            <ActionList.Item onSelect={() => alert('Settings clicked')}>
+              <ActionList.LeadingVisual>
+                <GearIcon />
+              </ActionList.LeadingVisual>
+              Settings
+            </ActionList.Item>
+            <ActionList.Item onSelect={() => alert('Workflows clicked')}>
+              <ActionList.LeadingVisual>
+                <WorkflowIcon />
+              </ActionList.LeadingVisual>
+              Workflows
+            </ActionList.Item>
+            <ActionList.Divider />
+            <ActionList.LinkItem href="#">
+              <ActionList.LeadingVisual>
+                <BookIcon />
+              </ActionList.LeadingVisual>
+              Documentation
+            </ActionList.LinkItem>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
     </div>
   )
 }
