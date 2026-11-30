@@ -62,7 +62,7 @@ Run from the repository root; no running Storybook server is required:
 ```bash
 npm run lint:storybook
 npm run lint:storybook -- 'packages/react/src/Button/*.stories.tsx'
-node --test script/lint-storybook.test.mts
+npx vitest run --project scripts script/lint-storybook.test.mts
 ```
 
 The opt-in linter checks story extensions, file/title naming, required component

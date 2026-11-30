@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {mkdtempSync, rmSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
-import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
+import {assert, test} from 'vitest'
 import {lintStory} from './lint-storybook.mts'
 
 const componentStory = `
