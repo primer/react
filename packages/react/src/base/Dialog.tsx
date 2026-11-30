@@ -72,11 +72,9 @@ type CloseProps = ComponentPropsWithoutRef<'button'> & {
 function Close({children, commandfor, command, type = 'button', ...rest}: CloseProps) {
   const {id} = useDialog()
   return (
-    // @ts-expect-error -- `commandfor` and `command` are not standard HTML attributes, but are used by invokers-polyfill
-    // eslint-disable-next-line react/button-has-type, react/no-unknown-property
-    <button {...rest} type={type} commandfor={commandfor ?? id} command={command ?? 'close'}>
+    <Button {...rest} type={type} commandfor={commandfor ?? id} command={command ?? 'close'}>
       {children}
-    </button>
+    </Button>
   )
 }
 

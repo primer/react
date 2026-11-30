@@ -5,6 +5,7 @@ import {useMergedRefs} from '../hooks/useMergedRefs'
 import {useRender} from '../hooks/useRender'
 import type {RenderComponentProps} from '../hooks/useRender'
 import {mergeProps} from '../utils/mergeProps'
+import {Button} from './Button'
 import {Popover as BasePopover, Root as PopoverRoot} from './Popover'
 import classes from './Tooltip.module.css'
 import {TooltipContext, useTooltipContext} from './TooltipContext'
@@ -42,7 +43,7 @@ const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(function Trigger(
     .join(' ')
 
   return useRender({
-    defaultTagName: 'button',
+    defaultTagName: Button,
     render: element ? cloneElement(element, {'aria-describedby': description || undefined}) : render,
     props: mergeProps(
       {type: 'button', ...getAnchorProps(), ...triggerEvents},

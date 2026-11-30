@@ -3,6 +3,7 @@ import type {PropsWithChildren} from 'react'
 import {useRender} from '../hooks/useRender'
 import type {RenderComponentProps} from '../hooks/useRender'
 import {mergeProps} from '../utils/mergeProps'
+import {Button} from './Button'
 import {PopoverContext, usePopoverContext} from './PopoverContext'
 import {usePopover} from './usePopover'
 import type {UsePopoverConfig} from './usePopover'
@@ -23,7 +24,7 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(function Trigg
   const {getTriggerProps} = usePopoverContext()
 
   return useRender({
-    defaultTagName: 'button',
+    defaultTagName: Button,
     render,
     props: mergeProps({type: 'button', ...getTriggerProps()}, rest),
     ref: forwardedRef,
@@ -49,7 +50,7 @@ const Close = React.forwardRef<HTMLButtonElement, CloseProps>(function Close({re
   const {getCloseProps} = usePopoverContext()
 
   return useRender({
-    defaultTagName: 'button',
+    defaultTagName: Button,
     render,
     props: mergeProps({type: 'button', ...getCloseProps()}, rest),
     ref: forwardedRef,

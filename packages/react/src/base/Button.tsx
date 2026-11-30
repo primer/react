@@ -3,6 +3,8 @@ import classes from './Button.module.css'
 import {mergeProps} from '../utils/mergeProps'
 
 type ButtonProps = ComponentPropsWithoutRef<'button'> & {
+  commandfor?: string
+  command?: string
   disabled?: boolean
   focusableWhenDisabled?: boolean
 }
