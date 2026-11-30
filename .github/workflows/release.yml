@@ -149,6 +149,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Downstream consumers can pin the published archive even before registry mirrors refresh.
+      - name: Report canary package integrity
+        continue-on-error: true
+        run: |
+          version=$(jq -r .version packages/react/package.json)
+          npm view "@primer/react@$version" version dist --json
+
       - name: Report versions
         uses: primer/.github/.github/actions/report-versions@v2.4.0
 

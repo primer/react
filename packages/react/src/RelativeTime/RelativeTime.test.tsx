@@ -1,10 +1,10 @@
-import {act, createRef} from 'react'
+import {createRef} from 'react'
 import {hydrateRoot, type Root} from 'react-dom/client'
 import {renderToString} from 'react-dom/server'
 import {describe, expect, it, vi} from 'vitest'
 import type {RelativeTimeElement} from '@github/relative-time-element'
 import RelativeTime from '.'
-import {render} from '@testing-library/react'
+import {act, render} from '@testing-library/react'
 import {implementsClassName} from '../utils/testing'
 
 describe('RelativeTime', () => {

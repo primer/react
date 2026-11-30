@@ -58,6 +58,19 @@ describe('ExperimentalRelativeTime', () => {
     expect(container.textContent).toBe('last week')
   })
 
+  it.each([
+    {now: '2025-01-05T12:00:00Z', date: '2024-01-05T12:00:00Z'},
+    {now: '2024-01-05T12:00:00Z', date: '2025-01-05T12:00:00Z'},
+    {now: '2025-01-01T12:00:00Z', date: '2024-01-02T12:00:00Z'},
+    {now: '2024-12-31T12:00:00Z', date: '2026-01-01T12:00:00Z'},
+  ])('does not count calendar-year boundaries as elapsed years: $now / $date', ({now, date}) => {
+    vi.setSystemTime(new Date(now))
+    const ui = <ExperimentalRelativeTime datetime={date} referenceTime={Date.parse(now)} format="micro" />
+    const {container} = render(ui)
+    expect(container.textContent).toBe('1y')
+    expect(renderToString(ui)).toContain('1y</time>')
+  })
+
   it('supports style and precision', () => {
     const {container, rerender} = render(<ExperimentalRelativeTime datetime={datetime} formatStyle="short" />)
     expect(container.textContent).toBe('1 min. ago')
@@ -96,6 +109,22 @@ describe('ExperimentalRelativeTime', () => {
     expect(container.textContent).toContain('6 mars')
     expect(container.firstChild).toHaveAttribute('title', expect.stringContaining('6 mars 2024'))
     expect(container.firstChild).not.toHaveAttribute('timeZone')
+  })
+
+  it('keeps the year when the displayed date belongs to a different local year', () => {
+    vi.setSystemTime(new Date('2025-01-02T12:00:00Z'))
+    const {container} = render(
+      <ExperimentalRelativeTime datetime="2025-01-01T00:30:00Z" format="datetime" timeZone="America/Los_Angeles" />,
+    )
+    expect(container.textContent).toBe('Tue, Dec 31, 2024')
+  })
+
+  it('omits the year when the dates share a local year despite different UTC years', () => {
+    vi.setSystemTime(new Date('2025-01-01T00:30:00Z'))
+    const {container} = render(
+      <ExperimentalRelativeTime datetime="2024-12-31T18:00:00Z" format="datetime" timeZone="America/Los_Angeles" />,
+    )
+    expect(container.textContent).toBe('Tue, Dec 31')
   })
 
   it('preserves explicit titles, including empty titles, and honors noTitle', () => {
@@ -139,6 +168,16 @@ describe('ExperimentalRelativeTime', () => {
       expect.objectContaining({oldText: '1 minute ago', newText: '2 minutes ago'}),
     )
   })
+
+  it.each([undefined, '2020-01-01T00:00:00Z'])(
+    'refreshes an idle or hourly clock when the date changes: %s',
+    initialDatetime => {
+      const {container, rerender} = render(<ExperimentalRelativeTime datetime={initialDatetime} />)
+      vi.setSystemTime(referenceTime + 10 * 60_000)
+      rerender(<ExperimentalRelativeTime date={new Date(referenceTime + 5 * 60_000)} />)
+      expect(container.textContent).toBe('5 minutes ago')
+    },
+  )
 
   it('updates live text, dispatches bubbling events, and cleans up on unmount', () => {
     const callback = vi.fn()

@@ -193,7 +193,7 @@ function getRelativeTimeUnit(duration: Duration, now: number): [number, Intl.Rel
       years = 0
     } else {
       months = 0
-      years = yearDiff * sign
+      years = Math.floor(monthsDiff / 12)
     }
     if (months || years) days = 0
   }
@@ -263,14 +263,30 @@ function getDateTimeOptions({
   timeZoneName,
   timeZone = 'UTC',
   formatStyle = 'short',
+  lang = 'en',
 }: Pick<
   ExperimentalRelativeTimeProps,
-  'second' | 'minute' | 'hour' | 'weekday' | 'day' | 'month' | 'year' | 'timeZoneName' | 'timeZone' | 'formatStyle'
+  | 'second'
+  | 'minute'
+  | 'hour'
+  | 'weekday'
+  | 'day'
+  | 'month'
+  | 'year'
+  | 'timeZoneName'
+  | 'timeZone'
+  | 'formatStyle'
+  | 'lang'
 > & {
   date: Date
   now: number
   format: RelativeTimeFormat
 }): Intl.DateTimeFormatOptions {
+  const yearOptions = {year: 'numeric', timeZone} as const
+  const yearFormatter = getCachedFormatter(
+    `datetime:${getFormatterCacheKey(lang, yearOptions)}`,
+    () => new Intl.DateTimeFormat(lang, yearOptions),
+  )
   return {
     second: second || undefined,
     minute: minute || undefined,
@@ -281,7 +297,7 @@ function getDateTimeOptions({
     year:
       year === ''
         ? undefined
-        : (year ?? (date.getUTCFullYear() === new Date(now).getUTCFullYear() ? undefined : 'numeric')),
+        : (year ?? (yearFormatter.format(date) === yearFormatter.format(new Date(now)) ? undefined : 'numeric')),
     timeZoneName: timeZoneName || undefined,
     timeZone,
   }
@@ -528,6 +544,8 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
 
     useEffect(() => {
       if (timestamp === undefined) return
+      // A prop change may restart a clock that was idle or only updating hourly.
+      setNow(Date.now())
       const date = new Date(timestamp)
       let timer: number
       function schedule() {
