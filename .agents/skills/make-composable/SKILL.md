@@ -168,9 +168,9 @@ Use the decision at hand to select the relevant modular-ds skill. Invoke it when
 applicable; use the section links for targeted reference. Do not load every
 modular-ds skill by default.
 
-For the SelectPanel reference, read its table of contents first, then only the
+For the migration lessons reference, read its table of contents first, then only the
 relevant sections. Retain the style guide's precedence and the
-[known guidance caveats](./references/selectpanel-lessons.md#do-not-copy-blindly).
+[known guidance caveats](./references/lessons.md#do-not-copy-blindly).
 Report new conflicts and propose a resolution; do not silently change an existing
 API or edit other guidance as part of this migration.
 
@@ -182,4 +182,4 @@ API or edit other guidance as part of this migration.
 | [Utilities: controlled component contract](../modular-ds-utilities/SKILL.md#controlled-component-contract)               | Reconciling native behavior with React-controlled state.                                                   |
 | [Config: adoption surfaces](../modular-ds-config-components/SKILL.md#adoption-surfaces)                                  | Adapting the existing configured API onto shared parts.                                                    |
 | [Accessibility: applying the matrix](../modular-ds-accessibility-contract/SKILL.md#applying-this-to-other-aria-patterns) | Assigning accessibility responsibilities for the target pattern.                                           |
-| [SelectPanel lessons](./references/selectpanel-lessons.md)                                                               | Concrete migration evidence, native boundaries, known guidance conflicts, and a Pagination starting point. |
+| [Migration lessons](./references/lessons.md)                                                                             | Concrete migration evidence, native boundaries, known guidance conflicts, and a Pagination starting point. |
