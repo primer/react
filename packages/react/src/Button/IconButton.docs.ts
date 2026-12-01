@@ -27,8 +27,9 @@ export default defineComponent({
     {
       name: 'children',
       type: 'React.ReactNode',
-      required: true,
-      description: 'This will be the Button description.',
+      required: false,
+      description:
+        'Rendered only when `icon` is null or undefined. Use `description` for supplemental tooltip text when the tooltip is available; the tooltip requires a nonempty `aria-label`. Name the button with either `aria-label` or `aria-labelledby`.',
     },
     {
       name: 'as',
@@ -59,6 +60,21 @@ export default defineComponent({
       required: false,
     },
     {
+      name: 'loading',
+      type: 'boolean',
+      description:
+        'When true, the button is in a loading state. A spinner replaces the icon and the button automatically announces its loading state to screen readers through a built-in, visually hidden live region. Do not add your own separate `aria-live` loading message for the button, as that would cause a duplicate announcement.',
+      required: false,
+    },
+    {
+      name: 'loadingAnnouncement',
+      type: 'string',
+      defaultValue: "'Loading'",
+      description:
+        'The text announced to screen readers through the built-in, visually hidden live region when the button enters its loading state. Requires the `loading` prop to be true.',
+      required: false,
+    },
+    {
       name: 'inactive',
       type: 'boolean',
       description:
@@ -76,7 +92,14 @@ export default defineComponent({
       name: 'aria-label',
       type: 'string',
       description:
-        'Use an aria label to describe the functionality of the button. Please refer to [our guidance on alt text](https://primer.style/guides/accessibility/alternative-text-for-images) for tips on writing good alternative text.',
+        'Provide either `aria-label` or `aria-labelledby`, but not both, to name the button. Please refer to [our guidance on alt text](https://primer.style/guides/accessibility/alternative-text-for-images) for tips on writing good alternative text.',
+      required: false,
+    },
+    {
+      name: 'aria-labelledby',
+      type: 'string',
+      description:
+        'ID of the element that names the button. Provide either `aria-labelledby` or `aria-label`, but not both.',
       required: false,
     },
     {

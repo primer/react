@@ -64,6 +64,7 @@ export default defineComponent({
   subcomponents: [
     {
       name: 'IssueLabelToken',
+      deprecated: true,
       props: [
         {name: 'fillColor', type: 'string', description: 'The color that corresponds to the label', required: false},
         {name: 'text', required: true, type: 'string', description: 'The text label inside the token'},

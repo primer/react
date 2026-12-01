@@ -15,8 +15,9 @@ export default defineComponent({
     {
       name: 'as',
       type: 'React.ElementType',
-      description: 'The HTML element or React component to render as the root element',
-      required: true,
+      description:
+        'The HTML element or React component to render as the root element. When omitted, `href` selects an anchor, `onClick` selects a button, and otherwise a span is used.',
+      required: false,
     },
     {name: 'className', type: 'string', description: 'Class name for custom styling', required: false},
     {name: 'fillColor', type: 'string', description: 'The hex code for a custom background color', required: false},

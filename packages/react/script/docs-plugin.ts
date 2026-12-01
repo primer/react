@@ -71,6 +71,9 @@ function readTable(value: Literal | undefined, field: string): Table {
     if (typeof prop.required !== 'boolean') {
       throw new Error(`Expected a boolean for ${qualified}.required.`)
     }
+    if (prop.deprecated !== undefined && typeof prop.deprecated !== 'boolean') {
+      throw new Error(`Expected a boolean for ${qualified}.deprecated.`)
+    }
     return {
       name: propName,
       type: string(prop.type, `${qualified}.type`),
@@ -78,6 +81,7 @@ function readTable(value: Literal | undefined, field: string): Table {
       required: prop.required,
       defaultValue:
         prop.defaultValue === undefined ? undefined : string(prop.defaultValue, `${qualified}.defaultValue`),
+      deprecated: prop.deprecated,
     }
   })
   if (data.passthrough === undefined) {
@@ -236,7 +240,7 @@ function renderTable({props, passthrough}: Table) {
       inlineCode(prop.type),
       prop.required ? 'Yes' : 'No',
       prop.defaultValue === undefined ? '' : inlineCode(prop.defaultValue === '' ? "''" : prop.defaultValue),
-      prose(prop.description),
+      [prop.deprecated ? '**Deprecated.**' : '', prose(prop.description)].filter(Boolean).join(' '),
     ]
     lines.push(`| ${fields.join(' | ')} |`)
   }

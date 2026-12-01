@@ -1,7 +1,8 @@
 import {micromark} from 'micromark'
 import {gfmTable, gfmTableHtml} from 'micromark-extension-gfm-table'
 import {rolldown, type Plugin} from 'rolldown'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, expectTypeOf, it} from 'vitest'
+import type {ComponentDocs} from '../src/docs/component'
 import {docs} from './docs-plugin'
 
 function metadata(name: string, entrypoint = '@primer/react', props: unknown = [], extra = {}) {
@@ -41,6 +42,10 @@ async function bundle(modules: Record<string, string>, plugin?: Plugin) {
 }
 
 describe('component props Markdown', () => {
+  it('exposes an optional boolean subcomponent deprecation marker in the shared schema', () => {
+    expectTypeOf<ComponentDocs['subcomponents'][number]['deprecated']>().toEqualTypeOf<boolean | undefined>()
+  })
+
   it('emits one canonical asset per metadata module without changing generated JS', async () => {
     const tooltip = '\0TooltipV2.docs.ts'
     const files = {
@@ -134,6 +139,49 @@ describe('component props Markdown', () => {
     ).rejects.toThrow('Conflicting props documentation path docs/components/WIDGET/props.md')
   })
 
+  it('marks deprecated props in every table without changing other descriptions', async () => {
+    const deprecated: ComponentDocs['props'][number] = {
+      name: 'icon',
+      type: 'ReactNode',
+      required: false,
+      deprecated: true,
+      description: 'Use `leadingVisual` | <fallback>.',
+    }
+    const notDeprecated = {...deprecated, name: 'current', deprecated: false}
+    const unmarked = {name: 'other', type: 'string', required: false, description: 'Still supported.'}
+    const emptyDescription = {...deprecated, name: 'old', description: ''}
+    const output = await bundle(
+      {
+        '\0Widget.docs.ts': metadata('Widget', '@primer/react', [deprecated, notDeprecated, unmarked], {
+          subcomponents: [{name: 'Widget.Item', props: [deprecated]}],
+          relatedTypes: [{name: 'WidgetOptions', props: [emptyDescription]}],
+        }),
+      },
+      docs(),
+    )
+    const asset = output.find(file => file.fileName === 'docs/components/Widget/props.md')
+    if (asset?.type !== 'asset' || typeof asset.source !== 'string') {
+      throw new Error('Missing props Markdown')
+    }
+    const html = micromark(asset.source, {
+      extensions: [gfmTable()],
+      htmlExtensions: [gfmTableHtml()],
+      allowDangerousHtml: true,
+    })
+    expect(html.match(/<td>.*?<\/td>/g)?.filter((_, index) => index % 5 === 4)).toEqual([
+      // eslint-disable-next-line github/unescaped-html-literal -- Expected renderer output.
+      '<td><strong>Deprecated.</strong> Use <code>leadingVisual</code> | &lt;fallback&gt;.</td>',
+      // eslint-disable-next-line github/unescaped-html-literal -- Expected renderer output.
+      '<td>Use <code>leadingVisual</code> | &lt;fallback&gt;.</td>',
+      // eslint-disable-next-line github/unescaped-html-literal -- Expected renderer output.
+      '<td>Still supported.</td>',
+      // eslint-disable-next-line github/unescaped-html-literal -- Expected renderer output.
+      '<td><strong>Deprecated.</strong> Use <code>leadingVisual</code> | &lt;fallback&gt;.</td>',
+      // eslint-disable-next-line github/unescaped-html-literal -- Expected renderer output.
+      '<td><strong>Deprecated.</strong></td>',
+    ])
+  })
+
   it('renders literal backslash-pipes, escaped backticks, and code newlines in the intended GFM cells', async () => {
     const output = await bundle(
       {
@@ -184,6 +232,12 @@ describe('component props Markdown', () => {
     [metadata('../Widget'), 'Unsafe component name'],
     [metadata('Widget', '@primer/react/../../escape'), 'Unsupported component importPath'],
     ['export default defineComponent(loadMetadata())', 'Unsupported metadata expression'],
+    [
+      metadata('Widget', '@primer/react', [
+        {name: 'icon', type: 'string', description: '', required: false, deprecated: 'true'},
+      ]),
+      'Expected a boolean for Widget.icon.deprecated.',
+    ],
   ])('rejects unsafe output paths or nonliteral metadata', async (code, message) => {
     await expect(bundle({'\0Widget.docs.ts': code}, docs())).rejects.toThrow(message)
   })

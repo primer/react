@@ -7,14 +7,23 @@ export default defineComponent({
   a11yReviewed: '2025-01-08',
   stories: [],
   importPath: '@primer/react',
-  props: [],
+  props: [
+    {
+      name: 'as',
+      type: 'React.ElementType',
+      defaultValue: "'header'",
+      description: 'Element or component to render instead of the default header.',
+      required: false,
+    },
+  ],
+  passthrough: {element: 'header', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/header#attributes'},
   subcomponents: [
     {
       name: 'Header.Item',
       props: [
         {
           name: 'full',
-          type: 'string',
+          type: 'boolean',
           description: 'Stretches item to fill the available space',
           required: false,
         },

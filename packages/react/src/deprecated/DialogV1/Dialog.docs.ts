@@ -51,5 +51,20 @@ export default defineComponent({
     },
     {name: 'wide', type: 'boolean', description: 'Use the wide dialog width.', required: false},
   ],
-  subcomponents: [{name: 'Dialog.Header', props: [], displayName: 'Header'}],
+  subcomponents: [
+    {
+      name: 'Dialog.Header',
+      props: [
+        {
+          name: 'as',
+          type: 'React.ElementType',
+          defaultValue: "'div'",
+          description: 'Element or component to render instead of the default div.',
+          required: false,
+        },
+      ],
+      passthrough: {element: 'div', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes'},
+      displayName: 'Header',
+    },
+  ],
 })

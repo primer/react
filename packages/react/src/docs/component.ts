@@ -22,6 +22,7 @@ type Subcomponent = {
   displayName: string
   props: Array<ComponentProp>
   passthrough?: Passthrough
+  deprecated?: boolean
 }
 
 type Passthrough = {
@@ -35,6 +36,7 @@ type ComponentProp = {
   description: string
   required: boolean
   defaultValue?: string
+  deprecated?: boolean
 }
 
 function defineComponent<const T extends ComponentDocs>(component: T): T {

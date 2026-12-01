@@ -80,6 +80,7 @@
   ],
   "files": [
     "dist",
+    "docs/AGENTS.md",
     "generated",
     "CHANGELOG.md"
   ],

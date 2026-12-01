@@ -29,6 +29,8 @@ export default defineComponent({
     'components-button-features--loading-with-trailing-visual',
     'components-button-features--loading-with-trailing-action',
     'components-button-features--loading-trigger',
+    'components-button-examples--loading-status-announcement-successful',
+    'components-button-examples--loading-status-announcement-error',
     'components-button-features--label-wrap',
     'components-button-features--inactive-button-with-tooltip',
     'components-button-features--expanded-button',
@@ -55,7 +57,7 @@ export default defineComponent({
       required: false,
     },
     {name: 'block', type: 'boolean', description: 'Allow button width to fill its container.', required: false},
-    {name: 'children', required: true, type: 'React.ReactNode', description: 'The content of the button.'},
+    {name: 'children', required: false, type: 'React.ReactNode', description: 'The content of the button.'},
     {name: 'count', type: 'number', description: 'For counter buttons, the number to display.', required: false},
     {
       name: 'inactive',
@@ -70,11 +72,19 @@ export default defineComponent({
       description: 'A visual to display before the button text.',
       required: false,
     },
-    {name: 'loading', type: 'boolean', description: 'When true, the button is in a loading state.', required: false},
+    {
+      name: 'loading',
+      type: 'boolean',
+      description:
+        'When true, the button is in a loading state and displays a spinner. The button automatically announces its loading state to screen readers through a built-in, visually hidden live region. Do not add a separate `aria-live` loading message for the button, as that would cause a duplicate announcement.',
+      required: false,
+    },
     {
       name: 'loadingAnnouncement',
       type: 'string',
-      description: 'The content to announce to screen readers when loading. This requires `loading` prop to be true',
+      defaultValue: "'Loading'",
+      description:
+        'The text announced to screen readers through the built-in, visually hidden live region when the button enters its loading state. Requires the `loading` prop to be true.',
       required: false,
     },
     {

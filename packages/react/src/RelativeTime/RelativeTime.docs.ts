@@ -16,14 +16,12 @@ export default defineComponent({
     {
       name: 'datetime',
       type: 'string',
-      defaultValue: '',
-      required: true,
-      description: 'An ISO8601 time representing the time',
+      required: false,
+      description: 'An ISO8601 time representing the time. When non-empty, it takes precedence over `date`.',
     },
     {
       name: 'date',
-      type: 'string',
-      defaultValue: '',
+      type: 'Date | null',
       description:
         'Instead of passing the `datetime`, it is possible to pass a full `Date` object into the `date` prop',
       required: false,

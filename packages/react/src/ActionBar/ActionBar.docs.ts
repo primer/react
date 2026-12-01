@@ -20,7 +20,7 @@ export default defineComponent({
       required: false,
       description: 'When provided, uses the element with that ID as the accessible name for the ActionBar',
     },
-    {name: 'children', type: 'ReactNode', required: false, description: 'Buttons in the action bar'},
+    {name: 'children', type: 'ReactNode', required: true, description: 'Buttons in the action bar'},
     {
       name: 'size',
       type: "'small' | 'large' | 'medium'",
@@ -51,8 +51,9 @@ export default defineComponent({
         {
           name: 'children',
           type: 'React.ReactNode',
-          required: true,
-          description: 'This will be the Button description.',
+          required: false,
+          description:
+            'Rendered only when `icon` is null or undefined. Use `description` for supplemental tooltip text when the IconButton tooltip is available; the tooltip requires a nonempty `aria-label`. The button supports `aria-label` or `aria-labelledby`, but its overflow menu item uses only `aria-label` for its label, so use `aria-label` when the action may overflow.',
         },
         {
           name: 'icon',

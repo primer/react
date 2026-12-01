@@ -24,9 +24,10 @@ export default defineComponent({
     },
     {
       name: 'variant',
-      description: 'Specify the type of the inline message',
-      type: "'critical' | 'success' | 'unvailable' | 'warning'",
-      required: true,
+      description:
+        'Specify the type of the inline message. When omitted and no leading visual is supplied, the information icon is shown.',
+      type: "'critical' | 'success' | 'unavailable' | 'warning'",
+      required: false,
     },
     {
       name: 'leadingVisual',

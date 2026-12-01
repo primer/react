@@ -15,10 +15,16 @@ export default defineComponent({
   importPath: '@primer/react',
   props: [
     {
+      name: 'title',
+      type: 'string',
+      description: 'The full text title forwarded to the root element.',
+      required: true,
+    },
+    {
       name: 'maxWidth',
-      type: 'number',
+      type: 'number | string',
       defaultValue: '125',
-      description: 'Sets the max-width of the text.',
+      description: 'Sets the max-width of the text. Numbers are interpreted as pixels; strings are CSS values.',
       required: false,
     },
     {
