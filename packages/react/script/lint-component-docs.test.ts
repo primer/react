@@ -138,11 +138,20 @@ describe('typed component docs coverage', () => {
     const result = lint(
       simple,
       docs(
-        "{name: 'title', type: 'string', description: '', required: true}," +
+        "{name: 'title', type: 'string', required: true}," +
           "{name: 'enabled', type: 'boolean', description: 'Whether the widget is on.', required: false, defaultValue: 'false'}",
       ),
     )
     expect(result).toEqual([])
+  })
+
+  it.each(['description', 'defaultValue'] as const)('rejects an empty %s field', field => {
+    const result = lint(simple, docs(`{name: 'enabled', type: 'boolean', required: false, ${field}: ''}`))
+    expect(result).toContainEqual({
+      kind: 'invalid',
+      subject: `Widget.enabled.${field}`,
+      message: `Omit empty ${field}.`,
+    })
   })
 
   it('reports variant-only props without guessing at requiredness', () => {

@@ -38,7 +38,6 @@ export default defineComponent({
     {
       name: 'size',
       type: "'small' | 'medium' | 'large'",
-      defaultValue: '',
       description: 'Creates a smaller or larger input than the default.',
       required: false,
     },

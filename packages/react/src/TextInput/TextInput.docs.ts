@@ -28,7 +28,6 @@ export default defineComponent({
     {
       name: 'aria-label',
       type: 'string',
-      defaultValue: '',
       description: 'Gives the input an accessible name.',
       required: false,
     },
@@ -62,7 +61,6 @@ export default defineComponent({
     {
       name: 'size',
       type: "'small' | 'medium' | 'large'",
-      defaultValue: '',
       description: 'Creates a smaller or larger input than the default.',
       required: false,
     },
@@ -75,7 +73,6 @@ export default defineComponent({
     {
       name: 'loaderPosition',
       type: "'auto' | 'leading' | 'trailing'",
-      defaultValue: '',
       description:
         "Which position to render the loading indicator\n\n- 'auto' (default): at the end of the input, unless a `leadingVisual` is passed. Then, it will render at the beginning\n- 'leading': at the beginning of the input\n- 'trailing': at the end of the input",
       required: false,
@@ -122,7 +119,7 @@ export default defineComponent({
     {
       name: 'variant',
       type: "'small' | 'medium' | 'large'",
-      defaultValue: '',
+
       deprecated: true,
       description: '(Use size) Creates a smaller or larger input than the default.',
       required: false,
@@ -130,7 +127,7 @@ export default defineComponent({
     {
       name: 'width',
       type: 'string | number',
-      defaultValue: '',
+
       deprecated: true,
       description: '(Use css modules) Set the width of the input',
       required: false,
@@ -186,7 +183,7 @@ export default defineComponent({
         {
           name: 'variant',
           type: "'default' | 'primary' | 'invisible' | 'danger'",
-          defaultValue: '',
+
           deprecated: true,
           description: "(Deprecated so that only the 'invisible' variant is used) Determine's the styles on a button",
           required: false,

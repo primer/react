@@ -25,7 +25,6 @@ export default defineComponent({
       name: 'children',
       type: 'CheckboxGroup.Label | CheckboxGroup.Caption | CheckboxGroup.Validation | FormControl',
       required: true,
-      description: '',
     },
     {
       name: 'disabled',

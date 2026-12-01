@@ -22,7 +22,6 @@ export default defineComponent({
     {
       name: 'containerName',
       type: 'string',
-      defaultValue: '',
       description:
         'Renders the portal children into the container registered with the given name. If omitted, children are rendered into the default portal root.',
       required: false,

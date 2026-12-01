@@ -28,14 +28,12 @@ export default defineComponent({
     {
       name: 'cols',
       type: 'number',
-      defaultValue: '',
       description: 'Specifies the visible width of a text area.',
       required: false,
     },
     {
       name: 'rows',
       type: 'number',
-      defaultValue: '',
       description: 'Specifies the visible height of a text area.',
       required: false,
     },

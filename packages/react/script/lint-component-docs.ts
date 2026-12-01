@@ -122,6 +122,15 @@ function table(value: LiteralObject, findings: Array<Finding>): Table {
       findings.push({kind: 'invalid', subject: `${name}.${propName}`, message: 'Duplicate prop entry.'})
       continue
     }
+    for (const field of ['description', 'defaultValue'] as const) {
+      if (prop[field] === '') {
+        findings.push({
+          kind: 'invalid',
+          subject: `${name}.${propName}.${field}`,
+          message: `Omit empty ${field}.`,
+        })
+      }
+    }
     props.set(propName, prop)
   }
   return {name, props}
@@ -291,7 +300,9 @@ function reportFields(findings: Array<Finding>, documented: Table, suggestions: 
       if (value === undefined && suggested?.[field] !== undefined) {
         findings.push({kind: 'missing', subject, message: `Add ${JSON.stringify(suggested[field])}.`})
       } else if (
-        value !== undefined ? typeof value !== (field === 'required' ? 'boolean' : 'string') : field !== 'defaultValue'
+        value !== undefined
+          ? typeof value !== (field === 'required' ? 'boolean' : 'string')
+          : field !== 'defaultValue' && field !== 'description'
       ) {
         findings.push({
           kind: 'invalid',

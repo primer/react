@@ -18,8 +18,8 @@ export default defineComponent({
   importPath: '@primer/react/experimental',
   props: [
     {name: 'border', type: 'boolean', description: 'Add a border around this component', required: false},
-    {name: 'narrow', type: 'boolean', description: '', required: false},
-    {name: 'spacious', type: 'boolean', description: '', required: false},
+    {name: 'narrow', type: 'boolean', required: false},
+    {name: 'spacious', type: 'boolean', required: false},
     {
       name: 'className',
       type: 'string',

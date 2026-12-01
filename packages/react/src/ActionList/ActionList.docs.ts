@@ -12,7 +12,6 @@ export default defineComponent({
       name: 'children',
       type: 'Array<ActionList.Item> | Array<ActionList.LinkItem> | Array<ActionList.Group>',
       required: true,
-      description: '',
     },
     {
       name: 'variant',
@@ -25,7 +24,6 @@ export default defineComponent({
     {
       name: 'selectionVariant',
       type: "'single' | 'multiple'",
-      defaultValue: '',
       description: 'Whether multiple items or a single item can be selected.',
       required: false,
     },
@@ -34,13 +32,11 @@ export default defineComponent({
       type: 'boolean',
       description:
         'Display a divider above each `Item` in this `List` when it does not follow a `Header` or `Divider`.',
-      defaultValue: '',
       required: false,
     },
     {
       name: 'role',
       type: 'AriaRole',
-      defaultValue: '',
       description: 'ARIA role describing the function of the list. `listbox` and `menu` are a common values.',
       required: false,
     },
@@ -115,7 +111,6 @@ export default defineComponent({
         {
           name: 'role',
           type: 'AriaRole',
-          defaultValue: '',
           description: 'ARIA role describing the function of the item. `option` is a common value.',
           required: false,
         },
@@ -124,7 +119,6 @@ export default defineComponent({
           type: 'string',
           required: false,
           description: 'id to attach to the root element of the Item',
-          defaultValue: '',
         },
       ],
       displayName: 'Item',
@@ -145,7 +139,7 @@ export default defineComponent({
           required: false,
           description: 'The level of the heading',
         },
-        {name: 'visuallyHidden', type: 'boolean', required: false, description: '', defaultValue: ''},
+        {name: 'visuallyHidden', type: 'boolean', required: false},
       ],
       displayName: 'Heading',
     },
@@ -156,7 +150,6 @@ export default defineComponent({
           name: 'children',
           type: 'React.ReactNode | ActionList.LeadingVisual | ActionList.Description | ActionList.TrailingVisual',
           required: true,
-          description: '',
         },
         {
           name: 'active',
@@ -272,7 +265,7 @@ export default defineComponent({
     {
       name: 'ActionList.Description',
       props: [
-        {name: 'children', type: 'React.ReactNode', required: true, description: ''},
+        {name: 'children', type: 'React.ReactNode', required: true},
         {
           name: 'variant',
           type: "'inline' | 'block'",
@@ -315,7 +308,7 @@ export default defineComponent({
           required: false,
           description: 'Secondary text which provides additional information about a `Group`.',
         },
-        {name: 'visuallyHidden', type: 'boolean', required: false, description: '', defaultValue: ''},
+        {name: 'visuallyHidden', type: 'boolean', required: false},
         {
           name: 'as',
           type: 'h1 | h2 | h3 | h4 | h5 | h6',
@@ -334,7 +327,6 @@ export default defineComponent({
           name: 'children',
           type: 'Array<ActionList.Item> | Array<ActionList.LinkItem>',
           required: true,
-          description: '',
         },
         {
           name: 'title',
@@ -360,14 +352,12 @@ export default defineComponent({
         {
           name: 'selectionVariant',
           type: "'single' | 'multiple' | false",
-          defaultValue: '',
           description: 'Set `selectionVariant` at the group level.',
           required: false,
         },
         {
           name: 'role',
           type: 'AriaRole',
-          defaultValue: '',
           description:
             'ARIA role describing the function of the list inside the group. `listbox` and `menu` are a common values.',
           required: false,

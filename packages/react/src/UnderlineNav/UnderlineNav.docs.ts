@@ -24,7 +24,7 @@ export default defineComponent({
         "A unique name for the rendered nav landmark. It will also be used to label the arrow\nbuttons that control the scroll behaviour on coarse pointer devices. (I.e.\n'Scroll _aria-label_ left/right')\n",
       required: false,
     },
-    {name: 'children', type: 'Array<UnderlineNav.Item>', required: true, description: ''},
+    {name: 'children', type: 'Array<UnderlineNav.Item>', required: true},
     {
       name: 'loadingCounters',
       type: 'boolean',
@@ -71,7 +71,6 @@ export default defineComponent({
         {
           name: 'href',
           type: 'string',
-          defaultValue: '',
           description:
             'The URL that the item navigates to. Native anchor items default to `href="#"`. When a custom component is supplied with `as`, no default `href` is added; provide the navigation props required by that component, such as `to` for React Router.',
           required: false,

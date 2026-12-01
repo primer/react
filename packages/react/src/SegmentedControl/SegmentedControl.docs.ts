@@ -21,9 +21,9 @@ export default defineComponent({
   ],
   importPath: '@primer/react',
   props: [
-    {name: 'aria-label', type: 'string', description: '', required: false},
-    {name: 'aria-labelledby', type: 'string', description: '', required: false},
-    {name: 'aria-describedby', type: 'string', description: '', required: false},
+    {name: 'aria-label', type: 'string', required: false},
+    {name: 'aria-labelledby', type: 'string', required: false},
+    {name: 'aria-describedby', type: 'string', required: false},
     {
       name: 'fullWidth',
       type: '| boolean | { narrow?: boolean regular?: boolean wide?: boolean }',
@@ -47,7 +47,6 @@ export default defineComponent({
       name: 'size',
       type: "'small' | 'medium'",
       description: 'The size of the buttons',
-      defaultValue: '',
       required: false,
     },
   ],
@@ -71,7 +70,6 @@ export default defineComponent({
         {
           name: 'selected',
           type: 'boolean',
-          defaultValue: '',
           description:
             'Whether the segment is selected. This is used for controlled SegmentedControls, and needs to be updated using the onChange handler on SegmentedControl.',
           required: false,
@@ -79,7 +77,6 @@ export default defineComponent({
         {
           name: 'defaultSelected',
           type: 'boolean',
-          defaultValue: '',
           description:
             'Whether the segment is selected. This is used for uncontrolled SegmentedControls to pick one SegmentedControlButton that is selected on the initial render.',
           required: false,
@@ -96,7 +93,7 @@ export default defineComponent({
     {
       name: 'SegmentedControl.IconButton',
       props: [
-        {name: 'aria-label', type: 'string', required: true, description: ''},
+        {name: 'aria-label', type: 'string', required: true},
         {
           name: 'icon',
           type: 'Component',
@@ -106,7 +103,6 @@ export default defineComponent({
         {
           name: 'selected',
           type: 'boolean',
-          defaultValue: '',
           description:
             'Whether the segment is selected. This is used for controlled SegmentedControls, and needs to be updated using the onChange handler on SegmentedControl.',
           required: false,
@@ -114,7 +110,6 @@ export default defineComponent({
         {
           name: 'defaultSelected',
           type: 'boolean',
-          defaultValue: '',
           description:
             'Whether the segment is selected. This is used for uncontrolled SegmentedControls to pick one SegmentedControlButton that is selected on the initial render.',
           required: false,
@@ -131,7 +126,6 @@ export default defineComponent({
           required: false,
           description:
             'If `description` is provided, we will use a Tooltip to describe the button. Then `aria-label` is used to label the button.',
-          defaultValue: '',
         },
       ],
       displayName: 'IconButton',

@@ -47,7 +47,7 @@ export default defineComponent({
   subcomponents: [
     {
       name: 'ActionMenu.Button',
-      props: [{name: 'children', type: 'React.ReactElement', required: true, description: ''}],
+      props: [{name: 'children', type: 'React.ReactElement', required: true}],
       passthrough: {element: 'Button', url: '/react/Button'},
       displayName: 'Button',
     },
@@ -60,15 +60,15 @@ export default defineComponent({
           required: true,
           description: 'Accepts a single child element',
         },
-        {name: 'id', type: 'string', description: '', defaultValue: '', required: false},
+        {name: 'id', type: 'string', required: false},
       ],
       displayName: 'Anchor',
     },
     {
       name: 'ActionMenu.Overlay',
       props: [
-        {name: 'children', type: 'React.ReactNode', required: true, description: ''},
-        {name: 'align', type: 'start | center | end', defaultValue: 'start', description: '', required: false},
+        {name: 'children', type: 'React.ReactNode', required: true},
+        {name: 'align', type: 'start | center | end', defaultValue: 'start', required: false},
         {
           name: 'side',
           type: "| 'inside-top' | 'inside-bottom' | 'inside-left' | 'inside-right' | 'inside-center' | 'outside-top' | 'outside-bottom' | 'outside-left' | 'outside-right'",

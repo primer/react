@@ -27,8 +27,8 @@ export default defineComponent({
   ],
   importPath: '@primer/react',
   props: [
-    {name: 'aria-label', type: 'string', description: '', required: false},
-    {name: 'aria-labelledby', type: 'string', defaultValue: '', description: '', required: false},
+    {name: 'aria-label', type: 'string', required: false},
+    {name: 'aria-labelledby', type: 'string', required: false},
     {
       name: 'disableItemGap',
       type: 'boolean',
@@ -208,9 +208,8 @@ export default defineComponent({
           required: false,
           description:
             'Style variations. Usage is discretionary.\n\n- `"filled"` - Superimposed on a background, offset from nearby content\n- `"subtle"` - Relatively less offset from nearby content',
-          defaultValue: '',
         },
-        {name: 'visuallyHidden', type: 'boolean', required: false, description: '', defaultValue: ''},
+        {name: 'visuallyHidden', type: 'boolean', required: false},
         {
           name: 'as',
           description:
@@ -235,7 +234,6 @@ export default defineComponent({
         {
           name: 'label',
           type: 'string',
-          defaultValue: '',
           required: true,
           description: 'Accessible name for the control.',
         },
@@ -261,7 +259,6 @@ export default defineComponent({
         {
           name: 'label',
           type: 'string',
-          defaultValue: '',
           required: true,
           description: 'Accessible name for the control.',
         },

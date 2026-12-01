@@ -42,7 +42,6 @@ export default defineComponent({
     {
       name: 'defaultValue',
       type: 'string',
-      defaultValue: '',
       description:
         'The value of the tab selected by default, for an uncontrolled component. Cannot be combined with `value`.',
       required: false,
@@ -97,7 +96,6 @@ export default defineComponent({
         {
           name: 'value',
           type: 'string',
-          defaultValue: '',
           description:
             "A value that uniquely identifies this tab, paired with the `UnderlinePanels.Panel` of the same `value`. Provide this to use domain values (e.g. `'branch'`) with the container's controlled `value`/`onChange` API. When omitted, tabs and panels are paired by DOM order.",
           required: false,
@@ -138,7 +136,6 @@ export default defineComponent({
         {
           name: 'value',
           type: 'string',
-          defaultValue: '',
           description:
             'A value that uniquely identifies this panel, paired with the `UnderlinePanels.Tab` of the same `value`. When omitted, tabs and panels are paired by DOM order.',
           required: false,

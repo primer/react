@@ -53,7 +53,6 @@ export default defineComponent({
     {
       name: 'anchorRef',
       type: 'React.RefObject<HTMLElement>',
-      defaultValue: '',
       description:
         'An override to the internal `renderAnchor` ref that will be used to position the overlay. When `renderAnchor` is `null`, this can be used to make an anchor that is detached from ` AnchoredOverlay `.',
       required: false,
@@ -61,7 +60,6 @@ export default defineComponent({
     {
       name: 'anchorId',
       type: 'string',
-      defaultValue: '',
       description: 'An override to the internal id that will be passed to the anchor.',
       required: false,
     },
@@ -69,10 +67,9 @@ export default defineComponent({
       name: 'side',
       type: "| 'inside-top' | 'inside-bottom' | 'inside-left' | 'inside-right' | 'inside-center' | 'outside-top' | 'outside-bottom' | 'outside-left' | 'outside-right'",
       defaultValue: "'outside-bottom'",
-      description: '',
       required: false,
     },
-    {name: 'align', type: "'start' | 'center' | 'end'", defaultValue: "'start'", description: '', required: false},
+    {name: 'align', type: "'start' | 'center' | 'end'", defaultValue: "'start'", required: false},
     {
       name: 'alignmentOffset',
       type: 'number',
@@ -92,21 +89,18 @@ export default defineComponent({
     {
       name: 'overlayProps',
       type: 'Partial<OverlayProps>',
-      defaultValue: '',
       description: 'Props to be spread on the internal `Overlay` component.',
       required: false,
     },
     {
       name: 'focusTrapSettings',
       type: 'Partial<FocusTrapHookSettings>',
-      defaultValue: '',
       description: 'Settings to apply to the focus trap on the internal `Overlay` component.',
       required: false,
     },
     {
       name: 'focusZoneSettings',
       type: 'Partial<FocusZoneHookSettings>',
-      defaultValue: '',
       description: 'Settings to apply to the focus zone on the internal `Overlay` component.',
       required: false,
     },
@@ -128,15 +122,11 @@ export default defineComponent({
       name: 'height',
       type: "'small' | 'initial' | 'large' | 'medium' | 'auto' | 'fit-content' | 'xsmall' | 'xlarge'",
       required: false,
-      description: '',
-      defaultValue: '',
     },
     {
       name: 'width',
       type: "'small' | 'large' | 'medium' | 'auto' | 'xlarge' | 'xxlarge'",
       required: false,
-      description: '',
-      defaultValue: '',
     },
     {
       name: 'pinPosition',

@@ -24,7 +24,6 @@ export default defineComponent({
     {
       name: 'hrefBuilder',
       type: 'function',
-      defaultValue: '',
       description: 'A function to generate links based on page number.',
       required: false,
     },

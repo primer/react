@@ -48,14 +48,12 @@ export default defineComponent({
     {
       name: 'variant',
       type: "'default' | 'primary' | 'danger' | 'invisible' | 'link'",
-      defaultValue: '',
       description: 'Changes the look and feel of the button which is different for each variant',
       required: false,
     },
     {
       name: 'size',
       type: "'small' | 'medium' | 'large'",
-      defaultValue: '',
       description: 'Changes the size of the icon button component',
       required: false,
     },
@@ -129,7 +127,6 @@ export default defineComponent({
       required: false,
       description:
         'If `description` is provided, we will use a Tooltip to describe the button. Then `aria-label` is used to label the button.',
-      defaultValue: '',
     },
   ],
   subcomponents: [],

@@ -48,14 +48,12 @@ export default defineComponent({
       name: 'columnGap',
       type: "| 'none' | 'condensed' | 'normal'",
       defaultValue: "'normal'",
-      description: '',
       required: false,
     },
     {
       name: 'rowGap',
       type: "| 'none' | 'condensed' | 'normal'",
       defaultValue: "'normal'",
-      description: '',
       required: false,
     },
   ],
@@ -86,7 +84,6 @@ export default defineComponent({
           name: 'divider',
           type: "| 'none' | 'line' | { narrow?: | 'none' | 'line' | 'filled' regular?: | 'none' | 'line' wide?: | 'none' | 'line' }",
           defaultValue: "'none'",
-          description: '',
           required: false,
         },
         {
@@ -240,7 +237,6 @@ export default defineComponent({
           name: 'divider',
           type: "| 'none' | 'line' | { narrow?: | 'none' | 'line' | 'filled' regular?: | 'none' | 'line' wide?: | 'none' | 'line' }",
           defaultValue: "'none'",
-          description: '',
           required: false,
         },
         {
@@ -262,7 +258,6 @@ export default defineComponent({
           name: 'position',
           type: "'end' | 'start' | { narrow?: 'end' | 'start'; regular?: 'end' | 'start'; wide?: 'end' | 'start'; }",
           description: 'Which side of the page the pane should be on. Can be changed for different viewport widths.',
-          defaultValue: '',
           required: false,
         },
         {
@@ -408,7 +403,6 @@ export default defineComponent({
           name: 'divider',
           type: "| 'none' | 'line' | { narrow?: | 'none' | 'line' | 'filled' regular?: | 'none' | 'line' wide?: | 'none' | 'line' }",
           defaultValue: "'none'",
-          description: '',
           required: false,
         },
         {

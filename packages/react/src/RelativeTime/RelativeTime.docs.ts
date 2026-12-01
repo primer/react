@@ -82,14 +82,12 @@ export default defineComponent({
     {
       name: 'weekday',
       type: "'short' | 'long' | 'narrow'",
-      defaultValue: '',
       description: 'The format with which to render weekdays',
       required: false,
     },
     {
       name: 'day',
       type: "'numeric' | '2-digit'",
-      defaultValue: '',
       description: 'The format with which to render days',
       required: false,
     },
@@ -103,7 +101,6 @@ export default defineComponent({
     {
       name: 'year',
       type: "'numeric' | '2-digit'",
-      defaultValue: '',
       description: 'The format with which to render years',
       required: false,
     },
@@ -122,26 +119,23 @@ export default defineComponent({
     {
       name: 'noTitle',
       type: 'boolean',
-      defaultValue: '',
       description: 'Removes the `title` attribute provided on the element by default',
       required: false,
     },
     {
       name: 'attributeChangedCallback',
       type: '(attrName: string, oldValue: unknown, newValue: unknown) => void',
-      description: '',
-      defaultValue: '',
+
       required: false,
     },
-    {name: 'connectedCallback', type: '() => void', description: '', defaultValue: '', required: false},
+    {name: 'connectedCallback', type: '() => void', required: false},
     {
       name: 'onRelativeTimeUpdated',
       type: 'null | (event: RelativeTimeUpdatedEvent) => void',
-      description: '',
-      defaultValue: '',
+
       required: false,
     },
-    {name: 'update', type: '() => void', description: '', defaultValue: '', required: false},
+    {name: 'update', type: '() => void', required: false},
   ],
   subcomponents: [],
 })

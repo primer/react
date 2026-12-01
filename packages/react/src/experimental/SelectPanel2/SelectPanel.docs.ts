@@ -20,7 +20,7 @@ export default defineComponent({
   importPath: '@primer/react/experimental',
   props: [
     {name: 'title', type: 'string', required: true, description: 'A descriptive title for the panel'},
-    {name: 'defaultOpen', type: 'boolean', description: '', defaultValue: 'false', required: false},
+    {name: 'defaultOpen', type: 'boolean', defaultValue: 'false', required: false},
     {
       name: 'description',
       type: 'string',
@@ -98,7 +98,6 @@ export default defineComponent({
     {
       name: 'maxHeight',
       type: "'small' | 'large' | 'medium' | 'fit-content' | 'xlarge'",
-      description: '',
       defaultValue: "'large'",
       required: false,
     },
@@ -126,7 +125,7 @@ export default defineComponent({
           description: 'Rendered before the list. Recommended: `SelectPanel.SearchInput`',
           required: false,
         },
-        {name: 'onBack', type: '() => void', description: '', required: false},
+        {name: 'onBack', type: '() => void', required: false},
       ],
       displayName: 'Header',
     },

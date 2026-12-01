@@ -19,7 +19,6 @@ export default defineComponent({
       name: 'overflowStyle',
       description:
         "How hidden tokens should be shown. `'inline'` shows the hidden tokens after the visible tokens. `'overlay'` shows all tokens in an overlay that appears on top of the visible tokens.",
-      defaultValue: '',
       type: "'inline' | 'overlay'",
       required: false,
     },

@@ -180,7 +180,6 @@ export default defineComponent({
       type: "'ASC' | 'DESC'",
       required: false,
       description: 'Provide the sort direction that the table should be sorted by on the\ncurrently sorted column',
-      defaultValue: '',
     },
     {
       name: 'externalSorting',

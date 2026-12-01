@@ -31,7 +31,6 @@ export default defineComponent({
       type: 'string',
       description:
         'May be used to customize how the ID is set on the text input to be used by ARIA attributes on related elements.',
-      defaultValue: '',
       required: false,
     },
   ],

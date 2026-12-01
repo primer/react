@@ -107,7 +107,6 @@ export default defineComponent({
       type: "'center' | 'left' | 'right' | { narrow: 'center' | 'left' | 'right' | 'bottom' | 'fullscreen', regular: 'center' | 'left' | 'right' | 'bottom' | 'fullscreen', wide: 'center' | 'left' | 'right' | 'bottom' | 'fullscreen' }",
       required: false,
       description: 'The position of the dialog',
-      defaultValue: '',
     },
     {
       name: 'align',
@@ -115,7 +114,6 @@ export default defineComponent({
       required: false,
       description:
         "The vertical alignment of the dialog. Only applies when position is 'center' (the default). 'top' positions the Dialog ~4rem from the top of the screen, 'center' (default) vertically centers the Dialog, 'bottom' positions the Dialog near the bottom of the screen.",
-      defaultValue: '',
     },
     {name: 'className', type: 'string | undefined', description: 'CSS string', required: false},
     {

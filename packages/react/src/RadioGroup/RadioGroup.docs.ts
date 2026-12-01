@@ -25,7 +25,6 @@ export default defineComponent({
       name: 'children',
       type: 'RadioGroup.Label | RadioGroup.Caption | RadioGroup.Validation | FormControl',
       required: true,
-      description: '',
     },
     {
       name: 'disabled',

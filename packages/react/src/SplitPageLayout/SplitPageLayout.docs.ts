@@ -51,7 +51,6 @@ export default defineComponent({
           name: 'divider',
           type: "| 'none' | 'line' | { narrow?: | 'none' | 'line' | 'filled' regular?: | 'none' | 'line' wide?: | 'none' | 'line' }",
           defaultValue: "'line'",
-          description: '',
           required: false,
         },
         {
@@ -197,7 +196,6 @@ export default defineComponent({
           name: 'divider',
           type: "| 'none' | 'line' | { narrow?: | 'none' | 'line' | 'filled' regular?: | 'none' | 'line' wide?: | 'none' | 'line' }",
           defaultValue: "'line'",
-          description: '',
           required: false,
         },
         {
@@ -329,7 +327,6 @@ export default defineComponent({
           name: 'divider',
           type: "| 'none' | 'line' | { narrow?: | 'none' | 'line' | 'filled' regular?: | 'none' | 'line' wide?: | 'none' | 'line' }",
           defaultValue: "'line'",
-          description: '',
           required: false,
         },
         {

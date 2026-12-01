@@ -15,8 +15,8 @@ export default defineComponent({
   ],
   importPath: '@primer/react',
   props: [
-    {name: 'aria-label', type: 'string', description: '', required: false},
-    {name: 'aria-labelledby', type: 'string', description: '', required: false},
+    {name: 'aria-label', type: 'string', required: false},
+    {name: 'aria-labelledby', type: 'string', required: false},
     {
       name: 'className',
       type: 'string',
@@ -50,8 +50,8 @@ export default defineComponent({
           description: 'The item label and any leading action, visuals, or subtree.',
         },
         {name: 'id', type: 'string', required: true, description: 'A unique identifier for the item.'},
-        {name: 'aria-label', type: 'string', description: '', required: false},
-        {name: 'aria-labelledby', type: 'string', description: '', required: false},
+        {name: 'aria-label', type: 'string', required: false},
+        {name: 'aria-labelledby', type: 'string', required: false},
         {
           name: 'className',
           type: 'string',

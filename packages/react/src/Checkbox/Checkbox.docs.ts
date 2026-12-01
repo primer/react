@@ -55,7 +55,6 @@ export default defineComponent({
     {
       name: 'value',
       type: 'string',
-      defaultValue: '',
       description:
         'A unique value that is never shown to the user.\nUsed during form submission and to identify which checkbox inputs are selected.',
       required: false,

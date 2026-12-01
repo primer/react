@@ -34,7 +34,6 @@ export default defineComponent({
     {
       name: 'defaultChecked',
       type: 'boolean',
-      defaultValue: '',
       description: 'Uncontrolled - whether the switch is turned on',
       required: false,
     },

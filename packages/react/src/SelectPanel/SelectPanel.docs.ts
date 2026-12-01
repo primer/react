@@ -42,7 +42,6 @@ export default defineComponent({
       name: 'onOpenChange',
       type: "( open: boolean, gesture: | 'anchor-click' | 'anchor-key-press' | 'click-outside' | 'escape' | 'selection' | 'cancel' ) => void",
       required: true,
-      description: '',
     },
     {
       name: 'placeholder',
@@ -74,7 +73,6 @@ export default defineComponent({
       name: 'filterValue',
       type: 'string',
       description: 'The current value of the search input',
-      defaultValue: '',
       required: false,
     },
     {
@@ -93,7 +91,6 @@ export default defineComponent({
       name: 'anchorId',
       type: 'string',
       description: 'An override to the internal id that will be spread on to the renderAnchor',
-      defaultValue: '',
       required: false,
     },
     {

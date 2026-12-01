@@ -15,7 +15,6 @@ export default defineComponent({
     {
       name: 'variant',
       type: "'primary' | 'secondary'",
-      defaultValue: '',
       description:
         "Pass in 'primary' for a darker background and inverse text, or 'secondary' for a lighter background and primary text. Omitting the variant prop renders the default counter scheme",
       required: false,
@@ -23,7 +22,6 @@ export default defineComponent({
     {
       name: 'scheme',
       type: "'primary' | 'secondary'",
-      defaultValue: '',
       description: 'Use `variant` instead.',
       deprecated: true,
       required: false,

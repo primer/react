@@ -29,7 +29,6 @@ export default defineComponent({
       name: 'children',
       type: 'FormControl.Label | FormControl.Caption | FormControl.Validation | Autocomplete | TextInput | TextInputWithTokens | Select',
       required: true,
-      description: '',
     },
     {
       name: 'disabled',
@@ -58,7 +57,6 @@ export default defineComponent({
       type: 'string',
       description:
         'The unique identifier for this control. Used to associate the label, validation text, and caption text',
-      defaultValue: '',
       required: false,
     },
     {
@@ -122,7 +120,6 @@ export default defineComponent({
           type: 'string',
           description:
             "This prop may be used to override the `htmlFor` set from FormControl's React Context.\nThe unique identifier for the associated input",
-          defaultValue: '',
           required: false,
         },
         {
@@ -148,7 +145,6 @@ export default defineComponent({
           name: 'id',
           type: 'string',
           description: "Custom ID to override the ID set by FormControl's React Context",
-          defaultValue: '',
           required: false,
         },
         {
@@ -180,7 +176,6 @@ export default defineComponent({
           name: 'id',
           type: 'string',
           description: "May be used to override the ID assigned by FormControl's React Context",
-          defaultValue: '',
           required: false,
         },
       ],

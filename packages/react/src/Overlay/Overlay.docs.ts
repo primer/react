@@ -50,7 +50,6 @@ export default defineComponent({
     {
       name: 'initialFocusRef',
       type: 'React.RefObject<HTMLElement>',
-      defaultValue: '',
       description:
         'Ref for the element to focus when the `Overlay` is opened. If nothing is provided, the first focusable element in the `Overlay` body is focused.',
       required: false,
@@ -137,7 +136,6 @@ export default defineComponent({
     {
       name: 'portalContainerName',
       type: 'string',
-      defaultValue: '',
       description: 'If defined, Overlays will be rendered in the named portal. See also `Portal`.',
       required: false,
     },
@@ -145,7 +143,6 @@ export default defineComponent({
       name: 'overflow',
       type: "'hidden' | 'scroll' | 'auto' | 'visible'",
       required: false,
-      description: '',
       defaultValue: 'hidden',
     },
     {
@@ -161,9 +158,8 @@ export default defineComponent({
       type: "ARIA role - will most often be 'dialog' or 'menu'",
       required: false,
       description: 'ARIA role to use for the overlay',
-      defaultValue: '',
     },
-    {name: 'data-test-id', type: 'unknown', required: false, description: ''},
+    {name: 'data-test-id', type: 'unknown', required: false},
     {
       name: 'responsiveVariant',
       type: "'fullscreen'",
