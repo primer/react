@@ -67,9 +67,14 @@ export function createDescendantRegistry<T>() {
 
     const id = useId()
 
-    useEffect(() => register(id), [register, id, key])
+    useEffect(() => {
+      return register(id)
+    }, [register, id, key])
 
-    useEffect(() => updateValue(id, value), [updateValue, id, value, key])
+    useEffect(() => {
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent -- Publish the descendant's committed value to the registry.
+      updateValue(id, value)
+    }, [updateValue, id, value, key])
 
     return id
   }

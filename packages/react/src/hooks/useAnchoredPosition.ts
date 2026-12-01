@@ -135,6 +135,7 @@ export function useAnchoredPosition(
   React.useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-derived-state, react-you-might-not-need-an-effect/no-initialize-state -- Position depends on measured DOM elements.
       updatePosition()
     }
   }, [updatePosition])

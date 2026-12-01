@@ -41,6 +41,7 @@ export const Description: FCWithSlotMarker<React.PropsWithChildren<ActionListDes
       const textContent = el.textContent || ''
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
       setComputedTitle(textContent)
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Truncation is only known after measuring the rendered element.
       if (setTruncatedText) {
         setTruncatedText(
           el.scrollWidth > el.clientWidth
