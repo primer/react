@@ -58,6 +58,7 @@ export default defineComponent({
       required: false,
       description: 'Forward a ref to the underlying input element',
     },
+    {name: 'data-component', type: 'string', required: false},
   ],
   subcomponents: [],
 })

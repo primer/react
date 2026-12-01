@@ -27,6 +27,7 @@ export default defineComponent({
       description: 'Class name(s) for custom styling.',
       required: false,
     },
+    {name: 'data-component', type: 'string', required: false},
   ],
   subcomponents: [],
 })

@@ -63,6 +63,18 @@ export default defineComponent({
       description: 'The height of the dialog.\nsmall: 480px\nlarge: 640px\nauto: variable based on contents',
       required: false,
     },
+    {
+      name: 'cancelButtonLoading',
+      type: 'boolean',
+      required: false,
+      description: 'Whether the cancel button is in a loading state. Default: false.',
+    },
+    {
+      name: 'confirmButtonLoading',
+      type: 'boolean',
+      required: false,
+      description: 'Whether the confirm button is in a loading state. Default: false.',
+    },
   ],
   subcomponents: [],
 })

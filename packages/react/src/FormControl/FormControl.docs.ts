@@ -110,6 +110,8 @@ export default defineComponent({
           description: 'Class name(s) for custom styling.',
           required: false,
         },
+        {name: 'disabled', type: 'boolean', required: false},
+        {name: 'required', type: 'boolean', required: false},
       ],
       displayName: 'Label',
     },

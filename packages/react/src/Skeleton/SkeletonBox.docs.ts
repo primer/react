@@ -34,6 +34,7 @@ export default defineComponent({
       description: 'The className of the skeleton box',
       required: false,
     },
+    {name: 'data-component', type: 'string', required: false},
   ],
   subcomponents: [],
 })

@@ -240,6 +240,90 @@ export default defineComponent({
         'If true, the panel will attempt to fit entirely into the visible viewport, without having to scroll.',
       required: false,
     },
+    {name: 'announcementsEnabled', type: 'boolean', required: false},
+    {
+      name: 'cssAnchorPositioningSettings',
+      type: "{ fallbackStrategy?: 'default' | 'none' | 'opposite-side'; disable?: boolean; }",
+      required: false,
+      description:
+        'Settings for CSS anchor positioning behavior when CSS anchor positioning is active.\n\n`fallbackStrategy` controls CSS fallback behavior:\n- `"default"`: use built-in CSS fallback rules.\n- `"none"`: keep the requested side with no CSS fallbacks.\n- `"opposite-side"`: only allow fallback to the opposite side.\n\n`disable`: When `true`, opts this overlay out of native CSS anchor positioning (and the Popover API)\n  even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.',
+    },
+    {
+      name: 'disableSelectOnHover',
+      type: 'boolean',
+      required: false,
+      description: 'If true, disables selecting items when hovering over them with the mouse.',
+    },
+    {
+      name: 'focusPrependedElements',
+      type: 'boolean',
+      required: false,
+      description:
+        'Set to true to allow focus to move to elements that are dynamically prepended to the container.\nDefault is false.',
+    },
+    {name: 'fullScreenOnNarrow', type: 'boolean', required: false},
+    {
+      name: 'groupMetadata',
+      type: "GroupedListProps['groupMetadata']",
+      required: false,
+      description:
+        'A collection of `Group` props (except `items`), plus a unique group identifier\nand `Group`-level custom `Item` or `Group` renderers.',
+    },
+    {
+      name: 'height',
+      type: "'auto' | 'fit-content' | 'initial' | 'large' | 'medium' | 'small' | 'xlarge' | 'xsmall'",
+      required: false,
+    },
+    {name: 'id', type: 'string', required: false, description: 'id to attach to the base DOM node of the list'},
+    {name: 'initialLoadingType', type: 'InitialLoadingType', required: false},
+    {name: 'inputRef', type: 'React.RefObject<HTMLInputElement | null>', required: false},
+    {name: 'loadingType', type: 'FilteredActionListLoadingType', required: false},
+    {name: 'messageText', type: '{ title: string; description: string; }', required: false},
+    {name: 'onInputRefChanged', type: '(ref: React.RefObject<HTMLInputElement | null>) => void', required: false},
+    {name: 'onListContainerRefChanged', type: '(ref: HTMLElement | null) => void', required: false},
+    {name: 'onSelectAllChange', type: '(checked: boolean) => void', required: false},
+    {
+      name: 'renderGroup',
+      type: 'FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProps>>',
+      required: false,
+      description:
+        'A `List`-level custom `Group` renderer. Every `Group` within this `List`\nwithout a `Group`-level custom `Item` renderer will be rendered using\nthis function component.',
+    },
+    {
+      name: 'renderItem',
+      type: 'RenderItemFn',
+      required: false,
+      description:
+        'A `List`-level custom `Item` renderer. Every `Item` within this `List`\nwithout a `Group`-level or `Item`-level custom `Item` renderer will be\nrendered using this function component.',
+    },
+    {
+      name: 'role',
+      type: 'AriaRole',
+      required: false,
+      description: 'The ARIA role describing the function of `List` component. `listbox` is a common value.',
+    },
+    {
+      name: 'scrollBehavior',
+      type: 'ScrollBehavior',
+      required: false,
+      description: 'Determines the scroll behavior of the container when an item is focused.',
+      defaultValue: "'auto'",
+    },
+    {
+      name: 'setInitialFocus',
+      type: 'boolean',
+      required: false,
+      description:
+        'If true, focus remains where it was and the user must interact to move focus.\nIf false, sets initial focus to the first item in the list when rendered, enabling keyboard navigation immediately.',
+    },
+    {
+      name: 'showItemDividers',
+      type: 'boolean',
+      required: false,
+      description:
+        'Whether to display a divider above each `Item` in this `List` when it does not follow a `Header` or `Divider`.',
+    },
+    {name: 'width', type: "'auto' | 'large' | 'medium' | 'small' | 'xlarge' | 'xxlarge'", required: false},
   ],
   subcomponents: [
     {

@@ -52,6 +52,7 @@ export default defineComponent({
       description: 'If true, the user must make a selection before the owning form can be submitted',
       required: false,
     },
+    {name: 'data-component', type: 'string', required: false},
   ],
   subcomponents: [
     {

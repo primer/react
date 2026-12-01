@@ -6,7 +6,7 @@ export default defineComponent({
   status: 'alpha',
   a11yReviewed: '2025-01-08',
   importPath: '@primer/react',
-  props: [],
+  props: [{name: 'data-component', type: 'string', required: false}],
   subcomponents: [
     {
       name: 'Details.Summary',

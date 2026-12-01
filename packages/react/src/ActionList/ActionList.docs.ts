@@ -46,6 +46,13 @@ export default defineComponent({
       defaultValue: 'false',
       required: false,
     },
+    {
+      name: 'disableFocusZone',
+      type: 'boolean',
+      required: false,
+      description:
+        'Disables the focus zone for the list if applicable. Focus zone is enabled by default for `menu` and `listbox` roles, or components such as `ActionMenu` and `SelectPanel`.',
+    },
   ],
   subcomponents: [
     {
@@ -119,6 +126,17 @@ export default defineComponent({
           required: false,
           description: 'id to attach to the root element of the Item',
         },
+        {name: 'groupId', type: 'string', required: false},
+        {
+          name: 'handleAddItem',
+          type: '(item: React.FC<React.PropsWithChildren<MenuItemProps>>) => void',
+          required: false,
+        },
+        {
+          name: 'renderItem',
+          type: '(item: React.FC<React.PropsWithChildren<MenuItemProps>>) => React.ReactNode',
+          required: false,
+        },
       ],
       displayName: 'Item',
     },
@@ -184,6 +202,13 @@ export default defineComponent({
           required: false,
           description:
             "Text describing why the item is inactive. This may be used when an item's usual functionality\nis unavailable due to a system error such as a database outage.",
+        },
+        {
+          name: 'variant',
+          type: "'danger' | 'default'",
+          required: false,
+          description:
+            'Style variations associated with various `Item` types.\n\n- `"default"` - An action `Item`.\n- `"danger"` - A destructive action `Item`.',
         },
       ],
       passthrough: {element: 'a', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#Attributes'},
@@ -316,6 +341,8 @@ export default defineComponent({
           description:
             'The level of the heading and it is only required (enforce by runtime warning) for lists. (i.e. not required for ActionMenu or listbox roles)',
         },
+        {name: 'headingWrapElement', type: "'div' | 'li'", required: false},
+        {name: 'size', type: "'large' | 'medium' | 'small'", required: false},
       ],
       displayName: 'GroupHeading',
     },

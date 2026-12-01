@@ -74,6 +74,59 @@ export default defineComponent({
             'Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied.',
           required: false,
         },
+        {
+          name: 'block',
+          type: 'boolean',
+          required: false,
+          description: 'Allow a button to fill its container horizontally',
+        },
+        {name: 'description', type: 'string', required: false},
+        {name: 'inactive', type: 'boolean', required: false},
+        {name: 'keybindingHint', type: 'string | Array<string>', required: false},
+        {name: 'keyshortcuts', type: 'string', required: false},
+        {
+          name: 'labelWrap',
+          type: 'boolean',
+          required: false,
+          description: 'Whether the button label should wrap to multiple lines if it is longer than the button width',
+        },
+        {
+          name: 'loading',
+          type: 'boolean',
+          required: false,
+          description:
+            "Specify whether the button is in a loading state. While loading, a spinner replaces the\nbutton's content and the button automatically announces its loading state to screen readers\nthrough a visually hidden live region. Do not add a separate `aria-live` loading message for\nthe button, as that would cause a duplicate announcement.",
+        },
+        {
+          name: 'loadingAnnouncement',
+          type: 'string',
+          required: false,
+          description:
+            'The text announced to screen readers through the built-in visually hidden live region when the\nbutton enters its loading state. Requires `loading` to be true.',
+          defaultValue: "'Loading'",
+        },
+        {
+          name: 'notificationIndicator',
+          type: "'button' | 'icon'",
+          required: false,
+          description:
+            "Displays a visual indicator for new activity on the button boundary or icon. Consumers are\nresponsible for communicating the indicator's meaning through an accessible label or description.",
+        },
+        {
+          name: 'size',
+          type: 'Size',
+          required: false,
+          description: 'Size of the button and fontSize of the text in the button',
+        },
+        {name: 'tooltipDirection', type: 'TooltipDirection', required: false},
+        {name: 'unsafeDisableTooltip', type: 'boolean', required: false},
+        {
+          name: 'variant',
+          type: 'VariantType',
+          required: false,
+          description:
+            "Determines the styles on a button, one of 'default' | 'primary' | 'invisible' | 'danger' | 'link'",
+        },
       ],
       passthrough: {element: 'IconButton', url: '/react/IconButton'},
       displayName: 'IconButton',
@@ -100,6 +153,80 @@ export default defineComponent({
           description:
             'Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied.',
           required: false,
+        },
+        {
+          name: 'alignContent',
+          type: 'AlignContent',
+          required: false,
+          description: 'Content alignment for when visuals are present',
+        },
+        {
+          name: 'block',
+          type: 'boolean',
+          required: false,
+          description: 'Allow a button to fill its container horizontally',
+        },
+        {name: 'count', type: 'string | number', required: false},
+        {
+          name: 'icon',
+          type: 'React.ExoticComponent<IconProps> | React.ComponentType<IconProps> | React.ReactNode',
+          required: false,
+          description: 'The icon for the IconButton',
+        },
+        {name: 'inactive', type: 'boolean', required: false},
+        {
+          name: 'labelWrap',
+          type: 'boolean',
+          required: false,
+          description: 'Whether the button label should wrap to multiple lines if it is longer than the button width',
+        },
+        {
+          name: 'loading',
+          type: 'boolean',
+          required: false,
+          description:
+            "Specify whether the button is in a loading state. While loading, a spinner replaces the\nbutton's content and the button automatically announces its loading state to screen readers\nthrough a visually hidden live region. Do not add a separate `aria-live` loading message for\nthe button, as that would cause a duplicate announcement.",
+        },
+        {
+          name: 'loadingAnnouncement',
+          type: 'string',
+          required: false,
+          description:
+            'The text announced to screen readers through the built-in visually hidden live region when the\nbutton enters its loading state. Requires `loading` to be true.',
+          defaultValue: "'Loading'",
+        },
+        {
+          name: 'notificationIndicator',
+          type: "'button' | 'leadingVisual'",
+          required: false,
+          description:
+            "Displays a visual indicator for new activity on the button boundary or leading visual.\nThe `leadingVisual` placement requires the `leadingVisual` prop. Consumers are responsible\nfor communicating the indicator's meaning through an accessible label or description.",
+        },
+        {
+          name: 'size',
+          type: 'Size',
+          required: false,
+          description: 'Size of the button and fontSize of the text in the button',
+        },
+        {
+          name: 'trailingAction',
+          type: 'React.ElementType | null',
+          required: false,
+          description:
+            'Trailing action which comes after the trailing visual and is always the last element\nin the button',
+        },
+        {
+          name: 'trailingVisual',
+          type: 'React.ReactElement | React.ElementType | null',
+          required: false,
+          description: 'The trailing visual which comes after the button content',
+        },
+        {
+          name: 'variant',
+          type: 'VariantType',
+          required: false,
+          description:
+            "Determines the styles on a button, one of 'default' | 'primary' | 'invisible' | 'danger' | 'link'",
         },
       ],
       passthrough: {element: 'Button', url: '/react/Button'},

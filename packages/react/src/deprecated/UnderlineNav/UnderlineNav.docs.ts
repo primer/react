@@ -31,6 +31,7 @@ export default defineComponent({
       description: 'Used to set the `aria-label` on the top level `<nav>` element.',
       required: false,
     },
+    {name: 'label', type: 'string', required: false},
   ],
   subcomponents: [
     {
@@ -43,6 +44,7 @@ export default defineComponent({
           description: 'Whether to show the link in the selected style.',
           required: false,
         },
+        {name: 'to', type: 'To', required: false},
       ],
       displayName: 'Link',
     },

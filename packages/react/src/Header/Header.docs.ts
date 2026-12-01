@@ -40,6 +40,7 @@ export default defineComponent({
           description: 'Element or component to render instead of the default anchor.',
           required: false,
         },
+        {name: 'to', type: 'string | Location', required: false},
       ],
       passthrough: {element: 'a', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes'},
       displayName: 'Link',

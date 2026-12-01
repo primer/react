@@ -27,6 +27,13 @@ export default defineComponent({
         "How to handle overflow when breadcrumbs don't fit in the container. 'wrap' allows items to wrap to new lines. 'menu' collapses items into an overflow menu. 'menu-with-root' also collapses items into an overflow menu but includes the root (first) breadcrumb in the menu so only the last items remain visible.",
       defaultValue: "'wrap'",
     },
+    {
+      name: 'variant',
+      type: "'normal' | 'spacious'",
+      required: false,
+      description:
+        'Controls the visual variant of the breadcrumbs.\nBy default, the breadcrumbs will have a normal appearance.\nIn the "spacious" option, the breadcrumbs will have increased padding and a more relaxed layout.',
+    },
   ],
   subcomponents: [
     {

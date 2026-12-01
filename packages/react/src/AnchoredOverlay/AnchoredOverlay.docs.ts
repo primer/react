@@ -144,6 +144,26 @@ export default defineComponent({
       description: 'Props to be spread on the close button in fullscreen mode.',
       defaultValue: '{}',
     },
+    {
+      name: 'cssAnchorPositioningSettings',
+      type: "{ fallbackStrategy?: 'default' | 'none' | 'opposite-side'; disable?: boolean; }",
+      required: false,
+      description:
+        'Settings for CSS anchor positioning behavior when CSS anchor positioning is active.\n\n`fallbackStrategy` controls CSS fallback behavior:\n- `"default"`: use built-in CSS fallback rules.\n- `"none"`: keep the requested side with no CSS fallbacks.\n- `"opposite-side"`: only allow fallback to the opposite side.\n\n`disable`: When `true`, opts this overlay out of native CSS anchor positioning (and the Popover API)\n  even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.',
+    },
+    {
+      name: 'onPositionChange',
+      type: '({ position }: { position: AnchorPosition; }) => void',
+      required: false,
+      description: 'An override to the internal position that will be used to position the overlay.',
+    },
+    {
+      name: 'renderAs',
+      type: "'popover' | 'portal'",
+      required: false,
+      description:
+        'When `"popover"`, uses the Popover API only if the CSS anchor positioning feature flag is enabled\nand the browser supports native CSS anchor positioning. Has no effect otherwise. Defaults to `"portal"`.',
+    },
   ],
   subcomponents: [],
 })

@@ -52,6 +52,7 @@ export default defineComponent({
           description: 'Element override passed to the icon component, if it supports `as`.',
           required: false,
         },
+        {name: 'icon', type: 'React.ElementType', required: true},
       ],
       passthrough: {element: 'Octicon', url: '/Octicon'},
       displayName: 'Icon',

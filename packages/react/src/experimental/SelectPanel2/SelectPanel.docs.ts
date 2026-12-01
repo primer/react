@@ -90,6 +90,8 @@ export default defineComponent({
       defaultValue: "'large'",
       required: false,
     },
+    {name: 'anchoredPositionSettings', type: 'Partial<PositionSettings>', required: false},
+    {name: 'id', type: 'string', required: false},
   ],
   subcomponents: [
     {
@@ -100,6 +102,86 @@ export default defineComponent({
           type: 'React.ReactElement',
           required: true,
           description: 'The content of the button that opens the panel.',
+        },
+        {
+          name: 'alignContent',
+          type: 'AlignContent',
+          required: false,
+          description: 'Content alignment for when visuals are present',
+        },
+        {
+          name: 'block',
+          type: 'boolean',
+          required: false,
+          description: 'Allow a button to fill its container horizontally',
+        },
+        {name: 'count', type: 'string | number', required: false},
+        {
+          name: 'icon',
+          type: 'React.ExoticComponent<IconProps> | React.ComponentType<IconProps> | React.ReactNode',
+          required: false,
+          description: 'The icon for the IconButton',
+        },
+        {name: 'inactive', type: 'boolean', required: false},
+        {
+          name: 'labelWrap',
+          type: 'boolean',
+          required: false,
+          description: 'Whether the button label should wrap to multiple lines if it is longer than the button width',
+        },
+        {
+          name: 'leadingVisual',
+          type: 'React.ReactElement | React.ElementType | null',
+          required: false,
+          description: 'The leading visual which comes before the button content',
+        },
+        {
+          name: 'loading',
+          type: 'boolean',
+          required: false,
+          description:
+            "Specify whether the button is in a loading state. While loading, a spinner replaces the\nbutton's content and the button automatically announces its loading state to screen readers\nthrough a visually hidden live region. Do not add a separate `aria-live` loading message for\nthe button, as that would cause a duplicate announcement.",
+        },
+        {
+          name: 'loadingAnnouncement',
+          type: 'string',
+          required: false,
+          description:
+            'The text announced to screen readers through the built-in visually hidden live region when the\nbutton enters its loading state. Requires `loading` to be true.',
+          defaultValue: "'Loading'",
+        },
+        {
+          name: 'notificationIndicator',
+          type: "'button' | 'leadingVisual'",
+          required: false,
+          description:
+            "Displays a visual indicator for new activity on the button boundary or leading visual.\nThe `leadingVisual` placement requires the `leadingVisual` prop. Consumers are responsible\nfor communicating the indicator's meaning through an accessible label or description.",
+        },
+        {
+          name: 'size',
+          type: 'Size',
+          required: false,
+          description: 'Size of the button and fontSize of the text in the button',
+        },
+        {
+          name: 'trailingAction',
+          type: 'React.ElementType | null',
+          required: false,
+          description:
+            'Trailing action which comes after the trailing visual and is always the last element\nin the button',
+        },
+        {
+          name: 'trailingVisual',
+          type: 'React.ReactElement | React.ElementType | null',
+          required: false,
+          description: 'The trailing visual which comes after the button content',
+        },
+        {
+          name: 'variant',
+          type: 'VariantType',
+          required: false,
+          description:
+            "Determines the styles on a button, one of 'default' | 'primary' | 'invisible' | 'danger' | 'link'",
         },
       ],
       passthrough: {element: 'Button', url: '/react/Button'},
@@ -133,6 +215,62 @@ export default defineComponent({
           description: 'Useful for subtle loading states while fetching items asynchronously',
           required: false,
         },
+        {name: 'block', type: 'boolean', required: false},
+        {
+          name: 'characterLimit',
+          type: 'number',
+          required: false,
+          description:
+            'Optional character limit for the input. If provided, a character counter will be displayed below the input.\nWhen the limit is exceeded, validation styling will be applied.',
+        },
+        {name: 'contrast', type: 'boolean', required: false},
+        {
+          name: 'data-component',
+          type: 'string',
+          required: false,
+          description:
+            'Stable identifier for the underlying input element.\n\nTODO: next-major: Remove in favor of data-component="TextInput.Input"',
+        },
+        {name: 'disabled', type: 'boolean', required: false},
+        {name: 'icon', type: 'React.ElementType', required: false},
+        {
+          name: 'leadingVisual',
+          type: 'React.ReactNode',
+          required: false,
+          description: 'A visual that renders inside the input before the typing area',
+        },
+        {
+          name: 'loaderPosition',
+          type: "'auto' | 'leading' | 'trailing'",
+          required: false,
+          description:
+            "Which position to render the loading indicator\n'auto' (default): at the end of the input, unless a `leadingVisual` is passed. Then, it will render at the beginning\n'leading': at the beginning of the input\n'trailing': at the end of the input",
+        },
+        {
+          name: 'loaderText',
+          type: 'string',
+          required: false,
+          description: 'Text for screen readers to convey the loading state',
+        },
+        {name: 'maxWidth', type: 'string | number', required: false},
+        {name: 'minWidth', type: 'string | number', required: false},
+        {name: 'monospace', type: 'boolean', required: false},
+        {name: 'size', type: 'TextInputSizes', required: false},
+        {
+          name: 'trailingAction',
+          type: 'React.ReactElement<React.HTMLProps<HTMLButtonElement>>',
+          required: false,
+          description: 'A visual that renders inside the input after the typing area',
+        },
+        {
+          name: 'trailingVisual',
+          type: 'React.ReactNode',
+          required: false,
+          description: 'A visual that renders inside the input after the typing area',
+        },
+        {name: 'validationStatus', type: 'FormValidationStatus', required: false},
+        {name: 'variant', type: 'TextInputSizes', required: false},
+        {name: 'width', type: 'string | number', required: false},
       ],
       passthrough: {element: 'TextInput', url: '/react/TextInput'},
       displayName: 'SearchInput',
