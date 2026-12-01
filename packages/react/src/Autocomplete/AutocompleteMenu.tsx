@@ -279,7 +279,6 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   })
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Announce empty results when the items change, even without input.
     if (allItemsToRender.length === 0) {
       debounceAnnouncement(emptyStateText as string)
     }
@@ -318,9 +317,8 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   useEffect(() => {
     // Use deferredInputValue to avoid running this effect on every keystroke
     // The Input component guards against stale suggestions
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-pass-live-state-to-parent
     if (highlightedItem?.text?.startsWith(deferredInputValue) && !selectedItemIds.includes(highlightedItem.id)) {
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent -- Recompute the shared suggestion when the deferred filter or highlight changes.
       setAutocompleteSuggestion(highlightedItem.text)
     } else {
       setAutocompleteSuggestion('')

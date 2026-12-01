@@ -371,7 +371,7 @@ function usePagination(config: PaginationConfig): PaginationResult {
       lastClampedPageIndex.current = pageChanged && !defaultChanged && onChange ? pageIndex : undefined
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (!echoedClamp) {
-        // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent
+        // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent, react-you-might-not-need-an-effect/no-pass-data-to-parent
         onChange?.({pageIndex})
       }
     } else {

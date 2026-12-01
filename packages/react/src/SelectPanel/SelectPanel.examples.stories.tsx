@@ -351,25 +351,30 @@ export const RepositionAfterLoading = () => {
   const [selected, setSelected] = React.useState<ItemInput[]>([items[0], items[1]])
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = React.useState('')
+  const [filteredItems, setFilteredItems] = React.useState<typeof items>([])
+
   const [loading, setLoading] = useState(true)
-  const filteredItems = loading
-    ? []
-    : items.filter(item => {
-        return item.text.toLowerCase().startsWith(filter.toLowerCase())
-      })
 
   React.useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    const timer = window.setTimeout(() => {
-      setLoading(false)
+    // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-event-handler
+    if (!open) setLoading(true)
+    window.setTimeout(() => {
+      if (open) {
+        setFilteredItems(items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())))
+        setLoading(false)
+      }
     }, 2000)
-    return () => {
-      window.clearTimeout(timer)
-    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  React.useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (!loading) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
+      setFilteredItems(items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter])
 
   return (
     <>
@@ -380,12 +385,7 @@ export const RepositionAfterLoading = () => {
           title="Select labels"
           placeholderText="Filter Labels"
           open={open}
-          onOpenChange={nextOpen => {
-            setOpen(nextOpen)
-            if (!nextOpen) {
-              setLoading(true)
-            }
-          }}
+          onOpenChange={setOpen}
           items={filteredItems}
           selected={selected}
           onSelectedChange={setSelected}
@@ -401,25 +401,30 @@ export const SelectPanelRepositionInsideDialog = () => {
   const [selected, setSelected] = React.useState<ItemInput[]>([items[0], items[1]])
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = React.useState('')
+  const [filteredItems, setFilteredItems] = React.useState<typeof items>([])
+
   const [loading, setLoading] = useState(true)
-  const filteredItems = loading
-    ? []
-    : items.filter(item => {
-        return item.text.toLowerCase().startsWith(filter.toLowerCase())
-      })
 
   React.useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    const timer = window.setTimeout(() => {
-      setLoading(false)
+    // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-event-handler
+    if (!open) setLoading(true)
+    window.setTimeout(() => {
+      if (open) {
+        setFilteredItems(items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())))
+        setLoading(false)
+      }
     }, 2000)
-    return () => {
-      window.clearTimeout(timer)
-    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  React.useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (!loading) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
+      setFilteredItems(items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter])
 
   return (
     <Dialog title="SelectPanel reposition after loading inside Dialog" onClose={() => {}}>
@@ -430,12 +435,7 @@ export const SelectPanelRepositionInsideDialog = () => {
           title="Select labels"
           placeholderText="Filter Labels"
           open={open}
-          onOpenChange={nextOpen => {
-            setOpen(nextOpen)
-            if (!nextOpen) {
-              setLoading(true)
-            }
-          }}
+          onOpenChange={setOpen}
           items={filteredItems}
           selected={selected}
           onSelectedChange={setSelected}

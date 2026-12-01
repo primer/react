@@ -329,7 +329,7 @@ const SelectPanelButton = React.forwardRef<HTMLButtonElement, ButtonProps>((prop
   useEffect(() => {
     const label = document.querySelector(`[for='${inputProps.id}']`)
     if (label?.textContent) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-derived-state -- Read the text of the rendered FormControl label.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLabelText(label.textContent)
     }
   }, [inputProps.id])

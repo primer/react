@@ -570,7 +570,6 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
     if (state === undefined || state === 'done') {
       if (!isSubTreeEmpty && !children) {
         setIsSubTreeEmpty(true)
-        // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Subtree contents can arrive asynchronously.
       } else if (isSubTreeEmpty && children) {
         setIsSubTreeEmpty(false)
       }
@@ -578,13 +577,11 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
   }, [state, isSubTreeEmpty, setIsSubTreeEmpty, children])
 
   // Handle transition from loading to done state
-  // eslint-disable-next-line react-you-might-not-need-an-effect/no-reset-all-state-on-prop-change -- Reset the loading focus marker only after restoring focus.
   React.useEffect(() => {
     const isDoneLoading = previousState === 'loading' && state === 'done'
     if (!isDoneLoading && state !== 'loading') return
 
     const parentElement = document.getElementById(itemId)
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Focus and announcements need the committed tree item.
     if (!parentElement) return
 
     if (isDoneLoading) {

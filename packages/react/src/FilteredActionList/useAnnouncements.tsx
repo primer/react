@@ -135,7 +135,6 @@ export const useAnnouncements = (
   const previousAnnouncementState = useRef(announcementState)
   useEffect(
     function announceListUpdates() {
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Announce list updates to the live region only when the list state changes.
       if (previousAnnouncementState.current === announcementState) return
       previousAnnouncementState.current = announcementState
 

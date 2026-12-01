@@ -20,31 +20,6 @@ type InternalAutocompleteInputProps = {
 
 const ARROW_KEYS_NAV = new Set(['ArrowUp', 'ArrowDown'])
 
-function syncInputSuggestion(
-  input: HTMLInputElement | null,
-  suggestion: string,
-  inputValue: string,
-  highlightRemainingText: boolean,
-  isMenuDirectlyActivated: boolean,
-) {
-  if (!input) {
-    return
-  }
-
-  if (!suggestion) {
-    input.value = inputValue
-    return
-  }
-
-  if (document.activeElement === input && highlightRemainingText && (inputValue || isMenuDirectlyActivated)) {
-    input.value = suggestion
-
-    if (suggestion.toLowerCase().startsWith(inputValue.toLowerCase())) {
-      input.setSelectionRange(inputValue.length, suggestion.length)
-    }
-  }
-}
-
 const AutocompleteInput = React.forwardRef(
   (
     {
@@ -171,19 +146,34 @@ const AutocompleteInput = React.forwardRef(
     )
 
     useEffect(() => {
-      syncInputSuggestion(
-        inputRef.current,
-        autocompleteSuggestion,
-        inputValue,
-        highlightRemainingText,
-        isMenuDirectlyActivated,
-      )
+      if (!inputRef.current) {
+        return
+      }
+
+      if (!autocompleteSuggestion) {
+        inputRef.current.value = inputValue
+      }
+
+      const isInputFocused = document.activeElement === inputRef.current
+
+      if (
+        isInputFocused &&
+        // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+        highlightRemainingText &&
+        autocompleteSuggestion &&
+        (inputValue || isMenuDirectlyActivated)
+      ) {
+        inputRef.current.value = autocompleteSuggestion
+
+        if (autocompleteSuggestion.toLowerCase().indexOf(inputValue.toLowerCase()) === 0) {
+          inputRef.current.setSelectionRange(inputValue.length, autocompleteSuggestion.length)
+        }
+      }
 
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [autocompleteSuggestion, inputValue, inputRef, isMenuDirectlyActivated])
 
     useEffect(() => {
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent -- Keep the shared input state in sync with changes to the Input's value prop.
       setInputValue(typeof value !== 'undefined' ? value.toString() : '')
     }, [value, setInputValue])
 

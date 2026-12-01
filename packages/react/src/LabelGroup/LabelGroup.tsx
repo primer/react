@@ -199,10 +199,9 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   }, [expandButtonRef, hideChildrenAfterIndex, visibleChildCount])
 
   const showAllTokensInline = React.useCallback(() => {
-    firstHiddenIndexRef.current = Number(hiddenItemIds[0])
     setVisibilityMap({})
     setIsOverflowShown(true)
-  }, [hiddenItemIds])
+  }, [setVisibilityMap, setIsOverflowShown])
 
   React.useEffect(() => {
     // If we're not truncating, we don't need to run this useEffect.
@@ -248,12 +247,26 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
     }
     // We're not auto truncating, so we need to hide children after the given `visibleChildCount`.
     else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-derived-state -- The visibility map uses rendered item indexes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       hideChildrenAfterIndex(visibleChildCount)
     }
   }, [buttonClientRect, visibleChildCount, hideChildrenAfterIndex, isOverflowShown])
 
-  // Focus the first revealed child after the inline overflow is visible.
+  // Updates the index of the first hidden child.
+  // We need to keep track of this so we can focus the first hidden child when the overflow is shown inline.
+  React.useEffect(() => {
+    // If we're using an overlay, we don't need to keep track of the first hidden index.
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (overflowStyle === 'overlay') {
+      return
+    }
+    if (hiddenItemIds.length) {
+      firstHiddenIndexRef.current = parseInt(hiddenItemIds[0], 10)
+    }
+  }, [hiddenItemIds, overflowStyle, isOverflowShown])
+
+  // Updates the index of the first hidden child.
+  // We need to keep track of this so we can focus the first hidden child when the overflow is shown inline.
   React.useEffect(() => {
     // If we're using an overlay, we don't need to focus the first child that was previously hidden.
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler

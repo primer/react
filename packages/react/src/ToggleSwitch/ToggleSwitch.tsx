@@ -124,7 +124,6 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
     [disabled, isControlled, loading, onClick, onChange, setIsOn, isOn],
   )
 
-  // eslint-disable-next-line react-you-might-not-need-an-effect/no-reset-all-state-on-prop-change -- Reset only the delayed announcement, not the switch state.
   useEffect(() => {
     if (!loading && isLoadingLabelVisible) {
       // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
