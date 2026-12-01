@@ -13,6 +13,9 @@ export default defineComponent({
       description: 'In which viewport(s) the children are going to be hidden',
       required: true,
     },
+    {name: 'children', type: 'React.ReactNode', required: true},
+    {name: 'className', type: 'string', required: false},
+    {name: 'style', type: 'React.CSSProperties', required: false},
   ],
   subcomponents: [],
 })

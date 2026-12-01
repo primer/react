@@ -55,6 +55,7 @@ export default defineComponent({
       description: 'Provide a custom component or render prop to render each page link within the component.',
       required: false,
     },
+    {name: 'className', type: 'string', required: false},
   ],
   subcomponents: [],
 })

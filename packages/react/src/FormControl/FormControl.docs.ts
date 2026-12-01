@@ -55,6 +55,7 @@ export default defineComponent({
       description:
         'Allows getting a ref to the component instance.\nOnce the component unmounts, React will set `ref.current` to `null`\n(or call the ref with `null` if you passed a callback ref).',
     },
+    {name: 'style', type: 'React.CSSProperties', required: false},
   ],
   subcomponents: [
     {
@@ -112,6 +113,7 @@ export default defineComponent({
         },
         {name: 'disabled', type: 'boolean', required: false},
         {name: 'required', type: 'boolean', required: false},
+        {name: 'style', type: 'React.CSSProperties', required: false},
       ],
       displayName: 'Label',
     },
@@ -130,6 +132,8 @@ export default defineComponent({
           description: 'The content (usually just text) that is rendered to give contextual info about the field',
           required: false,
         },
+        {name: 'className', type: 'string', required: false},
+        {name: 'style', type: 'React.CSSProperties', required: false},
       ],
       displayName: 'Caption',
     },
@@ -155,6 +159,8 @@ export default defineComponent({
           description: "May be used to override the ID assigned by FormControl's React Context",
           required: false,
         },
+        {name: 'className', type: 'string', required: false},
+        {name: 'style', type: 'React.CSSProperties', required: false},
       ],
       displayName: 'Validation',
     },
@@ -167,6 +173,7 @@ export default defineComponent({
           description: "The visual to render before the choice input's label",
           required: false,
         },
+        {name: 'style', type: 'React.CSSProperties', required: false},
       ],
       displayName: 'LeadingVisual',
     },

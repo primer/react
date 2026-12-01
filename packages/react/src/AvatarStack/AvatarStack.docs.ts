@@ -55,6 +55,7 @@ export default defineComponent({
       description: 'Class name for custom styling.',
       required: false,
     },
+    {name: 'style', type: 'React.CSSProperties', required: false},
   ],
   subcomponents: [],
 })

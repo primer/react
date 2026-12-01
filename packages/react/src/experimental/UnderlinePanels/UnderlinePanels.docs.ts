@@ -75,6 +75,7 @@ export default defineComponent({
       description: 'The HTML element or React component used to render the outermost element.',
       required: false,
     },
+    {name: 'className', type: 'string', required: false, description: 'Class name for custom styling'},
   ],
   subcomponents: [
     {

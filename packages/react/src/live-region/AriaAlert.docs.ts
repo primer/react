@@ -22,6 +22,7 @@ export default defineComponent({
       defaultValue: 'false',
       required: false,
     },
+    {name: 'as', type: 'React.ElementType', required: false},
   ],
   subcomponents: [],
 })

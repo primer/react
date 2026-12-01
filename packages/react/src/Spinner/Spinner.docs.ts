@@ -42,6 +42,7 @@ export default defineComponent({
       type: "boolean | 'short' | 'long' | number",
       required: false,
     },
+    {name: 'style', type: 'React.CSSProperties', required: false},
   ],
   status: 'alpha',
   subcomponents: [],

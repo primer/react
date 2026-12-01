@@ -34,6 +34,7 @@ export default defineComponent({
       description: 'Control the size of the hint.',
       required: false,
     },
+    {name: 'className', type: 'string', required: false, description: 'Additional class name to apply to the hint.'},
   ],
   subcomponents: [],
 })

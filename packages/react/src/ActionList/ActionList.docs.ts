@@ -53,6 +53,7 @@ export default defineComponent({
       description:
         'Disables the focus zone for the list if applicable. Focus zone is enabled by default for `menu` and `listbox` roles, or components such as `ActionMenu` and `SelectPanel`.',
     },
+    {name: 'as', type: 'React.ElementType', required: false},
   ],
   subcomponents: [
     {
@@ -137,6 +138,7 @@ export default defineComponent({
           type: '(item: React.FC<React.PropsWithChildren<MenuItemProps>>) => React.ReactNode',
           required: false,
         },
+        {name: 'as', type: 'React.ElementType', required: false},
       ],
       displayName: 'Item',
     },
@@ -306,6 +308,7 @@ export default defineComponent({
           description: 'Whether the inline description should truncate the text on overflow.',
           required: false,
         },
+        {name: 'style', type: 'React.CSSProperties', required: false},
       ],
       displayName: 'Description',
     },

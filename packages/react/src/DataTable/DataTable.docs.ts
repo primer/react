@@ -362,6 +362,12 @@ export default defineComponent({
             "The group's member rows, typically a list of `Table.Row` elements. When composing a grouped table directly, use each `Table.Cell`'s native `headers` prop to reference the corresponding `Table.Header` id. The group header association is added automatically.",
           required: false,
         },
+        {
+          name: 'className',
+          type: 'string',
+          required: false,
+          description: 'Provide a custom class name for the group header section',
+        },
       ],
       displayName: 'Group',
     },
@@ -485,6 +491,7 @@ export default defineComponent({
           description: 'The table and surrounding content, such as its title and actions.',
           required: false,
         },
+        {name: 'as', type: 'React.ElementType', required: false},
       ],
       displayName: 'Container',
     },
@@ -500,6 +507,13 @@ export default defineComponent({
           description:
             'Provide a unique id for the table subtitle. This should be used along with\n`aria-labelledby` on `DataTable`',
         },
+        {
+          name: 'as',
+          type: 'keyof React.JSX.IntrinsicElements | React.ComponentType',
+          required: false,
+          description:
+            'Provide an alternate element or component to use as the container for\n`TableSubtitle`. This is useful when specifying markup that is more\nsemantic for your use-case, such as a heading tag.',
+        },
       ],
       displayName: 'Title',
     },
@@ -513,6 +527,13 @@ export default defineComponent({
           required: true,
           description:
             'Provide a unique id for the table subtitle. This should be used along with\n`aria-describedby` on `DataTable`',
+        },
+        {
+          name: 'as',
+          type: 'keyof React.JSX.IntrinsicElements | React.ComponentType',
+          required: false,
+          description:
+            'Provide an alternate element or component to use as the container for\n`TableSubtitle`. This is useful when specifying markup that is more\nsemantic for your use-case',
         },
       ],
       displayName: 'Subtitle',

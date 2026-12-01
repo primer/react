@@ -39,6 +39,8 @@ export default defineComponent({
         '`inset` children are offset horizontally from container edges. `flush` children are flush horizontally with container edges',
       required: false,
     },
+    {name: 'as', type: 'React.ElementType', required: false},
+    {name: 'className', type: 'string', required: false},
   ],
   subcomponents: [
     {

@@ -34,6 +34,7 @@ export default defineComponent({
       description: 'Sets the `vertical-align` CSS property',
       required: false,
     },
+    {name: 'as', type: 'React.ElementType', required: false},
   ],
   subcomponents: [],
 })

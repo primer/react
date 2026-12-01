@@ -70,6 +70,7 @@ export default defineComponent({
           description: 'Accessible label for the icon. When omitted, the icon is treated as decorative.',
           required: false,
         },
+        {name: 'className', type: 'string', required: false},
       ],
       displayName: 'Icon',
     },

@@ -35,6 +35,7 @@ export default defineComponent({
       description: 'The size of the buttons',
       required: false,
     },
+    {name: 'className', type: 'string', required: false},
   ],
   subcomponents: [
     {

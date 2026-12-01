@@ -34,6 +34,12 @@ export default defineComponent({
       description:
         'Controls the visual variant of the breadcrumbs.\nBy default, the breadcrumbs will have a normal appearance.\nIn the "spacious" option, the breadcrumbs will have increased padding and a more relaxed layout.',
     },
+    {
+      name: 'style',
+      type: 'React.CSSProperties',
+      required: false,
+      description: 'Allows passing of CSS custom properties to the breadcrumbs container.',
+    },
   ],
   subcomponents: [
     {

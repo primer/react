@@ -324,6 +324,7 @@ export default defineComponent({
         'Whether to display a divider above each `Item` in this `List` when it does not follow a `Header` or `Divider`.',
     },
     {name: 'width', type: "'auto' | 'large' | 'medium' | 'small' | 'xlarge' | 'xxlarge'", required: false},
+    {name: 'className', type: 'string', required: false},
   ],
   subcomponents: [
     {

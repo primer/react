@@ -47,6 +47,7 @@ export default defineComponent({
       required: false,
     },
     {name: 'data-component', type: 'string', required: false},
+    {name: 'className', type: 'string', required: false, description: 'Class name for custom styling'},
   ],
   subcomponents: [
     {
@@ -59,6 +60,7 @@ export default defineComponent({
           description: 'If true, the fieldset legend will be visually hidden',
           required: false,
         },
+        {name: 'className', type: 'string', required: false, description: 'Class name for custom styling'},
       ],
       displayName: 'Label',
     },
@@ -71,6 +73,7 @@ export default defineComponent({
           description: 'The caption content',
           required: false,
         },
+        {name: 'className', type: 'string', required: false},
       ],
       displayName: 'Caption',
     },

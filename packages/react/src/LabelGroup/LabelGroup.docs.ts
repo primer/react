@@ -28,6 +28,7 @@ export default defineComponent({
       type: 'React.ElementType',
       required: false,
     },
+    {name: 'className', type: 'string', required: false},
   ],
   subcomponents: [],
 })

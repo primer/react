@@ -92,6 +92,7 @@ export default defineComponent({
     },
     {name: 'anchoredPositionSettings', type: 'Partial<PositionSettings>', required: false},
     {name: 'id', type: 'string', required: false},
+    {name: 'className', type: 'string', required: false},
   ],
   subcomponents: [
     {

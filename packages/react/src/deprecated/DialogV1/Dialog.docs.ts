@@ -49,6 +49,7 @@ export default defineComponent({
       required: false,
     },
     {name: 'wide', type: 'boolean', description: 'Use the wide dialog width.', required: false},
+    {name: 'as', type: 'React.ElementType', required: false},
   ],
   subcomponents: [
     {

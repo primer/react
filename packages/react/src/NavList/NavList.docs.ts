@@ -203,7 +203,14 @@ export default defineComponent({
       ],
       displayName: 'GroupHeading',
     },
-    {name: 'NavList.Divider', props: [], displayName: 'Divider'},
+    {
+      name: 'NavList.Divider',
+      props: [
+        {name: 'className', type: 'string', required: false},
+        {name: 'style', type: 'React.CSSProperties', required: false},
+      ],
+      displayName: 'Divider',
+    },
     {
       name: 'NavList.TrailingAction',
       props: [

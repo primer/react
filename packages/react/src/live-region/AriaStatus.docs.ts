@@ -28,6 +28,7 @@ export default defineComponent({
       description: 'Provide a delay in milliseconds before the announcement is made',
       required: false,
     },
+    {name: 'as', type: 'React.ElementType', required: false},
   ],
   subcomponents: [],
 })

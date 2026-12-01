@@ -30,6 +30,7 @@ export default defineComponent({
       required: false,
     },
     {name: 'children', type: 'React.ReactNode', required: true, description: 'The tree items to render.'},
+    {name: 'style', type: 'React.CSSProperties', required: false},
   ],
   subcomponents: [
     {
