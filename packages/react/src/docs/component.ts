@@ -33,7 +33,7 @@ type Passthrough = {
 type ComponentProp = {
   name: string
   type: string
-  description: string
+  description?: string
   required: boolean
   defaultValue?: string
   deprecated?: boolean

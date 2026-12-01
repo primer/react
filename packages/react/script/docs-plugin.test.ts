@@ -46,6 +46,45 @@ describe('component props Markdown', () => {
     expectTypeOf<ComponentDocs['subcomponents'][number]['deprecated']>().toEqualTypeOf<boolean | undefined>()
   })
 
+  it('renders omitted descriptions in root, subcomponent, and related type tables', async () => {
+    const prop: ComponentDocs['props'][number] = {name: 'children', type: 'ReactNode', required: false}
+    const output = await bundle(
+      {
+        '\0Widget.docs.ts': metadata('Widget', '@primer/react', [prop], {
+          subcomponents: [{name: 'Widget.Item', props: [prop]}],
+          relatedTypes: [{name: 'WidgetOptions', props: [{...prop, deprecated: true}]}],
+        }),
+      },
+      docs(),
+    )
+    expect(output.find(asset => asset.fileName === 'docs/components/Widget/props.md')).toMatchObject({
+      source: [
+        '# Widget props',
+        '',
+        '| Prop | Type | Required | Default | Description |',
+        '| --- | --- | --- | --- | --- |',
+        '| `children` | `ReactNode` | No |  |  |',
+        '',
+        '## Subcomponents',
+        '',
+        '### `Widget.Item`',
+        '',
+        '| Prop | Type | Required | Default | Description |',
+        '| --- | --- | --- | --- | --- |',
+        '| `children` | `ReactNode` | No |  |  |',
+        '',
+        '## Related types',
+        '',
+        '### `WidgetOptions`',
+        '',
+        '| Prop | Type | Required | Default | Description |',
+        '| --- | --- | --- | --- | --- |',
+        '| `children` | `ReactNode` | No |  | **Deprecated.** |',
+        '',
+      ].join('\n'),
+    })
+  })
+
   it('emits one canonical asset per metadata module without changing generated JS', async () => {
     const tooltip = '\0TooltipV2.docs.ts'
     const files = {
@@ -237,6 +276,10 @@ describe('component props Markdown', () => {
         {name: 'icon', type: 'string', description: '', required: false, deprecated: 'true'},
       ]),
       'Expected a boolean for Widget.icon.deprecated.',
+    ],
+    [
+      metadata('Widget', '@primer/react', [{name: 'icon', type: 'string', description: false, required: false}]),
+      'Expected a string for Widget.icon.description.',
     ],
   ])('rejects unsafe output paths or nonliteral metadata', async (code, message) => {
     await expect(bundle({'\0Widget.docs.ts': code}, docs())).rejects.toThrow(message)

@@ -77,7 +77,7 @@ function readTable(value: Literal | undefined, field: string): Table {
     return {
       name: propName,
       type: string(prop.type, `${qualified}.type`),
-      description: string(prop.description, `${qualified}.description`),
+      description: prop.description === undefined ? undefined : string(prop.description, `${qualified}.description`),
       required: prop.required,
       defaultValue:
         prop.defaultValue === undefined ? undefined : string(prop.defaultValue, `${qualified}.defaultValue`),
@@ -240,7 +240,7 @@ function renderTable({props, passthrough}: Table) {
       inlineCode(prop.type),
       prop.required ? 'Yes' : 'No',
       prop.defaultValue === undefined ? '' : inlineCode(prop.defaultValue === '' ? "''" : prop.defaultValue),
-      [prop.deprecated ? '**Deprecated.**' : '', prose(prop.description)].filter(Boolean).join(' '),
+      [prop.deprecated ? '**Deprecated.**' : '', prose(prop.description ?? '')].filter(Boolean).join(' '),
     ]
     lines.push(`| ${fields.join(' | ')} |`)
   }
