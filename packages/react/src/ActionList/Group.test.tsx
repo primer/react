@@ -1,5 +1,5 @@
 import {page} from 'vitest/browser'
-import {describe, it, expect} from 'vitest'
+import {afterEach, describe, it, expect, vi} from 'vitest'
 import {render as HTMLRender} from '@testing-library/react'
 import {PlusIcon} from '@primer/octicons-react'
 import BaseStyles from '../BaseStyles'
@@ -10,6 +10,10 @@ import {implementsClassName, withExpectedConsoleError} from '../utils/testing'
 import classes from './Group.module.css'
 
 describe('ActionList.Group', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   implementsClassName(
     props => (
       <ActionList>
@@ -174,6 +178,7 @@ describe('ActionList.Group', () => {
     })
 
     it('passes GroupHeading.TrailingAction through as a child of the heading when the feature flag is disabled', async () => {
+      const warnSpy = vi.spyOn(console, 'warn')
       HTMLRender(
         <ActionList>
           <ActionList.Heading as="h1">Heading</ActionList.Heading>
@@ -193,6 +198,7 @@ describe('ActionList.Group', () => {
       // Without the flag, the slot is not consumed: the button passes
       // through and still renders inside the heading element.
       await expect.element(heading).toContainElement(button.element())
+      expect(warnSpy).not.toHaveBeenCalled()
     })
 
     it('throws when GroupHeading.TrailingAction is used inside an ActionMenu (menu role) and the feature flag is enabled', () => {
@@ -272,6 +278,7 @@ describe('ActionList.Group', () => {
     })
 
     it('passes GroupHeading.LeadingVisual through as a child of the heading when the feature flag is disabled', () => {
+      const warnSpy = vi.spyOn(console, 'warn')
       const {getByRole, getByTestId} = HTMLRender(
         <ActionList>
           <ActionList.Heading as="h1">Heading</ActionList.Heading>
@@ -293,6 +300,7 @@ describe('ActionList.Group', () => {
       // Without the flag, the slot is not consumed: the visual passes through
       // and still renders inside the heading element.
       expect(heading).toContainElement(visual)
+      expect(warnSpy).not.toHaveBeenCalled()
     })
 
     it('renders GroupHeading.LeadingVisual inside a listbox role without throwing', () => {
@@ -355,6 +363,7 @@ describe('ActionList.Group', () => {
     })
 
     it('does not strip LeadingVisual when only the TrailingAction feature flag is enabled', () => {
+      const warnSpy = vi.spyOn(console, 'warn')
       const {getByRole, getByTestId} = HTMLRender(
         <FeatureFlags flags={{primer_react_action_list_group_heading_trailing_action: true}}>
           <ActionList>
@@ -381,6 +390,7 @@ describe('ActionList.Group', () => {
       // is off so it must remain inside the heading rather than being stripped.
       expect(heading).not.toContainElement(button)
       expect(heading).toContainElement(visual)
+      expect(warnSpy).not.toHaveBeenCalled()
     })
   })
 })
