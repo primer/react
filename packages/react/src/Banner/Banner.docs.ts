@@ -48,8 +48,18 @@ export default defineComponent({
         'Optionally provide a handler to be called when the banner is dismissed. Providing this prop will show a dismiss button',
       required: false,
     },
-    {name: 'primaryAction', type: 'React.ReactNode', required: false},
-    {name: 'secondaryAction', type: 'React.ReactNode', required: false},
+    {
+      name: 'primaryAction',
+      type: 'React.ReactNode',
+      required: false,
+      description: 'Provide an optional primary action for the Banner.',
+    },
+    {
+      name: 'secondaryAction',
+      type: 'React.ReactNode',
+      required: false,
+      description: 'Provide an optional secondary action for the Banner',
+    },
     {
       name: 'title',
       type: 'React.ReactNode',

@@ -8,8 +8,8 @@ export default defineComponent({
   importPath: '@primer/react/experimental',
   props: [
     {name: 'border', type: 'boolean', description: 'Add a border around this component', required: false},
-    {name: 'narrow', type: 'boolean', required: false},
-    {name: 'spacious', type: 'boolean', required: false},
+    {name: 'narrow', type: 'boolean', required: false, description: 'Constrain the maximum width of this component'},
+    {name: 'spacious', type: 'boolean', required: false, description: 'Increase the padding of this component'},
     {
       name: 'className',
       type: 'string',
