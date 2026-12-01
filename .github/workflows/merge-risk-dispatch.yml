@@ -1,0 +1,35 @@
+name: Merge risk (dispatch)
+
+# Starts the `merge-risk` agentic workflow for every pull request push,
+# including pull requests from forks and bots. `pull_request` runs from forks
+# and Dependabot do not receive the secrets the agent needs, so this workflow
+# runs in the base repository context and sends a `repository_dispatch` event.
+#
+# This job must never check out or run code from the pull request.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dispatch:
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Required to send repository_dispatch events
+    steps:
+      - name: Dispatch merge-risk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+          PULL_REQUEST_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/dispatches" \
+            -f event_type=merge-risk \
+            -F "client_payload[pull_request_number]=${PULL_REQUEST_NUMBER}" \
+            -f "client_payload[pull_request_url]=${PULL_REQUEST_URL}"
