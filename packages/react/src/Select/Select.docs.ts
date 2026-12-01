@@ -34,5 +34,8 @@ export default defineComponent({
       required: false,
     },
   ],
-  subcomponents: [],
+  subcomponents: [
+    {name: 'Select.OptGroup', displayName: 'OptGroup', props: []},
+    {name: 'Select.Option', displayName: 'Option', props: []},
+  ],
 })

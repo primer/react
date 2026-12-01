@@ -212,5 +212,17 @@ export default defineComponent({
       ],
       displayName: 'ErrorDialog',
     },
+    {
+      name: 'TreeView.LeadingAction',
+      displayName: 'LeadingAction',
+      props: [
+        {
+          name: 'children',
+          type: '((props: { isExpanded: boolean; }) => React.ReactNode) | React.ReactNode',
+          required: true,
+        },
+        {name: 'label', type: 'string', required: false},
+      ],
+    },
   ],
 })

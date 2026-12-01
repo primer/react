@@ -364,5 +364,14 @@ export default defineComponent({
       ],
       displayName: 'Group',
     },
+    {
+      name: 'ActionList.Divider',
+      displayName: 'Divider',
+      props: [
+        {name: 'className', type: 'string', required: false},
+        {name: 'style', type: 'React.CSSProperties', required: false},
+      ],
+    },
+    {name: 'ActionList.GroupHeading.TrailingAction', displayName: 'TrailingAction', props: []},
   ],
 })

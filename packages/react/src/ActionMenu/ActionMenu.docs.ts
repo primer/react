@@ -91,5 +91,13 @@ export default defineComponent({
       passthrough: {element: 'Overlay', url: '/react/Overlay'},
       displayName: 'Overlay',
     },
+    {
+      name: 'ActionMenu.Divider',
+      displayName: 'Divider',
+      props: [
+        {name: 'className', type: 'string', required: false},
+        {name: 'style', type: 'React.CSSProperties', required: false},
+      ],
+    },
   ],
 })

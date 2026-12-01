@@ -138,6 +138,7 @@ export default defineComponent({
     {name: 'Dialog.Footer', props: [], displayName: 'Footer'},
     {name: 'Dialog.Header', props: [], displayName: 'Header'},
     {name: 'Dialog.Title', props: [], displayName: 'Title'},
+    {name: 'Dialog.Subtitle', displayName: 'Subtitle', props: []},
   ],
   relatedTypes: [
     {
