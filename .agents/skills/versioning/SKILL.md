@@ -20,8 +20,10 @@ Check at runtime. Current public packages:
 | `@primer/mcp`          | `packages/mcp`          |
 | `@primer/react-canvas` | `packages/canvas`       |
 
-Changes outside public packages (docs, `e2e/`, `examples/`, scripts, CI,
-private packages) have no semver impact.
+Changes outside public packages (docs, `e2e/`, `examples/`, scripts, CI, and
+private packages) have no semver impact unless they change files shipped by a
+public package. Trace private build dependencies and other indirect inputs to
+public package output before deciding there is no semver impact.
 
 ## Public API surface
 
@@ -35,9 +37,15 @@ A change is public when a consumer can observe it. For `@primer/react`:
 - CSS custom properties documented as public, or Primer Primitives tokens
 - Runtime `dependencies` and `peerDependencies`, `exports`, `engines`
 
-Not public: files not reachable from an entry point, stories, tests,
-`*.docs.json` content, component-level CSS custom properties that are not
-documented as public, and internal class names.
+Not public: files not reachable from an entry point, tests, component-level CSS
+custom properties that are not documented as public, and internal class names.
+Source files are not automatically public, but changes to them can affect
+generated public output. For example, `@primer/react` builds its CSS with the
+private `postcss-preset-primer` workspace, and its `generated/components.json`
+export includes metadata from `*.docs.json` files and source from component
+stories. Assess the changed public output rather than excluding these inputs by
+file type; presentation-only changes with no effect on public output have no
+semver impact.
 
 ## Changes
 
@@ -72,7 +80,9 @@ documented as public, and internal class names.
 
 ## Classify a change
 
-1. Find the public package(s) the change touches. If none, the result is `none`.
+1. Find the public package(s) the change touches, including packages whose
+   shipped output is affected by private dependencies or other indirect inputs.
+   If no public package's shipped output is affected, the result is `none`.
 2. For each changed public surface, find the matching row in [Changes](#changes).
 3. For a `potentially major` row, or a change to a type, read the matching
    section in the [change reference](./references/change-reference.md) and

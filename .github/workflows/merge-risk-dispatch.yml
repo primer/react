@@ -1,33 +1,69 @@
 name: Merge risk (dispatch)
 
-# Starts the `merge-risk` agentic workflow for every pull request push,
-# including pull requests from forks and bots. `pull_request` runs from forks
-# and Dependabot do not receive the secrets the agent needs, so this workflow
-# runs in the base repository context and sends a `repository_dispatch` event.
+# Starts the `merge-risk` agentic workflow for pull request changes and
+# verification results, including results from pull requests from forks and
+# bots. `pull_request` runs from forks and Dependabot do not receive the
+# secrets the agent needs, so this workflow runs in the base repository context
+# and sends a `repository_dispatch` event.
 #
 # This job must never check out or run code from the pull request.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
+  check_run:
+    types: [completed]
+  status:
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.check_run.head_sha || github.event.sha }}
   cancel-in-progress: true
 
 jobs:
   dispatch:
-    if: ${{ !github.event.repository.fork }}
+    if: >-
+      ${{ !github.event.repository.fork &&
+          (github.event_name != 'status' ||
+          (contains(fromJSON('["success", "failure", "error"]'), github.event.state) &&
+          github.event.description != 'Skipped' &&
+          github.event.description != 'Manual override')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # Required to send repository_dispatch events
+      pull-requests: read # Required to match verification results to open PRs
     steps:
-      - name: Dispatch merge-risk
+      - name: Find pull request for verification result
+        id: pull-request
+        if: ${{ github.event_name == 'status' || github.event_name == 'check_run' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
-          PULL_REQUEST_URL: ${{ github.event.pull_request.html_url }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.sha || github.event.check_run.head_sha }}
+        shell: bash
+        run: |
+          pull_requests=$(gh api --paginate --slurp \
+            "repos/$GH_REPO/commits/$SHA/pulls?per_page=100")
+
+          number=$(jq -r --arg sha "$SHA" '
+            [ .[][] | select(.state == "open" and .head.sha == $sha) | .number ]
+            | unique
+            | if length > 1 then
+                error("Multiple open pull requests match the verification commit")
+              else
+                .[0] // empty
+              end
+          ' <<< "$pull_requests")
+
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - name: Dispatch merge-risk
+        if: >-
+          github.event_name == 'pull_request_target' ||
+          steps.pull-request.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number || steps.pull-request.outputs.number }}
+          PULL_REQUEST_URL: ${{ github.event.pull_request.html_url || format('https://github.com/{0}/pull/{1}', github.repository, steps.pull-request.outputs.number) }}
         run: |
           gh api --method POST "repos/${GITHUB_REPOSITORY}/dispatches" \
             -f event_type=merge-risk \
