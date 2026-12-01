@@ -27,7 +27,7 @@ interface Metadata extends Table {
 }
 
 interface Finding {
-  kind: 'missing' | 'invalid' | 'unresolved'
+  kind: 'missing' | 'invalid' | 'unresolved' | 'warning'
   subject: string
   message: string
 }
@@ -296,6 +296,8 @@ function reportFields(findings: Array<Finding>, documented: Table, suggestions: 
       const value = prop[field]
       if (value === undefined && suggested?.[field] !== undefined) {
         findings.push({kind: 'missing', subject, message: `Add ${JSON.stringify(suggested[field])}.`})
+      } else if (field === 'description' && value === undefined) {
+        findings.push({kind: 'warning', subject, message: 'Add a description.'})
       } else if (
         value !== undefined
           ? typeof value !== (field === 'required' ? 'boolean' : 'string')
@@ -599,7 +601,7 @@ function main(args: ReadonlyArray<string>) {
   }
   const entries = publicEntries()
   const program = getTSProgram(workspace)
-  const counts = {missing: 0, invalid: 0, unresolved: 0}
+  const counts = {missing: 0, invalid: 0, unresolved: 0, warning: 0}
   for (const file of files) {
     const source = program.getSourceFile(file)
     const findings = source
@@ -611,7 +613,7 @@ function main(args: ReadonlyArray<string>) {
     }
   }
   process.stdout.write(
-    `Checked ${files.length} typed docs: ${counts.missing} missing, ${counts.invalid} invalid, ${counts.unresolved} unresolved.\n`,
+    `Checked ${files.length} typed docs: ${counts.missing} missing, ${counts.invalid} invalid, ${counts.unresolved} unresolved, ${counts.warning} warnings.\n`,
   )
   return counts.missing || counts.invalid ? 1 : 0
 }

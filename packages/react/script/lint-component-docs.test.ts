@@ -139,11 +139,22 @@ describe('typed component docs coverage', () => {
     const result = lint(
       simple,
       docs(
-        "{name: 'title', type: 'string', required: true}," +
+        "{name: 'title', type: 'string', description: 'Heading text.', required: true}," +
           "{name: 'enabled', type: 'boolean', description: 'Whether the widget is on.', required: false, defaultValue: 'false'}",
       ),
     )
     expect(result).toEqual([])
+  })
+
+  it('warns when neither metadata nor source provides a description', () => {
+    const result = lint(
+      simple,
+      docs(
+        "{name: 'title', type: 'string', required: true}," +
+          "{name: 'enabled', type: 'boolean', description: 'Whether the widget is on.', required: false, defaultValue: 'false'}",
+      ),
+    )
+    expect(result).toEqual([{kind: 'warning', subject: 'Widget.title.description', message: 'Add a description.'}])
   })
 
   it.each(['description', 'defaultValue'] as const)('rejects an empty %s field', field => {
