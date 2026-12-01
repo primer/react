@@ -5,11 +5,6 @@ export default defineComponent({
   name: 'IssueLabel',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'experimental-components-issuelabel--default',
-    'experimental-components-issuelabel-features--group-of-labels',
-    'experimental-components-issuelabel-features--hex-color',
-  ],
   importPath: '@primer/react/experimental',
   props: [
     {

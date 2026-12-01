@@ -11,7 +11,6 @@ type ComponentDocs = {
     displayName?: string
     props: Array<ComponentProp>
   }>
-  stories: Array<string>
   passthrough?: Passthrough
 }
 

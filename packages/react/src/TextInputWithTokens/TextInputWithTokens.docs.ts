@@ -5,18 +5,6 @@ export default defineComponent({
   name: 'TextInputWithTokens',
   status: 'deprecated',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'deprecated-components-textinputwithtokens--default',
-    'deprecated-components-textinputwithtokens-features--with-leading-visual',
-    'deprecated-components-textinputwithtokens-features--with-trailing-visual',
-    'deprecated-components-textinputwithtokens-features--with-loading-indicator',
-    'deprecated-components-textinputwithtokens-features--using-issue-label-tokens',
-    'deprecated-components-textinputwithtokens-features--unstyled',
-    'deprecated-components-textinputwithtokens-features--prevent-tokens-from-wrapping',
-    'deprecated-components-textinputwithtokens-features--max-height',
-    'deprecated-components-textinputwithtokens-features--size',
-    'deprecated-components-textinputwithtokens-features--truncated',
-  ],
   importPath: '@primer/react',
   props: [
     {

@@ -6,7 +6,6 @@ export default defineComponent({
   status: 'deprecated',
   a11yReviewed: false,
   importPath: '@primer/react',
-  stories: ['behaviors-themeprovider--default', 'behaviors-themeprovider--nested', 'behaviors-themeprovider--auto'],
   props: [
     {
       name: 'children',

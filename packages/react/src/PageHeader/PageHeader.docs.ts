@@ -5,21 +5,6 @@ export default defineComponent({
   name: 'PageHeader',
   status: 'beta',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-pageheader--default',
-    'components-pageheader-features--has-title-only',
-    'components-pageheader-features--has-large-title',
-    'components-pageheader-features--with-leading-and-trailing-visuals',
-    'components-pageheader-features--with-leading-visual-hidden-on-regular-viewport',
-    'components-pageheader-features--with-actions',
-    'components-pageheader-features--with-description-slot',
-    'components-pageheader-features--with-navigation-slot',
-    'components-pageheader-features--with-custom-navigation',
-    'components-pageheader-features--with-leading-and-trailing-actions',
-    'components-pageheader-features--with-parent-link-and-actions-of-context-area',
-    'components-pageheader-features--with-context-bar-and-actions-of-context-area',
-    'components-pageheader-features--with-actions-that-have-responsive-content',
-  ],
   importPath: '@primer/react',
   props: [
     {

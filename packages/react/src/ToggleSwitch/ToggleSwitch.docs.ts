@@ -5,18 +5,6 @@ export default defineComponent({
   name: 'ToggleSwitch',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-toggleswitch--default',
-    'components-toggleswitch-features--small',
-    'components-toggleswitch-features--with-caption',
-    'components-toggleswitch-features--disabled',
-    'components-toggleswitch-features--checked',
-    'components-toggleswitch-features--checked-disabled',
-    'components-toggleswitch-features--loading',
-    'components-toggleswitch-features--label-end',
-    'components-toggleswitch-features--controlled',
-    'components-toggleswitch-features--with-custom-labels',
-  ],
   importPath: '@primer/react',
   props: [
     {

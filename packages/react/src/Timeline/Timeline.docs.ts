@@ -5,18 +5,6 @@ export default defineComponent({
   name: 'Timeline',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-timeline--default',
-    'components-timeline-features--clip-sidebar',
-    'components-timeline-features--clip-sidebar-start',
-    'components-timeline-features--clip-sidebar-end',
-    'components-timeline-features--condensed-items',
-    'components-timeline-features--timeline-break',
-    'components-timeline-features--badge-variants',
-    'components-timeline-features--with-inline-links',
-    'components-timeline-features--with-actions',
-    'components-timeline-features--with-avatar',
-  ],
   importPath: '@primer/react',
   props: [
     {

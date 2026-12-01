@@ -5,12 +5,6 @@ export default defineComponent({
   name: 'RelativeTime',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-relativetime--default',
-    'components-relativetime-features--micro-format',
-    'components-relativetime-features--recent-time',
-    'components-relativetime-features--count-down-timer',
-  ],
   importPath: '@primer/react',
   props: [
     {

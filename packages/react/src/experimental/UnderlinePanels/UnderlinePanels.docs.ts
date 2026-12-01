@@ -5,19 +5,6 @@ export default defineComponent({
   name: 'UnderlinePanels',
   status: 'draft',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'experimental-components-underlinepanels--default',
-    'experimental-components-underlinepanels-features--labelled-by-external-element',
-    'experimental-components-underlinepanels-features--selected-tab',
-    'experimental-components-underlinepanels-features--with-counters',
-    'experimental-components-underlinepanels-features--with-counters-in-loading-state',
-    'experimental-components-underlinepanels-features--with-icons',
-    'experimental-components-underlinepanels-features--with-icons-hidden-on-narrow-screen',
-    'experimental-components-underlinepanels-features--controlled',
-    'experimental-components-underlinepanels-features--uncontrolled',
-    'experimental-components-underlinepanels-features--manual-activation',
-    'experimental-components-underlinepanels-features--in-overlay',
-  ],
   importPath: '@primer/react/experimental',
   props: [
     {

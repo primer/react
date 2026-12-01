@@ -6,7 +6,6 @@ export default defineComponent({
   status: 'stable',
   a11yReviewed: false,
   importPath: '@primer/react',
-  stories: ['components-visuallyhidden-dev--default'],
   props: [
     {
       name: 'children',

@@ -5,16 +5,6 @@ export default defineComponent({
   name: 'SplitPageLayout',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-splitpagelayout--default',
-    'components-splitpagelayout-features--settings-page',
-    'components-splitpagelayout-features--with-sidebar-start',
-    'components-splitpagelayout-features--with-sidebar-end',
-    'components-splitpagelayout-features--with-resizable-sidebar',
-    'components-splitpagelayout-features--with-sidebar-and-resizable-pane',
-    'components-splitpagelayout-features--with-sticky-sidebar',
-    'components-splitpagelayout-features--sidebar-fullscreen-responsive-variant',
-  ],
   importPath: '@primer/react',
   props: [
     {

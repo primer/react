@@ -6,17 +6,6 @@ export default defineComponent({
   name: 'SelectPanel',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-selectpanel--default',
-    'components-selectpanel-features--with-item-dividers',
-    'components-selectpanel-features--with-placeholder-for-search-input',
-    'components-selectpanel-features--single-select',
-    'components-selectpanel-features--multi-select',
-    'components-selectpanel-features--with-external-anchor',
-    'components-selectpanel-features--with-secondary-action-button',
-    'components-selectpanel-features--with-secondary-action-link',
-    'components-selectpanel-features--with-groups',
-  ],
   importPath: '@primer/react',
   props: [
     {

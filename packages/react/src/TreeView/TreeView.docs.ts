@@ -5,14 +5,6 @@ export default defineComponent({
   name: 'TreeView',
   status: 'beta',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-treeview-features--files',
-    'components-treeview-features--files-changed',
-    'components-treeview-features--async-success',
-    'components-treeview-features--async-error',
-    'components-treeview-features--async-with-count',
-    'components-treeview-features--controlled',
-  ],
   importPath: '@primer/react',
   props: [
     {name: 'aria-label', type: 'string', required: false},

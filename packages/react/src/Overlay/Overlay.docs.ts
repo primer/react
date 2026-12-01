@@ -5,11 +5,6 @@ export default defineComponent({
   name: 'Overlay',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'private-components-overlay--default',
-    'private-components-overlay-features--dialog-overlay',
-    'private-components-overlay-features--positioned-overlays',
-  ],
   importPath: '@primer/react',
   props: [
     {

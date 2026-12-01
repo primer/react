@@ -5,19 +5,6 @@ export default defineComponent({
   name: 'Token',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-token--default',
-    'components-token-features--interactive-token',
-    'components-token-features--token-with-leading-visual',
-    'components-token-features--token-with-on-remove-fn',
-    'components-token-features--default-issue-label-token',
-    'components-token-features--interactive-issue-label-token',
-    'components-token-features--issue-label-token-with-on-remove-fn',
-    'components-token-features--small-token',
-    'components-token-features--large-token',
-    'components-token-features--x-large-token',
-    'components-token-features--issue-label-token-custom-colors',
-  ],
   importPath: '@primer/react',
   props: [
     {

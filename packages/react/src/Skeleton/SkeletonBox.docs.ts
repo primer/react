@@ -5,11 +5,6 @@ export default defineComponent({
   name: 'SkeletonBox',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-skeleton-skeletonbox--default',
-    'components-skeleton-skeletonbox-features--custom-height',
-    'components-skeleton-skeletonbox-features--custom-width',
-  ],
   importPath: '@primer/react',
   props: [
     {

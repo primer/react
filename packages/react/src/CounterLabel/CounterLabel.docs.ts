@@ -5,11 +5,6 @@ export default defineComponent({
   name: 'CounterLabel',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-counterlabel--default',
-    'components-counterlabel-features--primary-theme',
-    'components-counterlabel-features--secondary-theme',
-  ],
   importPath: '@primer/react',
   props: [
     {

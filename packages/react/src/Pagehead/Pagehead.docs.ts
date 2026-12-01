@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'Pagehead',
   status: 'deprecated',
   a11yReviewed: false,
-  stories: [],
   importPath: '@primer/react/deprecated',
   props: [
     {

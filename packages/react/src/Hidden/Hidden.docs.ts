@@ -5,11 +5,6 @@ export default defineComponent({
   name: 'Hidden',
   status: 'draft',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'experimental-components-hidden--default',
-    'experimental-components-hidden-features--hide-content',
-    'experimental-components-hidden-features--render-content-responsively',
-  ],
   importPath: '@primer/react/experimental',
   props: [
     {

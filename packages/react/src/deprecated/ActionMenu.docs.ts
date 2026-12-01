@@ -6,15 +6,6 @@ export default defineComponent({
   status: 'deprecated',
   a11yReviewed: false,
   importPath: '@primer/react/deprecated',
-  stories: [
-    'deprecated-components-actionmenu--actions-story',
-    'deprecated-components-actionmenu--simple-list-story',
-    'deprecated-components-actionmenu--external-open-state',
-    'deprecated-components-actionmenu--complex-list-story',
-    'deprecated-components-actionmenu--custom-trigger',
-    'deprecated-components-actionmenu--action-menu-with-external-anchor',
-    'deprecated-components-actionmenu--action-menu-with-double-click-story',
-  ],
   props: [
     {
       name: 'items',

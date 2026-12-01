@@ -184,9 +184,6 @@ function readDocs(source: ts.SourceFile, findings: Array<Finding>): Metadata {
   if (typeof docs.a11yReviewed !== 'boolean' && typeof docs.a11yReviewed !== 'string') {
     throw new Error('a11yReviewed: expected a boolean or string.')
   }
-  if (array(docs.stories, 'stories').some(story => typeof story !== 'string')) {
-    throw new Error('stories: expected strings.')
-  }
   validatePassthrough(docs.passthrough, 'passthrough')
   return {
     ...table(docs, findings),

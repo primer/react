@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'Details',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: ['components-details--default'],
   importPath: '@primer/react',
   props: [],
   subcomponents: [

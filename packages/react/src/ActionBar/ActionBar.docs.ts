@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'ActionBar',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: ['experimental-components-actionbar--default'],
   importPath: '@primer/react',
   props: [
     {

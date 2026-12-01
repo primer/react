@@ -5,16 +5,6 @@ export default defineComponent({
   name: 'Blankslate',
   status: 'draft',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'experimental-components-blankslate--default',
-    'experimental-components-blankslate-features--with-visual',
-    'experimental-components-blankslate-features--with-primary-action-as-link',
-    'experimental-components-blankslate-features--with-primary-action-as-button',
-    'experimental-components-blankslate-features--with-secondary-action',
-    'experimental-components-blankslate-features--with-border',
-    'experimental-components-blankslate-features--narrow',
-    'experimental-components-blankslate-features--spacious',
-  ],
   importPath: '@primer/react/experimental',
   props: [
     {name: 'border', type: 'boolean', description: 'Add a border around this component', required: false},

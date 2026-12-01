@@ -6,14 +6,6 @@ export default defineComponent({
   status: 'alpha',
   a11yReviewed: '2025-01-08',
   importPath: '@primer/react/experimental',
-  stories: [
-    'experimental-components-inlinemessage--default',
-    'experimental-components-inlinemessage-features--critical',
-    'experimental-components-inlinemessage-features--success',
-    'experimental-components-inlinemessage-features--unavailable',
-    'experimental-components-inlinemessage-features--warning',
-    'experimental-components-inlinemessage-features--multiline',
-  ],
   props: [
     {
       name: 'size',

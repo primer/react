@@ -5,19 +5,6 @@ export default defineComponent({
   name: 'SkeletonText',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-skeleton-skeletontext--default',
-    'components-skeleton-skeletontext-features--with-max-width',
-    'components-skeleton-skeletontext-features--with-multiple-lines',
-    'components-skeleton-skeletontext-features--display',
-    'components-skeleton-skeletontext-features--subtitle',
-    'components-skeleton-skeletontext-features--title-large',
-    'components-skeleton-skeletontext-features--title-medium',
-    'components-skeleton-skeletontext-features--title-small',
-    'components-skeleton-skeletontext-features--body-large',
-    'components-skeleton-skeletontext-features--body-medium',
-    'components-skeleton-skeletontext-features--body-small',
-  ],
   importPath: '@primer/react/experimental',
   props: [
     {

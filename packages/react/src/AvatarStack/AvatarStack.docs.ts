@@ -5,17 +5,6 @@ export default defineComponent({
   name: 'AvatarStack',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-avatarstack--default',
-    'components-avatarstack-features--align-left',
-    'components-avatarstack-features--align-right',
-    'components-avatarstack-features--disable-expand-on-hover',
-    'components-avatarstack-features--custom-size-on-parent',
-    'components-avatarstack-features--custom-size-on-parent-responsive',
-    'components-avatarstack-features--custom-size-on-children',
-    'components-avatarstack-features--custom-size-on-children-responsive',
-    'components-avatarstack-features--with-single-avatar',
-  ],
   importPath: '@primer/react',
   props: [
     {

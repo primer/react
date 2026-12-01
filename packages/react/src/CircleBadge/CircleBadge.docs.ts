@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'CircleBadge',
   status: 'deprecated',
   a11yReviewed: '2025-01-08',
-  stories: [],
   importPath: '@primer/react',
   props: [
     {

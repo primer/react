@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'Breadcrumbs',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: ['components-breadcrumbs--default'],
   importPath: '@primer/react',
   props: [
     {

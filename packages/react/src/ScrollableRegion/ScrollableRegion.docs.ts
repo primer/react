@@ -6,10 +6,6 @@ export default defineComponent({
   status: 'draft',
   a11yReviewed: false,
   importPath: '@primer/react/experimental',
-  stories: [
-    'experimental-components-scrollableregion--default',
-    'experimental-components-scrollableregion--playground',
-  ],
   props: [
     {
       name: 'aria-label',

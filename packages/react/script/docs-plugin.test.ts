@@ -113,7 +113,7 @@ describe('component props Markdown', () => {
     )
   })
 
-  it('preserves ordered rows, duplicates, passthrough, explicit defaults and Markdown syntax', async () => {
+  it('preserves ordered rows, optional descriptions, duplicates, passthrough, explicit defaults and Markdown syntax', async () => {
     const first = {
       name: 'children',
       type: 'Array<A | `B`>',
@@ -127,9 +127,10 @@ describe('component props Markdown', () => {
       required: true,
       description: 'Fallback.',
     }
+    const noDescription = {name: 'withoutDescription', type: 'boolean', required: false}
     const output = await bundle(
       {
-        '\0Button.docs.ts': metadata('Button', '@primer/react', [first, second], {
+        '\0Button.docs.ts': metadata('Button', '@primer/react', [first, second, noDescription], {
           passthrough: {element: 'button', url: 'https://example.com/button#attributes'},
           subcomponents: [{name: 'Button.Icon', props: []}],
           relatedTypes: [{name: 'ButtonOptions', props: [second]}],
@@ -150,6 +151,7 @@ describe('component props Markdown', () => {
         '| --- | --- | --- | --- | --- |',
         "| `children` | ``Array<A \\| `B`>`` | No | `''` | Render &lt;div&gt; or `<a>` \\| fallback.<br>Second line. |",
         '| `children` | `string` | Yes |  | Fallback. |',
+        '| `withoutDescription` | `boolean` | No |  |  |',
         '',
         '## Subcomponents',
         '',

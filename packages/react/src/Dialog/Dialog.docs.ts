@@ -6,20 +6,6 @@ export default defineComponent({
   name: 'Dialog',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-dialog--default',
-    'components-dialog-features--with-custom-renderers',
-    'components-dialog-features--stress-test',
-    'components-dialog-features--repro-multistep-dialog-with-conditional-footer',
-    'components-dialog-features--bottom-sheet-narrow',
-    'components-dialog-features--full-screen-narrow',
-    'components-dialog-features--side-sheet',
-    'components-dialog-features--return-focus-ref',
-    'components-dialog-features--new-issues',
-    'components-dialog-features--retains-focus-trap-with-dynamic-content',
-    'components-dialog-features--align-top',
-    'components-dialog-features--align-bottom',
-  ],
   importPath: '@primer/react',
   props: [
     {

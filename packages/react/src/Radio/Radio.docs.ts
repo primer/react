@@ -5,12 +5,6 @@ export default defineComponent({
   name: 'Radio',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-radio--default',
-    'components-radio-features--with-leading-visual',
-    'components-radio-features--disabled',
-    'components-radio-features--with-caption',
-  ],
   importPath: '@primer/react',
   props: [
     {

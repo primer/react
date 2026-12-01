@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'FilteredSearch',
   status: 'deprecated',
   a11yReviewed: false,
-  stories: [],
   importPath: '@primer/react/deprecated',
   props: [
     {

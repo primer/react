@@ -5,16 +5,6 @@ export default defineComponent({
   name: 'UnderlineNav',
   status: 'beta',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-underlinenav--default',
-    'components-underlinenav-features--default',
-    'components-underlinenav-features--with-icons',
-    'components-underlinenav-features--with-counter-labels',
-    'components-underlinenav-features--overflow-template',
-    'components-underlinenav-features--overflow-on-narrow-screen',
-    'components-underlinenav-features--counters-loading-state',
-    'components-underlinenav-features--variant-flush',
-  ],
   importPath: '@primer/react',
   props: [
     {

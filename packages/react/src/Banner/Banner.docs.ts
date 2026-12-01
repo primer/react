@@ -6,23 +6,6 @@ export default defineComponent({
   status: 'alpha',
   a11yReviewed: '2025-01-08',
   importPath: '@primer/react',
-  stories: [
-    'components-banner--default',
-    'components-banner-features--critical',
-    'components-banner-features--info',
-    'components-banner-features--success',
-    'components-banner-features--upsell',
-    'components-banner-features--warning',
-    'components-banner-features--dismiss',
-    'components-banner-features--dismiss-with-actions',
-    'components-banner-features--with-hidden-title',
-    'components-banner-features--with-hidden-title-and-actions',
-    'components-banner-features--dismissible-with-hidden-title-and-actions',
-    'components-banner-features--dismissible-with-hidden-title-and-secondary-action',
-    'components-banner-features--with-actions',
-    'components-banner-features--custom-icon',
-    'components-banner-examples--with-announcement',
-  ],
   props: [
     {
       name: 'aria-label',

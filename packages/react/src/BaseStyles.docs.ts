@@ -6,7 +6,6 @@ export default defineComponent({
   status: 'stable',
   a11yReviewed: false,
   importPath: '@primer/react',
-  stories: ['behaviors-basestyles-dev--with-style-props'],
   props: [
     {
       name: 'as',

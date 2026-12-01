@@ -5,14 +5,6 @@ export default defineComponent({
   name: 'RadioGroup',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-radiogroup--default',
-    'components-radiogroup-features--visually-hidden-label',
-    'components-radiogroup-features--with-external-label',
-    'components-radiogroup-features--error',
-    'components-radiogroup-features--success',
-    'components-radiogroup-features--caption',
-  ],
   importPath: '@primer/react',
   props: [
     {

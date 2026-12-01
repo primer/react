@@ -6,7 +6,6 @@ export default defineComponent({
   name: 'Dialog',
   status: 'deprecated',
   a11yReviewed: false,
-  stories: ['components-dialog--default'],
   importPath: '@primer/react/deprecated',
   props: [
     {name: 'isOpen', type: 'boolean', description: 'Whether or not the dialog is open', required: false},

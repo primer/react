@@ -5,12 +5,6 @@ export default defineComponent({
   name: 'Portal',
   status: 'alpha',
   a11yReviewed: false,
-  stories: [
-    'behaviors-portal--default',
-    'behaviors-portal-features--custom-portal-root-by-id',
-    'behaviors-portal-features--custom-portal-root-by-registration',
-    'behaviors-portal-features--multiple-portal-roots',
-  ],
   importPath: '@primer/react',
   props: [
     {

@@ -5,14 +5,6 @@ export default defineComponent({
   name: 'CheckboxGroup',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-checkboxgroup--default',
-    'components-checkboxgroup-features--visually-hidden-label',
-    'components-checkboxgroup-features--with-external-label',
-    'components-checkboxgroup-features--error',
-    'components-checkboxgroup-features--success',
-    'components-checkboxgroup-features--caption',
-  ],
   importPath: '@primer/react',
   props: [
     {

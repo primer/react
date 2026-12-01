@@ -5,11 +5,6 @@ export default defineComponent({
   name: 'BranchName',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-branchname--default',
-    'components-branchname-features--with-branch-icon',
-    'components-branchname-features--not-a-link',
-  ],
   importPath: '@primer/react',
   props: [
     {

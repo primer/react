@@ -5,13 +5,6 @@ export default defineComponent({
   name: 'Truncate',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-truncate--default',
-    'components-truncate-features--expandable',
-    'components-truncate-features--inline',
-    'components-truncate-features--max-width',
-    'components-truncate-features--as-link',
-  ],
   importPath: '@primer/react',
   props: [
     {

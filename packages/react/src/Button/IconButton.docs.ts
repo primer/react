@@ -5,23 +5,6 @@ export default defineComponent({
   name: 'IconButton',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-iconbutton--default',
-    'components-iconbutton-features--primary',
-    'components-iconbutton-features--danger',
-    'components-iconbutton-features--invisible',
-    'components-iconbutton-features--disabled',
-    'components-iconbutton-features--small',
-    'components-iconbutton-features--medium',
-    'components-iconbutton-features--large',
-    'components-iconbutton-features--with-description',
-    'components-iconbutton-features--external-tooltip',
-    'components-iconbutton-features--as-a-menu-anchor',
-    'components-iconbutton-features--loading',
-    'components-iconbutton-features--loading-trigger',
-    'components-iconbutton-features--keybinding-hint-on-description',
-    'components-iconbutton-features--keybinding-hint',
-  ],
   importPath: '@primer/react',
   props: [
     {

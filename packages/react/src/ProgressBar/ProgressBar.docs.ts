@@ -5,18 +5,6 @@ export default defineComponent({
   name: 'ProgressBar',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-progressbar--default',
-    'components-progressbar-features--progress-zero',
-    'components-progressbar-features--progress-half',
-    'components-progressbar-features--progress-done',
-    'components-progressbar-features--size-small',
-    'components-progressbar-features--size-large',
-    'components-progressbar-features--inline',
-    'components-progressbar-features--all-colors',
-    'components-progressbar-features--multiple-items',
-    'components-progressbar-features--animated',
-  ],
   importPath: '@primer/react',
   props: [
     {

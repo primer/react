@@ -5,19 +5,6 @@ export default defineComponent({
   name: 'Autocomplete',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-autocomplete--default',
-    'components-autocomplete-features--with-token-input',
-    'components-autocomplete-features--add-new-item',
-    'components-autocomplete-features--custom-search-filter-fn',
-    'components-autocomplete-features--custom-sort-after-menu-close',
-    'components-autocomplete-features--with-callback-when-overlay-open-state-changes',
-    'components-autocomplete-features--async-loading-of-items',
-    'components-autocomplete-features--rendering-the-menu-outside-an-overlay',
-    'components-autocomplete-features--custom-overlay-menu-anchor',
-    'components-autocomplete-features--in-overlay-with-custom-scroll-container-ref',
-    'components-autocomplete-features--in-a-dialog',
-  ],
   importPath: '@primer/react',
   props: [
     {

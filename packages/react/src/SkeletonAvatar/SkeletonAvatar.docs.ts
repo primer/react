@@ -5,13 +5,6 @@ export default defineComponent({
   name: 'SkeletonAvatar',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-skeleton-skeletonavatar--default',
-    'components-skeleton-skeletonavatar-features--square',
-    'components-skeleton-skeletonavatar-features--size',
-    'components-skeleton-skeletonavatar-features--size-responsive',
-    'components-skeleton-skeletonavatar-features--in-a-stack',
-  ],
   importPath: '@primer/react/experimental',
   props: [
     {

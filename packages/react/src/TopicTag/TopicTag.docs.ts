@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'TopicTag',
   status: 'draft',
   a11yReviewed: false,
-  stories: [],
   importPath: '@primer/react/experimental',
   props: [
     {

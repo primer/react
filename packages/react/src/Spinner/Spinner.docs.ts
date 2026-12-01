@@ -44,12 +44,5 @@ export default defineComponent({
     },
   ],
   status: 'alpha',
-  stories: [
-    'components-spinner--default',
-    'components-spinner-features--small',
-    'components-spinner-features--large',
-    'components-spinner-features--suppress-screen-reader-text',
-    'components-spinner-features--with-delay',
-  ],
   subcomponents: [],
 })

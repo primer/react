@@ -5,15 +5,6 @@ export default defineComponent({
   name: 'Flash',
   status: 'deprecated',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'deprecated-components-flash--default',
-    'deprecated-components-flash-features--success',
-    'deprecated-components-flash-features--danger',
-    'deprecated-components-flash-features--warning',
-    'deprecated-components-flash-features--full',
-    'deprecated-components-flash-features--with-icon-and-action',
-    'deprecated-components-flash-features--with-icon-action-dismiss',
-  ],
   importPath: '@primer/react/deprecated',
   props: [
     {

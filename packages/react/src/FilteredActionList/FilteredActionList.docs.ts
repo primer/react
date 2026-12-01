@@ -6,23 +6,6 @@ export default defineComponent({
   status: 'draft',
   a11yReviewed: false,
   importPath: '@primer/react/experimental',
-  stories: [
-    'components-filteredactionlist--default',
-    'components-filteredactionlist-features--multi-select-with-select-all',
-    'components-filteredactionlist-features--single-select',
-    'components-filteredactionlist-features--radio-select',
-    'components-filteredactionlist-features--select-all-selected',
-    'components-filteredactionlist-features--with-disabled-items',
-    'components-filteredactionlist-features--with-groups',
-    'components-filteredactionlist-features--with-no-results-message',
-    'components-filteredactionlist-features--default-empty-state',
-    'components-filteredactionlist-features--custom-item-rendering',
-    'components-filteredactionlist-features--loading-in-input',
-    'components-filteredactionlist-features--loading-with-body-spinner',
-    'components-filteredactionlist-features--loading-with-body-skeleton',
-    'components-filteredactionlist-features--virtualized-list',
-    'components-filteredactionlist-examples--with-long-items',
-  ],
   props: [
     {
       name: 'items',

@@ -16,7 +16,6 @@ function docs(props = '', subcomponents = '', relatedTypes = '') {
     status: 'stable',
     a11yReviewed: false,
     importPath: '@primer/react',
-    stories: [],
     props: [${props}],
     subcomponents: [${subcomponents}],
     relatedTypes: [${relatedTypes}],

@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'Popover',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: ['components-popover--default'],
   importPath: '@primer/react',
   props: [
     {

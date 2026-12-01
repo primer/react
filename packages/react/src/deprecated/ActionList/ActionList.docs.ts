@@ -6,19 +6,6 @@ export default defineComponent({
   status: 'deprecated',
   a11yReviewed: false,
   importPath: '@primer/react/deprecated',
-  stories: [
-    'deprecated-components-actionlist--actions-story',
-    'deprecated-components-actionlist--simple-list-story',
-    'deprecated-components-actionlist--single-select-list-story',
-    'deprecated-components-actionlist--multi-select-list-story',
-    'deprecated-components-actionlist--complex-list-inset-variant-story',
-    'deprecated-components-actionlist--complex-list-full-variant-story',
-    'deprecated-components-actionlist--header-story',
-    'deprecated-components-actionlist--custom-item-children',
-    'deprecated-components-actionlist--size-stress-testing-story',
-    'deprecated-components-actionlist--link-item-story',
-    'deprecated-components-actionlist--dom-props-story',
-  ],
   props: [
     {
       name: 'items',

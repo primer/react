@@ -5,23 +5,6 @@ export default defineComponent({
   name: 'Text',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-text--default',
-    'components-text-features--polymorphism',
-    'components-text-features--styled-text',
-    'components-text-features--size-small',
-    'components-text-features--size-medium',
-    'components-text-features--size-large',
-    'components-text-features--light-weight',
-    'components-text-features--normal-weight',
-    'components-text-features--medium-weight',
-    'components-text-features--semibold-weight',
-    'components-text-features--pre-white-space',
-    'components-text-features--normal-white-space',
-    'components-text-features--nowrap-white-space',
-    'components-text-features--pre-wrap-white-space',
-    'components-text-features--pre-line-white-space',
-  ],
   importPath: '@primer/react',
   props: [
     {

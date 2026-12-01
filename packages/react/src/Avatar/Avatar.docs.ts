@@ -5,12 +5,6 @@ export default defineComponent({
   name: 'Avatar',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-avatar--default',
-    'components-avatar-features--square',
-    'components-avatar-features--size',
-    'components-avatar-features--size-responsive',
-  ],
   importPath: '@primer/react',
   props: [
     {

@@ -6,12 +6,6 @@ export default defineComponent({
   status: 'deprecated',
   a11yReviewed: false,
   importPath: '@primer/react',
-  stories: [
-    'deprecated-components-sidenav-dev--default',
-    'deprecated-components-sidenav-dev--full-variant',
-    'deprecated-components-sidenav-dev--lightweight-variant',
-    'deprecated-components-sidenav-dev--lightweight-nested-variant',
-  ],
   props: [
     {
       name: 'children',

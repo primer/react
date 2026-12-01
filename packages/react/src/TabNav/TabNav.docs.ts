@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'TabNav',
   status: 'deprecated',
   a11yReviewed: false,
-  stories: ['deprecated-components-tabnav--default', 'deprecated-components-tabnav-features--selected'],
   importPath: '@primer/react/deprecated',
   props: [
     {

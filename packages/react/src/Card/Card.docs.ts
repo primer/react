@@ -6,19 +6,6 @@ export default defineComponent({
   status: 'draft',
   a11yReviewed: false,
   importPath: '@primer/react/experimental',
-  stories: [
-    'experimental-components-card--default',
-    'experimental-components-card-features--with-image',
-    'experimental-components-card-features--compact',
-    'experimental-components-card-features--with-link',
-    'experimental-components-card-features--with-button',
-    'experimental-components-card-features--custom-content',
-    'experimental-components-card-features--with-metadata',
-    'experimental-components-card-features--with-menu',
-    'experimental-components-card-features--standalone-section',
-    'experimental-components-card-features--in-list',
-    'experimental-components-card-features--interactive-content',
-  ],
   props: [
     {
       name: 'children',

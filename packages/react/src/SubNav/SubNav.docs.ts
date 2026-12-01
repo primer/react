@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'SubNav',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: ['components-subnav--default', 'components-subnav-features--selected'],
   importPath: '@primer/react',
   props: [
     {

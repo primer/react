@@ -5,18 +5,6 @@ export default defineComponent({
   name: 'Textarea',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-textarea--default',
-    'components-textarea-features--disabled',
-    'components-textarea-features--with-caption',
-    'components-textarea-features--visually-hidden-label',
-    'components-textarea-features--error',
-    'components-textarea-features--success',
-    'components-textarea-features--block',
-    'components-textarea-features--custom-height',
-    'components-textarea-features--custom-width',
-    'components-textarea-features--custom-resize-behavior',
-  ],
   importPath: '@primer/react',
   props: [
     {

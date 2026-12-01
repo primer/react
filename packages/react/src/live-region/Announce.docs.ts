@@ -6,12 +6,6 @@ export default defineComponent({
   status: 'alpha',
   a11yReviewed: false,
   importPath: '@primer/react/experimental',
-  stories: [
-    'experimental-components-announce--default',
-    'experimental-components-announce--playground',
-    'experimental-components-announce-features--visually-hidden-story',
-    'experimental-components-announce-features--with-delay',
-  ],
   props: [
     {
       name: 'as',

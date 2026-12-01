@@ -6,14 +6,6 @@ export default defineComponent({
   status: 'draft',
   a11yReviewed: false,
   importPath: '@primer/react/experimental',
-  stories: [
-    'experimental-components-tabs--default',
-    'experimental-components-tabs-features--uncontrolled',
-    'experimental-components-tabs-features--controlled',
-    'experimental-components-tabs-features--manual-activation',
-    'experimental-components-tabs-features--vertical',
-    'experimental-components-tabs-examples--with-custom-components',
-  ],
   props: [
     {
       name: 'children',

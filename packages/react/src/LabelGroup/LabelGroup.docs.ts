@@ -5,14 +5,6 @@ export default defineComponent({
   name: 'LabelGroup',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-labelgroup--default',
-    'components-labelgroup-features--truncate-auto',
-    'components-labelgroup-features--truncate-auto-with-interactive-tokens',
-    'components-labelgroup-features--truncate-after-five',
-    'components-labelgroup-features--truncate-auto-expand-inline',
-    'components-labelgroup-features--truncate-auto-expand-inline-with-interactive-tokens',
-  ],
   importPath: '@primer/react',
   props: [
     {

@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'UnderlineNav',
   status: 'deprecated',
   a11yReviewed: '2025-01-08',
-  stories: [],
   importPath: '@primer/react/deprecated',
   props: [
     {

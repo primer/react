@@ -6,7 +6,6 @@ export default defineComponent({
   status: 'stable',
   a11yReviewed: false,
   importPath: '@primer/react/next',
-  stories: [],
   props: [
     {
       name: 'children',

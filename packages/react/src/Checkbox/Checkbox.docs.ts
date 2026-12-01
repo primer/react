@@ -5,13 +5,6 @@ export default defineComponent({
   name: 'Checkbox',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-checkbox--default',
-    'components-checkbox-features--with-leading-visual',
-    'components-checkbox-features--disabled',
-    'components-checkbox-features--with-caption',
-    'components-checkbox-features--indeterminate',
-  ],
   importPath: '@primer/react',
   props: [
     {

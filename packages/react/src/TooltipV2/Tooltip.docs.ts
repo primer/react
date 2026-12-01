@@ -7,18 +7,6 @@ export default defineComponent({
   status: 'beta',
   a11yReviewed: '2025-01-08',
   importPath: '@primer/react/next',
-  stories: [
-    'components-tooltipv2--default',
-    'components-tooltipv2-features--anchor-has-margin',
-    'components-tooltipv2-features--label-type',
-    'components-tooltipv2-features--description-type',
-    'components-tooltipv2-features--icon-button-with-description',
-    'components-tooltipv2-features--all-directions',
-    'components-tooltipv2-features--multiline-text',
-    'components-tooltipv2-features--calculated-direction',
-    'components-tooltipv2-features--on-action-menu-anchor',
-    'components-tooltipv2-features--conditional-text',
-  ],
   props: [
     {
       name: 'direction',

@@ -5,20 +5,6 @@ export default defineComponent({
   name: 'AnchoredOverlay',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-anchoredoverlay--default',
-    'components-anchoredoverlay-features--portal-inside-scrolling-element',
-    'components-anchoredoverlay-features--custom-anchor-id',
-    'components-anchoredoverlay-features--height',
-    'components-anchoredoverlay-features--width',
-    'components-anchoredoverlay-features--anchor-alignment',
-    'components-anchoredoverlay-features--anchor-side',
-    'components-anchoredoverlay-features--offset-position-from-anchor',
-    'components-anchoredoverlay-features--offset-alignment-from-anchor',
-    'components-anchoredoverlay-features--focus-trap-overrides',
-    'components-anchoredoverlay-features--focus-zone-overrides',
-    'components-anchoredoverlay-features--overlay-props-overrides',
-  ],
   importPath: '@primer/react',
   props: [
     {

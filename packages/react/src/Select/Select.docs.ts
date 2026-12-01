@@ -5,20 +5,6 @@ export default defineComponent({
   name: 'Select',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-select--default',
-    'components-select-features--with-option-groups',
-    'components-select-features--disabled',
-    'components-select-features--with-caption',
-    'components-select-features--visually-hidden-label',
-    'components-select-features--error',
-    'components-select-features--success',
-    'components-select-features--block',
-    'components-select-features--small',
-    'components-select-features--large',
-    'components-select-features--with-custom-styling',
-    'components-select-features--with-placeholder-option',
-  ],
   importPath: '@primer/react',
   props: [
     {

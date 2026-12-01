@@ -5,15 +5,6 @@ export default defineComponent({
   name: 'ActionMenu',
   status: 'beta',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-actionmenu--default',
-    'components-actionmenu-features--links-and-actions',
-    'components-actionmenu-features--single-select',
-    'components-actionmenu-features--multi-select',
-    'components-actionmenu-features--inactive-items',
-    'components-actionmenu-features--loading-items',
-    'components-actionmenu-features--submenus',
-  ],
   importPath: '@primer/react',
   props: [
     {

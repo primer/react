@@ -5,13 +5,6 @@ export default defineComponent({
   name: 'Pagination',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [
-    'components-pagination--default',
-    'components-pagination-features--larger-page-count-margin',
-    'components-pagination-features--hide-page-numbers',
-    'components-pagination-features--hide-page-numbers-by-viewport',
-    'components-pagination-features--higher-surrounding-page-count',
-  ],
   importPath: '@primer/react',
   props: [
     {

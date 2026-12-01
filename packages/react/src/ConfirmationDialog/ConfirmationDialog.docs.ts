@@ -7,7 +7,6 @@ export default defineComponent({
   status: 'alpha',
   a11yReviewed: '2025-01-08',
   importPath: '@primer/react',
-  stories: [],
   props: [
     {
       name: 'onClose',

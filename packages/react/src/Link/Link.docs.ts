@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'Link',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: ['components-link--default', 'components-link-features--muted', 'components-link-features--inline'],
   importPath: '@primer/react',
   props: [
     {

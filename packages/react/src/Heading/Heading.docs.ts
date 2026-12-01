@@ -5,7 +5,6 @@ export default defineComponent({
   name: 'Heading',
   status: 'alpha',
   a11yReviewed: '2025-01-08',
-  stories: [],
   importPath: '@primer/react',
   props: [
     {

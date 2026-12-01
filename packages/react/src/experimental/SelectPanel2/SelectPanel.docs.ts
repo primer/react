@@ -6,17 +6,6 @@ export default defineComponent({
   name: 'SelectPanel',
   status: 'deprecated',
   a11yReviewed: false,
-  stories: [
-    'deprecated-components-selectpanel-examples--minimal',
-    'deprecated-components-selectpanel-examples--short-select-panel',
-    'deprecated-components-selectpanel-features--instant-selection-variant',
-    'deprecated-components-selectpanel-features--with-warning',
-    'deprecated-components-selectpanel-examples--open-from-menu',
-    'deprecated-components-selectpanel-examples--with-groups',
-    'deprecated-components-selectpanel-examples--async-search-with-use-transition',
-    'deprecated-components-selectpanel-examples--async-with-suspended-list',
-    'deprecated-components-selectpanel-examples--with-filter-buttons',
-  ],
   importPath: '@primer/react/experimental',
   props: [
     {name: 'title', type: 'string', required: true, description: 'A descriptive title for the panel'},
