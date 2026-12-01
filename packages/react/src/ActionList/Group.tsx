@@ -11,7 +11,6 @@ import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {GroupHeadingTrailingAction} from './GroupHeadingTrailingAction'
 import {LeadingVisual} from './Visuals'
 import {useFeatureFlag} from '../FeatureFlags'
-import type {SlotConfig} from '../hooks/useSlots'
 import {GroupContext} from './GroupContext'
 
 const GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG = 'primer_react_action_list_group_heading_trailing_action'
@@ -165,13 +164,13 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
   // When a feature flag is on, extract the matching
   // ActionList.GroupHeading.LeadingVisual / .TrailingAction child so it renders
   // as a sibling of the heading element (inside the HeadingWrap) instead of
-  // inside the heading itself. The config only includes enabled slots, so a
+  // inside the heading itself. Each matcher only matches when its flag is on, so a
   // disabled feature passes its child through unchanged (legacy behavior) and is
   // never stripped from the heading content by the other feature.
-  const slotConfig: SlotConfig = {}
-  if (leadingVisualEnabled) slotConfig.leadingVisual = LeadingVisual
-  if (trailingActionEnabled) slotConfig.trailingAction = GroupHeadingTrailingAction
-  const [slots, childrenWithoutSlots] = useSlots(children, slotConfig)
+  const [slots, childrenWithoutSlots] = useSlots(children, {
+    leadingVisual: [LeadingVisual, () => leadingVisualEnabled],
+    trailingAction: [GroupHeadingTrailingAction, () => trailingActionEnabled],
+  })
 
   const leadingVisual = slots.leadingVisual ?? null
   const trailingAction = slots.trailingAction ?? null

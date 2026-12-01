@@ -250,7 +250,7 @@ describe('ActionList.Group', () => {
             <ActionList.Group>
               <ActionList.GroupHeading as="h2">
                 <ActionList.GroupHeading.LeadingVisual>
-                  <PlusIcon aria-label="leading-icon" data-testid="leading-visual" />
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
                 </ActionList.GroupHeading.LeadingVisual>
                 Group Heading
               </ActionList.GroupHeading>
@@ -278,7 +278,7 @@ describe('ActionList.Group', () => {
           <ActionList.Group>
             <ActionList.GroupHeading as="h2">
               <ActionList.GroupHeading.LeadingVisual>
-                <PlusIcon aria-label="leading-icon" data-testid="leading-visual" />
+                <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
               </ActionList.GroupHeading.LeadingVisual>
               Group Heading
             </ActionList.GroupHeading>
@@ -302,7 +302,7 @@ describe('ActionList.Group', () => {
             <ActionList.Group>
               <ActionList.GroupHeading>
                 <ActionList.GroupHeading.LeadingVisual>
-                  <PlusIcon aria-label="leading-icon" data-testid="leading-visual" />
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
                 </ActionList.GroupHeading.LeadingVisual>
                 Group Heading
               </ActionList.GroupHeading>
@@ -332,7 +332,7 @@ describe('ActionList.Group', () => {
             <ActionList.Group>
               <ActionList.GroupHeading as="h2">
                 <ActionList.GroupHeading.LeadingVisual>
-                  <PlusIcon aria-label="leading-icon" data-testid="leading-visual" />
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
                 </ActionList.GroupHeading.LeadingVisual>
                 Group Heading
                 <ActionList.GroupHeading.TrailingAction label="New field" icon={PlusIcon} />
@@ -362,7 +362,7 @@ describe('ActionList.Group', () => {
             <ActionList.Group>
               <ActionList.GroupHeading as="h2">
                 <ActionList.GroupHeading.LeadingVisual>
-                  <PlusIcon aria-label="leading-icon" data-testid="leading-visual" />
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
                 </ActionList.GroupHeading.LeadingVisual>
                 Group Heading
                 <ActionList.GroupHeading.TrailingAction label="New field" icon={PlusIcon} />
