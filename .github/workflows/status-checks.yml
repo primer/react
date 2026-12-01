@@ -22,7 +22,7 @@ jobs:
       - name: Fork PR - comment .skip-integration-checks to skip integration checks
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          message='This pull request is from a fork, so integration skip statuses cannot be updated from this workflow. A maintainer can comment `.skip-integration-checks` on the pull request instead.'
+          message='Comment `.skip-integration-checks` on the pull request to skip checks.'
           echo "::error title=Fork PR integration skip workaround::$message"
           echo "$message" >> "$GITHUB_STEP_SUMMARY"
           exit 1
