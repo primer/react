@@ -123,6 +123,8 @@ steps:
       EOF
 
 safe-outputs:
+  allowed-domains:
+    - codesandbox.io
   add-comment:
     max: 1
     target: ${{ github.event.issue.number || inputs.issue_number }}

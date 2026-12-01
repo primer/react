@@ -14,8 +14,11 @@ secrets, tokens, or environment details in any output.
 2. Find an existing comment from this workflow. It contains the hidden marker
    `gh-aw-workflow-id: bug-repro-comment`. Note the link and the steps it
    describes.
-3. Find the reported `@primer/react` version. If there is none, use the version
-   from `npm view @primer/react version`.
+3. Find the reported versions of `@primer/react` and `@primer/styled-react`.
+   If `@primer/react` has no reported version, use the version from
+   `npm view @primer/react version`. If the bug involves
+   `@primer/styled-react` and its version is not reported, use the version
+   from `npm view @primer/styled-react version`.
 
 Call `noop` with a short reason and stop if any of these are true:
 
@@ -32,7 +35,8 @@ The CodeSandbox example is staged at `/tmp/gh-aw/repro`. It is a trimmed copy
 of `examples/codesandbox`, without dependencies installed.
 
 1. Set `@primer/react` in `/tmp/gh-aw/repro/package.json` to the exact version
-   from step 1. Then run
+   from step 1. Also set `@primer/styled-react` to its exact version from step 1
+   if one was identified; otherwise retain the template version. Then run
    `npm install --prefix /tmp/gh-aw/repro --no-audit --no-fund --package-lock=false`.
 2. Replace `/tmp/gh-aw/repro/src/App.tsx` with the smallest component that shows
    the bug. Use code from the issue when it is available. Keep `src/main.tsx`
@@ -53,15 +57,16 @@ needs them.
 
 ## 4. Post or update the comment
 
-If an existing comment from this workflow already has a reproduction that is
-the same as the new one (same version, same component code), call `noop` with
-the reason `Reproduction is unchanged`. Otherwise call `add_comment` with
-`item_number` set to the issue number and a body in this format:
+If an existing comment from this workflow has the same generated define URL,
+the same reproduction steps and expected behavior, and lists both package
+versions, call `noop` with the reason `Reproduction is unchanged`. Otherwise
+call `add_comment` with `item_number` set to the issue number and a body in
+this format:
 
 ````markdown
 ### Reproduction
 
-[Open in CodeSandbox](url) (`@primer/react@<version>`)
+[Open in CodeSandbox](url) (`@primer/react@<version>`, `@primer/styled-react@<version>`)
 
 1. <step to see the bug>
 2. <what happens>
@@ -77,9 +82,9 @@ the reason `Reproduction is unchanged`. Otherwise call `add_comment` with
 </details>
 ````
 
-Keep the steps short and specific. Do not restate the issue or speculate on
-the cause. The workflow replaces its earlier comment, so do not mention that
-this is an update.
+Use the exact versions in the sandbox's `package.json`. Keep the steps short
+and specific. Do not restate the issue or speculate on the cause. The workflow
+replaces its earlier comment, so do not mention that this is an update.
 
 ## 5. Improve this workflow
 
