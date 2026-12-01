@@ -28,6 +28,6 @@ npm run lint:component-docs -w @primer/react -- src/path/to/Component.docs.ts
 
 - The lint is read-only. It reads literal `defineComponent` data without executing metadata or loading legacy JSON.
 - `missing` and `invalid` findings exit nonzero. `unresolved` findings need manual review and do not fail the check on their own. Zero exit does not prove complete coverage.
-- Doc-gen extracts prop types, JSDoc, and defaults from source. The lint verifies public exports and callable members, filters internal props, and reports only suggestions supported across the public signatures it can verify.
+- Doc-gen extracts prop types, JSDoc, and defaults from source. The lint verifies public exports and callable members, filters internal (`@internal` or `_`-prefixed) props, and reports only suggestions supported across the public signatures it can verify.
 - The lint checks listed companion exports and related types. For a related type, it first verifies the type as a public export or named type exposed by a public prop, then passes that type to the shared doc-gen extractor. Doc-gen does not discover related types on its own.
 - Review ambiguous overloads, index signatures, dependency props, and unlisted companion exports or related types manually. The lint does not flag stale rows or compare existing wording or type strings. Check runtime behavior, rendered targets, defaults without JSDoc, and legacy parity separately. `build:components.json` still reads legacy JSON.

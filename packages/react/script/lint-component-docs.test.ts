@@ -117,20 +117,22 @@ describe('typed component docs coverage', () => {
     ])
   })
 
-  it('excludes the explicit _private convention without hiding public underscore props', () => {
+  it('excludes underscore-prefixed and @internal props', () => {
     const result = lint(
       `${element}
       interface Props {
         /** Private API for use internally only. */
         _privateDisableTooltip?: boolean
+        _PrivateItemWrapper?: boolean
+        _internalBackwardCompatibleTitle?: string
         /** @internal */
         internalToggle?: boolean
-        _publicValue: string
+        publicValue: string
       }
       export declare function LocalWidget(props: Props): Element`,
       docs(),
     )
-    expect(result).toMatchObject([{kind: 'missing', subject: 'Widget._publicValue'}])
+    expect(result).toMatchObject([{kind: 'missing', subject: 'Widget.publicValue'}])
   })
 
   it('accepts complete authored metadata without comparing wording or formatting', () => {

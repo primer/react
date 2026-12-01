@@ -275,7 +275,7 @@ function componentSignatures(checker: ts.TypeChecker, type: ts.Type) {
 
 function hidden(checker: ts.TypeChecker, symbol: ts.Symbol) {
   return (
-    symbol.name.startsWith('_private') ||
+    symbol.name.startsWith('_') ||
     symbol.getJsDocTags(checker).some(tag => tag.name === 'internal') ||
     symbol.getDeclarations()?.some(declaration => {
       return Boolean(ts.getCombinedModifierFlags(declaration) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected))
