@@ -132,18 +132,6 @@ export default defineComponent({
       required: false,
     },
     {
-      name: 'aria-describedby',
-      type: 'string',
-      required: false,
-      description: 'Provide an id to an element which uniquely describes this table',
-    },
-    {
-      name: 'aria-labelledby',
-      type: 'string',
-      required: false,
-      description: 'Provide an id to an element which uniquely labels this table',
-    },
-    {
       name: 'initialSortColumn',
       type: 'string | number',
       required: false,

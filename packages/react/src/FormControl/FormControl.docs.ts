@@ -35,13 +35,6 @@ export default defineComponent({
       required: false,
     },
     {
-      name: 'id',
-      type: 'string',
-      description:
-        'The unique identifier for this control. Used to associate the label, validation text, and caption text',
-      required: false,
-    },
-    {
       name: 'layout',
       type: "'vertical' | 'horizontal'",
       description:
