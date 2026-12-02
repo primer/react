@@ -42,44 +42,39 @@
   "props": [
     {
       "name": "leadingVisual",
-      "type": "React.ComponentType<React.PropsWithChildren<any>>",
-      "description": "A function that renders a component before the token text"
+      "derive": true
     },
     {
       "name": "text",
-      "required": true,
-      "type": "string",
-      "description": "The text label inside the token"
+      "derive": true
     },
     {
       "name": "as",
-      "type": "'button' | 'a' | 'span'",
-      "defaultValue": "'span'"
+      "derive": true
     },
     {
       "name": "onRemove",
-      "type": "() => void",
-      "description": "The function that gets called when a user clicks the remove button, or keys `Backspace` or `Delete` when focused on the token"
+      "derive": true
     },
     {
       "name": "hideRemoveButton",
-      "type": "boolean",
-      "description": "Whether the remove button should be rendered in the token"
+      "derive": true
     },
     {
       "name": "isSelected",
-      "type": "boolean",
-      "description": "Whether the token is selected"
+      "derive": true
     },
     {
       "name": "id",
-      "type": "number | string",
-      "description": "A unique identifier that can be associated with the token"
+      "derive": true
     },
     {
       "name": "size",
-      "type": "'small' | 'medium' | 'large' | 'xlarge'",
-      "description": "Which size the token will be rendered at"
+      "derive": true
+    },
+    {
+      "name": "disabled",
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -90,18 +85,20 @@
         {
           "name": "fillColor",
           "type": "string",
-          "description": "The color that corresponds to the label"
+          "description": "The color that corresponds to the label",
+          "defaultValue": "'#999'"
         },
         {
           "name": "text",
           "required": true,
-          "type": "string",
+          "type": "React.ReactNode",
           "description": "The text label inside the token"
         },
         {
           "name": "as",
           "type": "'button' | 'a' | 'span'",
-          "defaultValue": "'span'"
+          "defaultValue": "'span'",
+          "description": "The element to render the token as"
         },
         {
           "name": "onRemove",
@@ -126,7 +123,13 @@
         {
           "name": "size",
           "type": "'small' | 'medium' | 'large' | 'xlarge'",
-          "description": "Which size the token will be rendered at"
+          "description": "Which size the token will be rendered at",
+          "defaultValue": "'medium'"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "Whether or not the token is disabled (non-interactive)."
         }
       ]
     }
