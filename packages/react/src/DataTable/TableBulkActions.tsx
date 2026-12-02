@@ -6,8 +6,22 @@ import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import classes from './TableBulkActions.module.css'
 
 export type TableBulkActionsProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'role'> & {
+  /**
+   * The effectively selected row count. Keep the component mounted at zero so
+   * count announcements and focus recovery can complete.
+   */
   selectedCount: number
+
+  /**
+   * Choose the recovery destination when a focused action disappears and focus
+   * has not moved elsewhere.
+   */
   onFocusReturn?: () => void
+
+  /**
+   * Localize the visible and announced selected count, including zero.
+   * Defaults to "N selected".
+   */
   getSelectedCountLabel?: (selectedCount: number) => string
 }
 

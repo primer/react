@@ -33,5 +33,8 @@ export type PolymorphicProps<
   Props = object,
 > = DistributiveOmit<ComponentPropsWithRef<ElementType extends TAs ? TDefaultElement : TAs>, 'as'> &
   DistributiveOmit<Props, 'as'> & {
+    /**
+     * The element or component to render.
+     */
     as?: TAs
   }
