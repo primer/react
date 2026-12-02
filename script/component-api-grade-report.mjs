@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process'
 import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
@@ -343,7 +344,7 @@ export function renderComponentBody({report, summary, run, repoUrl}) {
   lines.push('')
 
   lines.push(
-    `Every check result, the scorecard, and the audit JSON are attached to this issue as artifacts. Earlier runs are linked in the comments. Rubric: [component API rubric](${repoUrl}/blob/${run.docsRef}/${rubricPath}).`,
+    `Every check result, the scorecard, and the audit JSON are attached to this issue as artifacts. Earlier runs are linked in the comments. Graded with the [component API rubric](${repoUrl}/blob/${audit.sourceSha}/${rubricPath}) at the audited commit.`,
   )
 
   const body = lines.join('\n')
@@ -909,6 +910,14 @@ async function writeArtifacts(reports, outputDirectory) {
   }
 }
 
+function localHeadSha() {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim()
+  } catch {
+    return 'main'
+  }
+}
+
 function runContext(env) {
   const serverUrl = env.GITHUB_SERVER_URL || 'https://github.com'
   const repository = env.GITHUB_REPOSITORY || 'primer/react'
@@ -917,7 +926,7 @@ function runContext(env) {
     repoUrl: `${serverUrl}/${repository}`,
     run: {
       url: env.GITHUB_RUN_ID ? `${serverUrl}/${repository}/actions/runs/${env.GITHUB_RUN_ID}` : null,
-      docsRef: env.GITHUB_SHA || 'main',
+      docsRef: env.GITHUB_SHA || localHeadSha(),
     },
   }
 }
