@@ -44,34 +44,28 @@
   "importPath": "@primer/react",
   "props": [
     {
-      "name": "block",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Creates a full width input element"
+      "name": "className",
+      "derive": true
     },
     {
-      "name": "contrast",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Changes background color to a higher contrast color"
+      "name": "block",
+      "derive": true
+    },
+    {
+      "name": "disabled",
+      "derive": true
     },
     {
       "name": "placeholder",
-      "type": "string",
-      "defaultValue": "",
-      "description": "Placeholder text to show when no option is selected.\nThis option is hidden from the dropdown menu when the 'required' prop is set"
+      "derive": true
     },
     {
       "name": "size",
-      "type": "'small' | 'medium' | 'large'",
-      "defaultValue": "",
-      "description": "Creates a smaller or larger input than the default."
+      "derive": true
     },
     {
       "name": "validationStatus",
-      "type": "'error' | 'success'",
-      "defaultValue": "",
-      "description": "Style the input to match the status"
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -80,8 +74,7 @@
       "props": [
         {
           "name": "value",
-          "type": "string",
-          "required": true
+          "derive": true
         }
       ],
       "passthrough": {
