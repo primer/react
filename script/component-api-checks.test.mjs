@@ -13,6 +13,20 @@ function write(relative, contents) {
   writeFileSync(file, typeof contents === 'string' ? contents : JSON.stringify(contents))
 }
 
+// A doc-gen record as runDocGen writes it.
+function docGenRecord(name, {parts = [], props = {}, docsParts = parts, ...rest} = {}) {
+  return {
+    name,
+    file: `packages/react/src/${name}/${name}.docs.json`,
+    entry: 'main',
+    parts,
+    props,
+    docsParts,
+    propDifferences: [],
+    ...rest,
+  }
+}
+
 const noDocGen = {components: []}
 
 function check(component, {harnessReport, docGen = noDocGen} = {}) {
@@ -35,6 +49,7 @@ afterEach(() => {
 test('passes a leaf component that meets the deterministic checks', async () => {
   write('Widget/Widget.tsx', 'export const Widget = () => <div />\n')
   write('Widget/Widget.module.css', '@layer primer.components.Widget {\n  .Widget {}\n}\n')
+  write('Widget/Widget.docs.json', {name: 'Widget', props: [{name: 'render', type: 'ReactElement'}]})
   write('Widget/Widget.test.tsx', 'expect(screen.getByRole("button")).toMatchSnapshot()\n')
 
   const checks = await rows('Widget', undefined, {exports: {main: ['Widget']}, components: []})
@@ -42,7 +57,71 @@ test('passes a leaf component that meets the deterministic checks', async () => 
   assert.equal(checks['SNAPSHOT-01'].verdict, 'PASS')
   assert.equal(checks['WRAPPER-SAFE'].verdict, 'PASS')
   assert.equal(checks['EXPORT-01'].verdict, 'PASS')
+  assert.equal(checks['PART-NAMES'].verdict, 'N/A')
   assert.equal(checks['TYPE-01'].verdict, 'NOT MEASURED')
+})
+
+test('reads parts and props from doc-gen and compares them with docs.json', async () => {
+  write('Dialog/Dialog.tsx', 'const parts = React.Children.map(children, child => child.type === Header)\n')
+  write('Dialog/Dialog.module.css', '.Dialog {}\n')
+  write('Dialog/Dialog.docs.json', {
+    name: 'Dialog',
+    subcomponents: [{name: 'Dialog.Header', props: [{name: 'sx'}]}, {name: 'DialogButtonProps'}],
+  })
+  write('Dialog/Dialog.test.tsx', 'const {container} = render(<Dialog />)\nexpect(container).toMatchSnapshot()\n')
+  const docGen = {
+    exports: {main: ['Dialog']},
+    components: [
+      docGenRecord('Dialog', {
+        parts: ['Header', 'CloseButton', 'Divider'],
+        props: {'Dialog.Header': [{name: 'title', type: 'string'}]},
+        propDifferences: [{entry: 'Dialog.Header', prop: 'title', issues: ['missingInDocs']}],
+      }),
+      docGenRecord('Card', {parts: ['Header']}),
+    ],
+  }
+
+  const result = await check('Dialog', {docGen})
+  assert.equal(result.partsSource, 'doc-gen')
+  assert.deepEqual(result.parts[2], {name: 'Divider'})
+  const checks = Object.fromEntries(result.checks.map(check => [check.id, check]))
+  assert.equal(checks['STYLE-01'].verdict, 'GAP')
+  assert.equal(checks['SNAPSHOT-01'].verdict, 'GAP')
+  assert.equal(checks['WRAPPER-SAFE'].verdict, 'UNRESOLVED')
+  assert.match(checks['WRAPPER-SAFE'].evidence, /Dialog\.tsx:1/)
+  assert.equal(checks['PART-DOCS'].verdict, 'GAP')
+  assert.match(checks['PART-DOCS'].evidence, /Dialog\.CloseButton, Dialog\.Divider\.$/)
+  assert.equal(checks['EXPORT-01'].verdict, 'PASS')
+  write('Dialog/Dialog.docs.json', {
+    name: 'Dialog',
+    subcomponents: [
+      {name: 'Dialog.Header', props: [{name: 'sx'}]},
+      {name: 'Dialog.CloseButton'},
+      {name: 'Dialog.Divider'},
+    ],
+  })
+  const documented = (await rows('Dialog', undefined, docGen))['PART-DOCS']
+  assert.equal(documented.verdict, 'UNRESOLVED')
+  assert.match(documented.evidence, /doc-gen: 1 prop differ from TypeScript \(Dialog\.Header\.title\)/)
+  assert.equal(checks['PART-NAMES'].verdict, 'UNRESOLVED')
+  assert.match(checks['PART-NAMES'].evidence, /`Header` \(also Card\), `CloseButton` \(only here\)/)
+})
+
+test('falls back to docs.json parts and flags missing exports', async () => {
+  write('Hidden/Hidden.tsx', 'export const Hidden = () => null\n')
+  write('Hidden/Hidden.docs.json', {name: 'Hidden', subcomponents: [{name: 'Hidden.Item'}]})
+
+  const noDocGen = await check('Hidden')
+  assert.equal(noDocGen.partsSource, 'docs.json')
+  assert.deepEqual(noDocGen.parts, [{name: 'Item'}])
+  const checks = await rows('Hidden', undefined, {
+    exports: {main: ['Other']},
+    components: [],
+  })
+  assert.equal(checks['STYLE-01'].verdict, 'N/A')
+  assert.equal(checks['SNAPSHOT-01'].verdict, 'N/A')
+  assert.equal(checks['EXPORT-01'].verdict, 'GAP')
+  assert.equal((await rows('Hidden'))['EXPORT-01'].verdict, 'NOT MEASURED')
 })
 
 test('emits one audit-shaped row per deterministic or assisted check', async () => {

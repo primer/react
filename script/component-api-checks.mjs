@@ -167,6 +167,18 @@ export async function runDocGen(repoRoot) {
   return {docGen: 'packages/doc-gen/src/ts-utils.ts', exports: entryExports(program, repoRoot), components}
 }
 
+// The doc-gen record for a component: the one whose docs.json sits in the component directory
+// (repository-relative), then the one at the main entry.
+export function docGenRecord(docGen, component, componentDir) {
+  const matches = (docGen?.components ?? []).filter(record => record.name === component && !record.error)
+  return (
+    matches.find(record => componentDir && record.file.startsWith(`${componentDir}/`)) ??
+    matches.find(record => record.entry === 'main') ??
+    matches[0] ??
+    null
+  )
+}
+
 const couplingPatterns = [
   // React.Children.map(children, ...) and the other Children helpers
   {label: 'Children traversal', pattern: /\b(?:React\.)?Children\.(?:map|forEach|toArray|count|only)\b/},
@@ -225,6 +237,85 @@ function row(id, verdict, evidence, reason) {
   return {id, verdict, evidence, ...(reason ? {reason} : {})}
 }
 
+// A docs.json's entries for one component: the root (when the file is named for it) and each
+// `<Component>.<Part>` subcomponent.
+function docsEntries(file, component) {
+  const docs = JSON.parse(readFileSync(file, 'utf8'))
+  const subcomponents = (docs.subcomponents ?? []).filter(sub => sub.name.startsWith(`${component}.`))
+  if (docs.name !== component && subcomponents.length === 0) return null
+  return {
+    file,
+    docs,
+    entries: [
+      ...(docs.name === component ? [{name: component, props: docs.props ?? []}] : []),
+      ...subcomponents.map(sub => ({name: sub.name, props: sub.props ?? []})),
+    ],
+  }
+}
+
+export function readDocs(files, component) {
+  for (const file of files) {
+    const docs = docsEntries(file, component)
+    if (docs?.docs.name === component) return docs
+  }
+  return null
+}
+
+// Parts from doc-gen, or from docs.json subcomponents when doc-gen has no record.
+export function findParts(component, record, docs) {
+  if (record) return {source: 'doc-gen', parts: record.parts.map(name => ({name}))}
+  const parts = (docs?.entries ?? []).slice(1).map(entry => ({name: entry.name.slice(component.length + 1)}))
+  return {source: 'docs.json', parts}
+}
+
+const defined = object => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined))
+
+// Props for the root and each part. doc-gen (TypeScript) fields win when set and docs.json fills the
+// rest, including props TypeScript declares in node_modules (`ref`, `className`), which doc-gen skips.
+export function componentEntries(component, parts, record, docs) {
+  const names = [component, ...parts.map(part => `${component}.${part.name}`)]
+  for (const entry of docs?.entries ?? []) if (!names.includes(entry.name)) names.push(entry.name)
+  return names.map(name => {
+    const documented = docs?.entries.find(entry => entry.name === name)?.props ?? []
+    const byName = new Map(documented.map(prop => [prop.name, {...prop, docsType: prop.type}]))
+    for (const prop of record?.props?.[name] ?? []) byName.set(prop.name, {...byName.get(prop.name), ...defined(prop)})
+    return {name, props: [...byName.values()]}
+  })
+}
+
+const documents = (entry, name) => entry.props.some(prop => prop.name === name)
+const propCount = differences => `${differences.length} prop${differences.length === 1 ? '' : 's'}`
+const ownParts = (component, parts) => [component, ...parts.map(part => `${component}.${part.name}`)]
+
+// PART-DOCS: every part doc-gen finds has a docs.json entry. doc-gen's prop comparison is evidence.
+export function checkDocs(component, parts, docs, repoRoot, record) {
+  if (!docs) return row('PART-DOCS', 'GAP', `No docs.json for ${component}.`)
+  const file = path.relative(repoRoot, docs.file)
+  const documented = new Set(docs.entries.map(entry => entry.name))
+  const missing = ownParts(component, parts).filter(name => !documented.has(name))
+  if (missing.length > 0) return row('PART-DOCS', 'GAP', `${file} has no subcomponent entry for ${list(missing)}.`)
+  const thin = docs.entries
+    .filter(entry => !documents(entry, 'as') && !documents(entry, 'ref'))
+    .map(entry => entry.name)
+  const differences = (record?.propDifferences ?? []).filter(item => !item.inherited)
+  const drift = record
+    ? ` doc-gen: ${propCount(differences)} differ from TypeScript${
+        differences.length
+          ? ` (${list(
+              differences.map(item => `${item.entry}.${item.prop}`),
+              4,
+            )})`
+          : ''
+      }.`
+    : ''
+  return row(
+    'PART-DOCS',
+    'UNRESOLVED',
+    `${file} lists ${parts.length === 0 ? 'the root' : `the root and ${parts.length} parts`}.${thin.length ? ` No \`as\` or \`ref\` documented for ${list(thin)}.` : ''}${drift}`,
+    'A reviewer checks each entry for the default element, prop and ref target, as/render, and semantics',
+  )
+}
+
 export function checkStyle(cssFiles, repoRoot) {
   if (cssFiles.length === 0)
     return row('STYLE-01', 'N/A', 'No component CSS Modules.', 'The component has no CSS Modules')
@@ -260,6 +351,29 @@ export function checkWrapperSafety(sourceFiles, repoRoot) {
     'UNRESOLVED',
     `Parent-child coupling: ${list(found, 8)}.${slotNote}`,
     'A reviewer decides whether each one walks consumer children and is required',
+  )
+}
+
+// PART-NAMES lists each part and the other components that use the same name. The reviewer
+// compares them with the component's row in the ADR-026 appendix.
+export function checkPartNames(component, parts, docGen) {
+  if (parts.length === 0) return row('PART-NAMES', 'N/A', 'No public parts.', 'The component has no parts')
+  const users = name => [
+    ...new Set(
+      (docGen?.components ?? [])
+        .filter(record => record.name !== component && record.parts?.includes(name))
+        .map(record => record.name),
+    ),
+  ]
+  const described = parts.map(part => {
+    const others = users(part.name)
+    return `\`${part.name}\` (${others.length ? `also ${list(others, 3)}` : 'only here'})`
+  })
+  return row(
+    'PART-NAMES',
+    'UNRESOLVED',
+    `Parts: ${described.join(', ')}.`,
+    `A reviewer compares the parts with the ${component} row of the ADR-026 part-name appendix`,
   )
 }
 
@@ -318,9 +432,17 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
   const sourceFiles = files.filter(isSourceFile)
   const testFiles = files.filter(file => isTestFile(file) && /\.[jt]sx?$/.test(file))
   const cssFiles = files.filter(file => file.endsWith('.module.css') && !file.endsWith('.stories.module.css'))
+  const docs = readDocs(
+    files.filter(file => file.endsWith('.docs.json')),
+    component,
+  )
+  const record = docGenRecord(docGen, component, path.relative(repoRoot, componentDir))
+  const {source: partsSource, parts} = findParts(component, record, docs)
 
   const checks = [
+    checkDocs(component, parts, docs, repoRoot, record),
     checkWrapperSafety(sourceFiles, repoRoot),
+    checkPartNames(component, parts, docGen),
     checkTypes({run: typeCheck, repoRoot}),
     checkExports(component, docGen),
     checkStyle(cssFiles, repoRoot),
@@ -331,6 +453,8 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
     component,
     sourceSha: gitSha(repoRoot),
     directory: path.relative(repoRoot, componentDir),
+    parts,
+    partsSource,
     checks: [...checks],
   }
 }
