@@ -5,8 +5,8 @@ Copy the block below for each whole-component grade. Copy every number from the 
 ## Table of contents
 
 - [Template](#template), L:11
-- [Writing rules](#writing-rules), L:60
-- [Anchors](#anchors), L:72
+- [Writing rules](#writing-rules), L:67
+- [Anchors](#anchors), L:80
 
 ## Template
 
@@ -31,7 +31,14 @@ Copy the block below for each whole-component grade. Copy every number from the 
 
 #### F1
 
-**F1 · ADR GAP · FIX · `PART-DOCS`.** `Dialog.Subtitle` is missing from `Dialog.docs.json`. `Dialog.tsx:612`. Fix: add a `Dialog.Subtitle` entry with its element, ARIA and ID.
+`PART-DOCS` · ADR gap · FIX
+
+**Gap:** `Dialog.Subtitle` is missing from `Dialog.docs.json`.
+
+**Evidence:**
+- [`Dialog/Dialog.tsx:612`](https://github.com/primer/react/blob/<40-character SHA>/packages/react/src/Dialog/Dialog.tsx#L612)
+
+**Fix:** Add a `Dialog.Subtitle` entry with its element, ARIA and ID.
 
 ## 2. Element substitution
 
@@ -59,9 +66,10 @@ None.
 
 ## Writing rules
 
-- One line per finding: ID, classification, severity, owning check, what is wrong, `path:line`, and the fix.
-- Name the part and prop. Write what is wrong in one sentence and the fix in one sentence.
-- End a finding with `Also covers` and the IDs of any `COVERED` checks.
+- Each finding has its own `#### <ID>` heading, then a line with the owning check, classification (`ADR gap`, `Contract defect` or `Candidate`) and severity.
+- **Gap** and **Fix** are one or two plain sentences each. Name the part and prop, and put code names in backticks.
+- **Evidence** has one bullet per location. Link each one to the audited source SHA with a line anchor (`#L10` or `#L10-L20`). The link text is the path relative to `packages/react/src` with its lines.
+- If the finding covers other checks, add `**Also covers:**` and their IDs as the last line.
 - Areas with no findings say `None.` and keep their heading so links resolve.
 - **Measured weight** is `measuredCheckWeight / applicableCheckWeight` from the calculator.
 - Use score ranges such as `3.20–4.10 / 5` when the calculator returns a range, and say which checks are unknown in the check results.
