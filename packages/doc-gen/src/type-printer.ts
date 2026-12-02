@@ -33,7 +33,8 @@ export function printResolvedType(checker: ts.TypeChecker, type: ts.Type): strin
  * Print a type node as written (keeping `typeof X`, public alias names, and quote style), or return `undefined`
  * when it should be printed from the checker's resolved type instead.
  *
- * - Type lookups (`Props['key']`, `keyof typeof MAP`) return `undefined` so the checker resolves them.
+ * - Type lookups (`Props['key']`, `keyof typeof MAP`) return `undefined` so the checker resolves them, except
+ *   lookups into third-party types that don't resolve to plain primitives (`React.CSSProperties['maxWidth']`).
  * - A bare generic parameter (e.g. a polymorphic `as?: As`) prints as its constraint, or else its default.
  * - Aliases that aren't exported from a public entry point are replaced by what they stand for.
  */
@@ -42,7 +43,7 @@ export function printTypeNode(
   typeNode: ts.TypeNode,
   expanding: ReadonlySet<ts.Declaration> = new Set(),
 ): string | undefined {
-  if (containsTypeLookup(typeNode)) {
+  if (containsTypeLookup(typeNode) && !isOpaqueThirdPartyLookup(context.checker, typeNode)) {
     return undefined
   }
 
@@ -147,6 +148,30 @@ function needsParentheses(node: ts.Node): boolean {
     ts.isOptionalTypeNode(parent) ||
     ts.isRestTypeNode(parent)
   )
+}
+
+/**
+ * A lookup like `React.CSSProperties['maxWidth']` resolves to a third-party alias (`MaxWidth<string | number>`) or
+ * a long union, so it reads better as written. Lookups that resolve to primitives or literals (`string`) don't.
+ */
+function isOpaqueThirdPartyLookup(checker: ts.TypeChecker, node: ts.TypeNode): boolean {
+  if (!ts.isIndexedAccessTypeNode(node) || !ts.isTypeReferenceNode(node.objectType)) {
+    return false
+  }
+
+  const objectDeclaration = checker.getSymbolAtLocation(node.objectType.typeName)?.declarations?.at(0)
+  if (!objectDeclaration || !isThirdPartySource(objectDeclaration.getSourceFile())) {
+    return false
+  }
+
+  const resolved = checker.getTypeFromTypeNode(node)
+  const primitiveFlags =
+    ts.TypeFlags.StringLike |
+    ts.TypeFlags.NumberLike |
+    ts.TypeFlags.BooleanLike |
+    ts.TypeFlags.Null |
+    ts.TypeFlags.Undefined
+  return (resolved.isUnion() ? resolved.types : [resolved]).some(member => !(member.flags & primitiveFlags))
 }
 
 function isTypeLookup(node: ts.Node): boolean {

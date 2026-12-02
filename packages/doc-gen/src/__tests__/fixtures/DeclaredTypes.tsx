@@ -15,6 +15,7 @@ interface DeclaredTypesProps {
   hidden?: boolean | {narrow?: boolean; wide?: boolean}
   label?: React.AriaAttributes['aria-label']
   padding?: keyof typeof SPACING_MAP
+  maxWidth?: React.CSSProperties['maxWidth']
   /**
    * Use `variant` instead
    * @deprecated

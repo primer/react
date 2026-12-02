@@ -57,6 +57,10 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(typeOf('hidden')).toBe('boolean | { narrow?: boolean; wide?: boolean; }')
     })
 
+    it('keeps lookups into third-party types that resolve to an alias as written', () => {
+      expect(typeOf('maxWidth')).toBe("React.CSSProperties['maxWidth']")
+    })
+
     it('resolves type lookups', () => {
       expect(typeOf('label')).toBe('string')
       expect(typeOf('padding')).toBe('"condensed" | "none" | "normal"')
