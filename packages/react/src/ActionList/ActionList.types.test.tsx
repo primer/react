@@ -1,5 +1,6 @@
 import React from 'react'
 import {ActionList} from './index'
+import type {ActionListLinkItemProps} from './index'
 
 export function shouldAcceptLinkItemAs() {
   return (
@@ -36,6 +37,68 @@ export function shouldAcceptCustomLinkItemAs() {
 export function shouldRequireCustomLinkItemProps() {
   // @ts-expect-error the custom component requires to
   return <ActionList.LinkItem as={CustomLink} />
+}
+
+export function shouldAcceptAllAnchorAttributesInLinkItemProps() {
+  const props: ActionListLinkItemProps = {
+    href: '/code',
+    target: '_blank',
+    rel: 'noopener',
+    download: 'file.txt',
+    hrefLang: 'en',
+    media: 'print',
+    ping: '/ping',
+    type: 'text/html',
+    referrerPolicy: 'no-referrer',
+    title: 'Code',
+    id: 'code',
+    className: 'item',
+    active: true,
+    onClick: event => {
+      type Event = Expect<Equal<typeof event, React.MouseEvent<HTMLAnchorElement>>>
+    },
+  }
+  return <ActionList.LinkItem {...props}>Code</ActionList.LinkItem>
+}
+
+export function shouldKeepLinkItemAnchorEventTypesByDefault() {
+  return (
+    <ActionList.LinkItem
+      href="/code"
+      target="_blank"
+      rel="noopener"
+      download="file.txt"
+      onClick={event => {
+        type Event = Expect<Equal<typeof event, React.MouseEvent<HTMLAnchorElement>>>
+      }}
+    >
+      Code
+    </ActionList.LinkItem>
+  )
+}
+
+const CustomLinkWithOverlappingProps = React.forwardRef<
+  HTMLAnchorElement,
+  {to: string; onClick?: (to: string) => void; title?: {text: string}; children?: React.ReactNode}
+>(({to, children}, ref) => (
+  <a href={to} ref={ref}>
+    {children}
+  </a>
+))
+
+export function shouldKeepOverlappingPropTypesFromCustomLinkItemAs() {
+  return (
+    <ActionList.LinkItem
+      as={CustomLinkWithOverlappingProps}
+      to="/code"
+      title={{text: 'Code'}}
+      onClick={to => {
+        type To = Expect<Equal<typeof to, string>>
+      }}
+    >
+      Code
+    </ActionList.LinkItem>
+  )
 }
 
 export function shouldAcceptListAs() {
