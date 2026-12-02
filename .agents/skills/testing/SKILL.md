@@ -1,16 +1,16 @@
 ---
-name: component-testing
-description: 'Use when adding, modifying, reviewing, or debugging files in script directories and their Vitest tests, or Primer React component and hook tests in Vitest browser mode. Do not use for other Node/SSR tests, standalone Playwright visual or accessibility tests, or component implementation without test changes.'
+name: testing
+description: 'Use when adding, modifying, reviewing, or debugging tests for scripts or Primer React components and hooks. Covers Node-based Vitest script tests and browser-mode component tests. Do not use for other Node/SSR tests, standalone Playwright visual or accessibility tests, or component implementation without test changes.'
 ---
 
-# Component and Script Testing
+# Testing
 
 Test observable behavior and public contracts rather than implementation details.
 
 Read [the testing guide](../../../contributor-docs/testing.md) for strategy,
 environment setup, and commands.
 
-## Test script files with Vitest in Node
+## Script tests
 
 Cover the behavior of files in `script/` directories with Vitest tests. Run them
 in a Node-configured Vitest project (`environment: 'node'`), not a browser
@@ -23,7 +23,7 @@ project, but its explicit `include` currently only lists tests in `src/__tests__
 Extend it for script tests, or add and register a Node project if none exists for
 the script directory.
 
-## Component and hook tests
+## Component tests
 
 Use the following conventions for Primer React component and hook tests in Vitest
 browser mode. Keep other Node/SSR tests and the separate Playwright visual and
