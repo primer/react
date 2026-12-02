@@ -77,17 +77,17 @@ test('a limited section still scores and retains its GAP', () => {
     row.verdict = 'N/A'
     row.reason = 'This fixture has no state or shared concept'
   }
-  const namesCheck = stateChecks.find(row => row.id === 'NAMES-DEFAULTS')
-  namesCheck.verdict = 'GAP'
-  namesCheck.evidenceClass = 'SOURCE VERIFIED'
-  namesCheck.findingId = 'F-1'
-  audit.findings = [createFinding({id: 'F-1', checkId: 'NAMES-DEFAULTS', section: 4})]
+  const ownerCheck = stateChecks.find(row => row.id === 'STATE-OWNER')
+  ownerCheck.verdict = 'GAP'
+  ownerCheck.evidenceClass = 'SOURCE VERIFIED'
+  ownerCheck.findingId = 'F-1'
+  audit.findings = [createFinding({id: 'F-1', checkId: 'STATE-OWNER', section: 4})]
   const result = calculateAudit(audit)
   const stateSection = result.sections.find(section => section.id === 4)
   assert.equal(stateSection.limited, true)
   assert.equal(stateSection.score, 0)
-  assert.equal(stateSection.applicableWeight, checks['NAMES-DEFAULTS'].weight)
-  assert.equal(result.scoredSectionWeight, 100 - sections[4].weight + checks['NAMES-DEFAULTS'].weight)
+  assert.equal(stateSection.applicableWeight, checks['STATE-OWNER'].weight)
+  assert.equal(result.scoredSectionWeight, 100 - sections[4].weight + checks['STATE-OWNER'].weight)
 })
 
 test('a COVERED target check remains in the denominator without adding a distinct finding', () => {
@@ -105,14 +105,14 @@ test('a COVERED target check remains in the denominator without adding a distinc
 
   assert.equal(architectureSection.applicableWeight, sections[1].weight)
   assert.equal(architectureSection.earnedWeight, 9)
-  assert.equal(architectureSection.score, 1.8)
+  assert.equal(architectureSection.score, 1.67)
   assert.equal(result.distinctTargetGaps, 1)
   assert.equal(result.rawFindings, 2)
 })
 
 test('candidate checks remain visible without changing the grade or active denominator', () => {
   const audit = createAudit()
-  const candidate = audit.candidateChecks[0]
+  const candidate = audit.candidateChecks.find(row => row.id === 'REASON-VOCAB')
   candidate.verdict = 'GAP'
   candidate.findingId = 'C-1'
   audit.candidateFindings = [createFinding({id: 'C-1', checkId: 'REASON-VOCAB', section: 4})]
@@ -125,7 +125,8 @@ test('candidate checks remain visible without changing the grade or active denom
   assert.equal(result.applicableCheckWeight, 100)
   assert.equal(result.distinctTargetGaps, 0)
   assert.equal(result.candidateGapCount, 1)
-  assert.equal(result.candidates[0].proposedWeight, 0)
+  assert.deepEqual(Object.keys(candidateChecks).sort(), ['ACCESS-01', 'NAMES-DEFAULTS', 'REASON-VOCAB'])
+  assert.ok(result.candidates.every(row => row.proposedWeight === 0))
   assert.equal(result.candidateFindings.length, 1)
   assert.equal(stateSection.applicableWeight, sections[4].weight)
   assert.equal(stateSection.score, 5)
@@ -137,14 +138,15 @@ test('candidate checks must be fully represented and findings cannot enter the a
   assert.throws(() => calculateAudit(audit), /each candidate check must be an object/)
 
   const missingFinding = createAudit()
-  missingFinding.candidateChecks[0].verdict = 'GAP'
+  missingFinding.candidateChecks.find(row => row.id === 'REASON-VOCAB').verdict = 'GAP'
   assert.throws(() => calculateAudit(missingFinding), /findingId is required for candidate REASON-VOCAB GAP/)
 })
 
 test('active COVERED checks cannot be owned by an unweighted candidate finding', () => {
   const audit = createAudit()
-  audit.candidateChecks[0].verdict = 'GAP'
-  audit.candidateChecks[0].findingId = 'C-1'
+  const candidate = audit.candidateChecks.find(row => row.id === 'REASON-VOCAB')
+  candidate.verdict = 'GAP'
+  candidate.findingId = 'C-1'
   audit.candidateFindings = [createFinding({id: 'C-1', checkId: 'REASON-VOCAB', section: 4})]
   const activeCheck = audit.checks.find(row => row.id === 'PART-01')
   activeCheck.verdict = 'COVERED'
@@ -155,7 +157,7 @@ test('active COVERED checks cannot be owned by an unweighted candidate finding',
 
 test('unmeasured candidate checks do not make an active grade provisional', () => {
   const audit = createAudit()
-  const candidate = audit.candidateChecks[0]
+  const candidate = audit.candidateChecks.find(row => row.id === 'REASON-VOCAB')
   candidate.verdict = 'UNRESOLVED'
   candidate.evidenceClass = 'PENDING HUMAN'
   candidate.reason = 'The candidate criterion needs maintainer review'
@@ -163,7 +165,7 @@ test('unmeasured candidate checks do not make an active grade provisional', () =
   const result = calculateAudit(audit)
   assert.equal(result.status, 'CONCLUSIVE')
   assert.equal(result.overallScore, 100)
-  assert.equal(result.candidates[0].verdict, 'UNRESOLVED')
+  assert.equal(result.candidates.find(row => row.id === 'REASON-VOCAB').verdict, 'UNRESOLVED')
 })
 
 test('a GAP without a linked finding is rejected', () => {
@@ -201,7 +203,7 @@ test('a PASS cannot use PENDING HUMAN evidence', () => {
 test('pending human review remains provisional', () => {
   const audit = createAudit()
   audit.pendingHuman = true
-  const row = audit.checks.find(check => check.id === 'NAMES-DEFAULTS')
+  const row = audit.checks.find(check => check.id === 'STATE-OWNER')
   row.verdict = 'UNRESOLVED'
   row.evidenceClass = 'PENDING HUMAN'
   row.reason = 'A maintainer decision is still required'
@@ -254,7 +256,7 @@ test('NOT MEASURED remains unscored and produces a provisional score range', () 
   const result = calculateAudit(audit)
   const evidenceSection = result.sections.find(section => section.id === 5)
   assert.equal(evidenceSection.score, null)
-  assert.deepEqual(evidenceSection.scoreRange, {min: 4.33, max: 5})
+  assert.deepEqual(evidenceSection.scoreRange, {min: 4.23, max: 5})
   assert.equal(result.overallScore, null)
   assert.deepEqual(result.scoreRange, {min: 98, max: 100})
   assert.deepEqual(result.gradeRange, {min: 'A', max: 'A'})
@@ -268,15 +270,15 @@ test('fixing a GAP in an unchanged limited section cannot lower the score', () =
     row.verdict = 'N/A'
     row.reason = 'No other state/shared concept is present'
   }
-  const namesCheck = audit.checks.find(row => row.id === 'NAMES-DEFAULTS')
-  namesCheck.verdict = 'GAP'
-  namesCheck.evidenceClass = 'SOURCE VERIFIED'
-  namesCheck.findingId = 'F-1'
-  audit.findings = [createFinding({id: 'F-1', checkId: 'NAMES-DEFAULTS', section: 4})]
+  const ownerCheck = audit.checks.find(row => row.id === 'STATE-OWNER')
+  ownerCheck.verdict = 'GAP'
+  ownerCheck.evidenceClass = 'SOURCE VERIFIED'
+  ownerCheck.findingId = 'F-1'
+  audit.findings = [createFinding({id: 'F-1', checkId: 'STATE-OWNER', section: 4})]
 
   const before = calculateAudit(audit)
-  namesCheck.verdict = 'PASS'
-  delete namesCheck.findingId
+  ownerCheck.verdict = 'PASS'
+  delete ownerCheck.findingId
   audit.findings = []
   const after = calculateAudit(audit)
 
@@ -297,7 +299,7 @@ test('section ceilings count distinct findings while preserving raw observations
     row.findingId = id
     return createFinding({id, checkId, section: 5})
   })
-  const covered = audit.checks.find(check => check.id === 'ACCESS-01')
+  const covered = audit.checks.find(check => check.id === 'MIG-01')
   covered.verdict = 'COVERED'
   covered.findingId = 'F-1'
   const result = calculateAudit(audit)
@@ -307,7 +309,7 @@ test('section ceilings count distinct findings while preserving raw observations
   assert.equal(result.distinctFindings, 3)
   assert.equal(result.rawFindings, 4)
   assert.equal(evidenceSection.cap, 3)
-  assert.equal(evidenceSection.score, 2.67)
+  assert.equal(evidenceSection.score, 1.54)
 })
 
 test('every N/A check requires a written reason', () => {
@@ -322,7 +324,10 @@ test('active section and check weights total 100 and candidates carry no weight'
     Object.values(sections).reduce((sum, section) => sum + section.weight, 0),
     100,
   )
-  assert.equal(Object.values(candidateChecks).reduce((sum, check) => sum + check.proposedWeight, 0), 0)
+  assert.equal(
+    Object.values(candidateChecks).reduce((sum, check) => sum + check.proposedWeight, 0),
+    0,
+  )
   for (const [sectionId, section] of Object.entries(sections)) {
     const weight = Object.values(checks)
       .filter(check => check.section === Number(sectionId))

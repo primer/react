@@ -3,33 +3,66 @@ import {readFile} from 'node:fs/promises'
 export const rubricVersion = '0.8.0'
 
 export const sections = {
-  1: {name: 'Parts and structure', weight: 25},
+  1: {name: 'Parts and structure', weight: 27},
   2: {name: 'Element substitution', weight: 15},
-  3: {name: 'Prop merging', weight: 25},
-  4: {name: 'State and shared props', weight: 20},
-  5: {name: 'Compatibility and baseline', weight: 15},
+  3: {name: 'Prop merging', weight: 27},
+  4: {name: 'State ownership and callbacks', weight: 18},
+  5: {name: 'Compatibility and baseline', weight: 13},
 }
 
 // method: deterministic (script verdict), assisted (script gathers evidence, a reviewer decides), manual.
 export const checks = {
-  'PART-01': {section: 1, weight: 8, method: 'assisted', title: 'Parts exist where composition needs them'},
-  'PART-DOCS': {section: 1, weight: 8, method: 'assisted', title: 'Each part documents its element, targets, and semantics'},
+  'PART-01': {section: 1, weight: 9, method: 'assisted', title: 'Parts exist where composition needs them'},
+  'PART-DOCS': {
+    section: 1,
+    weight: 9,
+    method: 'assisted',
+    title: 'Each part documents its element, targets, and semantics',
+  },
   'WRAPPER-SAFE': {section: 1, weight: 5, method: 'assisted', title: 'Parts still work inside consumer wrappers'},
   'PART-NAMES': {section: 1, weight: 4, method: 'deterministic', title: 'Part names follow the ADR-026 renames'},
   'PART-AS': {section: 2, weight: 8, method: 'assisted', title: 'Rendered parts and roots support `as`'},
   'PART-RENDER': {section: 2, weight: 7, method: 'assisted', title: 'Rendered parts support `render`'},
-  'MERGE-HANDLER': {section: 3, weight: 6, method: 'assisted', title: 'Primer handler runs first, then the consumer handler'},
+  'MERGE-HANDLER': {
+    section: 3,
+    weight: 7,
+    method: 'assisted',
+    title: 'Primer handler runs first, then the consumer handler',
+  },
   'MERGE-CLASS': {section: 3, weight: 4, method: 'assisted', title: 'Class names combine with Primer first'},
-  'MERGE-STYLE-ATTR': {section: 3, weight: 5, method: 'assisted', title: 'Styles merge shallowly; other props let the consumer win'},
-  'MERGE-REF': {section: 3, weight: 5, method: 'assisted', title: 'Refs combine with useMergedRefs'},
-  'MERGE-BEHAVIOR': {section: 3, weight: 5, method: 'assisted', title: 'Behavior props survive merging and consumer ARIA wins'},
-  'STATE-CALLBACK': {section: 4, weight: 8, method: 'assisted', title: 'New state callbacks use the object shape'},
-  'STATE-OWNER': {section: 4, weight: 6, method: 'assisted', title: 'Each state value has one controlled or uncontrolled owner'},
-  'NAMES-DEFAULTS': {section: 4, weight: 6, method: 'assisted', title: 'Shared props use shared names, values, and defaults'},
-  'MIG-01': {section: 5, weight: 4, method: 'manual', title: 'Released APIs keep working or have a versioned migration'},
-  'ACCESS-01': {section: 5, weight: 3, method: 'assisted', title: 'Default paths keep their accessible semantics'},
+  'MERGE-STYLE-ATTR': {
+    section: 3,
+    weight: 5,
+    method: 'assisted',
+    title: 'Styles merge shallowly; other props let the consumer win',
+  },
+  'MERGE-REF': {section: 3, weight: 6, method: 'assisted', title: 'Refs combine with useMergedRefs'},
+  'MERGE-BEHAVIOR': {
+    section: 3,
+    weight: 5,
+    method: 'assisted',
+    title: 'Behavior props survive merging and consumer ARIA wins',
+  },
+  'STATE-CALLBACK': {section: 4, weight: 10, method: 'assisted', title: 'New state callbacks use the object shape'},
+  'STATE-OWNER': {
+    section: 4,
+    weight: 8,
+    method: 'assisted',
+    title: 'Each state value has one controlled or uncontrolled owner',
+  },
+  'MIG-01': {
+    section: 5,
+    weight: 5,
+    method: 'manual',
+    title: 'Released APIs keep working or have a versioned migration',
+  },
   'TYPE-01': {section: 5, weight: 2, method: 'deterministic', title: 'Public types compile'},
-  'EXPORT-01': {section: 5, weight: 2, method: 'deterministic', title: 'Public parts are exported and internals are not'},
+  'EXPORT-01': {
+    section: 5,
+    weight: 2,
+    method: 'deterministic',
+    title: 'Public parts are exported and internals are not',
+  },
   'STYLE-01': {section: 5, weight: 2, method: 'deterministic', title: 'CSS Modules use the component cascade layer'},
   'SELECTOR-01': {section: 5, weight: 1, method: 'deterministic', title: 'Rendered parts carry data-component'},
   'SNAPSHOT-01': {section: 5, weight: 1, method: 'deterministic', title: 'Tests avoid render-tree snapshots'},
@@ -38,6 +71,22 @@ export const checks = {
 export const executionRequiredChecks = ['TYPE-01']
 
 export const candidateChecks = {
+  'ACCESS-01': {
+    section: 5,
+    proposedWeight: 0,
+    method: 'assisted',
+    severity: 'FIX',
+    source: 'Pattern accessibility guidance',
+    title: 'Default paths keep their accessible semantics',
+  },
+  'NAMES-DEFAULTS': {
+    section: 4,
+    proposedWeight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    source: 'Prop naming guidance',
+    title: 'Shared props use shared names, values, and defaults',
+  },
   'REASON-VOCAB': {
     section: 4,
     proposedWeight: 0,
@@ -353,11 +402,9 @@ function validateAudit(audit) {
     }
   }
 
-  const allFindingIds = [
-    ...audit.findings,
-    ...audit.candidateFindings,
-    ...(audit.contractFindings ?? []),
-  ].map(finding => finding.id)
+  const allFindingIds = [...audit.findings, ...audit.candidateFindings, ...(audit.contractFindings ?? [])].map(
+    finding => finding.id,
+  )
   assert(
     new Set(allFindingIds).size === allFindingIds.length,
     `${audit.component}: finding IDs must be unique across all finding lists`,
