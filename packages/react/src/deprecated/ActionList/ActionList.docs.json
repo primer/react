@@ -1,0 +1,9 @@
+{
+  "id": "legacy_action_list",
+  "name": "ActionList",
+  "status": "deprecated",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/deprecated",
+  "props": []
+}

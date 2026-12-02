@@ -1,0 +1,9 @@
+{
+  "id": "theme_provider_v2",
+  "name": "ThemeProvider",
+  "status": "alpha",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/next",
+  "props": []
+}

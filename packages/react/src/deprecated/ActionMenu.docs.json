@@ -1,0 +1,9 @@
+{
+  "id": "legacy_action_menu",
+  "name": "ActionMenu",
+  "status": "deprecated",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/deprecated",
+  "props": []
+}

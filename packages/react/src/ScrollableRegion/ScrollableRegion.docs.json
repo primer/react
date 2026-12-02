@@ -1,0 +1,9 @@
+{
+  "id": "scrollable_region",
+  "name": "ScrollableRegion",
+  "status": "draft",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/experimental",
+  "props": []
+}

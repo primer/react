@@ -1,0 +1,9 @@
+{
+  "id": "filtered_action_list",
+  "name": "FilteredActionList",
+  "status": "alpha",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/experimental",
+  "props": []
+}

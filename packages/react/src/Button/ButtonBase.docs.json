@@ -1,0 +1,9 @@
+{
+  "id": "button_base",
+  "name": "ButtonBase",
+  "status": "alpha",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react",
+  "props": []
+}
