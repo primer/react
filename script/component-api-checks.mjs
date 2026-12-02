@@ -377,6 +377,26 @@ export function checkPartNames(component, parts, docGen) {
   )
 }
 
+export function checkRender(entries) {
+  const documented = entries.filter(entry => documents(entry, 'render')).map(entry => entry.name)
+  if (documented.length === 0) return row('PART-RENDER', 'GAP', 'No part has a `render` prop.')
+  return row(
+    'PART-RENDER',
+    'UNRESOLVED',
+    `\`render\` prop on ${list(documented)}.`,
+    'A reviewer confirms element and function forms on every rendered part',
+  )
+}
+
+// API-01: no `sx` or `theme` props. The harness adds the root `ref` result.
+export function checkApiProps(entries) {
+  const found = entries.flatMap(entry =>
+    entry.props.filter(prop => ['sx', 'theme'].includes(prop.name)).map(prop => `${entry.name}.${prop.name}`),
+  )
+  if (found.length > 0) return row('API-01', 'GAP', `Props include ${list(found)}.`)
+  return row('API-01', 'PASS', 'No `sx` or `theme` props. Root ref not measured.')
+}
+
 // EXPORT-01 from the names each public entry exports in TypeScript.
 export function checkExports(component, docGen) {
   if (!docGen?.exports) return row('EXPORT-01', 'NOT MEASURED', 'No entry exports from doc-gen.', 'Run doc-gen')
@@ -410,6 +430,77 @@ export function checkStructure(srcRoot, componentDir, component) {
   return row('STRUCTURE-01', 'GAP', `Component directory is src/${relative}.`)
 }
 
+function evidenceRow(id, sourceFiles, repoRoot, {pattern, none, label, pass}) {
+  const found = lineMatches(sourceFiles, pattern, repoRoot)
+  if (found.length === 0) {
+    const passing = pass ? lineMatches(sourceFiles, pass.pattern, repoRoot) : []
+    if (passing.length > 0) return row(id, 'PASS', `${pass.label}: ${list(passing, 4)}.`)
+    return row(id, 'N/A', `No ${label} in ${sourceFiles.length} source files.`, none)
+  }
+  return row(id, 'UNRESOLVED', `${label}: ${list(found, 6)}.`, 'A reviewer checks each location against the rule')
+}
+
+export function checkCustomElements(sourceFiles, repoRoot) {
+  return evidenceRow('CUSTOM-ELEMENT-01', sourceFiles, repoRoot, {
+    // customElements.define, the Lit React bridge, or a <tag-name> in JSX
+    pattern: /customElements\.define|@lit-labs\/react|\bcreateComponent\(|<[a-z]+-[a-z-]+[\s/>]/,
+    label: 'custom element use',
+    none: 'The component renders no custom element',
+  })
+}
+
+export function checkWarnings(sourceFiles, repoRoot) {
+  return evidenceRow('WARN-01', sourceFiles, repoRoot, {
+    // console.warn( or console.error(
+    pattern: /\bconsole\.(?:warn|error)\(/,
+    label: 'console.warn or console.error calls',
+    none: 'The component emits no development warnings',
+    // warning( from utils/warning
+    pass: {pattern: /\bwarning\(/, label: 'Warnings use warning()'},
+  })
+}
+
+export function checkResponsive(sourceFiles, repoRoot) {
+  return evidenceRow('RESP-01', sourceFiles, repoRoot, {
+    pattern: /\buseResponsiveValue\(/,
+    label: 'useResponsiveValue calls',
+    none: 'The component has no responsive props',
+    pass: {pattern: /\bgetResponsiveAttributes\(/, label: 'Responsive props use getResponsiveAttributes()'},
+  })
+}
+
+export function checkLiveRegions(sourceFiles, repoRoot) {
+  return evidenceRow('LIVE-01', sourceFiles, repoRoot, {
+    // aria-live, or role="status" / role="alert"
+    pattern: /aria-live|role=["'{]+(?:status|alert)\b/,
+    label: 'own live regions',
+    none: 'The component announces nothing',
+    // AriaStatus, AriaAlert or announce from the shared live region
+    pass: {pattern: /\b(?:AriaStatus|AriaAlert|announce)\b/, label: 'Announcements use the shared live region'},
+  })
+}
+
+// CHILD-01 is a judgment call. The script lists the content props a reviewer needs to look at.
+export function checkChildren(entries) {
+  const found = entries.flatMap(entry =>
+    entry.props
+      // ReactNode, ReactElement or JSX.Element in the TypeScript or documented type
+      .filter(
+        prop =>
+          prop.name !== 'children' &&
+          /\bReactNode\b|\bReactElement\b|JSX\.Element/.test(`${prop.type ?? ''} ${prop.docsType ?? ''}`),
+      )
+      .map(prop => `${entry.name}.${prop.name}`),
+  )
+  if (found.length === 0) return row('CHILD-01', 'PASS', 'No content props other than `children`.')
+  return row(
+    'CHILD-01',
+    'UNRESOLVED',
+    `Props that take React content: ${list(found, 8)}.`,
+    'A reviewer decides whether each prop places free-form content or a Primer-positioned visual',
+  )
+}
+
 function gitSha(repoRoot) {
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -438,11 +529,15 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
   )
   const record = docGenRecord(docGen, component, path.relative(repoRoot, componentDir))
   const {source: partsSource, parts} = findParts(component, record, docs)
+  const entries = componentEntries(component, parts, record, docs)
 
   const checks = [
     checkDocs(component, parts, docs, repoRoot, record),
     checkWrapperSafety(sourceFiles, repoRoot),
     checkPartNames(component, parts, docGen),
+    checkChildren(entries),
+    checkRender(entries),
+    checkApiProps(entries),
     checkTypes({run: typeCheck, repoRoot}),
     checkExports(component, docGen),
     checkStyle(cssFiles, repoRoot),
@@ -455,7 +550,13 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
     directory: path.relative(repoRoot, componentDir),
     parts,
     partsSource,
-    checks: [...checks],
+    checks: [
+      ...checks,
+      checkCustomElements(sourceFiles, repoRoot),
+      checkWarnings(sourceFiles, repoRoot),
+      checkResponsive(sourceFiles, repoRoot),
+      checkLiveRegions(sourceFiles, repoRoot),
+    ],
   }
 }
 

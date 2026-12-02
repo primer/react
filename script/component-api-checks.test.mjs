@@ -58,6 +58,7 @@ test('passes a leaf component that meets the deterministic checks', async () => 
   assert.equal(checks['WRAPPER-SAFE'].verdict, 'PASS')
   assert.equal(checks['EXPORT-01'].verdict, 'PASS')
   assert.equal(checks['PART-NAMES'].verdict, 'N/A')
+  assert.equal(checks['PART-RENDER'].verdict, 'UNRESOLVED')
   assert.equal(checks['TYPE-01'].verdict, 'NOT MEASURED')
 })
 
@@ -105,6 +106,9 @@ test('reads parts and props from doc-gen and compares them with docs.json', asyn
   assert.match(documented.evidence, /doc-gen: 1 prop differ from TypeScript \(Dialog\.Header\.title\)/)
   assert.equal(checks['PART-NAMES'].verdict, 'UNRESOLVED')
   assert.match(checks['PART-NAMES'].evidence, /`Header` \(also Card\), `CloseButton` \(only here\)/)
+  assert.equal(checks['PART-RENDER'].verdict, 'GAP')
+  assert.equal(checks['API-01'].verdict, 'GAP')
+  assert.match(checks['API-01'].evidence, /Dialog\.Header\.sx/)
 })
 
 test('falls back to docs.json parts and flags missing exports', async () => {
@@ -145,12 +149,31 @@ test('allows slot lookups and flags direct child mapping for review', async () =
   assert.equal((await rows('Widget'))['WRAPPER-SAFE'].verdict, 'UNRESOLVED')
 })
 
-test('reports component structure', async () => {
-  write('Widget/Widget.tsx', 'export const Widget = () => null\n')
+test('reports structure, warnings and live regions', async () => {
+  write('Widget/Widget.tsx', 'warning(true, \'bad\')\nexport const Widget = () => <div aria-live="polite" />\n')
   write('experimental/Panel/Panel.tsx', 'export const Panel = () => null\n')
   const widget = await rows('Widget')
   assert.equal(widget['STRUCTURE-01'].verdict, 'PASS')
+  assert.equal(widget['WARN-01'].verdict, 'PASS')
+  assert.equal(widget['LIVE-01'].verdict, 'UNRESOLVED')
+  assert.match(widget['LIVE-01'].evidence, /Widget\.tsx:2/)
+  assert.equal(widget['RESP-01'].verdict, 'N/A')
+  assert.equal(widget['CUSTOM-ELEMENT-01'].verdict, 'N/A')
   assert.equal((await rows('Panel'))['STRUCTURE-01'].verdict, 'PASS')
+})
+
+test('CHILD-01 lists content props for review', async () => {
+  const props = [
+    {name: 'children', type: 'React.ReactNode'},
+    {name: 'title', type: 'React.ReactNode'},
+  ]
+  write('Widget/Widget.tsx', 'export const Widget = () => null\n')
+  write('Widget/Widget.docs.json', {name: 'Widget', props: props.slice(0, 1)})
+  assert.equal((await rows('Widget'))['CHILD-01'].verdict, 'PASS')
+  write('Widget/Widget.docs.json', {name: 'Widget', props})
+  const child = (await rows('Widget'))['CHILD-01']
+  assert.equal(child.verdict, 'UNRESOLVED')
+  assert.match(child.evidence, /Widget\.title/)
 })
 
 test('throws for an unknown component', async () => {
