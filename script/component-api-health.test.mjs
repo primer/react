@@ -1,8 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {listComponents, planRun} from './component-api-health.mjs'
+import {checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import {loadReport} from './component-api-report.mjs'
+import {
+  buildMeta,
+  bundleFiles,
+  compareResults,
+  findPreviousArtifacts,
+  listComponents,
+  planRun,
+} from './component-api-health.mjs'
 
 const sha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
+const run = {
+  id: '2',
+  url: 'https://github.com/primer/react/actions/runs/2',
+  repoUrl: 'https://github.com/primer/react',
+  sha,
+  startedAt: '2026-12-02T07:00:00Z',
+}
+
 function component(name, {fingerprint = `fp-${name}`, source = `src-${name}`, previous} = {}) {
   return {name, slug: name.toLowerCase(), fingerprint, source, inputs: {}, previous}
 }
@@ -22,6 +39,36 @@ function previousMeta(name, overrides = {}) {
     artifactUrl: `https://github.com/primer/react/actions/runs/1/artifacts/${name}`,
     directory: `previous/${name}`,
   }
+}
+
+function audit({gaps = []} = {}) {
+  const result = {
+    component: 'Button',
+    sourceSha: sha,
+    checks: Object.keys(checks).map(id => ({id, verdict: 'PASS', evidence: `Verified ${id}`})),
+    findings: [],
+  }
+  for (const [index, checkId] of gaps.entries()) {
+    const row = result.checks.find(item => item.id === checkId)
+    row.verdict = 'GAP'
+    row.findingId = `F${index}`
+    result.findings.push({
+      id: `F${index}`,
+      classification: 'ADR GAP',
+      severity: 'FIX',
+      checkId,
+      title: `\`${checkId}\` gap`,
+      reachableUseCase: 'A consumer composes Button',
+      observedGap: 'Gap',
+      additiveFix: 'Fix it',
+      citations: [{path: 'packages/react/src/Button/Button.tsx', line: '3', sha}],
+    })
+  }
+  return result
+}
+
+function report(options) {
+  return loadReport(JSON.stringify(audit(options)))
 }
 
 test('lists documented, non-deprecated components that have their own directory', async () => {
@@ -51,4 +98,68 @@ test('grades changed components first, skips unchanged ones, and queues the rest
   const forced = planRun(components, {force: true, batchSize: 5})
   assert.equal(forced.entries.find(entry => entry.name === 'Avatar').reason, 'forced')
   assert.throws(() => planRun(components, {batchSize: 6}), /Batch size/)
+})
+
+test('reports new and fixed findings since the last grade', async () => {
+  const before = buildMeta({report: report({gaps: ['PART-AS', 'MERGE-REF']}), fingerprint: {fingerprint: 'a'}, run})
+  const after = buildMeta({report: report({gaps: ['PART-AS', 'MIG-01']}), fingerprint: {fingerprint: 'b'}, run})
+  const change = compareResults(before, after)
+  assert.deepEqual(
+    change.added.map(item => item.key),
+    ['MIG-01'],
+  )
+  assert.deepEqual(
+    change.resolved.map(item => item.key),
+    ['MERGE-REF'],
+  )
+  assert.equal(compareResults(null, after).kind, 'new')
+})
+
+test('finds the newest unexpired artifact per component from scheduled or dispatched runs', async () => {
+  const calls = []
+  const api = {
+    async get(endpoint) {
+      calls.push(endpoint)
+      if (endpoint.startsWith('/actions/workflows/')) {
+        // GitHub REST response fields use snake_case.
+        return JSON.parse(`{"workflow_runs": [
+          {"id": 3, "event": "pull_request", "html_url": "u/3"},
+          {"id": 2, "event": "schedule", "html_url": "u/2"},
+          {"id": 1, "event": "workflow_dispatch", "html_url": "u/1"}
+        ]}`)
+      }
+      const id = Number(endpoint.match(/runs\/(\d+)/)[1])
+      return {
+        artifacts: {
+          2: [
+            {id: 20, name: 'component-api-grade-a', expired: false},
+            {id: 21, name: 'component-api-grade-b', expired: true},
+          ],
+          1: [
+            {id: 10, name: 'component-api-grade-a', expired: false},
+            {id: 11, name: 'component-api-grade-b', expired: false},
+          ],
+        }[id],
+      }
+    },
+  }
+  const found = await findPreviousArtifacts({
+    api,
+    names: ['component-api-grade-a', 'component-api-grade-b'],
+    branch: 'main',
+  })
+  assert.equal(found.get('component-api-grade-a').id, 20)
+  assert.equal(found.get('component-api-grade-b').id, 11)
+  assert.equal(found.get('component-api-grade-b').artifactUrl, 'u/1/artifacts/11')
+  assert.ok(!calls.some(call => call.includes('runs/3/')))
+})
+
+test('each component artifact has a readable report without issue markers', async () => {
+  const graded = report({gaps: ['PART-AS']})
+  const meta = buildMeta({report: graded, fingerprint: {fingerprint: 'b'}, run})
+  const files = bundleFiles({report: graded, meta, run})
+  assert.deepEqual(Object.keys(files).sort(), ['audit.json', 'calculation.json', 'meta.json', 'report.md'])
+  assert.doesNotMatch(files['report.md'], /<!--/)
+  assert.match(files['report.md'], /- \[ \] \*\*\[`PART-AS`\]/)
+  assert.match(files['report.md'], / {2}- \*\*Rule:\*\* \[/)
 })

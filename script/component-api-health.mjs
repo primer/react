@@ -6,9 +6,12 @@ import {createHash} from 'node:crypto'
 import {readdirSync, readFileSync, statSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
-import {assert} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import {assert, rubricVersion} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import {renderComponentBody, scoreText, summarizeAudit} from './component-api-report.mjs'
 
+export const workflowFile = 'component-api-health.lock.yml'
 export const maxBatchSize = 5
+const metaSchema = 2
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 // Files that change how every component is graded. A change to any of them regrades everything.
@@ -97,4 +100,97 @@ export function planRun(components, {force = false, batchSize = maxBatchSize} = 
     if (entry.decision === 'grade' && !batch.has(entry.name)) entry.decision = 'queued'
   }
   return {entries, batch: due.slice(0, batchSize).map(entry => entry.name)}
+}
+
+function findingKey(item) {
+  return [...item.checkIds].sort().join('+')
+}
+
+function metaFindings(items) {
+  return items.map(item => ({
+    key: findingKey(item),
+    checkIds: item.checkIds,
+    severity: item.finding?.severity ?? null,
+    title: item.finding?.title ?? null,
+  }))
+}
+
+export function buildMeta({report, fingerprint, run}) {
+  const summary = summarizeAudit(report.audit)
+  return {
+    schema: metaSchema,
+    component: report.audit.component,
+    slug: report.slug,
+    fingerprint: fingerprint.fingerprint,
+    source: fingerprint.source,
+    inputs: fingerprint.inputs,
+    sourceSha: report.audit.sourceSha,
+    rubricVersion,
+    gradedAt: run.startedAt,
+    runId: run.id,
+    runUrl: run.url,
+    score: scoreText(report.grade),
+    status: report.grade.status,
+    toFix: metaFindings(summary.toFix),
+    optional: metaFindings(summary.optional),
+    needsEvidence: summary.needsEvidence.map(item => item.checkId),
+  }
+}
+
+// What changed between two graded results of one component.
+export function compareResults(previous, current) {
+  if (!previous) return {kind: 'new', added: current.toFix, resolved: []}
+  const before = new Map(previous.toFix.map(item => [item.key, item]))
+  const after = new Map(current.toFix.map(item => [item.key, item]))
+  return {
+    kind: 'regraded',
+    scoreBefore: previous.score,
+    scoreAfter: current.score,
+    statusBefore: previous.status,
+    statusAfter: current.status,
+    added: current.toFix.filter(item => !before.has(item.key)),
+    resolved: previous.toFix.filter(item => !after.has(item.key)),
+  }
+}
+
+// Reads earlier runs of this workflow on the default branch, newest first, and returns the latest
+// unexpired grade artifact for each wanted name.
+export async function findPreviousArtifacts({api, names, branch, maxRuns = 100}) {
+  const wanted = new Set(names)
+  const found = new Map()
+  for (let page = 1; page <= Math.ceil(maxRuns / 50) && found.size < wanted.size; page += 1) {
+    const {workflow_runs: runs} = await api.get(
+      `/actions/workflows/${workflowFile}/runs?branch=${encodeURIComponent(branch)}&status=completed&per_page=50&page=${page}`,
+    )
+    for (const run of runs) {
+      if (!['schedule', 'workflow_dispatch'].includes(run.event)) continue
+      const {artifacts} = await api.get(`/actions/runs/${run.id}/artifacts?per_page=100`)
+      for (const artifact of artifacts) {
+        if (artifact.expired || !wanted.has(artifact.name) || found.has(artifact.name)) continue
+        found.set(artifact.name, {
+          id: artifact.id,
+          name: artifact.name,
+          runId: run.id,
+          runUrl: run.html_url,
+          artifactUrl: `${run.html_url}/artifacts/${artifact.id}`,
+        })
+      }
+      if (found.size === wanted.size) break
+    }
+    if (runs.length < 50) break
+  }
+  return found
+}
+
+// Files in one component's artifact. report.md is the readable result in the issue format.
+export function bundleFiles({report, meta, run}) {
+  const {body} = renderComponentBody({report, run, repoUrl: run.repoUrl})
+  const files = {
+    'meta.json': `${JSON.stringify(meta, null, 2)}\n`,
+    'report.md': `# ${report.audit.component} API health\n\n${body}\n`,
+    'audit.json': `${JSON.stringify(report.auditPayload ?? report.audit, null, 2)}\n`,
+    'calculation.json': `${JSON.stringify(report.grade, null, 2)}\n`,
+  }
+  if (report.checkOutput) files['checks.json'] = `${JSON.stringify(report.checkOutput, null, 2)}\n`
+  return files
 }
