@@ -1,4 +1,4 @@
-// Renders agent docs (`props.md`, `examples.md`, and an index) from the processed `*.docs.json` metadata in
+// Renders agent docs (props, examples, and indexes) from the processed `*.docs.json` metadata in
 // `generated/components.json`.
 
 type ImportPath =
@@ -29,6 +29,7 @@ type Table = {
 }
 
 type Example = {
+  filename: string
   name: string
   code: string
 }
@@ -129,9 +130,15 @@ function parseExamples(stories: ReadonlyArray<RawStory>): Array<Example> {
     if (code === '' || !noParameters.test(code) || seen.has(code)) {
       continue
     }
+    const match = /^[a-z0-9-]+--([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(story.id)
+    if (!match) {
+      throw new Error(`Unsupported Storybook story ID: ${JSON.stringify(story.id)}.`)
+    }
+    const [id, slug] = match
     seen.add(code)
-    const words = story.id.slice(story.id.lastIndexOf('--') + 2).replaceAll('-', ' ')
+    const words = slug.replaceAll('-', ' ')
     examples.push({
+      filename: `${id}.md`,
       name: words.charAt(0).toUpperCase() + words.slice(1),
       code,
     })
@@ -158,7 +165,7 @@ export function parseComponentDocs(component: RawComponent): ComponentDocs {
 /**
  * Returns the folder for a component's docs, relative to `dist/`.
  */
-export function componentDocsDir({name, importPath}: ComponentDocs): string {
+export function componentDocsDir({name, importPath}: Pick<ComponentDocs, 'name' | 'importPath'>): string {
   if (importPath === '@primer/react') {
     return `docs/components/${name}`
   }
@@ -276,19 +283,30 @@ export function renderPropsDocs(docs: ComponentDocs): string {
   return lines.join('\n')
 }
 
-export function renderExamplesDocs(docs: ComponentDocs): string {
-  const lines = [
+function renderExamplesIndex(docs: ComponentDocs): string {
+  return [
     `# ${docs.name} examples`,
     '',
-    `Each example is a render function from the Storybook stories for \`${docs.name}\`. Imports are omitted. Import \`${docs.name}\` from \`${docs.importPath}\`.`,
+    ...docs.examples.map(example => {
+      return `- [${example.name}](${example.filename})`
+    }),
     '',
-  ]
-  for (const example of docs.examples) {
-    const longest = Math.max(0, ...[...example.code.matchAll(/`+/g)].map(match => match[0].length))
-    const fence = '`'.repeat(Math.max(3, longest + 1))
-    lines.push(`## ${proseText(example.name)}`, '', `${fence}tsx`, example.code, fence, '')
-  }
-  return lines.join('\n')
+  ].join('\n')
+}
+
+function renderExampleDoc(docs: ComponentDocs, example: Example): string {
+  const longest = Math.max(0, ...[...example.code.matchAll(/`+/g)].map(match => match[0].length))
+  const fence = '`'.repeat(Math.max(3, longest + 1))
+  return [
+    `# ${docs.name}: ${example.name}`,
+    '',
+    `Imports are omitted. Import \`${docs.name}\` from \`${docs.importPath}\`.`,
+    '',
+    `${fence}tsx`,
+    example.code,
+    fence,
+    '',
+  ].join('\n')
 }
 
 export const docsIndexPath = 'docs/index.md'
@@ -296,8 +314,8 @@ export const docsIndexPath = 'docs/index.md'
 export type DocsIndexEntry = {
   name: string
   importPath: ImportPath
-  // `dist/`-relative paths to each topic file for the component
-  files: ReadonlyArray<string>
+  // Paths relative to the component's folder
+  topics: ReadonlyArray<string>
 }
 
 /**
@@ -318,9 +336,10 @@ export function renderDocsIndex(entries: ReadonlyArray<DocsIndexEntry>): string 
     }
     lines.push(`## \`${importPath}\``, '', '| Component | Topics |', '| --- | --- |')
     for (const entry of group) {
-      const topics = entry.files
-        .map(file => {
-          return `[\`${file.slice(file.lastIndexOf('/') + 1)}\`](${file.slice('docs/'.length)})`
+      const dir = componentDocsDir(entry).slice('docs/'.length)
+      const topics = entry.topics
+        .map(topic => {
+          return `[\`${topic}\`](${dir}/${topic})`
         })
         .join(', ')
       lines.push(`| \`${entry.name}\` | ${topics} |`)
@@ -331,9 +350,7 @@ export function renderDocsIndex(entries: ReadonlyArray<DocsIndexEntry>): string 
 }
 
 /**
- * Returns a map of `dist/`-relative file paths to contents: `props.md` for each component, `examples.md` for each
- * component with examples, and `docs/index.md`. Throws if two components resolve to the same folder on a
- * case-insensitive file system.
+ * Returns a map of `dist/`-relative paths to contents for props, examples, and indexes.
  */
 export function buildDocs(components: ReadonlyArray<RawComponent>): Map<string, string> {
   const files = new Map<string, string>()
@@ -349,20 +366,25 @@ export function buildDocs(components: ReadonlyArray<RawComponent>): Map<string, 
     }
     owners.set(key, docs.name)
 
-    const propsPath = `${dir}/props.md`
-    files.set(propsPath, renderPropsDocs(docs))
-    const topics = [propsPath]
+    const topics = ['props.md']
+    files.set(`${dir}/props.md`, renderPropsDocs(docs))
 
     if (docs.examples.length) {
-      const examplesPath = `${dir}/examples.md`
-      files.set(examplesPath, renderExamplesDocs(docs))
-      topics.push(examplesPath)
+      topics.push('examples/index.md')
+      files.set(`${dir}/examples/index.md`, renderExamplesIndex(docs))
+      for (const example of docs.examples) {
+        const examplePath = `${dir}/examples/${example.filename}`
+        if (files.has(examplePath)) {
+          throw new Error(`Conflicting example documentation path ${examplePath}.`)
+        }
+        files.set(examplePath, renderExampleDoc(docs, example))
+      }
     }
 
     entries.push({
       name: docs.name,
       importPath: docs.importPath,
-      files: topics,
+      topics,
     })
   }
   files.set(docsIndexPath, renderDocsIndex(entries))

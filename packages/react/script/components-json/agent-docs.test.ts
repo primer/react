@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {buildDocs, componentDocsDir, parseComponentDocs, renderExamplesDocs, renderPropsDocs} from './agent-docs'
+import {buildDocs, componentDocsDir, parseComponentDocs, renderPropsDocs} from './agent-docs'
 
 describe('agent-docs', () => {
   it('applies defaults for optional .docs.json fields', () => {
@@ -149,9 +149,9 @@ describe('agent-docs', () => {
     }).toThrow('Conflicting documentation path')
   })
 
-  it('renders examples from stories that do not take args', () => {
-    const markdown = renderExamplesDocs(
-      parseComponentDocs({
+  it('links to separate files for examples without args or duplicate code', () => {
+    const files = buildDocs([
+      {
         name: 'Example',
         importPath: '@primer/react/experimental',
         props: [],
@@ -163,6 +163,10 @@ describe('agent-docs', () => {
           {
             id: 'experimental-components-example-features--leading-visual',
             code: 'function LeadingVisual() {\n  return <Example>```</Example>\n}',
+          },
+          {
+            id: 'experimental-components-example-other-features--leading-visual',
+            code: '() => <Example leadingVisual />',
           },
           {
             id: 'experimental-components-example-features--playground',
@@ -177,29 +181,61 @@ describe('agent-docs', () => {
             code: '() => <Example />',
           },
         ],
-      }),
-    )
+      },
+    ])
 
-    expect(markdown).toBe(
+    const dir = 'docs/experimental/components/Example/examples'
+    expect(files.get(`${dir}/index.md`)).toBe(
       [
         '# Example examples',
         '',
-        'Each example is a render function from the Storybook stories for `Example`. Imports are omitted. Import `Example` from `@primer/react/experimental`.',
+        '- [Default](experimental-components-example--default.md)',
+        '- [Leading visual](experimental-components-example-features--leading-visual.md)',
+        '- [Leading visual](experimental-components-example-other-features--leading-visual.md)',
         '',
-        '## Default',
+      ].join('\n'),
+    )
+    expect(files.get(`${dir}/experimental-components-example--default.md`)).toBe(
+      [
+        '# Example: Default',
+        '',
+        'Imports are omitted. Import `Example` from `@primer/react/experimental`.',
         '',
         '```tsx',
         '() => <Example />',
         '```',
         '',
-        '## Leading visual',
-        '',
-        '````tsx',
-        'function LeadingVisual() {\n  return <Example>```</Example>\n}',
-        '````',
-        '',
       ].join('\n'),
     )
+    expect(files.get(`${dir}/experimental-components-example-features--leading-visual.md`)).toContain(
+      '````tsx\nfunction LeadingVisual() {\n  return <Example>```</Example>\n}\n````',
+    )
+    expect(files.get(`${dir}/experimental-components-example-other-features--leading-visual.md`)).toContain(
+      '() => <Example leadingVisual />',
+    )
+    expect(
+      [...files.keys()].filter(file => {
+        return file.startsWith(`${dir}/`)
+      }),
+    ).toHaveLength(4)
+  })
+
+  it('rejects story IDs that cannot be used as example filenames', () => {
+    expect(() => {
+      return buildDocs([
+        {
+          name: 'Example',
+          importPath: '@primer/react',
+          props: [],
+          stories: [
+            {
+              id: 'components/example--default',
+              code: '() => <Example />',
+            },
+          ],
+        },
+      ])
+    }).toThrow('Unsupported Storybook story ID')
   })
 
   it('builds an index grouped by import path and sorted by name', () => {
@@ -227,7 +263,7 @@ describe('agent-docs', () => {
       },
     ])
 
-    expect(files.has('docs/components/Zeta/examples.md')).toBe(false)
+    expect(files.has('docs/components/Zeta/examples/index.md')).toBe(false)
     expect(files.get('docs/index.md')).toBe(
       [
         '# Component docs',
@@ -238,7 +274,7 @@ describe('agent-docs', () => {
         '',
         '| Component | Topics |',
         '| --- | --- |',
-        '| `Alpha` | [`props.md`](components/Alpha/props.md), [`examples.md`](components/Alpha/examples.md) |',
+        '| `Alpha` | [`props.md`](components/Alpha/props.md), [`examples/index.md`](components/Alpha/examples/index.md) |',
         '| `Zeta` | [`props.md`](components/Zeta/props.md) |',
         '',
         '## `@primer/react/experimental`',

@@ -13,14 +13,13 @@ directly in this folder. For other entrypoints:
 - `@primer/react/experimental`: `../dist/docs/experimental/components/`
 - `@primer/react/next`: `../dist/docs/next/components/`
 
-Each component is a folder that contains markdown files for the topics below.
-List the component's folder to see which files are available, then read only
-the topics needed for the task.
+List the component's folder to see which topics are available, then read only
+what the task needs.
 
-| Topic         | Description                                                                    | Always present |
-| :------------ | :----------------------------------------------------------------------------- | :------------- |
-| `props.md`    | Lists the component's public props, their types, and descriptions              | ✅             |
-| `examples.md` | Shows example usage as render functions from the component's Storybook stories | ❌             |
+| Topic               | Description                                                | Always present |
+| :------------------ | :--------------------------------------------------------- | :------------- |
+| `props.md`          | Lists public props, their types, and descriptions          | ✅             |
+| `examples/index.md` | Lists Storybook examples, with one Markdown file per story | ❌             |
 
-Read `props.md` for the component API. Read `examples.md` when you need to see how to compose the component.
-`../dist/docs/index.md` lists which topics each component has.
+Read `props.md` for the component API. For usage examples, open
+`examples/index.md` and follow only the links relevant to the task.
