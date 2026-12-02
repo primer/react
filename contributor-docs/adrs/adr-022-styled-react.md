@@ -4,10 +4,13 @@
 
 ## Status
 
-| Stage          | State                                                                                                 |
-| -------------- | ----------------------------------------------------------------------------------------------------- |
-| Status         | Accepted ✅ <!-- Proposed ❓ OR Accepted ✅ OR Superseded by [LINK](https://) ⚠️ OR Deprecated ⛔ --> |
-| Implementation | Adopted ✅ <!-- Not planned ⛔ OR Adoption awaiting in [LINK](https://) ⏸️ OR Adopted ✅ -->          |
+| Stage          | State                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| Status         | Deprecated ⛔ <!-- Proposed ❓ OR Accepted ✅ OR Superseded by [LINK](https://) ⚠️ OR Deprecated ⛔ --> |
+| Implementation | Removed ⛔ <!-- Not planned ⛔ OR Adoption awaiting in [LINK](https://) ⏸️ OR Adopted ✅ -->            |
+
+The package is no longer maintained or published from this repository. Existing
+npm releases are unaffected.
 
 ## Context
 
