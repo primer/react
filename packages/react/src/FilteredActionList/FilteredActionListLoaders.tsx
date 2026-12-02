@@ -15,7 +15,9 @@ export function FilteredActionListBodyLoader({
   loadingType,
   height,
 }: {
+  /** Which loader to render. Renders nothing for loading types that don't appear in the list body. */
   loadingType: FilteredActionListLoadingType
+  /** Height of the list body in pixels, used to size the skeleton loader. */
   height: number
 }): JSX.Element {
   switch (loadingType) {

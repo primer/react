@@ -177,6 +177,20 @@
       ]
     },
     {
+      "name": "TreeView.LeadingAction",
+      "props": [
+        {
+          "name": "children",
+          "derive": true,
+          "type": "React.ReactNode | ((props: {isExpanded: boolean}) => React.ReactNode)"
+        },
+        {
+          "name": "label",
+          "derive": true
+        }
+      ]
+    },
+    {
       "name": "TreeView.DirectoryIcon",
       "props": []
     },

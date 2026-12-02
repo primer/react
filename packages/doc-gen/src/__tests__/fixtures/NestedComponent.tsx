@@ -1,6 +1,15 @@
 import React from 'react'
 
-function SubComponent({foo}: {foo: string}) {
+function SubComponent({
+  foo,
+}: {
+  /**
+   * Text for the sub component
+   *
+   * @default "hello"
+   */
+  foo: string
+}) {
   return <div>{foo}</div>
 }
 

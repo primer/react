@@ -158,9 +158,14 @@
       "description": "Render actions in place of visible column labels when rowSelection is enabled and selectable rows are selected. Receives selectedRows IDs, selectedCount, and clearSelection, excluding missing and non-selectable rows."
     },
     {
+      "name": "getSelectionAnnouncement",
+      "type": "(context: DataTableSelectionAnnouncementContext) => string",
+      "description": "Localize the live announcement after the selected row count changes. Receives selectedCount and whether the active bulk-action toolbar contains rendered content."
+    },
+    {
       "name": "bulkActionsProps",
       "type": "Pick<TableBulkActionsProps, 'aria-label' | 'getSelectedCountLabel'>",
-      "description": "Localize the bulk-action group name and selected-count announcement (including zero)."
+      "description": "Localize the bulk-action group name and visible selected count."
     },
     {
       "name": "bulkActionsReturnFocusRef",
@@ -634,31 +639,6 @@
           "name": "onDismiss",
           "type": "() => void",
           "description": "Event handler called when the dialog is dismissed."
-        }
-      ]
-    },
-    {
-      "name": "Table.SortHeader",
-      "props": [
-        {
-          "name": "direction",
-          "type": "'ASC' | 'DESC' | 'NONE'",
-          "required": true,
-          "description": "Specify the sort direction for the TableHeader",
-          "defaultValue": ""
-        },
-        {
-          "name": "onToggleSort",
-          "type": "() => void",
-          "required": true,
-          "description": "Provide a handler that is called when the sortable TableHeader is\ninteracted with via a click or keyboard interaction",
-          "defaultValue": ""
-        },
-        {
-          "name": "align",
-          "type": "'end' | 'start'",
-          "description": "The horizontal alignment of the cell's content",
-          "defaultValue": ""
         }
       ]
     },

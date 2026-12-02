@@ -1,0 +1,250 @@
+{
+  "id": "filtered_action_list",
+  "name": "FilteredActionList",
+  "status": "draft",
+  "a11yReviewed": false,
+  "stories": [
+    {
+      "id": "components-filteredactionlist--default"
+    },
+    {
+      "id": "components-filteredactionlist-features--multi-select-with-select-all"
+    },
+    {
+      "id": "components-filteredactionlist-features--single-select"
+    },
+    {
+      "id": "components-filteredactionlist-features--radio-select"
+    },
+    {
+      "id": "components-filteredactionlist-features--select-all-selected"
+    },
+    {
+      "id": "components-filteredactionlist-features--with-disabled-items"
+    },
+    {
+      "id": "components-filteredactionlist-features--with-groups"
+    },
+    {
+      "id": "components-filteredactionlist-features--with-no-results-message"
+    },
+    {
+      "id": "components-filteredactionlist-features--default-empty-state"
+    },
+    {
+      "id": "components-filteredactionlist-features--custom-item-rendering"
+    },
+    {
+      "id": "components-filteredactionlist-features--loading-in-input"
+    },
+    {
+      "id": "components-filteredactionlist-features--loading-with-body-spinner"
+    },
+    {
+      "id": "components-filteredactionlist-features--loading-with-body-skeleton"
+    },
+    {
+      "id": "components-filteredactionlist-features--virtualized-list"
+    },
+    {
+      "id": "components-filteredactionlist-examples--with-long-items"
+    }
+  ],
+  "importPath": "@primer/react/experimental",
+  "props": [
+    {
+      "name": "items",
+      "derive": true
+    },
+    {
+      "name": "onFilterChange",
+      "derive": true
+    },
+    {
+      "name": "filterValue",
+      "derive": true
+    },
+    {
+      "name": "placeholderText",
+      "derive": true
+    },
+    {
+      "name": "loading",
+      "derive": true
+    },
+    {
+      "name": "loadingType",
+      "derive": true
+    },
+    {
+      "name": "groupMetadata",
+      "derive": true,
+      "type": "GroupedListProps['groupMetadata']"
+    },
+    {
+      "name": "renderItem",
+      "derive": true
+    },
+    {
+      "name": "renderGroup",
+      "derive": true,
+      "type": "typeof Group"
+    },
+    {
+      "name": "variant",
+      "derive": true
+    },
+    {
+      "name": "selectionVariant",
+      "derive": true
+    },
+    {
+      "name": "showItemDividers",
+      "derive": true
+    },
+    {
+      "name": "aria-label",
+      "derive": true
+    },
+    {
+      "name": "message",
+      "derive": true
+    },
+    {
+      "name": "messageText",
+      "derive": true
+    },
+    {
+      "name": "onSelectAllChange",
+      "derive": true
+    },
+    {
+      "name": "onListContainerRefChanged",
+      "derive": true
+    },
+    {
+      "name": "onInputRefChanged",
+      "derive": true
+    },
+    {
+      "name": "inputRef",
+      "derive": true
+    },
+    {
+      "name": "scrollContainerRef",
+      "derive": true
+    },
+    {
+      "name": "textInputProps",
+      "derive": true
+    },
+    {
+      "name": "actionListProps",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "announcementsEnabled",
+      "derive": true
+    },
+    {
+      "name": "fullScreenOnNarrow",
+      "derive": true
+    },
+    {
+      "name": "focusOutBehavior",
+      "derive": true
+    },
+    {
+      "name": "onActiveDescendantChanged",
+      "derive": true
+    },
+    {
+      "name": "disableSelectOnHover",
+      "derive": true
+    },
+    {
+      "name": "setInitialFocus",
+      "derive": true
+    },
+    {
+      "name": "focusPrependedElements",
+      "derive": true
+    },
+    {
+      "name": "scrollBehavior",
+      "derive": true
+    },
+    {
+      "name": "virtualized",
+      "derive": true
+    }
+  ],
+  "subcomponents": [
+    {
+      "name": "FilteredActionList.Input",
+      "props": [
+        {
+          "name": "inputRef",
+          "derive": true
+        },
+        {
+          "name": "inputDescriptionTextId",
+          "derive": true
+        },
+        {
+          "name": "loading",
+          "derive": true
+        },
+        {
+          "name": "onInputChange",
+          "derive": true
+        },
+        {
+          "name": "onInputFocus",
+          "derive": true
+        },
+        {
+          "name": "onInputKeyPress",
+          "derive": true
+        },
+        {
+          "name": "onInputKeyDown",
+          "derive": true
+        },
+        {
+          "name": "placeholderText",
+          "derive": true
+        },
+        {
+          "name": "listId",
+          "derive": true
+        },
+        {
+          "name": "fullScreenOnNarrow",
+          "derive": true
+        }
+      ],
+      "passthrough": {
+        "element": "TextInput",
+        "url": "/react/TextInput"
+      }
+    },
+    {
+      "name": "FilteredActionList.BodyLoader",
+      "props": [
+        {
+          "name": "loadingType",
+          "derive": true
+        },
+        {
+          "name": "height",
+          "derive": true
+        }
+      ]
+    }
+  ]
+}

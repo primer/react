@@ -22,7 +22,7 @@ This will display a table summary of all props found in `.docs.json` and ensure 
 
 #### Deriving Props from TS
 
-In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. Any property marked as _derived_ that are not found within the TS source will throw an error.
+In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. Any property marked as _derived_ that are not found within the TS source will throw an error.
 
 <table>
 <tr><td>Before</td><td>After</td></tr>

@@ -74,5 +74,28 @@
       "description": "Style the input to match the status"
     }
   ],
-  "subcomponents": []
+  "subcomponents": [
+    {
+      "name": "Select.Option",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "passthrough": {
+        "element": "option",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/option#attributes"
+      }
+    },
+    {
+      "name": "Select.OptGroup",
+      "props": [],
+      "passthrough": {
+        "element": "optgroup",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/optgroup#attributes"
+      }
+    }
+  ]
 }
