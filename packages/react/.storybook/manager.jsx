@@ -1,6 +1,6 @@
 import {addons, types, useGlobals} from 'storybook/manager-api'
 import {ActionList, PopoverProvider, ToggleButton} from 'storybook/internal/components'
-import {BeakerIcon} from '@primer/octicons-react'
+import {BeakerIcon, CheckIcon} from '@primer/octicons-react'
 import React from 'react'
 import {Tool, TOOL_ID, ADDON_ID} from './src/accessibility-tool'
 import theme from './theme'
@@ -51,6 +51,11 @@ export const FeatureFlagToolbar = () => {
                     onHide()
                   }}
                 >
+                  {active && (
+                    <ActionList.Icon>
+                      <CheckIcon />
+                    </ActionList.Icon>
+                  )}
                   {featureFlag}
                 </ActionList.Toggle>
               </ActionList.Item>
