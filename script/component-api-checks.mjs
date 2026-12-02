@@ -246,6 +246,10 @@ function reportMeta(report, key) {
   )
 }
 
+export function readInventory(report) {
+  return reportMeta(report, 'componentApiInventory')[0] ?? null
+}
+
 export function readHarness(report, component) {
   return reportMeta(report, 'componentApiHarness').filter(entry => entry.component === component)
 }
@@ -872,6 +876,48 @@ function propBreakdown(docGen) {
     .sort((a, b) => b.total - a.total || a.component.localeCompare(b.component))
 }
 
+// The inventory record for a component name at one entry point: the main record, or an alternate
+// such as a deprecated or experimental version exported under the same name.
+function exportAt(inventory, name, entry) {
+  const record = inventory[name]
+  if (!record) return null
+  if (record.entries.includes(entry)) return {key: `${name}@${record.entries[0]}`, parts: record.parts}
+  const alternate = record.alternates?.[entry]
+  return alternate ? {key: `${name}@${entry}`, parts: alternate.parts} : null
+}
+
+// Cross-check of doc-gen against the runtime exports. It changes no score: each disagreement is
+// something to investigate in doc-gen, the types or the docs.json `importPath`.
+export function docGenVsRuntime(docGen, inventory) {
+  inventory ??= {}
+  const components = []
+  const unmatchedDocs = []
+  const seen = new Set()
+  for (const record of usable(docGen)) {
+    const target = record.entry ? exportAt(inventory, record.name, record.entry) : null
+    if (!target) {
+      unmatchedDocs.push({name: record.name, file: record.file, importPath: record.importPath, status: record.status})
+      continue
+    }
+    seen.add(target.key)
+    const runtime = target.parts.map(part => part.name)
+    const onlyDocGen = record.parts.filter(part => !runtime.includes(part))
+    const onlyRuntime = runtime.filter(part => !record.parts.includes(part))
+    if (onlyDocGen.length || onlyRuntime.length)
+      components.push({component: record.name, entry: record.entry, file: record.file, onlyDocGen, onlyRuntime})
+  }
+  // Exports with parts that no docs.json describes, so doc-gen never reads them.
+  const noDocsFile = Object.entries(inventory)
+    .flatMap(([name, record]) => [
+      {name, entry: record.entries[0], parts: record.parts},
+      ...Object.entries(record.alternates ?? {}).map(([entry, alternate]) => ({name, entry, parts: alternate.parts})),
+    ])
+    .filter(item => !seen.has(`${item.name}@${item.entry}`) && item.parts.some(part => !part.sharedWith))
+    .map(item => ({component: item.name, entry: item.entry, parts: item.parts.map(part => part.name)}))
+  const count = components.reduce((sum, item) => sum + item.onlyDocGen.length + item.onlyRuntime.length, 0)
+  return {count, components, unmatchedDocs, noDocsFile}
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   const flag = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null)
@@ -882,7 +928,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   )
   if (!component) {
     process.stderr.write(
-      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|docs-mismatches> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
+      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|inventory|docs-mismatches|doc-gen-vs-runtime> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
     )
     process.exit(2)
   }
@@ -890,10 +936,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stdout.write(renderCatalog())
     process.exit(0)
   }
-  const docGen = readJson(flag('--doc-gen')) ?? (await runDocGen(repoRootDir))
+  const docGen = component === 'inventory' ? null : (readJson(flag('--doc-gen')) ?? (await runDocGen(repoRootDir)))
   const commands = {
     'doc-gen': () => docGen,
+    inventory: () => readInventory(harnessReport),
     'docs-mismatches': () => docsMismatches(docGen),
+    'doc-gen-vs-runtime': () => docGenVsRuntime(docGen, readInventory(harnessReport)),
   }
   const result = commands[component]
     ? commands[component]()
