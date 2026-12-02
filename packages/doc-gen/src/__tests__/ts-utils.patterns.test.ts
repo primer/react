@@ -121,4 +121,35 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(typeOf('mode')).toBe("'neutral' | 'danger'")
     })
   })
+
+  describe('passthrough', () => {
+    const info = parseTypeInfo(FIXTURE_PATH, 'Passthrough')
+    const passthroughOf = (name: string) => info.subComponents?.[name]?.passthrough
+
+    it('reads the element from a polymorphic component type', () => {
+      expect(passthroughOf('Polymorphic')).toEqual({
+        element: 'a',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes',
+      })
+    })
+
+    it('reads the element from HTML attribute and element props types', () => {
+      expect(passthroughOf('HTMLAttributesPart')?.element).toBe('div')
+      expect(passthroughOf('ElementPropsPart')?.element).toBe('section')
+    })
+
+    it('skips components without passthrough props', () => {
+      expect(info.passthrough).toBeUndefined()
+      expect(passthroughOf('PickedPart')).toBeUndefined()
+    })
+
+    it("reads another public component from its props type, but not the component's own props", () => {
+      const publicApi = path.join(FIXTURE_PATH, 'public-api', 'src')
+      expect(parseTypeInfo(path.join(publicApi, 'Wrapper'), 'Wrapper').passthrough).toEqual({
+        element: 'PublicComponent',
+        url: '/react/PublicComponent',
+      })
+      expect(parseTypeInfo(path.join(publicApi, 'PublicComponent'), 'PublicComponent').passthrough).toBeUndefined()
+    })
+  })
 })

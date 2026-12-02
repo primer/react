@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import path from 'node:path'
-import {compareTSDocsForComponent, createComparisonSummary, processDocsFile} from '..'
+import {compareTSDocsForComponent, createComparisonSummary, deriveDocs, processDocsFile} from '..'
 import type ts from 'typescript'
 import type {AuthoredDocsFile} from '../types'
 import type {TSParsedComponentInfo} from '../ts-utils'
@@ -299,5 +299,27 @@ describe('compareTSDocsForComponent', () => {
 
     expect(propCompareResults.bar.mismatchedRequired).toBeFalsy()
     expect(subComponents?.[0]?.propCompareResults.foo.mismatchedRequired).toBeFalsy()
+  })
+})
+
+describe('deriveDocs', () => {
+  const parsedTSInfo: TSParsedComponentInfo = {
+    componentName: 'TestComponent',
+    componentPath: '../TestComponent',
+    sourceFile: '../TestComponent.tsx',
+    props: {},
+    passthrough: {element: 'div', url: 'derived'},
+  }
+
+  it('derives passthrough when the docs do not author one', () => {
+    expect(deriveDocs({name: 'TestComponent', props: []}, parsedTSInfo).passthrough).toEqual({
+      element: 'div',
+      url: 'derived',
+    })
+  })
+
+  it('keeps an authored passthrough', () => {
+    const passthrough = {element: 'Button', url: '/react/Button'}
+    expect(deriveDocs({name: 'TestComponent', props: [], passthrough}, parsedTSInfo).passthrough).toBe(passthrough)
   })
 })

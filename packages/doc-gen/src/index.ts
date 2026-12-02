@@ -127,6 +127,22 @@ function mergeDerivedProps(
   })
 }
 
+/**
+ * Derive one component's props, and its `passthrough` when the docs don't author one
+ */
+function deriveComponentDocs(
+  authoredDocs: AuthoredDocsFile,
+  tsInfo: Pick<TSParsedComponentInfo, 'props' | 'passthrough'> | undefined,
+): DocsFile {
+  const passthrough = authoredDocs.passthrough ?? tsInfo?.passthrough
+
+  return {
+    ...authoredDocs,
+    props: mergeDerivedProps(authoredDocs.props, tsInfo?.props),
+    ...(passthrough && {passthrough}),
+  }
+}
+
 function getSubcomponentNames(authoredDocs: AuthoredDocsFile): string[] {
   return (authoredDocs.subcomponents ?? []).map(sub => sub.name)
 }
@@ -136,13 +152,15 @@ function getSubcomponentNames(authoredDocs: AuthoredDocsFile): string[] {
  */
 export function deriveDocs(authoredDocs: AuthoredDocsFile, parsedTSInfo: TSParsedComponentInfo): DocsFile {
   const tsSubComponents = Object.values(parsedTSInfo.subComponents ?? {})
-  const docs: DocsFile = {...authoredDocs, props: mergeDerivedProps(authoredDocs.props, parsedTSInfo.props)}
+  const docs: DocsFile = deriveComponentDocs(authoredDocs, parsedTSInfo)
 
   if (authoredDocs.subcomponents) {
-    docs.subcomponents = authoredDocs.subcomponents.map(sub => ({
-      ...sub,
-      props: mergeDerivedProps(sub.props, tsSubComponents.find(tsSub => tsSub.componentName === sub.name)?.props),
-    }))
+    docs.subcomponents = authoredDocs.subcomponents.map(sub =>
+      deriveComponentDocs(
+        sub,
+        tsSubComponents.find(tsSub => tsSub.componentName === sub.name),
+      ),
+    )
   }
 
   return docs

@@ -4,8 +4,10 @@ import path from 'path'
 import prettier from 'prettier'
 import signale, {type DefaultMethods} from 'signale'
 import type {DocsPropInfo} from './types'
+import {getPassthrough, type Passthrough, type PassthroughContext} from './passthrough'
 import {
   getPublicSymbols,
+  getPublicValueNames,
   isThirdPartySource,
   printResolvedType,
   printTypeNode,
@@ -26,6 +28,7 @@ export interface TSParsedComponentInfo {
   componentPath: string
   componentName: string
   props: Record<string, TSPropInfo | undefined>
+  passthrough?: Passthrough
 
   subComponents?: Record<string, TSParsedComponentInfo>
 }
@@ -298,6 +301,12 @@ function parseComponentExport(
   componentName: string,
   exportedComponent: ts.Symbol,
 ): TSParsedComponentInfo {
+  const checker = program.getTypeChecker()
+  const passthroughContext: PassthroughContext = {
+    checker,
+    publicSymbols: getPublicSymbols(program, componentFile),
+    publicValueNames: getPublicValueNames(program, componentFile),
+  }
   const propsType = getPropTypeForComponent(log, program, exportedComponent)
   const subComponents = getSubComponentsForSymbol(log, program, exportedComponent)
 
@@ -308,6 +317,11 @@ function parseComponentExport(
     componentPath: docsBasePath,
     componentName,
     props: propsType,
+    passthrough: getPassthrough(
+      passthroughContext,
+      componentName,
+      getComponentNodeForSymbol(checker, exportedComponent),
+    ),
     subComponents: Object.fromEntries(
       Object.entries(subComponents).map(([name, node]) => {
         const subComponentType = getPropTypesForNode(log, program, node)
@@ -318,6 +332,7 @@ function parseComponentExport(
             componentPath: docsBasePath,
             componentName: [componentName, name].join('.'),
             props: subComponentType,
+            passthrough: getPassthrough(passthroughContext, [componentName, name].join('.'), node),
           },
         ]
       }),

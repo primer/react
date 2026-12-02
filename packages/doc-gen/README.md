@@ -35,6 +35,14 @@ The description, `@default`, and `@deprecated` (which sets `deprecated: true`) c
 
 Props that only come from third-party types such as `@types/react` are not derived. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
 
+#### Passthrough
+
+For each component and subcomponent in a docs.json that derives props, `passthrough` (where props the component doesn't declare go) is derived when it isn't authored. An authored `passthrough` always wins.
+
+- A component typed with an element as its first type argument, e.g. `PolymorphicForwardRefComponent<'a', Props>` or `<typeof TextInput, Props>`, passes through to that element.
+- Otherwise the props type is searched through intersections, local aliases, interface `extends`, and generic wrappers like `Omit<…>` for another public component's props (`ButtonProps` -> `Button`) or an HTML element (`React.ComponentPropsWithoutRef<'div'>`, `React.HTMLAttributes<HTMLDivElement>`). The component's own props and `Pick<…>` don't count.
+- Elements link to their MDN attributes page, and components link to `/react/<Component>`.
+
 <table>
 <tr><td>Before</td><td>After</td></tr>
 <tr>

@@ -169,7 +169,13 @@ function getReferencedTypeParameter(
   return checker.getSymbolAtLocation(typeNode.typeName)?.declarations?.find(ts.isTypeParameterDeclaration)
 }
 
-const publicSymbolsCache = new WeakMap<ts.Program, Map<string, Set<ts.Symbol> | undefined>>()
+interface PublicApi {
+  symbols: Set<ts.Symbol>
+  /** Names of exported values, as exported (e.g. `Button` for `export {ButtonComponent as Button}`) */
+  valueNames: Set<string>
+}
+
+const publicApiCache = new WeakMap<ts.Program, Map<string, PublicApi | undefined>>()
 
 /**
  * Collect the symbols exported from the public entry points of the package containing `fileName`.
@@ -178,38 +184,53 @@ const publicSymbolsCache = new WeakMap<ts.Program, Map<string, Set<ts.Symbol> | 
  * rootDir of the package's declaration build config (`tsconfig.build.json`, or `tsconfig.json`).
  */
 export function getPublicSymbols(program: ts.Program, fileName: string): Set<ts.Symbol> | undefined {
+  return getPublicApi(program, fileName)?.symbols
+}
+
+/**
+ * The names of values (e.g. components) exported from the public entry points, see `getPublicSymbols`
+ */
+export function getPublicValueNames(program: ts.Program, fileName: string): Set<string> | undefined {
+  return getPublicApi(program, fileName)?.valueNames
+}
+
+function getPublicApi(program: ts.Program, fileName: string): PublicApi | undefined {
   const packageDir = findPackageDir(path.dirname(fileName))
   if (!packageDir) {
     return undefined
   }
 
-  const programCache = publicSymbolsCache.get(program) ?? new Map<string, Set<ts.Symbol> | undefined>()
-  publicSymbolsCache.set(program, programCache)
+  const programCache = publicApiCache.get(program) ?? new Map<string, PublicApi | undefined>()
+  publicApiCache.set(program, programCache)
 
   if (!programCache.has(packageDir)) {
-    programCache.set(packageDir, collectPublicSymbols(program, packageDir))
+    programCache.set(packageDir, collectPublicApi(program, packageDir))
   }
 
   return programCache.get(packageDir)
 }
 
-function collectPublicSymbols(program: ts.Program, packageDir: string): Set<ts.Symbol> | undefined {
+function collectPublicApi(program: ts.Program, packageDir: string): PublicApi | undefined {
   const entrySourceFiles = getEntryPointSourceFiles(program, packageDir)
   if (entrySourceFiles.length === 0) {
     return undefined
   }
 
   const checker = program.getTypeChecker()
-  const symbols = new Set<ts.Symbol>()
+  const publicApi: PublicApi = {symbols: new Set(), valueNames: new Set()}
 
   for (const sourceFile of entrySourceFiles) {
     const moduleSymbol = checker.getSymbolAtLocation(sourceFile)
     for (const exported of moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : []) {
-      symbols.add(exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported)
+      const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
+      publicApi.symbols.add(target)
+      if (target.flags & ts.SymbolFlags.Value) {
+        publicApi.valueNames.add(exported.getName())
+      }
     }
   }
 
-  return symbols
+  return publicApi
 }
 
 function getEntryPointSourceFiles(program: ts.Program, packageDir: string): ts.SourceFile[] {
