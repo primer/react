@@ -267,22 +267,20 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "required": true
+          "derive": true,
+          "type": "React.ReactNode"
         },
         {
           "name": "title",
-          "type": "string",
-          "required": true
+          "derive": true
         },
         {
           "name": "variant",
-          "type": "'empty' | 'error' | 'warning'",
-          "required": true
+          "derive": true
         },
         {
           "name": "className",
-          "type": "string"
+          "derive": true
         },
         {
           "name": "icon",

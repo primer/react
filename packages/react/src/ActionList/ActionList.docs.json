@@ -371,13 +371,11 @@
       "props": [
         {
           "name": "className",
-          "type": "string",
-          "defaultValue": ""
+          "derive": true
         },
         {
           "name": "style",
-          "type": "React.CSSProperties",
-          "defaultValue": ""
+          "derive": true
         }
       ]
     }

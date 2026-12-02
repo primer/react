@@ -181,13 +181,12 @@
       "props": [
         {
           "name": "children",
-          "required": true,
+          "derive": true,
           "type": "React.ReactNode | ((props: {isExpanded: boolean}) => React.ReactNode)"
         },
         {
           "name": "label",
-          "type": "string",
-          "description": "Provide an accessible label for the visual. This is not necessary for decorative visuals."
+          "derive": true
         }
       ]
     },

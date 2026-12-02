@@ -58,26 +58,23 @@
     },
     {
       "name": "onFilterChange",
-      "type": "(value: string, e: React.ChangeEvent<HTMLInputElement> | null) => void",
-      "required": true
+      "derive": true
     },
     {
       "name": "filterValue",
-      "type": "string"
+      "derive": true
     },
     {
       "name": "placeholderText",
-      "type": "string"
+      "derive": true
     },
     {
       "name": "loading",
-      "type": "boolean",
-      "defaultValue": "false"
+      "derive": true
     },
     {
       "name": "loadingType",
-      "type": "FilteredActionListLoadingType",
-      "defaultValue": "FilteredActionListLoadingTypes.bodySpinner"
+      "derive": true
     },
     {
       "name": "groupMetadata",
@@ -111,27 +108,27 @@
     },
     {
       "name": "message",
-      "type": "React.ReactNode"
+      "derive": true
     },
     {
       "name": "messageText",
-      "type": "{title: string; description: string}"
+      "derive": true
     },
     {
       "name": "onSelectAllChange",
-      "type": "(checked: boolean) => void"
+      "derive": true
     },
     {
       "name": "onListContainerRefChanged",
-      "type": "(ref: HTMLElement | null) => void"
+      "derive": true
     },
     {
       "name": "onInputRefChanged",
-      "type": "(ref: React.RefObject<HTMLInputElement | null>) => void"
+      "derive": true
     },
     {
       "name": "inputRef",
-      "type": "React.RefObject<HTMLInputElement | null>"
+      "derive": true
     },
     {
       "name": "scrollContainerRef",
@@ -139,8 +136,7 @@
     },
     {
       "name": "textInputProps",
-      "type": "Partial<Omit<TextInputProps, 'onChange'>>",
-      "description": "See [TextInput props](/react/TextInput#props)."
+      "derive": true
     },
     {
       "name": "actionListProps",
@@ -148,16 +144,15 @@
     },
     {
       "name": "className",
-      "type": "string"
+      "derive": true
     },
     {
       "name": "announcementsEnabled",
-      "type": "boolean",
-      "defaultValue": "true"
+      "derive": true
     },
     {
       "name": "fullScreenOnNarrow",
-      "type": "boolean"
+      "derive": true
     },
     {
       "name": "focusOutBehavior",
@@ -169,18 +164,15 @@
     },
     {
       "name": "disableSelectOnHover",
-      "derive": true,
-      "defaultValue": "false"
+      "derive": true
     },
     {
       "name": "setInitialFocus",
-      "derive": true,
-      "defaultValue": "false"
+      "derive": true
     },
     {
       "name": "focusPrependedElements",
-      "derive": true,
-      "defaultValue": "false"
+      "derive": true
     },
     {
       "name": "scrollBehavior",
@@ -197,13 +189,11 @@
       "props": [
         {
           "name": "inputRef",
-          "type": "React.Ref<HTMLInputElement | null>",
-          "required": true
+          "derive": true
         },
         {
           "name": "inputDescriptionTextId",
-          "type": "string",
-          "required": true
+          "derive": true
         },
         {
           "name": "loading",
@@ -211,23 +201,23 @@
         },
         {
           "name": "onInputChange",
-          "type": "(e: React.ChangeEvent<HTMLInputElement>) => void"
+          "derive": true
         },
         {
           "name": "onInputFocus",
-          "type": "React.FocusEventHandler<HTMLInputElement>"
+          "derive": true
         },
         {
           "name": "onInputKeyPress",
-          "type": "React.KeyboardEventHandler<HTMLInputElement>"
+          "derive": true
         },
         {
           "name": "onInputKeyDown",
-          "type": "React.KeyboardEventHandler<HTMLInputElement>"
+          "derive": true
         },
         {
           "name": "placeholderText",
-          "type": "string"
+          "derive": true
         },
         {
           "name": "listId",
@@ -235,7 +225,7 @@
         },
         {
           "name": "fullScreenOnNarrow",
-          "type": "boolean"
+          "derive": true
         }
       ],
       "passthrough": {
@@ -248,13 +238,11 @@
       "props": [
         {
           "name": "loadingType",
-          "type": "FilteredActionListLoadingType",
-          "required": true
+          "derive": true
         },
         {
           "name": "height",
-          "type": "number",
-          "required": true
+          "derive": true
         }
       ]
     }
