@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calculateAudit, checks, letterGrade} from './scorecard-calculator.mjs'
+import {readFileSync} from 'node:fs'
+import {
+  calculateAudit,
+  checkReferences,
+  checks,
+  findQuote,
+  letterGrade,
+  renderCatalog,
+  resolveSource,
+} from './scorecard-calculator.mjs'
 
 const sourceSha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
 const scored = Object.keys(checks).filter(id => checks[id].weight > 0)
@@ -103,5 +112,33 @@ test('validation rejects incomplete or inconsistent audits', () => {
     const audit = createAudit()
     mutate(audit)
     assert.throws(() => calculateAudit(audit), error)
+  }
+})
+
+test('checkReferences links every check to its catalog line and resolved sources', () => {
+  const references = checkReferences('a'.repeat(40))
+  const catalog = readFileSync(new URL('./scorecard-calculator.mjs', import.meta.url), 'utf8').split('\n')
+  assert.deepEqual(Object.keys(references).sort(), Object.keys(checks).sort())
+  for (const reference of Object.values(references)) {
+    const line = Number(reference.url.match(/\?plain=1#L(\d+)$/)[1])
+    assert.ok(catalog[line - 1].startsWith(`  '${reference.id}': {`), reference.id)
+    assert.ok(catalog[Number(reference.sectionUrl.match(/#L(\d+)$/)[1]) - 1].startsWith(`  ${reference.section}: '`))
+    assert.equal(reference.rule, checks[reference.id].sources[0].quote)
+  }
+  assert.throws(() => checkReferences('main'), /full commit SHA/)
+})
+
+test('findQuote returns the line range across line breaks', () => {
+  const text = 'One\nThe component handler\nruns first.\nTwo'
+  assert.deepEqual(findQuote(text, 'The component handler runs first.'), {start: 2, end: 3})
+  assert.equal(findQuote(text, 'missing'), null)
+  assert.throws(() => resolveSource({doc: 'ADR-026', quote: 'Not in the ADR.'}, () => 'Other text'), /Quote not found in ADR-026/)
+})
+
+test('renderCatalog lists every check with its rule', () => {
+  const catalog = renderCatalog()
+  for (const [id, check] of Object.entries(checks)) {
+    assert.ok(catalog.includes(`#### ${id}: ${check.title}`), id)
+    assert.ok(catalog.includes(`**Rule:** ${check.sources[0].quote}`), id)
   }
 })
