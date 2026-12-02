@@ -1,6 +1,16 @@
 name: Recommend integration tests
 on:
   pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: recommend-integration-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   recommend:
@@ -10,29 +20,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
+          # The merge commit and its first parent (the base branch)
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
 
-      - name: Get source files changes
+      - name: Find changes to published @primer/react files
         id: source-files
         run: |
-          DIFF=$(git diff --name-only origin/main -- packages/react/ | grep -Ev '(^|/)(__tests__|__snapshots__)(/|$)|(^|/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$|\.stories\.tsx$|\.stories\.module\.css$|\.docs\.json$' || true)
-          if [ -z "$DIFF" ]; then
-            echo "diff=" >> $GITHUB_OUTPUT
+          FILES=$(git diff --name-only --no-renames HEAD^1 HEAD | node script/integration-tests-relevant-files.mjs)
+          if [ -z "$FILES" ]; then
+            echo "recommended=false" >> "$GITHUB_OUTPUT"
+            echo "No changes to published \`@primer/react\` files. Integration tests are not recommended." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "diff=true" >> $GITHUB_OUTPUT
+            echo "recommended=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "Integration tests are recommended because of changes to these published \`@primer/react\` files:"
+              echo
+              echo "$FILES" | sed 's/^/- `/; s/$/`/'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Has diff?
-        run: echo ${{ steps.source-files.outputs.diff != '' }}
-
-      - name: Add label and comment
-        if: ${{ steps.source-files.outputs.diff != '' }}
+      - name: Update integration labels
         uses: actions/github-script@5c56fde4671bc2d3592fb0f2c5b5bab9ddae03b1
+        env:
+          RECOMMENDED: ${{ steps.source-files.outputs.recommended }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -52,19 +67,31 @@ jobs:
 
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, issue);
             const integrationLabels = labels.filter(label => label.name.startsWith('integration-tests'))
-            const hasPassingLabel = integrationLabels.find(label => label.name === INTEGRATION_LABEL_NAMES.passing)
+            const hasLabel = name => integrationLabels.some(label => label.name === name)
+
+            if (process.env.RECOMMENDED !== 'true') {
+              // Nothing published changed, so github-ui statuses are reported as not required
+              if (hasLabel(INTEGRATION_LABEL_NAMES.recommended)) {
+                await github.rest.issues.removeLabel({...issue, name: INTEGRATION_LABEL_NAMES.recommended})
+              }
+              return
+            }
+
+            if (hasLabel(INTEGRATION_LABEL_NAMES.skipped)) {
+              return
+            }
+
+            if (!hasLabel(INTEGRATION_LABEL_NAMES.recommended)) {
+              await github.rest.issues.addLabels({...issue, labels: [INTEGRATION_LABEL_NAMES.recommended]})
+            }
 
             if (integrationLabels.length === 0) {
-              // recommend integration tests
-              await github.rest.issues.addLabels({...issue, labels: [INTEGRATION_LABEL_NAMES.recommended]})
               await github.rest.issues.createComment({
                 ...issue,
                 body: '<!-- recommend-integration-tests.yml -->\n\n # ⚠️ Action required \n\n :wave: Hi, this pull request contains changes to the source code that github/github-ui depends on. If you are GitHub staff, test these changes with github/github-ui using the [integration workflow](https://github.com/github/github-ui/actions/workflows/primer-npm-packages-integration.yml). Check the [integration testing docs](https://gh.io/testing_primer_at_dotcom) for step-by-step instructions. Or, apply the `integration-tests: skipped manually` label to skip these checks.'
               })
-            } else if (hasPassingLabel) {
-              // recommend running integration tests again as there are new commits that might change the status
+            } else if (hasLabel(INTEGRATION_LABEL_NAMES.passing)) {
               // note: we don't remove 'integration-tests: passing' label because this is only a suggestion/nudge
-              await github.rest.issues.addLabels({...issue, labels: [INTEGRATION_LABEL_NAMES.recommended]})
               await github.rest.issues.createComment({
                 ...issue,
                 body: '<!-- recommend-integration-tests.yml -->\n\n # ⚠️ Action required \n\n :wave: Hi, there are new commits since the last successful integration test. If you are GitHub staff, test these changes with github/github-ui using the [integration workflow](https://github.com/github/github-ui/actions/workflows/primer-npm-packages-integration.yml). Check the [integration testing docs](https://gh.io/testing_primer_at_dotcom) for step-by-step instructions. Or, apply the `integration-tests: skipped manually` label to skip these checks.'

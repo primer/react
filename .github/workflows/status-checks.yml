@@ -3,8 +3,13 @@ name: status-checks
 on:
   issue_comment:
     types: [created]
-  pull_request:
-    types: [labeled, opened, reopened, synchronize]
+  # Only reads PR metadata; never checks out or executes pull request code.
+  pull_request_target:
+    types: [labeled, unlabeled, opened, reopened, synchronize]
+  # Label changes made with GITHUB_TOKEN do not trigger pull_request_target.
+  workflow_run:
+    workflows: ['Recommend integration tests']
+    types: [completed]
   merge_group:
     branches:
       - main
@@ -17,14 +22,8 @@ permissions:
 jobs:
   github-ui:
     runs-on: ubuntu-latest
-    if: "${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'integration-tests: skipped manually')) || github.event_name == 'merge_group' || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null) }}"
+    if: "${{ github.event_name == 'pull_request_target' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'merge_group' || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null) }}"
     steps:
-      - name: Explain integration skip workaround for fork pull requests
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
-        run: |
-          echo '::warning title=Fork PR integration skip workaround::This pull request is from a fork. If integration skip statuses cannot be updated, a maintainer can comment .skip-integration-checks on this PR instead.'
-          echo 'This pull request is from a fork. If integration skip statuses cannot be updated, a maintainer can comment `.skip-integration-checks` on this PR instead.' >> "$GITHUB_STEP_SUMMARY"
-
       - name: Generate token for primer
         id: generate_primer_token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -36,42 +35,56 @@ jobs:
           permission-statuses: 'write'
 
       # Support for reporting on required github-ui status checks on pull requests
-      - name: Override status checks for pull request
-        if: "${{ github.event_name == 'pull_request' }}"
-        run: |
-          # Get the timeline event ID for the label being added
-          EVENT_ID=$(gh api "/repos/primer/react/issues/$PR_NUMBER/timeline" \
-            --jq '.[] | select(.event == "labeled" and .label.name == "integration-tests: skipped manually") | .id' \
-            | tail -n 1)
+      - name: Report status checks for pull request
+        if: ${{ github.event_name == 'pull_request_target' || github.event_name == 'workflow_run' }}
+        uses: actions/github-script@5c56fde4671bc2d3592fb0f2c5b5bab9ddae03b1
+        with:
+          github-token: ${{ steps.generate_primer_token.outputs.token }}
+          script: |
+            const repo = context.repo
+            let pullRequests
+            let sha
+            if (context.eventName === 'workflow_run') {
+              const run = context.payload.workflow_run
+              sha = run.head_sha
+              pullRequests = await github.paginate(github.rest.pulls.list, {
+                ...repo,
+                state: 'open',
+                head: `${run.head_repository.owner.login}:${run.head_branch}`
+              })
+            } else {
+              sha = context.payload.pull_request.head.sha
+              const {data} = await github.rest.pulls.get({
+                ...repo,
+                pull_number: context.payload.pull_request.number
+              })
+              pullRequests = [data]
+            }
 
-          # Construct the HTML URL from the event ID
-          if [ -n "$EVENT_ID" ]; then
-            TARGET_URL="${{ github.event.pull_request.html_url }}#event-$EVENT_ID"
-          else
-            TARGET_URL="${{ github.event.pull_request.html_url }}"
-          fi
+            for (const pr of pullRequests) {
+              if (pr.state !== 'open' || pr.head.sha !== sha) continue
+              const labels = pr.labels.map(label => label.name)
+              const skipped = labels.includes('integration-tests: skipped manually')
+              const recommended = labels.includes('integration-tests: recommended') && !skipped
+              const description = skipped ? 'Skipped' : recommended ? 'Integration tests recommended' : 'Not required'
+              const statuses = recommended
+                ? await github.paginate(github.rest.repos.listCommitStatusesForRef, {...repo, ref: sha})
+                : []
 
-          gh api -X POST "/repos/primer/react/statuses/$SHA" \
-            -f state='success' \
-            -f context='github-ui / ci' \
-            -f description='Skipped' \
-            -f target_url="$TARGET_URL"
-
-          gh api -X POST "/repos/primer/react/statuses/$SHA" \
-            -f state='success' \
-            -f context='github-ui / projects' \
-            -f description='Skipped' \
-            -f target_url="$TARGET_URL"
-
-          gh api -X POST "/repos/primer/react/statuses/$SHA" \
-            -f state='success' \
-            -f context='github-ui / vrt' \
-            -f description='Skipped' \
-            -f target_url="$TARGET_URL"
-        env:
-          GH_TOKEN: ${{ steps.generate_primer_token.outputs.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+              for (const statusContext of ['github-ui / ci', 'github-ui / projects', 'github-ui / vrt']) {
+                const latest = statuses.find(status => status.context === statusContext)
+                // Preserve real integration results and explicit maintainer overrides.
+                if (recommended && latest && !['Not required', 'Skipped'].includes(latest.description)) continue
+                await github.rest.repos.createCommitStatus({
+                  ...repo,
+                  sha,
+                  state: recommended ? 'pending' : 'success',
+                  context: statusContext,
+                  description,
+                  target_url: pr.html_url
+                })
+              }
+            }
 
       # Support for reporting on required github-ui status checks in merge queues
       - name: Override status checks for merge queue
