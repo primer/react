@@ -141,6 +141,110 @@ test('merges meta/story controls and lets Playground re-enable controls', () => 
   )
 })
 
+test('merges inherited argType properties with Playground overrides', () => {
+  for (const disabled of ['control: false', 'table: {disable: true}']) {
+    const source = `
+      export default {title: 'Components/Button', component: Button, argTypes: {disabled: {${disabled}}}}
+      export const Default = () => <Button />
+      export const Playground = {args: {disabled: false}, argTypes: {disabled: {description: 'Disabled state'}}}
+    `
+    assert.match(lintStory('Button.stories.tsx', source).join('\n'), /Playground must expose controls/)
+  }
+  const source = `
+    export default {title: 'Components/Button', argTypes: {disabled: {control: {type: 'boolean'}, table: {disable: true}}}}
+    export const Default = () => <Button />
+    export const Playground = {argTypes: {disabled: {control: {label: 'Disabled'}, table: {disable: false}}}}
+  `
+  assert.deepEqual(lintStory('Button.stories.tsx', source), [])
+  assert.match(
+    lintStory('Button.stories.tsx', source.replace('disable: false', 'category: "State"')).join('\n'),
+    /Playground must expose controls/,
+  )
+  const nestedControls = `
+    export default {title: 'Components/Button', argTypes: {disabled: {control: 'boolean', type: 'boolean'}}}
+    export const Default = () => <Button />
+    export const Playground = {argTypes: {disabled: {control: {label: 'Disabled'}, type: {required: true}}}}
+  `
+  assert.deepEqual(lintStory('Button.stories.tsx', nestedControls), [])
+  assert.match(
+    lintStory('Button.stories.tsx', nestedControls.replace("label: 'Disabled'", 'disable: true')).join('\n'),
+    /Playground must expose controls/,
+  )
+  const undefinedOverride = nestedControls
+    .replace("control: 'boolean', type:", "control: {type: 'boolean', disable: true}, type:")
+    .replace("label: 'Disabled'", "type: 'boolean', disable: undefined")
+  assert.match(lintStory('Button.stories.tsx', undefinedOverride).join('\n'), /Playground must expose controls/)
+  assert.match(
+    lintStory(
+      'Button.stories.tsx',
+      undefinedOverride.replace("control: {type: 'boolean', disable: true}", 'control: false'),
+    ).join('\n'),
+    /Playground must expose controls/,
+  )
+})
+
+test('resolves object spreads in source order and reports unreadable overrides', () => {
+  const withMeta = (meta: string) => componentStory.replace("{title: 'Components/Button', component: Button}", meta)
+  assert.match(
+    lintStory('Button.stories.tsx', withMeta("{title: 'Components/Button', ...{title: 'Components/Other'}}")).join(
+      '\n',
+    ),
+    /Use title/,
+  )
+  assert.deepEqual(
+    lintStory(
+      'Button.stories.tsx',
+      withMeta("{...{title: 'Components/Other'}, title: 'Components/Button', component: Button}"),
+    ),
+    [],
+  )
+  assert.match(
+    lintStory('Button.stories.tsx', withMeta("{title: 'Components/Button', component: Button, ...importedMeta}")).join(
+      '\n',
+    ),
+    /Cannot verify/,
+  )
+  assert.deepEqual(
+    lintStory(
+      'Button.stories.tsx',
+      withMeta(
+        "{...importedMeta, title: 'Components/Button', component: Button, parameters: {}, argTypes: {}, args: {}}",
+      ),
+    ),
+    [],
+  )
+  for (const argTypes of [
+    "{...{disabled: {control: 'boolean'}}, ...{disabled: {control: false}}}",
+    "{disabled: {control: 'boolean'}, ...importedArgTypes}",
+    "{disabled: {control: 'boolean', ...importedControl}}",
+  ]) {
+    const source = componentStory.replace('args: {disabled: false}', `args: {disabled: false}, argTypes: ${argTypes}`)
+    assert.notDeepEqual(lintStory('Button.stories.tsx', source), [])
+  }
+  const cyclic = componentStory.replace(
+    "const meta = {title: 'Components/Button', component: Button}",
+    "const extra = {...extra}; const meta = {title: 'Components/Button', component: Button, ...extra}",
+  )
+  assert.match(lintStory('Button.stories.tsx', cyclic).join('\n'), /Cannot verify/)
+  const assigned = componentStory
+    .replace(
+      'export const Playground =',
+      "const shared = {disabled: {control: 'boolean'}}; shared.disabled = {control: false}; export const Playground =",
+    )
+    .replace('args: {disabled: false}', 'args: {disabled: false}, argTypes: {...shared}')
+  assert.match(lintStory('Button.stories.tsx', assigned).join('\n'), /Cannot verify/)
+  const alias = assigned.replace(
+    'shared.disabled = {control: false}',
+    "const alias = shared; alias['disabled'] = {control: false}",
+  )
+  assert.match(lintStory('Button.stories.tsx', alias).join('\n'), /Cannot verify/)
+  const getter = componentStory.replace(
+    'args: {disabled: false}',
+    "args: {disabled: false}, argTypes: {disabled: {control: 'boolean'}, ...{get disabled() {return {control: false}}}}",
+  )
+  assert.match(lintStory('Button.stories.tsx', getter).join('\n'), /Cannot verify/)
+})
+
 test('accepts controls inferred from argTypes.type and applies include filters', () => {
   const source = `
     export default {title: 'Components/Button', parameters: {controls: {include: /^disabled$/}}}

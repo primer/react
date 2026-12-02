@@ -13,6 +13,8 @@ export function inspectStory(filename: string, source: string): string[] | undef
   const variables = new Map<string, ts.Expression>()
   const assignments = new Map<string, Map<string, ts.Expression>>()
   const exports = new Map<string, ts.Expression | undefined>()
+  const errors: string[] = []
+  const unknown = Symbol('unknown')
   let meta: ts.Expression | undefined
 
   for (const statement of file.statements) {
@@ -41,11 +43,16 @@ export function inspectStory(filename: string, source: string): string[] | undef
       const {left, right, operatorToken} = statement.expression
       if (
         operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-        ts.isPropertyAccessExpression(left) &&
+        (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left)) &&
         ts.isIdentifier(left.expression)
       ) {
         const properties = assignments.get(left.expression.text) ?? new Map<string, ts.Expression>()
-        properties.set(left.name.text, right)
+        const name = ts.isPropertyAccessExpression(left)
+          ? left.name.text
+          : ts.isStringLiteral(left.argumentExpression)
+            ? left.argumentExpression.text
+            : '*'
+        properties.set(name, right)
         assignments.set(left.expression.text, properties)
       }
     }
@@ -64,15 +71,44 @@ export function inspectStory(filename: string, source: string): string[] | undef
     return node
   }
 
-  function property(node: ts.Expression | undefined, name: string): ts.Expression | undefined {
+  function hasAssignedSpread(node: ts.Expression, seen = new Set<string>()): boolean {
+    if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+      return hasAssignedSpread(node.expression, seen)
+    }
+    if (!ts.isIdentifier(node) || seen.has(node.text)) return false
+    if (assignments.has(node.text)) return true
+    seen.add(node.text)
+    const value = variables.get(node.text)
+    const object = resolve(value)
+    if (object && [...assignments.keys()].some(name => resolve(variables.get(name)) === object)) return true
+    return value ? hasAssignedSpread(value, seen) : false
+  }
+
+  function lookup(
+    node: ts.Expression | undefined,
+    name: string,
+    seen = new Set<ts.Expression>(),
+  ): ts.Expression | typeof unknown | undefined {
     if (node && ts.isIdentifier(node)) {
+      if (assignments.get(node.text)?.has('*')) return unknown
       const assigned = assignments.get(node.text)?.get(name)
       if (assigned) return assigned
     }
     const object = resolve(node)
     if (!object || !ts.isObjectLiteralExpression(object)) return undefined
+    if (seen.has(object)) return unknown
+    seen.add(object)
     for (let index = object.properties.length - 1; index >= 0; index--) {
       const member = object.properties[index]
+      if (ts.isSpreadAssignment(member)) {
+        if (hasAssignedSpread(member.expression)) return unknown
+        const spread = resolve(member.expression)
+        if (!spread || !ts.isObjectLiteralExpression(spread)) return unknown
+        const value = lookup(member.expression, name, new Set(seen))
+        if (value !== undefined) return value
+      } else if (member.name && ts.isComputedPropertyName(member.name)) {
+        return unknown
+      }
       if (
         member.name &&
         (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)) &&
@@ -80,21 +116,73 @@ export function inspectStory(filename: string, source: string): string[] | undef
       ) {
         if (ts.isPropertyAssignment(member)) return member.initializer
         if (ts.isShorthandPropertyAssignment(member)) return member.name
+        return unknown
       }
     }
     return undefined
   }
 
+  function reportUnknown() {
+    const message = 'Cannot verify object properties with an unreadable spread or computed key.'
+    if (!errors.includes(message)) errors.push(message)
+  }
+
+  function property(node: ts.Expression | undefined, name: string): ts.Expression | undefined {
+    if (!node) return undefined
+    const result = lookup(node, name)
+    if (result === unknown) {
+      reportUnknown()
+      return undefined
+    }
+    return result
+  }
+
   function entries(node: ts.Expression | undefined): Array<[string, ts.Expression]> {
-    const object = resolve(node)
-    if (!object || !ts.isObjectLiteralExpression(object)) return []
-    return object.properties.flatMap<[string, ts.Expression]>(member => {
-      if (ts.isPropertyAssignment(member) && (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))) {
-        return [[member.name.text, member.initializer]]
+    const result = new Map<string, ts.Expression>()
+    function collect(value: ts.Expression, seen: Set<ts.Expression>) {
+      const object = resolve(value)
+      if (!object || !ts.isObjectLiteralExpression(object) || seen.has(object)) {
+        reportUnknown()
+        return
       }
-      if (ts.isShorthandPropertyAssignment(member)) return [[member.name.text, member.name]]
-      return []
-    })
+      seen.add(object)
+      for (const member of object.properties) {
+        if (ts.isSpreadAssignment(member)) {
+          if (hasAssignedSpread(member.expression)) reportUnknown()
+          else collect(member.expression, new Set(seen))
+        } else if (
+          ts.isPropertyAssignment(member) &&
+          (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))
+        ) {
+          result.set(member.name.text, member.initializer)
+        } else if (ts.isShorthandPropertyAssignment(member)) {
+          result.set(member.name.text, member.name)
+        } else if (member.name && ts.isComputedPropertyName(member.name)) {
+          reportUnknown()
+        } else {
+          reportUnknown()
+        }
+      }
+    }
+    if (node) collect(node, new Set())
+    return [...result]
+  }
+
+  function mergedProperty(
+    base: ts.Expression | undefined,
+    override: ts.Expression | undefined,
+    name: string,
+  ): ts.Expression | undefined {
+    const resolvedOverride = resolve(override)
+    if (override && (!resolvedOverride || !ts.isObjectLiteralExpression(resolvedOverride))) {
+      return property(override, name)
+    }
+    const value = property(override, name)
+    const resolved = resolve(value)
+    if (resolved && ((ts.isIdentifier(resolved) && resolved.text === 'undefined') || ts.isVoidExpression(resolved))) {
+      return property(base, name)
+    }
+    return value ?? property(base, name)
   }
 
   function matchesFilter(node: ts.Expression | undefined, name: string): boolean | undefined {
@@ -109,7 +197,6 @@ export function inspectStory(filename: string, source: string): string[] | undef
     return undefined
   }
 
-  const errors: string[] = []
   const titleNode = resolve(property(meta, 'title'))
   const title =
     titleNode && (ts.isStringLiteral(titleNode) || ts.isNoSubstitutionTemplateLiteral(titleNode))
@@ -156,28 +243,69 @@ export function inspectStory(filename: string, source: string): string[] | undef
         ts.SyntaxKind.TrueKeyword
       const include = property(storyControls, 'include') ?? property(metaControls, 'include')
       const exclude = property(storyControls, 'exclude') ?? property(metaControls, 'exclude')
-      const argTypes = new Map([...entries(property(meta, 'argTypes')), ...entries(property(playground, 'argTypes'))])
+      const metaArgTypes = new Map(entries(property(meta, 'argTypes')))
+      const storyArgTypes = new Map(entries(property(playground, 'argTypes')))
       const args = new Map([...entries(property(meta, 'args')), ...entries(property(playground, 'args'))])
-      const exposedControls = new Set([...argTypes.keys(), ...args.keys()])
+      const exposedControls = new Set([...metaArgTypes.keys(), ...storyArgTypes.keys(), ...args.keys()])
       const hasControls = [...exposedControls].some(name => {
         if ((include && matchesFilter(include, name) !== true) || (exclude && matchesFilter(exclude, name) !== false)) {
           return false
         }
-        const argType = argTypes.get(name)
-        const control = resolve(property(argType, 'control'))
+        const storyArgType = storyArgTypes.get(name)
+        const resolvedStoryArgType = resolve(storyArgType)
+        const metaArgType =
+          storyArgType && (!resolvedStoryArgType || !ts.isObjectLiteralExpression(resolvedStoryArgType))
+            ? undefined
+            : metaArgTypes.get(name)
+        const metaControl = property(metaArgType, 'control')
+        const storyControl = property(storyArgType, 'control')
+        const control = resolve(mergedProperty(metaArgType, storyArgType, 'control'))
+        const metaTable = property(metaArgType, 'table')
+        const storyTable = property(storyArgType, 'table')
+        const storyControlType = property(storyControl, 'type')
+        const storyControlDisable = property(storyControl, 'disable')
+        const resolvedStoryDisable = resolve(storyControlDisable)
+        const controlDisable = resolve(
+          storyControlType && !storyControlDisable ? undefined : mergedProperty(metaControl, storyControl, 'disable'),
+        )
+        const inheritedControlDisabled =
+          control &&
+          ts.isObjectLiteralExpression(control) &&
+          ((!storyControlType && !storyControlDisable) ||
+            (resolvedStoryDisable &&
+              ((ts.isIdentifier(resolvedStoryDisable) && resolvedStoryDisable.text === 'undefined') ||
+                ts.isVoidExpression(resolvedStoryDisable)))) &&
+          resolve(metaControl)?.kind === ts.SyntaxKind.FalseKeyword
         if (
           control?.kind === ts.SyntaxKind.FalseKeyword ||
           control?.kind === ts.SyntaxKind.NullKeyword ||
-          resolve(property(property(argType, 'table'), 'disable'))?.kind === ts.SyntaxKind.TrueKeyword
+          controlDisable?.kind === ts.SyntaxKind.TrueKeyword ||
+          inheritedControlDisabled ||
+          resolve(mergedProperty(metaTable, storyTable, 'disable'))?.kind === ts.SyntaxKind.TrueKeyword
         ) {
           return false
         }
         if (control) {
-          const type = ts.isObjectLiteralExpression(control) ? resolve(property(control, 'type')) : control
+          const metaControlValue = resolve(metaControl)
+          const type = ts.isObjectLiteralExpression(control)
+            ? resolve(
+                mergedProperty(metaControl, storyControl, 'type') ??
+                  (metaControlValue && ts.isStringLiteral(metaControlValue) ? metaControlValue : undefined),
+              )
+            : control
           return !!type && ts.isStringLiteral(type) && type.text.length > 0
         }
-        const type = resolve(property(argType, 'type'))
-        const typeName = type && ts.isObjectLiteralExpression(type) ? resolve(property(type, 'name')) : type
+        const metaType = property(metaArgType, 'type')
+        const storyType = property(storyArgType, 'type')
+        const type = resolve(mergedProperty(metaArgType, storyArgType, 'type'))
+        const metaTypeValue = resolve(metaType)
+        const typeName =
+          type && ts.isObjectLiteralExpression(type)
+            ? resolve(
+                mergedProperty(metaType, storyType, 'name') ??
+                  (metaTypeValue && ts.isStringLiteral(metaTypeValue) ? metaTypeValue : undefined),
+              )
+            : type
         if (
           typeName &&
           ts.isStringLiteral(typeName) &&
