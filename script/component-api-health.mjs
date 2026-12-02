@@ -4,11 +4,22 @@
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readdirSync, readFileSync, statSync} from 'node:fs'
+import {appendFile, mkdir, readFile, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
+import {parseArgs} from 'node:util'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {assert, rubricVersion} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
-import {renderComponentBody, scoreText, summarizeAudit} from './component-api-report.mjs'
+import {
+  componentSlug,
+  loadReport,
+  renderComponentBody,
+  renderIssuePreview,
+  renderSummary,
+  scoreText,
+  summarizeAudit,
+} from './component-api-report.mjs'
 
+export const artifactPrefix = 'component-api-grade-'
 export const workflowFile = 'component-api-health.lock.yml'
 export const maxBatchSize = 5
 const metaSchema = 2
@@ -182,6 +193,159 @@ export async function findPreviousArtifacts({api, names, branch, maxRuns = 100})
   return found
 }
 
+function createApi({apiUrl, repository, token, fetchImpl = fetch}) {
+  const root = `${apiUrl.replace(/\/$/, '')}/repos/${repository}`
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+  }
+  return {
+    async get(endpoint) {
+      const response = await fetchImpl(`${root}${endpoint}`, {headers})
+      assert(response.ok, `GET ${endpoint} failed (${response.status})`)
+      return response.json()
+    },
+    async download(endpoint, file) {
+      const response = await fetchImpl(`${root}${endpoint}`, {headers, redirect: 'follow'})
+      assert(response.ok, `GET ${endpoint} failed (${response.status})`)
+      await writeFile(file, Buffer.from(await response.arrayBuffer()))
+    },
+  }
+}
+
+async function readJson(file) {
+  return JSON.parse(await readFile(file, 'utf8'))
+}
+
+async function downloadPrevious({api, artifact, directory}) {
+  await mkdir(directory, {recursive: true})
+  const zip = path.join(directory, '..', `${artifact.name}.zip`)
+  await api.download(`/actions/artifacts/${artifact.id}/zip`, zip)
+  execFileSync('unzip', ['-o', '-q', zip, '-d', directory])
+  await rm(zip, {force: true})
+  const meta = await readJson(path.join(directory, 'meta.json'))
+  assert(meta.schema === metaSchema, `${artifact.name}: unsupported meta schema`)
+  return meta
+}
+
+function writeOutput(name, value) {
+  if (!process.env.GITHUB_OUTPUT) return
+  return appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`)
+}
+
+function runContext(env) {
+  const serverUrl = env.GITHUB_SERVER_URL || 'https://github.com'
+  const repository = env.GITHUB_REPOSITORY || 'primer/react'
+  const repoUrl = `${serverUrl}/${repository}`
+  return {
+    repository,
+    repoUrl,
+    id: env.GITHUB_RUN_ID ?? null,
+    url: env.GITHUB_RUN_ID ? `${repoUrl}/actions/runs/${env.GITHUB_RUN_ID}` : null,
+    sha: env.GITHUB_SHA || git(['rev-parse', 'HEAD']),
+    startedAt: new Date().toISOString(),
+  }
+}
+
+function parseComponentList(value) {
+  if (!value) return null
+  const names = value
+    .split(',')
+    .map(name => name.trim())
+    .filter(Boolean)
+  for (const name of names) componentSlug(name)
+  return names
+}
+
+async function previewIssues(reports, run, out, naming) {
+  const preview = renderIssuePreview({reports, run, repoUrl: run.repoUrl, naming})
+  await writeFile(path.join(out, 'issue-preview.md'), `${preview}\n`)
+}
+
+// Loads the last graded audit for each component, for the issue preview. Audits that no longer pass
+// the calculator (for example after a rubric change) are left out.
+async function loadRecordedReports(entries, planDirectory, errors) {
+  const reports = []
+  for (const entry of entries) {
+    if (!entry.previous) continue
+    const directory = path.join(planDirectory, entry.previous.directory)
+    try {
+      reports.push(loadReport(await readFile(path.join(directory, 'audit.json'), 'utf8')))
+    } catch (error) {
+      errors.push(`${entry.name}: last recorded audit left out of the issue preview: ${error.message}`)
+    }
+  }
+  return reports
+}
+
+async function commandPlan(values, env) {
+  const out = path.resolve(values.out)
+  await mkdir(out, {recursive: true})
+  const run = runContext(env)
+  const all = await listComponents()
+  const requested = parseComponentList(values.components)
+  if (requested) {
+    const known = new Set(all.map(component => component.name))
+    for (const name of requested) assert(known.has(name), `Unknown component: ${name}`)
+  }
+  const components = all
+    .filter(component => !requested || requested.includes(component.name))
+    .map(component => ({...component, slug: componentSlug(component.name), ...fingerprintComponent(component)}))
+
+  const errors = []
+  if (env.GITHUB_TOKEN && env.DEFAULT_BRANCH) {
+    const api = createApi({
+      apiUrl: env.GITHUB_API_URL || 'https://api.github.com',
+      repository: run.repository,
+      token: env.GITHUB_TOKEN,
+    })
+    const artifacts = await findPreviousArtifacts({
+      api,
+      names: components.map(component => `${artifactPrefix}${component.slug}`),
+      branch: env.DEFAULT_BRANCH,
+    })
+    for (const component of components) {
+      const artifact = artifacts.get(`${artifactPrefix}${component.slug}`)
+      if (!artifact) continue
+      const directory = path.join('previous', component.slug)
+      try {
+        const meta = await downloadPrevious({api, artifact, directory: path.join(out, directory)})
+        component.previous = {meta, directory, artifactUrl: artifact.artifactUrl, runUrl: artifact.runUrl}
+      } catch (error) {
+        errors.push(`${component.name}: could not read the last artifact: ${error.message}`)
+      }
+    }
+  } else {
+    errors.push('No GITHUB_TOKEN or DEFAULT_BRANCH, so earlier results were not read')
+  }
+
+  const {entries, batch} = planRun(components, {
+    force: values.force,
+    batchSize: Number(values['batch-size'] ?? maxBatchSize),
+  })
+  await writeFile(path.join(out, 'plan.json'), `${JSON.stringify({run, entries, batch, errors}, null, 2)}\n`)
+  await writeOutput('grade_count', String(batch.length))
+  await writeOutput('components', JSON.stringify(batch))
+
+  if (batch.length === 0) {
+    const summary = renderSummary({entries, results: [], run, errors, previewName: values['preview-name']})
+    if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${summary}\n`)
+    await previewIssues(await loadRecordedReports(entries, out, errors), run, out)
+    process.stdout.write(`${summary}\n`)
+  } else {
+    const names = batch.join(', ')
+    if (env.GITHUB_STEP_SUMMARY) {
+      await appendFile(
+        env.GITHUB_STEP_SUMMARY,
+        `Grading ${batch.length} component(s): ${names}. Results are in the record job summary.\n`,
+      )
+    }
+    process.stdout.write(`Grading ${names}\n`)
+  }
+  for (const error of errors) process.stdout.write(`::warning::${error}\n`)
+}
+
 // Files in one component's artifact. report.md is the readable result in the issue format.
 export function bundleFiles({report, meta, run}) {
   const {body} = renderComponentBody({report, run, repoUrl: run.repoUrl})
@@ -193,4 +357,38 @@ export function bundleFiles({report, meta, run}) {
   }
   if (report.checkOutput) files['checks.json'] = `${JSON.stringify(report.checkOutput, null, 2)}\n`
   return files
+}
+
+const usage = `Usage:
+  node script/component-api-health.mjs plan --out <dir> [--components "A, B"] [--force] [--batch-size N]
+
+plan reads earlier artifacts when GITHUB_TOKEN and DEFAULT_BRANCH are set. Nothing here writes to issues.`
+
+async function main(argv, env) {
+  const {values, positionals} = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      out: {type: 'string'},
+      plan: {type: 'string'},
+      input: {type: 'string'},
+      components: {type: 'string'},
+      force: {type: 'boolean', default: false},
+      'batch-size': {type: 'string'},
+      'preview-name': {type: 'string', default: 'component-api-issue-preview'},
+    },
+  })
+  const [command] = positionals
+  assert(positionals.length === 1 && values.out, usage)
+  if (command === 'plan') return commandPlan(values, env)
+  throw new Error(usage)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    await main(process.argv.slice(2), process.env)
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.exitCode = 1
+  }
 }
