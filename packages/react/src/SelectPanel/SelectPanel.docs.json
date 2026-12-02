@@ -245,5 +245,53 @@
       "description": "If true, the panel will attempt to fit entirely into the visible viewport, without having to scroll."
     }
   ],
-  "subcomponents": []
+  "subcomponents": [
+    {
+      "name": "SelectPanel.SecondaryActionButton",
+      "props": [],
+      "passthrough": {
+        "element": "Button",
+        "url": "/react/Button"
+      }
+    },
+    {
+      "name": "SelectPanel.SecondaryActionLink",
+      "props": [],
+      "passthrough": {
+        "element": "LinkButton",
+        "url": "/react/Button"
+      }
+    },
+    {
+      "name": "SelectPanel.Message",
+      "props": [
+        {
+          "name": "children",
+          "derive": true,
+          "type": "React.ReactNode"
+        },
+        {
+          "name": "title",
+          "derive": true
+        },
+        {
+          "name": "variant",
+          "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
+        },
+        {
+          "name": "icon",
+          "derive": true
+        },
+        {
+          "name": "action",
+          "derive": true,
+          "type": "React.ReactElement"
+        }
+      ]
+    }
+  ]
 }
