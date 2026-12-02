@@ -17,6 +17,7 @@ import {
   crossCheckDeterministic,
   findingLine,
   markdownText,
+  proseText,
   renderComponentBody,
   renderDryRunPlan,
   scoreText,
@@ -229,7 +230,7 @@ export function renderSummary({entries, results, run, errors = [], previewName})
       change = changeText(result.change)
       artifact = link('this run', result.artifactUrl)
     } else if (result?.error) {
-      change = `Grade failed, kept last result: ${markdownText(result.error)}`
+      change = `Not graded, kept last result: ${proseText(result.error)}`
     } else if (entry.decision === 'unchanged') {
       change = 'Unchanged'
     } else {
@@ -257,7 +258,7 @@ export function renderSummary({entries, results, run, errors = [], previewName})
       lines.push(`**Fixed since last run** (${result.change.resolved.length})`, '')
       for (const item of result.change.resolved) {
         const checks = item.checkIds.map(id => `**${link(`\`${id}\``, links.check(id)?.url)}**`).join(', ')
-        lines.push(`- ${checks}: ${markdownText(item.title ?? '')}`)
+        lines.push(`- ${checks}: ${proseText(item.title ?? '')}`)
       }
       lines.push('')
     }
@@ -469,7 +470,11 @@ async function commandPlan(values, env) {
 async function loadGradedReport({name, input, run, runChecks}) {
   const base = name.replace(/\s+/g, '-')
   const auditPath = path.join(input, `${base}.audit.json`)
-  assert(existsSync(auditPath), `no audit file was written`)
+  const skippedPath = path.join(input, `${base}.skipped.md`)
+  if (!existsSync(auditPath) && existsSync(skippedPath)) {
+    throw new Error((await readFile(skippedPath, 'utf8')).trim().slice(0, 300))
+  }
+  assert(existsSync(auditPath), 'no audit file was written')
   const scorecardPath = path.join(input, `${base}.scorecard.md`)
   const report = validateReportInput({
     auditJson: await readFile(auditPath, 'utf8'),

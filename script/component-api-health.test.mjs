@@ -160,7 +160,7 @@ test('the summary lists every component with its change since the last run', asy
   assert.match(summary, /\| Dialog \| — \| — \| Queued: not graded yet \| — \|/)
   assert.match(
     summary,
-    /\| Link \| 90\.0\/100 \(A\) \| Conclusive \| Grade failed, kept last result: audit is for Label \|/,
+    /\| Link \| 90\.0\/100 \(A\) \| Conclusive \| Not graded, kept last result: audit is for Label \|/,
   )
   assert.match(summary, /Issues are not written\./)
 })

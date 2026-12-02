@@ -11,11 +11,6 @@ on:
         description: The matching rendered scorecard (optional)
         required: false
         type: string
-      dry_run:
-        description: Print the planned issue changes without writing them
-        required: false
-        type: boolean
-        default: true
 
 permissions: {}
 
@@ -25,7 +20,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      issues: write
     steps:
       - name: Check out the workflow revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -49,15 +43,9 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Sync the component health issues
-        run: |
-          if [ "$APPLY" = "true" ]; then
-            node script/component-api-grade-report.mjs sync --apply
-          else
-            node script/component-api-grade-report.mjs sync
-          fi
+      # Issues are a dry run for now. Writing them needs --apply and an issues: write grant on this job.
+      - name: Preview the component health issues
+        run: node script/component-api-grade-report.mjs sync
         env:
-          APPLY: ${{ inputs.dry_run == false }}
           COMPONENT_API_AUDIT_JSON: ${{ inputs.audit_json }}
           COMPONENT_API_SCORECARD_MARKDOWN: ${{ inputs.scorecard_markdown }}
-          GITHUB_TOKEN: ${{ github.token }}
