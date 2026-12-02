@@ -23,5 +23,5 @@ The rubric owns checks and scoring. The template owns the report layout.
 | [Target baseline](./references/target-baseline.md) | Tracing a check to its pinned ADR source. |
 | [Rubric](./references/rubric.md) | Grading a component or an API-changing diff. |
 | [Scorecard template](./references/scorecard-template.md) | Writing a whole-component scorecard. |
-| [Calculator](./references/scorecard-calculator.mjs) | Validating and scoring audit JSON. |
+| [Calculator](./references/scorecard-calculator.mjs) | Validating and scoring audit JSON, and getting rule and ADR source links for a report. |
 | [Check script](../../../script/component-api-checks.mjs) | Producing deterministic rows and evidence for a component. |

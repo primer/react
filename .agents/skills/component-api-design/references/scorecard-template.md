@@ -73,7 +73,7 @@ None.
 - Each finding has its own `#### <ID>` heading, then a line with the owning check, classification (`ADR gap`, `Contract defect` or `Candidate`) and severity, each linked to the rubric.
 - **Rule** quotes the check's `rule` and links to its first source, using the pinned `?plain=1#L…` URL.
 - **Gap** and **Fix** are one or two plain sentences each. Name the part and prop, and put code names in backticks.
-- **Evidence** has one bullet per location. Link each one to the audited source SHA with a line anchor (`#L10` or `#L10-L20`). The link text is the path relative to `packages/react/src` with its lines.
+- **Evidence** has one bullet per location. Link each one to the audited source SHA with a line anchor (`#L10` or `#L10-L20`). Markdown files need `?plain=1` before the anchor. The link text is the path relative to `packages/react/src` with its lines.
 - If the finding covers other checks, add `**Also covers:**` and their linked IDs as the last line.
 - Areas with no findings say `None.` and keep their heading so links resolve.
 - **Measured weight** is `measuredCheckWeight / applicableCheckWeight` from the calculator.

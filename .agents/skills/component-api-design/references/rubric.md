@@ -253,4 +253,4 @@ node --test .agents/skills/component-api-design/references/scorecard-calculator.
 
 Return the scorecard and audit JSON to the caller. Don't commit scorecards, audit JSON or a results ledger to the repository.
 
-The `Component API health` gh-aw workflow runs the grader and defaults to a dry run. A live run keeps one "Component API health" tracking issue with one sub-issue per component. Each component sub-issue lists its findings as a checklist. Run details go in the run artifact and in issue artifacts on the component sub-issue.
+The `Component API health` gh-aw workflow runs the grader nightly. It skips components that haven't changed since the previous run, uploads one artifact per graded component, and compares each one against the previous run's artifact. Issue sync is dry run only for now. It will keep one "Component API health" tracking issue with one sub-issue per component, and each sub-issue lists its findings as a checklist.
