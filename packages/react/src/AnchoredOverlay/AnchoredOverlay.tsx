@@ -152,7 +152,7 @@ const defaultVariant = {
 const defaultCloseButtonProps: Partial<IconButtonProps> = {}
 
 const Anchor = forwardRef<
-  HTMLElement,
+  HTMLElement | null,
   React.HTMLAttributes<HTMLElement> & {
     renderAnchor: AnchoredOverlayPropsWithAnchor['renderAnchor']
   }
