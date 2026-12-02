@@ -62,6 +62,185 @@ export const candidateChecks = {
   },
 }
 
+const adrPath = name => `contributor-docs/adrs/${name}.md`
+const mainSha = 'f9b10db58ca57c4e2822beff119dd6805093d612'
+
+// Pinned documents that checks cite. Line numbers in checkSources refer to these commits.
+export const sourceDocuments = {
+  'ADR-001': {path: adrPath('adr-001-typescript'), sha: mainSha},
+  'ADR-011': {path: adrPath('adr-011-snapshot-tests'), sha: mainSha},
+  'ADR-015': {path: adrPath('adr-015-internal-modules'), sha: mainSha},
+  'ADR-019': {path: adrPath('adr-019-deprecating-props'), sha: mainSha},
+  'ADR-021': {path: adrPath('adr-021-css-layers'), sha: mainSha},
+  'ADR-022': {path: adrPath('adr-022-css-layer-names'), sha: mainSha},
+  'ADR-023': {path: adrPath('adr-023-stable-selectors-api'), sha: mainSha},
+  'ADR-024': {path: adrPath('adr-024-modular-ds'), sha: mainSha},
+  'ADR-025': {path: adrPath('adr-025-prop-merging'), sha: mainSha},
+  'ADR-026': {path: adrPath('adr-026-parts-based-composition'), sha: '1fa36948c8e9c8ea6979af51b72c2f84b88895aa'},
+  'Prop naming guide': {path: '.agents/skills/style-guide/docs/component-prop-naming.md', sha: mainSha},
+}
+
+// rule: a short quote of the requirement. sources: the document lines it comes from.
+export const checkSources = {
+  'PART-01': {
+    rule: 'Components will expose parts where consumers need to arrange their own layouts or combine behavior.',
+    sources: [{doc: 'ADR-026', lines: '28'}, {doc: 'ADR-026', lines: '137'}],
+  },
+  'PART-DOCS': {
+    rule: 'Each part documents the roles, ARIA relationships, and IDs it supplies, and where its props and ref go.',
+    sources: [{doc: 'ADR-026', lines: '110-117'}, {doc: 'ADR-026', lines: '169-170'}],
+  },
+  'WRAPPER-SAFE': {
+    rule: 'Direct parent-child coupling should be avoided unless required, and documented when it is.',
+    sources: [{doc: 'ADR-026', lines: '30'}],
+  },
+  'PART-NAMES': {
+    rule: 'Each component proposal settles its own parts and keeps existing names working wherever possible.',
+    sources: [{doc: 'ADR-026', lines: '322-375'}],
+  },
+  'PART-AS': {
+    rule: 'Every rendered part supports `as` and `render`.',
+    sources: [{doc: 'ADR-026', lines: '35'}, {doc: 'ADR-026', lines: '170'}],
+  },
+  'PART-RENDER': {
+    rule: 'Every rendered part supports `as` and `render`.',
+    sources: [{doc: 'ADR-026', lines: '35'}, {doc: 'ADR-026', lines: '141-156'}],
+  },
+  'MERGE-HANDLER': {
+    rule: "Primer's event handler runs first, then the consumer's.",
+    sources: [{doc: 'ADR-026', lines: '161'}, {doc: 'ADR-025', lines: '43-46'}],
+  },
+  'MERGE-CLASS': {
+    rule: "Class names are combined, with Primer's first.",
+    sources: [{doc: 'ADR-026', lines: '162'}, {doc: 'ADR-025', lines: '47'}],
+  },
+  'MERGE-STYLE-ATTR': {
+    rule: "For any other prop, the consumer's value wins, even when it's an explicit `undefined`.",
+    sources: [{doc: 'ADR-026', lines: '162'}, {doc: 'ADR-026', lines: '167'}, {doc: 'ADR-025', lines: '48-50'}],
+  },
+  'MERGE-REF': {
+    rule: '`mergeProps` doesn’t handle refs today, so parts combine them with `useMergedRefs`.',
+    sources: [{doc: 'ADR-026', lines: '163'}],
+  },
+  'MERGE-BEHAVIOR': {
+    rule: "Primer still handles the part's behavior, including `disabled`.",
+    sources: [{doc: 'ADR-026', lines: '141'}, {doc: 'ADR-026', lines: '168'}],
+  },
+  'STATE-CALLBACK': {
+    rule: 'New state-change callbacks take one object.',
+    sources: [{doc: 'ADR-026', lines: '37'}, {doc: 'ADR-026', lines: '174-195'}],
+  },
+  'STATE-OWNER': {
+    rule: 'Parts that share state should connect through context, wherever possible.',
+    sources: [{doc: 'ADR-026', lines: '30'}, {doc: 'ADR-026', lines: '137'}, {doc: 'ADR-024', lines: '60-185'}],
+  },
+  'MIG-01': {
+    rule: 'Existing component APIs keep working.',
+    sources: [{doc: 'ADR-026', lines: '43-45'}, {doc: 'ADR-026', lines: '124'}, {doc: 'ADR-019', lines: '38-47'}],
+  },
+  'TYPE-01': {
+    rule: 'We will rewrite Primer React components in TypeScript.',
+    sources: [{doc: 'ADR-001', lines: '16-18'}],
+  },
+  'EXPORT-01': {
+    rule: 'Internal modules live in the `src/internal` folder.',
+    sources: [{doc: 'ADR-015', lines: '32-45'}],
+  },
+  'STYLE-01': {
+    rule: 'We will use a CSS layer to create a stable selector specificity.',
+    sources: [{doc: 'ADR-021', lines: '66-70'}, {doc: 'ADR-022', lines: '28-40'}],
+  },
+  'SELECTOR-01': {
+    rule: 'All Primer components, slots and meaningful parts will receive a `data-component` attribute on their root.',
+    sources: [{doc: 'ADR-023', lines: '123-131'}],
+  },
+  'SNAPSHOT-01': {
+    rule: 'Avoid using "catch-all" snapshot tests for React components.',
+    sources: [{doc: 'ADR-011', lines: '49-52'}],
+  },
+  'ACCESS-01': {
+    rule: "The component's MAS grade shouldn't regress.",
+    sources: [{doc: 'ADR-026', lines: '46'}, {doc: 'ADR-026', lines: '119'}],
+  },
+  'NAMES-DEFAULTS': {
+    rule: 'Shared props use the same names, values, and defaults across components.',
+    sources: [{doc: 'ADR-026', lines: '38'}, {doc: 'Prop naming guide'}],
+  },
+  'REASON-VOCAB': {
+    rule: "We'll reuse field names and `reason` values for the same behavior across components.",
+    sources: [{doc: 'ADR-026', lines: '176'}],
+  },
+}
+
+export const rubricPath = '.agents/skills/component-api-design/references/rubric.md'
+
+// Anchors in rubric.md. Sections use heading anchors; the rest use explicit <a id> anchors.
+export const rubricAnchors = {
+  sections: {
+    1: 'section-1-parts-and-structure',
+    2: 'section-2-element-substitution',
+    3: 'section-3-prop-merging',
+    4: 'section-4-state-ownership-and-callbacks',
+    5: 'section-5-compatibility-and-baseline',
+  },
+  classifications: {
+    'ADR GAP': 'classification-adr-gap',
+    DEFECT: 'classification-contract-defect',
+    CANDIDATE: 'candidate-checks',
+  },
+  severities: {BLOCK: 'severity-block', FIX: 'severity-fix', NIT: 'severity-nit'},
+}
+
+const githubBlob = (sha, path) => `https://github.com/primer/react/blob/${sha}/${path}`
+const lineAnchor = lines =>
+  lines
+    .split('-')
+    .map(line => `L${line}`)
+    .join('-')
+
+export const checkAnchor = id => `check-${id.toLowerCase()}`
+
+export function rubricUrl(rubricSha, anchor) {
+  assert(/^[0-9a-f]{40}$/.test(rubricSha ?? ''), 'rubricSha must be a full commit SHA')
+  return `${githubBlob(rubricSha, rubricPath)}#${anchor}`
+}
+
+export function sourceUrl({doc, lines}) {
+  const document = sourceDocuments[doc]
+  assert(document, `Unknown source document ${doc}`)
+  const url = githubBlob(document.sha, document.path)
+  return lines ? `${url}?plain=1#${lineAnchor(lines)}` : url
+}
+
+// Link data for every active and candidate check, for scorecards and issue sync.
+export function checkReferences(rubricSha) {
+  return Object.fromEntries(
+    [...Object.entries(checks), ...Object.entries(candidateChecks)].map(([id, check]) => {
+      const {rule, sources} = checkSources[id]
+      return [
+        id,
+        {
+          id,
+          title: check.title,
+          section: check.section,
+          candidate: id in candidateChecks,
+          anchor: checkAnchor(id),
+          url: rubricUrl(rubricSha, checkAnchor(id)),
+          sectionUrl: rubricUrl(rubricSha, rubricAnchors.sections[check.section]),
+          rule,
+          sources: sources.map(source => ({
+            doc: source.doc,
+            path: sourceDocuments[source.doc].path,
+            sha: sourceDocuments[source.doc].sha,
+            lines: source.lines ?? null,
+            url: sourceUrl(source),
+          })),
+        },
+      ]
+    }),
+  )
+}
+
 const verdicts = new Set(['PASS', 'GAP', 'N/A', 'COVERED', 'NOT MEASURED', 'UNRESOLVED'])
 const candidateVerdicts = new Set(['PASS', 'GAP', 'N/A', 'NOT MEASURED', 'UNRESOLVED'])
 const evidenceClasses = new Set([

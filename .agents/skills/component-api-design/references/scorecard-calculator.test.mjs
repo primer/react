@@ -1,11 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
 import {
   calculateAudit,
   candidateChecks,
+  checkReferences,
   checks,
   executionRequiredChecks,
   letterGrade,
+  rubricAnchors,
   rubricVersion,
   sections,
 } from './scorecard-calculator.mjs'
@@ -333,5 +337,54 @@ test('active section and check weights total 100 and candidates carry no weight'
   }
   for (const check of [...Object.values(checks), ...Object.values(candidateChecks)]) {
     assert.ok(['deterministic', 'assisted', 'manual'].includes(check.method))
+  }
+})
+
+test('checkReferences links every check to its rubric anchor and pinned sources', () => {
+  const rubricSha = 'a'.repeat(40)
+  const references = checkReferences(rubricSha)
+  const rubric = readFileSync(new URL('./rubric.md', import.meta.url), 'utf8')
+  assert.deepEqual(Object.keys(references).sort(), [...Object.keys(checks), ...Object.keys(candidateChecks)].sort())
+  for (const reference of Object.values(references)) {
+    assert.ok(rubric.includes(`<a id="${reference.anchor}"></a>`), reference.id)
+    assert.match(reference.url, new RegExp(`/blob/${rubricSha}/.+/rubric\\.md#${reference.anchor}$`))
+    assert.ok(reference.rule.length > 0, reference.id)
+    assert.ok(reference.sources.length > 0, reference.id)
+    for (const source of reference.sources) {
+      const anchor = source.lines ? `?plain=1#L${source.lines.replace('-', '-L')}` : ''
+      assert.equal(source.url, `https://github.com/primer/react/blob/${source.sha}/${source.path}${anchor}`)
+    }
+  }
+  const {CANDIDATE, ...classifications} = rubricAnchors.classifications
+  assert.equal(CANDIDATE, 'candidate-checks')
+  assert.ok(rubric.includes('\n## Candidate checks\n'))
+  for (const anchor of [...Object.values(classifications), ...Object.values(rubricAnchors.severities)]) {
+    assert.ok(rubric.includes(`<a id="${anchor}"></a>`), anchor)
+  }
+  assert.throws(() => checkReferences('main'), /full commit SHA/)
+})
+
+test('check source line ranges exist at their pinned commits', t => {
+  const files = new Map()
+  for (const {sources} of Object.values(checkReferences('a'.repeat(40)))) {
+    for (const source of sources) {
+      const key = `${source.sha}:${source.path}`
+      if (!files.has(key)) {
+        try {
+          files.set(key, execFileSync('git', ['show', key], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}))
+        } catch {
+          files.set(key, null)
+        }
+      }
+      const text = files.get(key)
+      if (text === null) {
+        t.diagnostic(`skipped ${key}: commit not available locally`)
+        continue
+      }
+      if (!source.lines) continue
+      const [start, end = start] = source.lines.split('-').map(Number)
+      const lineCount = text.split('\n').length
+      assert.ok(start >= 1 && start <= end && end <= lineCount, `${source.doc} ${source.lines} outside ${lineCount} lines`)
+    }
   }
 })
