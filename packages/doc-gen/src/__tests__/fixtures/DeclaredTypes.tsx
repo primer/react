@@ -6,12 +6,20 @@ export function Group({title}: {title: string}) {
 
 type Variant = 'primary' | 'secondary'
 
+const SPACING_MAP = {none: 0, condensed: 8, normal: 16}
+
 interface DeclaredTypesProps {
   children?: React.ReactNode
   renderGroup?: typeof Group
   variant?: Variant
   hidden?: boolean | {narrow?: boolean; wide?: boolean}
   label?: React.AriaAttributes['aria-label']
+  padding?: keyof typeof SPACING_MAP
+  /**
+   * Use `variant` instead
+   * @deprecated
+   */
+  legacyVariant?: Variant
 }
 
 type ManyStatuses = Partial<
@@ -40,14 +48,30 @@ type ManyStatuses = Partial<
   >
 >
 
-type LinkOrButton = {as: 'a'; href: string} | {as: 'button'; href?: never}
+type LinkOrButton = {as: 'a'; href: string; onCancel?: () => void} | {as: 'button'; href?: never; onCancel?: () => void}
 
 function Root(props: DeclaredTypesProps & ManyStatuses & LinkOrButton) {
-  return <div>{props.children}</div>
+  return <div style={{padding: SPACING_MAP[props.padding ?? 'none']}}>{props.children}</div>
 }
 
 function Option(props: React.HTMLProps<HTMLOptionElement> & {value: string}) {
   return <option {...props} />
 }
 
-export const DeclaredTypes = Object.assign(Root, {Option})
+function Polymorphic<As extends React.ElementType = 'div'>(props: {as?: As}) {
+  return <div>{String(props.as)}</div>
+}
+
+function Documented(
+  props: {
+    /** Closest to the component */
+    disabled?: boolean
+  } & {
+    /** From a shared base type */
+    disabled?: boolean
+  },
+) {
+  return <div>{String(props.disabled)}</div>
+}
+
+export const DeclaredTypes = Object.assign(Root, {Option, Polymorphic, Documented})
