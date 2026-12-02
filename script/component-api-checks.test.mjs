@@ -13,7 +13,9 @@ function write(relative, contents) {
   writeFileSync(file, typeof contents === 'string' ? contents : JSON.stringify(contents))
 }
 
-function check(component, {harnessReport, docGen} = {}) {
+const noDocGen = {components: []}
+
+function check(component, {harnessReport, docGen = noDocGen} = {}) {
   return runChecks({component, repoRoot, harnessReport, docGen})
 }
 
@@ -35,10 +37,11 @@ test('passes a leaf component that meets the deterministic checks', async () => 
   write('Widget/Widget.module.css', '@layer primer.components.Widget {\n  .Widget {}\n}\n')
   write('Widget/Widget.test.tsx', 'expect(screen.getByRole("button")).toMatchSnapshot()\n')
 
-  const checks = await rows('Widget')
+  const checks = await rows('Widget', undefined, {exports: {main: ['Widget']}, components: []})
   assert.equal(checks['STYLE-01'].verdict, 'PASS')
   assert.equal(checks['SNAPSHOT-01'].verdict, 'PASS')
   assert.equal(checks['WRAPPER-SAFE'].verdict, 'PASS')
+  assert.equal(checks['EXPORT-01'].verdict, 'PASS')
   assert.equal(checks['TYPE-01'].verdict, 'NOT MEASURED')
 })
 
