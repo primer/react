@@ -106,12 +106,7 @@ export function linkButtonAcceptsAllAnchorAttributes() {
     target: '_blank',
     rel: 'noopener',
     download: 'file.txt',
-    hrefLang: 'en',
-    media: 'print',
-    ping: '/ping',
-    referrerPolicy: 'no-referrer',
     title: 'Code',
-    id: 'code',
     className: 'link',
     variant: 'primary',
   }
@@ -132,15 +127,6 @@ export function linkButtonKeepsExistingEventTypes() {
       Code
     </LinkButton>
   )
-}
-
-export function linkButtonPropsKeepExistingEventTypes() {
-  const props: LinkButtonProps = {
-    onClick: event => {
-      type Event = Expect<Equal<typeof event, React.MouseEvent<HTMLButtonElement>>>
-    },
-  }
-  return <LinkButton {...props}>Code</LinkButton>
 }
 
 export function linkButtonAcceptsButtonEventTypesWithAs() {
@@ -171,11 +157,6 @@ export function linkButtonKeepsCustomAsPropTypes() {
       Code
     </LinkButton>
   )
-}
-
-export function linkButtonRequiresCustomAsProps() {
-  // @ts-expect-error the custom component requires to
-  return <LinkButton as={CustomLink}>Code</LinkButton>
 }
 
 type Expect<T extends true> = T

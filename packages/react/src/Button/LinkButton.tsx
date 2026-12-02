@@ -5,8 +5,6 @@ import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../uti
 
 type LinkButtonOwnProps = BaseLinkButtonProps & ButtonProps
 
-// `ButtonProps` already declares the global attributes and button-typed event handlers, so only the remaining
-// anchor attributes are added here.
 export type LinkButtonProps = LinkButtonOwnProps &
   Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkButtonOwnProps>
 

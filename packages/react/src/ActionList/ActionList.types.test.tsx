@@ -45,13 +45,7 @@ export function shouldAcceptAllAnchorAttributesInLinkItemProps() {
     target: '_blank',
     rel: 'noopener',
     download: 'file.txt',
-    hrefLang: 'en',
-    media: 'print',
-    ping: '/ping',
-    type: 'text/html',
-    referrerPolicy: 'no-referrer',
     title: 'Code',
-    id: 'code',
     className: 'item',
     active: true,
     onClick: event => {

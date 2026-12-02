@@ -6,10 +6,9 @@ import {Item} from './Item'
 import type {ActionListItemProps} from './shared'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
-import type {AnchorSpecificAttributes} from '../utils/types/AnchorAttributes'
+import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
 
 // LinkItem does not support selected, loading, variants, etc.
-// The polymorphic component uses these own props so that props inferred from `as` keep their own types.
 type ActionListLinkItemOwnProps = Pick<
   ActionListItemProps,
   'active' | 'children' | 'inactiveText' | 'variant' | 'size'

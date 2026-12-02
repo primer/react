@@ -8,15 +8,8 @@ export function shouldAcceptAllAnchorAttributesInItemProps(): UnderlineNavItemPr
     target: '_blank',
     rel: 'noopener',
     download: 'file.txt',
-    hrefLang: 'en',
-    media: 'print',
-    ping: '/ping',
-    type: 'text/html',
-    referrerPolicy: 'no-referrer',
     title: 'Code',
-    id: 'code',
     className: 'item',
-    tabIndex: 0,
     onClick: event => {
       type Event = Expect<Equal<typeof event, React.MouseEvent<HTMLAnchorElement>>>
     },

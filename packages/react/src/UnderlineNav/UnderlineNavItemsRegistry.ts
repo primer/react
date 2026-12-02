@@ -1,11 +1,7 @@
 import type {IconProps} from '@primer/octicons-react'
 import {createDescendantRegistry} from '../utils/descendant-registry'
-import type {AnchorSpecificAttributes} from '../utils/types/AnchorAttributes'
+import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
 
-/**
- * Props owned by `UnderlineNav.Item`. The polymorphic component uses these so that props inferred from `as`
- * (for example a button's `onClick`) keep their own types.
- */
 export type UnderlineNavItemOwnProps = {
   /**
    * Primary content for the item.
