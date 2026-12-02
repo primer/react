@@ -13,6 +13,7 @@ import {
   crossCheckDeterministic,
   createGitHubApi,
   markdownText,
+  proseText,
   readIssueState,
   renderDryRunPlan,
   summarizeAudit,
@@ -236,9 +237,15 @@ test('creates the tracking issue and a linked component sub-issue with a checkli
   assert.equal(tracking.title, 'Component API health')
   assert.equal(component.title, 'TestComponent API health')
   assert.equal(component.state, 'open')
-  assert.match(
-    component.body,
-    /- \[ \] \*\*MERGE-REF\*\* · FIX: Finding F-1\. Evidence: \[`packages\/react\/src\/TestComponent\.tsx:10-12`\]\(https:\/\/github\.com\/primer\/react\/blob\/2128032dca65a1bd565fe382c2e91c638c6473a4\/packages\/react\/src\/TestComponent\.tsx#L10-L12\)\. Fix: Add the requirement/,
+  assert.ok(
+    component.body.includes(
+      [
+        '- [ ] **`MERGE-REF`** · FIX',
+        '  - **Gap:** Finding F-1.',
+        `  - **Evidence:** [\`TestComponent.tsx:10-12\`](${repoUrl}/blob/${sourceSha}/packages/react/src/TestComponent.tsx#L10-L12)`,
+        '  - **Fix:** Add the requirement while preserving existing props.',
+      ].join('\n'),
+    ),
   )
   assert.match(tracking.body, /\| TestComponent \| .+ \| Conclusive \| 1 \| 0 \| 0 \| #100 \|/)
   assert.deepEqual([...fake.links.get(tracking.number)], [component.id])
@@ -317,7 +324,7 @@ test('a component with missing evidence stays open', async () => {
   const fake = makeFakeApi()
   await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
   assert.equal(componentIssue(fake).state, 'open')
-  assert.match(componentIssue(fake).body, /- \*\*MIG-01\*\* not measured: Tests did not run\./)
+  assert.match(componentIssue(fake).body, /- \*\*`MIG-01`\*\* not measured: Tests did not run\./)
 })
 
 test('a retry after a sub-issue failure reuses the created issues', async () => {
@@ -434,6 +441,13 @@ test('an invalid audit makes no API calls', async () => {
     /exactly one row/,
   )
   assert.deepEqual(calls, [])
+})
+
+test('finding prose keeps code spans and stays inert outside them', () => {
+  assert.equal(
+    proseText('`Button.LeadingVisual` has no `as` prop, see @octocat #12 <b>x</b> and a stray ` tick'),
+    '`Button.LeadingVisual` has no `as` prop, see @\u200boctocat #\u200b12 \\<b\\>x\\</b\\> and a stray \\` tick',
+  )
 })
 
 test('agent text cannot mention users, link issues, or inject HTML', () => {

@@ -48,18 +48,39 @@ export function componentSlug(component) {
 
 // Audit text comes from an agent. Keep it on one line, stop mentions and issue links, and escape
 // characters that would change the surrounding Markdown.
-export function markdownText(value) {
+function oneLine(value) {
   return String(value ?? '')
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
     .replace(/\s*\r?\n\s*/g, ' ')
+}
+
+function escapeMarkdown(text) {
+  return text
     .replace(/([\\`*_[\]<>|~])/g, '\\$1')
     .replace(/@/g, '@\u200b')
     .replace(/#(?=\d)/g, '#\u200b')
-    .trim()
+}
+
+export function markdownText(value) {
+  return escapeMarkdown(oneLine(value)).trim()
+}
+
+// Like markdownText, but keeps `code` spans so identifiers render as code. GitHub renders code span
+// content literally, so mentions, issue links, and HTML inside a span stay inert. Text outside the
+// spans, and any unpaired backtick, is escaped as usual.
+export function proseText(value) {
+  const text = oneLine(value)
+  let result = ''
+  let last = 0
+  for (const match of text.matchAll(/`([^`]+)`/g)) {
+    result += `${escapeMarkdown(text.slice(last, match.index))}\`${match[1]}\``
+    last = match.index + match[0].length
+  }
+  return `${result}${escapeMarkdown(text.slice(last))}`.trim()
 }
 
 function sentence(value) {
-  const text = markdownText(value)
+  const text = proseText(value)
   return text && !/[.!?]$/.test(text) ? `${text}.` : text
 }
 
@@ -107,7 +128,7 @@ function shaLink(sha, repoUrl) {
 function citationLink(citation, {repoUrl, sourceSha}) {
   const filePath = String(citation.path ?? '')
   const line = String(citation.line ?? '')
-  const label = inlineCode(`${filePath}:${line}`)
+  const label = inlineCode(`${filePath.replace(/^packages\/react\/src\//, '')}:${line}`)
   if (!/^[\w./@+-]+$/.test(filePath) || filePath.split('/').includes('..')) return label
   const lines = line.match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/)
   const anchor = lines ? `#L${lines[1]}${lines[2] ? `-L${lines[2]}` : ''}` : ''
@@ -231,19 +252,23 @@ export function readIssueState(issue) {
 
 function findingLine(item, context) {
   const {finding} = item
-  const checks = item.checkIds.map(id => `**${markdownText(id)}**`).join(', ')
+  const checks = item.checkIds.map(id => `**${inlineCode(oneLine(id))}**`).join(', ')
   const tags = [finding?.severity, item.kind === 'defect' ? 'Defect' : null].filter(Boolean).map(markdownText)
-  const title = sentence(finding?.title ?? item.title ?? 'Gap')
-  const citations = finding?.citations?.length
+  const evidence = finding?.citations?.length
     ? finding.citations.map(citation => citationLink(citation, context)).join(', ')
-    : markdownText(truncate(item.evidence, maxEvidenceLength))
-  const fix = finding?.additiveFix ? ` Fix: ${sentence(finding.additiveFix)}` : ''
-  return `- [ ] ${[checks, ...tags].join(' · ')}: ${title} Evidence: ${citations}.${fix}`
+    : sentence(truncate(item.evidence, maxEvidenceLength))
+  const lines = [
+    `- [ ] ${[checks, ...tags].join(' · ')}`,
+    `  - **Gap:** ${sentence(finding?.title ?? item.title ?? 'Gap')}`,
+    `  - **Evidence:** ${evidence}`,
+  ]
+  if (finding?.additiveFix) lines.push(`  - **Fix:** ${sentence(finding.additiveFix)}`)
+  return lines.join('\n')
 }
 
 function evidenceLine(item) {
   const verdict = item.verdict === 'NOT MEASURED' ? 'not measured' : 'unresolved'
-  return `- **${markdownText(item.checkId)}** ${verdict}: ${sentence(item.reason ?? 'No reason recorded')}`
+  return `- **${inlineCode(oneLine(item.checkId))}** ${verdict}: ${sentence(item.reason ?? 'No reason recorded')}`
 }
 
 function checkTitle(id, optional) {
