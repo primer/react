@@ -127,6 +127,10 @@ function mergeDerivedProps(
   })
 }
 
+function getSubcomponentNames(authoredDocs: AuthoredDocsFile): string[] {
+  return (authoredDocs.subcomponents ?? []).map(sub => sub.name)
+}
+
 /**
  * Merge TypeScript-derived prop info into the authored docs for every prop marked `derive`
  */
@@ -157,7 +161,12 @@ export function processDocsFile(docsFilePath: string): DocsFile {
     return authoredDocs
   }
 
-  const parsedTSInfo = parseTypeInfo(path.dirname(docsFilePath), authoredDocs.name)
+  const parsedTSInfo = parseTypeInfo(
+    path.dirname(docsFilePath),
+    authoredDocs.name,
+    undefined,
+    getSubcomponentNames(authoredDocs),
+  )
   const docs = deriveDocs(authoredDocs, parsedTSInfo)
 
   if (printAllSummary) {
@@ -216,7 +225,7 @@ export function compareTSDocsForComponent(componentPath: string) {
   const componentEntry = path.dirname(componentDocsFile)
   const program = getTSProgram(componentEntry)
 
-  const parsedTSInfo = parseTypeInfo(componentEntry, authoredDocs.name, program)
+  const parsedTSInfo = parseTypeInfo(componentEntry, authoredDocs.name, program, getSubcomponentNames(authoredDocs))
   // Compare against the derived docs so `derive`d props reflect what will actually be published
   const docs = deriveDocs(authoredDocs, parsedTSInfo)
 
