@@ -322,4 +322,232 @@ export const checks = {
       },
     ],
   },
+  'MIG-01': {
+    section: 5,
+    weight: 5,
+    method: 'manual',
+    severity: 'FIX',
+    title: 'Released APIs keep working or have a versioned migration',
+    intent: 'Recommended fixes keep released APIs working.',
+    pass: "Every finding's fix is additive, or names a deprecation path and major version.",
+    gap: 'A fix removes or changes a released API without a migration path.',
+    na: 'Every fix only adds new API.',
+    sources: [
+      {
+        doc: 'ADR-026',
+        quote: 'Existing subcomponents keep their prop handling, and existing callbacks keep their signatures',
+      },
+      {
+        doc: 'ADR-026',
+        quote: "We'll need to choose these carefully and follow Primer's versioning policy when they change.",
+      },
+      {doc: 'ADR-019', quote: 'Add the `@deprecated` TS notice, if possible, to the corresponding type'},
+    ],
+  },
+  'ACCESS-01': {
+    section: 5,
+    weight: 4,
+    method: 'assisted',
+    severity: 'FIX',
+    title: 'Default paths keep their accessible semantics',
+    intent: 'Primer keeps its accessibility defaults on the default path, including after an element swap.',
+    pass: 'The harness finds a named element with the expected role in the rendered Default story, every ARIA ID reference resolves, each `as` swap keeps a named role, and a reviewer finds tests that cover keyboard and focus.',
+    gap: 'A harness assertion fails, or a reviewer finds a required role, name, keyboard or focus behavior missing.',
+    na: 'Never. `NOT MEASURED` without a harness case.',
+    judgment: [
+      "Grade only what the evidence shows. The harness proves role, name and ID references on the rendered Default story and after each `as` swap. A reviewer reads the component's tests for keyboard and focus coverage. Without a harness case, report `NOT MEASURED` with the reason. Parts outside the Default story stay `UNRESOLVED`.",
+    ],
+    sources: [
+      {doc: 'ADR-026', quote: "The component's MAS grade shouldn't regress"},
+      {
+        doc: 'ADR-026',
+        quote:
+          "We'll reuse Primer's behavior code, types, CSS Modules, and accessibility defaults across parts and configured components as much as possible",
+      },
+    ],
+  },
+  'TYPE-01': {
+    section: 5,
+    weight: 2,
+    method: 'deterministic',
+    severity: 'FIX',
+    title: 'Public types compile',
+    intent: 'Public types compile.',
+    pass: '`npx tsc --noEmit -p packages/react` exits 0.',
+    gap: 'The type check fails.',
+    na: 'Never.',
+    sources: [{doc: 'ADR-001', quote: 'We will rewrite Primer React components in TypeScript.'}],
+  },
+  'EXPORT-01': {
+    section: 5,
+    weight: 1,
+    method: 'deterministic',
+    severity: 'FIX',
+    title: 'The component is exported and is not an internal module',
+    intent: 'Public API is reachable and internals are not.',
+    pass: 'TypeScript shows the component exported from a public entry (`src/index.ts`, `experimental` or `next`). The check script only grades components outside `src/internal`.',
+    gap: 'The component is not exported from a public entry.',
+    na: 'Never.',
+    sources: [
+      {
+        doc: 'ADR-015',
+        quote: 'Adopt a convention in Primer React where internal modules live in the `src/internal` folder.',
+      },
+    ],
+  },
+  'STYLE-01': {
+    section: 5,
+    weight: 1,
+    method: 'deterministic',
+    severity: 'NIT',
+    title: 'CSS Modules use the component cascade layer',
+    intent: 'Component styles sit in the component cascade layer.',
+    pass: 'Every non-story CSS Module declares `@layer primer.components.<Name>`.',
+    gap: 'A CSS Module has no component layer.',
+    na: 'No CSS Modules.',
+    sources: [
+      {doc: 'ADR-021', quote: 'use a CSS layer to create a stable selector specificity.'},
+      {doc: 'ADR-022', quote: 'Below is the list of CSS layers that we will use in Primer.'},
+    ],
+  },
+  'STRUCTURE-01': {
+    section: 5,
+    weight: 1,
+    method: 'deterministic',
+    severity: 'NIT',
+    title: 'Component has its own directory',
+    intent: 'Contributors and tools find each component in one predictable place.',
+    pass: 'The component lives in its own PascalCase directory directly under `src/`, or under `src/experimental/` or `src/next/` while staged.',
+    gap: "The component lives in another component's directory or a non-PascalCase directory.",
+    na: 'Never.',
+    sources: [
+      {doc: 'ADR-013', quote: 'Every component should have its own PascalCased directory directly under `src/`'},
+    ],
+  },
+  'SELECTOR-01': {
+    section: 5,
+    weight: 1,
+    method: 'deterministic',
+    severity: 'NIT',
+    title: 'Rendered parts carry data-component',
+    intent: 'Consumers and tests can target the root and parts.',
+    pass: 'A leaf root renders `data-component="<Name>"`; each locally defined part renders `data-component="<Name>.<Part>"`.',
+    gap: 'A required `data-component` is missing.',
+    na: 'Every part is defined by another component.',
+    sources: [
+      {
+        doc: 'ADR-023',
+        quote:
+          'All Primer components, slots and meaningful parts will receive a `data-component` attribute on their root.',
+      },
+    ],
+  },
+  'SNAPSHOT-01': {
+    section: 5,
+    weight: 1,
+    method: 'deterministic',
+    severity: 'NIT',
+    title: 'Tests avoid render-tree snapshots',
+    intent: 'Snapshots stay focused.',
+    pass: 'Snapshots target single elements, or there are none.',
+    gap: 'A test snapshots `container`, `baseElement`, `document.body` or `asFragment()`.',
+    na: 'No tests.',
+    sources: [{doc: 'ADR-011', quote: 'Avoid using "catch-all" snapshot tests for React components'}],
+  },
+  // Candidates: weight 0, graded and shown, not scored. A new rubric version can give one weight.
+  'REASON-VOCAB': {
+    section: 4,
+    weight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    title: 'Callback reasons reuse shared names',
+    intent: 'The same interaction reports the same `reason` everywhere.',
+    pass: 'Object-form callback reasons reuse shared reason names and Invoker Command names where they match.',
+    gap: 'A reason renames an existing shared reason or command.',
+    sources: [
+      {doc: 'ADR-026', quote: "We'll reuse field names and `reason` values for the same behavior across components."},
+    ],
+  },
+  'CUSTOM-ELEMENT-01': {
+    section: 5,
+    weight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    title: 'Custom elements have a reason',
+    intent:
+      'A custom element adds DOM and SSR cost, so it needs client-side behavior or a ShadowDOM benefit to justify it.',
+    pass: 'Each custom element the component renders provides client-side behavior or a ShadowDOM benefit. N/A when the component renders none.',
+    gap: 'A custom element replaces a native element that already provides the semantics and UI.',
+    sources: [
+      {
+        doc: 'ADR-009',
+        quote:
+          'Where there is no client side behaviour nor no benefit to using ShadowDOM, a Custom Element should not be used.',
+      },
+      {
+        doc: 'ADR-009',
+        quote:
+          'Where existing built in HTML elements provide the necessary semantics and UI required, we should continue to use those.',
+      },
+    ],
+  },
+  'WARN-01': {
+    section: 5,
+    weight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    title: 'Warnings are development-only',
+    intent: 'Development warnings stay out of production bundles and point at a real misuse.',
+    pass: 'Every warning goes through `warning()` or a `__DEV__` block and describes a reachable invalid or discouraged usage. N/A when the component emits none.',
+    gap: 'A `console.warn` or `console.error` runs outside `__DEV__`, or a warning describes usage that cannot happen.',
+    sources: [
+      {
+        doc: 'ADR-012',
+        quote:
+          'When a contributor would like to communicate a warning to a developer, they should use the `warning()` helper.',
+      },
+      {
+        doc: 'ADR-012',
+        quote:
+          'Code that is meant for development-only warnings or checks **must** be wrapped within a `__DEV__` block.',
+      },
+    ],
+  },
+  'RESP-01': {
+    section: 5,
+    weight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    title: 'Responsive values bridge through data attributes',
+    intent: 'Responsive values must not shift layout during server rendering.',
+    pass: 'Responsive props render `data-*` attributes that CSS reads per breakpoint. N/A when the component has no responsive props.',
+    gap: 'A responsive prop is resolved in JavaScript, for example with `useResponsiveValue`, to drive layout or styles.',
+    sources: [
+      {
+        doc: 'ADR-018',
+        quote:
+          'Authors should use data attributes to bridge between responsive values in JavaScript and the corresponding styles in CSS.',
+      },
+    ],
+  },
+  'LIVE-01': {
+    section: 5,
+    weight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    title: 'Announcements use the shared live region',
+    intent: "Announcements go through one shared mechanism so they don't collide or repeat.",
+    pass: 'Status and alert announcements use `AriaStatus`, `AriaAlert` or `announce()` from the shared live region. N/A when the component announces nothing.',
+    gap: 'The component renders its own `aria-live`, `role="status"` or `role="alert"` region.',
+    sources: [
+      {
+        doc: 'ADR-020',
+        quote: 'Within `@primer/react`, we should lint against usage of `aria-live` and the corresponding roles',
+      },
+      {
+        doc: 'ADR-020',
+        quote: 'Primer React will make use of a `live-region` custom element from `@primer/live-region-element`.',
+      },
+    ],
+  },
 }
