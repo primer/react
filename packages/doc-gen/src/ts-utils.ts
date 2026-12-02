@@ -290,33 +290,14 @@ function getPropTypeForComponent(
   return getPropTypesForNode(log, program, componentNode)
 }
 
-export function parseTypeInfo(
+function parseComponentExport(
+  log: Logger,
+  program: ts.Program,
+  componentFile: string,
   docsBasePath: string,
   componentName: string,
-  program: ts.Program = getTSProgram(docsBasePath),
+  exportedComponent: ts.Symbol,
 ): TSParsedComponentInfo {
-  const log = new Signale({
-    scope: componentName,
-    logLevel: process.env.DEBUG === '*' ? 'debug' : 'error',
-  })
-
-  log.debug(`Looking for first match in: ${docsBasePath}`)
-  const componentFile = getFirstMatchingFile(docsBasePath, componentName)
-
-  if (!componentFile) {
-    throw new Error(`No source file found for component ${componentName}`)
-  }
-
-  log.debug(`Found source for ${componentName}: ${componentFile}`)
-
-  const sourceFile = program.getSourceFile(componentFile)
-
-  if (!sourceFile) {
-    log.error(`Unable to retrieve source file for ${componentName}`)
-    throw new Error(`Unable to retrieve source file for ${componentName}`)
-  }
-
-  const exportedComponent = getComponentExport(log, program, sourceFile, componentName)
   const propsType = getPropTypeForComponent(log, program, exportedComponent)
   const subComponents = getSubComponentsForSymbol(log, program, exportedComponent)
 
@@ -342,6 +323,98 @@ export function parseTypeInfo(
       }),
     ),
   }
+}
+
+function isComponentSymbol(checker: ts.TypeChecker, symbol: ts.Symbol): boolean {
+  const resolved = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+  if (!(resolved.flags & ts.SymbolFlags.Value)) {
+    return false
+  }
+
+  return checker.getTypeAtLocation(getComponentNodeForSymbol(checker, resolved)).getCallSignatures().length > 0
+}
+
+const IDENTIFIER_PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/
+
+/**
+ * Find the exports that documented subcomponents are named after when they are not attached to the root component,
+ * e.g. `Table` and `Table.Head` documented alongside `DataTable`
+ */
+function getSiblingExportNames(componentName: string, subcomponentNames: string[]): string[] {
+  const names = subcomponentNames
+    .filter(name => IDENTIFIER_PATH.test(name))
+    .map(name => name.split('.')[0])
+    .filter(name => name !== componentName)
+
+  return Array.from(new Set(names))
+}
+
+/**
+ * Parse the props for a component exported from the component directory's entry file.
+ *
+ * Documented subcomponents are matched to static properties on the component (`Component.Sub`). When
+ * `subcomponentNames` name another export from the same entry file (`Other` or `Other.Sub`), that export
+ * and its static properties are parsed as subcomponents too.
+ */
+export function parseTypeInfo(
+  docsBasePath: string,
+  componentName: string,
+  program: ts.Program = getTSProgram(docsBasePath),
+  subcomponentNames: string[] = [],
+): TSParsedComponentInfo {
+  const log = new Signale({
+    scope: componentName,
+    logLevel: process.env.DEBUG === '*' ? 'debug' : 'error',
+  })
+
+  log.debug(`Looking for first match in: ${docsBasePath}`)
+  const componentFile = getFirstMatchingFile(docsBasePath, componentName)
+
+  if (!componentFile) {
+    throw new Error(`No source file found for component ${componentName}`)
+  }
+
+  log.debug(`Found source for ${componentName}: ${componentFile}`)
+
+  const sourceFile = program.getSourceFile(componentFile)
+
+  if (!sourceFile) {
+    log.error(`Unable to retrieve source file for ${componentName}`)
+    throw new Error(`Unable to retrieve source file for ${componentName}`)
+  }
+
+  const exportedComponent = getComponentExport(log, program, sourceFile, componentName)
+  const info = parseComponentExport(log, program, componentFile, docsBasePath, componentName, exportedComponent)
+
+  const siblingNames = getSiblingExportNames(componentName, subcomponentNames)
+  if (siblingNames.length > 0) {
+    const checker = program.getTypeChecker()
+    const sourceSymbol = checker.getSymbolAtLocation(sourceFile)
+    const moduleExports = sourceSymbol ? checker.getExportsOfModule(sourceSymbol) : []
+
+    for (const siblingName of siblingNames) {
+      const siblingExport = moduleExports.find(s => s.escapedName === siblingName)
+      if (!siblingExport || !isComponentSymbol(checker, siblingExport)) {
+        continue
+      }
+
+      const {subComponents: siblingSubComponents, ...sibling} = parseComponentExport(
+        log,
+        program,
+        componentFile,
+        docsBasePath,
+        siblingName,
+        siblingExport,
+      )
+
+      info.subComponents = {...info.subComponents, [siblingName]: sibling}
+      for (const siblingSubComponent of Object.values(siblingSubComponents ?? {})) {
+        info.subComponents[siblingSubComponent.componentName] = siblingSubComponent
+      }
+    }
+  }
+
+  return info
 }
 
 export function generateJSDocString(tsPropInfo: TSPropInfo, docsProps: DocsPropInfo): string {
