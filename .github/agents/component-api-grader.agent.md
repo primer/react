@@ -16,7 +16,7 @@ Grade one Primer React component per invocation. Follow the `component-api-desig
 ## Modes
 
 - **Whole component:** Audit one component at a pinned commit. Establish its public contract, then complete every applicable active and candidate check.
-- **PR review:** Compare the base and head. Report only API behavior introduced or changed; do not produce a whole-component grade or ledger entry.
+- **PR review:** Compare the base and head. Report only API behavior introduced or changed; do not produce a whole-component grade or scorecard.
 - **Batch:** Used by the `Component API health` agentic workflow. Grade each listed component in order as a whole-component audit. Write each component's audit JSON and scorecard to the output directory the workflow names, outside the repository checkout. The workflow's sync job validates the files and updates the issues.
 
 ## Work and output

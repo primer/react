@@ -14,6 +14,8 @@ export const trackingMarker = `<!-- ${markerPrefix}:tracking -->`
 const statePrefix = `<!-- ${markerPrefix}:state `
 const maxInputLength = 60_000
 const maxBodyLength = 60_000
+const maxArtifactLength = 1_000_000
+const issueArtifactsApiVersion = '2026-03-10'
 const maxEvidenceLength = 160
 const rubricPath = '.agents/skills/component-api-design/references/rubric.md'
 const adrPath = 'contributor-docs/adrs/adr-026-parts-based-composition.md'
@@ -315,20 +317,71 @@ export function renderComponentBody({report, summary, run, repoUrl}) {
   }
   lines.push('')
 
-  const checkCount = audit.checks.length + audit.candidateChecks.length
-  lines.push(`<details><summary>All checks (${checkCount})</summary>`, '', ...checkTable(audit), '', '</details>', '')
   lines.push(
-    `Scorecard and audit JSON are attached to ${runLabel(run.url)}. Rubric: [component API rubric](${repoUrl}/blob/${run.docsRef}/${rubricPath}).`,
+    `Every check result, the scorecard, and the audit JSON are attached to this issue as artifacts. Earlier runs are linked in the comments. Rubric: [component API rubric](${repoUrl}/blob/${run.docsRef}/${rubricPath}).`,
   )
 
-  let body = lines.join('\n')
-  if (body.length > maxBodyLength) {
-    const detailsStart = body.indexOf('<details>')
-    const detailsEnd = body.indexOf('</details>') + '</details>'.length
-    body = `${body.slice(0, detailsStart)}The full check table is in the scorecard artifact.${body.slice(detailsEnd)}`
-  }
+  const body = lines.join('\n')
   assert(body.length <= maxBodyLength, `${audit.component}: rendered issue body is too long`)
   return {body, state}
+}
+
+function fenced(content, language) {
+  const longestRun = Math.max(2, ...(String(content).match(/`+/g) ?? []).map(run => run.length))
+  const fence = '`'.repeat(longestRun + 1)
+  return `${fence}${language}\n${content}\n${fence}`
+}
+
+function neutralizeMentions(text) {
+  return String(text).replace(/@(?=[A-Za-z0-9])/g, '@\u200b')
+}
+
+// Run details for the component issue. Each artifact is replaced by name on the next run, so the issue
+// always holds the latest details and older runs stay in their workflow run artifacts.
+export function componentArtifacts(report, run) {
+  const {audit, auditPayload, scorecardMarkdown, checkOutput} = report
+  const artifacts = [
+    {
+      type: 'generic',
+      name: 'Check results',
+      body: [`Source: ${audit.sourceSha}`, '', ...checkTable(audit)].join('\n'),
+    },
+  ]
+  if (scorecardMarkdown)
+    artifacts.push({type: 'generic', name: 'Scorecard', body: neutralizeMentions(scorecardMarkdown)})
+  artifacts.push({
+    type: 'generic',
+    name: 'Audit JSON',
+    body: fenced(JSON.stringify(auditPayload ?? audit, null, 2), 'json'),
+  })
+  if (checkOutput) {
+    artifacts.push({
+      type: 'generic',
+      name: 'Deterministic checks',
+      body: fenced(JSON.stringify(checkOutput, null, 2), 'json'),
+    })
+  }
+  if (run.url) artifacts.push({type: 'link', name: 'Latest workflow run', body: run.url})
+  for (const artifact of artifacts) {
+    assert(artifact.body.length <= maxArtifactLength, `${audit.component}: ${artifact.name} artifact is too long`)
+  }
+  return artifacts
+}
+
+async function upsertArtifacts(api, issueNumber, artifacts) {
+  const existing = new Map()
+  for (const artifact of await api.listIssueArtifacts(issueNumber)) {
+    const match = existing.get(artifact.name)
+    if (!match || artifact.number < match.number) existing.set(artifact.name, artifact)
+  }
+  for (const artifact of artifacts) {
+    const match = existing.get(artifact.name)
+    if (match && match.type !== artifact.type) {
+      throw new Error(`Artifact "${artifact.name}" already has type ${match.type}`)
+    }
+    if (match) await api.updateIssueArtifact(issueNumber, match.number, {name: artifact.name, body: artifact.body})
+    else await api.createIssueArtifact(issueNumber, artifact)
+  }
 }
 
 export function renderHistoryComment(previous, repoUrl) {
@@ -437,10 +490,17 @@ export async function syncComponentHealth({reports, api, run, repoUrl}) {
     }
     issue = {...issue, body: plan.body, state: plan.issueState}
 
+    let artifactError = null
+    try {
+      await upsertArtifacts(api, issue.number, componentArtifacts(report, run))
+    } catch (error) {
+      artifactError = error instanceof Error ? error.message : String(error)
+    }
+
     const index = issues.findIndex(item => item.number === issue.number)
     if (index >= 0) issues[index] = issue
     else issues.push(issue)
-    results.push({component: report.audit.component, issue, plan})
+    results.push({component: report.audit.component, issue, plan, artifactError})
   }
 
   const trackingBody = renderTrackingBody({componentIssues: issues.filter(isComponentIssue), run, repoUrl})
@@ -468,14 +528,14 @@ export function createGitHubApi({apiUrl, repository, token, fetchImpl = fetch}) 
   assert(/^[^/]+\/[^/]+$/.test(repository), 'GITHUB_REPOSITORY must be owner/name')
   const root = `${apiUrl.replace(/\/$/, '')}/repos/${repository}`
 
-  async function request(method, endpoint, body, {allowNotFound = false} = {}) {
+  async function request(method, endpoint, body, {allowNotFound = false, apiVersion = '2022-11-28'} = {}) {
     const response = await fetchImpl(`${root}${endpoint}`, {
       method,
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'X-GitHub-Api-Version': '2022-11-28',
+        'X-GitHub-Api-Version': apiVersion,
       },
       ...(body === undefined ? {} : {body: JSON.stringify(body)}),
     })
@@ -539,6 +599,30 @@ export function createGitHubApi({apiUrl, repository, token, fetchImpl = fetch}) 
     addSubIssue(parentNumber, subIssueId) {
       return request('POST', `/issues/${parentNumber}/sub_issues`, {sub_issue_id: subIssueId})
     },
+    // The artifact list response has no Link header, so read pages until a short page.
+    async listIssueArtifacts(issueNumber) {
+      const items = []
+      for (let page = 1; page <= 100; page += 1) {
+        const pageItems = await request(
+          'GET',
+          `/issues/${issueNumber}/artifacts?per_page=100&page=${page}`,
+          undefined,
+          {apiVersion: issueArtifactsApiVersion},
+        )
+        assert(Array.isArray(pageItems), 'Expected a list of issue artifacts')
+        items.push(...pageItems)
+        if (pageItems.length < 100) return items
+      }
+      throw new Error(`Pagination limit reached for issue ${issueNumber} artifacts`)
+    },
+    createIssueArtifact(issueNumber, artifact) {
+      return request('POST', `/issues/${issueNumber}/artifacts`, artifact, {apiVersion: issueArtifactsApiVersion})
+    },
+    updateIssueArtifact(issueNumber, artifactNumber, artifact) {
+      return request('PATCH', `/issues/${issueNumber}/artifacts/${artifactNumber}`, artifact, {
+        apiVersion: issueArtifactsApiVersion,
+      })
+    },
   }
 }
 
@@ -575,6 +659,15 @@ export function createDryRunApi(readApi = null) {
     async addSubIssue(parentNumber, subIssueId) {
       operations.push({type: 'add-sub-issue', parentNumber, subIssueId})
     },
+    async listIssueArtifacts(issueNumber) {
+      return readApi && typeof issueNumber === 'number' ? readApi.listIssueArtifacts(issueNumber) : []
+    },
+    async createIssueArtifact(number, artifact) {
+      operations.push({type: 'create-artifact', number, artifact})
+    },
+    async updateIssueArtifact(number, artifactNumber, artifact) {
+      operations.push({type: 'update-artifact', number, artifactNumber, artifact})
+    },
   }
 }
 
@@ -591,6 +684,10 @@ function operationHeading(operation, issueTitles) {
     }
     case 'add-comment':
       return `Comment on issue ${ref}`
+    case 'create-artifact':
+      return `Attach artifact "${operation.artifact.name}" to issue ${ref}`
+    case 'update-artifact':
+      return `Replace artifact "${operation.artifact.name}" on issue ${ref}`
     case 'add-sub-issue':
       return `Link issue ${issueTitles.get(String(operation.subIssueId)) ?? operation.subIssueId} as a sub-issue of ${typeof operation.parentNumber === 'number' ? `#${operation.parentNumber}` : operation.parentNumber}`
     default:
@@ -616,6 +713,10 @@ export function renderDryRunPlan(operations, {errors = []} = {}) {
     lines.push(`## ${index + 1}. ${operationHeading(operation, issueTitles)}`, '')
     if (operation.labels) lines.push(`Labels: ${operation.labels.join(', ')}`, '')
     if (operation.body) lines.push('~~~~markdown', operation.body, '~~~~', '')
+    if (operation.artifact) {
+      const {body} = operation.artifact
+      lines.push(operation.artifact.type === 'link' ? body : `${body.length.toLocaleString('en-US')} characters`, '')
+    }
   }
   return lines.join('\n')
 }
@@ -718,10 +819,14 @@ async function loadReports({
     for (const name of entries) {
       const base = name.slice(0, -'.audit.json'.length)
       const scorecardPath = path.join(input, `${base}.scorecard.md`)
+      const checksPath = path.join(input, `${base}.checks.json`)
       sources.push({
         label: name,
         auditJson: await readFile(path.join(input, name), 'utf8'),
         scorecardMarkdown: await readFile(scorecardPath, 'utf8').catch(() => null),
+        checkOutput: await readFile(checksPath, 'utf8')
+          .then(text => JSON.parse(text))
+          .catch(() => null),
       })
     }
   } else if (audit) {
@@ -746,8 +851,12 @@ async function loadReports({
       const report = validateReportInput(source)
       checkReportScope(report, {allowedSlugs, sourceSha})
       if (repoRoot) await verifyCitations(report, repoRoot)
+      // Prefer the sync job's own rerun of the check script over the agent-side file.
+      report.checkOutput = source.checkOutput ?? null
       if (runChecks) {
-        crossCheckDeterministic(report, runChecks({component: report.audit.component, repoRoot: repoRoot ?? '.'}))
+        const rerun = runChecks({component: report.audit.component, repoRoot: repoRoot ?? '.'})
+        crossCheckDeterministic(report, rerun)
+        report.checkOutput = rerun
       }
       assert(!slugs.has(report.slug), `${report.audit.component} appears more than once`)
       slugs.add(report.slug)
@@ -783,6 +892,14 @@ function runContext(env) {
       url: env.GITHUB_RUN_ID ? `${serverUrl}/${repository}/actions/runs/${env.GITHUB_RUN_ID}` : null,
       docsRef: env.GITHUB_SHA || 'main',
     },
+  }
+}
+
+// The issue summary is still correct when artifacts fail, and the run artifacts keep the details, so
+// report the failure without failing the job.
+function warnArtifactErrors(results) {
+  for (const {component, artifactError} of results) {
+    if (artifactError) console.log(`::warning::${component}: issue artifacts were not attached: ${artifactError}`)
   }
 }
 
@@ -840,12 +957,14 @@ async function main(argv, env) {
     assert(env.GITHUB_ACTIONS === 'true', '--apply only runs in GitHub Actions')
     assert(readApi, 'GITHUB_TOKEN is required with --apply')
     const {trackingIssue, results} = await syncComponentHealth({reports, api: readApi, run, repoUrl})
+    warnArtifactErrors(results)
     console.log(`Updated ${results.length} component issue(s) under #${trackingIssue.number}`)
     return errors.length === 0 ? 0 : 1
   }
 
   const dryRunApi = createDryRunApi(readApi)
-  await syncComponentHealth({reports, api: dryRunApi, run, repoUrl})
+  const {results} = await syncComponentHealth({reports, api: dryRunApi, run, repoUrl})
+  warnArtifactErrors(results)
   const plan = renderDryRunPlan(dryRunApi.operations, {errors})
   if (values['plan-out']) await writeFile(values['plan-out'], `${plan}\n`)
   if (env.GITHUB_STEP_SUMMARY) await writeFile(env.GITHUB_STEP_SUMMARY, `${plan}\n`, {flag: 'a'})

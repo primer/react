@@ -100,7 +100,9 @@ function makeFakeApi({failFirstLink = false} = {}) {
   const issues = []
   const comments = []
   const links = new Map()
+  const artifacts = new Map()
   let nextNumber = 100
+  let nextArtifact = 1
   let linkFailed = false
   const copy = issue => ({...issue})
   const api = {
@@ -137,8 +139,22 @@ function makeFakeApi({failFirstLink = false} = {}) {
       set.add(id)
       links.set(parent, set)
     },
+    async listIssueArtifacts(number) {
+      return (artifacts.get(number) ?? []).map(copy)
+    },
+    async createIssueArtifact(number, artifact) {
+      const list = artifacts.get(number) ?? []
+      list.push({...artifact, number: nextArtifact++})
+      artifacts.set(number, list)
+    },
+    async updateIssueArtifact(number, artifactNumber, update) {
+      Object.assign(
+        artifacts.get(number).find(item => item.number === artifactNumber),
+        update,
+      )
+    },
   }
-  return {api, issues, comments, links}
+  return {api, issues, comments, links, artifacts}
 }
 
 function componentIssue(fake, component = 'TestComponent') {
@@ -270,6 +286,29 @@ test('closes the sub-issue when nothing is left to fix and reopens it on a new g
   assert.equal(componentIssue(fake).state, 'open')
 })
 
+test('attaches run details as issue artifacts and replaces them by name on the next run', async () => {
+  const fake = makeFakeApi()
+  const audit = createAudit()
+  setGap(audit, 'MERGE-REF', 'F-1')
+  const first = validateReportInput({auditJson: JSON.stringify(audit), scorecardMarkdown: createScorecard(audit)})
+  await syncComponentHealth({reports: [first], api: fake.api, run: run(1), repoUrl})
+  await syncComponentHealth({reports: [report(createAudit())], api: fake.api, run: run(2), repoUrl})
+
+  const attached = fake.artifacts.get(componentIssue(fake).number)
+  assert.deepEqual(
+    attached.map(item => [item.type, item.name]),
+    [
+      ['generic', 'Check results'],
+      ['generic', 'Scorecard'],
+      ['generic', 'Audit JSON'],
+      ['link', 'Latest workflow run'],
+    ],
+  )
+  assert.equal(attached.find(item => item.name === 'Latest workflow run').body, run(2).url)
+  assert.match(attached.find(item => item.name === 'Check results').body, /\| MERGE-REF \| .* \| PASS \|/)
+  assert.doesNotMatch(componentIssue(fake).body, /<details>/)
+})
+
 test('a component with missing evidence stays open', async () => {
   const audit = createAudit()
   const row = audit.checks.find(item => item.id === 'ACCESS-01')
@@ -306,6 +345,7 @@ test('dry run reads existing issues and records writes without sending them', as
     getLabel: fake.api.getLabel,
     listManagedIssues: fake.api.listManagedIssues,
     listSubIssueIds: fake.api.listSubIssueIds,
+    listIssueArtifacts: fake.api.listIssueArtifacts,
   }
   const dryRun = createDryRunApi(readOnly)
   await syncComponentHealth({reports: [report(createAudit())], api: dryRun, run: run(2), repoUrl})
@@ -314,17 +354,27 @@ test('dry run reads existing issues and records writes without sending them', as
   assert.equal(fake.comments.length, 0)
   assert.deepEqual(
     dryRun.operations.map(operation => operation.type),
-    ['add-comment', 'update-issue', 'update-issue'],
+    ['add-comment', 'update-issue', 'update-artifact', 'update-artifact', 'update-artifact', 'update-issue'],
   )
   const plan = renderDryRunPlan(dryRun.operations)
-  assert.match(plan, /No issues were changed\. 3 planned operations\./)
+  assert.match(plan, /No issues were changed\. 6 planned operations\./)
+  assert.match(plan, /Replace artifact "Check results" on issue #100/)
   assert.match(plan, /Update issue #100: TestComponent API health and close it/)
 
   const empty = createDryRunApi()
   await syncComponentHealth({reports: [report(createAudit())], api: empty, run: run(3), repoUrl})
   assert.deepEqual(
     empty.operations.map(operation => operation.type),
-    ['create-label', 'create-issue', 'update-issue', 'create-issue', 'add-sub-issue'],
+    [
+      'create-label',
+      'create-issue',
+      'update-issue',
+      'create-artifact',
+      'create-artifact',
+      'create-artifact',
+      'create-issue',
+      'add-sub-issue',
+    ],
   )
 })
 
