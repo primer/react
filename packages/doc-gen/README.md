@@ -24,7 +24,14 @@ This will display a table summary of all props found in `.docs.json` and ensure 
 
 In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. Any property marked as _derived_ that are not found within the TS source will throw an error.
 
-Derived types are printed as declared in the source (e.g. `typeof Group`, `Variant`, `React.ReactNode`). The checker's resolved type is used instead when the declaration uses an indexed access type (`Props['key']`), when the prop is declared differently across union variants, or when there is no written type to print.
+Derived types are printed as declared in the source (e.g. `typeof Group`, `React.ReactNode`), with these rules:
+
+- Type aliases keep their name only when they're exported from a public entry point of the package. Other aliases are replaced by the type they stand for; generic aliases and aliases of a generic application like `Exclude<…>` print the resolved type. Public entry points are the `types` paths in the package.json `exports`, mapped back to source through the `outDir` and `rootDir` of `tsconfig.build.json` (or `tsconfig.json`).
+- Type lookups (`Props['key']`, `keyof typeof MAP`) print the resolved type.
+- A bare generic parameter, such as a polymorphic `as?: As`, prints its constraint (or its default when it has no constraint).
+- A prop declared in several places (e.g. in each variant of a union) prints its declared type when every declaration matches, and the resolved type otherwise.
+
+The description, `@default`, and `@deprecated` (which sets `deprecated: true`) come from the first local declaration with JSDoc, so docs from several declarations aren't joined. When no local declaration has JSDoc, TypeScript's docs for the prop are used, including docs inherited from a base type.
 
 Props that only come from third-party types such as `@types/react` are not derived. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
 

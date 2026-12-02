@@ -4,6 +4,13 @@ import path from 'path'
 import prettier from 'prettier'
 import signale, {type DefaultMethods} from 'signale'
 import type {DocsPropInfo} from './types'
+import {
+  getPublicSymbols,
+  isThirdPartySource,
+  printResolvedType,
+  printTypeNode,
+  type TypePrinterContext,
+} from './type-printer'
 
 type Logger = signale.Signale<DefaultMethods>
 
@@ -124,40 +131,62 @@ function getSubComponentsForSymbol(
   )
 }
 
-const TYPE_FORMAT_FLAGS = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
+/**
+ * Print a prop's declared type (see `printTypeNode`). A prop declared several times (e.g. in each variant of a
+ * union) only has a declared type when every declaration prints the same; otherwise this returns `undefined`.
+ */
+function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Declaration[]): string | undefined {
+  const printed = new Set(
+    declarations.map(declaration =>
+      (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+        ? printTypeNode(context, declaration.type)
+        : undefined,
+    ),
+  )
 
-const typePrinter = ts.createPrinter({removeComments: true})
-
-function isThirdPartySource(sourceFile: ts.SourceFile): boolean {
-  // TypeScript normalizes file names to forward slashes on every platform
-  return sourceFile.fileName.includes('/node_modules/')
+  return printed.size === 1 ? [...printed][0] : undefined
 }
+
+type JSDocInfo = Pick<TSPropInfo, 'description' | 'defaultValue'> & {deprecated: boolean}
 
 /**
- * Print a prop's type as written in its declaration (keeping aliases, `typeof X`, and quote style)
- * instead of the type the checker resolves it to.
- *
- * Indexed access types (`Props['key']`) are lookups, so those are left for the checker to resolve.
+ * Read a prop's JSDoc from the first local declaration that has one. For an intersection `A & B` that is the
+ * declaration in `A`, so docs from several declarations aren't joined together.
+ * Without a documented local declaration, use TypeScript's docs for the prop (inherited or third-party).
  */
-function getDeclaredTypeText(declaration: ts.Declaration): string | undefined {
-  if (!(ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) || !declaration.type) {
-    return undefined
+function getJSDocInfo(checker: ts.TypeChecker, prop: ts.Symbol, localDeclarations: ts.Declaration[]): JSDocInfo {
+  const documented = localDeclarations.find(declaration => ts.getJSDocCommentsAndTags(declaration).some(ts.isJSDoc))
+
+  if (!documented) {
+    const tags = prop.getJsDocTags(checker)
+    return {
+      description: ts.displayPartsToString(prop.getDocumentationComment(checker)),
+      defaultValue: tags
+        .find(tag => tag.name === 'default')
+        ?.text?.map(part => part.text)
+        .join(' '),
+      deprecated: tags.some(tag => tag.name === 'deprecated'),
+    }
   }
 
-  if (containsIndexedAccessType(declaration.type)) {
-    return undefined
+  const jsDoc = ts.getJSDocCommentsAndTags(documented).filter(ts.isJSDoc).at(-1)
+  const tags = ts.getJSDocTags(documented)
+  const defaultTag = tags.find(tag => tag.tagName.text === 'default')
+
+  return {
+    description: ts.getTextOfJSDocComment(jsDoc?.comment)?.trim() ?? '',
+    defaultValue: defaultTag ? ts.getTextOfJSDocComment(defaultTag.comment) : undefined,
+    deprecated: tags.some(ts.isJSDocDeprecatedTag),
   }
-
-  const printed = typePrinter.printNode(ts.EmitHint.Unspecified, declaration.type, declaration.getSourceFile())
-  return printed.split(/\s+/).join(' ')
 }
 
-function containsIndexedAccessType(node: ts.Node): boolean {
-  return ts.isIndexedAccessTypeNode(node) || (ts.forEachChild(node, containsIndexedAccessType) ?? false)
-}
-
-function getPropTypesForNode(log: Logger, checker: ts.TypeChecker, componentNode: ts.Node): Record<string, TSPropInfo> {
+function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): Record<string, TSPropInfo> {
   const props: Record<string, TSPropInfo> = {}
+  const checker = program.getTypeChecker()
+  const typePrinterContext: TypePrinterContext = {
+    checker,
+    publicSymbols: getPublicSymbols(program, componentNode.getSourceFile().fileName),
+  }
 
   const componentType = checker.getTypeAtLocation(componentNode)
 
@@ -186,12 +215,10 @@ function getPropTypesForNode(log: Logger, checker: ts.TypeChecker, componentNode
         continue
       }
 
-      // A prop declared in several union variants has no single written type, so use the resolved type
-      const declaredTypeText = localDeclarations.length === 1 ? getDeclaredTypeText(localDeclarations[0]) : undefined
+      const declaredTypeText = getDeclaredTypeText(typePrinterContext, localDeclarations)
       const isRequired = !(prop.getFlags() & ts.SymbolFlags.Optional)
       let typeString =
-        declaredTypeText ??
-        checker.typeToString(checker.getTypeOfSymbolAtLocation(prop, componentNode), undefined, TYPE_FORMAT_FLAGS)
+        declaredTypeText ?? printResolvedType(checker, checker.getTypeOfSymbolAtLocation(prop, componentNode))
 
       if (!isRequired && typeString.endsWith('| undefined')) {
         typeString = typeString.slice(0, -'| undefined'.length).trim()
@@ -199,18 +226,16 @@ function getPropTypesForNode(log: Logger, checker: ts.TypeChecker, componentNode
 
       const propSource = localDeclarations[0]?.getSourceFile()
 
+      const {deprecated, ...jsDocInfo} = getJSDocInfo(checker, prop, localDeclarations)
+
       props[prop.getName()] = {
         name: prop.getName(),
         type: typeString,
         propSymbol: prop,
         required: isRequired,
         source: propSource,
-        defaultValue: prop
-          .getJsDocTags()
-          .find(tag => tag.name === 'default')
-          ?.text?.map(t => t.text)
-          .join(' '),
-        description: ts.displayPartsToString(prop.getDocumentationComment(checker)),
+        ...jsDocInfo,
+        ...(deprecated && {deprecated: true}),
       }
     }
   }
@@ -259,7 +284,7 @@ function getPropTypeForComponent(
 
   const componentNode = getComponentNodeForSymbol(checker, componentSymbol)
 
-  return getPropTypesForNode(log, checker, componentNode)
+  return getPropTypesForNode(log, program, componentNode)
 }
 
 export function parseTypeInfo(
@@ -301,7 +326,7 @@ export function parseTypeInfo(
     props: propsType,
     subComponents: Object.fromEntries(
       Object.entries(subComponents).map(([name, node]) => {
-        const subComponentType = getPropTypesForNode(log, program.getTypeChecker(), node)
+        const subComponentType = getPropTypesForNode(log, program, node)
         return [
           name,
           {

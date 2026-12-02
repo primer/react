@@ -46,15 +46,32 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     const info = parseTypeInfo(FIXTURE_PATH, 'DeclaredTypes')
     const typeOf = (name: string) => info.props[name]?.type
 
-    it('prints types as declared, keeping aliases and `typeof`', () => {
+    it('prints types as declared, keeping `typeof`', () => {
       expect(typeOf('children')).toBe('React.ReactNode')
       expect(typeOf('renderGroup')).toBe('typeof Group')
-      expect(typeOf('variant')).toBe('Variant')
       expect(typeOf('hidden')).toBe('boolean | { narrow?: boolean; wide?: boolean; }')
     })
 
-    it('resolves indexed access types', () => {
+    it('resolves type lookups', () => {
       expect(typeOf('label')).toBe('string')
+      expect(typeOf('padding')).toBe('"condensed" | "none" | "normal"')
+    })
+
+    it('prints a prop declared identically in each union variant once', () => {
+      expect(typeOf('onCancel')).toBe('() => void')
+    })
+
+    it('prints a generic `as` parameter as its constraint', () => {
+      expect(info.subComponents?.Polymorphic.props.as?.type).toBe('React.ElementType')
+    })
+
+    it('marks props with a `@deprecated` tag', () => {
+      expect(info.props.legacyVariant?.deprecated).toBe(true)
+      expect(info.props.variant).not.toHaveProperty('deprecated')
+    })
+
+    it('takes JSDoc from the first documented declaration of a prop', () => {
+      expect(info.subComponents?.Documented.props.disabled?.description).toBe('Closest to the component')
     })
 
     it('resolves props declared differently across union variants', () => {
@@ -66,10 +83,37 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(typeOf('status')).toContain('"status-value-20"')
     })
 
+    it('expands aliases that are not exported from a public entry point', () => {
+      expect(typeOf('variant')).toBe("'primary' | 'secondary'")
+    })
+
     it('includes props re-declared on top of React types, and skips the rest', () => {
       const optionProps = info.subComponents?.Option.props
       expect(optionProps?.value).toMatchObject({name: 'value', type: 'string', required: true})
       expect(optionProps?.label).toBeUndefined()
+    })
+  })
+
+  describe('public aliases', () => {
+    const info = parseTypeInfo(path.join(FIXTURE_PATH, 'public-api', 'src', 'PublicComponent'), 'PublicComponent')
+    const typeOf = (name: string) => info.props[name]?.type
+
+    it('keeps alias names exported from a public entry point', () => {
+      expect(typeOf('size')).toBe('PublicSize')
+    })
+
+    it('expands internal aliases', () => {
+      expect(typeOf('tone')).toBe("'neutral' | 'danger'")
+      expect(typeOf('tones')).toBe("('neutral' | 'danger')[]")
+    })
+
+    it('resolves internal generic aliases and aliases of generic applications', () => {
+      expect(typeOf('onPick')).toBe('(value: string) => void')
+      expect(typeOf('smallSize')).toBe('"small"')
+    })
+
+    it('expands internal aliases in props declared in each union variant', () => {
+      expect(typeOf('mode')).toBe("'neutral' | 'danger'")
     })
   })
 })
