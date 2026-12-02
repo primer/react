@@ -124,6 +124,38 @@ function getSubComponentsForSymbol(
   )
 }
 
+const TYPE_FORMAT_FLAGS = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
+
+const typePrinter = ts.createPrinter({removeComments: true})
+
+function isThirdPartySource(sourceFile: ts.SourceFile): boolean {
+  // TypeScript normalizes file names to forward slashes on every platform
+  return sourceFile.fileName.includes('/node_modules/')
+}
+
+/**
+ * Print a prop's type as written in its declaration (keeping aliases, `typeof X`, and quote style)
+ * instead of the type the checker resolves it to.
+ *
+ * Indexed access types (`Props['key']`) are lookups, so those are left for the checker to resolve.
+ */
+function getDeclaredTypeText(declaration: ts.Declaration): string | undefined {
+  if (!(ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) || !declaration.type) {
+    return undefined
+  }
+
+  if (containsIndexedAccessType(declaration.type)) {
+    return undefined
+  }
+
+  const printed = typePrinter.printNode(ts.EmitHint.Unspecified, declaration.type, declaration.getSourceFile())
+  return printed.split(/\s+/).join(' ')
+}
+
+function containsIndexedAccessType(node: ts.Node): boolean {
+  return ts.isIndexedAccessTypeNode(node) || (ts.forEachChild(node, containsIndexedAccessType) ?? false)
+}
+
 function getPropTypesForNode(log: Logger, checker: ts.TypeChecker, componentNode: ts.Node): Record<string, TSPropInfo> {
   const props: Record<string, TSPropInfo> = {}
 
@@ -145,27 +177,27 @@ function getPropTypesForNode(log: Logger, checker: ts.TypeChecker, componentNode
     const propTypesType = checker.getTypeOfSymbolAtLocation(params[0], componentNode)
 
     for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
-      const propType = checker.getTypeOfSymbolAtLocation(prop, componentNode)
+      const declarations = prop.getDeclarations() ?? []
+      // Props only declared by third-party types (e.g. `@types/react`) are skipped, but a prop that is
+      // re-declared locally (e.g. `React.HTMLProps<T> & {value: string}`) is kept via its local declaration.
+      const localDeclarations = declarations.filter(d => !isThirdPartySource(d.getSourceFile()))
 
-      const propSource = prop.getDeclarations()?.[0]?.getSourceFile()
-
-      if (propSource && /node_modules/.test(propSource.fileName)) {
-        // log.warn(
-        //   `Prop ${prop.getName()} is declared in a third-party module (${propSource.fileName}). It will be ignored.`,
-        // )
+      if (declarations.length > 0 && localDeclarations.length === 0) {
         continue
       }
 
+      // A prop declared in several union variants has no single written type, so use the resolved type
+      const declaredTypeText = localDeclarations.length === 1 ? getDeclaredTypeText(localDeclarations[0]) : undefined
       const isRequired = !(prop.getFlags() & ts.SymbolFlags.Optional)
-      let typeString = checker.typeToString(propType)
+      let typeString =
+        declaredTypeText ??
+        checker.typeToString(checker.getTypeOfSymbolAtLocation(prop, componentNode), undefined, TYPE_FORMAT_FLAGS)
 
       if (!isRequired && typeString.endsWith('| undefined')) {
         typeString = typeString.slice(0, -'| undefined'.length).trim()
       }
 
-      if (prop.getName() === 'children') {
-        typeString = 'React.ReactElement[]'
-      }
+      const propSource = localDeclarations[0]?.getSourceFile()
 
       props[prop.getName()] = {
         name: prop.getName(),
@@ -320,7 +352,7 @@ export async function updateJSDocsForProp(tsPropInfo: TSPropInfo, docsProps: Doc
     throw new Error(`No declarations found for prop ${propSymbol.getName()}`)
   }
 
-  const declaration = declarations[0]
+  const declaration = declarations.find(d => !isThirdPartySource(d.getSourceFile())) ?? declarations[0]
   const sourceFile = declaration.getSourceFile()
 
   if (!sourceFile.fileName.startsWith(componentSourceDir)) {

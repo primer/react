@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import path from 'node:path'
-import {createComparisonSummary, processDocsFile} from '..'
+import {compareTSDocsForComponent, createComparisonSummary, processDocsFile} from '..'
 import type ts from 'typescript'
 import type {AuthoredDocsFile} from '../types'
 import type {TSParsedComponentInfo} from '../ts-utils'
@@ -257,5 +257,16 @@ describe('processDocsFile', () => {
       },
       {name: 'NestedComponent.SubComponent2', props: [{name: 'baz', type: 'number', description: 'Authored'}]},
     ])
+  })
+})
+
+describe('compareTSDocsForComponent', () => {
+  it('compares TypeScript against the derived docs', () => {
+    const {propCompareResults, subComponents} = compareTSDocsForComponent(
+      path.join(import.meta.dirname, 'fixtures', 'NestedComponent.docs.json'),
+    )
+
+    expect(propCompareResults.bar.mismatchedRequired).toBeFalsy()
+    expect(subComponents?.[0]?.propCompareResults.foo.mismatchedRequired).toBeFalsy()
   })
 })
