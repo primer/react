@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calculateAudit, checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import {
+  calculateAudit,
+  checkReferences,
+  checks,
+  catalogUrl,
+  rubricUrl,
+} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {
   checkSourceSha,
   crossCheckDeterministic,
@@ -8,6 +14,7 @@ import {
   markdownText,
   proseText,
   renderComponentBody,
+  renderIssuePreview,
   summarizeAudit,
   verifyCitations,
 } from './component-api-report.mjs'
@@ -98,6 +105,44 @@ test('summarizes one to-fix line per finding, by severity, and keeps candidates 
   const clean = createAudit()
   setGap(clean, candidateId, 'C-1')
   assert.equal(summarizeAudit(clean).done, true)
+})
+
+test('previews the tracking issue and a component sub-issue with a checklist', () => {
+  const audit = createAudit()
+  setGap(audit, 'MERGE-REF', 'F-1')
+  const missing = audit.checks.find(item => item.id === 'MIG-01')
+  missing.verdict = 'NOT MEASURED'
+  missing.reason = 'Tests did not run'
+  const preview = renderIssuePreview({
+    reports: [report(audit)],
+    run: run(1),
+    repoUrl,
+    naming: {partNames: 74, singleUse: 41, docsMismatches: 9, propDifferences: 1339, noDocsFile: 5, docGenVsRuntime: 0},
+  })
+  assert.match(preview, /^## Component API health$/m)
+  assert.match(preview, /^## TestComponent API health$/m)
+  assert.match(
+    preview,
+    /\*\*Naming:\*\* 74 part names · 41 used by one component\n\n\*\*docs\.json mismatches:\*\* 9 parts · 1339 props that differ from TypeScript · 5 components with parts and no docs\.json\n\n\*\*doc-gen vs runtime:\*\* 0 parts to investigate/,
+  )
+  assert.match(preview, /\| TestComponent \| 93\.7\/100 \(A\) · 1 not measured \| 1 \| 1 \| 0 \|/)
+  assert.ok(
+    preview.includes(
+      [
+        `- [ ] **[\`MERGE-REF\`](${catalogUrl(sourceSha, 'MERGE-REF')})** · [FIX](${rubricUrl(sourceSha, 'severity-fix')})`,
+        '  - **Gap:** Finding F-1.',
+        `  - **Rule:** [${proseText(checkReferences(sourceSha)['MERGE-REF'].rule)}](${checkReferences(sourceSha)['MERGE-REF'].sources[0].url})`,
+        `  - **Evidence:** [\`TestComponent.tsx:10-12\`](${repoUrl}/blob/${sourceSha}/packages/react/src/TestComponent.tsx#L10-L12)`,
+        '  - **Fix:** Add the requirement while preserving existing props.',
+      ].join('\n'),
+    ),
+  )
+  assert.match(
+    preview,
+    /- \*\*\[`MIG-01`\]\(.+scorecard-calculator\.mjs\?plain=1#L\d+\)\*\* not measured: Tests did not run\./,
+  )
+  assert.doesNotMatch(preview, /<!--/)
+  assert.match(preview, /^### Check results$/m)
 })
 
 test('links markdown evidence in plain view so line anchors work', () => {
