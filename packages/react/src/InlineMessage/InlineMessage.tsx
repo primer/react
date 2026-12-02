@@ -8,6 +8,8 @@ type MessageVariant = 'critical' | 'success' | 'unavailable' | 'warning'
 export type InlineMessageProps = React.ComponentPropsWithoutRef<'div'> & {
   /**
    * Specify the size of the InlineMessage
+   *
+   * @default 'medium'
    */
   size?: 'small' | 'medium'
 
