@@ -1,9 +1,9 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 
 import Hidden from '.'
 import Text from '../Text'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/Hidden',
   parameters: {
     controls: {
@@ -23,17 +23,17 @@ export default {
       description: 'The viewport type where the content is hidden.',
     },
   },
-} as Meta<typeof Hidden>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <>
     <Text>The below content is visible when the viewport is regular or wide but hidden when narrow:</Text>
     <Hidden when="narrow">
       This is the said content and it is visible when the viewport is regular or wide but hidden when narrow
     </Hidden>
   </>
-)
+))
 
-export const Playground: StoryFn<typeof Hidden> = args => (
-  <Hidden {...args}>The content is hidden when the viewport is {Array(args.when).join(',')}</Hidden>
-)
+export const Playground = meta.story({
+  render: args => <Hidden {...args}>The content is hidden when the viewport is {Array(args.when).join(',')}</Hidden>,
+})

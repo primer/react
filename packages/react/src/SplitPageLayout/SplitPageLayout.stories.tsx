@@ -1,8 +1,9 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
+import type {StoryFn} from '@storybook/react-vite'
 import {Placeholder} from '../Placeholder'
 import {SplitPageLayout} from '../SplitPageLayout'
 
-export default {
+const meta = preview.meta({
   title: 'Components/SplitPageLayout',
   parameters: {
     layout: 'fullscreen',
@@ -267,7 +268,7 @@ export default {
       table: {category: 'Footer props'},
     },
   },
-} as Meta<typeof SplitPageLayout>
+})
 
 const Template: StoryFn = args => (
   <SplitPageLayout>
@@ -346,7 +347,7 @@ const Template: StoryFn = args => (
   </SplitPageLayout>
 )
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Header>
       <Placeholder label="Header" height={100} />
@@ -361,6 +362,8 @@ export const Default = () => (
       <Placeholder label="Footer" height={100} />
     </SplitPageLayout.Footer>
   </SplitPageLayout>
-)
+))
 
-export const Playground = Template.bind({})
+export const Playground = meta.story({
+  render: Template,
+})

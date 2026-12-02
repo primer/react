@@ -30,7 +30,7 @@ export type FormControlArgs<TInputProps = unknown> = FormControlParentArgs &
   FormControlLabelArgs &
   FormControlCaptionArgs &
   Partial<FormControlValidationMessageArgs> & // partial because we don't pass use validation for checkbox or radio
-  TInputProps
+  Omit<TInputProps, keyof FormControlValidationMessageArgs>
 
 export const inputWrapperArgTypes: ArgTypes<Record<string, unknown>> = {
   block: {

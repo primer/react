@@ -1,23 +1,23 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {MarkGithubIcon} from '@primer/octicons-react'
 import Avatar from '../Avatar'
 import Header from './Header'
 import classes from './Header.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Header/Features',
   component: Header,
-} as Meta<typeof Header>
+})
 
-export const WithFullSizeItem = () => (
+export const WithFullSizeItem = meta.story(() => (
   <Header>
     <Header.Item>Item 1</Header.Item>
     <Header.Item full>Item 2</Header.Item>
     <Header.Item className={classes.LastItem}>Item 3</Header.Item>
   </Header>
-)
+))
 
-export const WithLinks = () => (
+export const WithLinks = meta.story(() => (
   <Header>
     <Header.Item>
       <Header.Link href="#">About</Header.Link>
@@ -29,9 +29,9 @@ export const WithLinks = () => (
       <Header.Link href="#">Team</Header.Link>
     </Header.Item>
   </Header>
-)
+))
 
-export const WithManyItems = () => (
+export const WithManyItems = meta.story(() => (
   <Header>
     <Header.Item>
       <Header.Link className={classes.Logo} href="#">
@@ -53,4 +53,4 @@ export const WithManyItems = () => (
       <Avatar src="https://github.com/octocat.png" size={20} square alt="@octocat" />
     </Header.Item>
   </Header>
-)
+))

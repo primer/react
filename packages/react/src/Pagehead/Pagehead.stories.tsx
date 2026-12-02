@@ -1,37 +1,37 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Pagehead from './Pagehead'
 import Heading from '../Heading'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/Pagehead',
   component: Pagehead,
-} as Meta<typeof Pagehead>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <Pagehead>
     <Heading as="h2" variant="small">
       Pagehead
     </Heading>
   </Pagehead>
-)
+))
 
-export const Playground: StoryFn<typeof Pagehead> = args => (
-  <Pagehead {...args}>
-    <Heading as="h2" variant="small">
-      Pagehead
-    </Heading>
-  </Pagehead>
-)
-
-Playground.args = {
-  as: 'div',
-}
-
-Playground.argTypes = {
-  as: {
-    control: {
-      type: 'select',
-      options: ['div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+export const Playground = meta.story({
+  render: args => (
+    <Pagehead {...args}>
+      <Heading as="h2" variant="small">
+        Pagehead
+      </Heading>
+    </Pagehead>
+  ),
+  args: {
+    as: 'div',
+  },
+  argTypes: {
+    as: {
+      control: {
+        type: 'select',
+        options: ['div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+      },
     },
   },
-}
+})

@@ -1,3 +1,4 @@
+import {definePreview} from '@storybook/react-vite'
 import React, {useEffect, Profiler} from 'react'
 import {ThemeProvider} from '../src/ThemeProvider'
 import BaseStyles from '../src/BaseStyles'
@@ -7,6 +8,10 @@ import {clsx} from 'clsx'
 
 import './storybook.css'
 import './primitives-v8.css'
+import addonA11y from '@storybook/addon-a11y'
+import addonLinks from '@storybook/addon-links'
+import addonDocs from '@storybook/addon-docs'
+import * as githubUiStorybookAddonPerformancePanel from '@github-ui/storybook-addon-performance-panel/preview'
 
 // TODO: Update the hard-coded values when the primitives are ready
 const breakpoints = ['544px', '768px', '1012px', '1280px']
@@ -51,7 +56,7 @@ for (const flag of featureFlagEnvList) {
   }
 }
 
-export default {
+export default definePreview({
   globalTypes: {
     colorScheme: {
       name: 'Theme',
@@ -164,4 +169,5 @@ export default {
       codePanel: true,
     },
   },
-}
+  addons: [addonA11y(), addonLinks(), addonDocs(), githubUiStorybookAddonPerformancePanel],
+})

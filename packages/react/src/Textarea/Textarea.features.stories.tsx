@@ -1,23 +1,24 @@
+import preview from '../../.storybook/preview'
 import {useState} from 'react'
 import FormControl from '../FormControl'
 import Heading from '../Heading'
 import {Stack} from '../Stack'
 import Textarea from '../Textarea'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Textarea/Features',
-}
+})
 
-export const Disabled = () => (
+export const Disabled = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <Textarea disabled />
     </FormControl>
   </form>
-)
+))
 
-export const WithCaption = () => (
+export const WithCaption = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -25,9 +26,9 @@ export const WithCaption = () => (
       <Textarea />
     </FormControl>
   </form>
-)
+))
 
-export const VisuallyHiddenLabel = () => (
+export const VisuallyHiddenLabel = meta.story(() => (
   <form>
     <Heading as="h2" variant="small">
       Primer form title
@@ -38,9 +39,9 @@ export const VisuallyHiddenLabel = () => (
       <FormControl.Caption>Label is visually hidden; the title describes the purpose visually</FormControl.Caption>
     </FormControl>
   </form>
-)
+))
 
-export const Error = () => (
+export const Error = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -48,9 +49,9 @@ export const Error = () => (
       <FormControl.Validation variant="error">Something went wrong</FormControl.Validation>
     </FormControl>
   </form>
-)
+))
 
-export const Success = () => (
+export const Success = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -58,36 +59,36 @@ export const Success = () => (
       <FormControl.Validation variant="success">Success</FormControl.Validation>
     </FormControl>
   </form>
-)
+))
 
-export const Block = () => (
+export const Block = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <Textarea block />
     </FormControl>
   </form>
-)
+))
 
-export const CustomHeight = () => (
+export const CustomHeight = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <Textarea rows={3} />
     </FormControl>
   </form>
-)
+))
 
-export const CustomWidth = () => (
+export const CustomWidth = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <Textarea cols={60} />
     </FormControl>
   </form>
-)
+))
 
-export const CustomResizeBehavior = () => (
+export const CustomResizeBehavior = meta.story(() => (
   <Stack as="form">
     <FormControl>
       <FormControl.Label>Resize in either direction (default)</FormControl.Label>
@@ -106,36 +107,36 @@ export const CustomResizeBehavior = () => (
       <Textarea resize="vertical" />
     </FormControl>
   </Stack>
-)
+))
 
-export const AutoSize = () => (
+export const AutoSize = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Automatically growing textarea</FormControl.Label>
       <Textarea autoSize />
     </FormControl>
   </form>
-)
+))
 
-export const MinimumHeight = () => (
+export const MinimumHeight = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <Textarea rows={1} minHeight={100} />
     </FormControl>
   </form>
-)
+))
 
-export const MaximumHeight = () => (
+export const MaximumHeight = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <Textarea rows={20} maxHeight={200} />
     </FormControl>
   </form>
-)
+))
 
-export const WithCharacterLimit = () => {
+export const WithCharacterLimit = meta.story(() => {
   const [value, setValue] = useState('')
 
   return (
@@ -146,9 +147,9 @@ export const WithCharacterLimit = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithCharacterLimitAndCaption = () => {
+export const WithCharacterLimitAndCaption = meta.story(() => {
   const [value, setValue] = useState('')
 
   return (
@@ -160,9 +161,9 @@ export const WithCharacterLimitAndCaption = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithCharacterLimitExceeded = () => {
+export const WithCharacterLimitExceeded = meta.story(() => {
   const [value, setValue] = useState(
     'This is a very long bio text that will definitely exceed the character limit that we have set for this textarea field. It keeps going and going.',
   )
@@ -176,4 +177,4 @@ export const WithCharacterLimitExceeded = () => {
       </FormControl>
     </form>
   )
-}
+})

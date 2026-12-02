@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {ActionList} from '.'
 import {Item} from './Item'
 import {LinkItem} from './LinkItem'
@@ -34,13 +34,13 @@ import {KeybindingHint} from '../KeybindingHint'
 import {FeatureFlags} from '../FeatureFlags'
 import classes from './ActionList.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/ActionList/Features',
   component: ActionList,
   subcomponents: {Item, LinkItem, Group, Divider, Description},
-} as Meta<typeof ActionList>
+})
 
-export const SimpleList = () => (
+export const SimpleList = meta.story(() => (
   <ActionList>
     <ActionList.Item>Copy link</ActionList.Item>
     <ActionList.Item>Quote reply</ActionList.Item>
@@ -48,9 +48,9 @@ export const SimpleList = () => (
     <ActionList.Divider />
     <ActionList.Item variant="danger">Delete file</ActionList.Item>
   </ActionList>
-)
+))
 
-export const WithVisualListHeading = () => (
+export const WithVisualListHeading = meta.story(() => (
   <ActionList>
     <ActionList.Heading as="h2" size="small">
       Filter by
@@ -105,9 +105,9 @@ export const WithVisualListHeading = () => (
       </ActionList.Item>
     </ActionList.Group>
   </ActionList>
-)
+))
 
-export const WithCustomHeading = () => (
+export const WithCustomHeading = meta.story(() => (
   <>
     <Heading as="h1" id="list-heading" className={classes.HeadingLarge}>
       Details
@@ -145,8 +145,8 @@ export const WithCustomHeading = () => (
       </ActionList.LinkItem>
     </ActionList>
   </>
-)
-export const WithIcons = () => (
+))
+export const WithIcons = meta.story(() => (
   <ActionList>
     <ActionList.Item>
       <ActionList.LeadingVisual>
@@ -179,7 +179,7 @@ export const WithIcons = () => (
       4 vulnerabilities
     </ActionList.Item>
   </ActionList>
-)
+))
 
 const users = [
   {login: 'pksjce', name: 'Pavithra Kodmad'},
@@ -191,7 +191,7 @@ const users = [
   {login: 'siddharthkp', name: 'Siddharth Kshetrapal'},
 ]
 
-export const WithAvatars = () => (
+export const WithAvatars = meta.story(() => (
   <ActionList>
     {users.map(user => (
       <ActionList.Item key={user.login}>
@@ -202,17 +202,17 @@ export const WithAvatars = () => (
       </ActionList.Item>
     ))}
   </ActionList>
-)
+))
 
-export const ItemDividers = () => (
+export const ItemDividers = meta.story(() => (
   <ActionList showDividers>
     <ActionList.Item>Copy link</ActionList.Item>
     <ActionList.Item>Quote reply</ActionList.Item>
     <ActionList.Item>Edit comment</ActionList.Item>
   </ActionList>
-)
+))
 
-export const DisableItemGap = () => (
+export const DisableItemGap = meta.story(() => (
   <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
     <ActionList.ContainerContext.Provider value={{container: 'NavList'}}>
       <Heading as="h3">Default item gap</Heading>
@@ -230,9 +230,9 @@ export const DisableItemGap = () => (
       </ActionList>
     </ActionList.ContainerContext.Provider>
   </FeatureFlags>
-)
+))
 
-export const SingleDivider = () => (
+export const SingleDivider = meta.story(() => (
   <ActionList>
     <ActionList.Item>Copy link</ActionList.Item>
     <ActionList.Item>Quote reply</ActionList.Item>
@@ -240,9 +240,9 @@ export const SingleDivider = () => (
     <ActionList.Divider />
     <ActionList.Item variant="danger">Delete file</ActionList.Item>
   </ActionList>
-)
+))
 
-export const InlineDescription = () => (
+export const InlineDescription = meta.story(() => (
   <ActionList>
     {users.map(user => (
       <ActionList.Item key={user.login}>
@@ -254,9 +254,9 @@ export const InlineDescription = () => (
       </ActionList.Item>
     ))}
   </ActionList>
-)
+))
 
-export const BlockDescription = () => (
+export const BlockDescription = meta.story(() => (
   <ActionList>
     {users.map(user => (
       <ActionList.Item key={user.login}>
@@ -268,7 +268,7 @@ export const BlockDescription = () => (
       </ActionList.Item>
     ))}
   </ActionList>
-)
+))
 
 const projects = [
   {name: 'Primer Backlog', scope: 'GitHub'},
@@ -277,7 +277,7 @@ const projects = [
   {name: 'Primer React', scope: 'github/primer'},
 ]
 
-export const SingleSelect = () => {
+export const SingleSelect = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState(0)
   return (
     <ActionList selectionVariant="single" showDividers role="menu" aria-label="Project">
@@ -298,9 +298,9 @@ export const SingleSelect = () => {
       ))}
     </ActionList>
   )
-}
+})
 
-export const InactiveSingleSelect = () => {
+export const InactiveSingleSelect = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState(1)
   return (
     <ActionList selectionVariant="single" showDividers role="menu" aria-label="Project">
@@ -318,9 +318,9 @@ export const InactiveSingleSelect = () => {
       </ActionList.Item>
     </ActionList>
   )
-}
+})
 
-export const MultiSelect = () => {
+export const MultiSelect = meta.story(() => {
   const [selectedIndices, setSelectedIndices] = React.useState<number[]>([0])
   const handleSelect = (index: number) => {
     if (selectedIndices.includes(index)) {
@@ -349,9 +349,9 @@ export const MultiSelect = () => {
       ))}
     </ActionList>
   )
-}
+})
 
-export const ListboxSingleSelect = () => {
+export const ListboxSingleSelect = meta.story(() => {
   const [selectedIndice, setSelectedIndice] = React.useState<number>(0)
   const handleSelect = (index: number) => {
     setSelectedIndice(index)
@@ -377,9 +377,9 @@ export const ListboxSingleSelect = () => {
       ))}
     </ActionList>
   )
-}
+})
 
-export const ListboxMultiSelect = () => {
+export const ListboxMultiSelect = meta.story(() => {
   const [selectedIndices, setSelectedIndices] = React.useState<number[]>([0])
   const handleSelect = (index: number) => {
     if (selectedIndices.includes(index)) {
@@ -408,9 +408,9 @@ export const ListboxMultiSelect = () => {
       ))}
     </ActionList>
   )
-}
+})
 
-export const WithDynamicContent = () => {
+export const WithDynamicContent = meta.story(() => {
   const [isTrue, setIsTrue] = React.useState(false)
 
   return (
@@ -424,9 +424,9 @@ export const WithDynamicContent = () => {
       </ActionList.Item>
     </ActionList>
   )
-}
+})
 
-export const DisabledSelectedMultiselect = () => (
+export const DisabledSelectedMultiselect = meta.story(() => (
   <ActionList selectionVariant="multiple" role="menu" aria-label="Project">
     <ActionList.Item role="menuitemcheckbox" selected aria-checked disabled>
       Selected disabled item
@@ -435,9 +435,9 @@ export const DisabledSelectedMultiselect = () => (
       Item 2
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const DisabledMultiselect = () => (
+export const DisabledMultiselect = meta.story(() => (
   <ActionList selectionVariant="multiple" role="menu" aria-label="Project">
     <ActionList.Item role="menuitemcheckbox" selected={false} aria-checked={false} disabled>
       Disabled item
@@ -446,9 +446,9 @@ export const DisabledMultiselect = () => (
       Item 2
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const InactiveMultiselect = () => {
+export const InactiveMultiselect = meta.story(() => {
   const [selectedIndices, setSelectedIndices] = React.useState<number[]>([0])
   const handleSelect = (index: number) => {
     if (selectedIndices.includes(index)) {
@@ -473,9 +473,9 @@ export const InactiveMultiselect = () => {
       </ActionList.Item>
     </ActionList>
   )
-}
+})
 
-export const DisabledItem = () => {
+export const DisabledItem = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState(0)
   return (
     <ActionList selectionVariant="single" showDividers role="menu" aria-label="Project">
@@ -497,9 +497,9 @@ export const DisabledItem = () => {
       ))}
     </ActionList>
   )
-}
+})
 
-export const InactiveItem = () => {
+export const InactiveItem = meta.story(() => {
   return (
     <ActionList aria-label="Project">
       {projects.map((project, index) => (
@@ -513,9 +513,9 @@ export const InactiveItem = () => {
       ))}
     </ActionList>
   )
-}
+})
 
-export const LoadingItem = () => {
+export const LoadingItem = meta.story(() => {
   return (
     <ActionList aria-label="Project">
       {projects.map((project, index) => (
@@ -526,9 +526,9 @@ export const LoadingItem = () => {
       ))}
     </ActionList>
   )
-}
+})
 
-export const Links = () => (
+export const Links = meta.story(() => (
   <ActionList>
     <ActionList.Heading as="h1" className={classes.HeadingSmall}>
       Details
@@ -564,9 +564,9 @@ export const Links = () => (
       <strong>225</strong> forks
     </ActionList.LinkItem>
   </ActionList>
-)
+))
 
-export const CustomItemChildren = () => (
+export const CustomItemChildren = meta.story(() => (
   <ActionList>
     <ActionList.Item>
       <ActionList.LeadingVisual>
@@ -578,9 +578,9 @@ export const CustomItemChildren = () => (
       </ActionList.TrailingVisual>
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const TextWrapAndTruncation = () => (
+export const TextWrapAndTruncation = meta.story(() => (
   <div className={classes.BoxWithMaxWidth}>
     <ActionList showDividers>
       <ActionList.Item>
@@ -649,14 +649,14 @@ export const TextWrapAndTruncation = () => (
       </ActionList.Item>
     </ActionList>
   </div>
-)
+))
 
 const teams = [
   {id: '5025661', type: 'team', slug: 'github/primer-reviewers', name: 'Primer Reviewers', members: 20},
   {id: '1929972', type: 'team', slug: 'github/design-infrastructure', name: 'Design Infrastructure', members: 20},
 ]
 
-export const ConditionalChildren = () => {
+export const ConditionalChildren = meta.story(() => {
   type reviewerType = {name: string; id?: string; type?: string; login?: string; slug?: string; members?: number}
   const potentialReviewers: reviewerType[] = [...teams, ...users]
 
@@ -687,7 +687,7 @@ export const ConditionalChildren = () => {
       ))}
     </ActionList>
   )
-}
+})
 
 const SideEffectDescription = () => {
   const [seconds, setSeconds] = React.useState(0)
@@ -701,7 +701,7 @@ const SideEffectDescription = () => {
   return <>{seconds} seconds passed</>
 }
 
-export const ChildWithSideEffects = () => {
+export const ChildWithSideEffects = meta.story(() => {
   const user = users[0]
   const [selected, setSelected] = React.useState(true)
 
@@ -718,9 +718,9 @@ export const ChildWithSideEffects = () => {
       </ActionList.Item>
     </ActionList>
   )
-}
+})
 
-export const InsideOverlay = () => {
+export const InsideOverlay = meta.story(() => {
   const [open, setOpen] = React.useState(false)
   const toggle = () => setOpen(!open)
   return (
@@ -755,9 +755,9 @@ export const InsideOverlay = () => {
       </ActionList>
     </AnchoredOverlay>
   )
-}
+})
 
-export const GroupWithSubtleTitle = () => {
+export const GroupWithSubtleTitle = meta.story(() => {
   const [assignees, setAssignees] = React.useState(users.slice(0, 1))
 
   const toggleAssignee = (assignee: (typeof users)[number]) => {
@@ -789,9 +789,9 @@ export const GroupWithSubtleTitle = () => {
       </ActionList.Group>
     </ActionList>
   )
-}
+})
 
-export const GroupWithFilledTitle = () => {
+export const GroupWithFilledTitle = meta.story(() => {
   const [assignees, setAssignees] = React.useState(users.slice(0, 1))
 
   const toggleAssignee = (assignee: (typeof users)[number]) => {
@@ -823,9 +823,9 @@ export const GroupWithFilledTitle = () => {
       </ActionList.Group>
     </ActionList>
   )
-}
+})
 
-export const WithCustomTrailingVisuals = () => (
+export const WithCustomTrailingVisuals = meta.story(() => (
   <ActionList>
     <ActionList.Item>
       <ActionList.LeadingVisual>
@@ -855,9 +855,9 @@ export const WithCustomTrailingVisuals = () => (
       </ActionList.TrailingVisual>
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const WithKeyboardShortcuts = () => (
+export const WithKeyboardShortcuts = meta.story(() => (
   <ActionList>
     <ActionList.Item>
       New file
@@ -885,9 +885,9 @@ export const WithKeyboardShortcuts = () => (
       </ActionList.TrailingVisual>
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const WithTrailingCount = () => (
+export const WithTrailingCount = meta.story(() => (
   <ActionList>
     <ActionList.Item>
       <ActionList.LeadingVisual>
@@ -926,9 +926,9 @@ export const WithTrailingCount = () => (
       </ActionList.TrailingVisual>
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const WithTrailingAction = () => {
+export const WithTrailingAction = meta.story(() => {
   const [loadingState, setLoadingState] = React.useState(false)
 
   // Auto-toggle every 2.5 seconds to continuously show transitions
@@ -1019,73 +1019,77 @@ export const WithTrailingAction = () => {
       </ActionList.Item>
     </ActionList>
   )
-}
+})
 
-export const WithTrailingActionOnGroupHeading = () => (
-  <FeatureFlags flags={{primer_react_action_list_group_heading_trailing_action: true}}>
-    <ActionList>
-      <ActionList.Group>
-        <ActionList.GroupHeading as="h3">
-          Custom fields
-          <ActionList.GroupHeading.TrailingAction label="New field" icon={PlusIcon} />
-        </ActionList.GroupHeading>
-        <ActionList.Item>
-          <ActionList.LeadingVisual>
-            <FileDirectoryIcon />
-          </ActionList.LeadingVisual>
-          Field 1
-        </ActionList.Item>
-        <ActionList.Item>
-          <ActionList.LeadingVisual>
-            <FileDirectoryIcon />
-          </ActionList.LeadingVisual>
-          Field 2
-        </ActionList.Item>
-      </ActionList.Group>
-      <ActionList.Group>
-        <ActionList.GroupHeading as="h3" variant="filled">
-          Repositories
-          <ActionList.GroupHeading.TrailingAction as="a" href="#" label="Manage repositories" icon={ProjectIcon} />
-        </ActionList.GroupHeading>
-        <ActionList.Item>primer/react</ActionList.Item>
-        <ActionList.Item>primer/primitives</ActionList.Item>
-      </ActionList.Group>
-    </ActionList>
-  </FeatureFlags>
-)
+export const WithTrailingActionOnGroupHeading = meta.story({
+  render: () => (
+    <FeatureFlags flags={{primer_react_action_list_group_heading_trailing_action: true}}>
+      <ActionList>
+        <ActionList.Group>
+          <ActionList.GroupHeading as="h3">
+            Custom fields
+            <ActionList.GroupHeading.TrailingAction label="New field" icon={PlusIcon} />
+          </ActionList.GroupHeading>
+          <ActionList.Item>
+            <ActionList.LeadingVisual>
+              <FileDirectoryIcon />
+            </ActionList.LeadingVisual>
+            Field 1
+          </ActionList.Item>
+          <ActionList.Item>
+            <ActionList.LeadingVisual>
+              <FileDirectoryIcon />
+            </ActionList.LeadingVisual>
+            Field 2
+          </ActionList.Item>
+        </ActionList.Group>
+        <ActionList.Group>
+          <ActionList.GroupHeading as="h3" variant="filled">
+            Repositories
+            <ActionList.GroupHeading.TrailingAction as="a" href="#" label="Manage repositories" icon={ProjectIcon} />
+          </ActionList.GroupHeading>
+          <ActionList.Item>primer/react</ActionList.Item>
+          <ActionList.Item>primer/primitives</ActionList.Item>
+        </ActionList.Group>
+      </ActionList>
+    </FeatureFlags>
+  ),
+  name: 'With TrailingAction on GroupHeading (behind feature flag)',
+})
 
-WithTrailingActionOnGroupHeading.storyName = 'With TrailingAction on GroupHeading (behind feature flag)'
+export const WithLeadingVisualOnGroupHeading = meta.story({
+  render: () => {
+    return (
+      <FeatureFlags flags={{primer_react_action_list_group_heading_leading_visual: true}}>
+        <ActionList>
+          <ActionList.Group>
+            <ActionList.GroupHeading as="h3">
+              <ActionList.GroupHeading.LeadingVisual>
+                <FileDirectoryIcon />
+              </ActionList.GroupHeading.LeadingVisual>
+              Custom fields
+            </ActionList.GroupHeading>
+            <ActionList.Item>Field 1</ActionList.Item>
+            <ActionList.Item>Field 2</ActionList.Item>
+          </ActionList.Group>
+          <ActionList.Group>
+            <ActionList.GroupHeading as="h3" variant="filled">
+              <ActionList.GroupHeading.LeadingVisual>
+                <ProjectIcon />
+              </ActionList.GroupHeading.LeadingVisual>
+              Repositories
+            </ActionList.GroupHeading>
+            <ActionList.Item>primer/react</ActionList.Item>
+            <ActionList.Item>primer/primitives</ActionList.Item>
+          </ActionList.Group>
+        </ActionList>
+      </FeatureFlags>
+    )
+  },
+  name: 'With LeadingVisual on GroupHeading (behind feature flag)',
+})
 
-export const WithLeadingVisualOnGroupHeading = () => (
-  <FeatureFlags flags={{primer_react_action_list_group_heading_leading_visual: true}}>
-    <ActionList>
-      <ActionList.Group>
-        <ActionList.GroupHeading as="h3">
-          <ActionList.GroupHeading.LeadingVisual>
-            <FileDirectoryIcon />
-          </ActionList.GroupHeading.LeadingVisual>
-          Custom fields
-        </ActionList.GroupHeading>
-        <ActionList.Item>Field 1</ActionList.Item>
-        <ActionList.Item>Field 2</ActionList.Item>
-      </ActionList.Group>
-      <ActionList.Group>
-        <ActionList.GroupHeading as="h3" variant="filled">
-          <ActionList.GroupHeading.LeadingVisual>
-            <ProjectIcon />
-          </ActionList.GroupHeading.LeadingVisual>
-          Repositories
-        </ActionList.GroupHeading>
-        <ActionList.Item>primer/react</ActionList.Item>
-        <ActionList.Item>primer/primitives</ActionList.Item>
-      </ActionList.Group>
-    </ActionList>
-  </FeatureFlags>
-)
-
-WithLeadingVisualOnGroupHeading.storyName = 'With LeadingVisual on GroupHeading (behind feature flag)'
-
-export const FullVariant = () => (
+export const FullVariant = meta.story(() => (
   <ActionList variant="full">
     <ActionList.Item>Copy link</ActionList.Item>
     <ActionList.Item>Quote reply</ActionList.Item>
@@ -1093,9 +1097,9 @@ export const FullVariant = () => (
     <ActionList.Divider />
     <ActionList.Item variant="danger">Delete file</ActionList.Item>
   </ActionList>
-)
+))
 
-export const LargeItem = () => (
+export const LargeItem = meta.story(() => (
   <ActionList>
     <ActionList.Item size="large">Large item</ActionList.Item>
     <ActionList.Item size="large">
@@ -1107,9 +1111,9 @@ export const LargeItem = () => (
       <ActionList.Description variant="block">With block description</ActionList.Description>
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const SmallItem = () => (
+export const SmallItem = meta.story(() => (
   <ActionList>
     <ActionList.Item size="small">Small item</ActionList.Item>
     <ActionList.Item size="small">
@@ -1121,4 +1125,4 @@ export const SmallItem = () => (
       <ActionList.Description variant="block">With block description</ActionList.Description>
     </ActionList.Item>
   </ActionList>
-)
+))
