@@ -257,10 +257,13 @@ function getComponentNodeForSymbol(checker: ts.TypeChecker, componentSymbol: ts.
 
   if (ts.isExportAssignment(declaration)) {
     // If the declaration is an export assignment, we need to find the symbol it exports
-    const exportSymbol = checker.getSymbolAtLocation(declaration.getChildren()[0])
-    if (!exportSymbol) {
+    const exportedSymbol = checker.getSymbolAtLocation(declaration.getChildren()[0])
+    if (!exportedSymbol) {
       throw new Error(`Unable to find export symbol for component ${componentSymbol.getName()}`)
     }
+    // `import X from './X'; export default X` exports the import, so follow it to the component itself
+    const exportSymbol =
+      exportedSymbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exportedSymbol) : exportedSymbol
     const exportDeclarations = exportSymbol.getDeclarations()
     if (!exportDeclarations || exportDeclarations.length === 0) {
       throw new Error(`No declarations found for export symbol of component ${componentSymbol.getName()}`)

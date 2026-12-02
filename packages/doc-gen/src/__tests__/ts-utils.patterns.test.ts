@@ -31,6 +31,11 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     expect(info.props.beta).toMatchObject({name: 'beta', type: 'string', required: false})
   })
 
+  it('extracts props for a default export of an imported component', () => {
+    const info = parseTypeInfo(path.join(FIXTURE_PATH, 'default-reexport'), 'ReexportedComponent')
+    expect(info.props.title).toMatchObject({name: 'title', type: 'string', required: true})
+  })
+
   it('extracts props for NestedComponent', () => {
     const info = parseTypeInfo(FIXTURE_PATH, 'NestedComponent')
     expect(info.props.bar).toMatchObject({name: 'bar', type: 'string', required: true})
