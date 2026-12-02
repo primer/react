@@ -654,26 +654,27 @@ describe('MCP server', () => {
     })
   })
 
-  it('retrieves component documentation using the public component slug', async () => {
-    const url = 'https://primer.style/product/components/action-bar/llms.txt'
-    const body = '# ActionBar\n\nSynthetic component documentation.'
+  it('retrieves component examples using the public component slug', async () => {
+    const url = 'https://primer.style/product/components/action-bar'
+    const html = '<main><p>ActionBar examples.</p></main>'
     const fetchMock = vi.mocked(fetch)
     fetchMock.mockImplementation(async input => {
       if (input.toString() === url) {
-        return new Response(body)
-      }
-
-      if (input.toString() === 'https://primer.style/product/components/actionbar/llms.txt') {
-        return new Response(null, {status: 404})
+        return new Response(html)
       }
 
       throw new Error(`Unexpected fetch request: ${input}`)
     })
 
-    const result = await client.callTool({name: 'get_component', arguments: {name: 'ActionBar'}})
+    const result = await client.callTool({name: 'get_component_examples', arguments: {name: 'ActionBar'}})
 
     expect(result.isError).not.toBe(true)
-    expect(result.content).toEqual([{type: 'text', text: body}])
+    expect(result.content).toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining('ActionBar examples.'),
+      }),
+    )
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(url)
   })
