@@ -13,7 +13,13 @@ import {useFeatureFlag} from '../FeatureFlags'
 import type {heightMap, widthMap} from './constants'
 
 type StyledOverlayProps = {
+  /**
+   * Sets the width of the overlay, pick from our set list of widths, or pass `auto` to size it to its content. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`.
+   */
   width?: keyof typeof widthMap
+  /**
+   * Sets the height of the overlay, pick from our set list of heights, or pass `auto` to size it to its content. `xsmall` corresponds to `192px`, `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`.
+   */
   height?: keyof typeof heightMap
   maxHeight?: keyof Omit<typeof heightMap, 'auto' | 'initial'>
   maxWidth?: keyof Omit<typeof widthMap, 'auto'>
