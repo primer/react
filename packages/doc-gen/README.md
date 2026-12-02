@@ -18,11 +18,15 @@ In order to validate that the properties taken from TypeScript and the authored 
 npx doc-gen validate ./packages/react/src/Button
 ```
 
-This will display a table summary of all props found in `.docs.json` and ensure they are also present in TypeScript.
+This will display a table summary of all props found in `.docs.json` and ensure they are also present in TypeScript. Props marked `derive` are compared after their TypeScript values are merged in, matching what the build publishes.
 
 #### Deriving Props from TS
 
 In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. Any property marked as _derived_ that are not found within the TS source will throw an error.
+
+Derived types are printed as declared in the source (e.g. `typeof Group`, `Variant`, `React.ReactNode`). The checker's resolved type is used instead when the declaration uses an indexed access type (`Props['key']`), when the prop is declared differently across union variants, or when there is no written type to print.
+
+Props that only come from third-party types such as `@types/react` are not derived. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
 
 <table>
 <tr><td>Before</td><td>After</td></tr>
