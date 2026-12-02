@@ -12,8 +12,7 @@
   "props": [
     {
       "name": "caret",
-      "derive": true,
-      "type": "'top' | 'bottom' | 'left' | 'right' | 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'left-bottom' | 'left-top' | 'right-bottom' | 'right-top'"
+      "derive": true
     },
     {
       "name": "open",

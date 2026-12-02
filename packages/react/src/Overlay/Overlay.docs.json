@@ -75,23 +75,19 @@
     },
     {
       "name": "top",
-      "derive": true,
-      "type": "React.CSSProperties['top']"
+      "derive": true
     },
     {
       "name": "left",
-      "derive": true,
-      "type": "React.CSSProperties['left']"
+      "derive": true
     },
     {
       "name": "right",
-      "derive": true,
-      "type": "React.CSSProperties['right']"
+      "derive": true
     },
     {
       "name": "bottom",
-      "derive": true,
-      "type": "React.CSSProperties['bottom']"
+      "derive": true
     },
     {
       "name": "position",

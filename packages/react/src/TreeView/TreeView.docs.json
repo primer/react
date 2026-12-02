@@ -112,8 +112,7 @@
         },
         {
           "name": "as",
-          "derive": true,
-          "type": "React.ElementType"
+          "derive": true
         }
       ]
     },
@@ -169,8 +168,7 @@
         },
         {
           "name": "state",
-          "derive": true,
-          "type": "'initial' | 'loading' | 'done' | 'error'"
+          "derive": true
         },
         {
           "name": "count",
