@@ -501,6 +501,81 @@ export function checkChildren(entries) {
   )
 }
 
+// Shared prop concepts and the values the prop naming guide allows.
+const sizeScale = new Set(['xsmall', 'small', 'medium', 'large', 'xlarge'])
+const booleanConcepts = ['open', 'defaultOpen', 'disabled', 'loading', 'selected', 'expanded']
+const sharedConcepts = ['size', 'variant', ...booleanConcepts]
+
+// The values of a string-literal union: 'small' | "medium" gives ['small', 'medium']
+const quoted = type => [...(type ?? '').matchAll(/'([^']+)'|"([^"]+)"/g)].map(match => match[1] ?? match[2])
+// TypeScript can print an alias such as `Size`. Then the docs.json type gives the values.
+const literalValues = prop => (quoted(prop.type).length ? quoted(prop.type) : quoted(prop.docsType))
+const cleanDefault = value => String(value ?? '').replace(/^['"]|['"]$/g, '')
+const normalizeType = type => (type ?? '').replace(/\s+/g, ' ').trim()
+
+// Rules from the prop naming guide. Each returns a GAP message.
+function guideViolations(where, prop) {
+  const violations = []
+  // isOpen, defaultIsOpen
+  if (/^(?:is|defaultIs)[A-Z]/.test(prop.name) && normalizeType(prop.type) === 'boolean')
+    violations.push(`${where} uses an \`is\` prefix for state`)
+  if (prop.name === 'size') {
+    const values = literalValues(prop)
+    const outside = values.filter(value => !sizeScale.has(value))
+    if (outside.length > 0)
+      violations.push(`${where} uses ${outside.map(v => `'${v}'`).join(', ')} outside the size scale`)
+    const fallback = cleanDefault(prop.defaultValue)
+    if (values.includes('medium') && fallback && fallback !== 'medium')
+      violations.push(`${where} defaults to '${fallback}' instead of 'medium'`)
+  }
+  if (prop.name === 'variant') {
+    const sizes = literalValues(prop).filter(value => sizeScale.has(value))
+    if (sizes.length > 0) violations.push(`${where} uses size values (${sizes.join(', ')})`)
+  }
+  return violations
+}
+
+// A boolean concept with a different type from every other component that uses it.
+function peerDifference(where, prop, peers) {
+  const mine = normalizeType(prop.type)
+  if (!booleanConcepts.includes(prop.name) || !mine || mine === 'boolean' || peers.length === 0) return null
+  if (peers.every(peer => normalizeType(peer.type) === 'boolean'))
+    return `${where} is \`${mine}\`; other components use \`boolean\``
+  return null
+}
+
+// NAMES-DEFAULTS first pass. Guide violations are a GAP. Differences from other components are
+// listed for a reviewer. The shape of `on*` callbacks belongs to STATE-CALLBACK.
+export function checkNamesDefaults(component, entries, others) {
+  if (entries.every(entry => entry.props.length === 0))
+    return row('NAMES-DEFAULTS', 'NOT MEASURED', 'No props from doc-gen or docs.json.', 'Nothing to compare')
+  const gaps = []
+  const review = []
+  for (const entry of entries) {
+    const names = new Set(entry.props.map(prop => prop.name))
+    for (const prop of entry.props) {
+      const where = `${entry.name}.${prop.name}`
+      gaps.push(...guideViolations(where, prop))
+      if (!sharedConcepts.includes(prop.name)) continue
+      const peers = others.flatMap(other => other.props.filter(peer => peer.name === prop.name))
+      const difference = peerDifference(where, prop, peers)
+      if (difference) review.push(difference)
+    }
+    if (names.has('open') && !names.has('onOpenChange') && (names.has('onOpen') || names.has('onClose')))
+      review.push(`${entry.name} pairs \`open\` with \`onOpen\`/\`onClose\` instead of \`onOpenChange\``)
+  }
+  if (gaps.length > 0)
+    return row('NAMES-DEFAULTS', 'GAP', `${list(gaps, 4)}.${review.length ? ` Also review: ${list(review, 3)}.` : ''}`)
+  if (review.length > 0)
+    return row(
+      'NAMES-DEFAULTS',
+      'UNRESOLVED',
+      `${list(review, 4)}.`,
+      'A reviewer decides whether each difference is intended',
+    )
+  return row('NAMES-DEFAULTS', 'PASS', `Shared props on ${component} match the naming guide and other components.`)
+}
+
 function gitSha(repoRoot) {
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -530,6 +605,9 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
   const record = docGenRecord(docGen, component, path.relative(repoRoot, componentDir))
   const {source: partsSource, parts} = findParts(component, record, docs)
   const entries = componentEntries(component, parts, record, docs)
+  const others = (docGen?.components ?? [])
+    .filter(other => other !== record && !other.error)
+    .flatMap(other => Object.entries(other.props).map(([name, props]) => ({name, props})))
 
   const checks = [
     checkDocs(component, parts, docs, repoRoot, record),
@@ -538,6 +616,7 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
     checkChildren(entries),
     checkRender(entries),
     checkApiProps(entries),
+    checkNamesDefaults(component, entries, others),
     checkTypes({run: typeCheck, repoRoot}),
     checkExports(component, docGen),
     checkStyle(cssFiles, repoRoot),
