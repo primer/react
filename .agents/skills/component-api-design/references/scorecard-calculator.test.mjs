@@ -9,6 +9,7 @@ import {
   letterGrade,
   renderCatalog,
   resolveSource,
+  rubricAnchors,
 } from './scorecard-calculator.mjs'
 
 const sourceSha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
@@ -118,12 +119,16 @@ test('validation rejects incomplete or inconsistent audits', () => {
 test('checkReferences links every check to its catalog line and resolved sources', () => {
   const references = checkReferences('a'.repeat(40))
   const catalog = readFileSync(new URL('./scorecard-calculator.mjs', import.meta.url), 'utf8').split('\n')
+  const rubric = readFileSync(new URL('./rubric.md', import.meta.url), 'utf8')
   assert.deepEqual(Object.keys(references).sort(), Object.keys(checks).sort())
   for (const reference of Object.values(references)) {
     const line = Number(reference.url.match(/\?plain=1#L(\d+)$/)[1])
     assert.ok(catalog[line - 1].startsWith(`  '${reference.id}': {`), reference.id)
     assert.ok(catalog[Number(reference.sectionUrl.match(/#L(\d+)$/)[1]) - 1].startsWith(`  ${reference.section}: '`))
     assert.equal(reference.rule, checks[reference.id].sources[0].quote)
+  }
+  for (const anchor of [...Object.values(rubricAnchors.classifications), ...Object.values(rubricAnchors.severities)]) {
+    assert.ok(rubric.includes(`<a id="${anchor}"></a>`), anchor)
   }
   assert.throws(() => checkReferences('main'), /full commit SHA/)
 })
