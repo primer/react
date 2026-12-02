@@ -5,12 +5,20 @@ import {
   checkSourceSha,
   crossCheckDeterministic,
   loadReport,
+  markdownText,
+  proseText,
+  renderComponentBody,
   summarizeAudit,
   verifyCitations,
 } from './component-api-report.mjs'
 
 const sourceSha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
+const repoUrl = 'https://github.com/primer/react'
 const candidateId = Object.keys(checks).find(id => checks[id].weight === 0)
+
+function run(id) {
+  return {url: `${repoUrl}/actions/runs/${id}`, sha: sourceSha}
+}
 
 function createAudit(component = 'TestComponent') {
   return {
@@ -92,6 +100,16 @@ test('summarizes one to-fix line per finding, by severity, and keeps candidates 
   assert.equal(summarizeAudit(clean).done, true)
 })
 
+test('links markdown evidence in plain view so line anchors work', () => {
+  const audit = createAudit()
+  const finding = setGap(audit, 'PART-DOCS', 'F-1')
+  finding.citations = [
+    {path: 'contributor-docs/adrs/adr-026-parts-based-composition.md', line: '110-117', sha: sourceSha},
+  ]
+  const {body} = renderComponentBody({report: report(audit), run: run(1), repoUrl})
+  assert.match(body, /adr-026-parts-based-composition\.md\?plain=1#L110-L117\)/)
+})
+
 test('rejects citations to missing files or lines past the end of a file', async () => {
   const audit = createAudit()
   const finding = setGap(audit, 'MERGE-REF', 'F-1')
@@ -126,4 +144,15 @@ test('rejects an audit whose verdicts disagree with the deterministic check scri
     () => crossCheckDeterministic(validated, {checks: [{id: 'PART-AS', verdict: 'PASS'}]}),
     /PART-AS is GAP in the audit and PASS in the check script/,
   )
+})
+
+test('finding prose keeps code spans and stays inert outside them', () => {
+  assert.equal(
+    proseText('`Button.LeadingVisual` has no `as` prop, see @octocat #12 <b>x</b> and a stray ` tick'),
+    '`Button.LeadingVisual` has no `as` prop, see @\u200boctocat #\u200b12 \\<b\\>x\\</b\\> and a stray \\` tick',
+  )
+})
+
+test('agent text cannot mention users, link issues, or inject HTML', () => {
+  assert.equal(markdownText('@octocat see #12 <img src=x>\nnext'), '@\u200boctocat see #\u200b12 \\<img src=x\\> next')
 })
