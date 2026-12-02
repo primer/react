@@ -194,7 +194,7 @@ test('summarizes one to-fix line per finding and keeps candidates optional', () 
   covered.verdict = 'COVERED'
   covered.findingId = 'F-1'
   audit.contractFindings.push({
-    ...createFinding({id: 'D-1', checkId: 'ACCESS-01', section: checks['ACCESS-01'].section, severity: 'BLOCK'}),
+    ...createFinding({id: 'D-1', checkId: 'MIG-01', section: checks['MIG-01'].section, severity: 'BLOCK'}),
     classification: 'DEFECT',
   })
   setGap(audit, candidateId, 'C-1', {candidate: true})
@@ -206,7 +206,7 @@ test('summarizes one to-fix line per finding and keeps candidates optional', () 
   assert.deepEqual(
     summary.toFix.map(item => [item.kind, item.checkIds]),
     [
-      ['defect', ['ACCESS-01']],
+      ['defect', ['MIG-01']],
       ['gap', ['PART-01', 'PART-DOCS']],
     ],
   )
@@ -240,7 +240,7 @@ test('creates the tracking issue and a linked component sub-issue with a checkli
     component.body,
     /- \[ \] \*\*MERGE-REF\*\* · FIX: Finding F-1\. Evidence: \[`packages\/react\/src\/TestComponent\.tsx:10-12`\]\(https:\/\/github\.com\/primer\/react\/blob\/2128032dca65a1bd565fe382c2e91c638c6473a4\/packages\/react\/src\/TestComponent\.tsx#L10-L12\)\. Fix: Add the requirement/,
   )
-  assert.match(tracking.body, /\| TestComponent \| .+ \| Conclusive \| 1 \| 0 \| #100 \|/)
+  assert.match(tracking.body, /\| TestComponent \| .+ \| Conclusive \| 1 \| 0 \| 0 \| #100 \|/)
   assert.deepEqual([...fake.links.get(tracking.number)], [component.id])
   assert.equal(fake.comments.length, 0)
 })
@@ -311,13 +311,13 @@ test('attaches run details as issue artifacts and replaces them by name on the n
 
 test('a component with missing evidence stays open', async () => {
   const audit = createAudit()
-  const row = audit.checks.find(item => item.id === 'ACCESS-01')
+  const row = audit.checks.find(item => item.id === 'MIG-01')
   row.verdict = 'NOT MEASURED'
   row.reason = 'Tests did not run'
   const fake = makeFakeApi()
   await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
   assert.equal(componentIssue(fake).state, 'open')
-  assert.match(componentIssue(fake).body, /- \*\*ACCESS-01\*\* not measured: Tests did not run\./)
+  assert.match(componentIssue(fake).body, /- \*\*MIG-01\*\* not measured: Tests did not run\./)
 })
 
 test('a retry after a sub-issue failure reuses the created issues', async () => {

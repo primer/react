@@ -430,16 +430,18 @@ export function renderTrackingBody({componentIssues, run, repoUrl}) {
     '',
     `**Components:** ${rows.length} · **Open:** ${open} · **Done:** ${rows.length - open}`,
     '',
-    '| Component | Score | Evidence | To fix | Needs evidence | Issue |',
-    '| :-- | :-- | :-- | --: | --: | :-- |',
+    'Optional counts candidate-check gaps. They do not change the score or keep an issue open.',
+    '',
+    '| Component | Score | Evidence | To fix | Needs evidence | Optional | Issue |',
+    '| :-- | :-- | :-- | --: | --: | --: | :-- |',
   ]
   for (const {issue, state} of rows) {
     const issueText = issue.state === 'closed' ? `${issueRef(issue)} (done)` : issueRef(issue)
     lines.push(
-      `| ${markdownText(state.component)} | ${markdownText(state.score)} | ${capitalize(state.status)} | ${Number(state.toFix) || 0} | ${Number(state.needsEvidence) || 0} | ${issueText} |`,
+      `| ${markdownText(state.component)} | ${markdownText(state.score)} | ${capitalize(state.status)} | ${Number(state.toFix) || 0} | ${Number(state.needsEvidence) || 0} | ${Number(state.optional) || 0} | ${issueText} |`,
     )
   }
-  if (rows.length === 0) lines.push('| No components graded yet | | | | | |')
+  if (rows.length === 0) lines.push('| No components graded yet | | | | | | |')
   lines.push('', `Last updated by ${runLabel(run.url)}.`)
   return lines.join('\n')
 }
