@@ -69,8 +69,7 @@
     },
     {
       "name": "onCancel",
-      "derive": true,
-      "type": "() => void"
+      "derive": true
     },
     {
       "name": "renderAnchor",
@@ -136,8 +135,7 @@
     },
     {
       "name": "footer",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "loading",
