@@ -1,57 +1,57 @@
 import type {IconProps} from '@primer/octicons-react'
 import {createDescendantRegistry} from '../utils/descendant-registry'
 
-// adopted from React.AnchorHTMLAttributes
-type LinkProps = {
-  download?: string
-  href?: string
-  hrefLang?: string
-  media?: string
-  ping?: string
-  rel?: string
-  target?: string
-  type?: string
-  referrerPolicy?: React.AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy']
-}
-
-export type UnderlineNavItemProps = {
+type UnderlineNavItemOwnProps = {
   /**
-   * Primary content for an UnderlineNav
+   * Primary content for the item.
    */
   children?: React.ReactNode
 
   /**
-   * Callback that will trigger both on click selection and keyboard selection.
+   * Called when the item is selected by click, Enter, or Space. For example, a manual route binding can be done here (i.e. `navigate(href)` for React Router).
    */
   onSelect?: (event: React.MouseEvent<HTMLAnchorElement> | React.KeyboardEvent<HTMLAnchorElement>) => void
 
   /**
-   * Is `UnderlineNav.Item` current page?
+   * Set `aria-current` to `"page"` to indicate that the item represents the current page. Set `aria-current` to `"location"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current).
+   *
+   * @default false
    */
   'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
 
   /**
-   *  Icon before the text
-   *  @deprecated Use the `leadingVisual` prop instead
+   * The leading icon comes before item label.
+   *
+   * @deprecated Use the `leadingVisual` prop instead
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   icon?: React.FunctionComponent<IconProps> | React.ReactElement<any>
 
   /**
-   * Render a visual before the text
+   * The leading visual comes before item label.
    */
   leadingVisual?: React.ReactElement
 
   /**
    * Renders `UnderlineNav.Item` as given component i.e. react-router's Link
-   **/
+   *
+   * @default 'a'
+   */
   as?: React.ElementType | 'a'
 
   /**
-   * Counter
+   * The number to display in the counter label.
    */
   counter?: number | string
-} & LinkProps
+
+  /**
+   * The URL that the item navigates to. Native anchor items default to `href="#"`. When a custom component is supplied with `as`, no default `href` is added; provide the navigation props required by that component, such as `to` for React Router.
+   */
+  href?: string
+}
+
+export type UnderlineNavItemProps = UnderlineNavItemOwnProps &
+  Omit<React.ComponentPropsWithoutRef<'a'>, keyof UnderlineNavItemOwnProps>
 
 /** Registry of currently-overflowing underline items. If an item is not overflowing, its value will be `null`. */
 export const UnderlineNavItemsRegistry = createDescendantRegistry<UnderlineNavItemProps | null>()
