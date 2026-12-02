@@ -22,7 +22,7 @@ import {useMergedRefs} from '../hooks'
 export type TextInputNonPassthroughProps = {
   /** @deprecated Use `leadingVisual` or `trailingVisual` prop instead */
   icon?: React.ElementType
-  /** Whether the to show a loading indicator in the input */
+  /** Whether to show a loading indicator in the input */
   loading?: boolean
   /**
    * Which position to render the loading indicator
