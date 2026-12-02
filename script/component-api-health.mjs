@@ -3,20 +3,23 @@
 // components whose inputs changed, and writes a job summary plus a dry-run preview of the issues.
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {readdirSync, readFileSync, statSync} from 'node:fs'
+import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
 import {appendFile, mkdir, readFile, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {assert, rubricVersion} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {
+  checkSourceSha,
   componentSlug,
+  crossCheckDeterministic,
   loadReport,
   renderComponentBody,
   renderIssuePreview,
   renderSummary,
   scoreText,
   summarizeAudit,
+  verifyCitations,
 } from './component-api-report.mjs'
 
 export const artifactPrefix = 'component-api-grade-'
@@ -346,6 +349,23 @@ async function commandPlan(values, env) {
   for (const error of errors) process.stdout.write(`::warning::${error}\n`)
 }
 
+async function loadGradedReport({name, input, run, runChecks, harnessReport, docGen}) {
+  const base = name.replace(/\s+/g, '-')
+  const auditPath = path.join(input, `${base}.audit.json`)
+  const skippedPath = path.join(input, `${base}.skipped.md`)
+  if (!existsSync(auditPath) && existsSync(skippedPath)) {
+    throw new Error((await readFile(skippedPath, 'utf8')).trim().slice(0, 300))
+  }
+  assert(existsSync(auditPath), 'no audit file was written')
+  const report = loadReport(await readFile(auditPath, 'utf8'))
+  assert(report.audit.component === name, `audit is for ${report.audit.component}`)
+  checkSourceSha(report, run.sha)
+  await verifyCitations(report, repoRoot)
+  report.checkOutput = await runChecks({component: name, repoRoot, harnessReport, docGen})
+  crossCheckDeterministic(report, report.checkOutput)
+  return report
+}
+
 // Files in one component's artifact. report.md is the readable result in the issue format.
 export function bundleFiles({report, meta, run}) {
   const {body} = renderComponentBody({report, run, repoUrl: run.repoUrl})
@@ -359,8 +379,107 @@ export function bundleFiles({report, meta, run}) {
   return files
 }
 
+async function commandRecord(values, env) {
+  const out = path.resolve(values.out)
+  const plan = await readJson(path.join(values.plan, 'plan.json'))
+  const run = {...plan.run, ...runContext(env), startedAt: plan.run.startedAt, sha: plan.run.sha}
+  const {runChecks, readInventory, namingSummary, docsMismatches, docGenVsRuntime} = await import(
+    pathToFileURL(path.join(repoRoot, 'script/component-api-checks.mjs')).href
+  )
+  const errors = [...plan.errors]
+  // The agent job runs the merge harness and the inventory test into one Vitest JSON report.
+  const harnessPath = path.join(values.input, 'harness.json')
+  const harnessReport = existsSync(harnessPath) ? await readJson(harnessPath) : undefined
+  if (!harnessReport) errors.push('No harness report, so harness-backed checks were not cross-checked')
+  // The agent job writes doc-gen's parts and props. This job has no TypeScript to compute them.
+  const docGenPath = path.join(values.input, 'docgen.json')
+  const docGen = existsSync(docGenPath) ? await readJson(docGenPath) : {components: []}
+  if (!existsSync(docGenPath)) errors.push('No doc-gen output, so parts and props came from docs.json only')
+  const inventory = harnessReport ? readInventory(harnessReport) : null
+  const mismatches = docsMismatches(docGen)
+  const crossCheck = inventory ? docGenVsRuntime(docGen, inventory) : null
+  const naming = docGen.components.length
+    ? {
+        ...namingSummary(docGen),
+        docsMismatches: mismatches.count,
+        propDifferences: mismatches.propDifferences,
+        ...(crossCheck ? {docGenVsRuntime: crossCheck.count, noDocsFile: crossCheck.noDocsFile.length} : {}),
+      }
+    : null
+  await mkdir(out, {recursive: true})
+  const artifacts = {
+    'docgen.json': docGen,
+    'docs-mismatches.json': mismatches,
+    ...(inventory ? {'inventory.json': inventory, 'docgen-vs-runtime.json': crossCheck} : {}),
+  }
+  for (const [file, data] of Object.entries(artifacts))
+    await writeFile(path.join(out, file), `${JSON.stringify(data, null, 2)}\n`)
+  const results = []
+  let slot = 0
+  for (const name of plan.batch) {
+    const entry = plan.entries.find(item => item.name === name)
+    try {
+      const report = await loadGradedReport({name, input: values.input, run, runChecks, harnessReport, docGen})
+      const meta = buildMeta({report, fingerprint: entry, run})
+      const change = compareResults(entry.previous?.meta ?? null, meta)
+      const addedKeys = new Set(change.added.map(item => item.key))
+      const addedItems = summarizeAudit(report.audit, report.grade).toFix.filter(item =>
+        addedKeys.has(findingKey(item)),
+      )
+      slot += 1
+      const directory = path.join(out, 'bundles', entry.slug)
+      await mkdir(directory, {recursive: true})
+      for (const [file, content] of Object.entries(bundleFiles({report, meta, run}))) {
+        await writeFile(path.join(directory, file), content)
+      }
+      if (env.GITHUB_ENV) {
+        await appendFile(
+          env.GITHUB_ENV,
+          `GRADE_SLOT_${slot}_NAME=${artifactPrefix}${entry.slug}\nGRADE_SLOT_${slot}_PATH=${directory}\n`,
+        )
+      }
+      results.push({name, slot, meta, change, addedItems, report})
+    } catch (error) {
+      results.push({name, error: error.message})
+    }
+  }
+  const state = results.map(result => Object.fromEntries(Object.entries(result).filter(([key]) => key !== 'report')))
+  const recorded = await loadRecordedReports(
+    plan.entries.filter(entry => !results.some(result => result.name === entry.name && result.meta)),
+    values.plan,
+    errors,
+  )
+  const reports = [...recorded, ...results.filter(result => result.report).map(result => result.report)]
+  await previewIssues(reports, run, out, naming)
+  await writeFile(path.join(out, 'state.json'), `${JSON.stringify({results: state, errors, naming}, null, 2)}\n`)
+}
+
+async function commandSummarize(values, env) {
+  const out = path.resolve(values.out)
+  const plan = await readJson(path.join(values.plan, 'plan.json'))
+  const {results, errors, naming} = await readJson(path.join(out, 'state.json'))
+  const run = {...plan.run, ...runContext(env), sha: plan.run.sha}
+  for (const result of results) {
+    if (result.slot) result.artifactUrl = env[`ARTIFACT_URL_${result.slot}`] || run.url
+  }
+  const summary = renderSummary({
+    entries: plan.entries,
+    results,
+    run,
+    errors,
+    previewName: values['preview-name'],
+    naming,
+  })
+  if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${summary}\n`)
+  process.stdout.write(`${summary}\n`)
+  const failed = results.filter(result => result.error)
+  for (const result of failed) process.stdout.write(`::warning::${result.name}: ${result.error}\n`)
+}
+
 const usage = `Usage:
   node script/component-api-health.mjs plan --out <dir> [--components "A, B"] [--force] [--batch-size N]
+  node script/component-api-health.mjs record --plan <dir> --input <agent dir> --out <dir>
+  node script/component-api-health.mjs summarize --plan <dir> --out <dir>
 
 plan reads earlier artifacts when GITHUB_TOKEN and DEFAULT_BRANCH are set. Nothing here writes to issues.`
 
@@ -381,6 +500,12 @@ async function main(argv, env) {
   const [command] = positionals
   assert(positionals.length === 1 && values.out, usage)
   if (command === 'plan') return commandPlan(values, env)
+  assert(values.plan, usage)
+  if (command === 'record') {
+    assert(values.input, usage)
+    return commandRecord(values, env)
+  }
+  if (command === 'summarize') return commandSummarize(values, env)
   throw new Error(usage)
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
-import {loadReport} from './component-api-report.mjs'
+import {loadReport, renderSummary} from './component-api-report.mjs'
 import {
   buildMeta,
   bundleFiles,
@@ -113,6 +113,37 @@ test('reports new and fixed findings since the last grade', async () => {
     ['MERGE-REF'],
   )
   assert.equal(compareResults(null, after).kind, 'new')
+})
+
+test('the summary lists every component with its change since the last run', async () => {
+  const graded = report({gaps: ['PART-AS']})
+  const meta = buildMeta({report: graded, fingerprint: {fingerprint: 'b'}, run})
+  const previous = previousMeta('Button', {score: '100.0/100 (A)'})
+  const change = compareResults(previous.meta, meta)
+  const summary = renderSummary({
+    entries: [
+      {name: 'Avatar', decision: 'unchanged', previous: previousMeta('Avatar')},
+      {name: 'Button', decision: 'grade', previous},
+      {name: 'Dialog', decision: 'queued', reason: 'not graded yet'},
+      {name: 'Link', decision: 'grade', previous: previousMeta('Link')},
+    ],
+    results: [
+      {name: 'Button', meta, change, addedItems: [], artifactUrl: `${run.url}/artifacts/9`},
+      {name: 'Link', error: 'audit is for Label'},
+    ],
+    run,
+    previewName: 'component-api-issue-preview',
+    naming: {partNames: 74, singleUse: 41, docsMismatches: 9, propDifferences: 1339, noDocsFile: 5, docGenVsRuntime: 0},
+  })
+  assert.match(
+    summary,
+    /\*\*Naming:\*\* 74 part names · 41 used by one component\n\n\*\*docs\.json mismatches:\*\* 9 parts · 1339 props that differ from TypeScript · 5 components with parts and no docs\.json\n\n\*\*doc-gen vs runtime:\*\* 0 parts to investigate/,
+  )
+  assert.match(summary, /\| Avatar \| 90\.0\/100 \(A\) \| Unchanged \| \[`2128032`\]\(.+\/artifacts\/Avatar\) \|/)
+  assert.match(summary, /\| Button \| .+ \| 100\.0\/100 \(A\) → .+ · 1 new \| \[this run\]\(.+\/artifacts\/9\) \|/)
+  assert.match(summary, /\| Dialog \| — \| Queued: not graded yet \| — \|/)
+  assert.match(summary, /\| Link \| 90\.0\/100 \(A\) \| Not graded, kept last result: audit is for Label \|/)
+  assert.match(summary, /Issues are not written\./)
 })
 
 test('finds the newest unexpired artifact per component from scheduled or dispatched runs', async () => {
