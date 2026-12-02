@@ -66,24 +66,23 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
   } = props
 
   const innerRef = React.useRef<HTMLButtonElement>(null)
-  const hasCommitted = React.useRef(false)
+  const previousElement = React.useRef<HTMLButtonElement | null>(null)
   const mergedRef = useMergedRefs(forwardedRef, innerRef)
   React.useEffect(() => {
-    if (hasCommitted.current) {
-      const element = innerRef.current
-      if (
-        __DEV__ &&
-        element &&
-        !(element instanceof HTMLButtonElement) &&
-        !((element as unknown) instanceof HTMLAnchorElement) &&
-        !((element as HTMLElement).tagName === 'SUMMARY')
-      ) {
-        // eslint-disable-next-line no-console
-        console.warn('This component should be an instanceof a semantic button or anchor')
-      }
-    } else {
-      hasCommitted.current = true
+    const element = innerRef.current
+    if (
+      __DEV__ &&
+      element &&
+      previousElement.current &&
+      element !== previousElement.current &&
+      !(element instanceof HTMLButtonElement) &&
+      !((element as unknown) instanceof HTMLAnchorElement) &&
+      !((element as HTMLElement).tagName === 'SUMMARY')
+    ) {
+      // eslint-disable-next-line no-console
+      console.warn('This component should be an instanceof a semantic button or anchor')
     }
+    previousElement.current = element
   })
   const loadingDisabledStylesEnabled = useFeatureFlag(BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG)
 

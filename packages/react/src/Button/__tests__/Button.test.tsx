@@ -94,12 +94,26 @@ describe('Button', () => {
     expect(objectRef.current).toBeNull()
   })
 
-  it('warns when a non-semantic element commits after mount', () => {
+  it('does not warn for an initially rendered non-semantic element', () => {
     const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     const {rerender} = render(<Button as="div">Submit</Button>)
     expect(consoleSpy).not.toHaveBeenCalledWith('This component should be an instanceof a semantic button or anchor')
 
+    rerender(
+      <Button as="div" className="updated">
+        Submit
+      </Button>,
+    )
+
+    expect(consoleSpy).not.toHaveBeenCalledWith('This component should be an instanceof a semantic button or anchor')
+    consoleSpy.mockRestore()
+  })
+
+  it('warns when a changed element is non-semantic', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const {rerender} = render(<Button>Submit</Button>)
     rerender(<Button as="div">Submit</Button>)
 
     expect(consoleSpy).toHaveBeenCalledWith('This component should be an instanceof a semantic button or anchor')
