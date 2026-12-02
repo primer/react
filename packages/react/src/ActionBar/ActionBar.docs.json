@@ -20,15 +20,12 @@
     },
     {
       "name": "children",
-      "type": "ReactNode",
-      "required": false,
-      "description": "Buttons in the action bar",
-      "defaultValue": ""
+      "derive": true
     },
     {
       "name": "size",
-      "type": "'small' | 'large' | 'medium'",
-      "derive": true
+      "derive": true,
+      "type": "'small' | 'medium' | 'large'"
     },
     {
       "name": "flush",
@@ -36,17 +33,12 @@
     },
     {
       "name": "className",
-      "type": "string",
-      "required": false,
-      "description": "Custom className",
-      "defaultValue": ""
+      "derive": true
     },
     {
       "name": "gap",
-      "type": "'none' | 'condensed'",
-      "required": false,
-      "defaultValue": "'condensed'",
-      "description": "Horizontal gap scale between items (restricted to none or condensed)."
+      "derive": true,
+      "type": "'none' | 'condensed'"
     }
   ],
   "subcomponents": [
@@ -54,29 +46,72 @@
       "name": "ActionBar.IconButton",
       "props": [
         {
-          "name": "children",
-          "type": "React.ReactNode",
-          "defaultValue": "",
-          "required": true,
-          "description": "This will be the Button description."
-        },
-        {
           "name": "icon",
-          "type": "Component",
-          "defaultValue": "",
+          "derive": true,
           "description": "Provide an octicon. It will be placed in the center of the button"
         },
         {
           "name": "aria-label",
-          "type": "string",
-          "defaultValue": "",
+          "derive": true,
           "description": "Use an aria label to describe the functionality of the button. Please refer to [our guidance on alt text](https://primer.style/guides/accessibility/alternative-text-for-images) for tips on writing good alternative text."
         },
         {
+          "name": "aria-labelledby",
+          "derive": true
+        },
+        {
           "name": "disabled",
-          "type": "boolean",
-          "defaultValue": "",
+          "derive": true,
           "description": "Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied."
+        },
+        {
+          "name": "size",
+          "derive": true
+        },
+        {
+          "name": "block",
+          "derive": true
+        },
+        {
+          "name": "loading",
+          "derive": true
+        },
+        {
+          "name": "loadingAnnouncement",
+          "derive": true
+        },
+        {
+          "name": "inactive",
+          "derive": true
+        },
+        {
+          "name": "labelWrap",
+          "derive": true
+        },
+        {
+          "name": "notificationIndicator",
+          "derive": true
+        },
+        {
+          "name": "unsafeDisableTooltip",
+          "derive": true
+        },
+        {
+          "name": "description",
+          "derive": true
+        },
+        {
+          "name": "tooltipDirection",
+          "derive": true
+        },
+        {
+          "name": "keyshortcuts",
+          "derive": true,
+          "deprecated": true
+        },
+        {
+          "name": "keybindingHint",
+          "derive": true
         }
       ]
     },
@@ -85,22 +120,66 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "defaultValue": "",
-          "required": true,
+          "derive": true,
           "description": "The text content of the button."
         },
         {
           "name": "leadingVisual",
-          "type": "Component",
-          "defaultValue": "",
+          "derive": true,
           "description": "Provide an octicon to render before the button text. It will also be shown when the button overflows into the menu."
         },
         {
           "name": "disabled",
-          "type": "boolean",
-          "defaultValue": "",
+          "derive": true,
           "description": "Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied."
+        },
+        {
+          "name": "size",
+          "derive": true
+        },
+        {
+          "name": "block",
+          "derive": true
+        },
+        {
+          "name": "loading",
+          "derive": true
+        },
+        {
+          "name": "loadingAnnouncement",
+          "derive": true
+        },
+        {
+          "name": "inactive",
+          "derive": true
+        },
+        {
+          "name": "labelWrap",
+          "derive": true
+        },
+        {
+          "name": "alignContent",
+          "derive": true
+        },
+        {
+          "name": "icon",
+          "derive": true
+        },
+        {
+          "name": "trailingVisual",
+          "derive": true
+        },
+        {
+          "name": "trailingAction",
+          "derive": true
+        },
+        {
+          "name": "count",
+          "derive": true
+        },
+        {
+          "name": "notificationIndicator",
+          "derive": true
         }
       ]
     },
@@ -123,33 +202,84 @@
       "props": [
         {
           "name": "aria-label",
-          "type": "string",
-          "required": true,
-          "description": "Accessible label for the menu button."
+          "derive": true
         },
         {
           "name": "icon",
-          "type": "Component",
-          "required": true,
-          "description": "Icon for the menu button."
+          "derive": true
         },
         {
           "name": "items",
-          "type": "ActionBarMenuItemProps[]",
-          "required": true,
-          "description": "Array of menu items to render in the menu. Each item can be an action, group, or divider."
+          "derive": true
         },
         {
           "name": "overflowIcon",
-          "type": "Component | 'none'",
-          "required": false,
-          "description": "Icon displayed when the menu item is within the overflow menu. If 'none' is provided, no icon will be shown in the overflow menu."
+          "derive": true
         },
         {
           "name": "returnFocusRef",
-          "type": "React.RefObject<HTMLElement>",
-          "required": false,
-          "description": "A ref to an element that should receive focus when the menu is closed."
+          "derive": true
+        },
+        {
+          "name": "aria-labelledby",
+          "derive": true
+        },
+        {
+          "name": "variant",
+          "derive": true
+        },
+        {
+          "name": "size",
+          "derive": true
+        },
+        {
+          "name": "disabled",
+          "derive": true
+        },
+        {
+          "name": "block",
+          "derive": true
+        },
+        {
+          "name": "loading",
+          "derive": true
+        },
+        {
+          "name": "loadingAnnouncement",
+          "derive": true
+        },
+        {
+          "name": "inactive",
+          "derive": true
+        },
+        {
+          "name": "labelWrap",
+          "derive": true
+        },
+        {
+          "name": "notificationIndicator",
+          "derive": true
+        },
+        {
+          "name": "unsafeDisableTooltip",
+          "derive": true
+        },
+        {
+          "name": "description",
+          "derive": true
+        },
+        {
+          "name": "tooltipDirection",
+          "derive": true
+        },
+        {
+          "name": "keyshortcuts",
+          "derive": true,
+          "deprecated": true
+        },
+        {
+          "name": "keybindingHint",
+          "derive": true
         }
       ]
     }
