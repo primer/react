@@ -515,6 +515,28 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       await expect.element(page.getByLabelText('Filter items')).toHaveFocus()
     })
 
+    it('keeps the provided input ref current when the panel reopens', async () => {
+      const inputRef = React.createRef<HTMLInputElement>()
+      const onInputRefChanged = vi.fn()
+      renderWithProp(
+        <BasicSelectPanel inputRef={inputRef} onInputRefChanged={onInputRefChanged} />,
+        usingRemoveActiveDescendant,
+      )
+
+      await userEvent.click(page.getByText('Select items', {exact: true}))
+      const input = page.getByRole('combobox', {name: 'Filter items', exact: true})
+      await expect.element(input).toHaveFocus()
+      expect(inputRef.current).toBe(input.element())
+      expect(onInputRefChanged).toHaveBeenLastCalledWith(expect.objectContaining({current: input.element()}))
+
+      await userEvent.keyboard('{Escape}')
+      expect(inputRef.current).toBeNull()
+
+      await userEvent.click(page.getByText('Select items', {exact: true}))
+      await expect.element(input).toHaveFocus()
+      expect(inputRef.current).toBe(input.element())
+    })
+
     describe('selection', () => {
       it('should select an active option when activated', async () => {
         renderWithProp(<BasicSelectPanel />, usingRemoveActiveDescendant)

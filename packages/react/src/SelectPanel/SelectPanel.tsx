@@ -1,5 +1,6 @@
 import {SearchIcon, TriangleDownIcon, XIcon, type IconProps} from '@primer/octicons-react'
-import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react'
+import type React from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react'
 import type {AnchoredOverlayProps} from '../AnchoredOverlay'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import type {AnchoredOverlayWrapperAnchorProps} from '../AnchoredOverlay/AnchoredOverlay'
@@ -199,6 +200,7 @@ function Panel({
   items,
   footer,
   textInputProps,
+  inputRef: providedInputRef,
   overlayProps,
   loading,
   initialLoadingType = 'spinner',
@@ -260,7 +262,7 @@ function Panel({
   }
 
   const {dataLoadedOnce, isLoading} = loadingState
-  const [inputRef, setInputRef] = React.useState<React.RefObject<HTMLInputElement> | null>(null)
+  const inputRef = useProvidedRefOrCreate(providedInputRef)
   const [listContainerElement, setListContainerElement] = useState<HTMLElement | null>(null)
   const [needsNoItemsAnnouncement, setNeedsNoItemsAnnouncement] = useState<boolean>(false)
   const isNarrowScreenSize = useResponsiveValue({narrow: true, regular: false, wide: false}, false)
@@ -331,13 +333,6 @@ function Panel({
       }
     },
     [needsNoItemsAnnouncement],
-  )
-
-  const onInputRefChanged = useCallback(
-    (ref: React.RefObject<HTMLInputElement>) => {
-      setInputRef(ref)
-    },
-    [setInputRef],
   )
 
   const resetSort = useCallback(() => {
@@ -482,13 +477,10 @@ function Panel({
   }, [items, onItemsChanged])
 
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (inputRef?.current) {
+    if (inputRef.current) {
       const ref = inputRef.current
 
-      // We would normally expect AnchoredOverlay's focus trap to automatically focus the input,
-      // but for some reason the ref isn't populated until _after_ the panel is open, which is
-      // too late. So, we focus manually here.
+      // Move focus when the controlled panel opens, including before positioning settles.
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (open) {
         ref.focus()
@@ -782,7 +774,7 @@ function Panel({
     selectedOnSort,
   ])
 
-  const focusTrapSettings = useMemo(() => ({initialFocusRef: inputRef || undefined}), [inputRef])
+  const focusTrapSettings = useMemo(() => ({initialFocusRef: inputRef}), [inputRef])
 
   const extendedTextInputProps: Partial<TextInputProps> = useMemo(() => {
     return {
@@ -1000,10 +992,9 @@ function Panel({
             filterValue={filterValue}
             onFilterChange={onFilterChange}
             onListContainerRefChanged={onListContainerRefChanged}
-            // @ts-expect-error it needs a non nullable ref
-            onInputRefChanged={onInputRefChanged}
             placeholderText={placeholderText}
             {...listProps}
+            inputRef={inputRef}
             variant={listProps.groupMetadata?.length ? 'horizontal-inset' : 'inset'}
             role="listbox"
             // browsers give aria-labelledby precedence over aria-label so we need to make sure
