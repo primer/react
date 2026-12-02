@@ -13,6 +13,15 @@ function write(relative, contents) {
   writeFileSync(file, typeof contents === 'string' ? contents : JSON.stringify(contents))
 }
 
+// A Vitest JSON report with the inventory and harness results in test meta.
+function report(inventory, harness = []) {
+  const assertionResults = [
+    {meta: {componentApiInventory: inventory}},
+    ...harness.map(entry => ({meta: {componentApiHarness: entry}})),
+  ]
+  return {testResults: [{assertionResults}]}
+}
+
 // A doc-gen record as runDocGen writes it.
 function docGenRecord(name, {parts = [], props = {}, docsParts = parts, ...rest} = {}) {
   return {
@@ -60,6 +69,7 @@ test('passes a leaf component that meets the deterministic checks', async () => 
   assert.equal(checks['PART-NAMES'].verdict, 'N/A')
   assert.equal(checks['PART-RENDER'].verdict, 'UNRESOLVED')
   assert.equal(checks['TYPE-01'].verdict, 'NOT MEASURED')
+  assert.equal(checks['SELECTOR-01'].verdict, 'NOT MEASURED')
 })
 
 test('reads parts and props from doc-gen and compares them with docs.json', async () => {
@@ -220,6 +230,67 @@ test('NAMES-DEFAULTS applies the naming guide and lists peer differences', async
   const review = (await rows('Widget', undefined, peers))['NAMES-DEFAULTS']
   assert.equal(review.verdict, 'UNRESOLVED')
   assert.match(review.evidence, /other components use `boolean`/)
+})
+
+test('maps harness results to check rows', async () => {
+  write('Widget/Widget.tsx', 'export const Widget = () => null\n')
+  write('Widget/Widget.docs.json', {
+    name: 'Widget',
+    props: [{name: 'as'}],
+    subcomponents: [{name: 'Widget.Item', props: [{name: 'as'}]}, {name: 'Widget.Footer'}, {name: 'Widget.Anchor'}],
+  })
+  const inventory = {Widget: {entries: ['main'], parts: [{name: 'Item'}, {name: 'Footer'}, {name: 'Anchor'}]}}
+  const result = (check, verdict, detail = check) => ({check, verdict, detail})
+  const harness = [
+    {
+      component: 'Widget',
+      part: 'Widget',
+      results: [result('MERGE-REF', 'n/a', 'renders no element'), result('PART-AS', 'pass')],
+    },
+    {
+      component: 'Widget',
+      part: 'Widget.Item',
+      results: [
+        result('MERGE-CLASS', 'pass'),
+        result('MERGE-REF', 'fail', 'drops ref'),
+        result('MERGE-HANDLER', 'pass'),
+        result('SELECTOR-01', 'pass'),
+        result('ACCESS-01', 'pass'),
+        result('PART-AS', 'pass'),
+      ],
+    },
+    {
+      component: 'Widget',
+      part: 'Widget.Footer',
+      results: [
+        result('MERGE-CLASS', 'pass'),
+        result('MERGE-HANDLER', 'pass'),
+        result('SELECTOR-01', 'not rendered', 'not in the story'),
+      ],
+    },
+    {
+      component: 'Widget',
+      part: 'Widget.Anchor',
+      results: [result('MERGE-CLASS', 'n/a', 'renders no element of its own')],
+    },
+    {component: 'Other', part: 'Other', results: [result('MERGE-CLASS', 'fail')]},
+  ]
+  const checks = await rows('Widget', report(inventory, harness))
+  assert.equal(checks['MERGE-CLASS'].verdict, 'PASS')
+  assert.equal(checks['MERGE-REF'].verdict, 'GAP')
+  assert.match(checks['MERGE-REF'].evidence, /Widget\.Item drops ref/)
+  assert.equal(checks['MERGE-HANDLER'].verdict, 'UNRESOLVED')
+  assert.match(checks['MERGE-HANDLER'].reason, /Primer runs first/)
+  assert.equal(checks['SELECTOR-01'].verdict, 'UNRESOLVED')
+  assert.match(checks['SELECTOR-01'].evidence, /Widget\.Footer not in the story/)
+  assert.equal(checks['ACCESS-01'].verdict, 'UNRESOLVED')
+  assert.match(checks['ACCESS-01'].reason, /keyboard and focus/)
+  assert.match(checks['API-01'].evidence, /root renders no element/)
+  assert.equal(checks['PART-AS'].verdict, 'UNRESOLVED')
+  assert.match(checks['PART-AS'].evidence, /No `as` prop on Widget\.Footer, Widget\.Anchor/)
+
+  harness[1].results[5] = result('PART-AS', 'fail', 'loses its ref')
+  assert.equal((await rows('Widget', report(inventory, harness)))['PART-AS'].verdict, 'GAP')
 })
 
 test('throws for an unknown component', async () => {
