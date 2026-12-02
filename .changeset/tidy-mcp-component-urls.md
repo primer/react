@@ -2,4 +2,4 @@
 '@primer/mcp': patch
 ---
 
-Fix component documentation URLs to use component slugs instead of internal IDs.
+MCP server: use public component slugs for component examples and accessibility-guidelines URLs.
