@@ -48,8 +48,9 @@ export function printTypeNode(
 
   const typeParameter = getReferencedTypeParameter(context.checker, typeNode)
   if (typeParameter) {
-    const constraintOrDefault = typeParameter.constraint ?? typeParameter.default
-    return constraintOrDefault ? printTypeNode(context, constraintOrDefault, expanding) : undefined
+    const constraint =
+      typeParameter.constraint ?? getConditionalConstraint(context.checker, typeParameter) ?? typeParameter.default
+    return constraint ? printTypeNode(context, constraint, expanding) : undefined
   }
 
   const expansions: string[] = []
@@ -156,6 +157,64 @@ function isTypeLookup(node: ts.Node): boolean {
 
 function containsTypeLookup(node: ts.Node): boolean {
   return isTypeLookup(node) || (ts.forEachChild(node, containsTypeLookup) ?? false)
+}
+
+/**
+ * For a polymorphic `as?: As`, the element rendered when `as` isn't passed: the single string literal the prop
+ * resolves to for this component (`'div'` in `ForwardRefComponent<'div', Props>`), or the default of the
+ * component's own type parameter (`<As extends React.ElementType = 'a'>`). Printed like a JSDoc `@default "a"`.
+ */
+export function getDefaultElement(
+  checker: ts.TypeChecker,
+  declaration: ts.Declaration,
+  resolvedType: ts.Type,
+): string | undefined {
+  const declaredType =
+    (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+  if (!declaredType || !getReferencedTypeParameter(checker, declaredType)) {
+    return undefined
+  }
+
+  const elements = (resolvedType.isUnion() ? resolvedType.types : [resolvedType]).filter(
+    member => !(member.flags & ts.TypeFlags.Undefined),
+  )
+  const element = elements.length === 1 ? elements.at(0) : undefined
+  const defaultElement = element?.isTypeParameter() ? checker.getDefaultFromTypeParameter(element) : element
+
+  return defaultElement?.isStringLiteral() ? JSON.stringify(defaultElement.value) : undefined
+}
+
+/**
+ * Whether a prop is declared as a bare generic parameter, like a polymorphic `as?: As`
+ */
+export function declaresTypeParameter(checker: ts.TypeChecker, declaration: ts.Declaration): boolean {
+  const declaredType =
+    (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+  return Boolean(declaredType && getReferencedTypeParameter(checker, declaredType))
+}
+
+/**
+ * A type parameter without a declared constraint, but checked in a conditional within its own declaration
+ * (`E extends React.ElementType ? … : never`), is constrained by that check
+ */
+function getConditionalConstraint(
+  checker: ts.TypeChecker,
+  typeParameter: ts.TypeParameterDeclaration,
+): ts.TypeNode | undefined {
+  const typeParameterSymbol = checker.getSymbolAtLocation(typeParameter.name)
+
+  const find = (node: ts.Node): ts.TypeNode | undefined => {
+    if (
+      ts.isConditionalTypeNode(node) &&
+      ts.isTypeReferenceNode(node.checkType) &&
+      checker.getSymbolAtLocation(node.checkType.typeName) === typeParameterSymbol
+    ) {
+      return node.extendsType
+    }
+    return ts.forEachChild(node, find)
+  }
+
+  return find(typeParameter.parent)
 }
 
 function getReferencedTypeParameter(

@@ -70,6 +70,19 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(info.subComponents?.Polymorphic.props.as?.type).toBe('React.ElementType')
     })
 
+    it('uses a conditional check as the constraint of an unconstrained `as` parameter', () => {
+      expect(info.subComponents?.ConditionalPolymorphic.props.as?.type).toBe('React.ElementType')
+    })
+
+    it("prefers a component's own `as` declaration over the polymorphic `as`", () => {
+      expect(info.subComponents?.HeadingLike.props.as?.type).toBe("'h2' | 'h3'")
+    })
+
+    it('derives the default element of a polymorphic `as`', () => {
+      expect(info.subComponents?.Polymorphic.props.as?.defaultValue).toBe('"div"')
+      expect(info.subComponents?.ConditionalPolymorphic.props.as?.defaultValue).toBe('"section"')
+    })
+
     it('marks props with a `@deprecated` tag', () => {
       expect(info.props.legacyVariant?.deprecated).toBe(true)
       expect(info.props.variant).not.toHaveProperty('deprecated')

@@ -62,6 +62,18 @@ function Polymorphic<As extends React.ElementType = 'div'>(props: {as?: As}) {
   return <div>{String(props.as)}</div>
 }
 
+type ConditionalPolymorphicComponent<E, OwnProps> = (
+  props: (E extends React.ElementType ? OwnProps : never) & {as?: E},
+) => React.ReactElement | null
+
+const ConditionalPolymorphic = (({label}: {label?: string}) => (
+  <section>{label}</section>
+)) as ConditionalPolymorphicComponent<'section', {label?: string}>
+
+type HeadingLevel = 'h2' | 'h3'
+
+const HeadingLike = (() => <h2>Heading</h2>) as ConditionalPolymorphicComponent<HeadingLevel, {as?: HeadingLevel}>
+
 function Documented(
   props: {
     /** Closest to the component */
@@ -74,4 +86,10 @@ function Documented(
   return <div>{String(props.disabled)}</div>
 }
 
-export const DeclaredTypes = Object.assign(Root, {Option, Polymorphic, Documented})
+export const DeclaredTypes = Object.assign(Root, {
+  Option,
+  Polymorphic,
+  ConditionalPolymorphic,
+  HeadingLike,
+  Documented,
+})

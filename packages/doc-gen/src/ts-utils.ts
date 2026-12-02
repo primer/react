@@ -6,6 +6,8 @@ import signale, {type DefaultMethods} from 'signale'
 import type {DocsPropInfo} from './types'
 import {getPassthrough, type Passthrough, type PassthroughContext} from './passthrough'
 import {
+  declaresTypeParameter,
+  getDefaultElement,
   getPublicSymbols,
   getPublicValueNames,
   isThirdPartySource,
@@ -137,10 +139,12 @@ function getSubComponentsForSymbol(
 /**
  * Print a prop's declared type (see `printTypeNode`). A prop declared several times (e.g. in each variant of a
  * union) only has a declared type when every declaration prints the same; otherwise this returns `undefined`.
+ * Generic plumbing like a polymorphic `{as?: E}` yields to a concrete declaration of the same prop.
  */
 function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Declaration[]): string | undefined {
+  const concrete = declarations.filter(declaration => !declaresTypeParameter(context.checker, declaration))
   const printed = new Set(
-    declarations.map(declaration =>
+    (concrete.length > 0 ? concrete : declarations).map(declaration =>
       (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
         ? printTypeNode(context, declaration.type)
         : undefined,
@@ -220,8 +224,8 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
 
       const declaredTypeText = getDeclaredTypeText(typePrinterContext, localDeclarations)
       const isRequired = !(prop.getFlags() & ts.SymbolFlags.Optional)
-      let typeString =
-        declaredTypeText ?? printResolvedType(checker, checker.getTypeOfSymbolAtLocation(prop, componentNode))
+      const resolvedType = checker.getTypeOfSymbolAtLocation(prop, componentNode)
+      let typeString = declaredTypeText ?? printResolvedType(checker, resolvedType)
 
       if (!isRequired && typeString.endsWith('| undefined')) {
         typeString = typeString.slice(0, -'| undefined'.length).trim()
@@ -230,6 +234,8 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
       const propSource = localDeclarations[0]?.getSourceFile()
 
       const {deprecated, ...jsDocInfo} = getJSDocInfo(checker, prop, localDeclarations)
+      jsDocInfo.defaultValue ??=
+        localDeclarations.length === 1 ? getDefaultElement(checker, localDeclarations[0], resolvedType) : undefined
 
       props[prop.getName()] = {
         name: prop.getName(),
