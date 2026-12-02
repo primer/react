@@ -1,4 +1,4 @@
-import React, {useEffect, useState, type MutableRefObject} from 'react'
+import React, {useEffect, useState} from 'react'
 import {SearchIcon, XCircleFillIcon, XIcon, FilterRemoveIcon, AlertIcon, ArrowLeftIcon} from '@primer/octicons-react'
 import type {ButtonProps} from '../../Button'
 import type {TextInputProps} from '../../TextInput'
@@ -15,7 +15,7 @@ import {useFormControlForwardedProps} from '../../FormControl'
 import Octicon from '../../Octicon'
 import {ActionListContainerContext} from '../../ActionList/ActionListContainerContext'
 import {useSlots} from '../../hooks/useSlots'
-import {useProvidedRefOrCreate, useId, useAnchoredPosition} from '../../hooks'
+import {useProvidedRefOrCreate, useId, useAnchoredPosition, useMergedRefs} from '../../hooks'
 import type {OverlayProps} from '../../Overlay/Overlay'
 import {BaseOverlay} from '../../Overlay/Overlay'
 import {heightMap} from '../../Overlay/constants'
@@ -120,26 +120,28 @@ const Panel: React.FC<SelectPanelProps> = ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let Anchor: React.ReactElement<any> | undefined
   const anchorRef = useProvidedRefOrCreate(providedAnchorRef)
+  const [anchorElement, setAnchorElement] = useState<HTMLButtonElement | null>(null)
+  const mergedAnchorRef = useMergedRefs(anchorRef, setAnchorElement)
 
   const onAnchorClick = () => {
     if (!internalOpen) setInternalOpen(true)
     else onInternalCancel()
   }
 
-  const contents = React.Children.map(props.children, child => {
+  const contents: Array<React.ReactNode> = []
+  for (const child of React.Children.toArray(props.children)) {
     if (React.isValidElement(child) && (child.type === SelectPanelButton || isSlot(child, SelectPanelButton))) {
-      // eslint-disable-next-line react-hooks/immutability
       Anchor = React.cloneElement(child, {
         // @ts-ignore TODO
-        ref: anchorRef,
+        ref: mergedAnchorRef,
         onClick: child.props.onClick || onAnchorClick,
         'aria-haspopup': true,
         'aria-expanded': internalOpen,
       })
-      return null
+    } else {
+      contents.push(child)
     }
-    return child
-  })
+  }
 
   const onInternalClose = React.useCallback(() => {
     if (internalOpen === false) return // nothing to do here
@@ -186,6 +188,8 @@ const Panel: React.FC<SelectPanelProps> = ({
 
   /* Dialog */
   const dialogRef = React.useRef<HTMLDialogElement>(null)
+  const [dialogElement, setDialogElement] = useState<HTMLDialogElement | null>(null)
+  const mergedDialogRef = useMergedRefs(dialogRef, setDialogElement)
 
   // sync dialog open state (imperative) with internal component state
   React.useEffect(() => {
@@ -235,8 +239,7 @@ const Panel: React.FC<SelectPanelProps> = ({
       align: 'start',
       ...anchoredPositionSettings,
     },
-    // eslint-disable-next-line react-hooks/refs
-    [internalOpen, anchorRef.current, dialogRef.current],
+    [internalOpen, anchorElement, dialogElement, anchoredPositionSettings],
   )
 
   /*
@@ -258,7 +261,7 @@ const Panel: React.FC<SelectPanelProps> = ({
 
       <BaseOverlay
         as="dialog"
-        ref={dialogRef}
+        ref={mergedDialogRef}
         aria-labelledby={`${panelId}--title`}
         aria-describedby={description ? `${panelId}--description` : undefined}
         width={width}
@@ -325,26 +328,20 @@ const Panel: React.FC<SelectPanelProps> = ({
 
 const SelectPanelButton = React.forwardRef<HTMLButtonElement, ButtonProps>((props, anchorRef) => {
   const inputProps = useFormControlForwardedProps(props)
+  const buttonRef = React.useRef<HTMLButtonElement>(null)
+  const mergedButtonRef = useMergedRefs(anchorRef, buttonRef)
   const [labelText, setLabelText] = useState('')
   useEffect(() => {
     const label = document.querySelector(`[for='${inputProps.id}']`)
     if (label?.textContent) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLabelText(label.textContent)
+      setLabelText(`${buttonRef.current?.textContent ?? ''}, ${label.textContent}`)
     }
-  }, [inputProps.id])
+  }, [inputProps.id, props.children])
 
   if (labelText) {
-    return (
-      <Button
-        ref={anchorRef}
-        // eslint-disable-next-line react-hooks/refs
-        aria-label={`${(anchorRef as MutableRefObject<HTMLButtonElement>).current.textContent}, ${labelText}`}
-        {...inputProps}
-      />
-    )
+    return <Button ref={mergedButtonRef} aria-label={labelText} {...inputProps} />
   } else {
-    return <Button ref={anchorRef} {...props} />
+    return <Button ref={mergedButtonRef} {...props} />
   }
 }) as WithSlotMarker<React.ForwardRefExoticComponent<ButtonProps & React.RefAttributes<HTMLButtonElement>>>
 
@@ -595,10 +592,11 @@ export type SelectPanelMessageProps = {children: React.ReactNode} & (
 
 const SelectPanelMessage: React.FC<SelectPanelMessageProps> = ({
   variant = 'warning',
-  size = variant === 'empty' ? 'full' : 'inline',
+  size: providedSize,
   title,
   children,
 }) => {
+  const size = providedSize ?? (variant === 'empty' ? 'full' : 'inline')
   const MessageWrapper = variant === 'empty' ? 'div' : AriaStatus
 
   if (size === 'full') {

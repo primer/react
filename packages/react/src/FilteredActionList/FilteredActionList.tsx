@@ -21,7 +21,9 @@ import {useAnnouncements} from './useAnnouncements'
 import {clsx} from 'clsx'
 import {useVirtualizer} from '@tanstack/react-virtual'
 import {useMergedRefs} from '../hooks'
+import {useResizeObserver} from '../hooks/useResizeObserver'
 import {FilteredActionListInput} from './FilteredActionListInput'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 const menuScrollMargins: ScrollIntoViewOptions = {startMargin: 0, endMargin: 8}
 
@@ -423,8 +425,18 @@ export function FilteredActionList({
     [onSelectAllChange],
   )
 
-  const bodyLoaderHeight = loading && loadingType.appearsInBody ? scrollContainerRef.current?.clientHeight : undefined
-  const showBodyLoader = bodyLoaderHeight !== undefined
+  const [bodyLoaderHeight, setBodyLoaderHeight] = useState<number | undefined>(undefined)
+  const showBodyLoader = loading && loadingType.appearsInBody && bodyLoaderHeight !== undefined
+  const measureBodyLoaderHeight = useCallback(() => {
+    setBodyLoaderHeight(scrollContainerRef.current?.clientHeight)
+  }, [])
+  useLayoutEffect(() => {
+    if (!showBodyLoader) {
+      measureBodyLoaderHeight()
+    }
+  }, [showBodyLoader, measureBodyLoaderHeight])
+  // Preserve the last content height without measuring the loader itself.
+  useResizeObserver(measureBodyLoaderHeight, scrollContainerRef, [], !showBodyLoader)
   // The list is not rendered while the body shows a loader or a message, so the input must not reference it
   const isListRendered = !showBodyLoader && !message
 

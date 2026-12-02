@@ -29,6 +29,7 @@ import type {ButtonProps, LinkButtonProps} from '../Button/types'
 import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
+import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -239,7 +240,7 @@ function Panel({
 
     if (loadingState.items !== items) {
       if (loadingManagedExternally) {
-        dataLoadedOnce ||= items.length > 0
+        dataLoadedOnce = dataLoadedOnce || items.length > 0
       } else if (isLoading || items.length > 0) {
         dataLoadedOnce = true
         isLoading = false
@@ -463,13 +464,10 @@ function Panel({
     }
   }, [isNarrowScreenSize, open, usingFullScreenOnNarrow, variant])
 
-  useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+  const onItemsChanged = useEffectCallback(() => {
     if (open) {
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (items.length === 0 && !(isLoading || loading)) {
         // we need to wait for the listContainerElement to disappear before announcing no items, otherwise it will be interrupted
-        // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
         setNeedsNoItemsAnnouncement(true)
       }
     }
@@ -477,10 +475,11 @@ function Panel({
     if (loadingDelayTimeoutId.current) {
       safeClearTimeout(loadingDelayTimeoutId.current)
     }
+  })
 
-    // Only fire this effect if items have changed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items])
+  useEffect(() => {
+    onItemsChanged()
+  }, [items, onItemsChanged])
 
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
