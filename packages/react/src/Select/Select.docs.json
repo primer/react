@@ -61,13 +61,11 @@
     },
     {
       "name": "size",
-      "derive": true,
-      "type": "'small' | 'medium' | 'large'"
+      "derive": true
     },
     {
       "name": "validationStatus",
-      "derive": true,
-      "type": "'error' | 'success'"
+      "derive": true
     }
   ],
   "subcomponents": [

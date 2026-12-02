@@ -73,8 +73,7 @@
     },
     {
       "name": "contrast",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "disabled",
@@ -82,8 +81,7 @@
     },
     {
       "name": "validationStatus",
-      "derive": true,
-      "type": "'error' | 'success'"
+      "derive": true
     },
     {
       "name": "ref",

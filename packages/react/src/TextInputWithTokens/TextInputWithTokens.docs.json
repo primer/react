@@ -53,8 +53,7 @@
     },
     {
       "name": "maxHeight",
-      "derive": true,
-      "type": "React.CSSProperties['maxHeight']"
+      "derive": true
     },
     {
       "name": "preventTokenWrapping",
@@ -62,8 +61,7 @@
     },
     {
       "name": "size",
-      "derive": true,
-      "type": "'small' | 'medium' | 'large' | 'xlarge'"
+      "derive": true
     },
     {
       "name": "hideTokenRemoveButtons",
@@ -71,8 +69,7 @@
     },
     {
       "name": "validationStatus",
-      "derive": true,
-      "type": "'error' | 'success'"
+      "derive": true
     },
     {
       "name": "visibleTokenCount",
@@ -84,8 +81,7 @@
     },
     {
       "name": "contrast",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "disabled",
@@ -109,29 +105,23 @@
     },
     {
       "name": "icon",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "variant",
-      "derive": true,
-      "type": "'small' | 'medium' | 'large'",
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "width",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "minWidth",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "maxWidth",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     }
   ],
   "passthrough": {

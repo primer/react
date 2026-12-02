@@ -77,8 +77,7 @@
     },
     {
       "name": "contrast",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "disabled",
@@ -86,8 +85,7 @@
     },
     {
       "name": "size",
-      "derive": true,
-      "type": "'small' | 'medium' | 'large'"
+      "derive": true
     },
     {
       "name": "loading",
@@ -119,34 +117,27 @@
     },
     {
       "name": "validationStatus",
-      "derive": true,
-      "type": "'error' | 'success'"
+      "derive": true
     },
     {
       "name": "variant",
-      "derive": true,
-      "type": "'small' | 'medium' | 'large'",
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "width",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "maxWidth",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "minWidth",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "icon",
-      "derive": true,
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "ref",
@@ -172,13 +163,11 @@
         {
           "name": "variant",
           "derive": true,
-          "type": "'default' | 'primary' | 'invisible' | 'danger'",
-          "deprecated": true
+          "type": "'default' | 'primary' | 'invisible' | 'danger'"
         },
         {
           "name": "children",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "ref",
