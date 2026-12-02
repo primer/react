@@ -8,8 +8,7 @@
   "props": [
     {
       "name": "as",
-      "derive": true,
-      "type": "React.ElementType"
+      "derive": true
     }
   ],
   "subcomponents": [

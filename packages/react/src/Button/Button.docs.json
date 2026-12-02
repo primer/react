@@ -98,7 +98,6 @@
     {
       "name": "as",
       "derive": true,
-      "type": "React.ElementType",
       "defaultValue": "'button'"
     },
     {

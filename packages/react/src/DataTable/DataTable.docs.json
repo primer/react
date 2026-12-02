@@ -226,8 +226,7 @@
         },
         {
           "name": "gridTemplateColumns",
-          "derive": true,
-          "type": "React.CSSProperties['gridTemplateColumns']"
+          "derive": true
         }
       ]
     },

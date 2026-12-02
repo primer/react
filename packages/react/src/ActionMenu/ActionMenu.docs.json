@@ -94,13 +94,11 @@
         {
           "name": "preventFocusOnClose",
           "derive": true,
-          "defaultValue": "false",
           "description": "If true, focus will not be returned to the anchor or returnFocusRef when the menu closes. Consumers must manage focus themselves."
         },
         {
           "name": "variant",
-          "derive": true,
-          "defaultValue": "{regular: 'anchored', narrow: 'anchored'}"
+          "derive": true
         },
         {
           "name": "data-test-id",
