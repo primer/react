@@ -13,8 +13,9 @@ directly in this folder. For other entrypoints:
 - `@primer/react/experimental`: `../dist/docs/experimental/components/`
 - `@primer/react/next`: `../dist/docs/next/components/`
 
-Each component is a folder that contains a collection of markdown files on the
-following topics:
+Each component is a folder that contains markdown files for the topics below.
+List the component's folder to see which files are available, then read only
+the topics needed for the task.
 
 | Topic         | Description                                                                    | Always present |
 | :------------ | :----------------------------------------------------------------------------- | :------------- |
