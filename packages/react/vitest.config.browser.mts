@@ -3,6 +3,7 @@ import {playwright} from '@vitest/browser-playwright'
 import {defineConfig} from '@primer/vitest-config/config'
 import postcssPresetPrimer from 'postcss-preset-primer'
 import {files, isSupported} from './script/react-compiler.mjs'
+import type {HydrationProps} from './config/vitest/render-relative-time'
 
 export default defineConfig({
   css: {
@@ -48,6 +49,14 @@ export default defineConfig({
     },
     browser: {
       provider: playwright(),
+      commands: {
+        async renderRelativeTime({project}, props: HydrationProps) {
+          const renderer = await project.import<typeof import('./config/vitest/render-relative-time')>(
+            '/config/vitest/render-relative-time.ts',
+          )
+          return renderer.renderRelativeTime(props)
+        },
+      },
       enabled: true,
       headless: process.env.DEBUG_BROWSER_TESTS === 'true' ? false : true,
       instances: [

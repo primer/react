@@ -1,6 +1,6 @@
 import {hydrateRoot, type Root} from 'react-dom/client'
-import {renderToString} from 'react-dom/server'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {commands} from 'vitest/browser'
 import RelativeTime from '.'
 import {act, render} from '@testing-library/react'
 import {implementsClassName} from '../utils/testing'
@@ -44,35 +44,43 @@ describe('RelativeTime', () => {
   it.each([undefined, 'compact'] as const)(
     'hydrates the fallback without errors when server and client time zones differ (absoluteFormat: %s)',
     async absoluteFormat => {
-      const date = new Date('2024-03-07T00:30:00.000Z')
-      const relativeTime = <RelativeTime date={date} absoluteFormat={absoluteFormat} />
-      const toLocaleDateStringSpy = vi.spyOn(Date.prototype, 'toLocaleDateString').mockReturnValue('Mar 7, 2024')
+      const props = {datetime: '2024-03-07T00:30:00.000Z', format: 'datetime', absoluteFormat} as const
       const container = document.createElement('div')
-      container.innerHTML = renderToString(relativeTime)
+      container.lang = 'en-US'
+      container.setAttribute('time-zone', 'America/Los_Angeles')
+      container.innerHTML = await commands.renderRelativeTime(props)
       document.body.appendChild(container)
 
-      toLocaleDateStringSpy.mockImplementation((_locales, options) =>
-        options?.timeZone === 'UTC' ? 'Mar 7, 2024' : 'Mar 6, 2024',
-      )
+      vi.useFakeTimers({toFake: ['Date']})
+      vi.setSystemTime(new Date('2024-03-07T01:00:00Z'))
+      const toLocaleDateStringSpy = vi
+        .spyOn(Date.prototype, 'toLocaleDateString')
+        .mockImplementation((_locales, options) => (options?.timeZone === 'UTC' ? 'Mar 7, 2024' : 'Mar 6, 2024'))
 
       const recoverableErrors: unknown[] = []
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       let root: Root | undefined
 
       try {
-        expect(container.firstChild).toHaveTextContent('Mar 7, 2024')
+        const element = container.querySelector('relative-time')
+        expect(element).toHaveTextContent('Mar 7, 2024')
 
         await act(async () => {
-          root = hydrateRoot(container, relativeTime, {
+          root = hydrateRoot(container, <RelativeTime {...props} />, {
             onRecoverableError: error => recoverableErrors.push(error),
           })
         })
 
         expect(recoverableErrors).toEqual([])
         expect(consoleErrorSpy).not.toHaveBeenCalled()
-        expect(container.firstChild).toHaveTextContent('Mar 7, 2024')
+        expect(container.firstChild).toBe(element)
+        expect(element).toHaveTextContent('Mar 7, 2024')
+        if (absoluteFormat === 'compact') {
+          await expect.poll(() => element?.shadowRoot?.textContent).toBe('today at 4:30 PM')
+        }
       } finally {
         toLocaleDateStringSpy.mockRestore()
+        vi.useRealTimers()
         consoleErrorSpy.mockRestore()
         await act(async () => root?.unmount())
         container.remove()
@@ -135,36 +143,40 @@ describe('RelativeTime', () => {
     })
 
     it.each([
-      {name: 'a custom title', title: 'Uploaded earlier', noTitle: false},
-      {name: 'noTitle', title: undefined, noTitle: true},
-    ])('renders a compact non-today datetime with $name when absolute time is preferred', async ({title, noTitle}) => {
-      const datetime = '2026-11-02T15:04:00.000Z'
-      const preference = 'data-prefers-absolute-time'
-      const previousPreference = document.body.getAttribute(preference)
-      document.body.setAttribute(preference, 'true')
+      {format: 'relative', name: 'a custom title', title: 'Uploaded earlier', noTitle: false},
+      {format: 'relative', name: 'noTitle', title: undefined, noTitle: true},
+      {format: 'micro', name: 'noTitle', title: undefined, noTitle: true},
+    ] as const)(
+      'renders a compact date in $format mode with $name when absolute time is preferred',
+      async ({format, title, noTitle}) => {
+        const datetime = '2026-11-02T15:04:00.000Z'
+        const preference = 'data-prefers-absolute-time'
+        const previousPreference = document.body.getAttribute(preference)
+        document.body.setAttribute(preference, 'true')
 
-      try {
-        const {container} = render(
-          <RelativeTime
-            datetime={datetime}
-            format="relative"
-            lang="en-US"
-            time-zone="UTC"
-            absoluteFormat="compact"
-            title={title}
-            noTitle={noTitle}
-          />,
-        )
-        const element = container.querySelector('relative-time')
+        try {
+          const {container} = render(
+            <RelativeTime
+              datetime={datetime}
+              format={format}
+              lang="en-US"
+              time-zone="UTC"
+              absoluteFormat="compact"
+              title={title}
+              noTitle={noTitle}
+            />,
+          )
+          const element = container.querySelector('relative-time')
 
-        await expect.poll(() => element?.shadowRoot?.textContent).toBe('Nov 2, 2026')
-        expect(element).toHaveAttribute('datetime', datetime)
-        expect(element?.getAttribute('title')).toBe(title ?? null)
-      } finally {
-        if (previousPreference === null) document.body.removeAttribute(preference)
-        else document.body.setAttribute(preference, previousPreference)
-      }
-    })
+          await expect.poll(() => element?.shadowRoot?.textContent).toBe('Nov 2, 2026')
+          expect(element).toHaveAttribute('datetime', datetime)
+          expect(element?.getAttribute('title')).toBe(title ?? null)
+        } finally {
+          if (previousPreference === null) document.body.removeAttribute(preference)
+          else document.body.setAttribute(preference, previousPreference)
+        }
+      },
+    )
 
     it.each([
       {format: 'relative', text: '1 hour ago'},
