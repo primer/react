@@ -100,8 +100,7 @@
         {
           "name": "as",
           "derive": true,
-          "type": "React.ElementType",
-          "deprecated": true
+          "type": "React.ElementType"
         }
       ]
     },
@@ -119,8 +118,7 @@
         },
         {
           "name": "size",
-          "derive": true,
-          "type": "'large' | 'medium' | 'small'"
+          "derive": true
         },
         {
           "name": "visuallyHidden",
@@ -307,8 +305,7 @@
         },
         {
           "name": "title",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "auxiliaryText",
