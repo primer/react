@@ -20,6 +20,16 @@
       flex-direction: column;
     }
 
+    & .BannerContent,
+    & .BannerActions {
+      max-width: 100%;
+    }
+
+    & .BannerActionsContainer {
+      flex-wrap: wrap;
+      row-gap: var(--base-size-4);
+    }
+
     & .BannerActions :where([data-primary-action='trailing']) {
       display: none;
     }
@@ -122,6 +132,10 @@
   display: grid;
   grid-template-columns: auto;
   grid-template-rows: auto;
+}
+
+.Banner:where([data-dismissible])[data-actions-layout='stacked']:not([data-title-hidden]) .BannerContainer {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* BannerContent ---------------------------------------------------------- */

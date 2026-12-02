@@ -86,6 +86,37 @@ const stories: Array<{title: string; id: string; viewports?: Array<keyof typeof 
 ]
 
 test.describe('Banner', () => {
+  test('stacked actions fit within a 320px banner', async ({page}) => {
+    await visit(page, {id: 'components-banner-features--actions-layout-stacked'})
+
+    for (const dismissible of [false, true]) {
+      const banner = page.getByRole('region', {
+        name: `Actions Layout Stacked Mobile${dismissible ? ' Dismissible' : ''}`,
+        exact: true,
+      })
+      const bounds = await banner.boundingBox()
+      const content = await banner.locator('[data-component="Banner.Content"]').boundingBox()
+      const primary = await banner.getByRole('button', {name: 'Primary Action'}).boundingBox()
+      const secondary = await banner.getByRole('button', {name: 'Secondary Action'}).boundingBox()
+      const dismiss = dismissible ? await banner.getByRole('button', {name: 'Dismiss banner'}).boundingBox() : null
+
+      if (!bounds || !content || !primary || !secondary || (dismissible && !dismiss)) {
+        throw new Error('Expected the banner and its visible content and actions to have bounds')
+      }
+
+      expect(bounds.width).toBe(320)
+      const rightEdge = dismiss ? dismiss.x - 4 : bounds.x + bounds.width - 8
+      expect(content.x + content.width).toBeLessThanOrEqual(rightEdge)
+      expect(primary.x + primary.width).toBeLessThanOrEqual(rightEdge)
+      expect(secondary.x + secondary.width).toBeLessThanOrEqual(rightEdge)
+      if (dismissible) {
+        expect(secondary.y).toBeGreaterThanOrEqual(primary.y + primary.height)
+      } else {
+        expect(secondary.y).toBe(primary.y)
+      }
+    }
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
