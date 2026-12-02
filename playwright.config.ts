@@ -1,12 +1,19 @@
 import path from 'node:path'
 import {defineConfig} from '@playwright/test'
 import './e2e/matchers/toHaveNoViolations'
+import {readSelection} from './e2e/test-helpers/selection'
+
+const selection = readSelection()
 
 export default defineConfig({
   // https://playwright.dev/docs/api/class-testconfig#test-config-test-dir
   testDir: path.join(__dirname, 'e2e'),
   testIgnore: ['**/matchers/**', '**/test-helpers/**'],
-  testMatch: '**/*.test.ts',
+  testMatch: selection
+    ? selection.files.map(
+        filename => new RegExp(`^${path.join(__dirname, filename).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+      )
+    : '**/*.test.ts',
 
   // https://playwright.dev/docs/api/class-testconfig#test-config-timeout
   timeout: 1000 * 15,

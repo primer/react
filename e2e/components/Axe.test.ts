@@ -3,6 +3,7 @@ import {test, expect} from '@playwright/test'
 import componentsConfig from '../../packages/react/storybook-static/index.json'
 import {visit} from '../test-helpers/storybook'
 import {themes} from '../test-helpers/themes'
+import {readSelection} from '../test-helpers/selection'
 
 /**
  * These stories should not be tested in the CI because they are stress-tests and
@@ -31,10 +32,12 @@ type Component = {
 }
 
 const {entries} = componentsConfig
+const selection = readSelection()
+const affectedStories = selection ? new Set(selection.stories) : undefined
 
 test.describe('Axe tests', () => {
   for (const [id, entry] of Object.entries(entries as Record<string, Component>)) {
-    if (SKIPPED_TESTS.includes(id) || entry.type !== 'story') {
+    if (SKIPPED_TESTS.includes(id) || entry.type !== 'story' || (affectedStories && !affectedStories.has(id))) {
       continue
     }
 

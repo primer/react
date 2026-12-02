@@ -234,6 +234,49 @@ All of the tests run on our continuous integration workflows.
 
 Unit tests are included in the `test` job, Playwright tests are included in the `avt` and `vrt` jobs of the `CI` workflow.
 
+### Affected visual and accessibility tests
+
+Pull request VRT and AAT reports compare the checked-out merge result with the
+pull request's base SHA. After building Storybook, `script/select-e2e-tests.ts`
+traces source imports (including CSS modules, re-exports and literal dynamic imports) from
+each indexed story and its global preview decorators. It selects affected VRT **files**, retaining every theme,
+viewport and interaction in those files, and affected stories in the generated
+AAT suite. A changed E2E test file and any tests importing it always run in full.
+
+Each suite builds Storybook and computes selection once in a preparation job.
+All eight shards download the same build and selection artifact, so their test
+lists cannot diverge because one shard encountered a selection fallback.
+
+Selection is deliberately conservative. Unresolved local imports or computed
+imports retain the affected stories. VRT files with story IDs that cannot be
+inferred as string literals, unknown IDs, custom navigation helpers or direct
+navigation always remain selected when source changes. Barrel imports can also
+select more tests than strictly necessary.
+
+Assets, shared test helpers, configuration, dependency changes, added or
+deleted source files and other unrecognized changes run the full suite. Changes
+to stylesheets are traced through quoted imports. Unresolved CSS dependencies,
+compositions and asset URLs retain their consuming stories. Missing Git history, missing Storybook
+indexes or selection errors during preparation fall back to the full suite with
+a diagnostic. Missing or invalid selection artifacts fail the consumer job
+rather than allowing individual shards to switch to a different test list.
+
+Main-branch, merge-queue, fork-target and snapshot-update runs remain full-suite
+checks. Use **Build Reports → Run workflow** on a branch for a full VRT/AAT run.
+Local Playwright runs also remain full-suite unless explicitly opted in:
+
+```bash
+# Build the Storybooks first, then compare committed HEAD against a base revision.
+node script/select-e2e-tests.ts --base origin/main
+E2E_SELECTION=.playwright/affected-e2e.json npx playwright test --grep @vrt --pass-with-no-tests
+```
+
+Omit `E2E_SELECTION` to run everything. Selection counts are recorded in the
+Actions job summary. This first iteration reduces browser execution and builds
+Storybook once per suite, while retaining the existing number of shards.
+
+### Reports
+
 The results of the Playwright test run are uploaded at the end of the job and are available
 to download and view locally.
 

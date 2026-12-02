@@ -145,6 +145,8 @@ jobs:
         uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
         with:
           args: npm test -- --retry=1 --reporter=default --reporter=github-actions --reporter=./packages/vitest-config/src/flaky-test-reporter.ts
+      - name: Test E2E selection
+        run: node --test script/select-e2e-tests.test.ts
       - name: Upload flaky test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
