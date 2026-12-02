@@ -1,4 +1,5 @@
-// Renders `props.md` files from the processed `*.docs.json` metadata in `generated/components.json`.
+// Renders agent docs (`props.md`, `examples.md`, and an index) from the processed `*.docs.json` metadata in
+// `generated/components.json`.
 
 type ImportPath =
   | '@primer/react'
@@ -27,9 +28,15 @@ type Table = {
   passthrough: Passthrough | null
 }
 
-export type PropsDocs = Table & {
+type Example = {
+  name: string
+  code: string
+}
+
+export type ComponentDocs = Table & {
   importPath: ImportPath
   subcomponents: Array<Table>
+  examples: Array<Example>
 }
 
 type RawProp = {
@@ -47,9 +54,15 @@ type RawTable = {
   passthrough?: Passthrough
 }
 
+type RawStory = {
+  id: string
+  code?: string
+}
+
 export type RawComponent = RawTable & {
   importPath: string
   subcomponents?: Array<RawTable>
+  stories?: Array<RawStory>
 }
 
 const importPaths: ReadonlyArray<ImportPath> = [
@@ -101,11 +114,36 @@ function parseTable(table: RawTable): Table {
   }
 }
 
+// Matches story render functions that take no parameters, such as `() => ...` or `function Story() {`
+const noParameters = /^(?:function\s*\w*\s*)?\(\s*\)/
+
+/**
+ * Stories that take parameters depend on Storybook args, which are not included in the story code, so they are
+ * skipped. Stories with identical code are only included once.
+ */
+function parseExamples(stories: ReadonlyArray<RawStory>): Array<Example> {
+  const seen = new Set<string>()
+  const examples: Array<Example> = []
+  for (const story of stories) {
+    const code = story.code?.trim() ?? ''
+    if (code === '' || !noParameters.test(code) || seen.has(code)) {
+      continue
+    }
+    seen.add(code)
+    const words = story.id.slice(story.id.lastIndexOf('--') + 2).replaceAll('-', ' ')
+    examples.push({
+      name: words.charAt(0).toUpperCase() + words.slice(1),
+      code,
+    })
+  }
+  return examples
+}
+
 /**
  * Parse a component entry from `generated/components.json` into a model with
  * defaults applied for optional `.docs.json` fields.
  */
-export function parsePropsDocs(component: RawComponent): PropsDocs {
+export function parseComponentDocs(component: RawComponent): ComponentDocs {
   if (!/^[A-Z][A-Za-z0-9]*$/.test(component.name)) {
     throw new Error(`Unsafe component name: ${JSON.stringify(component.name)}.`)
   }
@@ -113,17 +151,18 @@ export function parsePropsDocs(component: RawComponent): PropsDocs {
     ...parseTable(component),
     importPath: parseImportPath(component.importPath),
     subcomponents: (component.subcomponents ?? []).map(parseTable),
+    examples: parseExamples(component.stories ?? []),
   }
 }
 
 /**
- * Returns the path of the `props.md` file, relative to `dist/`.
+ * Returns the folder for a component's docs, relative to `dist/`.
  */
-export function propsDocsPath({name, importPath}: PropsDocs): string {
+export function componentDocsDir({name, importPath}: ComponentDocs): string {
   if (importPath === '@primer/react') {
-    return `docs/components/${name}/props.md`
+    return `docs/components/${name}`
   }
-  return `docs/${importPath.slice('@primer/react/'.length)}/components/${name}/props.md`
+  return `docs/${importPath.slice('@primer/react/'.length)}/components/${name}`
 }
 
 // eslint-disable-next-line github/unescaped-html-literal -- A fixed Markdown line break, not interpolated HTML.
@@ -226,13 +265,28 @@ function renderTable({props, passthrough}: Table) {
   return [...lines, '']
 }
 
-export function renderPropsDocs(docs: PropsDocs): string {
+export function renderPropsDocs(docs: ComponentDocs): string {
   const lines = [`# ${docs.name} props`, '', ...renderTable(docs)]
   if (docs.subcomponents.length) {
     lines.push('## Subcomponents', '')
     for (const table of docs.subcomponents) {
       lines.push(`### ${inlineCode(table.name)}`, '', ...renderTable(table))
     }
+  }
+  return lines.join('\n')
+}
+
+export function renderExamplesDocs(docs: ComponentDocs): string {
+  const lines = [
+    `# ${docs.name} examples`,
+    '',
+    `Each example is a render function from the Storybook stories for \`${docs.name}\`. Imports are omitted. Import \`${docs.name}\` from \`${docs.importPath}\`.`,
+    '',
+  ]
+  for (const example of docs.examples) {
+    const longest = Math.max(0, ...[...example.code.matchAll(/`+/g)].map(match => match[0].length))
+    const fence = '`'.repeat(Math.max(3, longest + 1))
+    lines.push(`## ${proseText(example.name)}`, '', `${fence}tsx`, example.code, fence, '')
   }
   return lines.join('\n')
 }
@@ -277,27 +331,38 @@ export function renderDocsIndex(entries: ReadonlyArray<DocsIndexEntry>): string 
 }
 
 /**
- * Returns a map of `dist/`-relative file paths to contents, including `props.md` for each component and
- * `docs/index.md`. Throws if two components resolve to the same path on a case-insensitive file system.
+ * Returns a map of `dist/`-relative file paths to contents: `props.md` for each component, `examples.md` for each
+ * component with examples, and `docs/index.md`. Throws if two components resolve to the same folder on a
+ * case-insensitive file system.
  */
 export function buildDocs(components: ReadonlyArray<RawComponent>): Map<string, string> {
   const files = new Map<string, string>()
   const owners = new Map<string, string>()
   const entries: Array<DocsIndexEntry> = []
   for (const component of components) {
-    const docs = parsePropsDocs(component)
-    const filePath = propsDocsPath(docs)
-    const key = filePath.toLowerCase()
+    const docs = parseComponentDocs(component)
+    const dir = componentDocsDir(docs)
+    const key = dir.toLowerCase()
     const previous = owners.get(key)
     if (previous !== undefined) {
-      throw new Error(`Conflicting props documentation path ${filePath}: ${previous} and ${docs.name}.`)
+      throw new Error(`Conflicting documentation path ${dir}: ${previous} and ${docs.name}.`)
     }
     owners.set(key, docs.name)
-    files.set(filePath, renderPropsDocs(docs))
+
+    const propsPath = `${dir}/props.md`
+    files.set(propsPath, renderPropsDocs(docs))
+    const topics = [propsPath]
+
+    if (docs.examples.length) {
+      const examplesPath = `${dir}/examples.md`
+      files.set(examplesPath, renderExamplesDocs(docs))
+      topics.push(examplesPath)
+    }
+
     entries.push({
       name: docs.name,
       importPath: docs.importPath,
-      files: [filePath],
+      files: topics,
     })
   }
   files.set(docsIndexPath, renderDocsIndex(entries))

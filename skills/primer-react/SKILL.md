@@ -14,5 +14,6 @@ information:
 
 - `list_components`: read `node_modules/@primer/react/dist/docs/index.md`
 - `get_component`, `get_component_batch`: read each component's `props.md`
+- `get_component_examples`: read each component's `examples.md`
 
 Use these tools only for information that the package docs do not include.

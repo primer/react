@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import {buildDocs, type RawComponent} from './props-docs'
+import {buildDocs, type RawComponent} from './agent-docs'
 
 const input = path.resolve('generated/components.json')
 const outDir = path.resolve('dist/docs')

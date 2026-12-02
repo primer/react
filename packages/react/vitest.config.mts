@@ -24,7 +24,7 @@ export default defineConfig({
       'src/__tests__/exports.test.ts',
       'src/__tests__/ssr.test.tsx',
       'src/__tests__/storybook.test.tsx',
-      'script/components-json/props-docs.test.ts',
+      'script/components-json/agent-docs.test.ts',
     ],
     environment: 'node',
     detectAsyncLeaks: true,
