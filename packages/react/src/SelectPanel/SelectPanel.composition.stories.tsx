@@ -33,12 +33,15 @@ export const CustomLayout: Story = {
   ),
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement)
+    const previousOverflow = canvasElement.ownerDocument.body.style.overflow
     await userEvent.click(canvas.getByRole('button', {name: 'Choose fruit'}))
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('option', {name: 'Apple'}))
+    await expect(canvasElement.ownerDocument.body.style.overflow).toBe(previousOverflow)
     await expect(body.getByRole('option', {name: 'Apple'})).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(body.getByRole('button', {name: 'Close'}))
     await expect(canvas.getByRole('button', {name: 'Choose fruit'})).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvasElement.ownerDocument.body.style.overflow).toBe(previousOverflow)
   },
 }
 
