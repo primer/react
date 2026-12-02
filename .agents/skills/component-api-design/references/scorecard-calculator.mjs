@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs'
+
 export const rubricVersion = '0.10.0'
 
 export const sections = {
@@ -550,4 +552,112 @@ export const checks = {
       },
     ],
   },
+}
+
+const verdicts = new Set(['PASS', 'GAP', 'N/A', 'NOT MEASURED', 'UNRESOLVED'])
+export const severities = ['BLOCK', 'FIX', 'NIT']
+const classifications = new Set(['ADR GAP', 'DEFECT'])
+
+export function assert(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+export function letterGrade(score) {
+  if (score >= 90) return 'A'
+  if (score >= 80) return 'B'
+  if (score >= 70) return 'C'
+  if (score >= 60) return 'D'
+  return 'F'
+}
+
+const text = value => typeof value === 'string' && value.length > 0
+
+// Checks the audit shape: one row per check, a reason for every non-scored verdict, and one finding
+// per cause with pinned citations.
+export function validateAudit(audit) {
+  assert(audit && typeof audit === 'object', 'Audit must be an object')
+  const name = audit.component
+  assert(text(name), 'Audit component is required')
+  assert(/^[0-9a-f]{40}$/i.test(audit.sourceSha), `${name}: sourceSha must be a full Git commit SHA`)
+  assert(Array.isArray(audit.checks) && Array.isArray(audit.findings), `${name}: checks and findings must be arrays`)
+
+  const findings = new Map()
+  for (const finding of audit.findings) {
+    assert(text(finding?.id) && !findings.has(finding.id), `${name}: finding IDs must be unique`)
+    const label = `${name}: finding ${finding.id}`
+    assert(checks[finding.checkId], `${label} has unknown check ${finding.checkId}`)
+    assert(severities.includes(finding.severity), `${label} has invalid severity`)
+    assert(classifications.has(finding.classification), `${label} must be an ADR GAP or DEFECT`)
+    for (const field of ['title', 'reachableUseCase', 'observedGap', 'additiveFix']) {
+      assert(text(finding[field]), `${label} needs ${field}`)
+    }
+    assert(Array.isArray(finding.citations) && finding.citations.length > 0, `${label} needs citations`)
+    for (const citation of finding.citations) {
+      assert(text(citation.path) && text(citation.line), `${label} has a citation without a path or line`)
+      assert(citation.sha === audit.sourceSha, `${label} citation SHA must match sourceSha`)
+    }
+    findings.set(finding.id, finding)
+  }
+
+  const rows = new Map()
+  for (const row of audit.checks) {
+    assert(checks[row?.id], `${name}: unknown check ID ${row?.id}`)
+    assert(!rows.has(row.id), `${name}: duplicate check row ${row.id}`)
+    assert(verdicts.has(row.verdict), `${name}: invalid verdict for ${row.id}: ${row.verdict}`)
+    assert(text(row.evidence), `${name}: evidence is required for ${row.id}`)
+    if (!['PASS', 'GAP'].includes(row.verdict)) assert(text(row.reason), `${name}: ${row.id} needs a reason`)
+    if (row.verdict === 'GAP') {
+      assert(findings.has(row.findingId), `${name}: ${row.id} GAP needs a findingId from findings`)
+    }
+    rows.set(row.id, row)
+  }
+  for (const id of Object.keys(checks)) assert(rows.has(id), `${name}: missing check row ${id}`)
+  for (const finding of findings.values()) {
+    const row = rows.get(finding.checkId)
+    assert(row.verdict === 'GAP' && row.findingId === finding.id, `${name}: finding ${finding.id} needs a GAP row on ${finding.checkId}`)
+  }
+}
+
+// score = PASS weight / (PASS + GAP weight) × 100. N/A is excluded; NOT MEASURED and UNRESOLVED are
+// counted next to the score. Sections use the same formula.
+function weighed(rows) {
+  const sum = verdict => rows.reduce((total, row) => total + (row.verdict === verdict ? checks[row.id].weight : 0), 0)
+  const pass = sum('PASS')
+  const gap = sum('GAP')
+  return {pass, gap, score: pass + gap === 0 ? null : Number(((100 * pass) / (pass + gap)).toFixed(1))}
+}
+
+export function calculateAudit(audit) {
+  validateAudit(audit)
+  const {pass, gap, score} = weighed(audit.checks)
+  const notMeasured = audit.checks.filter(row => row.verdict === 'NOT MEASURED').length
+  const unresolved = audit.checks.filter(row => row.verdict === 'UNRESOLVED').length
+  return {
+    component: audit.component,
+    rubricVersion,
+    score,
+    grade: score === null ? null : letterGrade(score),
+    status: notMeasured + unresolved === 0 ? 'complete' : 'partial',
+    notMeasured,
+    unresolved,
+    passWeight: pass,
+    gapWeight: gap,
+    sections: Object.entries(sections).map(([id, sectionName]) => ({
+      id: Number(id),
+      name: sectionName,
+      score: weighed(audit.checks.filter(row => checks[row.id].section === Number(id))).score,
+      findings: audit.findings.filter(finding => checks[finding.checkId].section === Number(id)).length,
+    })),
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    const [, , auditPath] = process.argv
+    assert(auditPath, 'Usage: node scorecard-calculator.mjs <audit.json>')
+    console.log(JSON.stringify(calculateAudit(JSON.parse(readFileSync(auditPath, 'utf8'))), null, 2))
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
+  }
 }
