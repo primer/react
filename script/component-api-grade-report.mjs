@@ -3,7 +3,9 @@ import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {parseArgs} from 'node:util'
 import {pathToFileURL} from 'node:url'
-import {calculateAudit} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import * as calculator from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+
+const {calculateAudit} = calculator
 
 export const managedLabel = 'component-api-grade'
 export const trackingTitle = 'Component API health'
@@ -242,8 +244,13 @@ function evidenceLine(item) {
   return `- **${markdownText(item.checkId)}** ${verdict}: ${sentence(item.reason ?? 'No reason recorded')}`
 }
 
+function checkTitle(id, optional) {
+  const catalog = optional ? calculator.candidateChecks : calculator.checks
+  return catalog?.[id]?.title ?? ''
+}
+
 function checkTable(audit) {
-  const lines = ['| Check | Result | Evidence |', '| :-- | :-- | :-- |']
+  const lines = ['| Check | What it checks | Result | Evidence |', '| :-- | :-- | :-- | :-- |']
   const rows = [
     ...audit.checks.map(row => ({row, optional: false})),
     ...audit.candidateChecks.map(row => ({row, optional: true})),
@@ -251,7 +258,7 @@ function checkTable(audit) {
   for (const {row, optional} of rows) {
     const detail = ['PASS', 'GAP', 'COVERED'].includes(row.verdict) ? row.evidence : (row.reason ?? row.evidence)
     lines.push(
-      `| ${markdownText(row.id)}${optional ? ' (optional)' : ''} | ${markdownText(row.verdict)} | ${markdownText(truncate(detail, maxEvidenceLength))} |`,
+      `| ${markdownText(row.id)}${optional ? ' (optional)' : ''} | ${markdownText(checkTitle(row.id, optional))} | ${markdownText(row.verdict)} | ${markdownText(truncate(detail, maxEvidenceLength))} |`,
     )
   }
   return lines
@@ -667,13 +674,13 @@ export async function verifyCitations(report, repoRoot, readText = file => readF
   }
 }
 
-// Compares an audit with a rerun of the deterministic check script. A deterministic row that was not
-// measured in the rerun (for example, a skipped type check) is not compared.
+// Compares an audit with a rerun of the deterministic check script. Only definite script results
+// are compared. Rows the script leaves NOT MEASURED or UNRESOLVED are for the grader to settle.
 export function crossCheckDeterministic(report, deterministic) {
   const rows = new Map([...report.audit.checks, ...report.audit.candidateChecks].map(row => [row.id, row]))
   const mismatches = []
   for (const expected of deterministic.checks ?? []) {
-    if (expected.verdict === 'NOT MEASURED') continue
+    if (expected.verdict === 'NOT MEASURED' || expected.verdict === 'UNRESOLVED') continue
     const actual = rows.get(expected.id)
     if (!actual) continue
     if (actual.verdict !== expected.verdict) {

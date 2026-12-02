@@ -272,13 +272,13 @@ test('closes the sub-issue when nothing is left to fix and reopens it on a new g
 
 test('a component with missing evidence stays open', async () => {
   const audit = createAudit()
-  const row = audit.checks.find(item => item.id === 'TEST-01')
+  const row = audit.checks.find(item => item.id === 'ACCESS-01')
   row.verdict = 'NOT MEASURED'
   row.reason = 'Tests did not run'
   const fake = makeFakeApi()
   await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
   assert.equal(componentIssue(fake).state, 'open')
-  assert.match(componentIssue(fake).body, /- \*\*TEST-01\*\* not measured: Tests did not run\./)
+  assert.match(componentIssue(fake).body, /- \*\*ACCESS-01\*\* not measured: Tests did not run\./)
 })
 
 test('a retry after a sub-issue failure reuses the created issues', async () => {
@@ -364,7 +364,7 @@ test('rejects an audit whose verdicts disagree with the deterministic check scri
     crossCheckDeterministic(validated, {
       checks: [
         {id: 'PART-AS', verdict: 'GAP'},
-        {id: 'TYPE-01', verdict: 'NOT MEASURED'},
+        {id: 'PART-DOCS', verdict: 'UNRESOLVED'},
       ],
     }),
   )
