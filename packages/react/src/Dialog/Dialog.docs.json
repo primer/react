@@ -171,6 +171,10 @@
       "props": []
     },
     {
+      "name": "Dialog.Subtitle",
+      "props": []
+    },
+    {
       "name": "DialogButtonProps",
       "props": [
         {

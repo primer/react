@@ -763,9 +763,9 @@ function useSubTree(children: React.ReactNode) {
 // TreeView.LeadingVisual and TreeView.TrailingVisual
 
 export type TreeViewVisualProps = {
+  /** Content to render. Pass a function to render different content depending on whether the item is expanded. */
   children: React.ReactNode | ((props: {isExpanded: boolean}) => React.ReactNode)
-  // Provide an accessible name for the visual. This should provide information
-  // about what the visual indicates or represents
+  /** An accessible name describing what the visual indicates or represents. Not needed for decorative visuals. */
   label?: string
 }
 

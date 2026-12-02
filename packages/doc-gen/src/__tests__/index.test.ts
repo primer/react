@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import {createComparisonSummary} from '..'
+import path from 'node:path'
+import {createComparisonSummary, processDocsFile} from '..'
 import type ts from 'typescript'
 import type {AuthoredDocsFile} from '../types'
 import type {TSParsedComponentInfo} from '../ts-utils'
@@ -233,5 +234,28 @@ describe('compareProps', () => {
     }
     const comparison = createComparisonSummary(docs.props, parsedTSInfo)
     expect(comparison.qux.missingJSDoc).toBe(true)
+  })
+})
+
+describe('processDocsFile', () => {
+  it('derives root and subcomponent props from TypeScript', () => {
+    const docs = processDocsFile(path.join(import.meta.dirname, 'fixtures', 'NestedComponent.docs.json'))
+
+    expect(docs.props).toEqual([{name: 'bar', type: 'string', required: true, description: ''}])
+    expect(docs.subcomponents).toEqual([
+      {
+        name: 'NestedComponent.SubComponent',
+        props: [
+          {
+            name: 'foo',
+            type: 'string',
+            required: true,
+            defaultValue: '"hello"',
+            description: 'Text for the sub component',
+          },
+        ],
+      },
+      {name: 'NestedComponent.SubComponent2', props: [{name: 'baz', type: 'number', description: 'Authored'}]},
+    ])
   })
 })

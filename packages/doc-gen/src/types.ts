@@ -15,6 +15,7 @@ export interface DocsFile {
 
 export interface AuthoredDocsFile extends DocsFile {
   props: AuthoredDocsPropInfo[]
+  subcomponents?: AuthoredDocsFile[]
 }
 
 export interface AuthoredDocsPropInfo extends DocsPropInfo {

@@ -1,6 +1,6 @@
 ---
 name: versioning
-description: 'Use when: classifying a change to a public Primer React package as patch, minor, or major, deciding whether a change is breaking, or identifying the public API surface a diff touches. Used by the merge-risk skill. Do not use for changeset file format or release mechanics (use the changesets skill).'
+description: 'Use when: classifying a change to a public Primer React package as patch, minor, or major, deciding whether a change is breaking, or identifying the public API surface a diff touches. Do not use for changeset file format or release mechanics (use the changesets skill).'
 ---
 
 # Versioning

@@ -135,6 +135,19 @@
         "element": "Overlay",
         "url": "/react/Overlay"
       }
+    },
+    {
+      "name": "ActionMenu.Divider",
+      "props": [
+        {
+          "name": "className",
+          "derive": true
+        },
+        {
+          "name": "style",
+          "derive": true
+        }
+      ]
     }
   ]
 }

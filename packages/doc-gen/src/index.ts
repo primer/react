@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import type {AuthoredDocsFile, AuthoredDocsPropInfo, DocsFile} from './types'
+import type {AuthoredDocsFile, AuthoredDocsPropInfo, DocsFile, DocsPropInfo} from './types'
 import {getTSProgram, parseTypeInfo, updateJSDocsForProp, type TSParsedComponentInfo, type TSPropInfo} from './ts-utils'
 import yargs from 'yargs'
 import {hideBin} from 'yargs/helpers'
@@ -106,26 +106,12 @@ function logPropComparison(results: Record<string, PropCompareError>) {
   )
 }
 
-export function processDocsFile(docsFilePath: string): DocsFile {
-  const fileContent = fs.readFileSync(docsFilePath, 'utf-8')
-  const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
-  const printAllSummary = process.env.SHOW_ALL === '1'
-
-  // Check and return early so we don't spend time creating a ts-program when it's not needed
-  const hasInheritedProps = authoredDocs.props.some(p => p.derive)
-  if (!hasInheritedProps && !printAllSummary) {
-    return authoredDocs
-  }
-
-  const parsedTSInfo = parseTypeInfo(path.dirname(docsFilePath), authoredDocs.name)
-
-  if (printAllSummary) {
-    const summary = createComparisonSummary(authoredDocs.props, parsedTSInfo)
-    logPropComparison(summary)
-  }
-
-  authoredDocs.props = authoredDocs.props.map(({derive, ...rest}) => {
-    const tsInfo = parsedTSInfo.props[rest.name]
+function mergeDerivedProps(
+  props: AuthoredDocsPropInfo[],
+  tsProps: TSParsedComponentInfo['props'] | undefined,
+): DocsPropInfo[] {
+  return props.map(({derive, ...rest}) => {
+    const tsInfo = tsProps?.[rest.name]
 
     if (derive && tsInfo) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -139,6 +125,37 @@ export function processDocsFile(docsFilePath: string): DocsFile {
 
     return rest
   })
+}
+
+export function processDocsFile(docsFilePath: string): DocsFile {
+  const fileContent = fs.readFileSync(docsFilePath, 'utf-8')
+  const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
+  const printAllSummary = process.env.SHOW_ALL === '1'
+
+  // Check and return early so we don't spend time creating a ts-program when it's not needed
+  const hasInheritedProps =
+    authoredDocs.props.some(p => p.derive) ||
+    (authoredDocs.subcomponents ?? []).some(sub => sub.props.some(p => p.derive))
+  if (!hasInheritedProps && !printAllSummary) {
+    return authoredDocs
+  }
+
+  const parsedTSInfo = parseTypeInfo(path.dirname(docsFilePath), authoredDocs.name)
+
+  if (printAllSummary) {
+    const summary = createComparisonSummary(authoredDocs.props, parsedTSInfo)
+    logPropComparison(summary)
+  }
+
+  authoredDocs.props = mergeDerivedProps(authoredDocs.props, parsedTSInfo.props)
+
+  if (authoredDocs.subcomponents) {
+    const tsSubComponents = Object.values(parsedTSInfo.subComponents ?? {})
+    authoredDocs.subcomponents = authoredDocs.subcomponents.map(sub => ({
+      ...sub,
+      props: mergeDerivedProps(sub.props, tsSubComponents.find(tsSub => tsSub.componentName === sub.name)?.props),
+    }))
+  }
 
   return authoredDocs
 }
