@@ -1,8 +1,14 @@
 ---
-name: storybook-setup
 description: Use this skill when Storybook is already installed and the user wants it set up for the project, with a working `preview` file and stories for its real components. To write or update the stories of a component, use write-stories instead.
+metadata:
+    github-path: skills/storybook-setup
+    github-pinned: v11.0.0-beta.5
+    github-ref: refs/tags/v11.0.0-beta.5
+    github-repo: https://github.com/storybookjs/skills
+    github-repo-id: "1368691036"
+    github-tree-sha: 338ef4140ed4a125cb8644cb99d826c7da65b685
+name: storybook-setup
 ---
-
 Prerequisites:
 
 1. Storybook is installed when `package.json` lists a `storybook` dependency, of any version, or the project has a `.storybook/` directory (hidden: `ls -a` lists it, `rg --files` does not). Only when it has neither, switch to `/storybook-init`.

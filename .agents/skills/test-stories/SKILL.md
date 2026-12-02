@@ -1,8 +1,14 @@
 ---
-name: test-stories
 description: Run the Storybook story tests of a project, with their accessibility checks, and fix what fails.
+metadata:
+    github-path: skills/test-stories
+    github-pinned: v11.0.0-beta.5
+    github-ref: refs/tags/v11.0.0-beta.5
+    github-repo: https://github.com/storybookjs/skills
+    github-repo-id: "1368691036"
+    github-tree-sha: 59b56c28782ea9620323a93565b5d3d460eb01f0
+name: test-stories
 ---
-
 Prerequisites:
 
 1. Storybook must be installed in the project. Invoke the `/storybook-init` skill to set up Storybook, but only if the user explicitly invoked this skill and approves a Storybook installation.

@@ -1,8 +1,14 @@
 ---
-name: component-docs
 description: Look up the components of a project with Storybook, with their props and usage examples, to reuse existing components instead of building duplicates or to answer a question about a component's props, API, or usage.
+metadata:
+    github-path: skills/component-docs
+    github-pinned: v11.0.0-beta.5
+    github-ref: refs/tags/v11.0.0-beta.5
+    github-repo: https://github.com/storybookjs/skills
+    github-repo-id: "1368691036"
+    github-tree-sha: 3dd01a560a3b060a99160237148c9b239b3f9827
+name: component-docs
 ---
-
 Prerequisites:
 
 1. Storybook must be installed in the project. If it is not, read the components' source files instead.

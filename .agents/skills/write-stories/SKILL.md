@@ -1,8 +1,14 @@
 ---
-name: write-stories
 description: The rules for writing Storybook stories in a project. They cover which states get a story, the imports, play functions, and mocks for network requests and modules.
+metadata:
+    github-path: skills/write-stories
+    github-pinned: v11.0.0-beta.5
+    github-ref: refs/tags/v11.0.0-beta.5
+    github-repo: https://github.com/storybookjs/skills
+    github-repo-id: "1368691036"
+    github-tree-sha: 40e803b781426f47bea79615e9b4d48c02f65269
+name: write-stories
 ---
-
 Prerequisites:
 
 1. Storybook must be installed in the project. Invoke the `/storybook-init` skill to set up Storybook, but only if the user explicitly invoked this skill and approves a Storybook installation.

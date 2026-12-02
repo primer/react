@@ -1,8 +1,14 @@
 ---
-name: ui-review
 description: Publish a Storybook review that shows the user the stories a UI change affects, or the components and stories they ask to see.
+metadata:
+    github-path: skills/ui-review
+    github-pinned: v11.0.0-beta.5
+    github-ref: refs/tags/v11.0.0-beta.5
+    github-repo: https://github.com/storybookjs/skills
+    github-repo-id: "1368691036"
+    github-tree-sha: 4e65b27c0cf35ec0f68438eadf30654c6aa63bfc
+name: ui-review
 ---
-
 Prerequisites:
 
 1. Storybook must be installed in the project. Invoke the `/storybook-init` skill to set up Storybook, but only if the user explicitly invoked this skill and approves a Storybook installation.
