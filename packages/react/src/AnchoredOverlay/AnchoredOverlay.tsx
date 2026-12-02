@@ -32,7 +32,7 @@ interface AnchoredOverlayPropsWithAnchor {
   anchorRef?: React.RefObject<HTMLElement | null>
 
   /**
-   * An override to the internal id that will be spread on to the renderAnchor
+   * An override to the internal id that is passed to the anchor.
    */
   anchorId?: string
 }
@@ -48,7 +48,7 @@ interface AnchoredOverlayPropsWithoutAnchor {
    */
   anchorRef: React.RefObject<HTMLElement | null>
   /**
-   * An override to the internal id that will be spread on to the renderAnchor
+   * An override to the internal id that is passed to the anchor.
    */
   anchorId?: string
 }
@@ -59,7 +59,7 @@ export type AnchoredOverlayWrapperAnchorProps =
 
 interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'> {
   /**
-   * Determines whether the overlay portion of the component should be shown or not
+   * Determines whether the overlay portion of the component should be shown or not.
    */
   open: boolean
 
@@ -79,12 +79,12 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
   overlayProps?: Partial<OverlayProps>
 
   /**
-   * Settings to apply to the Focus Zone on the internal `Overlay` component.
+   * Settings to apply to the focus trap on the internal `Overlay` component.
    */
   focusTrapSettings?: Partial<FocusTrapHookSettings>
 
   /**
-   * Settings to apply to the Focus Zone on the internal `Overlay` component.
+   * Settings to apply to the focus zone on the internal `Overlay` component.
    */
   focusZoneSettings?: Partial<FocusZoneHookSettings>
 
@@ -93,33 +93,44 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
    */
   className?: string
   /**
-   * preventOverflow Optional. The Overlay width will be adjusted responsively if there is not enough space to display the Overlay.
-   * If `preventOverflow` is `true`, the width of the `Overlay` will not be adjusted.
+   * When `false`, the overlay's width is capped so it fits within the viewport.
+   *
+   * @default true
    */
   preventOverflow?: boolean
   /**
    * If true, the overlay will attempt to prevent position shifting when sitting at the top of the anchor.
+   *
+   * @default false
    */
   pinPosition?: boolean
   /**
-   * Optional prop to set variant for narrow screen sizes
+   * Sets the variant for narrow screen sizes. Use `{narrow: 'fullscreen'}` to show the overlay fullscreen on narrow viewports.
+   *
+   * @default {regular: 'anchored', narrow: 'anchored'}
    */
   variant?: ResponsiveValue<'anchored', 'anchored' | 'fullscreen'>
   /**
-   * An override to the internal position that will be used to position the overlay.
+   * Called with the overlay's new position whenever it changes.
    */
   onPositionChange?: ({position}: {position: AnchorPosition}) => void
   /**
-   * Optional prop to display a close button in the overlay.
+   * Displays a close button in the overlay when `variant.narrow` is `'fullscreen'` and `onClose` is provided.
+   *
+   * @default true
    */
   displayCloseButton?: boolean
   /**
    * Props to be spread on the close button in the overlay.
+   *
+   * @default {}
    */
   closeButtonProps?: Partial<IconButtonProps>
   /**
    * When `"popover"`, uses the Popover API only if the CSS anchor positioning feature flag is enabled
-   * and the browser supports native CSS anchor positioning. Has no effect otherwise. Defaults to `"portal"`.
+   * and the browser supports native CSS anchor positioning. Has no effect otherwise.
+   *
+   * @default 'portal'
    */
   renderAs?: 'portal' | 'popover'
   /**
