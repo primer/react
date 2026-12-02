@@ -56,10 +56,14 @@ test('does not recommend unpublished source, tooling or other workspaces', () =>
     'packages/react/src/hooks/useFocusTrap.hookDocs.json',
     'packages/react/src/Button/README.md',
     'packages/react/src/utils/testing.tsx',
+    'packages/react/src/utils/testing/profiler.tsx',
     'packages/react/src/utils/test-deprecations.tsx',
     'packages/react/src/utils/test-matchers.tsx',
     'packages/react/src/utils/story-helpers.ts',
     'packages/react/src/utils/form-story-helpers.tsx',
+    'packages/react/src/Timeline/internal/timelineStoryHelpers.module.css',
+    'packages/react/src/ToggleSwitch/ToggleSwitchStoryWrapper.tsx',
+    'packages/react/src/ToggleSwitch/ToggleSwitchStoryWrapper.module.css',
     'packages/react/src/utils/StressTest.tsx',
     'packages/react/src/utils/StressTest.module.css',
     'packages/react/src/stories/Icons.stories.tsx',
@@ -100,6 +104,13 @@ test('CLI filters mixed diffs and handles empty input', () => {
 const statusScript = getScript('status-checks', 'Report status checks for pull request')
 const recommendScript = getScript('recommend-integration-tests', 'Update integration labels')
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor
+
+test('serializes status reconciliation for events on the same head', () => {
+  assert.match(
+    workflow('status-checks'),
+    /concurrency:\n  group: status-checks-\$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.event\.workflow_run\.head_sha \|\| github\.event\.merge_group\.head_sha \|\| github\.event\.issue\.number \|\| github\.run_id \}\}\n  cancel-in-progress: false/,
+  )
+})
 
 async function reportStatuses({
   labels = [],
@@ -212,10 +223,13 @@ test('outdated events and closed pull requests do not update statuses', async ()
   }
 })
 
-async function updateLabels(recommended, labels) {
+async function updateLabels(recommended, labels, {currentSha = 'head', state = 'open'} = {}) {
   const writes = []
   const github = {
     rest: {
+      pulls: {
+        get: async () => ({data: {state, head: {sha: currentSha}}}),
+      },
       issues: {
         listLabelsOnIssue: 'list-labels',
         removeLabel: async args => writes.push(['remove', args.name]),
@@ -225,7 +239,11 @@ async function updateLabels(recommended, labels) {
     },
     paginate: async () => labels.map(name => ({name})),
   }
-  const context = {repo: {owner: 'primer', repo: 'react'}, issue: {number: 1}}
+  const context = {
+    repo: {owner: 'primer', repo: 'react'},
+    issue: {number: 1},
+    payload: {pull_request: {head: {sha: 'head'}}},
+  }
   await new AsyncFunction('github', 'context', 'process', recommendScript)(github, context, {
     env: {RECOMMENDED: String(recommended)},
   })
@@ -239,9 +257,16 @@ test('reverting published changes removes an existing recommendation', async () 
   assert.deepEqual(await updateLabels(false, []), [])
 })
 
+test('outdated or closed pull request runs do not update labels', async () => {
+  assert.deepEqual(await updateLabels(false, ['integration-tests: recommended'], {currentSha: 'new-head'}), [])
+  assert.deepEqual(await updateLabels(true, [], {state: 'closed'}), [])
+})
+
 test('published changes recommend tests without overriding manual skips', async () => {
   assert.deepEqual(await updateLabels(true, []), [['add', 'integration-tests: recommended'], ['comment']])
-  assert.deepEqual(await updateLabels(true, ['integration-tests: skipped manually']), [])
+  assert.deepEqual(await updateLabels(true, ['integration-tests: skipped manually']), [
+    ['add', 'integration-tests: recommended'],
+  ])
   assert.deepEqual(await updateLabels(true, ['integration-tests: recommended']), [])
   assert.deepEqual(await updateLabels(true, ['integration-tests: recommended', 'integration-tests: passing']), [
     ['comment'],

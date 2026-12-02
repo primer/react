@@ -25,7 +25,15 @@ const buildFiles = new Set([
 const buildDirectories = ['@types/', 'script/components-json/', 'script/hooks-json/']
 
 // Files in `src/` that are never bundled into the published package
-const nonPublishedSourceFiles = new Set(['utils/testing.tsx', 'utils/test-deprecations.tsx', 'utils/test-matchers.tsx'])
+const nonPublishedSourceFiles = new Set([
+  'utils/testing.tsx',
+  'utils/testing/profiler.tsx',
+  'utils/test-deprecations.tsx',
+  'utils/test-matchers.tsx',
+  'Timeline/internal/timelineStoryHelpers.module.css',
+  'ToggleSwitch/ToggleSwitchStoryWrapper.tsx',
+  'ToggleSwitch/ToggleSwitchStoryWrapper.module.css',
+])
 
 const nonPublishedSourcePatterns = [
   // __tests__, __snapshots__, __fixtures__, __mocks__, etc.

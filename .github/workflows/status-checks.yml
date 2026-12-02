@@ -19,6 +19,10 @@ permissions:
   issues: write
   pull-requests: write
 
+concurrency:
+  group: status-checks-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.event.merge_group.head_sha || github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   github-ui:
     runs-on: ubuntu-latest

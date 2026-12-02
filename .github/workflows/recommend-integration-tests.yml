@@ -65,6 +65,15 @@ jobs:
               repo: context.repo.repo
             }
 
+            const {data: pullRequest} = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            })
+            if (pullRequest.state !== 'open' || pullRequest.head.sha !== context.payload.pull_request.head.sha) {
+              return
+            }
+
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, issue);
             const integrationLabels = labels.filter(label => label.name.startsWith('integration-tests'))
             const hasLabel = name => integrationLabels.some(label => label.name === name)
@@ -77,12 +86,12 @@ jobs:
               return
             }
 
-            if (hasLabel(INTEGRATION_LABEL_NAMES.skipped)) {
-              return
-            }
-
             if (!hasLabel(INTEGRATION_LABEL_NAMES.recommended)) {
               await github.rest.issues.addLabels({...issue, labels: [INTEGRATION_LABEL_NAMES.recommended]})
+            }
+
+            if (hasLabel(INTEGRATION_LABEL_NAMES.skipped)) {
+              return
             }
 
             if (integrationLabels.length === 0) {
