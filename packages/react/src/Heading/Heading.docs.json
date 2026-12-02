@@ -8,12 +8,12 @@
   "props": [
     {
       "name": "as",
-      "type": "React.ElementType",
-      "defaultValue": "\"h2\""
+      "derive": true,
+      "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'"
     },
     {
       "name": "variant",
-      "type": "'large' | 'medium' | 'small'"
+      "derive": true
     }
   ]
 }

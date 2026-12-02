@@ -30,15 +30,15 @@
   "props": [
     {
       "name": "full",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Creates a full width Flash component"
+      "derive": true
     },
     {
       "name": "variant",
-      "type": "'default' | 'success' | 'warning' | 'danger'",
-      "defaultValue": "'default'",
-      "description": "Sets the background color and border"
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
     },
     {
       "name": "ref",
@@ -46,8 +46,9 @@
     },
     {
       "name": "as",
+      "derive": true,
       "type": "React.ElementType",
-      "defaultValue": "\"div\""
+      "defaultValue": "'div'"
     }
   ],
   "subcomponents": []
