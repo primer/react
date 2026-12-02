@@ -18,8 +18,7 @@ const maxBodyLength = 60_000
 const maxArtifactLength = 1_000_000
 const issueArtifactsApiVersion = '2026-03-10'
 const maxEvidenceLength = 160
-const rubricPath = '.agents/skills/component-api-design/references/rubric.md'
-const adrPath = 'contributor-docs/adrs/adr-026-parts-based-composition.md'
+const {rubricPath} = calculator
 
 // One sub-issue per component, reused across runs. To open a new sub-issue per run instead, add the
 // run ID to `marker` and close the previous run's issue in `syncComponentHealth`.
@@ -126,14 +125,44 @@ function shaLink(sha, repoUrl) {
   return `[${inlineCode(sha.slice(0, 7))}](${repoUrl}/commit/${sha})`
 }
 
+function link(text, url) {
+  return url ? `[${text}](${url})` : text
+}
+
+// Links into the rubric at one commit. Without a full commit SHA, labels render as plain text.
+export function createLinks(rubricSha, repoUrl = 'https://github.com/primer/react') {
+  const pinned = /^[0-9a-f]{40}$/.test(rubricSha ?? '')
+  const references = pinned ? calculator.checkReferences(rubricSha) : {}
+  const anchor = id => (pinned && id ? calculator.rubricUrl(rubricSha, id) : null)
+  return {
+    check: id => references[id] ?? null,
+    severity: severity => anchor(calculator.rubricAnchors.severities[severity]),
+    classification: name => anchor(calculator.rubricAnchors.classifications[name]),
+    section: id => anchor(calculator.rubricAnchors.sections[id]),
+    rubric: `${repoUrl}/blob/${pinned ? rubricSha : 'main'}/${rubricPath}`,
+    adr: calculator.sourceUrl({doc: 'ADR-026'}),
+  }
+}
+
+export function checkLabel(id, links) {
+  return `**${link(inlineCode(oneLine(id)), links?.check(id)?.url)}**`
+}
+
+function ruleLine(checkId, links) {
+  const reference = links?.check(checkId)
+  if (!reference?.rule) return null
+  return `**Rule:** ${link(proseText(reference.rule), reference.sources[0]?.url)}`
+}
+
 function citationLink(citation, {repoUrl, sourceSha}) {
   const filePath = String(citation.path ?? '')
   const line = String(citation.line ?? '')
   const label = inlineCode(`${filePath.replace(/^packages\/react\/src\//, '')}:${line}`)
   if (!/^[\w./@+-]+$/.test(filePath) || filePath.split('/').includes('..')) return label
   const lines = line.match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/)
+  const plain = /\.mdx?$/.test(filePath) && lines ? '?plain=1' : ''
   const anchor = lines ? `#L${lines[1]}${lines[2] ? `-L${lines[2]}` : ''}` : ''
-  return `[${label}](${repoUrl}/blob/${sourceSha}/${filePath}${anchor})`
+  return `[${label}](${repoUrl}/blob/${sourceSha}/${filePath}${plain}${anchor})`
 }
 
 function validateScorecard(audit, grade, scorecardMarkdown) {
@@ -251,25 +280,32 @@ export function readIssueState(issue) {
   }
 }
 
-function findingLine(item, context) {
+// One finding as a checklist item with Gap, Rule, Evidence, and Fix lines. `context` holds repoUrl,
+// sourceSha (for evidence links), and links (from createLinks).
+export function findingLine(item, context, {checkbox = true} = {}) {
   const {finding} = item
-  const checks = item.checkIds.map(id => `**${inlineCode(oneLine(id))}**`).join(', ')
-  const tags = [finding?.severity, item.kind === 'defect' ? 'Defect' : null].filter(Boolean).map(markdownText)
+  const {links} = context
+  const checks = item.checkIds.map(id => checkLabel(id, links)).join(', ')
+  const tags = []
+  if (finding?.severity) tags.push(link(markdownText(finding.severity), links?.severity(finding.severity)))
+  if (item.kind === 'defect') tags.push(link('Defect', links?.classification('DEFECT')))
   const evidence = finding?.citations?.length
     ? finding.citations.map(citation => citationLink(citation, context)).join(', ')
     : sentence(truncate(item.evidence, maxEvidenceLength))
   const lines = [
-    `- [ ] ${[checks, ...tags].join(' · ')}`,
+    `- ${checkbox ? '[ ] ' : ''}${[checks, ...tags].join(' · ')}`,
     `  - **Gap:** ${sentence(finding?.title ?? item.title ?? 'Gap')}`,
-    `  - **Evidence:** ${evidence}`,
   ]
+  const rule = ruleLine(item.checkIds[0], links)
+  if (rule) lines.push(`  - ${rule}`)
+  lines.push(`  - **Evidence:** ${evidence}`)
   if (finding?.additiveFix) lines.push(`  - **Fix:** ${sentence(finding.additiveFix)}`)
   return lines.join('\n')
 }
 
-function evidenceLine(item) {
+export function evidenceLine(item, links) {
   const verdict = item.verdict === 'NOT MEASURED' ? 'not measured' : 'unresolved'
-  return `- **${inlineCode(oneLine(item.checkId))}** ${verdict}: ${sentence(item.reason ?? 'No reason recorded')}`
+  return `- ${checkLabel(item.checkId, links)} ${verdict}: ${sentence(item.reason ?? 'No reason recorded')}`
 }
 
 function checkTitle(id, optional) {
@@ -277,7 +313,7 @@ function checkTitle(id, optional) {
   return catalog?.[id]?.title ?? ''
 }
 
-function checkTable(audit) {
+export function checkTable(audit, links) {
   const lines = ['| Check | What it checks | Result | Evidence |', '| :-- | :-- | :-- | :-- |']
   const rows = [
     ...audit.checks.map(row => ({row, optional: false})),
@@ -286,7 +322,7 @@ function checkTable(audit) {
   for (const {row, optional} of rows) {
     const detail = ['PASS', 'GAP', 'COVERED'].includes(row.verdict) ? row.evidence : (row.reason ?? row.evidence)
     lines.push(
-      `| ${markdownText(row.id)}${optional ? ' (optional)' : ''} | ${markdownText(checkTitle(row.id, optional))} | ${markdownText(row.verdict)} | ${markdownText(truncate(detail, maxEvidenceLength))} |`,
+      `| ${link(inlineCode(oneLine(row.id)), links?.check(row.id)?.url)}${optional ? ' (optional)' : ''} | ${markdownText(checkTitle(row.id, optional))} | ${markdownText(row.verdict)} | ${markdownText(truncate(detail, maxEvidenceLength))} |`,
     )
   }
   return lines
@@ -294,7 +330,8 @@ function checkTable(audit) {
 
 export function renderComponentBody({report, summary, run, repoUrl}) {
   const {audit, grade, slug} = report
-  const context = {repoUrl, sourceSha: audit.sourceSha}
+  const links = createLinks(run.docsRef, repoUrl)
+  const context = {repoUrl, sourceSha: audit.sourceSha, links}
   const state = {
     component: audit.component,
     score: scoreText(grade),
@@ -325,26 +362,31 @@ export function renderComponentBody({report, summary, run, repoUrl}) {
   if (summary.needsEvidence.length > 0 || summary.pendingHuman) {
     lines.push(`### Needs evidence (${state.needsEvidence})`, '')
     lines.push('The result stays provisional until these have evidence.', '')
-    for (const item of summary.needsEvidence) lines.push(evidenceLine(item))
+    for (const item of summary.needsEvidence) lines.push(evidenceLine(item, links))
     if (summary.pendingHuman) lines.push('- Human review of agent judgment is pending.')
     lines.push('')
   }
 
   if (summary.optional.length > 0) {
     lines.push(`### Optional (${summary.optional.length})`, '')
-    lines.push('Candidate checks. They do not change the score or block closing this issue.', '')
+    lines.push(
+      `${link('Candidate checks', links.classification('CANDIDATE'))}. They do not change the score or block closing this issue.`,
+      '',
+    )
     for (const item of summary.optional) lines.push(findingLine(item, context))
     lines.push('')
   }
 
   lines.push('### Areas', '', '| Area | Score | Open findings |', '| :-- | :-- | --: |')
   for (const section of grade.sections) {
-    lines.push(`| ${markdownText(section.name)} | ${sectionScoreText(section)} | ${section.findings} |`)
+    lines.push(
+      `| ${link(markdownText(section.name), links.section(section.id))} | ${sectionScoreText(section)} | ${section.findings} |`,
+    )
   }
   lines.push('')
 
   lines.push(
-    `Every check result, the scorecard, and the audit JSON are attached to this issue as artifacts. Earlier runs are linked in the comments. Graded with the [component API rubric](${repoUrl}/blob/${audit.sourceSha}/${rubricPath}) at the audited commit.`,
+    `Every check result, the scorecard, and the audit JSON are attached to this issue as artifacts. Earlier runs are linked in the comments. Graded with the [component API rubric](${links.rubric}) and [ADR-026](${links.adr}).`,
   )
 
   const body = lines.join('\n')
@@ -370,7 +412,7 @@ export function componentArtifacts(report, run) {
     {
       type: 'generic',
       name: 'Check results',
-      body: [`Source: ${audit.sourceSha}`, '', ...checkTable(audit)].join('\n'),
+      body: [`Source: ${audit.sourceSha}`, '', ...checkTable(audit, createLinks(run.docsRef))].join('\n'),
     },
   ]
   if (scorecardMarkdown)
@@ -450,9 +492,10 @@ export function renderTrackingBody({componentIssues, run, repoUrl}) {
     .filter(({state}) => state?.component)
     .sort((a, b) => a.state.component.localeCompare(b.state.component))
   const open = rows.filter(({issue}) => issue.state !== 'closed').length
+  const links = createLinks(run.docsRef, repoUrl)
   const lines = [
     trackingMarker,
-    `Component API health for Primer React, checked against [ADR-026](${repoUrl}/blob/${run.docsRef}/${adrPath}) with the [component API rubric](${repoUrl}/blob/${run.docsRef}/${rubricPath}). Each component has one sub-issue. A scorecard run updates that sub-issue and this table.`,
+    `Component API health for Primer React, checked against [ADR-026](${links.adr}) with the [component API rubric](${links.rubric}). Each component has one sub-issue. A scorecard run updates that sub-issue and this table.`,
     '',
     `**Components:** ${rows.length} · **Open:** ${open} · **Done:** ${rows.length - open}`,
     '',

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {
   calculateAudit,
   candidateChecks,
+  checkReferences,
   checks,
+  rubricUrl,
 } from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {
   checkReportScope,
@@ -240,8 +242,9 @@ test('creates the tracking issue and a linked component sub-issue with a checkli
   assert.ok(
     component.body.includes(
       [
-        '- [ ] **`MERGE-REF`** · FIX',
+        `- [ ] **[\`MERGE-REF\`](${rubricUrl(sourceSha, 'check-merge-ref')})** · [FIX](${rubricUrl(sourceSha, 'severity-fix')})`,
         '  - **Gap:** Finding F-1.',
+        `  - **Rule:** [${checkReferences(sourceSha)['MERGE-REF'].rule.replace(/[[\]]/g, '\\$&')}](${checkReferences(sourceSha)['MERGE-REF'].sources[0].url})`,
         `  - **Evidence:** [\`TestComponent.tsx:10-12\`](${repoUrl}/blob/${sourceSha}/packages/react/src/TestComponent.tsx#L10-L12)`,
         '  - **Fix:** Add the requirement while preserving existing props.',
       ].join('\n'),
@@ -312,7 +315,10 @@ test('attaches run details as issue artifacts and replaces them by name on the n
     ],
   )
   assert.equal(attached.find(item => item.name === 'Latest workflow run').body, run(2).url)
-  assert.match(attached.find(item => item.name === 'Check results').body, /\| MERGE-REF \| .* \| PASS \|/)
+  assert.match(
+    attached.find(item => item.name === 'Check results').body,
+    /\| \[`MERGE-REF`\]\(.+#check-merge-ref\) \| .* \| PASS \|/,
+  )
   assert.doesNotMatch(componentIssue(fake).body, /<details>/)
 })
 
@@ -324,7 +330,7 @@ test('a component with missing evidence stays open', async () => {
   const fake = makeFakeApi()
   await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
   assert.equal(componentIssue(fake).state, 'open')
-  assert.match(componentIssue(fake).body, /- \*\*`MIG-01`\*\* not measured: Tests did not run\./)
+  assert.match(componentIssue(fake).body, /- \*\*\[`MIG-01`\]\(.+#check-mig-01\)\*\* not measured: Tests did not run\./)
 })
 
 test('a retry after a sub-issue failure reuses the created issues', async () => {
@@ -441,6 +447,17 @@ test('an invalid audit makes no API calls', async () => {
     /exactly one row/,
   )
   assert.deepEqual(calls, [])
+})
+
+test('links markdown evidence in plain view so line anchors work', async () => {
+  const audit = createAudit()
+  const finding = setGap(audit, 'PART-DOCS', 'F-1')
+  finding.citations = [
+    {path: 'contributor-docs/adrs/adr-026-parts-based-composition.md', line: '110-117', sha: sourceSha},
+  ]
+  const fake = makeFakeApi()
+  await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
+  assert.match(componentIssue(fake).body, /adr-026-parts-based-composition\.md\?plain=1#L110-L117\)/)
 })
 
 test('finding prose keeps code spans and stays inert outside them', () => {
