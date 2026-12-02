@@ -1,3 +1,5 @@
+export type {ComponentDocs} from './component'
+
 export {default as ActionBar} from '../ActionBar/ActionBar.docs'
 export {default as ActionList} from '../ActionList/ActionList.docs'
 export {default as ActionMenu} from '../ActionMenu/ActionMenu.docs'

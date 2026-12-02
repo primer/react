@@ -2,11 +2,17 @@ import {readFileSync, readdirSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import ts from 'typescript'
-import {expect, it} from 'vitest'
+import {expect, expectTypeOf, it} from 'vitest'
+import type {ComponentDocs as ComponentDocsFromEntrypoint} from './index'
+import type {ComponentDocs} from './component'
 
 const workspace = fileURLToPath(new URL('../../', import.meta.url))
 const src = path.join(workspace, 'src')
 const tiers = ['', '/experimental', '/deprecated', '/next']
+
+it('re-exports the component docs type from the docs entrypoint', () => {
+  expectTypeOf<ComponentDocsFromEntrypoint>().toEqualTypeOf<ComponentDocs>()
+})
 
 interface PackageManifest {
   name: string
