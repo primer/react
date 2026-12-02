@@ -4,13 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       audit_json:
-        description: One component audit object or one-entry calculator data file (maximum 30,000 characters)
+        description: One component audit object or one-entry calculator data file
         required: true
         type: string
       scorecard_markdown:
-        description: The matching rendered component scorecard (maximum 30,000 characters)
-        required: true
+        description: The matching rendered scorecard (optional)
+        required: false
         type: string
+      dry_run:
+        description: Print the planned issue changes without writing them
+        required: false
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -30,8 +35,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Validate the grade and prepare artifact files
-        run: node script/component-api-grade-report.mjs prepare
+      - name: Validate the audit and prepare artifact files
+        run: node script/component-api-grade-report.mjs validate
         env:
           COMPONENT_API_AUDIT_JSON: ${{ inputs.audit_json }}
           COMPONENT_API_SCORECARD_MARKDOWN: ${{ inputs.scorecard_markdown }}
@@ -44,13 +49,15 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Synchronize the issue hierarchy
-        run: node script/component-api-grade-report.mjs sync
+      - name: Sync the component health issues
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            node script/component-api-grade-report.mjs sync --apply
+          else
+            node script/component-api-grade-report.mjs sync
+          fi
         env:
+          APPLY: ${{ inputs.dry_run == false }}
           COMPONENT_API_AUDIT_JSON: ${{ inputs.audit_json }}
           COMPONENT_API_SCORECARD_MARKDOWN: ${{ inputs.scorecard_markdown }}
-          GITHUB_API_URL: ${{ github.api_url }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_SERVER_URL: ${{ github.server_url }}
           GITHUB_TOKEN: ${{ github.token }}

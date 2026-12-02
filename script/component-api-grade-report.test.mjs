@@ -6,16 +6,30 @@ import {
   checks,
 } from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {
+  checkReportScope,
+  componentIssueStrategy,
   componentSlug,
+  createDryRunApi,
+  crossCheckDeterministic,
   createGitHubApi,
-  createIssueSyncPlan,
-  syncGradeIssues,
+  markdownText,
+  readIssueState,
+  renderDryRunPlan,
+  summarizeAudit,
+  syncComponentHealth,
+  trackingMarker,
   validateReportInput,
+  verifyCitations,
 } from './component-api-grade-report.mjs'
 
 const sourceSha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
-const testSlug = componentSlug('TestComponent')
-const findingMarker = checkId => `<!-- component-api-grade:finding:${testSlug}:${checkId} -->`
+const repoUrl = 'https://github.com/primer/react'
+const candidateId = Object.keys(candidateChecks)[0]
+const executionChecks = new Set(['TYPE-01', 'TEST-01', 'INTERACTION-01'])
+
+function run(id) {
+  return {url: `${repoUrl}/actions/runs/${id}`, docsRef: sourceSha}
+}
 
 function createFinding({id, checkId, section, classification = 'ADR GAP', severity = 'FIX'}) {
   return {
@@ -29,23 +43,23 @@ function createFinding({id, checkId, section, classification = 'ADR GAP', severi
     reachableUseCase: 'A documented consumer renders the component',
     observedGap: 'The component misses a verified API requirement',
     additiveFix: 'Add the requirement while preserving existing props',
-    citations: [{path: 'packages/react/src/TestComponent.tsx', line: '1', sha: sourceSha}],
+    citations: [{path: 'packages/react/src/TestComponent.tsx', line: '10-12', sha: sourceSha}],
   }
 }
 
-function createAudit() {
+function createAudit(component = 'TestComponent') {
   return {
-    component: 'TestComponent',
+    component,
     sourceSha,
     pendingHuman: false,
-    checks: Object.entries(checks).map(([id]) => ({
+    checks: Object.keys(checks).map(id => ({
       id,
       verdict: 'PASS',
-      evidenceClass: ['TYPE-01', 'TEST-01', 'INTERACTION-01'].includes(id) ? 'EXECUTION VERIFIED' : 'SOURCE VERIFIED',
+      evidenceClass: executionChecks.has(id) ? 'EXECUTION VERIFIED' : 'SOURCE VERIFIED',
       evidence: `Verified ${id}`,
     })),
     findings: [],
-    candidateChecks: Object.entries(candidateChecks).map(([id]) => ({
+    candidateChecks: Object.keys(candidateChecks).map(id => ({
       id,
       verdict: 'PASS',
       evidenceClass: 'SOURCE VERIFIED',
@@ -56,6 +70,17 @@ function createAudit() {
   }
 }
 
+function setGap(audit, checkId, findingId, {candidate = false} = {}) {
+  const rows = candidate ? audit.candidateChecks : audit.checks
+  const row = rows.find(item => item.id === checkId)
+  row.verdict = 'GAP'
+  row.findingId = findingId
+  const catalog = candidate ? candidateChecks : checks
+  const finding = createFinding({id: findingId, checkId, section: catalog[checkId].section})
+  ;(candidate ? audit.candidateFindings : audit.findings).push(finding)
+  return finding
+}
+
 function createScorecard(audit) {
   const grade = calculateAudit(audit)
   const score =
@@ -64,58 +89,34 @@ function createScorecard(audit) {
       : `${grade.scoreRange.min.toFixed(2)}${
           grade.scoreRange.min === grade.scoreRange.max ? '' : `-${grade.scoreRange.max.toFixed(2)}`
         } / 100`
-  const letterGrade = grade.grade ?? (grade.gradeRange ? `${grade.gradeRange.min}-${grade.gradeRange.max}` : 'UNKNOWN')
-  return `# ${audit.component} component API scorecard\n\n**Component:** ${audit.component} · **Active grade:** ${score} · ${letterGrade} · **Status:** ${grade.status}\n\n${audit.sourceSha}`
+  return `# Component API scorecard\n\n**Component:** ${audit.component} · **Active grade:** ${score} · **Status:** ${grade.status}\n\n${audit.sourceSha}`
 }
 
-function createIssue({number, id = number, marker, state = 'open'}) {
-  return {
-    id,
-    number,
-    state,
-    title: `Issue ${number}`,
-    body: marker,
-    html_url: `https://github.com/primer/react/issues/${number}`,
-  }
+function report(audit) {
+  return validateReportInput({auditJson: JSON.stringify(audit)})
 }
 
-function setGap(audit, checkId, findingId, candidate = false) {
-  const rows = candidate ? audit.candidateChecks : audit.checks
-  const row = rows.find(item => item.id === checkId)
-  row.verdict = 'GAP'
-  row.findingId = findingId
-  const finding = createFinding({
-    id: findingId,
-    checkId,
-    section: candidate ? candidateChecks[checkId].section : checks[checkId].section,
-  })
-  const findings = candidate ? audit.candidateFindings : audit.findings
-  findings.push(finding)
-}
-
-function makeFakeApi({failFirstAttach = false} = {}) {
+function makeFakeApi({failFirstLink = false} = {}) {
   const issues = []
-  const relationships = new Map()
+  const comments = []
+  const links = new Map()
   let nextNumber = 100
-  let nextId = 1
-  let createCount = 0
-  let attachFailed = false
-
+  let linkFailed = false
   const copy = issue => ({...issue})
   const api = {
-    async ensureLabel() {},
+    async getLabel() {
+      return {name: 'component-api-grade'}
+    },
+    async createLabel() {},
     async listManagedIssues() {
       return issues.map(copy)
     },
+    async listSubIssueIds(parent) {
+      return [...(links.get(parent) ?? [])]
+    },
     async createIssue(issue) {
-      createCount += 1
-      const created = {
-        ...issue,
-        id: nextId++,
-        number: nextNumber++,
-        state: 'open',
-        html_url: `https://github.com/primer/react/issues/${nextNumber - 1}`,
-      }
+      const number = nextNumber++
+      const created = {...issue, id: number * 10, number, state: 'open', html_url: `${repoUrl}/issues/${number}`}
       issues.push(created)
       return copy(created)
     },
@@ -124,231 +125,283 @@ function makeFakeApi({failFirstAttach = false} = {}) {
       Object.assign(issue, update)
       return copy(issue)
     },
-    async closeIssue(number, update) {
-      const issue = issues.find(item => item.number === number)
-      Object.assign(issue, update, {state: 'closed'})
-      return copy(issue)
+    async addComment(number, body) {
+      comments.push({number, body})
     },
-    async ensureSubIssue(parentNumber, subIssueId) {
-      if (failFirstAttach && !attachFailed) {
-        attachFailed = true
-        throw new Error('simulated sub-issue API failure')
+    async addSubIssue(parent, id) {
+      if (failFirstLink && !linkFailed) {
+        linkFailed = true
+        throw new Error('simulated sub-issue failure')
       }
-      const children = relationships.get(parentNumber) ?? new Set()
-      children.add(subIssueId)
-      relationships.set(parentNumber, children)
+      const set = links.get(parent) ?? new Set()
+      set.add(id)
+      links.set(parent, set)
     },
   }
-
-  return {
-    api,
-    issues,
-    relationships,
-    get createCount() {
-      return createCount
-    },
-  }
+  return {api, issues, comments, links}
 }
 
-test('report input requires a matching component scorecard and audited source SHA', () => {
+function componentIssue(fake, component = 'TestComponent') {
+  return fake.issues.find(issue => issue.body.includes(componentIssueStrategy.marker(componentSlug(component))))
+}
+
+test('validates the audit and, when given, its scorecard', () => {
   const audit = createAudit()
-  const scorecardMarkdown = createScorecard(audit)
-  const validated = validateReportInput({auditJson: JSON.stringify(audit), scorecardMarkdown})
-  assert.equal(validated.audit.component, 'TestComponent')
-  assert.equal(validated.grade.status, calculateAudit(audit).status)
-  assert.throws(
-    () => validateReportInput({auditJson: JSON.stringify(audit), scorecardMarkdown: '# Other scorecard'}),
-    /component API scorecard heading/,
+  assert.equal(report(audit).grade.status, calculateAudit(audit).status)
+  assert.doesNotThrow(() =>
+    validateReportInput({auditJson: JSON.stringify(audit), scorecardMarkdown: createScorecard(audit)}),
   )
   assert.throws(
     () =>
       validateReportInput({
         auditJson: JSON.stringify(audit),
-        scorecardMarkdown: scorecardMarkdown.replace('100.00', '0.00'),
+        scorecardMarkdown: createScorecard(audit).replace('100.00', '90.00'),
       }),
     /Scorecard grade must match/,
   )
-})
-
-test('validates a provisional score range from the rendered scorecard', () => {
-  const audit = createAudit()
-  const row = audit.checks.find(item => item.id === 'PART-AS')
-  row.verdict = 'NOT MEASURED'
-  row.reason = 'No execution evidence was collected'
-
-  const grade = calculateAudit(audit)
-  assert.notEqual(grade.status, 'CONCLUSIVE')
-  assert.doesNotThrow(() =>
-    validateReportInput({auditJson: JSON.stringify(audit), scorecardMarkdown: createScorecard(audit)}),
-  )
-})
-
-test('accepts the calculator data-file wrapper for one component with spaces in its name', () => {
-  const audit = {...createAudit(), component: 'Tooltip V2'}
-  const auditPayload = {auditedSourceSha: sourceSha, audits: [audit]}
-  const scorecardMarkdown = createScorecard(audit)
-  const validated = validateReportInput({auditJson: JSON.stringify(auditPayload), scorecardMarkdown})
-
-  assert.equal(validated.audit.component, 'Tooltip V2')
-  assert.deepEqual(validated.auditPayload, auditPayload)
-  assert.match(validated.slug, /^tooltip-v2-[a-f0-9]{8}$/)
-  assert.equal(componentSlug('Tooltip V2'), validated.slug)
-  assert.notEqual(componentSlug('Tooltip-V2'), validated.slug)
   assert.throws(
     () =>
       validateReportInput({
-        auditJson: JSON.stringify({...auditPayload, auditedSourceSha: '0'.repeat(40)}),
-        scorecardMarkdown,
+        auditJson: JSON.stringify(audit),
+        scorecardMarkdown: createScorecard({...audit, component: 'Other'}),
       }),
-    /source SHA must match/,
+    /component must match/,
   )
-  assert.throws(
-    () =>
-      validateReportInput({
-        auditJson: JSON.stringify({...auditPayload, audits: [audit, audit]}),
-        scorecardMarkdown,
-      }),
-    /exactly one component audit/,
-  )
+  const wrapped = {auditedSourceSha: '0'.repeat(40), audits: [audit]}
+  assert.throws(() => validateReportInput({auditJson: JSON.stringify(wrapped)}), /source SHA must match/)
 })
 
-test('plans one stable finding issue per GAP or COVERED check, including candidate gaps', () => {
+test('summarizes one to-fix line per finding and keeps candidates optional', () => {
   const audit = createAudit()
   setGap(audit, 'PART-01', 'F-1')
   const covered = audit.checks.find(row => row.id === 'PART-DOCS')
   covered.verdict = 'COVERED'
   covered.findingId = 'F-1'
-  setGap(audit, 'PART-RENDER', 'C-1', true)
-  audit.candidateFindings[0].classification = 'ADR GAP'
+  audit.contractFindings.push({
+    ...createFinding({id: 'D-1', checkId: 'ACCESS-01', section: checks['ACCESS-01'].section, severity: 'BLOCK'}),
+    classification: 'DEFECT',
+  })
+  setGap(audit, candidateId, 'C-1', {candidate: true})
+  const asRow = audit.checks.find(row => row.id === 'PART-AS')
+  asRow.verdict = 'NOT MEASURED'
+  asRow.reason = 'No render test ran'
 
-  const plan = createIssueSyncPlan(audit, [])
+  const summary = summarizeAudit(audit)
   assert.deepEqual(
-    plan.findingActions.map(action => action.checkId),
-    ['PART-01', 'PART-DOCS', 'PART-RENDER'],
+    summary.toFix.map(item => [item.kind, item.checkIds]),
+    [
+      ['defect', ['ACCESS-01']],
+      ['gap', ['PART-01', 'PART-DOCS']],
+    ],
   )
-  assert.ok(plan.findingActions.every(action => action.action === 'upsert'))
+  assert.deepEqual(
+    summary.optional.map(item => item.checkIds[0]),
+    [candidateId],
+  )
+  assert.deepEqual(
+    summary.needsEvidence.map(item => item.checkId),
+    ['PART-AS'],
+  )
+  assert.equal(summary.done, false)
+
+  const clean = createAudit()
+  setGap(clean, candidateId, 'C-1', {candidate: true})
+  assert.equal(summarizeAudit(clean).done, true)
 })
 
-test('reuses an existing stable marker instead of planning a duplicate issue', () => {
-  const audit = createAudit()
-  setGap(audit, 'MERGE-REF', 'F-1')
-  const marker = findingMarker('MERGE-REF')
-  const existing = createIssue({number: 17, marker})
-  const plan = createIssueSyncPlan(audit, [existing])
-
-  const findingAction = plan.findingActions.find(action => action.checkId === 'MERGE-REF')
-  assert.equal(findingAction.action, 'upsert')
-  assert.equal(findingAction.issue.number, 17)
-  assert.equal(plan.findingActions.filter(action => action.checkId === 'MERGE-REF').length, 1)
-})
-
-test('closes an existing finding only when its check explicitly passes', () => {
-  const marker = findingMarker('MERGE-REF')
-  const existing = createIssue({number: 17, marker})
-  const audit = createAudit()
-  const plan = createIssueSyncPlan(audit, [existing])
-  assert.equal(plan.findingActions[0].action, 'close')
-
-  for (const verdict of ['N/A', 'NOT MEASURED', 'UNRESOLVED']) {
-    const incompleteAudit = createAudit()
-    const row = incompleteAudit.checks.find(item => item.id === 'MERGE-REF')
-    row.verdict = verdict
-    if (verdict !== 'PASS') row.reason = `Evidence is ${verdict}`
-    assert.equal(createIssueSyncPlan(incompleteAudit, [existing]).findingActions[0].action, 'keep')
-  }
-})
-
-test('candidate finding issues close only after the candidate check passes', () => {
-  const marker = findingMarker('PART-RENDER')
-  const audit = createAudit()
-  const issue = createIssue({number: 17, marker})
-
-  assert.equal(createIssueSyncPlan(audit, [issue]).findingActions[0].action, 'close')
-})
-
-test('keeps an existing issue open while an active contract defect remains for the check', () => {
-  const audit = createAudit()
-  audit.contractFindings = [
-    {
-      ...createFinding({id: 'C-1', checkId: 'ACCESS-01', section: checks['ACCESS-01'].section}),
-      classification: 'DEFECT',
-    },
-  ]
-  const marker = findingMarker('ACCESS-01')
-  const existing = createIssue({number: 17, marker})
-
-  assert.equal(createIssueSyncPlan(audit, [existing]).findingActions[0].action, 'upsert')
-})
-
-test('an incomplete or invalid audit cannot produce a plan that closes issues', () => {
-  const audit = createAudit()
-  audit.checks.pop()
-  const marker = findingMarker('MERGE-REF')
-
-  assert.throws(() => createIssueSyncPlan(audit, [createIssue({number: 17, marker})]), /provide exactly one row/)
-})
-
-test('a retried sync reuses created issues after a relationship failure', async () => {
-  const audit = createAudit()
-  setGap(audit, 'MERGE-REF', 'F-1')
-  const fake = makeFakeApi({failFirstAttach: true})
-  const runUrl = 'https://github.com/primer/react/actions/runs/42'
-
-  await assert.rejects(syncGradeIssues({audit, api: fake.api, runUrl}), /simulated sub-issue API failure/)
-  assert.equal(fake.createCount, 3)
-
-  await syncGradeIssues({audit, api: fake.api, runUrl})
-  assert.equal(fake.createCount, 3)
-  assert.equal(fake.issues.length, 3)
-  assert.equal(fake.relationships.get(100).size, 1)
-  assert.equal(fake.relationships.get(101).size, 1)
-})
-
-test('a passed check closes its existing issue, while grading failure makes no API calls', async () => {
+test('creates the tracking issue and a linked component sub-issue with a checklist', async () => {
   const audit = createAudit()
   setGap(audit, 'MERGE-REF', 'F-1')
   const fake = makeFakeApi()
-  const runUrl = 'https://github.com/primer/react/actions/runs/42'
-  await syncGradeIssues({audit, api: fake.api, runUrl})
-  const findingIssue = fake.issues.find(issue => issue.body.includes(findingMarker('MERGE-REF')))
+  await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
 
-  const passedAudit = createAudit()
-  await syncGradeIssues({audit: passedAudit, api: fake.api, runUrl})
-  assert.equal(fake.issues.find(issue => issue.number === findingIssue.number).state, 'closed')
-
-  const calls = []
-  const noWriteApi = Object.fromEntries(
-    ['ensureLabel', 'listManagedIssues', 'createIssue', 'updateIssue', 'closeIssue', 'ensureSubIssue'].map(name => [
-      name,
-      async () => calls.push(name),
-    ]),
+  const tracking = fake.issues.find(issue => issue.body.includes(trackingMarker))
+  const component = componentIssue(fake)
+  assert.equal(tracking.title, 'Component API health')
+  assert.equal(component.title, 'TestComponent API health')
+  assert.equal(component.state, 'open')
+  assert.match(
+    component.body,
+    /- \[ \] \*\*MERGE-REF\*\* · FIX: Finding F-1\. Evidence: \[`packages\/react\/src\/TestComponent\.tsx:10-12`\]\(https:\/\/github\.com\/primer\/react\/blob\/2128032dca65a1bd565fe382c2e91c638c6473a4\/packages\/react\/src\/TestComponent\.tsx#L10-L12\)\. Fix: Add the requirement/,
   )
-  const invalidAudit = createAudit()
-  invalidAudit.checks.pop()
-  await assert.rejects(syncGradeIssues({audit: invalidAudit, api: noWriteApi, runUrl}), /provide exactly one row/)
+  assert.match(tracking.body, /\| TestComponent \| .+ \| Conclusive \| 1 \| 0 \| #100 \|/)
+  assert.deepEqual([...fake.links.get(tracking.number)], [component.id])
+  assert.equal(fake.comments.length, 0)
+})
+
+test('a new run refreshes the same issue and records the previous result once', async () => {
+  const fake = makeFakeApi()
+  const first = createAudit()
+  setGap(first, 'MERGE-REF', 'F-1')
+  await syncComponentHealth({reports: [report(first)], api: fake.api, run: run(1), repoUrl})
+  const previousScore = readIssueState(componentIssue(fake)).score
+
+  const second = createAudit()
+  setGap(second, 'MERGE-REF', 'F-1')
+  setGap(second, 'PART-AS', 'F-2')
+  await syncComponentHealth({reports: [report(second)], api: fake.api, run: run(2), repoUrl})
+  await syncComponentHealth({reports: [report(second)], api: fake.api, run: run(2), repoUrl})
+
+  assert.equal(fake.issues.length, 2)
+  assert.equal(fake.comments.length, 1)
+  assert.match(
+    fake.comments[0].body,
+    new RegExp(`^Previous result: \\*\\*${previousScore.replace(/[()/.]/g, '\\$&')}\\*\\*`),
+  )
+  assert.match(fake.comments[0].body, /1 to fix/)
+  assert.match(fake.comments[0].body, /\[run 1\]/)
+  assert.equal(readIssueState(componentIssue(fake)).toFix, 2)
+  assert.equal(fake.links.get(101).size, 1)
+})
+
+test('closes the sub-issue when nothing is left to fix and reopens it on a new gap', async () => {
+  const fake = makeFakeApi()
+  const gap = createAudit()
+  setGap(gap, 'MERGE-REF', 'F-1')
+  await syncComponentHealth({reports: [report(gap)], api: fake.api, run: run(1), repoUrl})
+
+  await syncComponentHealth({reports: [report(createAudit())], api: fake.api, run: run(2), repoUrl})
+  assert.equal(componentIssue(fake).state, 'closed')
+  assert.equal(componentIssue(fake).state_reason, 'completed')
+  assert.match(componentIssue(fake).body, /Nothing left to fix/)
+  assert.match(fake.issues.find(issue => issue.body.includes(trackingMarker)).body, /#100 \(done\)/)
+
+  await syncComponentHealth({reports: [report(gap)], api: fake.api, run: run(3), repoUrl})
+  assert.equal(componentIssue(fake).state, 'open')
+})
+
+test('a component with missing evidence stays open', async () => {
+  const audit = createAudit()
+  const row = audit.checks.find(item => item.id === 'TEST-01')
+  row.verdict = 'NOT MEASURED'
+  row.reason = 'Tests did not run'
+  const fake = makeFakeApi()
+  await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
+  assert.equal(componentIssue(fake).state, 'open')
+  assert.match(componentIssue(fake).body, /- \*\*TEST-01\*\* not measured: Tests did not run\./)
+})
+
+test('a retry after a sub-issue failure reuses the created issues', async () => {
+  const fake = makeFakeApi({failFirstLink: true})
+  const reports = [report(createAudit('Alpha')), report(createAudit('Beta'))]
+  await assert.rejects(
+    syncComponentHealth({reports, api: fake.api, run: run(1), repoUrl}),
+    /simulated sub-issue failure/,
+  )
+  await syncComponentHealth({reports, api: fake.api, run: run(1), repoUrl})
+  assert.equal(fake.issues.length, 3)
+  const tracking = fake.issues.find(issue => issue.body.includes(trackingMarker))
+  assert.equal(fake.links.get(tracking.number).size, 2)
+  assert.match(tracking.body, /\| Alpha \|[\s\S]*\| Beta \|/)
+})
+
+test('dry run reads existing issues and records writes without sending them', async () => {
+  const fake = makeFakeApi()
+  const audit = createAudit()
+  setGap(audit, 'MERGE-REF', 'F-1')
+  await syncComponentHealth({reports: [report(audit)], api: fake.api, run: run(1), repoUrl})
+  const before = JSON.stringify(fake.issues)
+
+  const readOnly = {
+    getLabel: fake.api.getLabel,
+    listManagedIssues: fake.api.listManagedIssues,
+    listSubIssueIds: fake.api.listSubIssueIds,
+  }
+  const dryRun = createDryRunApi(readOnly)
+  await syncComponentHealth({reports: [report(createAudit())], api: dryRun, run: run(2), repoUrl})
+
+  assert.equal(JSON.stringify(fake.issues), before)
+  assert.equal(fake.comments.length, 0)
+  assert.deepEqual(
+    dryRun.operations.map(operation => operation.type),
+    ['add-comment', 'update-issue', 'update-issue'],
+  )
+  const plan = renderDryRunPlan(dryRun.operations)
+  assert.match(plan, /No issues were changed\. 3 planned operations\./)
+  assert.match(plan, /Update issue #100: TestComponent API health and close it/)
+
+  const empty = createDryRunApi()
+  await syncComponentHealth({reports: [report(createAudit())], api: empty, run: run(3), repoUrl})
+  assert.deepEqual(
+    empty.operations.map(operation => operation.type),
+    ['create-label', 'create-issue', 'update-issue', 'create-issue', 'add-sub-issue'],
+  )
+})
+
+test('rejects audits outside the requested components or checked-out commit', () => {
+  const validated = report(createAudit('Button'))
+  assert.doesNotThrow(() => checkReportScope(validated, {allowedSlugs: new Set([componentSlug('Button')]), sourceSha}))
+  assert.throws(
+    () => checkReportScope(validated, {allowedSlugs: new Set([componentSlug('Dialog')])}),
+    /not in the requested component list/,
+  )
+  assert.throws(() => checkReportScope(validated, {sourceSha: '0'.repeat(40)}), /expected 0{40}/)
+})
+
+test('rejects citations to missing files or lines past the end of a file', async () => {
+  const audit = createAudit()
+  const finding = setGap(audit, 'MERGE-REF', 'F-1')
+  const files = {'/repo/packages/react/src/TestComponent.tsx': 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl'}
+  const readText = async file => {
+    if (!(file in files)) throw new Error('missing')
+    return files[file]
+  }
+  await verifyCitations(report(audit), '/repo', readText)
+
+  finding.citations[0].line = '40'
+  await assert.rejects(verifyCitations(report(audit), '/repo', readText), /which has 12 lines/)
+  finding.citations[0] = {path: 'packages/react/src/Missing.tsx', line: '1', sha: sourceSha}
+  await assert.rejects(verifyCitations(report(audit), '/repo', readText), /missing file/)
+  finding.citations[0] = {path: '../outside.tsx', line: '1', sha: sourceSha}
+  await assert.rejects(verifyCitations(report(audit), '/repo', readText), /outside the repository/)
+})
+
+test('rejects an audit whose verdicts disagree with the deterministic check script', () => {
+  const audit = createAudit()
+  setGap(audit, 'PART-AS', 'F-1')
+  const validated = report(audit)
+  assert.doesNotThrow(() =>
+    crossCheckDeterministic(validated, {
+      checks: [
+        {id: 'PART-AS', verdict: 'GAP'},
+        {id: 'TYPE-01', verdict: 'NOT MEASURED'},
+      ],
+    }),
+  )
+  assert.throws(
+    () => crossCheckDeterministic(validated, {checks: [{id: 'PART-AS', verdict: 'PASS'}]}),
+    /PART-AS is GAP in the audit and PASS in the check script/,
+  )
+})
+
+test('an invalid audit makes no API calls', async () => {
+  const calls = []
+  const api = new Proxy({}, {get: (_, name) => async () => calls.push(name)})
+  const audit = createAudit()
+  audit.checks.pop()
+  await assert.rejects(
+    syncComponentHealth({reports: [{audit, grade: null, slug: 'x'}], api, run: run(1), repoUrl}),
+    /exactly one row/,
+  )
   assert.deepEqual(calls, [])
 })
 
-test('sub-issue attachment is idempotent across retries', async () => {
+test('agent text cannot mention users, link issues, or inject HTML', () => {
+  assert.equal(markdownText('@octocat see #12 <img src=x>\nnext'), '@\u200boctocat see #\u200b12 \\<img src=x\\> next')
+})
+
+test('the GitHub API client links sub-issues by issue ID', async () => {
   const requests = []
-  const subIssues = []
   const api = createGitHubApi({
     apiUrl: 'https://api.github.com',
     repository: 'primer/react',
     token: 'test-token',
     fetchImpl: async (url, options) => {
       requests.push({url, options})
-      if (options.method === 'GET') return new Response(JSON.stringify(subIssues), {status: 200})
-      const body = JSON.parse(options.body)
-      subIssues.push({id: body.sub_issue_id})
       return new Response('{}', {status: 201})
     },
   })
-
-  await api.ensureSubIssue(10, 20)
-  await api.ensureSubIssue(10, 20)
-
-  assert.equal(requests.filter(request => request.options.method === 'POST').length, 1)
-  assert.equal(subIssues.length, 1)
-  assert.equal(JSON.parse(requests.find(request => request.options.method === 'POST').options.body).sub_issue_id, 20)
+  await api.addSubIssue(10, 20)
+  assert.equal(requests[0].url, 'https://api.github.com/repos/primer/react/issues/10/sub_issues')
+  assert.deepEqual(JSON.parse(requests[0].options.body), {sub_issue_id: 20})
 })

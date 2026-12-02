@@ -1,14 +1,27 @@
-import {mkdir, writeFile} from 'node:fs/promises'
+import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
+import {parseArgs} from 'node:util'
 import {pathToFileURL} from 'node:url'
 import {calculateAudit} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 
 export const managedLabel = 'component-api-grade'
-const maxInputLength = 30_000
-const componentMarker = slug => `<!-- component-api-grade:component:${slug} -->`
-const findingMarker = (slug, checkId) => `<!-- component-api-grade:finding:${slug}:${checkId} -->`
-const programMarker = '<!-- component-api-grade:program -->'
+export const trackingTitle = 'Component API health'
+const markerPrefix = 'component-api-grade'
+export const trackingMarker = `<!-- ${markerPrefix}:tracking -->`
+const statePrefix = `<!-- ${markerPrefix}:state `
+const maxInputLength = 60_000
+const maxBodyLength = 60_000
+const maxEvidenceLength = 160
+const rubricPath = '.agents/skills/component-api-design/references/rubric.md'
+const adrPath = 'contributor-docs/adrs/adr-026-parts-based-composition.md'
+
+// One sub-issue per component, reused across runs. To open a new sub-issue per run instead, add the
+// run ID to `marker` and close the previous run's issue in `syncComponentHealth`.
+export const componentIssueStrategy = {
+  marker: slug => `<!-- ${markerPrefix}:component:${slug} -->`,
+  title: component => `${component} API health`,
+}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message)
@@ -29,35 +42,77 @@ export function componentSlug(component) {
   return `${slug}-${hash}`
 }
 
-function markdownText(value) {
+// Audit text comes from an agent. Keep it on one line, stop mentions and issue links, and escape
+// characters that would change the surrounding Markdown.
+export function markdownText(value) {
   return String(value ?? '')
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
-    .replace(/\r\n?/g, '\n')
-    .replace(/\n+/g, ' ')
+    .replace(/\s*\r?\n\s*/g, ' ')
+    .replace(/([\\`*_[\]<>|~])/g, '\\$1')
     .replace(/@/g, '@\u200b')
-    .replace(/</g, '&lt;')
-    .replace(/([\\`*_{}\[\]()#+.!|>])/g, '\\$1')
+    .replace(/#(?=\d)/g, '#\u200b')
     .trim()
 }
 
-function scoreText(grade) {
-  if (!grade.scoreRange) return 'UNKNOWN'
+function sentence(value) {
+  const text = markdownText(value)
+  return text && !/[.!?]$/.test(text) ? `${text}.` : text
+}
+
+function truncate(value, length) {
+  const text = String(value ?? '')
+  return text.length <= length ? text : `${text.slice(0, length - 1).trimEnd()}…`
+}
+
+function inlineCode(value) {
+  return `\`${String(value).replace(/`/g, "'")}\``
+}
+
+function capitalize(value) {
+  const text = String(value ?? '').toLowerCase()
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function scoreText(grade) {
+  if (!grade.scoreRange) return 'Unknown'
   const {min, max} = grade.scoreRange
-  if (min === max) return `${min.toFixed(2)}/100 (${grade.grade ?? grade.gradeRange.min})`
-  return `${min.toFixed(2)}-${max.toFixed(2)}/100 (${grade.gradeRange.min}-${grade.gradeRange.max})`
+  if (min === max) return `${min.toFixed(1)}/100 (${grade.grade})`
+  const letters =
+    grade.gradeRange.min === grade.gradeRange.max
+      ? grade.gradeRange.min
+      : `${grade.gradeRange.min}–${grade.gradeRange.max}`
+  return `${min.toFixed(1)}–${max.toFixed(1)}/100 (${letters})`
 }
 
 function sectionScoreText(section) {
   if (!section.scoreRange) return 'N/A'
   const {min, max} = section.scoreRange
-  return min === max ? `${min.toFixed(2)}/5` : `${min.toFixed(2)}-${max.toFixed(2)}/5`
+  return min === max ? `${min.toFixed(1)}/5` : `${min.toFixed(1)}–${max.toFixed(1)}/5`
 }
 
-function validateMarkdown(audit, grade, scorecardMarkdown) {
-  assert(typeof scorecardMarkdown === 'string' && scorecardMarkdown.trim().length > 0, 'Scorecard Markdown is required')
-  assert(scorecardMarkdown.length <= maxInputLength, 'Scorecard Markdown must be at most 30,000 characters')
-  const heading = scorecardMarkdown.trimStart().split(/\r?\n/, 1)[0]
-  assert(/^#\s+.*component API scorecard$/i.test(heading), 'Scorecard must use the component API scorecard heading')
+function runLabel(runUrl) {
+  if (!runUrl) return 'local run'
+  const id = runUrl.match(/\/runs\/(\d+)/)?.[1]
+  return `[run ${id ?? 'link'}](${runUrl})`
+}
+
+function shaLink(sha, repoUrl) {
+  return `[${inlineCode(sha.slice(0, 7))}](${repoUrl}/commit/${sha})`
+}
+
+function citationLink(citation, {repoUrl, sourceSha}) {
+  const filePath = String(citation.path ?? '')
+  const line = String(citation.line ?? '')
+  const label = inlineCode(`${filePath}:${line}`)
+  if (!/^[\w./@+-]+$/.test(filePath) || filePath.split('/').includes('..')) return label
+  const lines = line.match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/)
+  const anchor = lines ? `#L${lines[1]}${lines[2] ? `-L${lines[2]}` : ''}` : ''
+  return `[${label}](${repoUrl}/blob/${sourceSha}/${filePath}${anchor})`
+}
+
+function validateScorecard(audit, grade, scorecardMarkdown) {
+  if (scorecardMarkdown === undefined || scorecardMarkdown === null || scorecardMarkdown.trim() === '') return
+  assert(scorecardMarkdown.length <= maxInputLength, 'Scorecard Markdown must be at most 60,000 characters')
   assert(
     scorecardMarkdown.includes(`**Component:** ${audit.component}`),
     'Scorecard component must match the audit JSON',
@@ -67,13 +122,12 @@ function validateMarkdown(audit, grade, scorecardMarkdown) {
     'Scorecard must include the audited source SHA',
   )
   const activeGradeLine = scorecardMarkdown.split(/\r?\n/).find(line => line.includes('**Active grade:**'))
-  assert(activeGradeLine, 'Scorecard must include its active grade')
+  if (!activeGradeLine) return
   assert(activeGradeLine.includes(`**Status:** ${grade.status}`), 'Scorecard status must match the calculated grade')
   if (!grade.scoreRange) {
     assert(/\*\*Active grade:\*\*\s*UNKNOWN/.test(activeGradeLine), 'Scorecard grade must match the calculated grade')
     return
   }
-
   const scoreMatch = activeGradeLine.match(/\*\*Active grade:\*\*\s*([\d.]+)(?:\s*[-–—]\s*([\d.]+))?\s*\/\s*100/i)
   assert(scoreMatch, 'Scorecard must report its active grade as a score out of 100')
   const scoreMin = Number(scoreMatch[1])
@@ -82,20 +136,11 @@ function validateMarkdown(audit, grade, scorecardMarkdown) {
     scoreMin.toFixed(2) === grade.scoreRange.min.toFixed(2) && scoreMax.toFixed(2) === grade.scoreRange.max.toFixed(2),
     'Scorecard grade must match the calculated grade',
   )
-  const expectedGradeLabels = grade.grade ? [grade.grade] : [grade.gradeRange.min, grade.gradeRange.max]
-  assert(
-    expectedGradeLabels.every(label => activeGradeLine.includes(label)),
-    'Scorecard letter grade must match the calculated grade',
-  )
 }
 
 export function validateReportInput({auditJson, scorecardMarkdown}) {
   assert(typeof auditJson === 'string' && auditJson.trim().length > 0, 'Audit JSON is required')
-  assert(auditJson.length <= maxInputLength, 'Audit JSON must be at most 30,000 characters')
-  assert(
-    typeof scorecardMarkdown === 'string' && auditJson.length + scorecardMarkdown.length <= 60_000,
-    'Combined report inputs must be at most 60,000 characters',
-  )
+  assert(auditJson.length <= maxInputLength, 'Audit JSON must be at most 60,000 characters')
 
   let auditPayload
   try {
@@ -115,300 +160,299 @@ export function validateReportInput({auditJson, scorecardMarkdown}) {
 
   const grade = calculateAudit(audit)
   const slug = componentSlug(audit.component)
-  validateMarkdown(audit, grade, scorecardMarkdown)
-  return {audit, auditPayload, grade, slug, scorecardMarkdown}
+  validateScorecard(audit, grade, scorecardMarkdown)
+  return {audit, auditPayload, grade, slug, scorecardMarkdown: scorecardMarkdown || null}
 }
 
-function addFindingItem(groups, checkId, item) {
-  const group = groups.get(checkId) ?? []
-  group.push(item)
-  groups.set(checkId, group)
-}
+// Turns a validated audit into the lists people act on. Iterates whatever checks the audit has, so
+// rubric changes need no code change here.
+export function summarizeAudit(audit, grade = calculateAudit(audit)) {
+  const targetFindings = new Map(audit.findings.map(finding => [finding.id, finding]))
+  const candidateFindings = new Map(audit.candidateFindings.map(finding => [finding.id, finding]))
+  const candidateTitles = new Map((grade.candidates ?? []).map(candidate => [candidate.id, candidate.title]))
 
-function getFindingGroups(audit) {
-  const groups = new Map()
-  const findings = new Map(
-    [...audit.findings, ...audit.candidateFindings, ...(audit.contractFindings ?? [])].map(finding => [
-      finding.id,
-      finding,
-    ]),
+  const toFixById = new Map()
+  for (const row of audit.checks) {
+    if (row.verdict !== 'GAP' && row.verdict !== 'COVERED') continue
+    const finding = targetFindings.get(row.findingId)
+    if (finding?.status !== 'OPEN') continue
+    const item = toFixById.get(finding.id) ?? {kind: 'gap', checkIds: [], finding, evidence: row.evidence}
+    item.checkIds.push(row.id)
+    toFixById.set(finding.id, item)
+  }
+  for (const finding of audit.contractFindings ?? []) {
+    if (finding.status !== 'OPEN') continue
+    toFixById.set(finding.id, {kind: 'defect', checkIds: [finding.checkId], finding})
+  }
+  const severityRank = {BLOCK: 0, FIX: 1, NIT: 2}
+  const toFix = [...toFixById.values()].sort(
+    (a, b) => (severityRank[a.finding.severity] ?? 3) - (severityRank[b.finding.severity] ?? 3),
   )
 
-  for (const row of audit.checks) {
-    if (row.verdict === 'GAP' || row.verdict === 'COVERED') {
-      addFindingItem(groups, row.id, {
-        kind: 'active',
-        verdict: row.verdict,
-        evidence: row.evidence,
-        finding: findings.get(row.findingId),
-      })
-    }
-  }
+  const optional = audit.candidateChecks
+    .filter(row => row.verdict === 'GAP')
+    .map(row => ({
+      kind: 'candidate',
+      checkIds: [row.id],
+      title: candidateTitles.get(row.id),
+      finding: candidateFindings.get(row.findingId),
+      evidence: row.evidence,
+    }))
+    .filter(item => item.finding?.status !== 'CLOSED')
 
-  for (const row of audit.candidateChecks) {
-    if (row.verdict === 'GAP') {
-      addFindingItem(groups, row.id, {
-        kind: 'candidate',
-        verdict: row.verdict,
-        evidence: row.evidence,
-        finding: findings.get(row.findingId),
-      })
-    }
-  }
+  const needsEvidence = audit.checks
+    .filter(row => row.verdict === 'NOT MEASURED' || row.verdict === 'UNRESOLVED')
+    .map(row => ({checkId: row.id, verdict: row.verdict, reason: row.reason}))
 
-  for (const finding of audit.contractFindings ?? []) {
-    if (finding.status === 'OPEN') {
-      addFindingItem(groups, finding.checkId, {kind: 'contract', verdict: 'DEFECT', finding})
-    }
-  }
-
-  return groups
+  const done = toFix.length === 0 && needsEvidence.length === 0 && audit.pendingHuman !== true
+  return {toFix, optional, needsEvidence, pendingHuman: audit.pendingHuman === true, done}
 }
 
-function issueByMarker(issues, marker, description) {
-  const matches = issues.filter(issue => !issue.pull_request && issue.body?.includes(marker))
-  assert(matches.length <= 1, `Multiple ${description} issues use the same stable marker`)
-  return matches[0]
+function encodeState(state) {
+  return `${statePrefix}${JSON.stringify(state).replace(/--/g, '-\\u002d')} -->`
 }
 
-function markerCheckId(issue, prefix) {
-  const markerStart = issue.body.indexOf(prefix)
-  if (markerStart < 0) return null
-  const idStart = markerStart + prefix.length
-  const markerEnd = issue.body.indexOf(' -->', idStart)
-  return markerEnd < 0 ? null : issue.body.slice(idStart, markerEnd)
+export function readIssueState(issue) {
+  const body = issue?.body ?? ''
+  const start = body.indexOf(statePrefix)
+  if (start < 0) return null
+  const end = body.indexOf(' -->', start + statePrefix.length)
+  if (end < 0) return null
+  try {
+    return JSON.parse(body.slice(start + statePrefix.length, end))
+  } catch {
+    return null
+  }
 }
 
-export function createIssueSyncPlan(audit, existingIssues) {
-  calculateAudit(audit)
-  const slug = componentSlug(audit.component)
-  const targetRows = new Map(audit.checks.map(row => [row.id, row]))
-  const candidateRows = new Map(audit.candidateChecks.map(row => [row.id, row]))
-  const allRows = new Map([...targetRows, ...candidateRows])
-  const groups = getFindingGroups(audit)
-  const prefix = `<!-- component-api-grade:finding:${slug}:`
-  const existingByCheck = new Map()
+function findingLine(item, context) {
+  const {finding} = item
+  const checks = item.checkIds.map(id => `**${markdownText(id)}**`).join(', ')
+  const tags = [finding?.severity, item.kind === 'defect' ? 'Defect' : null].filter(Boolean).map(markdownText)
+  const title = sentence(finding?.title ?? item.title ?? 'Gap')
+  const citations = finding?.citations?.length
+    ? finding.citations.map(citation => citationLink(citation, context)).join(', ')
+    : markdownText(truncate(item.evidence, maxEvidenceLength))
+  const fix = finding?.additiveFix ? ` Fix: ${sentence(finding.additiveFix)}` : ''
+  return `- [ ] ${[checks, ...tags].join(' · ')}: ${title} Evidence: ${citations}.${fix}`
+}
 
-  for (const issue of existingIssues) {
-    if (issue.pull_request || !issue.body?.includes(prefix)) continue
-    const checkId = markerCheckId(issue, prefix)
-    if (!checkId) continue
-    assert(!existingByCheck.has(checkId), `Multiple finding issues use the stable marker for ${checkId}`)
-    existingByCheck.set(checkId, issue)
-  }
+function evidenceLine(item) {
+  const verdict = item.verdict === 'NOT MEASURED' ? 'not measured' : 'unresolved'
+  return `- **${markdownText(item.checkId)}** ${verdict}: ${sentence(item.reason ?? 'No reason recorded')}`
+}
 
-  const findingActions = []
-  for (const [checkId, items] of groups) {
-    findingActions.push({
-      action: 'upsert',
-      checkId,
-      items,
-      issue: existingByCheck.get(checkId),
-      marker: findingMarker(slug, checkId),
-    })
-  }
-
-  for (const [checkId, issue] of existingByCheck) {
-    if (groups.has(checkId)) continue
-    const row = allRows.get(checkId)
-    const hasOpenContractFinding = (audit.contractFindings ?? []).some(
-      finding => finding.checkId === checkId && finding.status === 'OPEN',
+function checkTable(audit) {
+  const lines = ['| Check | Result | Evidence |', '| :-- | :-- | :-- |']
+  const rows = [
+    ...audit.checks.map(row => ({row, optional: false})),
+    ...audit.candidateChecks.map(row => ({row, optional: true})),
+  ]
+  for (const {row, optional} of rows) {
+    const detail = ['PASS', 'GAP', 'COVERED'].includes(row.verdict) ? row.evidence : (row.reason ?? row.evidence)
+    lines.push(
+      `| ${markdownText(row.id)}${optional ? ' (optional)' : ''} | ${markdownText(row.verdict)} | ${markdownText(truncate(detail, maxEvidenceLength))} |`,
     )
-    findingActions.push({
-      action: row?.verdict === 'PASS' && !hasOpenContractFinding ? 'close' : 'keep',
-      checkId,
-      issue,
-      marker: findingMarker(slug, checkId),
-      row,
-    })
   }
-
-  findingActions.sort((a, b) => a.checkId.localeCompare(b.checkId))
-  return {
-    slug,
-    grade: calculateAudit(audit),
-    parent: {
-      action: issueByMarker(existingIssues, programMarker, 'program'),
-      marker: programMarker,
-    },
-    component: {
-      action: issueByMarker(existingIssues, componentMarker(slug), 'component'),
-      marker: componentMarker(slug),
-    },
-    findingActions,
-  }
+  return lines
 }
 
-function findingIssueTitle(audit, checkId, items) {
-  const label = items.some(item => item.kind === 'candidate') ? 'candidate ' : ''
-  return `[Component API] ${audit.component} ${label}${checkId}`
-}
-
-function renderFindingBody({audit, grade, runUrl, checkId, items, marker}) {
+export function renderComponentBody({report, summary, run, repoUrl}) {
+  const {audit, grade, slug} = report
+  const context = {repoUrl, sourceSha: audit.sourceSha}
+  const state = {
+    component: audit.component,
+    score: scoreText(grade),
+    status: grade.status,
+    toFix: summary.toFix.length,
+    needsEvidence: summary.needsEvidence.length + (summary.pendingHuman ? 1 : 0),
+    optional: summary.optional.length,
+    done: summary.done,
+    sourceSha: audit.sourceSha,
+    runUrl: run.url ?? null,
+  }
   const lines = [
-    marker,
-    `## ${audit.component} API check ${checkId}`,
-    '',
-    `**Grade:** ${scoreText(grade)} · **Status:** ${grade.status} · **Source:** \`${audit.sourceSha}\``,
-    `**Latest report:** [scorecard and audit artifacts](${runUrl})`,
+    componentIssueStrategy.marker(slug),
+    encodeState(state),
+    `**Score:** ${scoreText(grade)} · **Evidence:** ${capitalize(grade.status)} · **Source:** ${shaLink(audit.sourceSha, repoUrl)} · **Updated by:** ${runLabel(run.url)}`,
     '',
   ]
 
-  for (const item of items) {
-    const finding = item.finding
-    const heading =
-      item.kind === 'candidate'
-        ? 'Unweighted candidate finding'
-        : item.kind === 'contract'
-          ? 'Current-contract defect'
-          : `Rubric check (${item.verdict})`
-    lines.push(`### ${heading}`, '')
-    if (finding.title) lines.push(`**Finding:** ${markdownText(finding.title)}`)
-    if (finding.severity) lines.push(`**Severity:** ${markdownText(finding.severity)}`)
-    if (finding.classification) lines.push(`**Classification:** ${markdownText(finding.classification)}`)
-    if (finding.reachableUseCase) lines.push(`**Reachable use case:** ${markdownText(finding.reachableUseCase)}`)
-    if (finding.observedGap) lines.push(`**Observed gap:** ${markdownText(finding.observedGap)}`)
-    if (finding.additiveFix) lines.push(`**Compatible fix:** ${markdownText(finding.additiveFix)}`)
-    if (item.evidence) lines.push(`**Check evidence:** ${markdownText(item.evidence)}`)
-    if (finding.citations?.length) {
-      lines.push('', '**Pinned citations:**')
-      for (const citation of finding.citations) {
-        lines.push(`- \`${markdownText(citation.path)}:${markdownText(citation.line)} @ ${audit.sourceSha}\``)
-      }
-    }
+  if (summary.done) {
+    lines.push('Nothing left to fix. This issue reopens if a later run finds a gap.', '')
+  }
+
+  lines.push(`### To fix (${summary.toFix.length})`, '')
+  if (summary.toFix.length === 0) lines.push('None.')
+  for (const item of summary.toFix) lines.push(findingLine(item, context))
+  lines.push('')
+
+  if (summary.needsEvidence.length > 0 || summary.pendingHuman) {
+    lines.push(`### Needs evidence (${state.needsEvidence})`, '')
+    lines.push('The result stays provisional until these have evidence.', '')
+    for (const item of summary.needsEvidence) lines.push(evidenceLine(item))
+    if (summary.pendingHuman) lines.push('- Human review of agent judgment is pending.')
     lines.push('')
   }
 
-  lines.push(`_Updated by the [Component API grade report workflow](${runUrl})._`)
-  return lines.join('\n')
-}
+  if (summary.optional.length > 0) {
+    lines.push(`### Optional (${summary.optional.length})`, '')
+    lines.push('Candidate checks. They do not change the score or block closing this issue.', '')
+    for (const item of summary.optional) lines.push(findingLine(item, context))
+    lines.push('')
+  }
 
-function parentIssueBody() {
-  return [
-    programMarker,
-    '# Component API grade program',
-    '',
-    'Tracks component API grades for Primer React. Each component has one child issue; each failing check has one finding child issue under its component.',
-    '',
-    'Validated scorecards and structured audit JSON are uploaded as workflow artifacts. Generated grade files are not committed to the repository.',
-    '',
-    'Run the **Component API grade report** workflow to publish a completed grader result. The workflow accepts one component scorecard and its structured audit JSON.',
-  ].join('\n')
-}
-
-function renderComponentIssueBody({audit, grade, runUrl, findingIssues}) {
-  const lines = [
-    componentMarker(componentSlug(audit.component)),
-    `# ${audit.component} component API grade`,
-    '',
-    `**Latest grade:** ${scoreText(grade)} · **Status:** ${grade.status} · **Open BLOCKs:** ${grade.blockCount}`,
-    `**Audited source:** \`${audit.sourceSha}\``,
-    `**Latest scorecard and audit artifacts:** [workflow run](${runUrl})`,
-    '',
-    '## Area scores',
-    '',
-  ]
-
+  lines.push('### Areas', '', '| Area | Score | Open findings |', '| :-- | :-- | --: |')
   for (const section of grade.sections) {
-    const openFindingCount = section.findings
+    lines.push(`| ${markdownText(section.name)} | ${sectionScoreText(section)} | ${section.findings} |`)
+  }
+  lines.push('')
+
+  const checkCount = audit.checks.length + audit.candidateChecks.length
+  lines.push(`<details><summary>All checks (${checkCount})</summary>`, '', ...checkTable(audit), '', '</details>', '')
+  lines.push(
+    `Scorecard and audit JSON are attached to ${runLabel(run.url)}. Rubric: [component API rubric](${repoUrl}/blob/${run.docsRef}/${rubricPath}).`,
+  )
+
+  let body = lines.join('\n')
+  if (body.length > maxBodyLength) {
+    const detailsStart = body.indexOf('<details>')
+    const detailsEnd = body.indexOf('</details>') + '</details>'.length
+    body = `${body.slice(0, detailsStart)}The full check table is in the scorecard artifact.${body.slice(detailsEnd)}`
+  }
+  assert(body.length <= maxBodyLength, `${audit.component}: rendered issue body is too long`)
+  return {body, state}
+}
+
+export function renderHistoryComment(previous, repoUrl) {
+  const parts = [
+    `**${markdownText(previous.score)}**`,
+    capitalize(previous.status),
+    `${previous.toFix} to fix`,
+    `${previous.needsEvidence} ${previous.needsEvidence === 1 ? 'needs' : 'need'} evidence`,
+  ]
+  const source = /^[0-9a-f]{40}$/i.test(previous.sourceSha ?? '')
+    ? ` Source ${shaLink(previous.sourceSha, repoUrl)}.`
+    : ''
+  const run = previous.runUrl ? ` From ${runLabel(previous.runUrl)}.` : ''
+  return `Previous result: ${parts.join(', ')}.${source}${run}`
+}
+
+// Builds the write for one component issue without calling the API.
+export function planComponentIssue({report, existingIssue, run, repoUrl}) {
+  const summary = summarizeAudit(report.audit, report.grade)
+  const {body, state} = renderComponentBody({report, summary, run, repoUrl})
+  const previous = existingIssue ? readIssueState(existingIssue) : null
+  const isRetry = previous?.runUrl && previous.runUrl === run.url
+  return {
+    title: componentIssueStrategy.title(report.audit.component),
+    body,
+    state,
+    issueState: summary.done ? 'closed' : 'open',
+    comment: previous && !isRetry ? renderHistoryComment(previous, repoUrl) : null,
+  }
+}
+
+function issueRef(issue) {
+  if (typeof issue.number === 'number') return `#${issue.number}`
+  return 'new'
+}
+
+export function renderTrackingBody({componentIssues, run, repoUrl}) {
+  const rows = componentIssues
+    .map(issue => ({issue, state: readIssueState(issue)}))
+    .filter(({state}) => state?.component)
+    .sort((a, b) => a.state.component.localeCompare(b.state.component))
+  const open = rows.filter(({issue}) => issue.state !== 'closed').length
+  const lines = [
+    trackingMarker,
+    `Component API health for Primer React, checked against [ADR-026](${repoUrl}/blob/${run.docsRef}/${adrPath}) with the [component API rubric](${repoUrl}/blob/${run.docsRef}/${rubricPath}). Each component has one sub-issue. A scorecard run updates that sub-issue and this table.`,
+    '',
+    `**Components:** ${rows.length} · **Open:** ${open} · **Done:** ${rows.length - open}`,
+    '',
+    '| Component | Score | Evidence | To fix | Needs evidence | Issue |',
+    '| :-- | :-- | :-- | --: | --: | :-- |',
+  ]
+  for (const {issue, state} of rows) {
+    const issueText = issue.state === 'closed' ? `${issueRef(issue)} (done)` : issueRef(issue)
     lines.push(
-      `- **${section.name}:** ${sectionScoreText(section)}; ${openFindingCount === 0 ? 'no open gaps' : `${openFindingCount} open finding(s)`}`,
+      `| ${markdownText(state.component)} | ${markdownText(state.score)} | ${capitalize(state.status)} | ${Number(state.toFix) || 0} | ${Number(state.needsEvidence) || 0} | ${issueText} |`,
     )
   }
-
-  lines.push('', '## Finding issues', '')
-  if (findingIssues.length === 0) {
-    lines.push('No open finding issues are tracked for this grade.')
-  } else {
-    for (const issue of findingIssues) {
-      lines.push(`- [${markdownText(issue.title)}](${issue.html_url})`)
-    }
-  }
-
+  if (rows.length === 0) lines.push('| No components graded yet | | | | | |')
+  lines.push('', `Last updated by ${runLabel(run.url)}.`)
   return lines.join('\n')
 }
 
-function resolutionBody({audit, grade, checkId, marker, runUrl}) {
-  return [
-    marker,
-    `## ${audit.component} API check ${checkId}`,
-    '',
-    `The check passed in the latest validated grade (**${scoreText(grade)}**, \`${audit.sourceSha}\`).`,
-    '',
-    `[View the scorecard and audit artifacts](${runUrl}).`,
-  ].join('\n')
+function findOneByMarker(issues, marker, description) {
+  const matches = issues.filter(issue => !issue.pull_request && issue.body?.includes(marker))
+  assert(matches.length <= 1, `Multiple ${description} issues use the same marker`)
+  return matches[0]
 }
 
-async function upsertIssue(api, {issue, title, body}) {
-  if (issue) return api.updateIssue(issue.number, {title, body, state: 'open'})
-  return api.createIssue({title, body, labels: [managedLabel]})
+function isComponentIssue(issue) {
+  return issue.body?.includes(`<!-- ${markerPrefix}:component:`)
 }
 
-export async function syncGradeIssues({audit, api, runUrl}) {
-  const grade = calculateAudit(audit)
-  await api.ensureLabel()
-  const plan = createIssueSyncPlan(audit, await api.listManagedIssues())
-  const parentIssue = await upsertIssue(api, {
-    issue: plan.parent.action,
-    title: 'Component API grade program',
-    body: parentIssueBody(),
+async function ensureLabel(api) {
+  if (await api.getLabel(managedLabel)) return
+  await api.createLabel({
+    name: managedLabel,
+    color: '1d76db',
+    description: 'Component API health tracking',
   })
-  const componentIssue = await upsertIssue(api, {
-    issue: plan.component.action,
-    title: `[Component API] ${audit.component} — ${scoreText(grade)}`,
-    body: renderComponentIssueBody({audit, grade, runUrl, findingIssues: []}),
-  })
+}
 
-  const findingResults = []
-  for (const action of plan.findingActions) {
-    if (action.action === 'upsert') {
-      const issue = await upsertIssue(api, {
-        issue: action.issue,
-        title: findingIssueTitle(audit, action.checkId, action.items),
-        body: renderFindingBody({
-          audit,
-          grade,
-          runUrl,
-          checkId: action.checkId,
-          items: action.items,
-          marker: action.marker,
-        }),
-      })
-      findingResults.push({...action, issue})
+export async function syncComponentHealth({reports, api, run, repoUrl}) {
+  assert(Array.isArray(reports) && reports.length > 0, 'At least one validated report is required')
+  for (const report of reports) calculateAudit(report.audit)
+
+  await ensureLabel(api)
+  const issues = await api.listManagedIssues()
+  const results = []
+
+  for (const report of reports) {
+    const marker = componentIssueStrategy.marker(report.slug)
+    const existing = findOneByMarker(issues, marker, `${report.audit.component} component`)
+    const plan = planComponentIssue({report, existingIssue: existing, run, repoUrl})
+
+    let issue = existing
+    if (issue) {
+      if (plan.comment) await api.addComment(issue.number, plan.comment)
+      const update = {title: plan.title, body: plan.body, state: plan.issueState}
+      if (plan.issueState === 'closed') update.state_reason = 'completed'
+      issue = {...issue, ...(await api.updateIssue(issue.number, update))}
     } else {
-      findingResults.push({...action, issue: action.issue})
+      issue = await api.createIssue({title: plan.title, body: plan.body, labels: [managedLabel]})
+      if (plan.issueState === 'closed') {
+        issue = {...issue, ...(await api.updateIssue(issue.number, {state: 'closed', state_reason: 'completed'}))}
+      }
     }
+    issue = {...issue, body: plan.body, state: plan.issueState}
+
+    const index = issues.findIndex(item => item.number === issue.number)
+    if (index >= 0) issues[index] = issue
+    else issues.push(issue)
+    results.push({component: report.audit.component, issue, plan})
   }
 
-  await api.ensureSubIssue(parentIssue.number, componentIssue.id)
-  for (const result of findingResults) {
-    if (result.issue) await api.ensureSubIssue(componentIssue.number, result.issue.id)
+  const trackingBody = renderTrackingBody({componentIssues: issues.filter(isComponentIssue), run, repoUrl})
+  const existingTracking = findOneByMarker(issues, trackingMarker, 'tracking')
+  const trackingIssue = existingTracking
+    ? {
+        ...existingTracking,
+        ...(await api.updateIssue(existingTracking.number, {title: trackingTitle, body: trackingBody})),
+      }
+    : await api.createIssue({title: trackingTitle, body: trackingBody, labels: [managedLabel]})
+
+  const linked = new Set(await api.listSubIssueIds(trackingIssue.number))
+  for (const {issue} of results) {
+    if (linked.has(issue.id)) continue
+    await api.addSubIssue(trackingIssue.number, issue.id)
+    linked.add(issue.id)
   }
 
-  for (const result of findingResults) {
-    if (result.action === 'close' && result.issue.state !== 'closed') {
-      result.issue = await api.closeIssue(result.issue.number, {
-        body: resolutionBody({
-          audit,
-          grade,
-          checkId: result.checkId,
-          marker: result.marker,
-          runUrl,
-        }),
-      })
-    }
-  }
-
-  const openFindingIssues = findingResults
-    .filter(result => result.action !== 'close' && result.issue?.state !== 'closed')
-    .map(result => result.issue)
-  const finalComponentIssue = await api.updateIssue(componentIssue.number, {
-    title: `[Component API] ${audit.component} — ${scoreText(grade)}`,
-    body: renderComponentIssueBody({audit, grade, runUrl, findingIssues: openFindingIssues}),
-    state: 'open',
-  })
-
-  return {parentIssue, componentIssue: finalComponentIssue, findingResults}
+  return {trackingIssue, results}
 }
 
 export function createGitHubApi({apiUrl, repository, token, fetchImpl = fetch}) {
@@ -431,7 +475,7 @@ export function createGitHubApi({apiUrl, repository, token, fetchImpl = fetch}) 
     const text = await response.text()
     if (allowNotFound && response.status === 404) return null
     if (!response.ok) {
-      let detail = ''
+      let detail
       try {
         detail = JSON.parse(text).message ?? ''
       } catch {
@@ -456,18 +500,16 @@ export function createGitHubApi({apiUrl, repository, token, fetchImpl = fetch}) 
   }
 
   return {
-    async ensureLabel() {
-      const labelPath = `/labels/${encodeURIComponent(managedLabel)}`
-      const existing = await request('GET', labelPath, undefined, {allowNotFound: true})
-      if (existing) return
+    getLabel(name) {
+      return request('GET', `/labels/${encodeURIComponent(name)}`, undefined, {allowNotFound: true})
+    },
+    async createLabel(label) {
       try {
-        await request('POST', '/labels', {
-          name: managedLabel,
-          color: '1d76db',
-          description: 'Managed component API grade tracking issue',
-        })
+        await request('POST', '/labels', label)
       } catch (error) {
-        const racedCreation = await request('GET', labelPath, undefined, {allowNotFound: true})
+        const racedCreation = await request('GET', `/labels/${encodeURIComponent(label.name)}`, undefined, {
+          allowNotFound: true,
+        })
         if (!racedCreation) throw error
       }
     },
@@ -475,83 +517,338 @@ export function createGitHubApi({apiUrl, repository, token, fetchImpl = fetch}) 
       const endpoint = `/issues?state=all&labels=${encodeURIComponent(managedLabel)}`
       return (await listPages(endpoint)).filter(issue => !issue.pull_request)
     },
+    async listSubIssueIds(parentNumber) {
+      return (await listPages(`/issues/${parentNumber}/sub_issues`)).map(issue => issue.id)
+    },
     createIssue(issue) {
       return request('POST', '/issues', issue)
     },
     updateIssue(issueNumber, issue) {
       return request('PATCH', `/issues/${issueNumber}`, issue)
     },
-    closeIssue(issueNumber, issue) {
-      return request('PATCH', `/issues/${issueNumber}`, {
-        ...issue,
-        state: 'closed',
-        state_reason: 'completed',
+    addComment(issueNumber, body) {
+      return request('POST', `/issues/${issueNumber}/comments`, {body})
+    },
+    addSubIssue(parentNumber, subIssueId) {
+      return request('POST', `/issues/${parentNumber}/sub_issues`, {sub_issue_id: subIssueId})
+    },
+  }
+}
+
+// Reads through `readApi` when one is given and records every write instead of sending it.
+export function createDryRunApi(readApi = null) {
+  const operations = []
+  let nextIssue = 1
+  return {
+    operations,
+    async getLabel(name) {
+      return readApi ? readApi.getLabel(name) : null
+    },
+    async createLabel(label) {
+      operations.push({type: 'create-label', label})
+    },
+    async listManagedIssues() {
+      return readApi ? readApi.listManagedIssues() : []
+    },
+    async listSubIssueIds(parentNumber) {
+      return readApi && typeof parentNumber === 'number' ? readApi.listSubIssueIds(parentNumber) : []
+    },
+    async createIssue(issue) {
+      const ref = `new-${nextIssue++}`
+      operations.push({type: 'create-issue', ref, ...issue})
+      return {...issue, id: ref, number: ref, state: 'open', html_url: null}
+    },
+    async updateIssue(number, update) {
+      operations.push({type: 'update-issue', number, ...update})
+      return {number, ...update}
+    },
+    async addComment(number, body) {
+      operations.push({type: 'add-comment', number, body})
+    },
+    async addSubIssue(parentNumber, subIssueId) {
+      operations.push({type: 'add-sub-issue', parentNumber, subIssueId})
+    },
+  }
+}
+
+function operationHeading(operation, issueTitles) {
+  const ref = typeof operation.number === 'number' ? `#${operation.number}` : (operation.number ?? operation.ref)
+  switch (operation.type) {
+    case 'create-label':
+      return `Create label \`${operation.label.name}\``
+    case 'create-issue':
+      return `Create issue ${operation.ref}: ${operation.title}`
+    case 'update-issue': {
+      const state = operation.state === 'closed' ? ' and close it' : operation.state === 'open' ? ' (open)' : ''
+      return `Update issue ${ref}: ${operation.title ?? issueTitles.get(String(operation.number)) ?? ''}${state}`
+    }
+    case 'add-comment':
+      return `Comment on issue ${ref}`
+    case 'add-sub-issue':
+      return `Link issue ${issueTitles.get(String(operation.subIssueId)) ?? operation.subIssueId} as a sub-issue of ${typeof operation.parentNumber === 'number' ? `#${operation.parentNumber}` : operation.parentNumber}`
+    default:
+      return operation.type
+  }
+}
+
+export function renderDryRunPlan(operations, {errors = []} = {}) {
+  const issueTitles = new Map()
+  for (const operation of operations) {
+    if (operation.type === 'create-issue') issueTitles.set(operation.ref, operation.title)
+    if (operation.type === 'update-issue' && operation.title) issueTitles.set(String(operation.number), operation.title)
+  }
+  const lines = [
+    '# Component API health sync: dry run',
+    '',
+    `No issues were changed. ${operations.length} planned ${operations.length === 1 ? 'operation' : 'operations'}.`,
+    '',
+  ]
+  for (const error of errors) lines.push(`- Skipped: ${error}`)
+  if (errors.length > 0) lines.push('')
+  for (const [index, operation] of operations.entries()) {
+    lines.push(`## ${index + 1}. ${operationHeading(operation, issueTitles)}`, '')
+    if (operation.labels) lines.push(`Labels: ${operation.labels.join(', ')}`, '')
+    if (operation.body) lines.push('~~~~markdown', operation.body, '~~~~', '')
+  }
+  return lines.join('\n')
+}
+
+async function readAllowedComponents(componentsFile) {
+  if (!componentsFile) return null
+  const data = JSON.parse(await readFile(componentsFile, 'utf8'))
+  assert(Array.isArray(data?.components), `${componentsFile} must contain a components array`)
+  return new Set(data.components.map(componentSlug))
+}
+
+// Rejects reports the run did not ask for or that audit a different commit than the one checked out.
+export function checkReportScope(report, {allowedSlugs = null, sourceSha = null} = {}) {
+  assert(
+    !allowedSlugs || allowedSlugs.has(report.slug),
+    `${report.audit.component} was not in the requested component list`,
+  )
+  assert(
+    !sourceSha || report.audit.sourceSha.toLowerCase() === sourceSha.toLowerCase(),
+    `${report.audit.component} audits ${report.audit.sourceSha}, expected ${sourceSha}`,
+  )
+}
+
+function citedLines(line) {
+  const match = String(line).match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/)
+  return match ? [Number(match[1]), Number(match[2] ?? match[1])] : null
+}
+
+// Checks that every cited file exists under `repoRoot` and every cited line is inside it. Run it only
+// against a checkout of the audited commit.
+export async function verifyCitations(report, repoRoot, readText = file => readFile(file, 'utf8')) {
+  const findings = [
+    ...report.audit.findings,
+    ...report.audit.candidateFindings,
+    ...(report.audit.contractFindings ?? []),
+  ]
+  const root = path.resolve(repoRoot)
+  const lineCounts = new Map()
+  for (const finding of findings) {
+    for (const citation of finding.citations) {
+      const file = path.resolve(root, citation.path)
+      assert(file.startsWith(`${root}${path.sep}`), `${finding.id} cites a path outside the repository`)
+      if (!lineCounts.has(file)) {
+        const text = await readText(file).catch(() => null)
+        lineCounts.set(file, text === null ? null : text.split('\n').length)
+      }
+      const count = lineCounts.get(file)
+      assert(count !== null, `${finding.id} cites a missing file: ${citation.path}`)
+      const lines = citedLines(citation.line)
+      assert(lines, `${finding.id} cites a line that is not a number or range: ${citation.line}`)
+      assert(
+        lines[0] >= 1 && lines[0] <= lines[1] && lines[1] <= count,
+        `${finding.id} cites ${citation.path}:${citation.line}, which has ${count} lines`,
+      )
+    }
+  }
+}
+
+// Compares an audit with a rerun of the deterministic check script. A deterministic row that was not
+// measured in the rerun (for example, a skipped type check) is not compared.
+export function crossCheckDeterministic(report, deterministic) {
+  const rows = new Map([...report.audit.checks, ...report.audit.candidateChecks].map(row => [row.id, row]))
+  const mismatches = []
+  for (const expected of deterministic.checks ?? []) {
+    if (expected.verdict === 'NOT MEASURED') continue
+    const actual = rows.get(expected.id)
+    if (!actual) continue
+    if (actual.verdict !== expected.verdict) {
+      mismatches.push(`${expected.id} is ${actual.verdict} in the audit and ${expected.verdict} in the check script`)
+    }
+  }
+  assert(mismatches.length === 0, `${report.audit.component}: ${mismatches.join('; ')}`)
+}
+
+async function loadCheckScript(checkScript) {
+  if (!checkScript) return null
+  const module = await import(pathToFileURL(path.resolve(checkScript)).href).catch(() => null)
+  if (typeof module?.runChecks !== 'function') {
+    console.warn(`Skipping deterministic cross-check: ${checkScript} does not export runChecks`)
+    return null
+  }
+  return module.runChecks
+}
+
+async function loadReports({
+  input,
+  audit,
+  scorecard,
+  'components-file': componentsFile,
+  'source-sha': sourceSha,
+  'repo-root': repoRoot,
+  'check-script': checkScript,
+}) {
+  const allowedSlugs = await readAllowedComponents(componentsFile)
+  const runChecks = await loadCheckScript(checkScript)
+  const sources = []
+  if (input) {
+    const entries = (await readdir(input)).filter(name => name.endsWith('.audit.json')).sort()
+    assert(entries.length > 0, `No *.audit.json files found in ${input}`)
+    for (const name of entries) {
+      const base = name.slice(0, -'.audit.json'.length)
+      const scorecardPath = path.join(input, `${base}.scorecard.md`)
+      sources.push({
+        label: name,
+        auditJson: await readFile(path.join(input, name), 'utf8'),
+        scorecardMarkdown: await readFile(scorecardPath, 'utf8').catch(() => null),
       })
-    },
-    async ensureSubIssue(parentNumber, subIssueId) {
-      const existing = await listPages(`/issues/${parentNumber}/sub_issues`)
-      if (existing.some(issue => issue.id === subIssueId)) return
-      await request('POST', `/issues/${parentNumber}/sub_issues`, {sub_issue_id: subIssueId})
-    },
-  }
-}
-
-function inputFromEnvironment() {
-  return validateReportInput({
-    auditJson: process.env.COMPONENT_API_AUDIT_JSON,
-    scorecardMarkdown: process.env.COMPONENT_API_SCORECARD_MARKDOWN,
-  })
-}
-
-async function prepareReport(input) {
-  const runnerTemp = process.env.RUNNER_TEMP
-  assert(typeof runnerTemp === 'string' && runnerTemp.length > 0, 'RUNNER_TEMP is required')
-  const outputDirectory = path.join(runnerTemp, 'component-api-grade-report')
-  await mkdir(outputDirectory, {recursive: true})
-  await Promise.all([
-    writeFile(path.join(outputDirectory, `${input.slug}-scorecard.md`), input.scorecardMarkdown, {mode: 0o600}),
-    writeFile(
-      path.join(outputDirectory, `${input.slug}-audit.json`),
-      `${JSON.stringify(input.auditPayload, null, 2)}\n`,
-      {mode: 0o600},
-    ),
-    writeFile(
-      path.join(outputDirectory, `${input.slug}-calculation.json`),
-      `${JSON.stringify(input.grade, null, 2)}\n`,
-      {
-        mode: 0o600,
-      },
-    ),
-  ])
-}
-
-async function syncReport(input) {
-  const api = createGitHubApi({
-    apiUrl: process.env.GITHUB_API_URL,
-    repository: process.env.GITHUB_REPOSITORY,
-    token: process.env.GITHUB_TOKEN,
-  })
-  const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
-  await syncGradeIssues({audit: input.audit, api, runUrl})
-}
-
-async function main() {
-  const mode = process.argv[2]
-  if (!['prepare', 'sync'].includes(mode))
-    throw new Error('Usage: node script/component-api-grade-report.mjs <prepare|sync>')
-  const input = inputFromEnvironment()
-  if (mode === 'prepare') {
-    await prepareReport(input)
-    console.log(`Validated scorecard for ${input.audit.component} and prepared workflow artifacts`)
+    }
+  } else if (audit) {
+    sources.push({
+      label: audit,
+      auditJson: await readFile(audit, 'utf8'),
+      scorecardMarkdown: scorecard ? await readFile(scorecard, 'utf8') : null,
+    })
   } else {
-    await syncReport(input)
-    console.log(`Synchronized issue hierarchy for ${input.audit.component}`)
+    sources.push({
+      label: 'COMPONENT_API_AUDIT_JSON',
+      auditJson: process.env.COMPONENT_API_AUDIT_JSON,
+      scorecardMarkdown: process.env.COMPONENT_API_SCORECARD_MARKDOWN,
+    })
   }
+
+  const reports = []
+  const errors = []
+  const slugs = new Set()
+  for (const source of sources) {
+    try {
+      const report = validateReportInput(source)
+      checkReportScope(report, {allowedSlugs, sourceSha})
+      if (repoRoot) await verifyCitations(report, repoRoot)
+      if (runChecks) {
+        crossCheckDeterministic(report, runChecks({component: report.audit.component, repoRoot: repoRoot ?? '.'}))
+      }
+      assert(!slugs.has(report.slug), `${report.audit.component} appears more than once`)
+      slugs.add(report.slug)
+      reports.push(report)
+    } catch (error) {
+      errors.push(`${source.label}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  return {reports, errors}
+}
+
+async function writeArtifacts(reports, outputDirectory) {
+  await mkdir(outputDirectory, {recursive: true})
+  for (const report of reports) {
+    const files = [
+      [`${report.slug}-audit.json`, `${JSON.stringify(report.auditPayload, null, 2)}\n`],
+      [`${report.slug}-calculation.json`, `${JSON.stringify(report.grade, null, 2)}\n`],
+    ]
+    if (report.scorecardMarkdown) files.push([`${report.slug}-scorecard.md`, report.scorecardMarkdown])
+    await Promise.all(
+      files.map(([name, content]) => writeFile(path.join(outputDirectory, name), content, {mode: 0o600})),
+    )
+  }
+}
+
+function runContext(env) {
+  const serverUrl = env.GITHUB_SERVER_URL || 'https://github.com'
+  const repository = env.GITHUB_REPOSITORY || 'primer/react'
+  return {
+    repository,
+    repoUrl: `${serverUrl}/${repository}`,
+    run: {
+      url: env.GITHUB_RUN_ID ? `${serverUrl}/${repository}/actions/runs/${env.GITHUB_RUN_ID}` : null,
+      docsRef: env.GITHUB_SHA || 'main',
+    },
+  }
+}
+
+const usage = `Usage:
+  node script/component-api-grade-report.mjs validate [--input <dir> | --audit <file> [--scorecard <file>]] [--out <dir>]
+  node script/component-api-grade-report.mjs sync [--input <dir> | --audit <file> [--scorecard <file>]] [--apply] [--plan-out <file>]
+
+Options for both commands:
+  --components-file <file>  Only accept audits for the components in this {"components": [...]} file
+  --source-sha <sha>        Only accept audits of this commit
+  --repo-root <dir>         Check that cited files and lines exist in this checkout of the audited commit
+  --check-script <file>     Rerun this deterministic check script and reject audits that disagree with it
+
+Without --input or --audit, reads COMPONENT_API_AUDIT_JSON and COMPONENT_API_SCORECARD_MARKDOWN.
+sync is a dry run unless --apply is set. A dry run reads existing issues when GITHUB_TOKEN is set.`
+
+async function main(argv, env) {
+  const {values, positionals} = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      input: {type: 'string'},
+      audit: {type: 'string'},
+      scorecard: {type: 'string'},
+      out: {type: 'string'},
+      'plan-out': {type: 'string'},
+      'components-file': {type: 'string'},
+      'source-sha': {type: 'string'},
+      'repo-root': {type: 'string'},
+      'check-script': {type: 'string'},
+      apply: {type: 'boolean', default: false},
+    },
+  })
+  const [command] = positionals
+  assert(['validate', 'sync'].includes(command) && positionals.length === 1, usage)
+
+  const {reports, errors} = await loadReports(values)
+  for (const error of errors) console.error(`Invalid report: ${error}`)
+
+  if (command === 'validate') {
+    assert(reports.length > 0, 'No valid reports')
+    const out = values.out ?? path.join(env.RUNNER_TEMP ?? '.', 'component-api-grade-report')
+    await writeArtifacts(reports, out)
+    console.log(`Validated ${reports.length} report(s): ${reports.map(report => report.audit.component).join(', ')}`)
+    return errors.length === 0 ? 0 : 1
+  }
+
+  assert(reports.length > 0, 'No valid reports to sync')
+  const {repository, repoUrl, run} = runContext(env)
+  const readApi = env.GITHUB_TOKEN
+    ? createGitHubApi({apiUrl: env.GITHUB_API_URL || 'https://api.github.com', repository, token: env.GITHUB_TOKEN})
+    : null
+
+  if (values.apply) {
+    assert(env.GITHUB_ACTIONS === 'true', '--apply only runs in GitHub Actions')
+    assert(readApi, 'GITHUB_TOKEN is required with --apply')
+    const {trackingIssue, results} = await syncComponentHealth({reports, api: readApi, run, repoUrl})
+    console.log(`Updated ${results.length} component issue(s) under #${trackingIssue.number}`)
+    return errors.length === 0 ? 0 : 1
+  }
+
+  const dryRunApi = createDryRunApi(readApi)
+  await syncComponentHealth({reports, api: dryRunApi, run, repoUrl})
+  const plan = renderDryRunPlan(dryRunApi.operations, {errors})
+  if (values['plan-out']) await writeFile(values['plan-out'], `${plan}\n`)
+  if (env.GITHUB_STEP_SUMMARY) await writeFile(env.GITHUB_STEP_SUMMARY, `${plan}\n`, {flag: 'a'})
+  console.log(plan)
+  return errors.length === 0 ? 0 : 1
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
-    await main()
+    process.exitCode = await main(process.argv.slice(2), process.env)
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exitCode = 1
