@@ -5,5 +5,68 @@
   "a11yReviewed": false,
   "stories": [],
   "importPath": "@primer/react",
-  "props": []
+  "props": [
+    {
+      "name": "as",
+      "derive": true,
+      "type": "React.ElementType"
+    },
+    {
+      "name": "variant",
+      "derive": true
+    },
+    {
+      "name": "bordered",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "children",
+      "derive": true,
+      "type": "React.ReactNode"
+    },
+    {
+      "name": "aria-label",
+      "derive": true
+    }
+  ],
+  "subcomponents": [
+    {
+      "name": "SideNav.Link",
+      "props": [
+        {
+          "name": "as",
+          "derive": true,
+          "type": "React.ElementType"
+        },
+        {
+          "name": "hoverColor",
+          "derive": true
+        },
+        {
+          "name": "muted",
+          "derive": true
+        },
+        {
+          "name": "inline",
+          "derive": true
+        },
+        {
+          "name": "to",
+          "derive": true
+        },
+        {
+          "name": "selected",
+          "derive": true
+        },
+        {
+          "name": "variant",
+          "derive": true
+        }
+      ]
+    }
+  ]
 }

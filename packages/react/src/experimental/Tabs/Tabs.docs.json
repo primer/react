@@ -5,5 +5,27 @@
   "a11yReviewed": false,
   "stories": [],
   "importPath": "@primer/react/experimental",
-  "props": []
+  "props": [
+    {
+      "name": "value",
+      "derive": true
+    },
+    {
+      "name": "defaultValue",
+      "derive": true
+    },
+    {
+      "name": "onValueChange",
+      "derive": true,
+      "type": "({value}: {value: string}) => void"
+    },
+    {
+      "name": "id",
+      "derive": true
+    },
+    {
+      "name": "activationMode",
+      "derive": true
+    }
+  ]
 }

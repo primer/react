@@ -5,5 +5,62 @@
   "a11yReviewed": false,
   "stories": [],
   "importPath": "@primer/react",
-  "props": []
+  "props": [
+    {
+      "name": "handleRef",
+      "derive": true
+    },
+    {
+      "name": "onDragStart",
+      "derive": true
+    },
+    {
+      "name": "onDrag",
+      "derive": true
+    },
+    {
+      "name": "onDragEnd",
+      "derive": true
+    },
+    {
+      "name": "onDoubleClick",
+      "derive": true
+    },
+    {
+      "name": "aria-label",
+      "derive": true
+    },
+    {
+      "name": "aria-labelledby",
+      "derive": true
+    },
+    {
+      "name": "aria-valuemin",
+      "derive": true
+    },
+    {
+      "name": "aria-valuemax",
+      "derive": true
+    },
+    {
+      "name": "aria-valuenow",
+      "derive": true
+    },
+    {
+      "name": "dragTargetRef",
+      "derive": true
+    },
+    {
+      "name": "contentWrapperRef",
+      "derive": true
+    },
+    {
+      "name": "formatValueText",
+      "derive": true
+    },
+    {
+      "name": "data-component",
+      "derive": true
+    }
+  ]
 }

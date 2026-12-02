@@ -5,5 +5,27 @@
   "a11yReviewed": false,
   "stories": [],
   "importPath": "@primer/react/next",
-  "props": []
+  "props": [
+    {
+      "name": "colorMode",
+      "derive": true,
+      "type": "'auto' | 'day' | 'night' | 'light' | 'dark'"
+    },
+    {
+      "name": "dayScheme",
+      "derive": true
+    },
+    {
+      "name": "nightScheme",
+      "derive": true
+    },
+    {
+      "name": "preventSSRMismatch",
+      "derive": true
+    },
+    {
+      "name": "contextOnly",
+      "derive": true
+    }
+  ]
 }

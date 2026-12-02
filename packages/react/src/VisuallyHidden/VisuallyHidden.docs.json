@@ -5,5 +5,15 @@
   "a11yReviewed": false,
   "stories": [],
   "importPath": "@primer/react",
-  "props": []
+  "props": [
+    {
+      "name": "children",
+      "type": "React.ReactNode",
+      "description": "Content that is hidden visually but available to assistive technologies."
+    },
+    {
+      "name": "className",
+      "type": "string"
+    }
+  ]
 }

@@ -5,5 +5,28 @@
   "a11yReviewed": false,
   "stories": [],
   "importPath": "@primer/react/experimental",
-  "props": []
+  "props": [
+    {
+      "name": "as",
+      "derive": true,
+      "type": "React.ElementType",
+      "defaultValue": "'div'"
+    },
+    {
+      "name": "announceOnShow",
+      "derive": true
+    },
+    {
+      "name": "hidden",
+      "derive": true
+    },
+    {
+      "name": "delayMs",
+      "derive": true
+    },
+    {
+      "name": "politeness",
+      "derive": true
+    }
+  ]
 }

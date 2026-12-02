@@ -5,5 +5,25 @@
   "a11yReviewed": false,
   "stories": [],
   "importPath": "@primer/react",
-  "props": []
+  "props": [
+    {
+      "name": "as",
+      "derive": true,
+      "type": "React.ElementType",
+      "defaultValue": "'div'"
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "style",
+      "derive": true,
+      "type": "React.CSSProperties"
+    },
+    {
+      "name": "color",
+      "derive": true
+    }
+  ]
 }
