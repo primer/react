@@ -121,8 +121,7 @@
         },
         {
           "name": "dividerWhenNarrow",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "hidden",
@@ -230,8 +229,7 @@
         },
         {
           "name": "dividerWhenNarrow",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "hidden",
@@ -247,8 +245,7 @@
         },
         {
           "name": "positionWhenNarrow",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "id",
@@ -360,8 +357,7 @@
         },
         {
           "name": "dividerWhenNarrow",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "hidden",
