@@ -154,7 +154,7 @@ npm run lint:fix        # Auto-fix linting issues
 
 ## Storybook
 
-When working on UI components, always use the `primer-storybook` MCP tools to access Storybook's component and documentation knowledge before answering or taking any action. Reference the `.agent/skills/storybook/SKILL.md` file for detailed instructions on using the Storybook MCP effectively and accurately.
+When working on Storybook-backed UI changes, follow the official Storybook skills listed in `AGENTS.md`. For local Storybook commands and preview-server details, use `.agents/skills/storybook/SKILL.md`.
 
 **Story conventions:**
 
