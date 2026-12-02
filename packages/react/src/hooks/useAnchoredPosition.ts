@@ -54,70 +54,56 @@ export function useAnchoredPosition(
   const floatingElementRef = useProvidedRefOrCreate(settings?.floatingElementRef)
   const anchorElementRef = useProvidedRefOrCreate(settings?.anchorElementRef)
   const enabled = settings?.enabled ?? true
-  const savedOnPositionChange = React.useRef(settings?.onPositionChange)
+  const savedSettings = React.useRef(settings)
   const [position, setPosition] = React.useState<AnchorPosition | undefined>(undefined)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [_, setPrevHeight] = React.useState<number | undefined>(undefined)
-
-  const topPositionChanged = (prevPosition: AnchorPosition | undefined, newPosition: AnchorPosition) => {
-    return (
-      prevPosition &&
-      ['outside-top', 'inside-top'].includes(prevPosition.anchorSide) &&
-      // either the anchor changed or the element is trying to shrink in height
-      (prevPosition.anchorSide !== newPosition.anchorSide || prevPosition.top < newPosition.top)
-    )
-  }
-
-  const updateElementHeight = () => {
-    let heightUpdated = false
-    setPrevHeight(prevHeight => {
-      // if the element is trying to shrink in height, restore to old height to prevent it from jumping
-      if (prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
-        requestAnimationFrame(() => {
-          ;(floatingElementRef.current as HTMLElement).style.height = `${prevHeight}px`
-        })
-        heightUpdated = true
-      }
-      return prevHeight
-    })
-    return heightUpdated
-  }
-
-  const updatePosition = React.useCallback(
-    () => {
-      if (!enabled) return
-      if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
-        const newPosition = getAnchoredPosition(floatingElementRef.current, anchorElementRef.current, settings)
-        setPosition(prev => {
-          if (settings?.pinPosition && topPositionChanged(prev, newPosition)) {
-            const anchorTop = anchorElementRef.current?.getBoundingClientRect().top ?? 0
-            const elementStillFitsOnTop = anchorTop > (floatingElementRef.current?.clientHeight ?? 0)
-
-            if (elementStillFitsOnTop && updateElementHeight()) {
-              return prev
-            }
-          }
-
-          if (prev && prev.anchorSide === newPosition.anchorSide) {
-            // if the position hasn't changed, don't update
-            savedOnPositionChange.current?.(newPosition)
-          }
-
-          return newPosition
-        })
-      } else {
-        setPosition(undefined)
-        savedOnPositionChange.current?.(undefined)
-      }
-      setPrevHeight(floatingElementRef.current?.clientHeight)
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
-    [floatingElementRef, anchorElementRef, enabled, ...dependencies],
-  )
+  const previousHeight = React.useRef<number>()
 
   useLayoutEffect(() => {
-    savedOnPositionChange.current = settings?.onPositionChange
-  }, [settings?.onPositionChange])
+    savedSettings.current = settings
+  })
+
+  const updatePosition = React.useCallback(() => {
+    if (!enabled) {
+      return
+    }
+    if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
+      const currentSettings = savedSettings.current
+      const newPosition = getAnchoredPosition(floatingElementRef.current, anchorElementRef.current, currentSettings)
+      const prevHeight = previousHeight.current
+      setPosition(prev => {
+        if (
+          currentSettings?.pinPosition &&
+          prev &&
+          ['outside-top', 'inside-top'].includes(prev.anchorSide) &&
+          (prev.anchorSide !== newPosition.anchorSide || prev.top < newPosition.top)
+        ) {
+          const anchorTop = anchorElementRef.current?.getBoundingClientRect().top ?? 0
+          const elementStillFitsOnTop = anchorTop > (floatingElementRef.current?.clientHeight ?? 0)
+
+          if (elementStillFitsOnTop && prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
+            requestAnimationFrame(() => {
+              const element = floatingElementRef.current
+              if (element instanceof HTMLElement) {
+                element.style.height = `${prevHeight}px`
+              }
+            })
+            return prev
+          }
+        }
+
+        if (prev && prev.anchorSide === newPosition.anchorSide) {
+          // if the position hasn't changed, don't update
+          currentSettings?.onPositionChange?.(newPosition)
+        }
+
+        return newPosition
+      })
+    } else {
+      setPosition(undefined)
+      savedSettings.current?.onPositionChange?.(undefined)
+    }
+    previousHeight.current = floatingElementRef.current?.clientHeight
+  }, [floatingElementRef, anchorElementRef, enabled])
 
   // Defer the first updatePosition to useEffect when the overlay is closed on
   // mount, avoiding paint-blocking cascading setState. If the overlay is already
@@ -125,12 +111,30 @@ export function useAnchoredPosition(
   // After mount (including Suspense reappear), only call updatePosition when
   // both refs are attached — skipping closed overlays avoids unnecessary setState.
   const hasMountedRef = React.useRef(false)
+  const positionDependencies = React.useRef<React.DependencyList | null>(null)
   useLayoutEffect(() => {
+    const currentDependencies = [updatePosition, floatingElementRef.current, anchorElementRef.current, ...dependencies]
+    if (
+      positionDependencies.current &&
+      currentDependencies.length === positionDependencies.current.length &&
+      currentDependencies.every((dependency, index) => {
+        return Object.is(dependency, positionDependencies.current?.[index])
+      })
+    ) {
+      return
+    }
+    positionDependencies.current = currentDependencies
     if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
       hasMountedRef.current = true
       updatePosition()
     }
-  }, [updatePosition, floatingElementRef, anchorElementRef])
+  })
+
+  useLayoutEffect(() => {
+    return () => {
+      positionDependencies.current = null
+    }
+  }, [])
 
   React.useEffect(() => {
     if (!hasMountedRef.current) {
@@ -152,19 +156,47 @@ export function useAnchoredPosition(
     anchor: null,
     scrollables: [],
   })
+  const scrollSubscription = React.useRef<{
+    anchor: Element | null
+    enabled: boolean
+    updatePosition: typeof updatePosition
+    disconnect?: () => void
+  } | null>(null)
 
   // Recalculate position when any scrollable ancestor of the anchor scrolls.
   // Uses requestAnimationFrame to avoid layout thrashing during scroll.
   React.useEffect(() => {
-    if (!enabled) return
     const anchorEl = anchorElementRef.current
-    if (!anchorEl) return
+    const previousSubscription = scrollSubscription.current
+    if (
+      previousSubscription?.anchor === anchorEl &&
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Reconcile external scroll listeners with the enabled setting.
+      previousSubscription.enabled === enabled &&
+      previousSubscription.updatePosition === updatePosition
+    ) {
+      return
+    }
+    previousSubscription?.disconnect?.()
+    const subscription: NonNullable<typeof scrollSubscription.current> = {
+      anchor: anchorEl,
+      enabled,
+      updatePosition,
+    }
+    scrollSubscription.current = subscription
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Disabled positioning must remove external scroll listeners.
+    if (!enabled || !anchorEl) {
+      return
+    }
 
-    let rafId: number | null = null
+    const frame: {id: number | null} = {
+      id: null,
+    }
     const handleScroll = () => {
-      if (rafId !== null) return
-      rafId = requestAnimationFrame(() => {
-        rafId = null
+      if (frame.id !== null) {
+        return
+      }
+      frame.id = requestAnimationFrame(() => {
+        frame.id = null
         updatePosition()
       })
     }
@@ -180,22 +212,32 @@ export function useAnchoredPosition(
       scrollables = cache.scrollables
     } else {
       scrollables = getScrollableAncestors(anchorEl)
-      scrollAncestorsCacheRef.current = {anchor: anchorEl, scrollables}
+      scrollAncestorsCacheRef.current = {
+        anchor: anchorEl,
+        scrollables,
+      }
     }
     for (const scrollable of scrollables) {
       // eslint-disable-next-line github/prefer-observers -- IntersectionObserver cannot detect continuous scroll position changes needed for repositioning
       scrollable.addEventListener('scroll', handleScroll)
     }
 
-    return () => {
+    subscription.disconnect = () => {
       for (const scrollable of scrollables) {
         scrollable.removeEventListener('scroll', handleScroll)
       }
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId)
+      if (frame.id !== null) {
+        cancelAnimationFrame(frame.id)
       }
     }
-  }, [anchorElementRef, updatePosition, enabled])
+  })
+
+  React.useEffect(() => {
+    return () => {
+      scrollSubscription.current?.disconnect?.()
+      scrollSubscription.current = null
+    }
+  }, [])
 
   return {
     floatingElementRef,

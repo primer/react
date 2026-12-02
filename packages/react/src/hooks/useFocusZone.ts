@@ -45,32 +45,58 @@ export function useFocusZone(
       : settings.activeDescendantFocus
   const activeDescendantControlRef = useProvidedRefOrCreate(passedActiveDescendantRef)
   const disabled = settings.disabled
-  const abortController = React.useRef<AbortController>()
+  const zone = React.useRef<{
+    dependencies: React.DependencyList
+    controller?: AbortController
+  } | null>(null)
 
-  useEffect(
-    () => {
-      if (
-        containerRef.current instanceof HTMLElement &&
-        // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-        (!useActiveDescendant || activeDescendantControlRef.current instanceof HTMLElement)
-      ) {
-        if (!disabled) {
-          const vanillaSettings: FocusZoneSettings = {
-            ...settings,
-            activeDescendantControl: activeDescendantControlRef.current ?? undefined,
-          }
-          abortController.current = focusZone(containerRef.current, vanillaSettings)
-          return () => {
-            abortController.current?.abort()
-          }
-        } else {
-          abortController.current?.abort()
-        }
+  // Reconcile committed targets without restarting the zone on unrelated renders.
+  useEffect(() => {
+    const currentDependencies = [
+      disabled,
+      containerRef.current,
+      activeDescendantControlRef.current,
+      useActiveDescendant,
+      ...dependencies,
+    ]
+    if (
+      zone.current &&
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Caller dependencies synchronize external focus listeners.
+      currentDependencies.length === zone.current.dependencies.length &&
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Keep focus listeners active when caller dependencies have not changed.
+      currentDependencies.every((dependency, index) => {
+        return Object.is(dependency, zone.current?.dependencies[index])
+      })
+    ) {
+      return
+    }
+
+    zone.current?.controller?.abort()
+    const currentZone: NonNullable<typeof zone.current> = {
+      dependencies: currentDependencies,
+    }
+    zone.current = currentZone
+    if (
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Disabled zones must remove their external listeners.
+      !disabled &&
+      containerRef.current instanceof HTMLElement &&
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Active-descendant listeners require an attached controlling element.
+      (!useActiveDescendant || activeDescendantControlRef.current instanceof HTMLElement)
+    ) {
+      const vanillaSettings: FocusZoneSettings = {
+        ...settings,
+        activeDescendantControl: activeDescendantControlRef.current ?? undefined,
       }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [disabled, ...dependencies],
-  )
+      currentZone.controller = focusZone(containerRef.current, vanillaSettings)
+    }
+  })
+
+  useEffect(() => {
+    return () => {
+      zone.current?.controller?.abort()
+      zone.current = null
+    }
+  }, [])
 
   return {containerRef, activeDescendantControlRef}
 }

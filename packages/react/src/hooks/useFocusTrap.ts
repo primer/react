@@ -2,6 +2,7 @@ import React from 'react'
 import {focusTrap} from '@primer/behaviors'
 import {useProvidedRefOrCreate} from './useProvidedRefOrCreate'
 import {useOnOutsideClick} from './useOnOutsideClick'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 export interface FocusTrapHookSettings {
   /**
@@ -52,59 +53,95 @@ export function useFocusTrap(
   settings?: FocusTrapHookSettings,
   dependencies: React.DependencyList = [],
 ): {containerRef: React.RefObject<HTMLElement | null>; initialFocusRef: React.RefObject<HTMLElement | null>} {
-  const [outsideClicked, setOutsideClicked] = React.useState(false)
+  const outsideClicked = React.useRef(false)
   const containerRef = useProvidedRefOrCreate(settings?.containerRef)
   const initialFocusRef = useProvidedRefOrCreate(settings?.initialFocusRef)
   const disabled = settings?.disabled
   const abortController = React.useRef<AbortController>()
-  const previousFocusedElement = React.useRef<Element | null>(null)
+  const [initialFocusedElement] = React.useState(() => {
+    if (disabled || typeof document === 'undefined') {
+      return null
+    }
+    return document.activeElement
+  })
+  const previousFocusedElement = React.useRef<Element | null>(initialFocusedElement)
+  const trapDependencies = React.useRef<React.DependencyList | null>(null)
+  const restoreFocus = React.useRef<(() => void) | null>(null)
 
   // If we are enabling a focus trap and haven't already stored the previously focused element
   // go ahead an do that so we can restore later when the trap is disabled.
-  // eslint-disable-next-line react-hooks/refs
-  if (!previousFocusedElement.current && !disabled) {
-    previousFocusedElement.current = document.activeElement
-  }
+  useLayoutEffect(() => {
+    if (!previousFocusedElement.current && !disabled) {
+      previousFocusedElement.current = document.activeElement
+    }
+  }, [disabled])
 
   // This function removes the event listeners that enable the focus trap and restores focus
   // to the previously-focused element (if necessary).
-  function disableTrap() {
+  const disableTrap = React.useCallback(() => {
     abortController.current?.abort()
-    if (settings?.allowOutsideClick && outsideClicked) {
+    const restore = restoreFocus.current
+    restoreFocus.current = null
+    restore?.()
+  }, [])
+
+  // Reconcile committed targets without restarting the trap on unrelated renders.
+  React.useEffect(() => {
+    const currentDependencies = [containerRef.current, initialFocusRef.current, disabled, ...dependencies]
+    if (
+      trapDependencies.current &&
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Caller dependencies synchronize an external focus trap.
+      currentDependencies.length === trapDependencies.current.length &&
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Keep the trap active when caller dependencies have not changed.
+      currentDependencies.every((dependency, index) => {
+        return Object.is(dependency, trapDependencies.current?.[index])
+      })
+    ) {
       return
     }
-    if (settings?.returnFocusRef && settings.returnFocusRef.current instanceof HTMLElement) {
-      settings.returnFocusRef.current.focus()
-    } else if (settings?.restoreFocusOnCleanUp && previousFocusedElement.current instanceof HTMLElement) {
-      previousFocusedElement.current.focus()
-      previousFocusedElement.current = null
-    }
-  }
 
-  React.useEffect(
-    () => {
-      if (containerRef.current instanceof HTMLElement) {
-        if (!disabled) {
-          abortController.current = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
-          return () => {
-            disableTrap()
-          }
-        } else {
-          disableTrap()
+    if (trapDependencies.current) {
+      disableTrap()
+    }
+    trapDependencies.current = currentDependencies
+    if (containerRef.current instanceof HTMLElement) {
+      const returnFocusRef = settings?.returnFocusRef
+      const restoreFocusOnCleanUp = settings?.restoreFocusOnCleanUp
+      restoreFocus.current = () => {
+        if (outsideClicked.current) {
+          return
+        }
+        if (returnFocusRef?.current instanceof HTMLElement) {
+          returnFocusRef.current.focus()
+          // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- This callback restores focus when the external trap is cleaned up.
+        } else if (restoreFocusOnCleanUp && previousFocusedElement.current instanceof HTMLElement) {
+          previousFocusedElement.current.focus()
+          previousFocusedElement.current = null
         }
       }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [containerRef, initialFocusRef, disabled, ...dependencies],
-  )
+      if (!disabled) {
+        outsideClicked.current = false
+        if (!previousFocusedElement.current) {
+          previousFocusedElement.current = document.activeElement
+        }
+        abortController.current = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
+      } else {
+        disableTrap()
+      }
+    }
+  })
+
+  React.useEffect(() => {
+    return () => {
+      disableTrap()
+      trapDependencies.current = null
+    }
+  }, [disableTrap])
   useOnOutsideClick({
     containerRef: containerRef as React.RefObject<HTMLDivElement>,
     onClickOutside: () => {
-      setOutsideClicked(true)
       if (settings?.allowOutsideClick) {
-        // eslint-disable-next-line react-hooks/immutability
-        if (settings.returnFocusRef) settings.returnFocusRef = undefined
-        settings.restoreFocusOnCleanUp = false
+        outsideClicked.current = true
         abortController.current?.abort()
       }
     },
