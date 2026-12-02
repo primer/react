@@ -2,6 +2,9 @@
 
 ## Components
 
+Start with `../dist/docs/index.md`. It lists every component by import path, with links to its
+topic files.
+
 Find component docs in `../dist/docs/components/`. Docs for components in `@primer/react` live
 directly in this folder. For other entrypoints:
 

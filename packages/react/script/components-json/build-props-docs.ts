@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import {buildPropsDocs, type RawComponent} from './props-docs'
+import {buildDocs, type RawComponent} from './props-docs'
 
 const input = path.resolve('generated/components.json')
 const outDir = path.resolve('dist/docs')
@@ -10,7 +10,7 @@ if (!fs.existsSync(input)) {
 }
 
 const data: {components: Record<string, RawComponent>} = JSON.parse(fs.readFileSync(input, 'utf-8'))
-const files = buildPropsDocs(Object.values(data.components))
+const files = buildDocs(Object.values(data.components))
 
 fs.rmSync(outDir, {recursive: true, force: true})
 
@@ -21,4 +21,4 @@ for (const [filePath, contents] of files) {
 }
 
 // eslint-disable-next-line no-console
-console.log(`Successfully built ${files.size} props.md files in "dist/docs" from "generated/components.json"`)
+console.log(`Successfully built ${files.size} docs files in "dist/docs" from "generated/components.json"`)

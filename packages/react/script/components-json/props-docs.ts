@@ -237,13 +237,53 @@ export function renderPropsDocs(docs: PropsDocs): string {
   return lines.join('\n')
 }
 
+export const docsIndexPath = 'docs/index.md'
+
+export type DocsIndexEntry = {
+  name: string
+  importPath: ImportPath
+  // `dist/`-relative paths to each topic file for the component
+  files: ReadonlyArray<string>
+}
+
 /**
- * Returns a map of `dist/`-relative file paths to `props.md` contents.
- * Throws if two components resolve to the same path on a case-insensitive file system.
+ * Renders `docs/index.md`, which lists every component and its topic files, grouped by import path.
  */
-export function buildPropsDocs(components: ReadonlyArray<RawComponent>): Map<string, string> {
+export function renderDocsIndex(entries: ReadonlyArray<DocsIndexEntry>): string {
+  const lines = ['# Component docs', '', 'Links are relative to this file.', '']
+  for (const importPath of importPaths) {
+    const group = entries
+      .filter(entry => {
+        return entry.importPath === importPath
+      })
+      .sort((a, b) => {
+        return a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+      })
+    if (!group.length) {
+      continue
+    }
+    lines.push(`## \`${importPath}\``, '', '| Component | Topics |', '| --- | --- |')
+    for (const entry of group) {
+      const topics = entry.files
+        .map(file => {
+          return `[\`${file.slice(file.lastIndexOf('/') + 1)}\`](${file.slice('docs/'.length)})`
+        })
+        .join(', ')
+      lines.push(`| \`${entry.name}\` | ${topics} |`)
+    }
+    lines.push('')
+  }
+  return lines.join('\n')
+}
+
+/**
+ * Returns a map of `dist/`-relative file paths to contents, including `props.md` for each component and
+ * `docs/index.md`. Throws if two components resolve to the same path on a case-insensitive file system.
+ */
+export function buildDocs(components: ReadonlyArray<RawComponent>): Map<string, string> {
   const files = new Map<string, string>()
   const owners = new Map<string, string>()
+  const entries: Array<DocsIndexEntry> = []
   for (const component of components) {
     const docs = parsePropsDocs(component)
     const filePath = propsDocsPath(docs)
@@ -254,6 +294,12 @@ export function buildPropsDocs(components: ReadonlyArray<RawComponent>): Map<str
     }
     owners.set(key, docs.name)
     files.set(filePath, renderPropsDocs(docs))
+    entries.push({
+      name: docs.name,
+      importPath: docs.importPath,
+      files: [filePath],
+    })
   }
+  files.set(docsIndexPath, renderDocsIndex(entries))
   return files
 }

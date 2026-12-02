@@ -2,4 +2,4 @@
 '@primer/react': minor
 ---
 
-Include generated component props documentation in the package.
+Include generated component docs for agents in the package, with an index at `dist/docs/index.md`.
