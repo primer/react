@@ -1,4 +1,4 @@
-import {useEffect, useCallback, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 
 /**
@@ -57,12 +57,31 @@ export const useOnEscapePress = (
   onEscape: (e: KeyboardEvent) => void,
   callbackDependencies: React.DependencyList = [onEscape],
 ): void => {
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
-  const escapeCallback = useCallback(onEscape, callbackDependencies)
+  const savedCallback = useRef({
+    callback: onEscape,
+    dependencies: callbackDependencies,
+  })
+
+  // Keep the caller's memoization contract without passing a dynamic dependency list to React.
+  useEffect(() => {
+    if (
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Preserve caller-controlled callback memoization.
+      callbackDependencies.length !== savedCallback.current.dependencies.length ||
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler, react-you-might-not-need-an-effect/no-pass-data-to-parent -- Comparing dependencies updates a snapshot without calling the parent.
+      callbackDependencies.some((dependency, index) => {
+        return !Object.is(dependency, savedCallback.current.dependencies[index])
+      })
+    ) {
+      savedCallback.current = {
+        callback: onEscape,
+        dependencies: callbackDependencies,
+      }
+    }
+  })
 
   const handler = useEffectCallback<KeyboardEventCallback>(event => {
     if (event.key === 'Escape') {
-      escapeCallback(event)
+      savedCallback.current.callback(event)
     }
   })
 
