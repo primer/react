@@ -3,7 +3,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {afterEach, beforeEach, test} from 'node:test'
-import {docsMismatches, namingSummary, runChecks} from './component-api-checks.mjs'
+import {docGenVsRuntime, docsMismatches, namingSummary, runChecks} from './component-api-checks.mjs'
 
 let repoRoot
 
@@ -80,6 +80,7 @@ test('reads parts and props from doc-gen and compares them with docs.json', asyn
     subcomponents: [{name: 'Dialog.Header', props: [{name: 'sx'}]}, {name: 'DialogButtonProps'}],
   })
   write('Dialog/Dialog.test.tsx', 'const {container} = render(<Dialog />)\nexpect(container).toMatchSnapshot()\n')
+  const inventory = {Dialog: {entries: ['main'], parts: [{name: 'Divider', sharedWith: 'ActionList.Divider'}]}}
   const docGen = {
     exports: {main: ['Dialog']},
     components: [
@@ -92,7 +93,7 @@ test('reads parts and props from doc-gen and compares them with docs.json', asyn
     ],
   }
 
-  const result = await check('Dialog', {docGen})
+  const result = await check('Dialog', {harnessReport: report(inventory), docGen})
   assert.equal(result.partsSource, 'doc-gen')
   assert.deepEqual(result.parts[2], {name: 'Divider'})
   const checks = Object.fromEntries(result.checks.map(check => [check.id, check]))
@@ -111,7 +112,7 @@ test('reads parts and props from doc-gen and compares them with docs.json', asyn
       {name: 'Dialog.Divider'},
     ],
   })
-  const documented = (await rows('Dialog', undefined, docGen))['PART-DOCS']
+  const documented = (await rows('Dialog', report(inventory), docGen))['PART-DOCS']
   assert.equal(documented.verdict, 'UNRESOLVED')
   assert.match(documented.evidence, /doc-gen: 1 prop differ from TypeScript \(Dialog\.Header\.title\)/)
   assert.equal(checks['PART-NAMES'].verdict, 'UNRESOLVED')
@@ -128,7 +129,7 @@ test('falls back to docs.json parts and flags missing exports', async () => {
   const noDocGen = await check('Hidden')
   assert.equal(noDocGen.partsSource, 'docs.json')
   assert.deepEqual(noDocGen.parts, [{name: 'Item'}])
-  const checks = await rows('Hidden', undefined, {
+  const checks = await rows('Hidden', report({Hidden: {entries: ['main'], parts: []}}), {
     exports: {main: ['Other']},
     components: [],
   })
@@ -402,6 +403,41 @@ test('lists docs.json mismatches and prop differences from doc-gen', () => {
       },
     ],
     errors: [{name: 'Broken', file: 'packages/react/src/Broken/Broken.docs.json', error: 'no source'}],
+  })
+})
+
+test('cross-checks doc-gen parts with the export at each docs importPath', () => {
+  const docGen = {
+    components: [
+      docGenRecord('Widget', {parts: ['Item', 'Typed']}),
+      docGenRecord('Widget', {entry: 'deprecated', parts: ['Old']}),
+      docGenRecord('Gadget', {entry: 'experimental'}),
+    ],
+  }
+  const inventory = {
+    Widget: {
+      entries: ['main'],
+      parts: [{name: 'Item'}, {name: 'Runtime'}],
+      alternates: {deprecated: {parts: [{name: 'Old'}]}},
+    },
+    Gadget: {entries: ['main'], parts: []},
+    Card: {entries: ['main'], parts: [{name: 'Body'}]},
+  }
+  assert.deepEqual(docGenVsRuntime(docGen, inventory), {
+    count: 2,
+    components: [
+      {
+        component: 'Widget',
+        entry: 'main',
+        file: 'packages/react/src/Widget/Widget.docs.json',
+        onlyDocGen: ['Typed'],
+        onlyRuntime: ['Runtime'],
+      },
+    ],
+    unmatchedDocs: [
+      {name: 'Gadget', file: 'packages/react/src/Gadget/Gadget.docs.json', importPath: undefined, status: undefined},
+    ],
+    noDocsFile: [{component: 'Card', entry: 'main', parts: ['Body']}],
   })
 })
 
