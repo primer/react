@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-Document component props with JSDoc and derive their docs metadata from TypeScript. `UnderlineNavItemProps` now accepts every `<a>` attribute.
+Align component prop JSDoc and docs metadata with the TypeScript types, deriving documented props from the source.
