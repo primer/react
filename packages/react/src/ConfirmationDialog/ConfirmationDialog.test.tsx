@@ -1,5 +1,5 @@
 import {page, userEvent} from 'vitest/browser'
-import {render} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 import {afterEach, beforeEach, describe, it, expect, vi} from 'vitest'
 import type React from 'react'
 import {useCallback, useRef, useState} from 'react'
@@ -271,7 +271,7 @@ describe('ConfirmationDialog', () => {
 
       const confirmButton = page.getByRole('button', {name: 'Delete'})
 
-      await userEvent.click(confirmButton, {force: true})
+      fireEvent.click(confirmButton.element())
 
       // onClose should not be called when button is loading
       expect(mockOnClose).not.toHaveBeenCalled()
