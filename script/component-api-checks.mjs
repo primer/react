@@ -179,6 +179,8 @@ export function docGenRecord(docGen, component, componentDir) {
   )
 }
 
+export const harnessFile = 'packages/react/src/__tests__/component-api-merge.test.tsx'
+
 const couplingPatterns = [
   // React.Children.map(children, ...) and the other Children helpers
   {label: 'Children traversal', pattern: /\b(?:React\.)?Children\.(?:map|forEach|toArray|count|only)\b/},
@@ -235,6 +237,17 @@ function list(items, limit = 6) {
 
 function row(id, verdict, evidence, reason) {
   return {id, verdict, evidence, ...(reason ? {reason} : {})}
+}
+
+// The Vitest JSON report from the harness and the inventory test. Both record their data in test meta.
+function reportMeta(report, key) {
+  return (report?.testResults ?? []).flatMap(file =>
+    (file.assertionResults ?? []).map(test => test.meta?.[key]).filter(Boolean),
+  )
+}
+
+export function readHarness(report, component) {
+  return reportMeta(report, 'componentApiHarness').filter(entry => entry.component === component)
 }
 
 // A docs.json's entries for one component: the root (when the file is named for it) and each
@@ -576,6 +589,120 @@ export function checkNamesDefaults(component, entries, others) {
   return row('NAMES-DEFAULTS', 'PASS', `Shared props on ${component} match the naming guide and other components.`)
 }
 
+const mergeChecks = ['MERGE-HANDLER', 'MERGE-CLASS', 'MERGE-STYLE-ATTR', 'MERGE-REF', 'SELECTOR-01', 'ACCESS-01']
+
+function describe(results) {
+  return list(
+    results.map(result => `${result.part} ${result.detail}`),
+    4,
+  )
+}
+
+// One audit row from the harness results for every part.
+function harnessRow(id, results) {
+  const result = {id}
+  const by = verdict => results.filter(entry => entry.verdict === verdict)
+  const [failed, passed, notApplicable, missing] = ['fail', 'pass', 'n/a', 'not rendered'].map(by)
+  const evidence = `${harnessFile}: ${describe([...failed, ...passed, ...notApplicable])}.`
+  if (failed.length > 0) return {...result, verdict: 'GAP', evidence}
+  if (passed.length === 0 && missing.length === 0)
+    return {...result, verdict: 'N/A', evidence, reason: 'No part renders an element of its own'}
+  if (passed.length === 0)
+    return {
+      ...result,
+      verdict: 'NOT MEASURED',
+      evidence: `${harnessFile}: ${describe(missing)}.`,
+      reason: 'The harness rendered no part for this check',
+    }
+  const missingNote = missing.length ? ` Not measured: ${describe(missing)}.` : ''
+  if (id === 'MERGE-HANDLER')
+    return {
+      ...result,
+      verdict: 'UNRESOLVED',
+      evidence: `${evidence}${missingNote}`,
+      reason: 'Both handlers run. Check by hand that Primer runs first',
+    }
+  if (id === 'ACCESS-01')
+    return {
+      ...result,
+      verdict: 'UNRESOLVED',
+      evidence: `${evidence}${missingNote}`,
+      reason: 'Roles, names and ID references pass. A reviewer checks keyboard and focus coverage in the tests',
+    }
+  if (missing.length > 0)
+    return {
+      ...result,
+      verdict: 'UNRESOLVED',
+      evidence: `${evidence}${missingNote}`,
+      reason: 'Check the parts the Default story does not render by hand',
+    }
+  return {...result, verdict: 'PASS', evidence}
+}
+
+// Replaces rows with harness results. Without a harness case, SELECTOR-01 and ACCESS-01 are not measured.
+export function applyHarness(checks, component, entries) {
+  const results = new Map()
+  for (const entry of entries)
+    for (const result of entry.results) {
+      if (!results.has(result.check)) results.set(result.check, [])
+      results.get(result.check).push({...result, part: entry.part})
+    }
+  const merged = [...checks]
+  for (const id of mergeChecks) if (results.has(id)) merged.push(harnessRow(id, results.get(id)))
+  for (const id of ['SELECTOR-01', 'ACCESS-01'])
+    if (!merged.some(check => check.id === id))
+      merged.push(
+        row(
+          id,
+          'NOT MEASURED',
+          `No harness case for ${component}.`,
+          `Run ${harnessFile} for ${component} and pass --harness`,
+        ),
+      )
+  const rootRef = results.get('MERGE-REF')?.find(result => result.part === component)
+  const api = merged.findIndex(check => check.id === 'API-01')
+  if (api !== -1 && rootRef && merged[api].verdict === 'PASS') {
+    const base = merged[api].evidence.replace(' Root ref not measured.', '')
+    const refText = {
+      pass: 'The root forwards `ref`.',
+      fail: 'The root does not forward `ref`.',
+      'n/a': 'The root renders no element, so `ref` does not apply.',
+    }[rootRef.verdict]
+    if (refText)
+      merged[api] = {
+        ...merged[api],
+        verdict: rootRef.verdict === 'fail' ? 'GAP' : 'PASS',
+        evidence: `${base} ${refText}`,
+      }
+  }
+  return merged
+}
+
+// PART-AS from the props. The harness verifies the swap on every part that takes `as`.
+export function checkAs(component, parts, entries, harness = []) {
+  const targets = ownParts(component, parts)
+  const withAs = entries
+    .filter(entry => targets.includes(entry.name) && documents(entry, 'as'))
+    .map(entry => entry.name)
+  const without = targets.filter(name => !withAs.includes(name))
+  const swaps = harness.flatMap(entry =>
+    entry.results.filter(result => result.check === 'PART-AS').map(result => ({...result, part: entry.part})),
+  )
+  if (swaps.length > 0) {
+    const swapRow = harnessRow('PART-AS', swaps)
+    if (swapRow.verdict === 'GAP' || (without.length === 0 && swapRow.verdict === 'PASS')) return swapRow
+  }
+  const verified = swaps.length > 0 ? ` ${harnessRow('PART-AS', swaps).evidence}` : ''
+  return row(
+    'PART-AS',
+    'UNRESOLVED',
+    `${withAs.length ? `\`as\` prop on ${list(withAs)}.` : 'No part has an `as` prop.'}${without.length ? ` No \`as\` prop on ${list(without)}.` : ''}${verified}`,
+    without.length
+      ? 'A reviewer checks each part without an `as` prop: a part that renders its own element is a PART-AS gap'
+      : `Run ${harnessFile} and pass --harness to verify the swap`,
+  )
+}
+
 function gitSha(repoRoot) {
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -588,7 +715,7 @@ function gitSha(repoRoot) {
   }
 }
 
-export async function runChecks({component, repoRoot, typeCheck = false, docGen}) {
+export async function runChecks({component, repoRoot, typeCheck = false, harnessReport, docGen}) {
   const srcRoot = path.join(repoRoot, 'packages/react/src')
   const componentDir = findComponentDir(srcRoot, component)
   if (!componentDir)
@@ -603,6 +730,7 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
     component,
   )
   const record = docGenRecord(docGen, component, path.relative(repoRoot, componentDir))
+  const harness = readHarness(harnessReport, component)
   const {source: partsSource, parts} = findParts(component, record, docs)
   const entries = componentEntries(component, parts, record, docs)
   const others = (docGen?.components ?? [])
@@ -614,6 +742,7 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
     checkWrapperSafety(sourceFiles, repoRoot),
     checkPartNames(component, parts, docGen),
     checkChildren(entries),
+    checkAs(component, parts, entries, harness),
     checkRender(entries),
     checkApiProps(entries),
     checkNamesDefaults(component, entries, others),
@@ -630,7 +759,7 @@ export async function runChecks({component, repoRoot, typeCheck = false, docGen}
     parts,
     partsSource,
     checks: [
-      ...checks,
+      ...applyHarness(checks, component, harness),
       checkCustomElements(sourceFiles, repoRoot),
       checkWarnings(sourceFiles, repoRoot),
       checkResponsive(sourceFiles, repoRoot),
@@ -644,10 +773,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   const flag = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null)
   const readJson = file => (file ? JSON.parse(readFileSync(file, 'utf8')) : undefined)
-  const component = args.find((arg, index) => !arg.startsWith('--') && !['--doc-gen'].includes(args[index - 1]))
+  const harnessReport = readJson(flag('--harness'))
+  const component = args.find(
+    (arg, index) => !arg.startsWith('--') && !['--harness', '--doc-gen'].includes(args[index - 1]),
+  )
   if (!component) {
     process.stderr.write(
-      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen> [--type-check] [--doc-gen <doc-gen.json>]\n',
+      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
     )
     process.exit(2)
   }
@@ -661,6 +793,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const result = commands[component]
     ? commands[component]()
-    : await runChecks({component, repoRoot: repoRootDir, typeCheck: args.includes('--type-check'), docGen})
+    : await runChecks({
+        component,
+        repoRoot: repoRootDir,
+        typeCheck: args.includes('--type-check'),
+        harnessReport,
+        docGen,
+      })
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
 }
