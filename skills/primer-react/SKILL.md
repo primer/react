@@ -5,11 +5,14 @@ description: Use when installing or using @primer/react
 
 # @primer/react
 
-From the consuming workspace, resolve the installed `@primer/react` entry point
-(for Node, run `node -p 'require.resolve("@primer/react")'` from that workspace).
-Walk up from the entry point to the `package.json` with `"name": "@primer/react"`.
-Use that directory as the package root. Read `docs/AGENTS.md` from that root if
-present, then load only the references needed for the task.
+From the consuming workspace, first check `node_modules/@primer/react`, then
+check the same path in ancestor directories for a hoisted install. Use the
+closest installed package whose `package.json` has `"name": "@primer/react"` as
+the package root. If these paths do not identify the installed package, resolve
+its entry point from the workspace with
+`node -p 'require.resolve("@primer/react")'` and walk up to that `package.json`.
+Read `docs/AGENTS.md` from the package root if present, then load only the
+references needed for the task.
 
 If the bundled docs do not cover the task, use the installed type declarations
 or docs for the installed version. If the package is not installed, check the
