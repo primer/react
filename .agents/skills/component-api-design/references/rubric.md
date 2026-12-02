@@ -1,206 +1,226 @@
 # Component API compliance rubric
 
-**Version: 0.6.0.**
+**Version 0.8.0.** Grades a component against the ADR-026 composition decisions plus a few cheap baseline checks. Scores from earlier versions are not comparable.
 
 ## Table of contents
 
-- [Purpose and authority](#purpose-and-authority), L:23
-- [Target baseline](#target-baseline), L:29
-- [Grading modes](#grading-modes), L:35
-- [Audit procedure](#audit-procedure), L:43
-- [Applicability](#applicability), L:54
-- [Check catalog](#check-catalog), L:91
-- [Candidate checks](#candidate-checks), L:127
-- [Evidence and verdicts](#evidence-and-verdicts), L:137
-- [Findings and citations](#findings-and-citations), L:154
-- [Scoring and validation](#scoring-and-validation), L:162
-- [Section anchors](#section-anchors), L:184
-- [Layer 3 human review](#layer-3-human-review), L:196
-- [Recording results](#recording-results), L:200
+- [Grading modes](#grading-modes), L:21
+- [Procedure](#procedure), L:28
+- [Sections and weights](#sections-and-weights), L:38
+- [Check catalog](#check-catalog), L:50
+- [Candidate checks](#candidate-checks), L:108
+- [Verdicts and evidence](#verdicts-and-evidence), L:116
+- [Findings](#findings), L:131
+- [Scoring](#scoring), L:140
+- [Check script](#check-script), L:166
+- [Audit JSON](#audit-json), L:177
+- [Recording results](#recording-results), L:224
 
-This rubric evaluates a component against the accepted benchmark target. It records current-contract defects and unweighted candidate checks separately and never changes production APIs, ADR status, release status, or merge policy. Scores from 0.4.1, 0.5.0, and 0.6.0 are not comparable.
-
-## Purpose and authority
-
-Establish the component's own stated contract from exports, types, docs, and tests before grading. Report a reachable violation of that contract as a `DEFECT`. Then grade compliance with active accepted-target requirements; missing active requirements are `ADR GAP`s even when the released component never promised them. Candidate requirements are reported separately until they are promoted into a versioned active rubric. The active accepted-target score is the headline result. Keep current-contract defects and candidate findings outside the active grade.
-
-An accepted-target gap is a `FIX` or `NIT`. A `BLOCK` is reserved for a reachable current-contract defect or an objective accessibility/native-platform violation. Any open `BLOCK` caps the overall letter grade at D. Record the BLOCK count separately from target-gap counts.
-
-## Target baseline
-
-Use the [pinned target baseline](./target-baseline.md) for ADR scope, composition requirements, precedence, mappings, and open decisions. It defines the benchmark for the audited snapshot without changing ADR status or asserting that a proposal has shipped. Apply shape-based exclusions from Applicability; do not infer N/A from a missing target feature.
-
-Rubric 0.6.0 scores one active set totaling 92 points. `PART-RENDER` is an unweighted candidate with proposed weight 8; it does not affect the score, denominator, caps, or status. Grade the five merge checks from current public behavior. Promote candidates only through a versioned rubric change and a full rerun.
+The [target baseline](./target-baseline.md) pins each source and maps it to a check.
 
 ## Grading modes
 
-| Mode            | Scope                                                                                                          | Output                                                                         |
-| :-------------- | :------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| Whole component | One named component at a pinned commit; complete the stated-contract review and every applicable active target check. | One active target score, candidate checks, current-contract context, evidence matrix, and ledger input. |
-| PR review       | Grade only API behavior introduced or changed by the diff; compare base and head.                              | Delta findings with no whole-component grade or ledger entry.                  |
-| Nightly         | Future automation may run one isolated whole-component grader per component and aggregate its output.          | Future work only; no automation or merge gate is created by this rubric.       |
+| Mode | Scope | Output |
+| :-- | :-- | :-- |
+| Whole component | One component at a pinned commit. Every active and candidate check gets one row. | Scorecard, audit JSON, calculator result. |
+| PR review | Only the API added or changed by the diff, compared against the base. | Findings for the changed API. No grade. |
 
-## Audit procedure
+## Procedure
 
-1. Record component name, import/export paths, docs maturity metadata, repository package version, audited SHA, and mode. Keep published-package metadata separate; verify a published surface only when a recommendation changes an existing released API. Root export and sample selection do not prove stable status.
-2. Read the component's own public contract from exports, types, docs, stories, implementation, and focused tests. Record contract defects separately from target gaps.
-3. Classify component shapes and complete one verdict row for every active check ID and candidate check ID. Apply every interactive-part requirement to interactive leaves. Record `N/A` only with a shape-based reason.
-4. Record focused unit/integration test execution as `TEST-01` evidence. Separately inspect the snapshot policy (`SNAPSHOT-01`) and Storybook Playwright interaction policy (`INTERACTION-01`); run the smallest relevant Playwright test when feasible. Keep source structure, execution, agent judgment, and human verification as separate evidence classes.
-5. Link each active gap to one owning finding and one owning check. Record candidate gaps under `candidateFindings`; they do not enter the active score or active finding count. Use `COVERED` only when a second active check is independently unmet by the same underlying behavior and shares the owning fix. Never use `COVERED` for a merge check solely because `PART-RENDER` is absent; inspect current root and part behavior.
-6. Fill the Layer 3 review form with `PENDING HUMAN` until a human reviewer supplies each required judgment. An agent's opinion is `AGENT JUDGMENT`, not human sign-off.
-7. Run the deterministic validator on the structured scorecard data. Confirm all section scores, the threshold grade, caps, distinct finding counts, and BLOCK sensitivity match the rendered report.
-8. Verify every cited `path:line` against the pinned source SHA. Record the exact test, type-check, and validator commands and their outcomes.
+1. Record the component, import path, docs status and audited SHA.
+2. Read the component's own contract: exports, types, `docs.json`, stories and tests. A reachable violation of that contract is a `DEFECT`, recorded in `contractFindings`.
+3. Run `node script/component-api-checks.mjs <Component> --type-check`. Copy its rows into the audit. Keep deterministic verdicts as they are. Resolve each `UNRESOLVED` assisted row from the evidence it lists.
+4. Grade the remaining checks from source, tests and docs. Use the pass and gap criteria below exactly.
+5. Give each `GAP` one finding. Use `COVERED` only when a second check fails for the same cause and shares the fix.
+6. Run the calculator on the audit JSON. Copy its numbers into the scorecard; never compute them by hand.
+7. Check every `path:line` citation against the audited SHA.
 
-## Applicability
+## Sections and weights
 
-Shapes can overlap. Use the matrix as a starting point and cite the public contract when resolving a conditional row.
+| Section | Weight | Checks |
+| :-- | --: | :-- |
+| 1. Parts and structure | 25 | `PART-01` 8, `PART-DOCS` 8, `WRAPPER-SAFE` 5, `PART-NAMES` 4 |
+| 2. Element substitution | 15 | `PART-AS` 8, `PART-RENDER` 7 |
+| 3. Prop merging | 25 | `MERGE-HANDLER` 6, `MERGE-CLASS` 4, `MERGE-STYLE-ATTR` 5, `MERGE-REF` 5, `MERGE-BEHAVIOR` 5 |
+| 4. State and shared props | 20 | `STATE-CALLBACK` 8, `STATE-OWNER` 6, `NAMES-DEFAULTS` 6 |
+| 5. Compatibility and baseline | 15 | `MIG-01` 4, `ACCESS-01` 3, `TYPE-01` 2, `EXPORT-01` 2, `STYLE-01` 2, `SELECTOR-01` 1, `SNAPSHOT-01` 1 |
 
-A single interactive leaf may use its public root as its parts surface; this does not waive `PART-AS` or the part merge checks. `PART-RENDER` is currently a candidate check outside the active score.
-
-| Shape          | Definition                                                                      |
-| :------------- | :------------------------------------------------------------------------------ |
-| Config         | Provides a ready-made pattern from intent, data, and defaults.                  |
-| Presentational | Provides styled, semantic parts for consumer composition.                       |
-| Base           | Provides a low-level primitive with a narrow behavior contract.                 |
-| Utility        | Provides component-agnostic behavior or state without necessarily rendering UI. |
-| Leaf           | Renders one main semantic control or content element.                           |
-| Overlay        | Owns floating or modal content, dismissal, or focus lifecycle.                  |
-| Form control   | Participates in native form submission or shared field context.                 |
-| Collection     | Manages related items, ordering, selection, or keyboard navigation.             |
-
-| Check family                                                                                   | Applicability rule                                                                                                                                                                                                                                                                                                                         |
-| :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MOD-01`, `CHILD-01`, `API-01`                                                                 | All public components; `CHILD-01` is N/A for components with no consumer content.                                                                                                                                                                                                                                                          |
-| `STRUCTURE-01`                                                                                 | All component implementations; replacement naming applies only when replacing an existing component, and subcomponent ownership applies only when subcomponents are exported.                                                                                                                                                              |
-| `CUSTOM-ELEMENT-01`                                                                            | Components that involve a custom element; N/A when the component uses no custom element.                                                                                                                                                                                                                                                   |
-| `PART-01`, `PART-DOCS`, `PART-AS`                                                              | Every component with pointer, keyboard, focus, form, or state interaction, including leaf controls. Utilities and pure content components with no rendered interaction are N/A.                                                                                                                                                            |
-| `MERGE-HANDLER`, `MERGE-CLASS`, `MERGE-STYLE-ATTR`, `MERGE-REF`, `MERGE-BEHAVIOR`              | Every interactive component with an existing public root or part merge surface, including leaf controls. Judge current configured/internal behavior under ADR-025 and new-part behavior under the gist. A specific check is N/A only when the corresponding merge behavior does not exist on any current public surface; cite that reason. |
-| `MERGE-CONFIG`                                                                                 | Configured or internal component/consumer merge exists.                                                                                                                                                                                                                                                                                    |
-| `STATE-CALLBACK`                                                                               | A consumer-observable interactive state transition exists.                                                                                                                                                                                                                                                                                 |
-| `NAMES-DEFAULTS`                                                                               | At least one concept is shared with another component under review; compare only that shared concept.                                                                                                                                                                                                                                      |
-| `STATE-OWNER`                                                                                  | Public controlled or uncontrolled component-owned state exists.                                                                                                                                                                                                                                                                            |
-| `ACCESS-01`, `SELECTOR-01`, `TYPE-01`, `EXPORT-01`, `TEST-01`, `SNAPSHOT-01`, `INTERACTION-01` | Rendered public components. `TYPE-01` checks the public TypeScript surface; `EXPORT-01` checks internal and actual compatibility-package boundaries; `TEST-01` records focused test execution; `SNAPSHOT-01` and `INTERACTION-01` check the distinct ADR-011 and ADR-017 policies.                                                         |
-| `LIVE-01`                                                                                      | Component announces changing content or status to assistive technology.                                                                                                                                                                                                                                                                    |
-| `WARN-01`                                                                                      | Component emits a development warning; otherwise mark N/A with evidence that no component-owned warning exists.                                                                                                                                                                                                                            |
-| `STYLE-01`                                                                                     | Component owns CSS or a styling contract; inspect authored CSS modules and cascade-layer declarations directly.                                                                                                                                                                                                                            |
-| `RESP-01`                                                                                      | Component owns responsive values or behavior.                                                                                                                                                                                                                                                                                              |
-| `MIG-01`                                                                                       | A recommendation changes an existing API on a published package surface. Mark N/A when all recommendations are additive; do not infer publication state from an unverified registry lookup.                                                                                                                                                |
-
-`PART-RENDER` is a candidate for every interactive part and is shown outside the active applicability matrix. Do not mark an active check N/A merely because a candidate capability is absent.
+Section 5 holds the default extras. They are cheap, mostly deterministic, and weighted low so they cannot outweigh the ADR checks.
 
 ## Check catalog
 
-Each check has a section weight and a verification class. The listed target gaps default to `FIX`; `BLOCK` is available only for a separately recorded current-contract defect or objective violation.
+**Method.** `deterministic`: the check script decides the verdict. `assisted`: the script or a search gathers evidence and a reviewer decides. `manual`: a reviewer decides from source and docs.
 
-| ID                  | Section / weight | Checkable pass condition                                                                                                                                                                                                                                                                                                                                                                  | Class  | Severity for target gap | Source                                                  |
-| :------------------ | :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----: | :---------------------: | :------------------------------------------------------ |
-| `MOD-01`            | 1 / 3            | Public layers are classified by their responsibility; each existing layer has a concrete consumer need. No spectrum layer is required without such a need.                                                                                                                                                                                                                                |  semi  |           FIX           | ADR-024; principles 1                                   |
-| `CHILD-01`          | 1 / 3            | Consumer-owned free-form content uses `children`; props/data own content Primer transforms, orders, or constrains.                                                                                                                                                                                                                                                                        |  semi  |           FIX           | ADR-004; principles 2                                   |
-| `PART-01`           | 1 / 7            | Every interactive component exposes a parts surface, including a root part for an interactive leaf.                                                                                                                                                                                                                                                                                       |  semi  |           FIX           | ADR-024; pinned gist                                    |
-| `PART-DOCS`         | 1 / 5            | Each part has a documented owner, required props/state/ref, and supported composition path. Document the default element when resolved; surface target-unstated names/defaults as unresolved.                                                                                                                                                                                             |  semi  |           FIX           | Pinned gist                                             |
-| `STRUCTURE-01`      | 1 / 1            | Each component is in a PascalCase directory directly under `src/`; exported subcomponents are parent properties; replacements use an incremented numeric name. Apply the latter two rules only when their conditions exist.                                                                                                                                                               |  semi  |           FIX           | ADR-013                                                 |
-| `CUSTOM-ELEMENT-01` | 1 / 1            | A custom element is used only when it provides client-side behavior or a ShadowDOM benefit; retain native elements when they provide sufficient semantics and UI. N/A if none is involved.                                                                                                                                                                                                |  semi  |           FIX           | ADR-009                                                 |
-| `API-01`            | 2 / 4            | Root props follow ADR-003 for `ref`, `as`, DOM attributes, Styled System props, `theme`, `children`, and prop sequencing. `sx` is not required on `@primer/react`; ADR-022-styled-react places legacy `sx` compatibility at the package boundary. Root `as` is required only for a clear polymorphism need.                                                                               |  semi  |           FIX           | ADR-003; ADR-022-styled-react                           |
-| `PART-AS`           | 2 / 8            | Every interactive part supports `as` with required behavior props and refs reaching the rendered element.                                                                                                                                                                                                                                                                                 |  semi  |           FIX           | Pinned gist; ADR-003 applies to roots                   |
-| `MERGE-CONFIG`      | 3 / 5            | Existing configured/internal merges follow ADR-025; record explicit gist legacy exceptions for existing subcomponents.                                                                                                                                                                                                                                                                    |  semi  |           FIX           | ADR-025; pinned gist                                    |
-| `MERGE-HANDLER`     | 3 / 8            | Verify handler composition on the current configured/root/part surface: configured/internal merges follow ADR-025; new parts run the consumer handler passed to the part before Primer's handler. A render-element consumer handler is an additional conditional stage owned by `PART-RENDER`. The gist's skip method, DOM `preventDefault()`, and transition `cancel()` remain separate. |  semi  |           FIX           | ADR-025; pinned gist                                    |
-| `MERGE-CLASS`       | 3 / 3            | Verify class merging on the current public surface: configured/internal merges follow ADR-025; new parts put consumer classes first.                                                                                                                                                                                                                                                      |  semi  |           FIX           | ADR-025; pinned gist                                    |
-| `MERGE-STYLE-ATTR`  | 3 / 4            | Verify existing consumer style and ordinary-attribute precedence; component/part-owned behavior props remain owned by the component/part. Do not fail a current surface for a render-element collision that cannot occur without `render`.                                                                                                                                                |  semi  |           FIX           | ADR-025; pinned gist                                    |
-| `MERGE-REF`         | 3 / 3            | Verify external and internal refs on existing roots and parts all reach the current rendered element; render-element forwarding is separately checked by `PART-RENDER`.                                                                                                                                                                                                                   |  semi  |           FIX           | ADR-025; pinned gist                                    |
-| `MERGE-BEHAVIOR`    | 3 / 2            | Verify existing component/part behavior props remain component/part-owned. Render-element props cannot replace them when a render path exists; absence of that path is scored only by `PART-RENDER`.                                                                                                                                                                                      |  semi  |           FIX           | Pinned gist                                             |
-| `STATE-CALLBACK`    | 4 / 8            | Each consumer-observable transition exposes a callback. A new callback uses the proposed state value under its normal name, `reason`, `event` when present, and synchronous `cancel()`; preserve existing callback signatures and record the additive callback-name decision.                                                                                                             |  semi  |           FIX           | Pinned gist; `contributor-docs/style.md`                |
-| `NAMES-DEFAULTS`    | 4 / 5            | Shared concepts use aligned names and defaults. A shared size uses `small`, `medium`, `large` and `medium` default where that scale applies.                                                                                                                                                                                                                                              | manual |           FIX           | Pinned gist; style-guide prop naming                    |
-| `STATE-OWNER`       | 4 / 2            | A public controlled/uncontrolled state axis has one owner and its value, default, and transition behavior agree with the documented contract.                                                                                                                                                                                                                                             |  semi  |           FIX           | ADR-024; component contract                             |
-| `ACCESS-01`         | 5 / 4            | Required role, accessible relationships, keyboard, focus, and native form behavior remain on the element that owns the interaction, including alternate composition paths.                                                                                                                                                                                                                |  semi  |           FIX           | ADR-020 where applicable; accessibility contract        |
-| `LIVE-01`           | 5 / 1            | Changing announcements use the shared live-region policy where the component announces status.                                                                                                                                                                                                                                                                                            |  semi  |           FIX           | ADR-020                                                 |
-| `WARN-01`           | 5 / 1            | Component-emitted development warnings are development-only and describe a reachable invalid or discouraged usage.                                                                                                                                                                                                                                                                        |  semi  |           FIX           | ADR-012                                                 |
-| `SELECTOR-01`       | 5 / 2            | Stable `data-component` identity is present and distinguished from state attributes; associated tests/docs identify the public selector.                                                                                                                                                                                                                                                  |  semi  |           FIX           | ADR-023                                                 |
-| `STYLE-01`          | 5 / 2            | Inspect each authored component CSS file. Styles use CSS Modules and are wrapped in `@layer primer.components.<ComponentName>`; component import and a TypeScript build alone do not prove this.                                                                                                                                                                                          |  semi  |           FIX           | ADR-016, ADR-021, ADR-022 CSS layer names               |
-| `RESP-01`           | 5 / 1            | Component-owned responsive behavior uses the accepted responsive-value approach and preserves supported viewport behavior.                                                                                                                                                                                                                                                                |  semi  |           FIX           | ADR-018                                                 |
-| `TYPE-01`           | 5 / 1            | Public TypeScript types and exports compile and match the documented component contract.                                                                                                                                                                                                                                                                                                  |  auto  |           FIX           | ADR-001                                                 |
-| `EXPORT-01`         | 5 / 1            | Internal modules are not exposed as public API; applicable styled-react compatibility exports follow the documented boundary.                                                                                                                                                                                                                                                             |  semi  |           FIX           | ADR-015, ADR-022 styled-react                           |
-| `TEST-01`           | 5 / 1            | The smallest focused existing unit/integration test command for behavior claims passes; record the exact command and outcome as execution evidence.                                                                                                                                                                                                                                       |  auto  |           FIX           | Audit evidence requirement                              |
-| `SNAPSHOT-01`       | 5 / 1            | Component tests avoid catch-all render-tree snapshots; snapshots are limited to static outputs with a clear change signal.                                                                                                                                                                                                                                                                |  semi  |           FIX           | ADR-011                                                 |
-| `INTERACTION-01`    | 5 / 1            | Tests involving interaction use Playwright to visit a Storybook story and interact with the component; a passing result requires source evidence plus executed test evidence.                                                                                                                                                                                                             |  semi  |           FIX           | ADR-017                                                 |
-| `MIG-01`            | 5 / 4            | When a recommendation changes an API confirmed on a published surface, it preserves existing props/callback signatures or names a safe additive/versioned migration. All-additive recommendations are N/A.                                                                                                                                                                                |  semi  |           FIX           | ADR-006, ADR-007, ADR-010, ADR-019; versioning guidance |
+**Severity.** A gap against ADR-026 or a baseline ADR is an `ADR GAP` at the listed severity. `BLOCK` is reserved for a reachable `DEFECT` against the component's own contract or an objective accessibility failure.
+
+**Rendered part.** A public subcomponent, or the root, that renders a DOM element. A root that only provides state and context is not a rendered part.
+
+### Section 1: Parts and structure
+
+| Check | Method | Severity | Intent | Pass | Gap | N/A |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `PART-01` | assisted | FIX | Consumers can rearrange, wrap, extract or omit regions without forking the component (ADR-026 line 28). | Every documented composition use case (trigger, title, close button, item) has a public part, and a state-only root takes no `as`, `render` or DOM `ref`. | A documented use case needs a region that has no part, or a state-only root accepts DOM props. | A leaf whose only composition need is element substitution, or a utility. |
+| `PART-DOCS` | assisted | FIX | Consumers know what each part renders and what a custom target must provide (ADR-026 lines 110–117, 169–170). | Each public part is in `docs.json` and its docs state the default element, where props and ref go, what `as` and `render` accept, the roles, ARIA and IDs it supplies, and whether the root only provides state. Documentation of supplied ARIA is graded here only. | A public part is missing from `docs.json` (deterministic), or a listed item is undocumented. | Never. A leaf documents its root. |
+| `WRAPPER-SAFE` | assisted | FIX | Parts keep working when a consumer wraps them or moves them into their own component (ADR-026 line 30). | No `Children` traversal, `cloneElement`, element-type check or slot lookup, or each one is required by behavior or semantics and documented. | An undocumented parent-child lookup breaks when a part is wrapped. | No parts and no children handling. |
+| `PART-NAMES` | deterministic | NIT | Part names converge on the ADR-026 appendix (lines 322–326). | No graded rename is pending. | A graded old name exists without its new name. | The component has no parts. |
+
+### Section 2: Element substitution
+
+| Check | Method | Severity | Intent | Pass | Gap | N/A |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `PART-AS` | assisted | FIX | Consumers can change a part's element and keep its behavior and ref (ADR-026 line 35). | Every rendered part accepts `as`, or restricts it to elements its semantics allow, and keeps handlers, ARIA and ref on the substituted element. | A rendered part has no `as`, or loses behavior or ref with `as`. | No rendered parts. |
+| `PART-RENDER` | assisted | FIX | Consumers can put a part's behavior on their own element (ADR-026 lines 35, 141–156). | Every rendered part accepts `render` as an element and as a function that receives props, including `ref`, and state. Passing both `as` and `render` is a type error and a runtime error. | Any rendered part lacks `render` (deterministic when no `render` prop exists), lacks one form, or accepts both props. | No rendered parts. |
+
+`PART-RENDER` is active in 0.8.0 because ADR-026 requires `render` on every rendered part. A missing `render` is one gap on this check. It never marks the merge checks `COVERED`.
+
+### Section 3: Prop merging
+
+Grade the merge checks on the root and parts as they exist today. When a `render` path exists, grade it with the same criteria.
+
+| Check | Method | Severity | Intent | Pass | Gap | N/A |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `MERGE-HANDLER` | assisted | FIX | Consumer handlers run without breaking Primer's behavior (ADR-025; ADR-026 line 161). | Where both handle an event, Primer's handler runs first. If it calls `preventDefault()` the consumer's handler is skipped; `stopPropagation()` alone does not skip it. An `undefined` handler counts as absent. | A consumer handler is dropped, overwrites Primer's handler, or runs first. | The component handles no events. |
+| `MERGE-CLASS` | assisted | NIT | Consumer classes add to Primer's styling (ADR-026 line 162). | `className` is combined with Primer's class first. | A consumer `className` replaces or drops Primer's class. | No rendered element. |
+| `MERGE-STYLE-ATTR` | assisted | FIX | Consumers can override inline styles and pass DOM attributes (ADR-026 lines 162, 167). | `style` merges shallowly with the consumer winning. Other DOM props pass through and the consumer wins, even with `undefined`. | A consumer `style` or DOM attribute is dropped, or Primer silently wins. | No rendered element. |
+| `MERGE-REF` | assisted | FIX | Consumer refs reach the documented element while Primer keeps its own (ADR-026 line 163). | Internal and consumer refs combine with `useMergedRefs` and point at the documented element. | A consumer ref is dropped, overwritten or points at a wrapper. | No rendered element. |
+| `MERGE-BEHAVIOR` | assisted | FIX | Primer keeps a part's behavior when consumers pass their own props, and consumer ARIA on a custom element wins (ADR-026 lines 141, 168). | Behavior props such as `disabled` keep driving Primer's guards after merging, and consumer roles and ARIA on the rendered element override Primer's. | A behavior prop stops working after merging, or Primer's supplied role or ARIA overrides the consumer's. | No supplied roles, ARIA, IDs or behavior props. |
+
+### Section 4: State and shared props
+
+| Check | Method | Severity | Intent | Pass | Gap | N/A |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `STATE-CALLBACK` | assisted | FIX | Consumers can tell why state changed and cancel it where allowed (ADR-026 lines 37, 174–195). | Each callback added after ADR-026 takes one object with the value field, `reason`, and `event` typed per reason (required when always present, omitted when never present). `cancel()` appears only on cancellable callbacks. Existing callbacks keep their signatures until the component agrees a migration path (line 176). | A callback added after ADR-026 uses positional arguments or lacks `reason`, or an existing signature changed without an agreed migration. | No consumer-observable state change. |
+| `STATE-OWNER` | assisted | FIX | Each state value has one owner so controlled use stays predictable (ADR-024 lines 60–185; ADR-026 line 137). | Each value supports the documented controlled and uncontrolled forms, and parts read it from context. | A controlled value is ignored or duplicated in internal state, or parts need prop drilling. | No component-owned state. |
+| `NAMES-DEFAULTS` | assisted | NIT | The same prop means the same thing everywhere (ADR-026 line 38). | Shared concepts (`size`, `variant`, `open`, `disabled`) use the names, values and defaults other components use. | A shared concept uses a different name, value set or default. | No concept shared with another component. |
+
+### Section 5: Compatibility and baseline
+
+| Check | Method | Severity | Intent | Pass | Gap | N/A |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `MIG-01` | manual | FIX | Recommended fixes keep released APIs working (ADR-026 lines 43–45, 124; ADR-019). | Every finding's fix is additive, or names a deprecation path and major version. | A fix removes or changes a released API without a migration path. | Every fix only adds new API. |
+| `ACCESS-01` | assisted | BLOCK | Primer's default paths keep the pattern's semantics (ADR-026 lines 46, 119). | Default usage keeps the role, accessible name, keyboard support and focus behavior its pattern requires, shown by focused tests or docs. | A default path loses a required semantic. | No rendered output. |
+| `TYPE-01` | deterministic | FIX | Public types compile (ADR-001). | `npx tsc --noEmit -p packages/react` exits 0. Needs `EXECUTION VERIFIED` evidence. | The type check fails. | Never. |
+| `EXPORT-01` | deterministic | FIX | Public API is reachable and internals are not (ADR-015). | The component is exported from a public entry and no `internal/` module is exported. | It is not exported, or an internal module is exported. | Never. |
+| `STYLE-01` | deterministic | NIT | Component styles sit in the component cascade layer (ADR-021, ADR-022). | Every non-story CSS Module declares `@layer primer.components.<Name>`. | A CSS Module has no component layer. | No CSS Modules. |
+| `SELECTOR-01` | deterministic | NIT | Consumers and tests can target the root and parts (ADR-023). | A leaf root renders `data-component="<Name>"`; each locally defined part renders `data-component="<Name>.<Part>"`. | A required `data-component` is missing. | Every part is defined by another component. |
+| `SNAPSHOT-01` | deterministic | NIT | Snapshots stay focused (ADR-011). | Snapshots target single elements, or there are none. | A test snapshots `container`, `baseElement`, `document.body` or `asFragment()`. | No tests. |
 
 ## Candidate checks
 
-Candidate checks are visible assessments outside the active rubric. They have no active weight and do not affect the official grade, applicable-weight denominator, section caps, evidence coverage, or status. Record each candidate with a verdict, evidence, and a reason when it is N/A, NOT MEASURED, or UNRESOLVED. Candidate GAPs link to a separate candidate finding with a reachable use case, additive fix, and pinned citations. Report proposed weights separately from active weights.
+Candidates are graded and shown, but do not affect the score, caps or status. A candidate becomes active only in a new rubric version.
 
-| ID             | Section | Proposed weight | Verification class | Severity | Candidate criterion / source                                                                                                                              |
-| :------------- | :-----: | :-------------: | :----------------: | :------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PART-RENDER`  |    2    |        8        |        semi        |   FIX    | Every interactive part supports render-element and render-function forms; the function receives required props and current state. Preserve existing renderer signatures. Pinned composition gist. |
+| Check | Section | Method | Severity | Intent | Pass | Gap |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `REASON-VOCAB` | 4 | assisted | NIT | The same interaction reports the same `reason` everywhere (ADR-026 line 176). | Object-form callback reasons reuse shared reason names and Invoker Command names where they match. | A reason renames an existing shared reason or command. |
 
-Promote a candidate only after a rubric decision. Assign it an active weight, adjust section weights, bump the rubric version, update the structured audit schema, and rerun every affected component. Do not publish a second grade with selected checks removed. Candidate `NOT MEASURED` and `UNRESOLVED` states are visible, but do not make the active grade provisional.
+## Verdicts and evidence
 
-## Evidence and verdicts
+| Verdict | Meaning | Scoring |
+| :-- | :-- | :-- |
+| `PASS` | Meets the pass criteria. | Full weight. |
+| `GAP` | Meets the gap criteria. Has one finding. | Zero. |
+| `N/A` | Meets the N/A criteria. Needs a `reason`. | Removed from the denominator. |
+| `COVERED` | Fails for the same cause as another check's finding. Carries that `findingId`. Active checks only. | Zero; no extra finding or cap. |
+| `NOT MEASURED` | Required evidence was not gathered. Needs a `reason`. | Unknown; produces a score range. |
+| `UNRESOLVED` | Depends on a deferred ADR decision or pending human review. Needs a `reason`. | Unknown; produces a score range. |
 
-Every scorecard contains exactly one row for every active check ID and a separate row for every candidate check ID. Use these verdicts:
+Each row has an evidence class: `SOURCE VERIFIED`, `EXECUTION VERIFIED`, `BEHAVIOR VERIFIED`, `AGENT JUDGMENT` or `PENDING HUMAN`. A `PENDING HUMAN` row stays `UNRESOLVED` and requires `pendingHuman: true`. `TYPE-01` passes only with `EXECUTION VERIFIED`.
 
-| Verdict        | Meaning                                                                                                                                                                                                                                                        | Scoring treatment                                                                                                                                                             |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PASS`         | The property is verified with the evidence required by its check.                                                                                                                                                                                              | Earn the full check weight.                                                                                                                                                   |
-| `GAP`          | The accepted target or current contract is violated and has one owning finding ID.                                                                                                                                                                             | Earn zero check weight.                                                                                                                                                       |
-| `N/A`          | The shape or contract makes the requirement inapplicable; provide a specific reason.                                                                                                                                                                           | Exclude the check weight from the section denominator.                                                                                                                        |
-| `COVERED`      | A related target check is unmet for the same underlying issue as its owning finding; include that finding ID.                                                                                                                                                  | Keep the weight in the denominator and award zero; do not create another distinct finding or section cap.                                                                     |
-| `NOT MEASURED` | Required evidence was not run or cannot be obtained. Include the missing command/source and reason.                                                                                                                                                            | Keep the check weight in the denominator as unknown; do not score it as a pass or zero. Report a provisional score range.                                                     |
-| `UNRESOLVED`   | The target explicitly leaves a decision open or the reviewer cannot resolve it from evidence. State the decision and scope.                                                                                                                                    | Keep the check weight in the denominator as unknown; do not score it as a pass or zero. Report a provisional score range.                                                     |
+A missing feature is a `GAP`, never `N/A`. Use `N/A` only when the N/A column applies.
 
-Every row records an evidence class: `SOURCE VERIFIED`, `EXECUTION VERIFIED`, `BEHAVIOR VERIFIED`, `AGENT JUDGMENT`, or `PENDING HUMAN`. Source inspection proves structure only. `TYPE-01`, `TEST-01`, and `INTERACTION-01` cannot pass without `EXECUTION VERIFIED`; runtime claims need an executed test or observable behavior result. A `PENDING HUMAN` evidence row must remain `UNRESOLVED`, and an audit must explicitly carry a boolean `pendingHuman` value. Human review rows remain pending until an actual human supplies the judgment. An agent-filled review form never counts as human sign-off.
+## Findings
 
-`COVERED` rows are measured failures and remain in the active denominator with zero earned weight. Grouping related checks under one finding prevents duplicate issue counts while preserving every unmet active target obligation in the grade. Never attach merge checks to a candidate finding solely because render support is absent. Active `NOT MEASURED` and `UNRESOLVED` rows remain in the active denominator as unknown evidence, not zero-valued failures or passes. Candidate verdicts and findings are reported separately and never enter the score, active evidence coverage, caps, or provisional-status calculation. A section is `LIMITED` when less than 50% of its active section weight is applicable, regardless of verdict. Still score every applicable active row, apply the distinct-finding cap, and include its applicable weight in the overall denominator; `LIMITED` never hides a failure or removes weight when a GAP is fixed. For every section, compute the lower bound as `5 × earned PASS weight / applicable weight` and the upper bound as `5 × (earned PASS weight + unknown weight) / applicable weight`, then apply the same mechanical cap to both bounds. Report an exact score only when the bounds are equal. Aggregate section bounds by their applicable active weight. Keep the result provisional when an active section is limited or active evidence/human judgment is incomplete.
+Each finding has one owning check, one section, a reachable use case, the observed gap, an additive fix and `path:line` citations at the audited SHA.
 
-## Findings and citations
+- A reachable use case is a valid, typed consumer call or documented state. Type-rejected input does not count.
+- One cause with one fix is one finding. Related checks are `COVERED`.
+- Prefer additive fixes. Keep existing props, callback signatures and part names working.
+- `DEFECT` findings go in `contractFindings`. They do not change the score except through section caps and the BLOCK grade cap.
 
-Each finding has a unique ID, classification (`DEFECT` or `ADR GAP`), severity, one owning section/check, affected check IDs, reachable consumer path, observed behavior, concrete additive fix, and evidence. A finding cites its check ID and one or more exact `path:line` references with the full audited commit SHA. Every `GAP` row points to exactly one finding. Every finding has exactly one primary `GAP` row. Related unmet rows use `COVERED` and the same finding ID; each covered row's check weight still scores zero in the denominator.
+## Scoring
 
-A reachable victim is a valid consumer invocation or documented user state that reaches the behavior. A type-rejected, undocumented input is not a reachable victim. Group observations with one owning fix into one distinct finding; report raw observations separately. A finding appears in only one owning section. New-part policy gaps are FIX-level `ADR GAP`s; existing contract and objective violations may be BLOCK-level `DEFECT`s.
+For each section:
 
-For each recommendation that changes a released surface, retain existing props, callback signatures, and behavior through an additive path or a documented versioned migration. Apply `MIG-01` only when the recommendation depends on an API confirmed in a published package. Mark it `N/A` when the proposed changes only add new surfaces; record repository package version separately. A registry lookup that cannot establish publication is not evidence that an API is absent.
+- Applicable weight is the sum of the section's check weights, excluding `N/A`.
+- Earned weight is the sum of `PASS` weights.
+- The score is `5 × earned / applicable`. `NOT MEASURED` and `UNRESOLVED` weight produces a min (counted as zero) and max (counted as full).
+- A section is limited when its applicable weight is under half its full weight.
+- A cap applies from the open findings the section owns:
 
-## Scoring and validation
+| Open findings in section | Max score |
+| :-- | :-: |
+| 1 BLOCK | 3 |
+| 2 BLOCKs | 2.5 |
+| 3 BLOCKs | 2 |
+| 4+ BLOCKs | 1 |
+| 1–2 FIX or NIT | 4 |
+| 3–4 FIX or NIT | 3 |
+| 5+ FIX or NIT | 2 |
 
-Active check weights in each section sum to that section's active weight; active section weights total 92. The 8-point `PART-RENDER` proposal is unweighted and kept in the candidate register. The calculator normalizes applicable active weight to a 100-point grade. For each section, `applicable weight` is the sum of active check weights except `N/A`, including `COVERED`. Earned weight is the sum for `PASS` rows only. `NOT MEASURED` and `UNRESOLVED` weights are unknown and contribute to the score interval, never as a fixed zero. `COVERED` weights are measured failures and score zero. Compute lower and upper section scores using the interval formula above and report two decimal places. Apply the mechanical cap to both bounds. Every section with applicable active rows contributes its applicable weight to the overall denominator, including limited sections. Count scored raw observations as active `GAP` and `COVERED` rows plus current-contract findings; count candidate gaps separately. Count scored distinct findings by unique active finding ID after grouping related observations under one owner.
+The overall score is `100 × Σ(applicable weight × capped section score / 5) / Σ applicable weight`. Grades: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F below 60. An open BLOCK caps the grade at D.
 
-| Open distinct findings owned by section | Maximum section score |
-| :-------------------------------------- | :-------------------: |
-| 1 BLOCK                                 |           3           |
-| 2 BLOCKs                                |          2.5          |
-| 3 BLOCKs                                |           2           |
-| 4 or more BLOCKs                        |           1           |
-| No BLOCK and 1–2 FIX/NIT findings       |           4           |
-| No BLOCK and 3–4 FIX/NIT findings       |           3           |
-| No BLOCK and 5 or more FIX/NIT findings |           2           |
+Status is `CONCLUSIVE` when every applicable check is measured and no human review is pending. Any `NOT MEASURED`, `UNRESOLVED`, limited section or pending review makes it `PROVISIONAL`. No scored section makes it `UNKNOWN`.
 
-Compute each endpoint of the overall target score range as `100 × sum(applicable check weight × capped section endpoint / 5) / sum(applicable check weight)`. A limited section contributes its applicable check weight and score. Report a single numeric score and grade only when the range endpoints match; otherwise report the score interval and corresponding letter-grade interval. Grade endpoints use A (90–100), B (80–89.99), C (70–79.99), D (60–69.99), and F (below 60). An open BLOCK caps each letter-grade endpoint at D. The 78.5 boundary is C; 80.0 is B.
+The sensitivity line projects the grade with every BLOCK fixed and nothing else changed.
 
-Report `CONCLUSIVE`, `PROVISIONAL`, or `UNKNOWN`. Any `NOT MEASURED`, `UNRESOLVED`, limited section, or pending human review makes the result `PROVISIONAL`; show the calculated provisional score range, check-evidence coverage, and grade range. Use `UNKNOWN` when no scored section exists. Only use `CONCLUSIVE` when all applicable checks and required evidence are complete and required human judgments have been supplied.
+## Check script
 
-The scorecard reports `BLOCK count`, `distinct defects`, and `raw findings` separately. Its sensitivity line is “Fix the N open BLOCKs, change nothing else → projected X / grade Y.” Recalculate with each BLOCK finding's primary check changed to PASS and the BLOCK cap removed; preserve every other verdict and evidence state.
+`script/component-api-checks.mjs` finds the component under `packages/react/src`, `src/experimental` or `src/next`, reads its parts from `Object.assign(Root, {...})`, and emits audit-shaped rows for `PART-DOCS`, `WRAPPER-SAFE`, `PART-NAMES`, `PART-AS`, `PART-RENDER`, `TYPE-01`, `EXPORT-01`, `STYLE-01`, `SELECTOR-01` and `SNAPSHOT-01`.
 
-Run `.agents/skills/component-api-design/references/scorecard-calculator.mjs` against the structured JSON audit data. The calculator emits one active grade and a separate candidate assessment. It validates active and candidate check coverage, verdicts, evidence classes, N/A reasons, finding ownership/counts, section caps, grade thresholds, provisional status, and sensitivity. Focused tests run with `node --test .agents/skills/component-api-design/references/scorecard-calculator.test.mjs`.
+```sh
+node script/component-api-checks.mjs Dialog --type-check
+node --test script/component-api-checks.test.mjs
+```
 
-## Section anchors
+Deterministic rows are final. Assisted rows are `GAP` when the script proves a gap and `UNRESOLVED` with candidate `path:line` locations otherwise. The script adds no `findingId`; the grader adds findings for each `GAP`.
 
-| Section                       | Weight | 5-point anchor                                                                                                                                  | 3-point anchor                                                                                 | 1-point anchor                                                                                 |
-| :---------------------------- | :----: | :---------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| 1. Architecture and parts     |   20   | All applicable layers have distinct ownership, content ownership is explicit, and every interactive component has a documented parts surface.   | Most structure is verifiable; one local boundary or part-contract gap remains.                 | The primary interactive surface lacks a coherent owner or parts boundary.                      |
-| 2. Root and part substitution |   12   | Root props follow ADR-003 and every part supports `as` with its required behavior and refs. Render support is shown in the unweighted candidate register. | Root conventions hold and most parts preserve the contract, with a localized substitution gap. | The main consumer path cannot substitute the interactive element while retaining behavior.     |
-| 3. Prop merge behavior        |   25   | Configured/internal and new-part merge policies are independently documented and verified, including all collision classes.                     | Most collisions have a verifiable rule; a localized part merge remains incomplete.             | Normal consumer composition loses handlers, refs, behavior, or ownership unpredictably.        |
-| 4. State and shared concepts  |   15   | Observable transitions, callback contracts, state ownership, and shared names/defaults are aligned and verifiable.                              | State works with one localized callback or shared-concept inconsistency.                       | A central state transition is unobservable or has conflicting ownership.                       |
-| 5. Accessibility and evidence |   20   | Applicable semantics, selectors, styles, responsive behavior, types, runtime tests, and released-surface migrations have the required evidence. | Most applicable requirements are verified; one local evidence or compatibility gap remains.    | Central semantics or behavior evidence is absent or a released contract has no safe migration. |
+## Audit JSON
 
-Anchors describe observable properties of the API and evidence. Apply the numeric formula and mechanical ceilings; anchors do not replace calculation or excuse a missing required check.
+The calculator reads `{audits: [audit]}`. The report workflow takes one audit, either bare or in `{auditedSourceSha, audits: [audit]}`, where `auditedSourceSha` must equal the audit `sourceSha`. `calculateAudit(audit)` takes one audit. This section is the single definition of the shape.
 
-## Layer 3 human review
+```json
+{
+  "component": "Dialog",
+  "sourceSha": "<40-character SHA>",
+  "pendingHuman": false,
+  "checks": [{"id": "PART-RENDER", "verdict": "GAP", "evidenceClass": "SOURCE VERIFIED", "evidence": "…", "findingId": "F1"}],
+  "findings": [
+    {
+      "id": "F1",
+      "classification": "ADR GAP",
+      "severity": "FIX",
+      "checkId": "PART-RENDER",
+      "section": 2,
+      "status": "OPEN",
+      "title": "…",
+      "reachableUseCase": "…",
+      "observedGap": "…",
+      "additiveFix": "…",
+      "citations": [{"path": "packages/react/src/Dialog/Dialog.tsx", "line": "450", "sha": "<40-character SHA>"}]
+    }
+  ],
+  "candidateChecks": [{"id": "REASON-VOCAB", "verdict": "N/A", "evidenceClass": "SOURCE VERIFIED", "evidence": "…", "reason": "…"}],
+  "candidateFindings": [],
+  "contractFindings": []
+}
+```
 
-Complete the Layer 3 form in the scorecard template after source and runtime checks. Record rationale, a reachable use case, and the reviewer. Keep each item `PENDING HUMAN` until a human supplies the judgment; agent judgment is not sign-off.
+Rules the calculator enforces:
+
+- Exactly one row per active check and one per candidate check.
+- `N/A`, `NOT MEASURED` and `UNRESOLVED` rows have a `reason`.
+- Each `GAP` and `COVERED` row has a `findingId`. Each finding has exactly one `GAP` row on its `checkId`.
+- Candidate rows cannot be `COVERED`. Candidate gaps link to `candidateFindings`.
+- `contractFindings` use `classification: "DEFECT"`.
+- Citation `line` is a string, such as `"450"` or `"109-110"`, and `sha` equals the audit `sourceSha`.
+
+`calculateAudit` returns `rubricVersion`, `status`, `overallScore`, `scoreRange`, `grade`, `gradeRange`, `blockCount`, `distinctTargetGaps`, `distinctDefects`, `candidates[]` (each with `method`, `severity`, `proposedWeight`), `sections[]` (with `score`, `scoreRange`, `cap`, `limited`) and `sensitivity`.
+
+```sh
+node .agents/skills/component-api-design/references/scorecard-calculator.mjs <audit-data.json> [Component]
+node --test .agents/skills/component-api-design/references/scorecard-calculator.test.mjs
+```
 
 ## Recording results
 
-Return whole-component scorecards and their structured JSON to the caller. To publish a completed grade, manually dispatch the `Component API grade report` workflow with that audit JSON and its rendered scorecard Markdown. For multiline input, prepare an untracked JSON file with `audit_json` and `scorecard_markdown` string fields and run `gh workflow run component-api-grade-report.yml --json < report-input.json`. The workflow revalidates the audit, confirms the scorecard component and source SHA, and uploads the scorecard, audit JSON, and calculated summary as a 90-day artifact. Generated grade files are never committed.
-
-The workflow maintains one program parent issue, one component child issue per graded component, and one finding child issue per check with a `GAP`, `COVERED`, candidate `GAP`, or open current-contract defect. Stable markers let retries update the same issues. Finding issues close only when their check is explicitly `PASS` and no open contract defect remains for that check. `N/A`, `NOT MEASURED`, `UNRESOLVED`, absent checks, invalid audits, and failed grading do not close issues. A partially failed API sync can be rerun safely; the uploaded artifact remains available.
-
-PR reviews grade the changed diff only and return delta findings. Automatic grade generation, scheduled component fan-out, and dispatching reports directly from grader-agent output remain future work.
+Return the scorecard and audit JSON to the caller. Don't commit scorecards, audit JSON or a results ledger to the repository. The `Component API grade report` workflow revalidates the audit, uploads the scorecard and JSON as a run artifact, and syncs one parent issue, one sub-issue per component and one sub-issue per failing check. Run details live in the run artifact and the component issue. A finding issue closes only when its check is `PASS`.

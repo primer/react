@@ -14,29 +14,29 @@ Use the [component API design skill](../.agents/skills/component-api-design/SKIL
 
 **Check:** Types, docs, stories, and implementation identify the current public layer and a supported lower-level path when consumers need a variation the high-level API cannot express.
 
-### 2. Give every interactive component a parts surface
+### 2. Expose parts where they help composition
 
-**Rule:** Every interactive component exposes a parts surface. A leaf control may use one part for its root element. Each part supports `as` and `render`; `render` accepts an element or a function that receives the part's required props and current state. Preserve existing configured APIs and add the parts path alongside them.
+**Rule:** Expose parts for each region or interactive element consumers need to rearrange, wrap, extract, omit, or combine with another component's behavior. Simpler components may not need parts. Every part that renders an element documents its default element, where its props and ref go, what `as` and `render` accept, and the semantics a custom target needs. A root that only provides state and context takes no `as`, `render`, or DOM `ref`. Parts that share state use context or another composition-safe API, and any required parent-child relationship is documented and justified. Preserve existing configured APIs and add the parts path alongside them.
 
-**Applicability:** Components that own pointer, keyboard, focus, form, or state interaction. Pure content components and component-agnostic utilities with no rendered interaction are N/A. A missing parts or substitution API on an interactive component is an ADR gap, including on a leaf.
+**Applicability:** Components with a composition need. Pure content, component-agnostic utilities, and leaves whose only composition need is element substitution are N/A; judge need together with principle 1.
 
-**Check:** Each part maps to a consumer-reachable region, has a documented owner and default element, and preserves required props, refs, parent context, semantic order, collection relationships, and accessibility behavior for both substitution forms. Record exact part names/default elements as unresolved where the target source leaves them open. Keep free-form content in `children`; use props or data when Primer owns, transforms, orders, or constrains content.
+**Check:** Each part maps to a consumer-reachable region and documents its default element or state-only role, props and ref target, supplied roles, ARIA, and IDs, and the element that receives them. Parts still work when a consumer wraps or extracts them. Keep free-form content in `children`; use props or data when Primer owns, transforms, orders, or constrains content.
 
 ### 3. Preserve the root polymorphism contract and substitute every part
 
-**Rule:** Root-level `as` follows adopted [ADR-003](./adrs/adr-003-prop-norms.md) and remains limited to a clear polymorphism need. Every part has both `as` and `render`, including render-element and render-function forms. This parts requirement comes from the pinned composition target and does not change ADR-003's root-level rule. ADR-022-styled-react places legacy `sx` compatibility at the `@primer/styled-react` boundary; absence of `sx` from `@primer/react` is not a gap.
+**Rule:** Root-level `as` follows adopted [ADR-003](./adrs/adr-003-prop-norms.md) and remains limited to a clear polymorphism need. Every rendered part has both `as` and `render`, including render-element and render-function forms, and passing both is an error. This parts requirement comes from ADR-026 and does not change ADR-003's root-level rule. ADR-022-styled-react places legacy `sx` compatibility at the `@primer/styled-react` boundary; absence of `sx` from `@primer/react` is not a gap.
 
-**Applicability:** Every interactive part. A root without a polymorphism need may remain fixed; pure content and utilities without rendered interaction are N/A.
+**Applicability:** Every rendered part. A root without a polymorphism need may remain fixed; pure content and utilities without rendered interaction are N/A.
 
-**Check:** The public type admits supported targets; the default semantic element remains valid; all required behavior props, state, and refs reach the target. The render function receives current state. The behavior for simultaneous `as` and `render` remains an unresolved decision until the target specifies it. Preserve all existing `as` and render callback signatures.
+**Check:** The public type admits supported targets; the default semantic element remains valid; all required behavior props, state, and refs reach the target. The render function receives the part's props, including `ref`, and its state. Preserve all existing `as` and render callback signatures.
 
-### 4. Specify configured merges and part merges separately
+### 4. Merge props the same way everywhere
 
-**Rule:** Configured-component and internal merges follow ADR-025. Existing subcomponents retain their current handler and prop behavior as a legacy compatibility exception. New parts follow the pinned composition target: render-element consumer handler, consumer handler passed to the part, then Primer's handler. The target defines no additional internal part-handler stage. A consumer skip method stops the remaining handlers for that event; DOM `preventDefault()` and state-transition `cancel()` remain separate contracts. Consumer classes come first; consumer styles and ordinary duplicate attributes win; all refs are merged; behavior props remain owned by the part. The skip-method name remains unresolved.
+**Rule:** Configured components, internal merges, and parts follow ADR-025, including props on a `render` target. Primer's handler runs first, then the consumer's; if Primer's handler calls `preventDefault()`, the consumer's handler does not run, and `stopPropagation()` alone does not skip it. Classes combine with Primer's first. Styles merge shallowly with the consumer winning; other consumer props win. Refs are merged with `useMergedRefs`. Props on a consumer's render element win, including roles and ARIA; each part documents the roles, ARIA, and IDs it supplies and the element that receives them. Existing subcomponents keep their current prop handling.
 
-**Applicability:** Components with configured/internal merges or interactive parts.
+**Applicability:** Components with configured/internal merges or rendered parts.
 
-**Check:** Source types and focused runtime tests establish each applicable handler order, skip behavior, class/style/attribute precedence, behavior-prop ownership, and final ref target. Keep the existing ADR-025 configured/internal merge behavior while applying the composition target to newly added part behavior.
+**Check:** Source types and focused runtime tests establish handler order, class/style/attribute precedence, and the final ref target. Docs list the ARIA and behavior props each part supplies.
 
 ### 5. Expose meaningful state at its owner
 
@@ -56,11 +56,11 @@ Use the [component API design skill](../.agents/skills/component-api-design/SKIL
 
 ### 7. Expose transition callbacks with an additive contract
 
-**Rule:** Expose a callback for each consumer-observable interactive state transition. A new transition callback takes one object containing the proposed value, `reason`, the originating DOM `event` when one exists, and a synchronous `cancel()` method that prevents the uncontrolled internal commit. `cancel()` is distinct from DOM `preventDefault()` and the part-handler skip method. Preserve every existing callback signature; add a parallel callback or use an explicitly versioned migration when the existing callback cannot accept the new contract.
+**Rule:** Expose a callback for each consumer-observable interactive state transition. A new transition callback takes one object containing the proposed value under its normal field and `reason`. Type `event` per reason: required when the reason always has one, omitted when it never does, and optional only when it can occur either way. Include `cancel()` only on callbacks that support cancellation. Use the same `reason` for the same interaction across components. Preserve every existing callback signature; add a parallel callback or use an explicitly versioned migration when the existing callback cannot accept the new contract.
 
 **Applicability:** Interactive components with consumer-observable state transitions. Stateless interactive controls and native DOM callbacks are N/A.
 
-**Check:** Public types, docs, and runtime tests establish the value, reason, event, and synchronous cancellation behavior. Keep the additive callback's name visible as an unresolved design choice where the component already uses a legacy callback.
+**Check:** Public types, docs, and runtime tests establish the value, reason, per-reason event type, and cancellation behavior where supported. Keep the additive callback's name visible as an unresolved design choice where the component already uses a legacy callback.
 
 ### 8. Keep imperative APIs narrow
 
@@ -114,11 +114,11 @@ Use the [component API design skill](../.agents/skills/component-api-design/SKIL
 
 Use the following shapes to decide whether a check applies: **config** composes a complete pattern from intent/data; **presentational** exposes Primer-styled parts for consumer composition; **base** provides a low-level primitive, often unstyled; **utility** provides component-agnostic behavior or state; **leaf** renders one main semantic control; **overlay** owns a floating or modal lifecycle; **form control** participates in native form or field context; **collection** manages related items, ordering, selection, or keyboard navigation. A component may have more than one shape.
 
-`N/A` requires a reason tied to the component's shape and public contract. Do not mark an item N/A because it is inconvenient to inspect. Every interactive component remains applicable to the parts and substitution requirements. A mismatch with the accepted benchmark target is an ADR gap, even if the released component never promised that feature. A finding must name a consumer path that can reach the behavior; type-rejected and undocumented inputs are not reachable victims.
+`N/A` requires a reason tied to the component's shape and public contract. Do not mark an item N/A because it is inconvenient to inspect. A mismatch with the accepted benchmark target is an ADR gap, even if the released component never promised that feature. A finding must name a consumer path that can reach the behavior; type-rejected and undocumented inputs are not reachable victims.
 
 ## Authority and compatibility
 
-For this benchmark, use the [pinned target baseline](../.agents/skills/component-api-design/references/target-baseline.md): every ADR in the audited `origin/main` snapshot and the pinned composition gist are included regardless of status label. Resolve conflicts at the requirement and package-scope level; explicit later decision text controls an overlapping earlier requirement even without a supersession label. ADR-022-styled-react keeps legacy `sx` compatibility at the compatibility-package boundary while ADR-003's unaffected root `ref`, `as`, and DOM-prop rules remain in force. This benchmark assumption does not change ADR metadata or the released contract. Assess the component's own stated contract separately so an existing contract violation is recorded as a `DEFECT` and a target mismatch is recorded as an `ADR GAP`.
+For grading, use the [pinned target baseline](../.agents/skills/component-api-design/references/target-baseline.md). The rubric grades the decisions in ADR-026 plus the few earlier ADRs its baseline checks cite; other ADRs stay in force but are not graded. ADR-022-styled-react keeps legacy `sx` compatibility at the compatibility-package boundary, and ADR-003's root `ref`, `as` and DOM-prop rules still apply. Grade the component's own stated contract separately: a violation of that contract is a `DEFECT`, and a mismatch with the baseline is an `ADR GAP`.
 
 For a released surface, any recommended API change retains existing props, callback signatures, and behavior while adding an opt-in path or a documented versioned migration. Apply release checks only when a recommendation changes an existing published API; all-additive recommendations are not release-dependent. Prefer existing Primer behavior and native platform APIs where they satisfy the contract.
 

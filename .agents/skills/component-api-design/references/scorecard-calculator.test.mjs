@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calculateAudit, candidateChecks, checks, letterGrade, sections} from './scorecard-calculator.mjs'
+import {
+  calculateAudit,
+  candidateChecks,
+  checks,
+  executionRequiredChecks,
+  letterGrade,
+  rubricVersion,
+  sections,
+} from './scorecard-calculator.mjs'
 
 const sourceSha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
 
@@ -28,13 +36,16 @@ function createAudit() {
     checks: Object.entries(checks).map(([id]) => ({
       id,
       verdict: 'PASS',
-      evidenceClass: ['TYPE-01', 'TEST-01', 'INTERACTION-01'].includes(id) ? 'EXECUTION VERIFIED' : 'SOURCE VERIFIED',
+      evidenceClass: executionRequiredChecks.includes(id) ? 'EXECUTION VERIFIED' : 'SOURCE VERIFIED',
       evidence: `Verified ${id}`,
     })),
     findings: [],
-    candidateChecks: [
-      {id: 'PART-RENDER', verdict: 'PASS', evidenceClass: 'SOURCE VERIFIED', evidence: 'Candidate requirement is present'},
-    ],
+    candidateChecks: Object.keys(candidateChecks).map(id => ({
+      id,
+      verdict: 'PASS',
+      evidenceClass: 'SOURCE VERIFIED',
+      evidence: `Candidate requirement ${id} is present`,
+    })),
     candidateFindings: [],
     contractFindings: [],
   }
@@ -76,7 +87,7 @@ test('a limited section still scores and retains its GAP', () => {
   assert.equal(stateSection.limited, true)
   assert.equal(stateSection.score, 0)
   assert.equal(stateSection.applicableWeight, checks['NAMES-DEFAULTS'].weight)
-  assert.equal(result.scoredSectionWeight, 82)
+  assert.equal(result.scoredSectionWeight, 100 - sections[4].weight + checks['NAMES-DEFAULTS'].weight)
 })
 
 test('a COVERED target check remains in the denominator without adding a distinct finding', () => {
@@ -93,8 +104,8 @@ test('a COVERED target check remains in the denominator without adding a distinc
   const architectureSection = result.sections.find(section => section.id === 1)
 
   assert.equal(architectureSection.applicableWeight, sections[1].weight)
-  assert.equal(architectureSection.earnedWeight, 8)
-  assert.equal(architectureSection.score, 2)
+  assert.equal(architectureSection.earnedWeight, 9)
+  assert.equal(architectureSection.score, 1.8)
   assert.equal(result.distinctTargetGaps, 1)
   assert.equal(result.rawFindings, 2)
 })
@@ -104,24 +115,20 @@ test('candidate checks remain visible without changing the grade or active denom
   const candidate = audit.candidateChecks[0]
   candidate.verdict = 'GAP'
   candidate.findingId = 'C-1'
-  audit.candidateFindings = [createFinding({id: 'C-1', checkId: 'PART-RENDER', section: 2})]
+  audit.candidateFindings = [createFinding({id: 'C-1', checkId: 'REASON-VOCAB', section: 4})]
 
   const result = calculateAudit(audit)
-  const substitution = result.sections.find(section => section.id === 2)
-  const mergeSection = result.sections.find(section => section.id === 3)
+  const stateSection = result.sections.find(section => section.id === 4)
 
   assert.equal(result.overallScore, 100)
-  assert.equal(result.activeRubricWeight, 92)
-  assert.equal(result.applicableCheckWeight, 92)
+  assert.equal(result.activeRubricWeight, 100)
+  assert.equal(result.applicableCheckWeight, 100)
   assert.equal(result.distinctTargetGaps, 0)
   assert.equal(result.candidateGapCount, 1)
-  assert.equal(result.candidates[0].proposedWeight, 8)
+  assert.equal(result.candidates[0].proposedWeight, 0)
   assert.equal(result.candidateFindings.length, 1)
-  assert.equal(substitution.applicableWeight, 12)
-  assert.equal(substitution.score, 5)
-  assert.equal(mergeSection.applicableWeight, 25)
-  assert.equal(mergeSection.earnedWeight, 25)
-  assert.equal(mergeSection.score, 5)
+  assert.equal(stateSection.applicableWeight, sections[4].weight)
+  assert.equal(stateSection.score, 5)
 })
 
 test('candidate checks must be fully represented and findings cannot enter the active score', () => {
@@ -131,14 +138,14 @@ test('candidate checks must be fully represented and findings cannot enter the a
 
   const missingFinding = createAudit()
   missingFinding.candidateChecks[0].verdict = 'GAP'
-  assert.throws(() => calculateAudit(missingFinding), /findingId is required for candidate PART-RENDER GAP/)
+  assert.throws(() => calculateAudit(missingFinding), /findingId is required for candidate REASON-VOCAB GAP/)
 })
 
 test('active COVERED checks cannot be owned by an unweighted candidate finding', () => {
   const audit = createAudit()
   audit.candidateChecks[0].verdict = 'GAP'
   audit.candidateChecks[0].findingId = 'C-1'
-  audit.candidateFindings = [createFinding({id: 'C-1', checkId: 'PART-RENDER', section: 2})]
+  audit.candidateFindings = [createFinding({id: 'C-1', checkId: 'REASON-VOCAB', section: 4})]
   const activeCheck = audit.checks.find(row => row.id === 'PART-01')
   activeCheck.verdict = 'COVERED'
   activeCheck.findingId = 'C-1'
@@ -169,8 +176,8 @@ test('a GAP without a linked finding is rejected', () => {
 
 test('every check row requires an evidence class', () => {
   const audit = createAudit()
-  delete audit.checks.find(row => row.id === 'LIVE-01').evidenceClass
-  assert.throws(() => calculateAudit(audit), /valid evidenceClass is required for LIVE-01/)
+  delete audit.checks.find(row => row.id === 'SNAPSHOT-01').evidenceClass
+  assert.throws(() => calculateAudit(audit), /valid evidenceClass is required for SNAPSHOT-01/)
 })
 
 test('pendingHuman must be present and boolean', () => {
@@ -203,8 +210,8 @@ test('pending human review remains provisional', () => {
   assert.equal(result.overallScore, null)
 })
 
-test('TYPE-01, TEST-01, and INTERACTION-01 PASS require execution evidence', () => {
-  for (const id of ['TYPE-01', 'TEST-01', 'INTERACTION-01']) {
+test('TYPE-01 PASS requires execution evidence', () => {
+  for (const id of executionRequiredChecks) {
     const audit = createAudit()
     audit.checks.find(check => check.id === id).evidenceClass = 'SOURCE VERIFIED'
     assert.throws(() => calculateAudit(audit), new RegExp(`${id} PASS requires EXECUTION VERIFIED evidence`))
@@ -224,7 +231,7 @@ test('findings require citations pinned to the audited source SHA', () => {
 test('an open BLOCK caps the grade and sensitivity removes only that cap', () => {
   const audit = createAudit()
   audit.contractFindings = [
-    createFinding({id: 'C-1', checkId: 'API-01', section: 2, classification: 'DEFECT', severity: 'BLOCK'}),
+    createFinding({id: 'C-1', checkId: 'PART-AS', section: 2, classification: 'DEFECT', severity: 'BLOCK'}),
   ]
   const result = calculateAudit(audit)
   assert.equal(result.blockCount, 1)
@@ -241,17 +248,17 @@ test('an open BLOCK caps the grade and sensitivity removes only that cap', () =>
 
 test('NOT MEASURED remains unscored and produces a provisional score range', () => {
   const audit = createAudit()
-  const testCheck = audit.checks.find(row => row.id === 'TEST-01')
-  testCheck.verdict = 'NOT MEASURED'
-  testCheck.reason = 'The focused test command was not run'
+  const typeCheck = audit.checks.find(row => row.id === 'TYPE-01')
+  typeCheck.verdict = 'NOT MEASURED'
+  typeCheck.reason = 'The type-check command was not run'
   const result = calculateAudit(audit)
   const evidenceSection = result.sections.find(section => section.id === 5)
   assert.equal(evidenceSection.score, null)
-  assert.deepEqual(evidenceSection.scoreRange, {min: 4.75, max: 5})
+  assert.deepEqual(evidenceSection.scoreRange, {min: 4.33, max: 5})
   assert.equal(result.overallScore, null)
-  assert.deepEqual(result.scoreRange, {min: 98.91, max: 100})
+  assert.deepEqual(result.scoreRange, {min: 98, max: 100})
   assert.deepEqual(result.gradeRange, {min: 'A', max: 'A'})
-  assert.equal(result.checkEvidenceCoveragePercent, 98.91)
+  assert.equal(result.checkEvidenceCoveragePercent, 98)
   assert.equal(result.status, 'PROVISIONAL')
 })
 
@@ -282,7 +289,7 @@ test('fixing a GAP in an unchanged limited section cannot lower the score', () =
 
 test('section ceilings count distinct findings while preserving raw observations', () => {
   const audit = createAudit()
-  const ids = ['LIVE-01', 'RESP-01', 'TYPE-01']
+  const ids = ['STYLE-01', 'SELECTOR-01', 'SNAPSHOT-01']
   audit.findings = ids.map((checkId, index) => {
     const id = `F-${index + 1}`
     const row = audit.checks.find(check => check.id === checkId)
@@ -300,39 +307,29 @@ test('section ceilings count distinct findings while preserving raw observations
   assert.equal(result.distinctFindings, 3)
   assert.equal(result.rawFindings, 4)
   assert.equal(evidenceSection.cap, 3)
-  assert.equal(evidenceSection.score, 3)
+  assert.equal(evidenceSection.score, 2.67)
 })
 
 test('every N/A check requires a written reason', () => {
   const audit = createAudit()
-  audit.checks.find(row => row.id === 'LIVE-01').verdict = 'N/A'
+  audit.checks.find(row => row.id === 'SNAPSHOT-01').verdict = 'N/A'
   assert.throws(() => calculateAudit(audit), /N\/A reason is required/)
 })
 
-test('section weights and check weights cover the full rubric', () => {
-  const sectionWeights = Object.values(sections).reduce((sum, section) => sum + section.weight, 0)
-  assert.equal(sectionWeights, 92)
-  assert.equal(Object.values(candidateChecks).reduce((sum, check) => sum + check.proposedWeight, 0), 8)
+test('active section and check weights total 100 and candidates carry no weight', () => {
+  assert.equal(rubricVersion, '0.8.0')
+  assert.equal(
+    Object.values(sections).reduce((sum, section) => sum + section.weight, 0),
+    100,
+  )
+  assert.equal(Object.values(candidateChecks).reduce((sum, check) => sum + check.proposedWeight, 0), 0)
   for (const [sectionId, section] of Object.entries(sections)) {
     const weight = Object.values(checks)
       .filter(check => check.section === Number(sectionId))
       .reduce((sum, check) => sum + check.weight, 0)
     assert.equal(weight, section.weight)
   }
-  assert.equal(
-    Object.values(sections).reduce((sum, section) => sum + section.weight, 0) +
-      Object.values(candidateChecks).reduce((sum, check) => sum + check.proposedWeight, 0),
-    100,
-  )
-})
-
-test('candidate checks retain their verification class, severity, and source', () => {
-  assert.deepEqual(candidateChecks['PART-RENDER'], {
-    section: 2,
-    proposedWeight: 8,
-    verificationClass: 'semi',
-    severity: 'FIX',
-    source: 'Pinned composition gist',
-    title: 'Element and function render forms',
-  })
+  for (const check of [...Object.values(checks), ...Object.values(candidateChecks)]) {
+    assert.ok(['deterministic', 'assisted', 'manual'].includes(check.method))
+  }
 })

@@ -1,183 +1,74 @@
-# Component API scorecard
+# Scorecard template
 
-## Table of Contents
+Copy the block below for each whole-component grade. Copy every number from the calculator output. For PR reviews, list only findings for the changed API and leave out the grade lines.
 
-- [Report card](#report-card), L:18
-- [Area 1 Architecture and parts](#area-1-architecture-and-parts), L:34
-- [Area 2 Root and part substitution](#area-2-root-and-part-substitution), L:54
-- [Area 3 Prop merge behavior](#area-3-prop-merge-behavior), L:60
-- [Area 4 State and shared concepts](#area-4-state-and-shared-concepts), L:67
-- [Area 5 Accessibility and evidence](#area-5-accessibility-and-evidence), L:73
-- [Candidate checks](#candidate-checks), L:79
-- [Current-contract defects](#current-contract-defects), L:99
-- [Audit details](#audit-details), L:115
-- [Anchor rules](#anchor-rules), L:181
+## Table of contents
 
-Copy this layout for each whole-component grade. For PR reviews, record only changed-surface findings and omit a whole-component grade.
+- [Template](#template), L:11
+- [Writing rules](#writing-rules), L:60
+- [Anchors](#anchors), L:72
 
-## Report card
+## Template
 
-**Component:** Component name · **Active grade:** score / 100 · letter grade · **Status:** CONCLUSIVE / PROVISIONAL / UNKNOWN
+```md
+# <Component> component API scorecard
 
-**Open BLOCKs:** N · **Active findings:** N · **Candidate checks:** N (N gaps) · **Applicable active weight:** N/92 · **Active evidence coverage:** N/N
+**Component:** <Component> · **Source:** `<40-character SHA>` · **Rubric:** 0.8.0
 
-| Area                                                                    | Active score | Active gaps | Finding links | Issue links |
-| :---------------------------------------------------------------------- | :----------: | :---------: | :------------ | :---------- |
-| [Area 1 Architecture and parts](#area-1-architecture-and-parts)         | `5.00/5`     |             |               |             |
-| [Area 2 Root and part substitution](#area-2-root-and-part-substitution) | `5.00/5`     |             |               |             |
-| [Area 3 Prop merge behavior](#area-3-prop-merge-behavior)               | `5.00/5`     |             |               |             |
-| [Area 4 State and shared concepts](#area-4-state-and-shared-concepts)   | `5.00/5`     |             |               |             |
-| [Area 5 Accessibility and evidence](#area-5-accessibility-and-evidence) | `5.00/5`     |             |               |             |
+**Active grade:** 78.40 / 100 · C · **Status:** PROVISIONAL
 
-The active grade uses active rubric checks only. Candidate checks are visible in their own section and never create a second grade. Use score intervals when active evidence is incomplete. Count distinct open findings owned by the area; list covered checks under their shared finding. An area with no open findings says `No open gaps`. Add issue links only for issues that exist.
+**Open BLOCKs:** 0 · **Findings:** 4 · **Measured weight:** 82 / 90 · **If every BLOCK is fixed:** 78.40 · C
 
-## Area 1 Architecture and parts
+| Area | Score | Open findings |
+| :-- | :-: | :-- |
+| [1. Parts and structure](#1-parts-and-structure) | 4.00 / 5 | [F1](#f1) |
+| [2. Element substitution](#2-element-substitution) | 2.67 / 5 | [F2](#f2) |
+| [3. Prop merging](#3-prop-merging) | 5.00 / 5 | None |
+| [4. State and shared props](#4-state-and-shared-props) | 4.00 / 5 | [F3](#f3) |
+| [5. Compatibility and baseline](#5-compatibility-and-baseline) | 4.00 / 5 | [F4](#f4) |
 
-**Active score:** _ / 5 · **Open findings:** _ · **Applicable active weight:** _
+## 1. Parts and structure
 
-Write `No open gaps` when there are no open findings owned by this area.
+#### F1
 
-### F1
+**F1 · ADR GAP · FIX · `PART-DOCS`.** `Dialog.Subtitle` is missing from `Dialog.docs.json`. `Dialog.tsx:612`. Fix: add a `Dialog.Subtitle` entry with its element, ARIA and ID.
 
-**Title:** Finding title
+## 2. Element substitution
 
-**Classification / severity / owner:** `ADR GAP` · FIX · `CHECK-ID`; covered checks: `CHECK-ID`.
-
-**Reachable consumer:** Describe the valid consumer invocation or documented user state that reaches the gap.
-
-**Observed gap:** Describe the target property that is absent or not met.
-
-**Additive fix:** Preserve the existing props and callback signatures; name any versioned migration if required.
-
-**Pinned citations:** `path:line @ full-sha`.
-
-## Area 2 Root and part substitution
-
-**Active score:** _ / 5 · **Open findings:** _ · **Applicable active weight:** _
-
-Write `No open gaps` when there are no active findings owned by this area. Candidate checks and findings appear in the separate Candidate checks section.
-
-## Area 3 Prop merge behavior
-
-**Active score:** _ / 5 · **Open findings:** _ · **Applicable active weight:** _
-
-Write `No open gaps` when there are no open findings owned by this area. Link covered rows to their owning active finding.
-Show the earned and applicable active weight for each merge check so the area total is reproducible. `PART-RENDER` is listed as a candidate and has no active weight.
-
-## Area 4 State and shared concepts
-
-**Active score:** _ / 5 · **Open findings:** _ · **Applicable active weight:** _
-
-Write `No open gaps` when there are no open findings owned by this area. Use a stable finding-ID heading for every finding.
-
-## Area 5 Accessibility and evidence
-
-**Active score:** _ / 5 · **Open findings:** _ · **Applicable active weight:** _
-
-Write `No open gaps` when there are no open findings owned by this area. Keep NOT MEASURED and UNRESOLVED evidence visible as provisional score ranges.
+None.
 
 ## Candidate checks
 
-Candidate results do not affect the active grade, its denominator, evidence coverage, section caps, or status. Show every candidate's verdict, proposed weight (if assigned), reason for remaining outside the active rubric, and evidence. Candidate GAPs link to their findings.
+| Check | Verdict | Note |
+| :-- | :-- | :-- |
+| `REASON-VOCAB` | N/A | No object-form callbacks. |
 
-| Candidate | Verdict | Proposed weight | Reason / evidence | Finding |
-| :--------- | :------ | :-------------: | :---------------- | :------ |
-| `PART-RENDER` | GAP | 8 (unweighted) | | [Candidate F1](#candidate-f1) |
+## Contract defects
 
-### Candidate F1
+None.
 
-**Title:** Candidate finding title
+<details>
+<summary>Check results</summary>
 
-**Reachable consumer:** Describe the consumer path.
+| Check | Verdict | Evidence | Weight |
+| :-- | :-- | :-- | --: |
+| `PART-01` | PASS | Title, Header, Body and Footer cover the documented layouts. `Dialog.tsx:640` | 8 / 8 |
 
-**Observed gap:** Describe the candidate requirement that is absent.
+</details>
+```
 
-**Proposed path:** Describe the additive fix.
+## Writing rules
 
-**Pinned citations:** `path:line @ full-sha`.
+- One line per finding: ID, classification, severity, owning check, what is wrong, `path:line`, and the fix.
+- Name the part and prop. Write what is wrong in one sentence and the fix in one sentence.
+- End a finding with `Also covers` and the IDs of any `COVERED` checks.
+- Areas with no findings say `None.` and keep their heading so links resolve.
+- **Measured weight** is `measuredCheckWeight / applicableCheckWeight` from the calculator.
+- Use score ranges such as `3.20–4.10 / 5` when the calculator returns a range, and say which checks are unknown in the check results.
+- `UNRESOLVED` and `NOT MEASURED` rows give their reason in the Evidence column.
+- Keep the heading line, the `**Component:**` line, the full source SHA, and the `**Active grade:** … · **Status:** …` line exactly as shown. The report workflow validates them.
+- No summary paragraph, background or recommendations section. The table and the findings are the report.
 
-## Current-contract defects
+## Anchors
 
-These findings are context separate from accepted-target gaps. `BLOCK` requires a reachable violation of the component's own contract or an objective accessibility/native-platform requirement. Write `No current-contract defects established` when empty.
-
-### C1
-
-**Title:** Finding title
-
-**Severity / owner:** BLOCK · `CHECK-ID`.
-
-**Reachable consumer and observed defect:** Describe the violated current contract.
-
-**Compatible fix:** Preserve the public surface or name a safe migration.
-
-**Pinned citations:** `path:line @ full-sha`.
-
-## Audit details
-
-Keep the evidence matrix, audit identity, human review, calibration, and test evidence after the findings. These sections may be collapsed with GitHub-supported `<details>` blocks.
-
-### Per-check evidence matrix
-
-Use one row per active check. `GAP` rows point to one owning target finding. Related unmet rows use `COVERED` and that finding ID; they remain in the active denominator and score zero without adding distinct findings. Only `N/A` is excluded from active weight; provide a reason. `NOT MEASURED` and `UNRESOLVED` include their reason.
-
-| Check      | Verdict | Evidence class | Evidence at audited SHA / command result | Finding ID or reason |
-| :--------- | :------ | :------------- | :--------------------------------------- | :------------------- |
-| `CHECK-ID` |         |                |                                          |                      |
-
-### Candidate check inventory
-
-Candidate checks are visible and unweighted. They do not affect the active score or provisional status.
-
-| Candidate | Verdict | Evidence class | Evidence / reason | Candidate finding |
-| :--------- | :------ | :------------- | :---------------- | :---------------- |
-| `PART-RENDER` | GAP | | | |
-
-### Audit identity
-
-| Field                                                                              | Value                                                                                                                                                  |
-| :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Component / shape                                                                  |                                                                                                                                                        |
-| Public entry point / docs maturity                                                 |                                                                                                                                                        |
-| Repository package version                                                         |                                                                                                                                                        |
-| Published-package metadata (only if relevant to a release-changing recommendation) |                                                                                                                                                        |
-| Mode                                                                               | Whole component / PR review                                                                                                                            |
-| Audited source SHA                                                                 |                                                                                                                                                        |
-| Rubric                                                                             | Component API compliance rubric 0.6.0                                                                                                                  |
-| Accepted target                                                                    | All ADR files at the audited SHA + pinned composition gist                                                                                             |
-| Gist revision / file / content SHA-256                                             | `0f385c865492b0752f19931cc2ae5c7254ef0ad2` / `0-2026-11-17-base-ui-foundation.md` / `30d60a7e9a5f84e9256ccd2cc2d1e681607257a16d4cb2b739a0fbd6e6cd22e2` |
-| BLOCK sensitivity                                                                  | Fix the _ open BLOCKs, change nothing else → projected _ / grade \_                                                                                    |
-| Candidate checks                                                                   | N listed; N gaps; proposed weights excluded from the active 92-point rubric                                                                           |
-| Structured audit data                                                              |                                                                                                                                                        |
-
-### Layer 3 human review
-
-Keep the result `PENDING HUMAN` until a human reviewer supplies the judgment and rationale. Agent judgments do not count as sign-off.
-
-| Judgment item                                                        | Result, rationale, reachable use case, reviewer |
-| :------------------------------------------------------------------- | :---------------------------------------------- |
-| Meaningful part boundaries                                           |                                                 |
-| Default elements and semantics                                       |                                                 |
-| Context, semantic order, collection ownership, and accessible naming |                                                 |
-| Shared names/defaults for shared concepts                            |                                                 |
-| Unresolved maintainer decisions                                      |                                                 |
-| Release-dependent migration decisions, if any                        |                                                 |
-
-### Evidence, calibration, and decisions
-
-| Evidence item                                                      | Path or result |
-| :----------------------------------------------------------------- | :------------- |
-| Public exports, types, docs, stories, and implementation read      |                |
-| Focused unit/integration test execution (exact command and result) |                |
-| ADR-011 snapshot-policy evidence                                   |                |
-| ADR-017 Storybook Playwright interaction evidence and test result  |                |
-| Type-check command and result                                      |                |
-| Calculator and validator test commands and results                 |                |
-| Claims not runtime-verified                                        |                |
-| Published-package lookup and limitations                           |                |
-| Prior audit score / new provisional score / reason for change      |                |
-| Citation review result                                             |                |
-| Assumptions                                                        |                |
-
-## Anchor rules
-
-Use headings made from letters, numbers, spaces, and the hyphens in component and finding IDs so GitHub's automatic slug is predictable. Individual scorecards use headings such as `## Area 1 Architecture and parts` and `### T-F1`; a combined report prefixes each area and finding with the component name, such as `### ActionList Area 1 Architecture and parts` and `#### ActionList A-F1`. Link each area row directly to its area heading and each finding link directly to its finding heading. Verify every generated fragment against the heading slug before publishing.
+GitHub builds heading anchors by lowercasing, dropping punctuation other than hyphens, and replacing spaces with hyphens. `## 1. Parts and structure` becomes `#1-parts-and-structure`, and `#### F1` becomes `#f1`. Give each finding its own `#### F<n>` heading so the report card and issues can link to it. Check every link after writing the scorecard.

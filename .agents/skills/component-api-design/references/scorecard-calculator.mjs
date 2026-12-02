@@ -1,53 +1,50 @@
 import {readFile} from 'node:fs/promises'
 
+export const rubricVersion = '0.8.0'
+
 export const sections = {
-  1: {name: 'Architecture and parts', weight: 20},
-  2: {name: 'Root and part substitution', weight: 12},
-  3: {name: 'Prop merge behavior', weight: 25},
-  4: {name: 'State and shared concepts', weight: 15},
-  5: {name: 'Accessibility and evidence', weight: 20},
+  1: {name: 'Parts and structure', weight: 25},
+  2: {name: 'Element substitution', weight: 15},
+  3: {name: 'Prop merging', weight: 25},
+  4: {name: 'State and shared props', weight: 20},
+  5: {name: 'Compatibility and baseline', weight: 15},
 }
 
+// method: deterministic (script verdict), assisted (script gathers evidence, a reviewer decides), manual.
 export const checks = {
-  'MOD-01': {section: 1, weight: 3},
-  'CHILD-01': {section: 1, weight: 3},
-  'PART-01': {section: 1, weight: 7},
-  'PART-DOCS': {section: 1, weight: 5},
-  'STRUCTURE-01': {section: 1, weight: 1},
-  'CUSTOM-ELEMENT-01': {section: 1, weight: 1},
-  'API-01': {section: 2, weight: 4},
-  'PART-AS': {section: 2, weight: 8},
-  'MERGE-CONFIG': {section: 3, weight: 5},
-  'MERGE-HANDLER': {section: 3, weight: 8},
-  'MERGE-CLASS': {section: 3, weight: 3},
-  'MERGE-STYLE-ATTR': {section: 3, weight: 4},
-  'MERGE-REF': {section: 3, weight: 3},
-  'MERGE-BEHAVIOR': {section: 3, weight: 2},
-  'STATE-CALLBACK': {section: 4, weight: 8},
-  'NAMES-DEFAULTS': {section: 4, weight: 5},
-  'STATE-OWNER': {section: 4, weight: 2},
-  'ACCESS-01': {section: 5, weight: 4},
-  'LIVE-01': {section: 5, weight: 1},
-  'WARN-01': {section: 5, weight: 1},
-  'SELECTOR-01': {section: 5, weight: 2},
-  'STYLE-01': {section: 5, weight: 2},
-  'RESP-01': {section: 5, weight: 1},
-  'TYPE-01': {section: 5, weight: 1},
-  'EXPORT-01': {section: 5, weight: 1},
-  'TEST-01': {section: 5, weight: 1},
-  'SNAPSHOT-01': {section: 5, weight: 1},
-  'INTERACTION-01': {section: 5, weight: 1},
-  'MIG-01': {section: 5, weight: 4},
+  'PART-01': {section: 1, weight: 8, method: 'assisted', title: 'Parts exist where composition needs them'},
+  'PART-DOCS': {section: 1, weight: 8, method: 'assisted', title: 'Each part documents its element, targets, and semantics'},
+  'WRAPPER-SAFE': {section: 1, weight: 5, method: 'assisted', title: 'Parts still work inside consumer wrappers'},
+  'PART-NAMES': {section: 1, weight: 4, method: 'deterministic', title: 'Part names follow the ADR-026 renames'},
+  'PART-AS': {section: 2, weight: 8, method: 'assisted', title: 'Rendered parts and roots support `as`'},
+  'PART-RENDER': {section: 2, weight: 7, method: 'assisted', title: 'Rendered parts support `render`'},
+  'MERGE-HANDLER': {section: 3, weight: 6, method: 'assisted', title: 'Primer handler runs first, then the consumer handler'},
+  'MERGE-CLASS': {section: 3, weight: 4, method: 'assisted', title: 'Class names combine with Primer first'},
+  'MERGE-STYLE-ATTR': {section: 3, weight: 5, method: 'assisted', title: 'Styles merge shallowly; other props let the consumer win'},
+  'MERGE-REF': {section: 3, weight: 5, method: 'assisted', title: 'Refs combine with useMergedRefs'},
+  'MERGE-BEHAVIOR': {section: 3, weight: 5, method: 'assisted', title: 'Behavior props survive merging and consumer ARIA wins'},
+  'STATE-CALLBACK': {section: 4, weight: 8, method: 'assisted', title: 'New state callbacks use the object shape'},
+  'STATE-OWNER': {section: 4, weight: 6, method: 'assisted', title: 'Each state value has one controlled or uncontrolled owner'},
+  'NAMES-DEFAULTS': {section: 4, weight: 6, method: 'assisted', title: 'Shared props use shared names, values, and defaults'},
+  'MIG-01': {section: 5, weight: 4, method: 'manual', title: 'Released APIs keep working or have a versioned migration'},
+  'ACCESS-01': {section: 5, weight: 3, method: 'assisted', title: 'Default paths keep their accessible semantics'},
+  'TYPE-01': {section: 5, weight: 2, method: 'deterministic', title: 'Public types compile'},
+  'EXPORT-01': {section: 5, weight: 2, method: 'deterministic', title: 'Public parts are exported and internals are not'},
+  'STYLE-01': {section: 5, weight: 2, method: 'deterministic', title: 'CSS Modules use the component cascade layer'},
+  'SELECTOR-01': {section: 5, weight: 1, method: 'deterministic', title: 'Rendered parts carry data-component'},
+  'SNAPSHOT-01': {section: 5, weight: 1, method: 'deterministic', title: 'Tests avoid render-tree snapshots'},
 }
+
+export const executionRequiredChecks = ['TYPE-01']
 
 export const candidateChecks = {
-  'PART-RENDER': {
-    section: 2,
-    proposedWeight: 8,
-    verificationClass: 'semi',
-    severity: 'FIX',
-    source: 'Pinned composition gist',
-    title: 'Element and function render forms',
+  'REASON-VOCAB': {
+    section: 4,
+    proposedWeight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    source: 'ADR-026 state-change callbacks',
+    title: 'Callback reasons reuse shared names',
   },
 }
 
@@ -127,7 +124,7 @@ function validateAudit(audit) {
       assert(audit.pendingHuman, `${audit.component}: pendingHuman must be true when ${row.id} awaits human review`)
     }
 
-    if (row.verdict === 'PASS' && ['TYPE-01', 'TEST-01', 'INTERACTION-01'].includes(row.id)) {
+    if (row.verdict === 'PASS' && executionRequiredChecks.includes(row.id)) {
       assert(
         row.evidenceClass === 'EXECUTION VERIFIED',
         `${audit.component}: ${row.id} PASS requires EXECUTION VERIFIED evidence`,
@@ -497,6 +494,7 @@ function summarize(audit, {sensitivity = false} = {}) {
   const sensitivityResult = sensitivity ? null : summarize(audit, {sensitivity: true})
   return {
     component: audit.component,
+    rubricVersion,
     status,
     overallScore,
     scoreRange,
