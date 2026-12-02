@@ -10,7 +10,7 @@ export type ActionListItemProps<As extends React.ElementType = 'li'> = ExcludeSe
   PolymorphicProps<As, 'li'>
 > & {
   /**
-   * Primary content for an Item
+   * Primary content for an Item. Can include `ActionList.LeadingVisual`, `ActionList.Description`, and `ActionList.TrailingVisual`.
    */
   children?: React.ReactNode
   /**

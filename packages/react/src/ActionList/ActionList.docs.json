@@ -51,8 +51,7 @@
       "props": [
         {
           "name": "children",
-          "derive": true,
-          "type": "React.ReactNode | ActionList.LeadingVisual | ActionList.Description | ActionList.TrailingVisual"
+          "derive": true
         },
         {
           "name": "variant",
@@ -142,7 +141,7 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode | ActionList.LeadingVisual | ActionList.Description | ActionList.TrailingVisual"
+          "derive": true
         },
         {
           "name": "active",
@@ -213,8 +212,7 @@
         },
         {
           "name": "icon",
-          "derive": true,
-          "type": "React.ElementType"
+          "derive": true
         },
         {
           "name": "href",
@@ -309,8 +307,7 @@
         },
         {
           "name": "title",
-          "type": "string",
-          "description": "Please use `ActionList.GroupHeading` instead.",
+          "derive": true,
           "deprecated": true
         },
         {

@@ -56,6 +56,8 @@ export type ActionListGroupProps = React.HTMLAttributes<HTMLLIElement> & {
    */
   variant?: 'filled' | 'subtle'
   /**
+   * Text for the group heading. Use `ActionList.GroupHeading` instead.
+   *
    * @deprecated (Use `ActionList.GroupHeading` instead. i.e. <ActionList.Group title="Group title"> → <ActionList.GroupHeading>Group title</ActionList.GroupHeading>)
    */
   title?: string
