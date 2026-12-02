@@ -365,6 +365,21 @@
           "description": "ARIA role describing the function of the list inside the group. `listbox` and `menu` are a common values."
         }
       ]
+    },
+    {
+      "name": "ActionList.Divider",
+      "props": [
+        {
+          "name": "className",
+          "type": "string",
+          "defaultValue": ""
+        },
+        {
+          "name": "style",
+          "type": "React.CSSProperties",
+          "defaultValue": ""
+        }
+      ]
     }
   ]
 }

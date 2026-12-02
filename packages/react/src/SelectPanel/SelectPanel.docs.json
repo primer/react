@@ -245,5 +245,56 @@
       "description": "If true, the panel will attempt to fit entirely into the visible viewport, without having to scroll."
     }
   ],
-  "subcomponents": []
+  "subcomponents": [
+    {
+      "name": "SelectPanel.SecondaryActionButton",
+      "props": [],
+      "passthrough": {
+        "element": "Button",
+        "url": "/react/Button"
+      }
+    },
+    {
+      "name": "SelectPanel.SecondaryActionLink",
+      "props": [],
+      "passthrough": {
+        "element": "LinkButton",
+        "url": "/react/Button"
+      }
+    },
+    {
+      "name": "SelectPanel.Message",
+      "props": [
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "variant",
+          "type": "'empty' | 'error' | 'warning'",
+          "required": true
+        },
+        {
+          "name": "className",
+          "type": "string"
+        },
+        {
+          "name": "icon",
+          "type": "React.ComponentType<IconProps>",
+          "description": "Custom icon to display above the title. When not provided, uses AlertIcon for error/warning states and no icon for empty state."
+        },
+        {
+          "name": "action",
+          "type": "React.ReactElement",
+          "description": "Custom action element to display below the message body. This can be used to render interactive elements like buttons or links. Ensure the action element is accessible by providing appropriate ARIA attributes and making it keyboard-navigable."
+        }
+      ]
+    }
+  ]
 }
