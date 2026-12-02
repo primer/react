@@ -80,11 +80,9 @@ export const Playground: StoryObj<typeof Banner> = {
   argTypes: {
     title: {
       control: 'text',
-      defaultValue: 'Banner title',
     },
     hideTitle: {
       control: 'boolean',
-      defaultValue: false,
     },
     description: {
       control: 'text',
@@ -97,7 +95,6 @@ export const Playground: StoryObj<typeof Banner> = {
     },
     onDismiss: {
       control: 'boolean',
-      defaultValue: false,
     },
     primaryAction: {
       control: 'text',

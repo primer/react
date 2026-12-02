@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react'
+import React, {useEffect, Profiler} from 'react'
 import {ThemeProvider} from '../src/ThemeProvider'
 import BaseStyles from '../src/BaseStyles'
 import {FeatureFlags} from '../src/FeatureFlags'
@@ -7,7 +7,6 @@ import {clsx} from 'clsx'
 
 import './storybook.css'
 import './primitives-v8.css'
-import {Profiler} from 'react'
 
 // TODO: Update the hard-coded values when the primitives are ready
 const breakpoints = ['544px', '768px', '1012px', '1280px']
@@ -20,9 +19,8 @@ export const PrimerBreakpoints = {
   xxlarge: {width: '1400px'},
 }
 
-let storybookViewports = {}
-Object.entries(PrimerBreakpoints).forEach(([viewport, value]) => {
-  const {width} = value
+const storybookViewports = {}
+for (const [viewport, {width}] of Object.entries(PrimerBreakpoints)) {
   storybookViewports[viewport] = {
     name: viewport,
     styles: {
@@ -30,7 +28,7 @@ Object.entries(PrimerBreakpoints).forEach(([viewport, value]) => {
       height: '100%',
     },
   }
-})
+}
 
 const preview = {
   parameters: {
@@ -254,20 +252,23 @@ export const globalTypes = {
   colorScheme: {
     name: 'Theme',
     description: 'Switch themes',
-    defaultValue: 'light',
     toolbar: {
       icon: 'contrast',
       items: [...primerThemes, {value: 'all', left: '', title: 'All'}],
       showName: true,
       dynamicTitle: true,
     },
-    showSurroundingElements: {},
   },
   featureFlags: {
     name: 'Feature flags',
     description: 'Toggle feature flags',
-    defaultValue: Object.fromEntries(defaultFeatureFlags),
   },
+  showSurroundingElements: {},
+}
+
+export const initialGlobals = {
+  colorScheme: 'light',
+  featureFlags: Object.fromEntries(defaultFeatureFlags),
 }
 
 export const decorators = [
@@ -285,14 +286,14 @@ export const decorators = [
     }, [colorScheme])
 
     // Set data-a11y-link-underlines=true to enable underlines in all stories except the Link dev Inline Story.
-    let wrapperProps =
+    const wrapperProps =
       context.id !== 'components-link-dev--inline' ||
       context.id !== 'components-button-dev--link-variant-with-underline-preference'
         ? {
             'data-a11y-link-underlines': true,
-            className: clsx('story-wrap'),
+            className: 'story-wrap',
           }
-        : {className: clsx('story-wrap')}
+        : {className: 'story-wrap'}
     const showSurroundingElements =
       context.globals.showSurroundingElements ?? window.localStorage.getItem('showSurroundingElements') === 'true'
     return context.globals.colorScheme === 'all' ? (
