@@ -87,8 +87,7 @@
     },
     {
       "name": "renderGroup",
-      "derive": true,
-      "type": "typeof Group"
+      "derive": true
     },
     {
       "name": "variant",

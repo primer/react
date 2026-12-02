@@ -267,8 +267,7 @@
       "props": [
         {
           "name": "children",
-          "derive": true,
-          "type": "React.ReactNode"
+          "derive": true
         },
         {
           "name": "title",
