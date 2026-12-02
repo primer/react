@@ -6,6 +6,12 @@ remain internal. No new package entry point or speculative base API is introduce
 AnchoredOverlay, ActionList, TextInput and IconButton already provide the primitives.
 Consumers extend panels through ordinary children, not child extraction or cloning.
 
+The composable Overlay does not lock background scrolling in any variant,
+including modal and fullscreen. Reusing Dialog's scroll-lock behavior is deferred
+to a separate integration; this core does not provide its own scroll-lock helper.
+Existing focus and dismissal behavior remain in place. The configured API's
+existing scroll-lock behavior is unchanged.
+
 ## Accessibility responsibilities
 
 Patterns: [modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/),

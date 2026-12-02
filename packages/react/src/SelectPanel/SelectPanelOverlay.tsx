@@ -11,7 +11,6 @@ import {ParentPanelContext, SelectPanelDialogContext, useSelectPanelContext} fro
 import classes from './SelectPanelOverlay.module.css'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
 import {warning} from '../utils/warning'
-import {useBodyScrollLock} from '../internal/hooks/useBodyScrollLock'
 
 export interface SelectPanelOverlayProps
   extends Omit<
@@ -61,7 +60,6 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   const parent = React.useContext(ParentPanelContext)
   const anchorRef = suppliedAnchorRef ?? state.anchorRef
   const overlayRef = React.useRef<HTMLDivElement>(null)
-  useBodyScrollLock(overlayRef, state.open)
   const ref = useMergedRefs(overlayRef, overlayProps?.ref ?? null)
   const panelId = overlayProps?.id ?? `${state.id}-panel`
   const {setPanelId, dismiss, requestOpenChange} = state

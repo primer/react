@@ -5,32 +5,38 @@ import {page, userEvent} from 'vitest/browser'
 import {SelectPanel} from './SelectPanel'
 
 describe('ordinary SelectPanel overlay', () => {
-  it.each(['anchored', 'modal'] as const)('supports regular %s positioning and scroll restoration', async variant => {
-    await page.viewport(1200, 800)
-    const previous = document.body.style.overflow
-    render(
-      <SelectPanel.Root>
-        <SelectPanel.Trigger>Open overlay</SelectPanel.Trigger>
-        <SelectPanel.Overlay variant={{regular: variant}} overlayProps={{'aria-label': 'Options'}}>
-          <SelectPanel.CloseButton />
-          <SelectPanel.List aria-label="Items">
-            <SelectPanel.Item value={1}>One</SelectPanel.Item>
-          </SelectPanel.List>
-        </SelectPanel.Overlay>
-      </SelectPanel.Root>,
-    )
-    await userEvent.click(page.getByRole('button', {name: 'Open overlay', exact: true}))
-    const dialog = page.getByRole('dialog', {name: 'Options', exact: true})
-    await expect.element(dialog).toHaveAttribute('data-variant', variant)
-    expect(document.body.style.overflow).toBe('hidden')
-    await userEvent.keyboard('{Escape}')
-    await expect.element(page.getByRole('button', {name: 'Open overlay', exact: true})).toHaveFocus()
-    expect(document.body.style.overflow).toBe(previous)
-  })
+  it.each(['anchored', 'modal'] as const)(
+    'supports regular %s positioning without changing body overflow',
+    async variant => {
+      await page.viewport(1200, 800)
+      const previousOverflow = document.body.style.overflow
+      const {unmount} = render(
+        <SelectPanel.Root>
+          <SelectPanel.Trigger>Open overlay</SelectPanel.Trigger>
+          <SelectPanel.Overlay variant={{regular: variant}} overlayProps={{'aria-label': 'Options'}}>
+            <SelectPanel.CloseButton />
+            <SelectPanel.List aria-label="Items">
+              <SelectPanel.Item value={1}>One</SelectPanel.Item>
+            </SelectPanel.List>
+          </SelectPanel.Overlay>
+        </SelectPanel.Root>,
+      )
+      await userEvent.click(page.getByRole('button', {name: 'Open overlay', exact: true}))
+      const dialog = page.getByRole('dialog', {name: 'Options', exact: true})
+      await expect.element(dialog).toHaveAttribute('data-variant', variant)
+      expect(document.body.style.overflow).toBe(previousOverflow)
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('button', {name: 'Open overlay', exact: true})).toHaveFocus()
+      expect(document.body.style.overflow).toBe(previousOverflow)
+      unmount()
+      expect(document.body.style.overflow).toBe(previousOverflow)
+    },
+  )
 
   it.each(['anchored', 'fullscreen', 'bottom-sheet'] as const)('supports narrow %s positioning', async narrow => {
     await page.viewport(390, 844)
-    render(
+    const previousOverflow = document.body.style.overflow
+    const {unmount} = render(
       <SelectPanel.Root defaultOpen>
         <SelectPanel.Trigger>Responsive picker</SelectPanel.Trigger>
         <SelectPanel.Overlay variant={{narrow}} overlayProps={{'aria-label': 'Responsive options'}}>
@@ -41,6 +47,34 @@ describe('ordinary SelectPanel overlay', () => {
     await expect
       .element(page.getByRole('dialog', {name: 'Responsive options', exact: true}))
       .toHaveAttribute('data-variant', narrow)
+    expect(document.body.style.overflow).toBe(previousOverflow)
+    unmount()
+    expect(document.body.style.overflow).toBe(previousOverflow)
+  })
+
+  it.each(['scroll', 'hidden'])('preserves externally managed body overflow: %s', async overflow => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = overflow
+    try {
+      const {unmount} = render(
+        <SelectPanel.Root>
+          <SelectPanel.Trigger>Open overlay</SelectPanel.Trigger>
+          <SelectPanel.Overlay overlayProps={{'aria-label': 'Options'}}>
+            <SelectPanel.CloseButton />
+          </SelectPanel.Overlay>
+        </SelectPanel.Root>,
+      )
+      await userEvent.click(page.getByRole('button', {name: 'Open overlay', exact: true}))
+      await expect.element(page.getByRole('dialog', {name: 'Options', exact: true})).toBeVisible()
+      expect(document.body.style.overflow).toBe(overflow)
+      await userEvent.click(page.getByRole('button', {name: 'Close', exact: true}))
+      await expect.element(page.getByRole('dialog', {name: 'Options', exact: true})).not.toBeInTheDocument()
+      expect(document.body.style.overflow).toBe(overflow)
+      unmount()
+      expect(document.body.style.overflow).toBe(overflow)
+    } finally {
+      document.body.style.overflow = previousOverflow
+    }
   })
 
   it('keeps a controlled panel open when a close request is rejected', async () => {
