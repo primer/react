@@ -160,6 +160,16 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(passthroughOf('PickedPart')).toBeUndefined()
     })
 
+    it('prefers a public component in the props type over the polymorphic element', () => {
+      const parts = parseTypeInfo(path.join(FIXTURE_PATH, 'public-api', 'src', 'Polymorphics'), 'Polymorphics')
+      expect(parts.subComponents?.Renamed.passthrough?.element).toBe('PublicComponent')
+      expect(parts.subComponents?.Extended.passthrough?.element).toBe('span')
+    })
+
+    it('follows `export default X as Marker<typeof X>`', () => {
+      expect(parseTypeInfo(path.join(FIXTURE_PATH, 'default-cast'), 'CastComponent').passthrough?.element).toBe('div')
+    })
+
     it("reads another public component from its props type, but not the component's own props", () => {
       const publicApi = path.join(FIXTURE_PATH, 'public-api', 'src')
       expect(parseTypeInfo(path.join(publicApi, 'Wrapper'), 'Wrapper').passthrough).toEqual({

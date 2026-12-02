@@ -15,9 +15,11 @@ const MAX_DEPTH = 10
 /**
  * Derive where a component passes the props it doesn't declare itself:
  *
- * 1. A component typed with an element as its first type argument (e.g. `PolymorphicForwardRefComponent<'a', Props>`
+ * 1. Another public component's props written into the props type (`Omit<ButtonProps, 'variant'>`), see
+ *    `publicComponentIn`, win over the element below.
+ * 2. A component typed with an element as its first type argument (e.g. `PolymorphicForwardRefComponent<'a', Props>`
  *    or `<typeof TextInput, Props>`) passes through to that element.
- * 2. Otherwise the props type is searched, through intersections, local aliases, interface `extends`, and generic
+ * 3. Otherwise the props type is searched, through intersections, local aliases, interface `extends`, and generic
  *    wrappers like `Omit<…>`, for the first of:
  *    - another public component's props (`ButtonProps`, when `Button` is exported from a public entry point)
  *    - an HTML element type argument (`React.ComponentPropsWithoutRef<'div'>`, `React.HTMLAttributes<HTMLDivElement>`)
@@ -34,6 +36,7 @@ export function getPassthrough(
   const propsTypeNode = getPropsTypeNode(context.checker, node, 0)
 
   return (
+    firstDefined([propsTypeNode, componentTypeNode], typeNode => typeNode && finder.publicComponentIn(typeNode, 0)) ??
     (componentTypeNode && finder.fromElementTypeArgument(componentTypeNode)) ??
     (propsTypeNode && finder.fromTypeNode(propsTypeNode, 0)) ??
     // e.g. `const Option: React.FC<React.HTMLProps<HTMLOptionElement>> = props => …`
@@ -60,6 +63,10 @@ function resolveComponentNode(checker: ts.TypeChecker, node: ts.Node): ts.Node {
 function getReferencedComponentNode(checker: ts.TypeChecker, node: ts.Node): ts.Node | undefined {
   if (ts.isPropertyAssignment(node) || ts.isVariableDeclaration(node)) {
     return node.initializer
+  }
+
+  if (ts.isExportAssignment(node)) {
+    return node.expression
   }
 
   const symbol = ts.isShorthandPropertyAssignment(node)
@@ -161,6 +168,53 @@ class PassthroughFinder {
   }
 
   /**
+   * Another public component's props written into this component's props type, e.g. `Omit<ButtonProps, 'variant'>`
+   * or `PolymorphicForwardRefComponent<'button', ActionMenuButtonProps>` with `ActionMenuButtonProps = ButtonProps`.
+   * Searches intersections and type arguments, and aliases that only rename or wrap another type, so the
+   * component's own props declarations (`ButtonProps = {…} & ButtonBaseProps`) aren't searched.
+   */
+  publicComponentIn(node: ts.TypeNode, depth: number): Passthrough | undefined {
+    if (depth > MAX_DEPTH) {
+      return undefined
+    }
+
+    if (ts.isParenthesizedTypeNode(node)) {
+      return this.publicComponentIn(node.type, depth + 1)
+    }
+
+    if (ts.isIntersectionTypeNode(node)) {
+      return firstDefined(node.types, member => this.publicComponentIn(member, depth + 1))
+    }
+
+    if (!ts.isTypeReferenceNode(node)) {
+      return undefined
+    }
+
+    const symbol = this.getTargetSymbol(node.typeName)
+    if (!symbol || isPick(symbol)) {
+      return undefined
+    }
+
+    const component = this.getPublicComponentForProps(symbol)
+    if (component) {
+      return componentPassthrough(component)
+    }
+
+    const aliasDeclaration = symbol.declarations?.find(ts.isTypeAliasDeclaration)
+    const aliasedReference =
+      aliasDeclaration &&
+      !isThirdPartySource(aliasDeclaration.getSourceFile()) &&
+      ts.isTypeReferenceNode(aliasDeclaration.type)
+        ? aliasDeclaration.type
+        : undefined
+
+    return (
+      firstDefined(node.typeArguments ?? [], typeArgument => this.publicComponentIn(typeArgument, depth + 1)) ??
+      (aliasedReference && this.publicComponentIn(aliasedReference, depth + 1))
+    )
+  }
+
+  /**
    * `Component<'a', …>` or `Component<typeof Other, …>`
    */
   fromElementTypeArgument(node: ts.TypeNode): Passthrough | undefined {
@@ -176,7 +230,7 @@ class PassthroughFinder {
     if (ts.isTypeQueryNode(firstTypeArgument)) {
       const symbol = this.getTargetSymbol(firstTypeArgument.exprName)
       const name = firstTypeArgument.exprName.getText()
-      return symbol && this.publicSymbols?.has(symbol) && this.publicValueNames?.has(name)
+      return symbol && name !== this.ownName && this.publicSymbols?.has(symbol) && this.publicValueNames?.has(name)
         ? componentPassthrough(name)
         : undefined
     }
@@ -194,8 +248,7 @@ class PassthroughFinder {
       return undefined
     }
 
-    // `Pick<Props, 'a'>` takes specific props, so the rest of `Props` isn't passed through
-    if (symbol.getName() === 'Pick' && symbol.declarations?.every(d => isThirdPartySource(d.getSourceFile()))) {
+    if (isPick(symbol)) {
       return undefined
     }
 
@@ -299,6 +352,13 @@ function getHTMLTags(checker: ts.TypeChecker, sourceFile: ts.SourceFile): Map<st
 
   htmlTagsCache.set(checker, tags)
   return tags
+}
+
+/**
+ * `Pick<Props, 'a'>` takes specific props, so the rest of `Props` isn't passed through
+ */
+function isPick(symbol: ts.Symbol): boolean {
+  return symbol.getName() === 'Pick' && Boolean(symbol.declarations?.every(d => isThirdPartySource(d.getSourceFile())))
 }
 
 function elementPassthrough(tag: string): Passthrough {
