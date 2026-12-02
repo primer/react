@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
 export const rubricVersion = '0.10.0'
@@ -552,6 +553,208 @@ export const checks = {
       },
     ],
   },
+}
+
+const adrPath = name => `contributor-docs/adrs/${name}.md`
+const mainSha = '825fa0b85b3e602c73cbd5c23e432a6dfc11e39e'
+
+// Pinned documents that checks quote.
+export const sourceDocuments = {
+  'ADR-001': {path: adrPath('adr-001-typescript'), sha: mainSha},
+  'ADR-003': {path: adrPath('adr-003-prop-norms'), sha: mainSha},
+  'ADR-004': {path: adrPath('adr-004-children-as-api'), sha: mainSha},
+  'ADR-009': {path: adrPath('adr-009-behavior-isolation'), sha: mainSha},
+  'ADR-011': {path: adrPath('adr-011-snapshot-tests'), sha: mainSha},
+  'ADR-012': {path: adrPath('adr-012-development-warnings'), sha: mainSha},
+  'ADR-013': {path: adrPath('adr-013-file-structure'), sha: mainSha},
+  'ADR-015': {path: adrPath('adr-015-internal-modules'), sha: mainSha},
+  'ADR-018': {path: adrPath('adr-018-responsive-values'), sha: mainSha},
+  'ADR-019': {path: adrPath('adr-019-deprecating-props'), sha: mainSha},
+  'ADR-020': {path: adrPath('adr-020-live-regions'), sha: mainSha},
+  'ADR-021': {path: adrPath('adr-021-css-layers'), sha: mainSha},
+  'ADR-022': {path: adrPath('adr-022-css-layer-names'), sha: mainSha},
+  'ADR-023': {path: adrPath('adr-023-stable-selectors-api'), sha: mainSha},
+  'ADR-024': {path: adrPath('adr-024-modular-ds'), sha: mainSha},
+  'ADR-025': {path: adrPath('adr-025-prop-merging'), sha: mainSha},
+  'ADR-026': {path: adrPath('adr-026-parts-based-composition'), sha: mainSha},
+  'Prop naming guide': {path: '.agents/skills/style-guide/docs/component-prop-naming.md', sha: mainSha},
+}
+
+export const rubricPath = '.agents/skills/component-api-design/references/rubric.md'
+export const catalogPath = '.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+
+// Explicit <a id> anchors in rubric.md for the terms a scorecard links.
+export const rubricAnchors = {
+  classifications: {
+    'ADR GAP': 'classification-adr-gap',
+    DEFECT: 'classification-contract-defect',
+    CANDIDATE: 'candidate-checks',
+  },
+  severities: {BLOCK: 'severity-block', FIX: 'severity-fix', NIT: 'severity-nit'},
+}
+
+const githubBlob = (sha, path) => `https://github.com/primer/react/blob/${sha}/${path}`
+const lineAnchor = ({start, end}) => (start === end ? `L${start}` : `L${start}-L${end}`)
+const assertSha = sha => assert(/^[0-9a-f]{40}$/.test(sha ?? ''), 'rubricSha must be a full commit SHA')
+
+export function rubricUrl(rubricSha, anchor) {
+  assertSha(rubricSha)
+  return `${githubBlob(rubricSha, rubricPath)}#${anchor}`
+}
+
+// Line of each check and section entry in this file. Links use it with the commit the rubric was run at.
+let catalogLines
+function catalogLine(key) {
+  catalogLines ??= readFileSync(new URL(import.meta.url), 'utf8').split('\n')
+  const pattern = typeof key === 'number' ? `  ${key}: '` : `  '${key}': {`
+  const index = catalogLines.findIndex(line => line.startsWith(pattern))
+  assert(index >= 0, `No catalog entry for ${key}`)
+  return index + 1
+}
+
+export function documentUrl(doc) {
+  const document = sourceDocuments[doc]
+  assert(document, `Unknown source document ${doc}`)
+  return githubBlob(document.sha, document.path)
+}
+
+export function catalogUrl(rubricSha, key) {
+  assertSha(rubricSha)
+  const line = catalogLine(key)
+  return `${githubBlob(rubricSha, catalogPath)}?plain=1#${lineAnchor({start: line, end: line})}`
+}
+
+// Reads a pinned document with git. A shallow checkout fetches the commit once, then reads again.
+const documentCache = new Map()
+const gitDirectory = new URL('.', import.meta.url).pathname
+export function readPinnedDocument({path, sha}) {
+  const key = `${sha}:${path}`
+  if (documentCache.has(key)) return documentCache.get(key)
+  const show = () => execFileSync('git', ['show', key], {cwd: gitDirectory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})
+  let text
+  // Parallel test files can fetch at once and collide on git's lock, so read again after each attempt.
+  for (let attempt = 0; text === undefined && attempt < 4; attempt++) {
+    try {
+      text = show()
+    } catch {
+      try {
+        execFileSync('git', ['fetch', '--no-tags', '--quiet', '--depth=1', 'origin', sha], {cwd: gitDirectory, stdio: 'ignore'})
+      } catch {
+        execFileSync('sleep', [String(attempt + 1)])
+      }
+    }
+  }
+  if (text === undefined) throw new Error(`Cannot read ${key}. Fetch commit ${sha} so check sources can be resolved.`)
+  documentCache.set(key, text)
+  return text
+}
+
+const normalize = text => text.replace(/\s+/g, ' ')
+
+// Finds a quote in a document, ignoring line breaks and repeated spaces, and returns its line range.
+export function findQuote(text, quote) {
+  const lineOf = []
+  let flat = ''
+  let line = 1
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    if (/\s/.test(char)) {
+      if (!flat.endsWith(' ')) {
+        flat += ' '
+        lineOf.push(line)
+      }
+      if (char === '\n') line++
+    } else {
+      flat += char
+      lineOf.push(line)
+    }
+  }
+  const index = flat.indexOf(normalize(quote).trim())
+  if (index < 0) return null
+  return {start: lineOf[index], end: lineOf[index + normalize(quote).trim().length - 1]}
+}
+
+export function resolveSource({doc, quote}, readDocument = readPinnedDocument) {
+  const document = sourceDocuments[doc]
+  assert(document, `Unknown source document ${doc}`)
+  const range = findQuote(readDocument(document), quote)
+  assert(range, `Quote not found in ${doc} (${document.path} at ${document.sha}): "${quote}"`)
+  const lines = range.start === range.end ? `${range.start}` : `${range.start}-${range.end}`
+  return {
+    doc,
+    path: document.path,
+    sha: document.sha,
+    quote,
+    lines,
+    url: `${githubBlob(document.sha, document.path)}?plain=1#${lineAnchor(range)}`,
+  }
+}
+
+// Link data for every check, for scorecards and issue sync.
+export function checkReferences(rubricSha, readDocument = readPinnedDocument) {
+  assertSha(rubricSha)
+  return Object.fromEntries(
+    Object.entries(checks).map(([id, check]) => [
+      id,
+      {
+        id,
+        title: check.title,
+        section: check.section,
+        candidate: check.weight === 0,
+        url: catalogUrl(rubricSha, id),
+        sectionUrl: catalogUrl(rubricSha, check.section),
+        rule: check.sources[0].quote,
+        sources: check.sources.map(source => resolveSource(source, readDocument)),
+      },
+    ]),
+  )
+}
+
+// The check catalog as Markdown, for run artifacts and the grading agent.
+export function renderCatalog(readDocument = readPinnedDocument) {
+  const sourceLinks = check =>
+    check.sources
+      .map(source => resolveSource(source, readDocument))
+      .map(source => `[${source.doc} L${source.lines.replace('-', '–')}](${source.url})`)
+      .join(', ')
+  const detail = (id, check) => [
+    `#### ${id}: ${check.title}`,
+    '',
+    `${check.method} · ${check.severity} · weight ${check.weight}${check.weight === 0 ? ' (candidate)' : ''} · ${sourceLinks(check)}`,
+    '',
+    `**Rule:** ${check.sources[0].quote}`,
+    '',
+    `**Intent:** ${check.intent}`,
+    '',
+    `**Pass:** ${check.pass}`,
+    '',
+    `**Gap:** ${check.gap}`,
+    ...(check.na ? ['', `**N/A:** ${check.na}`] : []),
+    ...(check.judgment ?? []).flatMap(text => ['', text]),
+    '',
+  ]
+  const lines = [
+    `# Component API check catalog (rubric ${rubricVersion})`,
+    '',
+    'Generated by `node script/component-api-checks.mjs catalog` from `scorecard-calculator.mjs`.',
+    '',
+    '| Section | Weight | Checks |',
+    '| :-- | --: | :-- |',
+    ...Object.entries(sections).map(([number, name]) => {
+      const sectionChecks = Object.entries(checks).filter(([, check]) => check.section === Number(number))
+      const weight = sectionChecks.reduce((total, [, check]) => total + check.weight, 0)
+      return `| ${number}. ${name} | ${weight} | ${sectionChecks.map(([id, check]) => `\`${id}\` ${check.weight}`).join(', ')} |`
+    }),
+    '',
+    'Checks with weight 0 are candidates: graded and shown, and not scored.',
+    '',
+  ]
+  for (const [number, name] of Object.entries(sections)) {
+    lines.push(`## ${number}. ${name}`, '')
+    for (const [id, check] of Object.entries(checks))
+      if (check.section === Number(number)) lines.push(...detail(id, check))
+  }
+  return `${lines.join('\n').trimEnd()}\n`
 }
 
 const verdicts = new Set(['PASS', 'GAP', 'N/A', 'NOT MEASURED', 'UNRESOLVED'])
