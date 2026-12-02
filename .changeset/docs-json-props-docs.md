@@ -2,4 +2,4 @@
 '@primer/react': minor
 ---
 
-Include generated component docs for agents in the package, with an index at `dist/docs/index.md`.
+Component docs: Give coding agents access to component props and usage examples for your installed version of Primer React.
