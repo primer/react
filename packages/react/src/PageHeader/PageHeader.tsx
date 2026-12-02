@@ -21,7 +21,13 @@ import {isSlot} from '../utils/is-slot'
 
 // Types that are shared between PageHeader children components
 export type ChildrenPropTypes = {
+  /** Class name for custom styling. */
   className?: string
+  /**
+   * Whether the content is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * `PageHeader.ContextArea`, `PageHeader.ContextBar`, `PageHeader.ContextAreaActions`, and `PageHeader.ParentLink` are hidden on regular and wide viewports by default. `PageHeader.LeadingAction` and `PageHeader.TrailingAction` are hidden on narrow viewports by default.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
 }
 
@@ -42,10 +48,20 @@ const hiddenOnNarrow = {
 // Root
 // -----------------------------------------------------------------------------
 export type PageHeaderProps = {
+  /** A unique label for the rendered landmark. */
   'aria-label'?: React.AriaAttributes['aria-label']
+  /**
+   * Change the root node to another HTML element or custom component.
+   * @default 'div'
+   */
   as?: React.ElementType | 'header' | 'div'
+  /** Class name for custom styling. */
   className?: string
+  /** The ARIA role to assign to the top-level node of this component. */
   role?: AriaRole
+  /**
+   * Whether to render a border below the PageHeader. The border is not rendered if the PageHeader has a `PageHeader.Navigation` child that is not hidden at the current breakpoint.
+   */
   hasBorder?: boolean
 }
 
@@ -200,6 +216,7 @@ type LinkProps = Pick<
   React.AnchorHTMLAttributes<HTMLAnchorElement> & BaseLinkProps,
   'download' | 'href' | 'hrefLang' | 'media' | 'ping' | 'rel' | 'target' | 'type' | 'referrerPolicy' | 'as'
 > & {
+  /** A label for the link. */
   'aria-label'?: React.AriaAttributes['aria-label']
 }
 export type ParentLinkProps = React.PropsWithChildren<ChildrenPropTypes & LinkProps>
@@ -268,6 +285,10 @@ const ContextAreaActions: React.FC<React.PropsWithChildren<ChildrenPropTypes>> =
 }
 
 export type TitleAreaProps = {
+  /**
+   * The title size. `'medium'` is the most common page title size and suits static titles in most situations. Use `'large'` for user-generated content such as issues, pull requests, or discussions. Use `'subtitle'` when a `PageHeader.Title` is already present in the page, such as in a `SplitPageLayout`.
+   * @default 'medium'
+   */
   variant?: 'subtitle' | 'medium' | 'large' | ResponsiveValue<'subtitle' | 'medium' | 'large'>
 } & ChildrenPropTypes
 // PageHeader.TitleArea: The main title area of the page. Visible on all viewports.
@@ -339,6 +360,10 @@ const LeadingVisual: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({ch
 
 // TitleArea owns responsive sizing, so callers cannot override it with Heading's static variant.
 export type TitleProps = Omit<HeadingProps, 'as' | 'variant' | 'hidden' | 'children' | 'className' | 'ref'> & {
+  /**
+   * Heading level to render. Standard heading attributes are forwarded to the rendered heading.
+   * @default 'h2'
+   */
   as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 } & ChildrenPropTypes
 
@@ -422,8 +447,14 @@ const Description: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({chil
 }
 
 export type NavigationProps = {
+  /**
+   * The HTML element used to render the navigation.
+   * @default 'div'
+   */
   as?: 'nav' | 'div'
+  /** The `aria-label` for the navigation. Only applied when it is rendered as a `nav` element. */
   'aria-label'?: React.AriaAttributes['aria-label']
+  /** The `aria-labelledby` for the navigation. Only applied when it is rendered as a `nav` element. */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
 } & ChildrenPropTypes
 
