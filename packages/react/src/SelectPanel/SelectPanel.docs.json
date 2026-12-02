@@ -248,11 +248,7 @@
   "subcomponents": [
     {
       "name": "SelectPanel.SecondaryActionButton",
-      "props": [],
-      "passthrough": {
-        "element": "Button",
-        "url": "/react/Button"
-      }
+      "props": []
     },
     {
       "name": "SelectPanel.SecondaryActionLink",

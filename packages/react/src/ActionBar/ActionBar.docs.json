@@ -78,11 +78,7 @@
           "defaultValue": "",
           "description": "Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied."
         }
-      ],
-      "passthrough": {
-        "element": "IconButton",
-        "url": "/react/IconButton"
-      }
+      ]
     },
     {
       "name": "ActionBar.Button",
@@ -106,11 +102,7 @@
           "defaultValue": "",
           "description": "Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied."
         }
-      ],
-      "passthrough": {
-        "element": "Button",
-        "url": "/react/Button"
-      }
+      ]
     },
     {
       "name": "ActionBar.Divider",

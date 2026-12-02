@@ -65,11 +65,7 @@
           "required": true,
           "description": ""
         }
-      ],
-      "passthrough": {
-        "element": "Button",
-        "url": "/react/Button"
-      }
+      ]
     },
     {
       "name": "ActionMenu.Anchor",
@@ -130,11 +126,7 @@
           "description": "ID to use for React testing utilities.",
           "defaultValue": ""
         }
-      ],
-      "passthrough": {
-        "element": "Overlay",
-        "url": "/react/Overlay"
-      }
+      ]
     },
     {
       "name": "ActionMenu.Divider",

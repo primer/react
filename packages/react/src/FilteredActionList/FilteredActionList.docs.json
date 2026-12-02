@@ -226,11 +226,7 @@
           "name": "fullScreenOnNarrow",
           "derive": true
         }
-      ],
-      "passthrough": {
-        "element": "TextInput",
-        "url": "/react/TextInput"
-      }
+      ]
     },
     {
       "name": "FilteredActionList.BodyLoader",
