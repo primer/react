@@ -176,6 +176,52 @@ test('CHILD-01 lists content props for review', async () => {
   assert.match(child.evidence, /Widget\.title/)
 })
 
+test('NAMES-DEFAULTS applies the naming guide and lists peer differences', async () => {
+  write('Widget/Widget.tsx', 'export const Widget = () => null\n')
+  const peers = {
+    components: [
+      docGenRecord('Dialog', {
+        props: {
+          Dialog: [
+            {name: 'open', type: 'boolean'},
+            {name: 'onOpenChange', type: '(open: boolean) => void'},
+          ],
+        },
+      }),
+    ],
+  }
+
+  write('Widget/Widget.docs.json', {
+    name: 'Widget',
+    props: [{name: 'size', type: '"small" | "medium"', defaultValue: "'medium'"}],
+  })
+  assert.equal((await rows('Widget', undefined, peers))['NAMES-DEFAULTS'].verdict, 'PASS')
+
+  write('Widget/Widget.docs.json', {
+    name: 'Widget',
+    props: [
+      {name: 'size', type: "'small' | 'normal'"},
+      {name: 'isOpen', type: 'boolean'},
+    ],
+  })
+  const gap = (await rows('Widget', undefined, peers))['NAMES-DEFAULTS']
+  assert.equal(gap.verdict, 'GAP')
+  assert.match(gap.evidence, /'normal' outside the size scale/)
+  assert.match(gap.evidence, /`is` prefix/)
+
+  // Callback shape belongs to STATE-CALLBACK.
+  write('Widget/Widget.docs.json', {
+    name: 'Widget',
+    props: [{name: 'onOpenChange', type: '(open: boolean, reason: string) => void'}],
+  })
+  assert.equal((await rows('Widget', undefined, peers))['NAMES-DEFAULTS'].verdict, 'PASS')
+
+  write('Widget/Widget.docs.json', {name: 'Widget', props: [{name: 'open', type: "'open' | 'closed'"}]})
+  const review = (await rows('Widget', undefined, peers))['NAMES-DEFAULTS']
+  assert.equal(review.verdict, 'UNRESOLVED')
+  assert.match(review.evidence, /other components use `boolean`/)
+})
+
 test('throws for an unknown component', async () => {
   await assert.rejects(check('Missing'), /No component directory for Missing/)
 })
