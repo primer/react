@@ -12,12 +12,10 @@
   "props": [
     {
       "name": "aria-label",
-      "type": "string",
       "derive": true
     },
     {
       "name": "aria-labelledby",
-      "type": "string",
       "derive": true
     },
     {
@@ -34,8 +32,7 @@
     },
     {
       "name": "flush",
-      "derive": true,
-      "type": "boolean"
+      "derive": true
     },
     {
       "name": "className",
