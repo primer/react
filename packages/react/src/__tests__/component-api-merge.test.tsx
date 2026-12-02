@@ -1,0 +1,300 @@
+/// <reference types="vite/client" />
+import {afterEach, describe, expect, it, vi} from 'vitest'
+import {getRoles, render, within} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import React, {createRef, isValidElement, type ReactElement, type ReactNode} from 'react'
+import {toId} from 'storybook/internal/csf'
+import {buildInventory, entries, type HarnessResult} from './component-api-inventory'
+
+// Component API grader harness for the MERGE-*, SELECTOR-01, ACCESS-01 and PART-AS checks.
+// For each component it renders the Default story listed in docs.json, adds consumer props to
+// the root and each part, and records what happened in the test's meta. The grader reads the
+// results from the Vitest JSON report, so the tests pass whatever the component does.
+// Set VITE_COMPONENT_API_HARNESS to a comma-separated list of components to grade others.
+
+type DocsProp = {name: string}
+type Docs = {
+  name: string
+  stories?: Array<{id: string}>
+  props?: DocsProp[]
+  subcomponents?: Array<{name: string; props?: DocsProp[]}>
+}
+type Story = ((args: object, context: object) => ReactNode) | {render?: Story; args?: object}
+type StoryModule = Record<string, unknown> & {default: {title: string; args?: object; render?: Story}}
+
+const docsFiles = import.meta.glob<Docs>('../**/*.docs.json', {eager: true, import: 'default'})
+const storyFiles = import.meta.glob<StoryModule>('../**/*.stories.tsx')
+const requested = String(import.meta.env.VITE_COMPONENT_API_HARNESS || 'Button,ActionMenu')
+  .split(',')
+  .map(name => name.trim())
+  .filter(Boolean)
+const inventory = buildInventory()
+
+// ARIA roles that require an accessible name.
+const namedRoles = new Set([
+  'alertdialog',
+  'button',
+  'checkbox',
+  'combobox',
+  'dialog',
+  'grid',
+  'heading',
+  'img',
+  'link',
+  'listbox',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
+  'radio',
+  'radiogroup',
+  'searchbox',
+  'slider',
+  'spinbutton',
+  'switch',
+  'tab',
+  'table',
+  'textbox',
+  'tree',
+  'treegrid',
+  'treeitem',
+])
+const idReferences = ['aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-activedescendant', 'aria-owns']
+
+type Target = {name: string; type: unknown; documentsAs: boolean}
+type StoryCase = {component: string; render: () => ReactNode; targets: Target[]}
+
+async function findDefaultStory(docsPath: string, docs: Docs) {
+  const id = docs.stories?.find(story => story.id.endsWith('--default'))?.id
+  if (!id) return {error: `${docs.name}.docs.json lists no Default story`}
+  const dir = docsPath.slice(0, docsPath.lastIndexOf('/') + 1)
+  for (const [file, load] of Object.entries(storyFiles)) {
+    if (!file.startsWith(dir)) continue
+    const module = await load()
+    for (const [exportName, story] of Object.entries(module)) {
+      if (exportName === 'default' || toId(module.default.title, exportName) !== id) continue
+      return {story: story as Story, meta: module.default}
+    }
+  }
+  return {error: `No story module exports ${id}`}
+}
+
+function storyRenderer(story: Story, meta: StoryModule['default']): () => ReactNode {
+  const fn = typeof story === 'function' ? story : (story.render ?? meta.render)
+  const args = {...meta.args, ...(typeof story === 'function' ? {} : story.args)}
+  if (typeof fn !== 'function') throw new Error('The Default story has no render function')
+  return () => fn(args, {args})
+}
+
+async function loadCases(): Promise<Array<StoryCase | {component: string; error: string}>> {
+  return Promise.all(
+    requested.map(async component => {
+      const docsEntry = Object.entries(docsFiles).find(([, docs]) => docs.name === component)
+      const value = Object.values(entries).find(exports => component in exports)?.[component]
+      if (!docsEntry || !value || !(component in inventory))
+        return {component, error: `${component} has no docs.json or export`}
+      const found = await findDefaultStory(...docsEntry)
+      if ('error' in found) return {component, error: found.error!}
+      const docs = docsEntry[1]
+      const documentsAs = (props?: DocsProp[]) => props?.some(prop => prop.name === 'as') ?? false
+      const targets: Target[] = [{name: component, type: value, documentsAs: documentsAs(docs.props)}]
+      for (const part of inventory[component].parts) {
+        if (part.sharedWith) continue
+        const name = `${component}.${part.name}`
+        const partDocs = docs.subcomponents?.find(sub => sub.name === name)
+        targets.push({
+          name,
+          type: (value as Record<string, unknown>)[part.name],
+          documentsAs: documentsAs(partDocs?.props),
+        })
+      }
+      return {component, render: storyRenderer(found.story, found.meta), targets}
+    }),
+  )
+}
+
+// Adds props to every element of the target type in the story's tree, and marks the target's
+// first child so the harness can tell when the target renders no element of its own.
+function inject(node: ReactNode, type: unknown, props: object, found: {count: number}): ReactNode {
+  if (!isValidElement(node)) return node
+  const element = node as ReactElement<{children?: ReactNode}>
+  const isTarget = element.type === type
+  if (isTarget) found.count++
+  let marked = false
+  const children = React.Children.map(element.props.children, child => {
+    if (isTarget && !marked && isValidElement(child)) {
+      marked = true
+      return React.cloneElement(child as ReactElement, {'data-probe-child': ''})
+    }
+    return inject(child, type, props, found)
+  })
+  return React.cloneElement(element, isTarget ? props : {}, ...(children ?? []))
+}
+
+// Renders the story with consumer props on the target. Opens a collapsed trigger when the
+// target is not on screen, which puts overlay parts on screen.
+async function renderWith(testCase: StoryCase, target: Target, props: object) {
+  const found = {count: 0}
+  function Probe() {
+    return <>{inject(testCase.render(), target.type, {...props, 'data-probe': 'consumer'}, found)}</>
+  }
+  const result = render(<Probe />)
+  const query = () => result.baseElement.querySelector<HTMLElement>('[data-probe="consumer"]')
+  let opened = ''
+  if (!query() && found.count > 0) {
+    const trigger = result.baseElement.querySelector<HTMLElement>('[aria-haspopup]:not([aria-expanded="true"])')
+    if (trigger) {
+      await userEvent.click(trigger)
+      opened = ` after clicking \`${trigger.getAttribute('data-component') ?? trigger.tagName.toLowerCase()}\``
+    }
+  }
+  return {element: query(), rendered: found.count > 0, opened, baseElement: result.baseElement, unmount: result.unmount}
+}
+
+function roleOf(element: HTMLElement) {
+  const roles = getRoles(element.parentElement ?? element) as Record<string, HTMLElement[]>
+  for (const node of [element, ...Array.from(element.querySelectorAll<HTMLElement>('*'))]) {
+    const role = Object.keys(roles).find(
+      name => roles[name].includes(node) && !['generic', 'presentation', 'none'].includes(name),
+    )
+    if (role) return {role, node}
+  }
+  return null
+}
+
+function accessibility(element: HTMLElement, baseElement: HTMLElement): HarnessResult {
+  for (const node of [element, ...Array.from(element.querySelectorAll<HTMLElement>('*'))]) {
+    for (const attribute of idReferences) {
+      for (const id of node.getAttribute(attribute)?.split(/\s+/).filter(Boolean) ?? []) {
+        if (!document.getElementById(id))
+          return {check: 'ACCESS-01', verdict: 'fail', detail: `\`${attribute}="${id}"\` does not resolve`}
+      }
+    }
+  }
+  const found = roleOf(element)
+  if (!found) return {check: 'ACCESS-01', verdict: 'n/a', detail: 'exposes no role'}
+  if (!namedRoles.has(found.role))
+    return {check: 'ACCESS-01', verdict: 'pass', detail: `exposes \`${found.role}\`; ID references resolve`}
+  const named = within(baseElement).queryAllByRole(found.role, {name: /\S/}).includes(found.node)
+  return named
+    ? {check: 'ACCESS-01', verdict: 'pass', detail: `exposes a named \`${found.role}\`; ID references resolve`}
+    : {check: 'ACCESS-01', verdict: 'fail', detail: `exposes \`${found.role}\` with no accessible name`}
+}
+
+function notRendered(checks: string[], detail: string): HarnessResult[] {
+  return checks.map(check => ({check, verdict: 'not rendered', detail}))
+}
+
+const mergeChecks = ['SELECTOR-01', 'MERGE-CLASS', 'MERGE-STYLE-ATTR', 'MERGE-REF', 'MERGE-HANDLER']
+
+async function probe(testCase: StoryCase, target: Target): Promise<HarnessResult[]> {
+  const ref = createRef<HTMLElement>()
+  const onClick = vi.fn()
+  const merged = await renderWith(testCase, target, {
+    ref,
+    className: 'consumer-class',
+    style: {outlineColor: 'rgb(255, 0, 0)'},
+    onClick,
+    'aria-describedby': 'consumer-hint',
+  })
+  const checks = [...mergeChecks, 'ACCESS-01', ...(target.documentsAs ? ['PART-AS'] : [])]
+  const {element, opened} = merged
+  if (!merged.rendered) return notRendered(checks, 'the Default story does not render it')
+  const ownElement = 'renders no element of its own'
+  if (!element && merged.baseElement.querySelector('[data-probe-child]'))
+    return checks.map(check => ({check, verdict: 'n/a', detail: `${ownElement} and drops consumer props`}))
+  if (!element) return notRendered(checks, `consumer props reach no element${opened}`)
+  if (element.hasAttribute('data-probe-child'))
+    return checks.map(check => ({check, verdict: 'n/a', detail: `${ownElement} and passes props to its child`}))
+
+  const classes = Array.from(element.classList)
+  const results: HarnessResult[] = [
+    element.getAttribute('data-component') === target.name
+      ? {check: 'SELECTOR-01', verdict: 'pass', detail: `renders \`data-component="${target.name}"\``}
+      : {
+          check: 'SELECTOR-01',
+          verdict: 'fail',
+          detail: `renders \`data-component="${element.getAttribute('data-component') ?? ''}"\``,
+        },
+    classes.length > 1 && classes.at(-1) === 'consumer-class'
+      ? {check: 'MERGE-CLASS', verdict: 'pass', detail: 'keeps Primer classes first'}
+      : {check: 'MERGE-CLASS', verdict: 'fail', detail: `class is \`${element.className}\``},
+    element.style.outlineColor === 'rgb(255, 0, 0)' && element.getAttribute('aria-describedby') === 'consumer-hint'
+      ? {check: 'MERGE-STYLE-ATTR', verdict: 'pass', detail: 'applies consumer style and attributes'}
+      : {check: 'MERGE-STYLE-ATTR', verdict: 'fail', detail: 'drops consumer style or attributes'},
+    ref.current === element
+      ? {check: 'MERGE-REF', verdict: 'pass', detail: 'forwards the consumer ref'}
+      : {check: 'MERGE-REF', verdict: 'fail', detail: 'does not forward the consumer ref'},
+  ]
+  await userEvent.click(element)
+  results.push(
+    onClick.mock.calls.length === 1
+      ? {check: 'MERGE-HANDLER', verdict: 'pass', detail: 'calls the consumer handler'}
+      : {
+          check: 'MERGE-HANDLER',
+          verdict: 'fail',
+          detail: `calls the consumer handler ${onClick.mock.calls.length} times`,
+        },
+  )
+  merged.unmount()
+
+  const plain = await renderWith(testCase, target, {})
+  results.push(
+    plain.element ? accessibility(plain.element, plain.baseElement) : notRendered(['ACCESS-01'], 'not on screen')[0],
+  )
+  plain.unmount()
+
+  if (target.documentsAs) {
+    const swapRef = createRef<HTMLElement>()
+    const swapClick = vi.fn()
+    const swapped = await renderWith(testCase, target, {as: 'a', href: '#probe', ref: swapRef, onClick: swapClick})
+    const swap = swapped.element
+    if (!swap) results.push(...notRendered(['PART-AS'], 'not on screen with `as="a"`'))
+    else {
+      await userEvent.click(swap)
+      const access = accessibility(swap, swapped.baseElement)
+      const kept = swap.tagName === 'A' && swapRef.current === swap && swapClick.mock.calls.length === 1
+      results.push(
+        kept && access.verdict !== 'fail'
+          ? {check: 'PART-AS', verdict: 'pass', detail: `\`as="a"\` keeps ref and handlers and ${access.detail}`}
+          : {
+              check: 'PART-AS',
+              verdict: 'fail',
+              detail: `\`as="a"\` renders \`${swap.tagName.toLowerCase()}\`, ref ${swapRef.current === swap ? 'kept' : 'lost'}, handler ${swapClick.mock.calls.length === 1 ? 'kept' : 'lost'}; ${access.detail}`,
+            },
+      )
+    }
+  }
+  return results
+}
+
+const cases = await loadCases()
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+for (const testCase of cases) {
+  describe(testCase.component, () => {
+    if ('error' in testCase) {
+      it('has a Default story', ({task}) => {
+        expect(testCase.error).toBeTypeOf('string')
+        task.meta.componentApiHarness = {
+          component: testCase.component,
+          part: testCase.component,
+          results: notRendered([...mergeChecks, 'ACCESS-01'], testCase.error),
+        }
+      })
+      return
+    }
+    for (const target of testCase.targets) {
+      it(target.name, async ({task}) => {
+        // React warns when a ref reaches a component that cannot hold one. MERGE-REF records that result.
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const results = await probe(testCase, target)
+        expect(results.length).toBeGreaterThan(0)
+        task.meta.componentApiHarness = {component: testCase.component, part: target.name, results}
+      })
+    }
+  })
+}
