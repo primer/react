@@ -1,0 +1,283 @@
+{
+  "id": "filtered_action_list",
+  "name": "FilteredActionList",
+  "status": "draft",
+  "a11yReviewed": false,
+  "stories": [
+    {
+      "id": "components-filteredactionlist--default"
+    },
+    {
+      "id": "components-filteredactionlist-features--multi-select-with-select-all"
+    },
+    {
+      "id": "components-filteredactionlist-features--single-select"
+    },
+    {
+      "id": "components-filteredactionlist-features--radio-select"
+    },
+    {
+      "id": "components-filteredactionlist-features--select-all-selected"
+    },
+    {
+      "id": "components-filteredactionlist-features--with-disabled-items"
+    },
+    {
+      "id": "components-filteredactionlist-features--with-groups"
+    },
+    {
+      "id": "components-filteredactionlist-features--with-no-results-message"
+    },
+    {
+      "id": "components-filteredactionlist-features--default-empty-state"
+    },
+    {
+      "id": "components-filteredactionlist-features--custom-item-rendering"
+    },
+    {
+      "id": "components-filteredactionlist-features--loading-in-input"
+    },
+    {
+      "id": "components-filteredactionlist-features--loading-with-body-spinner"
+    },
+    {
+      "id": "components-filteredactionlist-features--loading-with-body-skeleton"
+    },
+    {
+      "id": "components-filteredactionlist-features--virtualized-list"
+    },
+    {
+      "id": "components-filteredactionlist-examples--with-long-items"
+    }
+  ],
+  "importPath": "@primer/react/experimental",
+  "props": [
+    {
+      "name": "items",
+      "type": "ItemInput[]",
+      "required": true,
+      "description": "A collection of `Item` props and `Item`-level custom `Item` renderers."
+    },
+    {
+      "name": "onFilterChange",
+      "type": "(value: string, e: React.ChangeEvent<HTMLInputElement> | null) => void",
+      "required": true
+    },
+    {
+      "name": "filterValue",
+      "type": "string"
+    },
+    {
+      "name": "placeholderText",
+      "type": "string"
+    },
+    {
+      "name": "loading",
+      "type": "boolean",
+      "defaultValue": "false"
+    },
+    {
+      "name": "loadingType",
+      "type": "FilteredActionListLoadingType",
+      "defaultValue": "FilteredActionListLoadingTypes.bodySpinner"
+    },
+    {
+      "name": "groupMetadata",
+      "type": "GroupedListProps['groupMetadata']",
+      "description": "A collection of `Group` props (except `items`), plus a unique group identifier and `Group`-level custom `Item` or `Group` renderers."
+    },
+    {
+      "name": "renderItem",
+      "type": "RenderItemFn",
+      "description": "A `List`-level custom `Item` renderer. Every `Item` within this `List` without a `Group`-level or `Item`-level custom `Item` renderer will be rendered using this function component."
+    },
+    {
+      "name": "renderGroup",
+      "type": "typeof Group",
+      "description": "A `List`-level custom `Group` renderer. Every `Group` within this `List` without a `Group`-level custom `Item` renderer will be rendered using this function component."
+    },
+    {
+      "name": "variant",
+      "type": "'inset' | 'horizontal-inset' | 'full'",
+      "description": "Style variations. Usage is discretionary."
+    },
+    {
+      "name": "selectionVariant",
+      "type": "'single' | 'multiple' | 'radio'",
+      "description": "For `Item`s which can be selected, whether `multiple` `Item`s or a `single` `Item` can be selected"
+    },
+    {
+      "name": "showItemDividers",
+      "type": "boolean",
+      "description": "Whether to display a divider above each `Item` in this `List` when it does not follow a `Header` or `Divider`."
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "aria-label to attach to the base DOM node of the list"
+    },
+    {
+      "name": "message",
+      "type": "React.ReactNode"
+    },
+    {
+      "name": "messageText",
+      "type": "{title: string; description: string}"
+    },
+    {
+      "name": "onSelectAllChange",
+      "type": "(checked: boolean) => void"
+    },
+    {
+      "name": "onListContainerRefChanged",
+      "type": "(ref: HTMLElement | null) => void"
+    },
+    {
+      "name": "onInputRefChanged",
+      "type": "(ref: React.RefObject<HTMLInputElement | null>) => void"
+    },
+    {
+      "name": "inputRef",
+      "type": "React.RefObject<HTMLInputElement | null>"
+    },
+    {
+      "name": "scrollContainerRef",
+      "type": "React.Ref<HTMLDivElement | null>",
+      "description": "A ref assigned to the scrollable container wrapping the ActionList"
+    },
+    {
+      "name": "textInputProps",
+      "type": "Partial<Omit<TextInputProps, 'onChange'>>",
+      "description": "See [TextInput props](/react/TextInput#props)."
+    },
+    {
+      "name": "actionListProps",
+      "type": "Partial<ActionListProps>",
+      "description": "See [ActionList props](/react/ActionList#props)."
+    },
+    {
+      "name": "className",
+      "type": "string"
+    },
+    {
+      "name": "announcementsEnabled",
+      "type": "boolean",
+      "defaultValue": "true"
+    },
+    {
+      "name": "fullScreenOnNarrow",
+      "type": "boolean"
+    },
+    {
+      "name": "focusOutBehavior",
+      "type": "'stop' | 'wrap'",
+      "defaultValue": "'wrap'",
+      "description": "Determines how keyboard focus behaves when navigating beyond the first or last item in the list. `stop` keeps focus on the first or last item. `wrap` moves focus to the opposite end of the list."
+    },
+    {
+      "name": "onActiveDescendantChanged",
+      "type": "(newActiveDescendant: HTMLElement | undefined, previousActiveDescendant: HTMLElement | undefined, directlyActivated: boolean) => void",
+      "description": "Callback function that is called when the active descendant changes."
+    },
+    {
+      "name": "disableSelectOnHover",
+      "type": "boolean",
+      "defaultValue": "false",
+      "description": "If true, disables selecting items when hovering over them with the mouse."
+    },
+    {
+      "name": "setInitialFocus",
+      "type": "boolean",
+      "defaultValue": "false",
+      "description": "If true, focus remains where it was and the user must interact to move focus. If false, sets initial focus to the first item in the list when rendered, enabling keyboard navigation immediately."
+    },
+    {
+      "name": "focusPrependedElements",
+      "type": "boolean",
+      "defaultValue": "false",
+      "description": "Set to true to allow focus to move to elements that are dynamically prepended to the container."
+    },
+    {
+      "name": "scrollBehavior",
+      "type": "ScrollBehavior",
+      "defaultValue": "'auto'",
+      "description": "Determines the scroll behavior of the container when an item is focused."
+    },
+    {
+      "name": "virtualized",
+      "type": "boolean",
+      "defaultValue": "false",
+      "description": "If true, enables client-side list virtualization. Only the visible items plus a small overscan buffer are rendered in the DOM. Recommended for lists with more than 100 items. Has no effect when `groupMetadata` is provided."
+    }
+  ],
+  "subcomponents": [
+    {
+      "name": "FilteredActionList.Input",
+      "props": [
+        {
+          "name": "inputRef",
+          "type": "React.Ref<HTMLInputElement | null>",
+          "required": true
+        },
+        {
+          "name": "inputDescriptionTextId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "onInputChange",
+          "type": "(e: React.ChangeEvent<HTMLInputElement>) => void"
+        },
+        {
+          "name": "onInputFocus",
+          "type": "React.FocusEventHandler<HTMLInputElement>"
+        },
+        {
+          "name": "onInputKeyPress",
+          "type": "React.KeyboardEventHandler<HTMLInputElement>"
+        },
+        {
+          "name": "onInputKeyDown",
+          "type": "React.KeyboardEventHandler<HTMLInputElement>"
+        },
+        {
+          "name": "placeholderText",
+          "type": "string"
+        },
+        {
+          "name": "listId",
+          "type": "string",
+          "description": "ID of the rendered list. Omit it while the list is not rendered."
+        },
+        {
+          "name": "fullScreenOnNarrow",
+          "type": "boolean"
+        }
+      ],
+      "passthrough": {
+        "element": "TextInput",
+        "url": "/react/TextInput"
+      }
+    },
+    {
+      "name": "FilteredActionList.BodyLoader",
+      "props": [
+        {
+          "name": "loadingType",
+          "type": "FilteredActionListLoadingType",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

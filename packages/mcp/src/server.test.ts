@@ -109,6 +109,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     rawIdPath: '/product/components/feature_flags/guidelines',
     publication: 'unpublished',
   },
+  {
+    name: 'FilteredActionList',
+    expectedPath: '/product/components/filtered-action-list/guidelines',
+    rawIdPath: '/product/components/filtered_action_list/guidelines',
+    publication: 'unpublished',
+  },
   {name: 'Flash', expectedPath: '/product/components/flash/guidelines', publication: 'unpublished'},
   {
     name: 'FormControl',
