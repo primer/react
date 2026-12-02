@@ -29,6 +29,8 @@ const IGNORED_FILES = [
   'packages/react/src/__tests__/ssr.test.tsx',
   // Asserts rendering inside a Server Component boundary, not a component's className prop
   'packages/react/src/__tests__/components.rsc.test.tsx',
+  // Component API grader harness that checks prop merging across all components
+  'packages/react/src/__tests__/component-api-merge.test.tsx',
   'packages/react/src/FilteredActionList/useAnnouncements.test.tsx',
   'packages/react/src/TreeView/useRovingTabIndex.test.tsx',
 ]
