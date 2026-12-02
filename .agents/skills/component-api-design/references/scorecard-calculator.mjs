@@ -80,7 +80,7 @@ export const sourceDocuments = {
   'Prop naming guide': {path: '.agents/skills/style-guide/docs/component-prop-naming.md', sha: mainSha},
 }
 
-// rule: a short quote of the requirement. sources: the document lines it comes from.
+// rule: a quote of the requirement from the first source. sources: the document lines it comes from.
 export const checkSources = {
   'PART-01': {
     rule: 'Components will expose parts where consumers need to arrange their own layouts or combine behavior.',
@@ -88,7 +88,7 @@ export const checkSources = {
   },
   'PART-DOCS': {
     rule: 'Each part documents the roles, ARIA relationships, and IDs it supplies, and where its props and ref go.',
-    sources: [{doc: 'ADR-026', lines: '110-117'}, {doc: 'ADR-026', lines: '169-170'}],
+    sources: [{doc: 'ADR-026', lines: '169-170'}, {doc: 'ADR-026', lines: '110-117'}],
   },
   'WRAPPER-SAFE': {
     rule: 'Direct parent-child coupling should be avoided unless required, and documented when it is.',
@@ -119,7 +119,7 @@ export const checkSources = {
     sources: [{doc: 'ADR-026', lines: '162'}, {doc: 'ADR-026', lines: '167'}, {doc: 'ADR-025', lines: '48-50'}],
   },
   'MERGE-REF': {
-    rule: '`mergeProps` doesn’t handle refs today, so parts combine them with `useMergedRefs`.',
+    rule: "`mergeProps` doesn't handle refs today, so parts combine them with `useMergedRefs`.",
     sources: [{doc: 'ADR-026', lines: '163'}],
   },
   'MERGE-BEHAVIOR': {
@@ -128,7 +128,7 @@ export const checkSources = {
   },
   'STATE-CALLBACK': {
     rule: 'New state-change callbacks take one object.',
-    sources: [{doc: 'ADR-026', lines: '37'}, {doc: 'ADR-026', lines: '174-195'}],
+    sources: [{doc: 'ADR-026', lines: '174-195'}, {doc: 'ADR-026', lines: '37'}],
   },
   'STATE-OWNER': {
     rule: 'Parts that share state should connect through context, wherever possible.',
@@ -160,7 +160,7 @@ export const checkSources = {
   },
   'ACCESS-01': {
     rule: "The component's MAS grade shouldn't regress.",
-    sources: [{doc: 'ADR-026', lines: '46'}, {doc: 'ADR-026', lines: '119'}],
+    sources: [{doc: 'ADR-026', lines: '119'}, {doc: 'ADR-026', lines: '46'}],
   },
   'NAMES-DEFAULTS': {
     rule: 'Shared props use the same names, values, and defaults across components.',

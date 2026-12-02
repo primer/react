@@ -350,6 +350,8 @@ test('checkReferences links every check to its rubric anchor and pinned sources'
     assert.match(reference.url, new RegExp(`/blob/${rubricSha}/.+/rubric\\.md#${reference.anchor}$`))
     assert.ok(reference.rule.length > 0, reference.id)
     assert.ok(reference.sources.length > 0, reference.id)
+    const row = rubric.split('\n').find(line => line.startsWith(`| <a id="${reference.anchor}"></a>`))
+    for (const source of reference.sources) assert.ok(row.includes(`(${source.url})`), `${reference.id} rubric row lacks ${source.url}`)
     for (const source of reference.sources) {
       const anchor = source.lines ? `?plain=1#L${source.lines.replace('-', '-L')}` : ''
       assert.equal(source.url, `https://github.com/primer/react/blob/${source.sha}/${source.path}${anchor}`)
@@ -366,7 +368,7 @@ test('checkReferences links every check to its rubric anchor and pinned sources'
 
 test('check source line ranges exist at their pinned commits', t => {
   const files = new Map()
-  for (const {sources} of Object.values(checkReferences('a'.repeat(40)))) {
+  for (const {rule, sources} of Object.values(checkReferences('a'.repeat(40)))) {
     for (const source of sources) {
       const key = `${source.sha}:${source.path}`
       if (!files.has(key)) {
@@ -383,8 +385,13 @@ test('check source line ranges exist at their pinned commits', t => {
       }
       if (!source.lines) continue
       const [start, end = start] = source.lines.split('-').map(Number)
-      const lineCount = text.split('\n').length
-      assert.ok(start >= 1 && start <= end && end <= lineCount, `${source.doc} ${source.lines} outside ${lineCount} lines`)
+      const lines = text.split('\n')
+      assert.ok(start >= 1 && start <= end && end <= lines.length, `${source.doc} ${source.lines} outside ${lines.length} lines`)
+      if (source === sources[0]) {
+        const normalize = value => value.replace(/\s+/g, ' ').toLowerCase()
+        const quoted = lines.slice(start - 1, end).join(' ')
+        assert.ok(normalize(quoted).includes(normalize(rule.replace(/\.$/, ''))), `${rule} not in ${source.doc} ${source.lines}`)
+      }
     }
   }
 })
