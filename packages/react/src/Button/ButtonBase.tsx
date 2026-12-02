@@ -65,8 +65,19 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
     ...rest
   } = props
 
-  const innerRef = React.useRef<HTMLButtonElement>(null)
-  const mergedRef = useMergedRefs(forwardedRef, innerRef)
+  const validateElement = React.useCallback((element: HTMLButtonElement | null) => {
+    if (
+      __DEV__ &&
+      element &&
+      !(element instanceof HTMLButtonElement) &&
+      !((element as unknown) instanceof HTMLAnchorElement) &&
+      !((element as HTMLElement).tagName === 'SUMMARY')
+    ) {
+      // eslint-disable-next-line no-console
+      console.warn('This component should be an instanceof a semantic button or anchor')
+    }
+  }, [])
+  const mergedRef = useMergedRefs(forwardedRef, validateElement)
   const loadingDisabledStylesEnabled = useFeatureFlag(BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG)
 
   const uuid = useId(id)
@@ -79,20 +90,6 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
     if (notificationIndicator === 'leadingVisual' && !LeadingVisual) {
       // eslint-disable-next-line no-console
       console.warn('Button: `notificationIndicator="leadingVisual"` requires a `leadingVisual` prop.')
-    }
-
-    // Validate that the element is a semantic button/anchor.
-    // This runs during render (not in an effect) to avoid a conditional hook call
-    // that prevents React Compiler from optimizing this component.
-    const el = innerRef.current
-    if (
-      el &&
-      !(el instanceof HTMLButtonElement) &&
-      !((el as unknown) instanceof HTMLAnchorElement) &&
-      !((el as HTMLElement).tagName === 'SUMMARY')
-    ) {
-      // eslint-disable-next-line no-console
-      console.warn('This component should be an instanceof a semantic button or anchor')
     }
   }
   return (

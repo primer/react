@@ -78,6 +78,31 @@ describe('Button', () => {
     expect(button.element().textContent).toEqual('Default')
   })
 
+  it('updates and clears forwarded callback and object refs', () => {
+    const callbackRef = vi.fn()
+    const objectRef = React.createRef<HTMLButtonElement>()
+    const {rerender, unmount} = render(<Button ref={callbackRef}>Submit</Button>)
+    const button = page.getByRole('button', {name: 'Submit', exact: true}).element()
+
+    expect(callbackRef).toHaveBeenLastCalledWith(button)
+
+    rerender(<Button ref={objectRef}>Submit</Button>)
+    expect(callbackRef).toHaveBeenLastCalledWith(null)
+    expect(objectRef.current).toBe(button)
+
+    unmount()
+    expect(objectRef.current).toBeNull()
+  })
+
+  it('warns when a non-semantic element mounts', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    render(<Button as="div">Submit</Button>)
+
+    expect(consoleSpy).toHaveBeenCalledWith('This component should be an instanceof a semantic button or anchor')
+    consoleSpy.mockRestore()
+  })
+
   it('preserves "onClick" prop', async () => {
     const onClick = vi.fn()
     render(<Button onClick={onClick}>Noop</Button>)
