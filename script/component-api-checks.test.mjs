@@ -3,7 +3,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {afterEach, beforeEach, test} from 'node:test'
-import {runChecks} from './component-api-checks.mjs'
+import {docsMismatches, namingSummary, runChecks} from './component-api-checks.mjs'
 
 let repoRoot
 
@@ -291,6 +291,118 @@ test('maps harness results to check rows', async () => {
 
   harness[1].results[5] = result('PART-AS', 'fail', 'loses its ref')
   assert.equal((await rows('Widget', report(inventory, harness)))['PART-AS'].verdict, 'GAP')
+})
+
+test('summarizes part names across components', () => {
+  const summary = namingSummary({
+    components: [
+      docGenRecord('Dialog', {parts: ['Header', 'CloseButton']}),
+      docGenRecord('Card', {parts: ['Header']}),
+      {name: 'Broken', error: 'no source'},
+    ],
+  })
+  assert.deepEqual(summary, {partNames: 2, singleUse: 1, singleUseNames: ['CloseButton']})
+})
+
+test('lists docs.json mismatches and prop differences from doc-gen', () => {
+  const docGen = {
+    components: [
+      docGenRecord('Widget', {
+        parts: ['Item', 'Title', 'Shared'],
+        docsParts: ['Item', 'Gone'],
+        propDifferences: [
+          {entry: 'Widget', prop: 'size', issues: ['mismatchedType', 'missingJSDoc']},
+          {entry: 'Widget.Item', prop: 'as', issues: ['missingInDocs'], inherited: true},
+          {entry: 'Widget.Item', prop: 'href', issues: ['missingInDocs']},
+        ],
+        derivedProps: {Widget: 1, 'Widget.Item': 0},
+      }),
+      docGenRecord('Widget', {
+        file: 'packages/react/src/deprecated/Widget/Widget.docs.json',
+        entry: 'deprecated',
+        propDifferences: [{entry: 'Widget.Item', prop: 'variant', issues: ['missingInTS']}],
+      }),
+      docGenRecord('Card', {parts: ['Body']}),
+      {name: 'Broken', file: 'packages/react/src/Broken/Broken.docs.json', error: 'no source'},
+    ],
+  }
+  const {propsByComponent, topPropComponents, ...summary} = docsMismatches(docGen)
+  const kinds = {
+    missingInDocs: 0,
+    missingInTS: 0,
+    mismatchedType: 0,
+    mismatchedRequired: 0,
+    mismatchedDefaultValue: 0,
+    missingJSDoc: 0,
+    inherited: 0,
+  }
+  assert.deepEqual(
+    propsByComponent.map(({component, files, total, derived, parts}) => ({component, files, total, derived, parts})),
+    [
+      {
+        component: 'Widget',
+        files: ['packages/react/src/Widget/Widget.docs.json', 'packages/react/src/deprecated/Widget/Widget.docs.json'],
+        total: 3,
+        derived: 1,
+        parts: [
+          {
+            entry: 'Widget',
+            file: 'packages/react/src/Widget/Widget.docs.json',
+            importEntry: 'main',
+            total: 1,
+            ...kinds,
+            mismatchedType: 1,
+            missingJSDoc: 1,
+            derived: 1,
+          },
+          {
+            entry: 'Widget.Item',
+            file: 'packages/react/src/deprecated/Widget/Widget.docs.json',
+            importEntry: 'deprecated',
+            total: 1,
+            ...kinds,
+            missingInTS: 1,
+            derived: 0,
+          },
+          {
+            entry: 'Widget.Item',
+            file: 'packages/react/src/Widget/Widget.docs.json',
+            importEntry: 'main',
+            total: 1,
+            ...kinds,
+            missingInDocs: 1,
+            inherited: 1,
+            derived: 0,
+          },
+        ],
+      },
+      {component: 'Card', files: ['packages/react/src/Card/Card.docs.json'], total: 0, derived: 0, parts: []},
+    ],
+  )
+  assert.deepEqual(
+    topPropComponents.map(item => [item.component, item.total]),
+    [
+      ['Widget', 3],
+      ['Card', 0],
+    ],
+  )
+  assert.deepEqual(summary, {
+    count: 3,
+    propDifferences: 3,
+    inherited: 1,
+    propKinds: {mismatchedType: 1, missingJSDoc: 1, missingInDocs: 1, missingInTS: 1},
+    components: [
+      {
+        component: 'Widget',
+        file: 'packages/react/src/Widget/Widget.docs.json',
+        importPath: undefined,
+        status: undefined,
+        inCodeNotDocs: ['Widget.Title', 'Widget.Shared'],
+        inDocsNotCode: ['Widget.Gone'],
+      },
+    ],
+    errors: [{name: 'Broken', file: 'packages/react/src/Broken/Broken.docs.json', error: 'no source'}],
+  })
 })
 
 test('throws for an unknown component', async () => {

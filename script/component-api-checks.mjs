@@ -769,6 +769,109 @@ export async function runChecks({component, repoRoot, typeCheck = false, harness
 }
 
 const repoRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const usable = docGen => (docGen?.components ?? []).filter(record => !record.error)
+
+// Naming consolidation from doc-gen: distinct part names, and names only one component uses.
+export function namingSummary(docGen) {
+  const users = new Map()
+  for (const record of usable(docGen))
+    for (const part of record.parts) users.set(part, new Set([...(users.get(part) ?? []), record.name]))
+  const single = [...users]
+    .filter(([, components]) => components.size === 1)
+    .map(([name]) => name)
+    .sort()
+  return {partNames: users.size, singleUse: single.length, singleUseNames: single}
+}
+
+// docs.json compared with doc-gen: parts in TypeScript but not docs.json and the reverse, plus props
+// that differ from TypeScript by kind. Each docs.json describes the export at its `importPath`.
+export function docsMismatches(docGen) {
+  const components = []
+  const propKinds = {}
+  let propDifferences = 0
+  let inherited = 0
+  for (const record of usable(docGen)) {
+    const own = record.propDifferences.filter(item => !item.inherited)
+    propDifferences += own.length
+    inherited += record.propDifferences.length - own.length
+    for (const difference of own) for (const kind of difference.issues) propKinds[kind] = (propKinds[kind] ?? 0) + 1
+    const documented = record.docsParts.map(part => `${record.name}.${part}`)
+    const inCode = record.parts.map(part => `${record.name}.${part}`)
+    const inCodeNotDocs = inCode.filter(part => !documented.includes(part))
+    const inDocsNotCode = documented.filter(part => !inCode.includes(part))
+    if (!inCodeNotDocs.length && !inDocsNotCode.length) continue
+    components.push({
+      component: record.name,
+      file: record.file,
+      importPath: record.importPath,
+      status: record.status,
+      inCodeNotDocs,
+      inDocsNotCode,
+    })
+  }
+  const count = components.reduce((sum, item) => sum + item.inCodeNotDocs.length + item.inDocsNotCode.length, 0)
+  const errors = (docGen?.components ?? [])
+    .filter(record => record.error)
+    .map(({name, file, error}) => ({name, file, error}))
+  const propsByComponent = propBreakdown(docGen)
+  const topPropComponents = propsByComponent
+    .slice(0, 10)
+    .map(({component, files, total}) => ({component, files, total}))
+  return {count, propDifferences, inherited, propKinds, topPropComponents, propsByComponent, components, errors}
+}
+
+// Counts by doc-gen kind for props the component owns, plus the inherited props left out of them.
+const kindCounts = all => {
+  const differences = all.filter(item => !item.inherited)
+  return {
+    total: differences.length,
+    ...Object.fromEntries(
+      propIssueKinds.map(kind => [kind, differences.filter(item => item.issues.includes(kind)).length]),
+    ),
+    inherited: all.length - differences.length,
+  }
+}
+
+// One docs.json file's parts. Each part keeps its file and entry point, because a deprecated or
+// experimental docs file can describe a part with the same name as the stable one.
+function recordParts(record) {
+  const entries = new Set([
+    ...Object.keys(record.derivedProps ?? {}),
+    ...record.propDifferences.map(item => item.entry),
+  ])
+  return [...entries].map(entry => {
+    const differences = record.propDifferences.filter(item => item.entry === entry)
+    return {
+      entry,
+      file: record.file,
+      importEntry: record.entry,
+      ...kindCounts(differences),
+      derived: record.derivedProps?.[entry] ?? 0,
+    }
+  })
+}
+
+// Prop differences per component and part, counted by doc-gen kind, highest total first. Records
+// that share a component name (for example a stable and a deprecated docs file) count as one component.
+function propBreakdown(docGen) {
+  const byName = Map.groupBy(usable(docGen), record => record.name)
+  return [...byName]
+    .map(([component, records]) => {
+      const differences = records.flatMap(record => record.propDifferences)
+      const parts = records
+        .flatMap(recordParts)
+        .sort((a, b) => b.total - a.total || a.entry.localeCompare(b.entry) || a.file.localeCompare(b.file))
+      return {
+        component,
+        files: records.map(record => record.file).sort(),
+        ...kindCounts(differences),
+        derived: parts.reduce((sum, part) => sum + part.derived, 0),
+        parts,
+      }
+    })
+    .sort((a, b) => b.total - a.total || a.component.localeCompare(b.component))
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   const flag = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null)
@@ -779,7 +882,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   )
   if (!component) {
     process.stderr.write(
-      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
+      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|docs-mismatches> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
     )
     process.exit(2)
   }
@@ -790,6 +893,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const docGen = readJson(flag('--doc-gen')) ?? (await runDocGen(repoRootDir))
   const commands = {
     'doc-gen': () => docGen,
+    'docs-mismatches': () => docsMismatches(docGen),
   }
   const result = commands[component]
     ? commands[component]()
