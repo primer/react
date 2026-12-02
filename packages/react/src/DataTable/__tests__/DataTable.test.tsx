@@ -687,6 +687,49 @@ describe('DataTable', () => {
         expect(rows).toEqual(['3', '1', '2'])
       })
 
+      it('should keep the order of rows with equal values on the first render', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                name: 'repo',
+                owner: 'first',
+              },
+              {
+                id: 2,
+                name: 'repo',
+                owner: 'second',
+              },
+              {
+                id: 3,
+                name: 'repo',
+                owner: 'third',
+              },
+            ]}
+            columns={[
+              {
+                header: 'Name',
+                field: 'name',
+                sortBy: 'alphanumeric',
+              },
+              {
+                header: 'Owner',
+                field: 'owner',
+              },
+            ]}
+            initialSortColumn="name"
+          />,
+        )
+
+        const owners = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+          .filter(text => text !== 'repo')
+        expect(owners).toEqual(['first', 'second', 'third'])
+      })
+
       it('should not set a default sort state if `initialSortDirection` is provided but no columns are sortable', async () => {
         const spy = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
         render(
