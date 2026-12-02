@@ -54,9 +54,7 @@
   "props": [
     {
       "name": "items",
-      "type": "ItemInput[]",
-      "required": true,
-      "description": "A collection of `Item` props and `Item`-level custom `Item` renderers."
+      "derive": true
     },
     {
       "name": "onFilterChange",
@@ -83,38 +81,33 @@
     },
     {
       "name": "groupMetadata",
-      "type": "GroupedListProps['groupMetadata']",
-      "description": "A collection of `Group` props (except `items`), plus a unique group identifier and `Group`-level custom `Item` or `Group` renderers."
+      "derive": true,
+      "type": "GroupedListProps['groupMetadata']"
     },
     {
       "name": "renderItem",
-      "type": "RenderItemFn",
-      "description": "A `List`-level custom `Item` renderer. Every `Item` within this `List` without a `Group`-level or `Item`-level custom `Item` renderer will be rendered using this function component."
+      "derive": true
     },
     {
       "name": "renderGroup",
-      "type": "typeof Group",
-      "description": "A `List`-level custom `Group` renderer. Every `Group` within this `List` without a `Group`-level custom `Item` renderer will be rendered using this function component."
+      "derive": true,
+      "type": "typeof Group"
     },
     {
       "name": "variant",
-      "type": "'inset' | 'horizontal-inset' | 'full'",
-      "description": "Style variations. Usage is discretionary."
+      "derive": true
     },
     {
       "name": "selectionVariant",
-      "type": "'single' | 'multiple' | 'radio'",
-      "description": "For `Item`s which can be selected, whether `multiple` `Item`s or a `single` `Item` can be selected"
+      "derive": true
     },
     {
       "name": "showItemDividers",
-      "type": "boolean",
-      "description": "Whether to display a divider above each `Item` in this `List` when it does not follow a `Header` or `Divider`."
+      "derive": true
     },
     {
       "name": "aria-label",
-      "type": "string",
-      "description": "aria-label to attach to the base DOM node of the list"
+      "derive": true
     },
     {
       "name": "message",
@@ -142,8 +135,7 @@
     },
     {
       "name": "scrollContainerRef",
-      "type": "React.Ref<HTMLDivElement | null>",
-      "description": "A ref assigned to the scrollable container wrapping the ActionList"
+      "derive": true
     },
     {
       "name": "textInputProps",
@@ -152,8 +144,7 @@
     },
     {
       "name": "actionListProps",
-      "type": "Partial<ActionListProps>",
-      "description": "See [ActionList props](/react/ActionList#props)."
+      "derive": true
     },
     {
       "name": "className",
@@ -170,44 +161,34 @@
     },
     {
       "name": "focusOutBehavior",
-      "type": "'stop' | 'wrap'",
-      "defaultValue": "'wrap'",
-      "description": "Determines how keyboard focus behaves when navigating beyond the first or last item in the list. `stop` keeps focus on the first or last item. `wrap` moves focus to the opposite end of the list."
+      "derive": true
     },
     {
       "name": "onActiveDescendantChanged",
-      "type": "(newActiveDescendant: HTMLElement | undefined, previousActiveDescendant: HTMLElement | undefined, directlyActivated: boolean) => void",
-      "description": "Callback function that is called when the active descendant changes."
+      "derive": true
     },
     {
       "name": "disableSelectOnHover",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "If true, disables selecting items when hovering over them with the mouse."
+      "derive": true,
+      "defaultValue": "false"
     },
     {
       "name": "setInitialFocus",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "If true, focus remains where it was and the user must interact to move focus. If false, sets initial focus to the first item in the list when rendered, enabling keyboard navigation immediately."
+      "derive": true,
+      "defaultValue": "false"
     },
     {
       "name": "focusPrependedElements",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Set to true to allow focus to move to elements that are dynamically prepended to the container."
+      "derive": true,
+      "defaultValue": "false"
     },
     {
       "name": "scrollBehavior",
-      "type": "ScrollBehavior",
-      "defaultValue": "'auto'",
-      "description": "Determines the scroll behavior of the container when an item is focused."
+      "derive": true
     },
     {
       "name": "virtualized",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "If true, enables client-side list virtualization. Only the visible items plus a small overscan buffer are rendered in the DOM. Recommended for lists with more than 100 items. Has no effect when `groupMetadata` is provided."
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -226,8 +207,7 @@
         },
         {
           "name": "loading",
-          "type": "boolean",
-          "required": true
+          "derive": true
         },
         {
           "name": "onInputChange",
@@ -251,8 +231,7 @@
         },
         {
           "name": "listId",
-          "type": "string",
-          "description": "ID of the rendered list. Omit it while the list is not rendered."
+          "derive": true
         },
         {
           "name": "fullScreenOnNarrow",

@@ -286,13 +286,12 @@
         },
         {
           "name": "icon",
-          "type": "React.ComponentType<IconProps>",
-          "description": "Custom icon to display above the title. When not provided, uses AlertIcon for error/warning states and no icon for empty state."
+          "derive": true
         },
         {
           "name": "action",
-          "type": "React.ReactElement",
-          "description": "Custom action element to display below the message body. This can be used to render interactive elements like buttons or links. Ensure the action element is accessible by providing appropriate ARIA attributes and making it keyboard-navigable."
+          "derive": true,
+          "type": "React.ReactElement"
         }
       ]
     }
