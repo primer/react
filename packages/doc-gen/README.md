@@ -22,7 +22,7 @@ This will display a table summary of all props found in `.docs.json` and ensure 
 
 #### Deriving Props from TS
 
-In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. Any property marked as _derived_ that are not found within the TS source will throw an error.
+In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. A subcomponent named after another export from the same entry file (e.g. `Table` or `Table.Head` documented in `DataTable.docs.json`) maps to that export and its static properties. Any property marked as _derived_ that are not found within the TS source will throw an error.
 
 Derived types are printed as declared in the source (e.g. `typeof Group`, `React.ReactNode`), with these rules:
 

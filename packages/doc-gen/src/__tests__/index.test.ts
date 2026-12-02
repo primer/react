@@ -258,6 +258,37 @@ describe('processDocsFile', () => {
       {name: 'NestedComponent.SubComponent2', props: [{name: 'baz', type: 'number', description: 'Authored'}]},
     ])
   })
+
+  it('derives subcomponents named after another export from the same entry file', () => {
+    const docs = processDocsFile(path.join(import.meta.dirname, 'fixtures', 'siblings', 'DataTable.docs.json'))
+
+    expect(docs.props).toEqual([{name: 'rows', type: 'number', required: true, description: ''}])
+    expect(docs.subcomponents).toEqual([
+      {
+        name: 'Table',
+        props: [
+          {
+            name: 'dense',
+            type: 'boolean',
+            required: false,
+            defaultValue: 'false',
+            description: 'Reduce the cell padding',
+          },
+        ],
+      },
+      {name: 'Table.Head', props: [{name: 'sticky', type: 'boolean', required: true, description: ''}]},
+      {name: 'TableOptions', props: [{name: 'onSort', type: '() => void'}]},
+      {name: 'Column options', props: [{name: 'width', type: 'string'}]},
+    ])
+  })
+
+  it('only matches sibling exports that are components', () => {
+    const {subComponents} = compareTSDocsForComponent(
+      path.join(import.meta.dirname, 'fixtures', 'siblings', 'DataTable.docs.json'),
+    )
+
+    expect(subComponents?.map(sub => sub?.componentName)).toEqual(['Table', 'Table.Head'])
+  })
 })
 
 describe('compareTSDocsForComponent', () => {
