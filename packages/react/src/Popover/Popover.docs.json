@@ -11,28 +11,20 @@
   "importPath": "@primer/react",
   "props": [
     {
-      "name": "as",
-      "type": "string",
-      "defaultValue": "div",
-      "description": "Sets the underlying HTML tag for the component"
-    },
-    {
       "name": "caret",
-      "type": "| 'top' | 'bottom' | 'left' | 'right' | 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'left-bottom' | 'left-top' | 'right-bottom' | 'right-top' ",
-      "defaultValue": "'top'",
-      "description": "Preserves content alignment for 'top-left', 'bottom-left', 'top-right', and 'bottom-right'. No caret is rendered."
+      "derive": true
     },
     {
       "name": "open",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Controls the visibility of the popover."
+      "derive": true
     },
     {
       "name": "relative",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Set to true to render the popover using relative positioning."
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -40,43 +32,32 @@
       "name": "Popover.Content",
       "props": [
         {
-          "name": "as",
-          "type": "string",
-          "defaultValue": "div",
-          "description": "Sets the underlying HTML tag for the component"
-        },
-        {
           "name": "width",
-          "type": "| 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge' | 'auto'",
-          "defaultValue": "'small'",
-          "description": "Sets the width of the popover content."
+          "derive": true
         },
         {
           "name": "height",
-          "type": "| 'small' | 'medium' | 'large' | 'xlarge' | 'fit-content' | 'auto'",
-          "defaultValue": "'fit-content'",
-          "description": "Sets the height of the popover content."
+          "derive": true
         },
         {
           "name": "overflow",
-          "type": "| 'auto' | 'hidden' | 'scroll' | 'visible'",
-          "defaultValue": "'auto'",
-          "description": "Sets the overflow behavior of the popover content."
+          "derive": true
         },
         {
           "name": "onClickOutside",
-          "type": "(event: MouseEvent | TouchEvent) => void",
-          "description": "Callback fired when a click is detected outside the popover content"
+          "derive": true
         },
         {
           "name": "onEscape",
-          "type": "(event: KeyboardEvent) => void",
-          "description": "Callback fired when the Escape key is pressed while the popover is open"
+          "derive": true
         },
         {
           "name": "ignoreClickRefs",
-          "type": "React.RefObject<HTMLElement>[]",
-          "description": "Refs to elements that should be ignored when detecting outside clicks"
+          "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     }

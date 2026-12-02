@@ -32,37 +32,32 @@
     },
     {
       "id": "components-tooltipv2-features--on-action-menu-anchor"
+    },
+    {
+      "id": "components-tooltipv2-features--conditional-text"
     }
   ],
   "props": [
     {
       "name": "direction",
-      "type": "'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'",
-      "defaultValue": "s",
-      "description": "Sets where the tooltip renders in relation to the target."
+      "derive": true,
+      "type": "'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'"
     },
     {
       "name": "text",
-      "required": true,
-      "type": "string",
-      "description": "The text to be displayed in the tooltip"
+      "derive": true
     },
     {
       "name": "type",
-      "type": "'label' | 'description'",
-      "defaultValue": "description",
-      "description": "The type of tooltip. `label` is used for labelling the element that triggers tooltip. `description` is used for describing or adding a supplementary information to the element that triggers the tooltip."
+      "derive": true
     },
     {
       "name": "keybindingHint",
-      "type": "string | string[]",
-      "description": "Optional keybinding hint to indicate the availability of a keyboard shortcut. Pass a string for a single shortcut or an array of strings to show multiple shortcuts joined with \"or\". Supported syntax is described in the docs for the `KeybindingHint` component."
+      "derive": true
     },
     {
       "name": "delay",
-      "type": "'short' | 'medium' | 'long'",
-      "defaultValue": "short",
-      "description": "Sets the delay before showing the tooltip. `short` is 50ms (default), `medium` is 400ms, and `long` is 1200ms."
+      "derive": true
     }
   ],
   "subcomponents": []

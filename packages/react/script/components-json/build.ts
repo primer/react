@@ -43,15 +43,22 @@ const ajv = new Ajv({
   allowUnionTypes: true,
 })
 
-function formatMDError(lintError: LintError): string {
+// markdownlint reports `null` for `errorRange` and `errorDetail` at runtime when a rule has no range or detail
+type ReportedLintError = Omit<LintError, 'errorRange' | 'errorDetail'> & {
+  errorRange: number[] | null
+  errorDetail: string | null
+}
+
+function formatMDError(lintError: ReportedLintError): string {
+  const {errorRange, errorDetail} = lintError
   let range = ''
 
-  if (lintError.errorRange.length) {
-    range = `:${lintError.errorRange[0]}-${lintError.errorRange[0] + lintError.errorRange[1]}`
+  if (errorRange?.length) {
+    range = `:${errorRange[0]}-${errorRange[0] + errorRange[1]}`
   }
 
   const prefix = chalk.gray(`${lintError.lineNumber}${range}`)
-  return `${prefix} - ${chalk.yellow(lintError.ruleDescription)}: ${lintError.errorDetail}`
+  return `${prefix} - ${chalk.yellow(lintError.ruleDescription)}: ${errorDetail ?? ''}`
 }
 
 ajv.addFormat('markdown', {

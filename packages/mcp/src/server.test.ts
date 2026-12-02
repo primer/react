@@ -109,6 +109,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     rawIdPath: '/product/components/feature_flags/guidelines',
     publication: 'unpublished',
   },
+  {
+    name: 'FilteredActionList',
+    expectedPath: '/product/components/filtered-action-list/guidelines',
+    rawIdPath: '/product/components/filtered_action_list/guidelines',
+    publication: 'unpublished',
+  },
   {name: 'Flash', expectedPath: '/product/components/flash/guidelines', publication: 'unpublished'},
   {
     name: 'FormControl',
@@ -481,6 +487,88 @@ describe('MCP server', () => {
       expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(expectedUrl)
     },
   )
+
+  it.each([
+    {
+      tool: 'get_component_examples',
+      expectedPath: '/product/components/text-input',
+      rawIdPath: '/product/components/text_input',
+    },
+    {
+      tool: 'get_component_accessibility_guidelines',
+      expectedPath: '/product/components/text-input/accessibility',
+      rawIdPath: '/product/components/text_input/accessibility',
+    },
+  ] as const)('$tool uses the TextInput slug in its URL', async ({tool, expectedPath, rawIdPath}) => {
+    const expectedUrl = `https://primer.style${expectedPath}`
+    const rawIdUrl = `https://primer.style${rawIdPath}`
+    const responseBody = 'synthetic-text-input-documentation'
+    const homepageBody = 'homepage-body-not-text-input-documentation'
+    const fetchMock = vi.mocked(fetch)
+    fetchMock.mockImplementation(async input => {
+      const url = input.toString()
+
+      if (url === expectedUrl) {
+        return responseWithFinalUrl(`<main><p>${responseBody}</p></main>`, expectedUrl)
+      }
+
+      if (url === rawIdUrl) {
+        return responseWithFinalUrl(`<main><p>${homepageBody}</p></main>`, 'https://primer.style/')
+      }
+
+      throw new Error(`Unexpected fetch request: ${url}`)
+    })
+
+    const result = await client.callTool({name: tool, arguments: {name: 'TextInput'}})
+
+    expect(result.isError).not.toBe(true)
+    expect(result.content).toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining(responseBody),
+      }),
+    )
+    expect(result.content).not.toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining(homepageBody),
+      }),
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(expectedUrl)
+  })
+
+  it.each([
+    {
+      tool: 'get_component_usage_guidelines',
+      expectedPath: '/product/components/card/guidelines',
+      expectedMessage: 'There are no usage guidelines for the `Card` component',
+    },
+    {
+      tool: 'get_component_accessibility_guidelines',
+      expectedPath: '/product/components/card/accessibility',
+      expectedMessage: 'There are no accessibility guidelines for the `Card` component',
+    },
+  ])('$tool does not return homepage content after a redirect', async ({tool, expectedPath, expectedMessage}) => {
+    const fetchMock = vi.mocked(fetch)
+    fetchMock.mockResolvedValue(responseWithFinalUrl('<main><h1>Primer homepage</h1></main>', 'https://primer.style/'))
+
+    const result = await client.callTool({name: tool, arguments: {name: 'Card'}})
+
+    expect(fetchMock).toHaveBeenCalledWith(new URL(expectedPath, 'https://primer.style'))
+    expect(result.content).toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining(expectedMessage),
+      }),
+    )
+    expect(result.content).not.toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining('Primer homepage'),
+      }),
+    )
+  })
 
   it.each(['ConfirmationDialog', 'confirmationdialog'])(
     'retrieves ConfirmationDialog documentation for %s from its published URL',

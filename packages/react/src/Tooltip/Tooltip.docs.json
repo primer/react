@@ -9,18 +9,19 @@
   "props": [
     {
       "name": "align",
-      "type": "'left' | 'right'"
+      "derive": true
     },
     {
       "name": "direction",
-      "type": "'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'",
-      "defaultValue": "n",
-      "description": "Sets where the tooltip renders in relation to the target."
+      "derive": true
+    },
+    {
+      "name": "text",
+      "derive": true
     },
     {
       "name": "noDelay",
-      "type": "boolean",
-      "description": "When set to `true`, tooltip appears without any delay."
+      "derive": true
     },
     {
       "name": "aria-label",
@@ -29,8 +30,7 @@
     },
     {
       "name": "wrap",
-      "type": "boolean",
-      "description": "Use `true` to allow text within tooltip to wrap."
+      "derive": true
     }
   ],
   "subcomponents": []

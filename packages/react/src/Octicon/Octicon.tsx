@@ -4,7 +4,12 @@ import React from 'react'
 /**
  * @deprecated Use the icon component directly from `@primer/octicons-react` instead
  */
-export type OcticonProps = {icon: React.ElementType; as?: React.ElementType} & IconProps
+export type OcticonProps = {
+  /** The [Octicon](https://primer.style/octicons/) icon component to render. */
+  icon: React.ElementType
+  /** Passed through to the icon component. */
+  as?: React.ElementType
+} & IconProps
 
 /**
  * @deprecated Use the icon component directly from `@primer/octicons-react` instead

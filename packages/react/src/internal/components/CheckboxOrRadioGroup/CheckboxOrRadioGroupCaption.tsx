@@ -5,7 +5,10 @@ import classes from './CheckboxOrRadioGroup.module.css'
 import {clsx} from 'clsx'
 import type {FCWithSlotMarker} from '../../../utils/types'
 
-type CheckboxOrRadioGroupCaptionProps = React.PropsWithChildren<{className?: string}>
+type CheckboxOrRadioGroupCaptionProps = React.PropsWithChildren<{
+  /** Class name for custom styling */
+  className?: string
+}>
 
 const CheckboxOrRadioGroupCaption: FCWithSlotMarker<CheckboxOrRadioGroupCaptionProps> = ({className, children}) => {
   const {captionId, parentName} = React.useContext(CheckboxOrRadioGroupContext)

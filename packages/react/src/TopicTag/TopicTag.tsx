@@ -5,6 +5,8 @@ import classes from './TopicTag.module.css'
 type TopicTagProps<As extends ElementType> = {
   /**
    * The HTML element or React component to render as the root element
+   *
+   * @default 'a'
    */
   as?: As
 
