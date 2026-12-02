@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useCallback, useEffect, useState, type JSX} from 'react'
+import {forwardRef, useCallback, useEffect, useState, type JSX} from 'react'
 import type {OverlayProps} from '../Overlay'
 import Overlay from '../Overlay'
 import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
@@ -17,6 +17,7 @@ import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
 import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
@@ -150,6 +151,18 @@ const defaultVariant = {
 
 const defaultCloseButtonProps: Partial<IconButtonProps> = {}
 
+const Anchor = forwardRef<
+  HTMLElement,
+  React.HTMLAttributes<HTMLElement> & {
+    renderAnchor: AnchoredOverlayPropsWithAnchor['renderAnchor']
+  }
+>(function Anchor({renderAnchor, ...props}, ref) {
+  return renderAnchor({
+    ...props,
+    ref,
+  })
+})
+
 /**
  * An `AnchoredOverlay` provides an anchor that will open a floating overlay positioned relative to the anchor.
  * The overlay can be opened and navigated using keyboard or mouse.
@@ -167,7 +180,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   overlayProps,
   focusTrapSettings,
   focusZoneSettings,
-  side = overlayProps?.['anchorSide'] || 'outside-bottom',
+  side: sideProp,
   align = 'start',
   alignmentOffset,
   anchorOffset,
@@ -182,6 +195,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   renderAs = 'portal',
   cssAnchorPositioningSettings,
 }) => {
+  const side = sideProp ?? (overlayProps?.anchorSide || 'outside-bottom')
   const cssAnchorPositioningFlag = useFeatureFlag('primer_react_css_anchor_positioning')
   // Lazy initial state so feature detection runs once per mount on the client.
   // Guarded for SSR where `document` is undefined.
@@ -202,10 +216,11 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   const shouldRenderAsPopover = cssAnchorPositioning && renderAs === 'popover'
   const anchorRef = useProvidedRefOrCreate(externalAnchorRef)
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null)
-  // eslint-disable-next-line react-hooks/refs
-  if (anchorRef.current !== anchorElement) {
-    setAnchorElement(anchorRef.current)
-  }
+  useIsomorphicLayoutEffect(() => {
+    if (open && cssAnchorPositioning && anchorRef.current !== anchorElement) {
+      setAnchorElement(anchorRef.current)
+    }
+  })
   const [overlayRef, updateOverlayRef] = useRenderForcingRef<HTMLDivElement>()
   const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null)
   const mergedOverlayRef = useMergedRefs(updateOverlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
@@ -339,7 +354,6 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       // Defer the getBoundingClientRect read into a `requestAnimationFrame` so the style write above
       // does not force a synchronous layout.
       pendingPositionFrame = requestAnimationFrame(() => {
-        pendingPositionFrame = null
         const fallbackWidth = width ? parseInt(widthMap[width]) : parseInt(widthMap.small)
         const result = getDefaultPosition(anchorElement, currentOverlay, fallbackWidth)
 
@@ -382,15 +396,14 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         currentOverlay.style.removeProperty('position-try-fallbacks')
       }
     }
-    // overlayRef is a stable ref object; including it in deps is unnecessary.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     cssAnchorPositioning,
     shouldRenderAsPopover,
     open,
     anchorElement,
     overlayElement,
-    id,
+    anchorName,
+    overlayRef,
     width,
     side,
     cssAnchorPositioningSettings?.fallbackStrategy,
@@ -404,18 +417,19 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
 
   return (
     <>
-      {renderAnchor &&
-        // eslint-disable-next-line react-hooks/refs
-        renderAnchor({
-          ref: anchorRef,
-          id: anchorId,
-          'aria-haspopup': 'true',
-          'aria-expanded': open,
-          tabIndex: 0,
-          onClick: onAnchorClick,
-          onKeyDown: onAnchorKeyDown,
-          ...popoverTargetProps,
-        })}
+      {renderAnchor && (
+        <Anchor
+          renderAnchor={renderAnchor}
+          ref={anchorRef}
+          id={anchorId}
+          aria-haspopup="true"
+          aria-expanded={open}
+          tabIndex={0}
+          onClick={onAnchorClick}
+          onKeyDown={onAnchorKeyDown}
+          {...popoverTargetProps}
+        />
+      )}
       {open ? (
         <Overlay
           returnFocusRef={anchorRef}
