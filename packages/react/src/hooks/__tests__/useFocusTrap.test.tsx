@@ -4,6 +4,41 @@ import {page, userEvent} from 'vitest/browser'
 import {useEffect, useRef} from 'react'
 import {useFocusTrap} from '../useFocusTrap'
 
+it('preserves focus when the initial focus target unmounts', async () => {
+  function Example({showInitial}: {showInitial: boolean}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const initialFocusRef = useRef<HTMLButtonElement>(null)
+    const returnFocusRef = useRef<HTMLButtonElement>(null)
+    useFocusTrap({
+      containerRef,
+      initialFocusRef,
+      returnFocusRef,
+    })
+    return (
+      <>
+        <button type="button" ref={returnFocusRef}>
+          Return
+        </button>
+        <div ref={containerRef}>
+          {showInitial ? (
+            <button type="button" ref={initialFocusRef}>
+              Initial
+            </button>
+          ) : null}
+          <input aria-label="First" />
+          <input aria-label="Second" />
+        </div>
+      </>
+    )
+  }
+
+  const {rerender} = render(<Example showInitial />)
+  await expect.element(page.getByRole('button', {name: 'Initial'})).toHaveFocus()
+  await userEvent.click(page.getByRole('textbox', {name: 'Second'}))
+  rerender(<Example showInitial={false} />)
+  expect(page.getByRole('textbox', {name: 'Second'}).element()).toHaveFocus()
+})
+
 it('allows outside clicks without mutating settings or restoring focus during cleanup', async () => {
   function Trap({returnFocusRef}: {returnFocusRef: React.RefObject<HTMLButtonElement | null>}) {
     const containerRef = useRef<HTMLDivElement>(null)

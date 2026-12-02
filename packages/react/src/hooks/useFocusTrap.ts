@@ -87,7 +87,8 @@ export function useFocusTrap(
 
   // Reconcile committed targets without restarting the trap on unrelated renders.
   React.useEffect(() => {
-    const currentDependencies = [containerRef.current, initialFocusRef.current, disabled, ...dependencies]
+    // The initial focus target is only used when enabling the trap, not when its contents change.
+    const currentDependencies = [containerRef.current, initialFocusRef, disabled, ...dependencies]
     if (
       trapDependencies.current &&
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Caller dependencies synchronize an external focus trap.
