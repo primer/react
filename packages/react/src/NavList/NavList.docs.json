@@ -90,8 +90,7 @@
       "props": [
         {
           "name": "as",
-          "derive": true,
-          "type": "'h2' | 'h3'"
+          "derive": true
         },
         {
           "name": "visuallyHidden",
@@ -128,8 +127,7 @@
         },
         {
           "name": "aria-current",
-          "derive": true,
-          "description": "Set `aria-current` to `\"page\"` to indicate that the item represents the current page. Set `aria-current` to `\"location\"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current)."
+          "derive": true
         },
         {
           "name": "defaultOpen",
@@ -169,13 +167,11 @@
         {
           "name": "variant",
           "derive": true,
-          "defaultValue": "'inline'",
           "description": "`inline` descriptions are positioned beside primary text. `block` descriptions are positioned below primary text."
         },
         {
           "name": "truncate",
-          "derive": true,
-          "defaultValue": "false"
+          "derive": true
         },
         {
           "name": "className",
@@ -249,8 +245,7 @@
         },
         {
           "name": "size",
-          "derive": true,
-          "type": "'large' | 'medium' | 'small'"
+          "derive": true
         },
         {
           "name": "className",
@@ -280,9 +275,7 @@
       "props": [
         {
           "name": "as",
-          "derive": true,
-          "description": "HTML element to render as.",
-          "defaultValue": "'button'"
+          "derive": true
         },
         {
           "name": "label",

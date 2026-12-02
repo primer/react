@@ -24,8 +24,7 @@
     },
     {
       "name": "size",
-      "derive": true,
-      "type": "'small' | 'medium' | 'large'"
+      "derive": true
     },
     {
       "name": "flush",
@@ -37,8 +36,7 @@
     },
     {
       "name": "gap",
-      "derive": true,
-      "type": "'none' | 'condensed'"
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -61,8 +59,7 @@
         },
         {
           "name": "disabled",
-          "derive": true,
-          "description": "Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied."
+          "derive": true
         },
         {
           "name": "size",
@@ -106,8 +103,7 @@
         },
         {
           "name": "keyshortcuts",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "keybindingHint",
@@ -130,8 +126,7 @@
         },
         {
           "name": "disabled",
-          "derive": true,
-          "description": "Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied."
+          "derive": true
         },
         {
           "name": "size",
@@ -274,8 +269,7 @@
         },
         {
           "name": "keyshortcuts",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         },
         {
           "name": "keybindingHint",
