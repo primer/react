@@ -20,15 +20,14 @@ import {reactMajorVersion} from '../utils/environment'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
-   * A custom function component used to render the anchor element.
-   * Will receive the selected text as `children` prop when an item is activated.
+   * A custom function component used to render the anchor element. When `renderAnchor` is `null`, `anchorRef` is required.
    */
   renderAnchor: <T extends Omit<React.HTMLAttributes<HTMLElement>, 'aria-label' | 'aria-labelledby'>>(
     props: T,
   ) => JSX.Element
 
   /**
-   * An override to the internal ref that will be spread on to the renderAnchor
+   * An override to the internal ref spread on to the anchor and used to position the overlay. When `renderAnchor` is `null`, use it to position the overlay against an anchor rendered elsewhere.
    */
   anchorRef?: React.RefObject<HTMLElement | null>
 
@@ -40,14 +39,12 @@ interface AnchoredOverlayPropsWithAnchor {
 
 interface AnchoredOverlayPropsWithoutAnchor {
   /**
-   * A custom function component used to render the anchor element.
-   * When renderAnchor is null, an anchorRef is required.
+   * A custom function component used to render the anchor element. When `renderAnchor` is `null`, `anchorRef` is required.
    */
   renderAnchor: null
 
   /**
-   * An override to the internal renderAnchor ref that will be used to position the overlay.
-   * When renderAnchor is null this can be used to make an anchor that is detached from ActionMenu.
+   * An override to the internal ref spread on to the anchor and used to position the overlay. When `renderAnchor` is `null`, use it to position the overlay against an anchor rendered elsewhere.
    */
   anchorRef: React.RefObject<HTMLElement | null>
   /**
@@ -129,12 +126,13 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
    * Settings for CSS anchor positioning behavior when CSS anchor positioning is active.
    *
    * `fallbackStrategy` controls CSS fallback behavior:
+   *
    * - `"default"`: use built-in CSS fallback rules.
    * - `"none"`: keep the requested side with no CSS fallbacks.
    * - `"opposite-side"`: only allow fallback to the opposite side.
    *
    * `disable`: When `true`, opts this overlay out of native CSS anchor positioning (and the Popover API)
-   *   even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.
+   * even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.
    */
   cssAnchorPositioningSettings?: {fallbackStrategy?: 'default' | 'none' | 'opposite-side'; disable?: boolean}
 }
