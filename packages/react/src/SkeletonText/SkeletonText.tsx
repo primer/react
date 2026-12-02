@@ -5,13 +5,21 @@ import {clsx} from 'clsx'
 import skeletonClasses from '../Skeleton/skeleton.module.css'
 
 interface SkeletonTextProps extends Omit<HTMLProps<HTMLElement>, 'size'> {
-  /** Size of the text that the skeleton is replacing. */
+  /**
+   * Size of the text that the skeleton is replacing.
+   *
+   * @default 'bodyMedium'
+   */
   size?: 'display' | 'titleLarge' | 'titleMedium' | 'titleSmall' | 'bodyLarge' | 'bodyMedium' | 'bodySmall' | 'subtitle'
-  /** Number of lines of skeleton text to render. */
+  /**
+   * Number of lines of skeleton text to render.
+   *
+   * @default 1
+   */
   lines?: number
-  /** Maximum width that the line(s) of skeleton text can take up.  Accepts any valid CSS `max-width` value. */
+  /** Maximum width that the line(s) of skeleton text can take up. Accepts any valid CSS `max-width` value. */
   maxWidth?: React.CSSProperties['maxWidth']
-  /** Class name for custom styling */
+  /** Class name for custom styling. */
   className?: string
 }
 

@@ -7,9 +7,19 @@ import skeletonClasses from '../Skeleton/skeleton.module.css'
 import {clsx} from 'clsx'
 
 interface SkeletonAvatarProps extends Omit<React.HTMLProps<HTMLElement>, 'size'> {
-  /** Class name for custom styling */
+  /** Class name for custom styling. */
   className?: string
+  /**
+   * Sets the width and height of the skeleton avatar in pixels.
+   *
+   * @default 20
+   */
   size?: AvatarProps['size']
+  /**
+   * Sets the shape of the skeleton avatar to a square if true. If false, the skeleton avatar will be circular.
+   *
+   * @default false
+   */
   square?: AvatarProps['square']
 }
 

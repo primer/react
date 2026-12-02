@@ -127,6 +127,45 @@ function mergeDerivedProps(
   })
 }
 
+/**
+ * Derive one component's props, and its `passthrough` when the docs don't author one
+ */
+function deriveComponentDocs(
+  authoredDocs: AuthoredDocsFile,
+  tsInfo: Pick<TSParsedComponentInfo, 'props' | 'passthrough'> | undefined,
+): DocsFile {
+  const passthrough = authoredDocs.passthrough ?? tsInfo?.passthrough
+
+  return {
+    ...authoredDocs,
+    props: mergeDerivedProps(authoredDocs.props, tsInfo?.props),
+    ...(passthrough && {passthrough}),
+  }
+}
+
+function getSubcomponentNames(authoredDocs: AuthoredDocsFile): string[] {
+  return (authoredDocs.subcomponents ?? []).map(sub => sub.name)
+}
+
+/**
+ * Merge TypeScript-derived prop info into the authored docs for every prop marked `derive`
+ */
+export function deriveDocs(authoredDocs: AuthoredDocsFile, parsedTSInfo: TSParsedComponentInfo): DocsFile {
+  const tsSubComponents = Object.values(parsedTSInfo.subComponents ?? {})
+  const docs: DocsFile = deriveComponentDocs(authoredDocs, parsedTSInfo)
+
+  if (authoredDocs.subcomponents) {
+    docs.subcomponents = authoredDocs.subcomponents.map(sub =>
+      deriveComponentDocs(
+        sub,
+        tsSubComponents.find(tsSub => tsSub.componentName === sub.name),
+      ),
+    )
+  }
+
+  return docs
+}
+
 export function processDocsFile(docsFilePath: string): DocsFile {
   const fileContent = fs.readFileSync(docsFilePath, 'utf-8')
   const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
@@ -140,24 +179,20 @@ export function processDocsFile(docsFilePath: string): DocsFile {
     return authoredDocs
   }
 
-  const parsedTSInfo = parseTypeInfo(path.dirname(docsFilePath), authoredDocs.name)
+  const parsedTSInfo = parseTypeInfo(
+    path.dirname(docsFilePath),
+    authoredDocs.name,
+    undefined,
+    getSubcomponentNames(authoredDocs),
+  )
+  const docs = deriveDocs(authoredDocs, parsedTSInfo)
 
   if (printAllSummary) {
-    const summary = createComparisonSummary(authoredDocs.props, parsedTSInfo)
+    const summary = createComparisonSummary(docs.props, parsedTSInfo)
     logPropComparison(summary)
   }
 
-  authoredDocs.props = mergeDerivedProps(authoredDocs.props, parsedTSInfo.props)
-
-  if (authoredDocs.subcomponents) {
-    const tsSubComponents = Object.values(parsedTSInfo.subComponents ?? {})
-    authoredDocs.subcomponents = authoredDocs.subcomponents.map(sub => ({
-      ...sub,
-      props: mergeDerivedProps(sub.props, tsSubComponents.find(tsSub => tsSub.componentName === sub.name)?.props),
-    }))
-  }
-
-  return authoredDocs
+  return docs
 }
 
 /**
@@ -204,11 +239,13 @@ export function compareTSDocsForComponent(componentPath: string) {
   }
 
   const fileContent = fs.readFileSync(componentDocsFile, 'utf-8')
-  const docs: DocsFile = JSON.parse(fileContent)
+  const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
   const componentEntry = path.dirname(componentDocsFile)
   const program = getTSProgram(componentEntry)
 
-  const parsedTSInfo = parseTypeInfo(componentEntry, docs.name, program)
+  const parsedTSInfo = parseTypeInfo(componentEntry, authoredDocs.name, program, getSubcomponentNames(authoredDocs))
+  // Compare against the derived docs so `derive`d props reflect what will actually be published
+  const docs = deriveDocs(authoredDocs, parsedTSInfo)
 
   const results = createComparisonSummary(docs.props, parsedTSInfo)
 

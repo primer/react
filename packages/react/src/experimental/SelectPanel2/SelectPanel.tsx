@@ -56,27 +56,88 @@ const SelectPanelContext = React.createContext<{
 const responsiveButtonSizes: ResponsiveValue<'small' | 'medium'> = {narrow: 'medium', regular: 'small'}
 
 export type SelectPanelProps = {
+  /**
+   * A descriptive title for the panel.
+   */
   title: string
+  /**
+   * When provided, a description is displayed below the title.
+   */
   description?: string
+  /**
+   * How the panel is displayed. Pass a responsive value to use a different variant on narrow viewports.
+   *
+   * @default {regular: 'anchored', narrow: 'full-screen'}
+   */
   variant?: 'anchored' | 'modal' | ResponsiveValue<'anchored' | 'modal', 'full-screen' | 'bottom-sheet'>
+  /**
+   * How items are selected. With `instant`, selecting an item submits and closes the panel, and the footer's save and cancel buttons are hidden.
+   *
+   * @default 'multiple'
+   */
   selectionVariant?: 'single' | 'multiple' | 'instant'
+  /**
+   * Base id for the panel's title and description elements. Generated when omitted.
+   */
   id?: string
 
+  /**
+   * Whether the panel is open on first render, when `open` is not set.
+   *
+   * @default false
+   */
   defaultOpen?: boolean
+  /**
+   * Controls whether the panel is open. When omitted, the panel manages its open state internally.
+   */
   open?: boolean
+  /**
+   * A ref to the element the panel is anchored to. Use it to anchor the panel to an element outside of `SelectPanel`.
+   */
   anchorRef?: React.RefObject<HTMLButtonElement | null>
+  /**
+   * Settings passed to the anchored positioning of the panel.
+   */
   anchoredPositionSettings?: Partial<PositionSettings>
 
+  /**
+   * Called when the panel is closed without submitting, for example by the cancel or close button or by clicking outside.
+   */
   onCancel?: () => void
+  /**
+   * When provided, a clear selection button is shown in the header, and this is called when it is pressed.
+   */
   onClearSelection?: undefined | (() => void)
+  /**
+   * Called when the selection is submitted. The panel closes on submit.
+   */
   onSubmit?: (event?: React.FormEvent<HTMLFormElement>) => void
 
   // TODO: move these to SelectPanel.Overlay or overlayProps
+  /**
+   * Sets the width of the panel, pick from our set list of widths, or pass `auto` to size it to its content. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`.
+   *
+   * @default 'medium'
+   */
   width?: OverlayProps['width']
+  /**
+   * Not used. Kept for backward compatibility; the panel height always fits its content up to `maxHeight`.
+   */
   height?: 'fit-content' // not used, keeping it around temporary for backward compatibility
+  /**
+   * Sets the maximum height of the panel, pick from our set list of heights, or pass `fit-content` to size it to its content. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`.
+   *
+   * @default 'large'
+   */
   maxHeight?: Exclude<OverlayProps['maxHeight'], 'xsmall'>
 
+  /**
+   * The panel contents. Recommended: `SelectPanel.Button`, `SelectPanel.Header`, `ActionList`, `SelectPanel.Loading`, `SelectPanel.Message`, `SelectPanel.Footer`.
+   */
   children: React.ReactNode
+  /**
+   * Class name applied to the panel overlay.
+   */
   className?: string
 }
 
@@ -350,12 +411,14 @@ const SelectPanelButton = React.forwardRef<HTMLButtonElement, ButtonProps>((prop
 
 SelectPanelButton.__SLOT__ = Symbol('SelectPanel.Button')
 
-const SelectPanelHeader: FCWithSlotMarker<React.ComponentPropsWithoutRef<'div'> & {onBack?: () => void}> = ({
-  children,
-  onBack,
-  className,
-  ...props
-}) => {
+const SelectPanelHeader: FCWithSlotMarker<
+  React.ComponentPropsWithoutRef<'div'> & {
+    /**
+     * When provided, a back button is shown before the title, and this is called when it is pressed.
+     */
+    onBack?: () => void
+  }
+> = ({children, onBack, className, ...props}) => {
   const [slots, childrenWithoutSlots] = useSlots(children, {
     searchInput: SelectPanelSearchInput,
   })
@@ -552,10 +615,34 @@ const SecondaryCheckbox: React.FC<CheckboxProps> = ({id, children, className, ..
   )
 }
 
-export type SelectPanelSecondaryActionProps = {children: React.ReactNode} & (
-  | ({variant: 'button'} & Partial<Omit<ButtonProps, 'variant'>>)
-  | ({variant: 'link'} & Partial<LinkProps>)
-  | ({variant: 'checkbox'; id?: string} & CheckboxProps)
+export type SelectPanelSecondaryActionProps = {
+  /**
+   * The label of the secondary action.
+   */
+  children: React.ReactNode
+} & (
+  | ({
+      /**
+       * The kind of secondary action: a button, a link, or a checkbox.
+       */
+      variant: 'button'
+    } & Partial<Omit<ButtonProps, 'variant'>>)
+  | ({
+      /**
+       * The kind of secondary action: a button, a link, or a checkbox.
+       */
+      variant: 'link'
+    } & Partial<LinkProps>)
+  | ({
+      /**
+       * The kind of secondary action: a button, a link, or a checkbox.
+       */
+      variant: 'checkbox'
+      /**
+       * The `id` of the checkbox. Generated when omitted.
+       */
+      id?: string
+    } & CheckboxProps)
 )
 
 const SelectPanelSecondaryAction: React.FC<SelectPanelSecondaryActionProps> = ({variant, ...props}) => {
@@ -580,15 +667,38 @@ const SelectPanelLoading = ({children = 'Fetching items...'}: React.PropsWithChi
   )
 }
 
-export type SelectPanelMessageProps = {children: React.ReactNode} & (
+export type SelectPanelMessageProps = {
+  /**
+   * The message body.
+   */
+  children: React.ReactNode
+} & (
   | {
+      /**
+       * `full` shows a title and body, and `inline` shows a compact message with an alert icon. Defaults to `full` for the `empty` variant and `inline` otherwise.
+       */
       size?: 'full'
+      /**
+       * Title of the message. Required with `size="full"`; the `inline` size does not accept `title`.
+       */
       title: string // title is required with size:full
+      /**
+       * The kind of message. `error` and `warning` show an alert icon, and `empty` is only valid with `size="full"`.
+       */
       variant: 'warning' | 'error' | 'empty' // default: warning
     }
   | {
+      /**
+       * `full` shows a title and body, and `inline` shows a compact message with an alert icon. Defaults to `full` for the `empty` variant and `inline` otherwise.
+       */
       size?: 'inline'
+      /**
+       * Title of the message. Required with `size="full"`; the `inline` size does not accept `title`.
+       */
       title?: never // title is invalid with size:inline
+      /**
+       * The kind of message. `error` and `warning` show an alert icon, and `empty` is only valid with `size="full"`.
+       */
       variant: 'warning' | 'error' // variant:empty + size:inline = invalid combination
     }
 )

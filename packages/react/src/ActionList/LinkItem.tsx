@@ -18,6 +18,9 @@ type LinkProps = {
   target?: string
   type?: string
   referrerPolicy?: React.AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy']
+  /**
+   * Class name applied to the item's root element.
+   */
   className?: string
 }
 

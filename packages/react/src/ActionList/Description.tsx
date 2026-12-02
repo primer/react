@@ -11,13 +11,23 @@ export type ActionListDescriptionProps = {
    *
    * - `"inline"` - Secondary text is positioned beside primary text.
    * - `"block"` - Secondary text is positioned below primary text.
+   *
+   * @default 'inline'
    */
   variant?: 'inline' | 'block'
 
+  /**
+   * Class name applied to the description element.
+   */
   className?: string
+  /**
+   * Inline styles applied to the description element.
+   */
   style?: React.CSSProperties
   /**
    * Whether the inline description should truncate the text on overflow.
+   *
+   * @default false
    */
   truncate?: boolean
 }

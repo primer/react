@@ -5,16 +5,19 @@
   "a11yReviewed": "2025-01-08",
   "stories": [],
   "importPath": "@primer/react",
-  "props": [],
+  "props": [
+    {
+      "name": "as",
+      "derive": true
+    }
+  ],
   "subcomponents": [
     {
       "name": "Header.Item",
       "props": [
         {
           "name": "full",
-          "type": "string",
-          "defaultValue": "",
-          "description": "Stretches item to fill the available space"
+          "derive": true
         }
       ]
     },
@@ -24,13 +27,15 @@
         {
           "name": "href",
           "type": "string",
-          "defaultValue": "",
           "description": "URL to be used for the Link"
         },
         {
+          "name": "to",
+          "derive": true
+        },
+        {
           "name": "as",
-          "type": "React.ElementType",
-          "defaultValue": "\"a\""
+          "derive": true
         }
       ],
       "passthrough": {

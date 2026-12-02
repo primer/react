@@ -87,8 +87,7 @@
     },
     {
       "name": "renderGroup",
-      "derive": true,
-      "type": "typeof Group"
+      "derive": true
     },
     {
       "name": "variant",
@@ -227,11 +226,7 @@
           "name": "fullScreenOnNarrow",
           "derive": true
         }
-      ],
-      "passthrough": {
-        "element": "TextInput",
-        "url": "/react/TextInput"
-      }
+      ]
     },
     {
       "name": "FilteredActionList.BodyLoader",
