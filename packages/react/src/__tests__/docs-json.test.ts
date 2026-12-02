@@ -77,29 +77,30 @@ function getDocumentedComponents(): Set<unknown> {
   return documented
 }
 
+const documented = getDocumentedComponents()
+
+const exportedComponents = Object.entries(entrypoints).flatMap(([importPath, module = {}]) => {
+  return Object.entries(module)
+    .filter(([name, value]) => {
+      return isComponent(name, value)
+    })
+    .map(([name, value]) => {
+      return {
+        importPath,
+        name,
+        value,
+      }
+    })
+})
+
 describe('*.docs.json', () => {
-  it('exports each documented component from its importPath', () => {
-    const missing = docsFiles
-      .filter(({docs}) => {
-        const module = entrypoints[docs.importPath]
-        return !module || !isComponent(docs.name, resolveExport(module, docs.name))
-      })
-      .map(({file, docs}) => {
-        return `${file}: ${docs.name} from ${docs.importPath}`
-      })
-    expect(missing).toEqual([])
+  it.each(docsFiles)('$file exports $docs.name from $docs.importPath', ({docs}) => {
+    const module = entrypoints[docs.importPath]
+    expect(module, `${docs.importPath} is not a known entrypoint`).toBeDefined()
+    expect(isComponent(docs.name, resolveExport(module ?? {}, docs.name))).toBe(true)
   })
 
-  it('documents every exported component', () => {
-    const documented = getDocumentedComponents()
-    const undocumented: Array<string> = []
-    for (const [importPath, module = {}] of Object.entries(entrypoints)) {
-      for (const [name, value] of Object.entries(module)) {
-        if (isComponent(name, value) && !documented.has(value)) {
-          undocumented.push(`${importPath}: ${name}`)
-        }
-      }
-    }
-    expect(undocumented).toEqual([])
+  it.each(exportedComponents)('$name from $importPath has a docs.json file', ({value}) => {
+    expect(documented.has(value)).toBe(true)
   })
 })
