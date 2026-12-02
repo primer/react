@@ -46,74 +46,64 @@
     {
       "name": "cols",
       "type": "number",
-      "defaultValue": "",
+      "defaultValue": "30",
       "description": "Specifies the visible width of a text area."
     },
     {
       "name": "rows",
       "type": "number",
-      "defaultValue": "",
+      "defaultValue": "7",
       "description": "Specifies the visible height of a text area."
     },
     {
       "name": "block",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Expands with width of the component to fill the parent elements"
+      "derive": true
     },
     {
       "name": "resize",
-      "type": "'both' | 'horizontal' | 'vertical' | 'none'",
-      "defaultValue": "'both'",
-      "description": "Changes the resize behavior"
+      "derive": true
     },
     {
       "name": "autoSize",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Allows the textarea to grow to fit its content"
+      "derive": true
     },
     {
       "name": "characterLimit",
-      "type": "number",
-      "description": "The maximum number of characters allowed in the textarea"
+      "derive": true
     },
     {
       "name": "contrast",
-      "type": "boolean",
-      "defaultValue": "false",
-      "deprecated": true,
-      "description": "Deprecated. Omit this prop to use the default background."
+      "derive": true,
+      "deprecated": true
+    },
+    {
+      "name": "disabled",
+      "derive": true
     },
     {
       "name": "validationStatus",
-      "type": "'success' | 'error' | undefined",
-      "defaultValue": "",
-      "description": "Style the textarea to match the current form validation status"
+      "derive": true,
+      "type": "'error' | 'success'"
     },
     {
       "name": "ref",
       "type": "React.RefObject<HTMLTextAreaElement>"
     },
     {
-      "name": "as",
-      "type": "React.ElementType",
-      "defaultValue": "\"input\""
+      "name": "className",
+      "derive": true
     },
     {
-      "name": "className",
-      "type": "string | undefined",
-      "description": "The className to apply to the wrapper element"
+      "name": "style",
+      "derive": true
     },
     {
       "name": "minHeight",
-      "type": "number",
-      "description": "The minimum height of the textarea"
+      "derive": true
     },
     {
       "name": "maxHeight",
-      "type": "number",
-      "description": "The maximum height of the textarea"
+      "derive": true
     }
   ],
   "subcomponents": []
