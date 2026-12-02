@@ -324,10 +324,7 @@ test('active section and check weights total 100 and candidates carry no weight'
     Object.values(sections).reduce((sum, section) => sum + section.weight, 0),
     100,
   )
-  assert.equal(
-    Object.values(candidateChecks).reduce((sum, check) => sum + check.proposedWeight, 0),
-    0,
-  )
+  assert.equal(Object.values(candidateChecks).reduce((sum, check) => sum + check.proposedWeight, 0), 0)
   for (const [sectionId, section] of Object.entries(sections)) {
     const weight = Object.values(checks)
       .filter(check => check.section === Number(sectionId))
