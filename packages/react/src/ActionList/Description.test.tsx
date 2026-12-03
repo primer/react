@@ -19,7 +19,8 @@ describe('ActionList.Description', () => {
     const description = page.getByText('Item 1 description', {exact: true})
     expect(description.element().tagName).toBe('SPAN')
     await expect.element(description).toHaveStyle('flex-basis: auto')
-    await expect.element(description).not.toHaveStyle('overflow: ellipsis')
+    await expect.element(description).not.toHaveStyle('overflow: hidden')
+    await expect.element(description).not.toHaveStyle('text-overflow: ellipsis')
     await expect.element(description).not.toHaveStyle('white-space: nowrap')
   })
   it('should render the description as `Truncate` when truncate is true', async () => {
@@ -40,6 +41,8 @@ describe('ActionList.Description', () => {
     await expect.element(description).toHaveStyle('text-overflow: ellipsis')
     await expect.element(description).toHaveStyle('overflow: hidden')
     await expect.element(description).toHaveStyle('white-space: nowrap')
+    const label = description.element().parentElement?.querySelector(`.${classes.ItemLabel}`)
+    expect(label).toHaveStyle('flex-shrink: 0')
   })
   it('should render the description in a new line when variant is block', () => {
     HTMLRender(
@@ -56,6 +59,20 @@ describe('ActionList.Description', () => {
       'data-component',
       'ActionList.Item--DividerContainer',
     )
+  })
+  it('should keep a long inline label within the available width', () => {
+    const {container} = HTMLRender(
+      <ActionList style={{width: 200}}>
+        <ActionList.Item>
+          Description with truncation and complex children
+          <ActionList.Description truncate>Additional description</ActionList.Description>
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    const wrapper = container.querySelector(`.${classes.ItemDescriptionWrap}`)!
+    const label = container.querySelector(`.${classes.ItemLabel}`)!
+    expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(wrapper.getBoundingClientRect().width)
   })
   it('should support a custom `className`', () => {
     const Element = () => {
