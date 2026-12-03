@@ -472,6 +472,23 @@ export const checks = {
       {doc: 'ADR-026', quote: "We'll reuse field names and `reason` values for the same behavior across components."},
     ],
   },
+  'PARTS-STORY': {
+    section: 1,
+    weight: 0,
+    method: 'deterministic',
+    severity: 'NIT',
+    title: 'A story composes the parts',
+    intent: 'The parts API can be graded and seen in Storybook.',
+    pass: 'The `Default (With Parts)` story, or `Default` when there is none, renders every part. `NOT MEASURED` without a harness run.',
+    gap: 'A part is rendered by neither story. Fix: add a `Default (With Parts)` story that composes the parts.',
+    na: 'The component has no parts.',
+    sources: [
+      {
+        doc: 'ADR-026',
+        quote: 'Components will expose parts where consumers need to arrange their own layouts or combine behavior.',
+      },
+    ],
+  },
   'MERGE-HANDLER-ORDER': {
     section: 3,
     weight: 0,

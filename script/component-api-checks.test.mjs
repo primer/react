@@ -296,6 +296,10 @@ test('maps harness results to check rows', async () => {
   assert.match(checks['API-01'].evidence, /root renders no element/)
   assert.equal(checks['PART-AS'].verdict, 'UNRESOLVED')
   assert.match(checks['PART-AS'].evidence, /No `as` prop on Widget\.Footer, Widget\.Anchor/)
+  assert.equal(checks['PARTS-STORY'].verdict, 'GAP')
+  assert.match(checks['PARTS-STORY'].evidence, /renders Widget\.Footer\. Fix: add a `Default \(With Parts\)` story/)
+  assert.equal((await rows('Widget', report(inventory, harness.slice(0, 2))))['PARTS-STORY'].verdict, 'PASS')
+  assert.equal((await rows('Widget', report(inventory)))['PARTS-STORY'].verdict, 'NOT MEASURED')
 
   harness[1].results[3] = result('MERGE-HANDLER-ORDER', 'fail')
   assert.equal((await rows('Widget', report(inventory, harness)))['MERGE-HANDLER-ORDER'].verdict, 'GAP')

@@ -650,6 +650,27 @@ function harnessRow(id, results) {
   return {...result, verdict: 'PASS', evidence}
 }
 
+// PARTS-STORY: a part the harness found in neither story. The root always renders in `Default`.
+function partsStoryRow(component, entries) {
+  const parts = entries.filter(entry => entry.part !== component)
+  if (entries.length === 0)
+    return row(
+      'PARTS-STORY',
+      'NOT MEASURED',
+      `No harness case for ${component}.`,
+      `Run ${harnessFile} for ${component} and pass --harness`,
+    )
+  if (parts.length === 0) return row('PARTS-STORY', 'N/A', `${harnessFile}: ${component} has no parts.`, 'No parts')
+  const missing = parts.filter(entry => entry.results.some(result => result.verdict === 'not rendered'))
+  if (missing.length === 0)
+    return row('PARTS-STORY', 'PASS', `${harnessFile}: the graded stories render ${list(parts.map(p => p.part))}.`)
+  return row(
+    'PARTS-STORY',
+    'GAP',
+    `${harnessFile}: neither \`Default (With Parts)\` nor \`Default\` renders ${list(missing.map(p => p.part))}. Fix: add a \`Default (With Parts)\` story that composes the parts.`,
+  )
+}
+
 // Replaces rows with harness results. Without a harness case, SELECTOR-01 and ACCESS-01 are not measured.
 export function applyHarness(checks, component, entries) {
   const results = new Map()
@@ -658,7 +679,7 @@ export function applyHarness(checks, component, entries) {
       if (!results.has(result.check)) results.set(result.check, [])
       results.get(result.check).push({...result, part: entry.part})
     }
-  const merged = [...checks]
+  const merged = [...checks, partsStoryRow(component, entries)]
   for (const id of mergeChecks) if (results.has(id)) merged.push(harnessRow(id, results.get(id)))
   for (const id of ['SELECTOR-01', 'ACCESS-01'])
     if (!merged.some(check => check.id === id))
