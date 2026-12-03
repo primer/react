@@ -11,6 +11,8 @@ import {
 import yargs from 'yargs'
 import {hideBin} from 'yargs/helpers'
 
+export {getTSProgram, parseTypeInfo}
+
 export interface PropCompareError {
   name: string
   missingInTS?: boolean

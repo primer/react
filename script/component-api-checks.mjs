@@ -7,8 +7,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {renderCatalog} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 
-// Parts and props for every docs.json from @primer/doc-gen. parseTypeInfo comes from the doc-gen
-// source, which Node loads with type stripping. createComparisonSummary comes from the built package
+// Parts and props for every docs.json from the built @primer/doc-gen
 // (`npm run build --workspace @primer/doc-gen`).
 const importPathEntries = {
   '@primer/react': 'main',
@@ -103,8 +102,7 @@ function entryExports(program, repoRoot) {
 // One record per component a docs.json describes: its `name`, plus any other `<X>.<Part>` prefix
 // among its subcomponents (the DataTable docs describe Table parts).
 export async function runDocGen(repoRoot) {
-  const {getTSProgram, parseTypeInfo} = await import('../packages/doc-gen/src/ts-utils.ts')
-  const {createComparisonSummary} = await import('@primer/doc-gen')
+  const {createComparisonSummary, getTSProgram, parseTypeInfo} = await import('@primer/doc-gen')
   const {default: ts} = await import('typescript')
   const program = getTSProgram(path.join(repoRoot, 'packages/react'))
   const srcDir = path.join(repoRoot, 'packages/react/src')
@@ -164,7 +162,7 @@ export async function runDocGen(repoRoot) {
       components.push(record)
     }
   }
-  return {docGen: 'packages/doc-gen/src/ts-utils.ts', exports: entryExports(program, repoRoot), components}
+  return {docGen: '@primer/doc-gen', exports: entryExports(program, repoRoot), components}
 }
 
 // The doc-gen record for a component: the one whose docs.json sits in the component directory
