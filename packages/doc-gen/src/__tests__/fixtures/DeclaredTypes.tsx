@@ -104,6 +104,23 @@ function Inherited(props: InheritedProps) {
   return <div>{String(props.loading)}</div>
 }
 
+interface DirectBaseProps {
+  /**
+   * Inherited description
+   * @default true
+   * @deprecated Use another prop
+   */
+  enabled?: boolean
+}
+
+interface DirectInheritedProps extends DirectBaseProps {
+  enabled: boolean
+}
+
+function DirectInherited(props: DirectInheritedProps) {
+  return <div>{String(props.enabled)}</div>
+}
+
 export const DeclaredTypes = Object.assign(Root, {
   Option,
   Polymorphic,
@@ -111,4 +128,5 @@ export const DeclaredTypes = Object.assign(Root, {
   HeadingLike,
   Documented,
   Inherited,
+  DirectInherited,
 })

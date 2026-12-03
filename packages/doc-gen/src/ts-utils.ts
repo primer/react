@@ -168,7 +168,7 @@ function getJSDocInfo(checker: Checker, prop: TSSymbol, localDeclarations: ts.De
         return property ? [property] : []
       })
     })
-    const documentedProp = [prop, ...inherited].find(
+    const documentedProp = [...inherited, prop].find(
       symbol => symbol.getDocumentationComment(checker) || symbol.getJsDocTags(checker).length > 0,
     )
     const tags = documentedProp?.getJsDocTags(checker) ?? []

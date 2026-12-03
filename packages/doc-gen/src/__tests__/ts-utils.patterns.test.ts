@@ -104,6 +104,15 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(info.subComponents?.Inherited.props.active?.description).toBe('Component description')
     })
 
+    it('inherits default and deprecated tags from a directly extended interface', () => {
+      expect(info.subComponents?.DirectInherited.props.enabled).toMatchObject({
+        description: 'Inherited description',
+        defaultValue: 'true',
+        deprecated: true,
+        required: true,
+      })
+    })
+
     it('resolves props declared differently across union variants', () => {
       expect(typeOf('href')).toBe('string')
     })
