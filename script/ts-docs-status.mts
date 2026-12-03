@@ -48,7 +48,7 @@ function getComponentStatus(
       status.passingProps.push(propName)
     } else if (propResult.missingInTS && inheritedPropNames.includes(propName)) {
       status.inheritedProps.push(propName)
-    } else if (isOverridden(authoredProps.find(prop => prop.name === propName))) {
+    } else if (!propResult.missingInTS && isOverridden(authoredProps.find(prop => prop.name === propName))) {
       status.overriddenProps.push(propName)
     } else {
       status.brokenProps.push(propName)
