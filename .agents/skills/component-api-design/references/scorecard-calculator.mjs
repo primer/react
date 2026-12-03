@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.13.0'
+export const rubricVersion = '0.14.0'
 
 export const sections = {
   1: 'Parts and structure',
@@ -355,11 +355,11 @@ export const checks = {
     severity: 'FIX',
     title: 'Default paths keep their accessible semantics',
     intent: 'Primer keeps its accessibility defaults on the default path, including after an element swap.',
-    pass: 'The harness finds a named element with the expected role in the rendered Default story, every ARIA ID reference resolves, each `as` swap keeps a named role, and a reviewer finds tests that cover keyboard and focus.',
+    pass: 'The harness finds a named element with the expected role in the rendered story, every ARIA ID reference resolves, each `as` swap keeps a named role, and a reviewer finds tests that cover keyboard and focus.',
     gap: 'A harness assertion fails, or a reviewer finds a required role, name, keyboard or focus behavior missing.',
     na: 'Never. `NOT MEASURED` without a harness case.',
     judgment: [
-      "Grade only what the evidence shows. The harness proves role, name and ID references on the rendered Default story and after each `as` swap. A reviewer reads the component's tests for keyboard and focus coverage. Without a harness case, report `NOT MEASURED` with the reason. Parts outside the Default story stay `UNRESOLVED`.",
+      "Grade only what the evidence shows. The harness proves role, name and ID references on the rendered story and after each `as` swap. A reviewer reads the component's tests for keyboard and focus coverage. Without a harness case, report `NOT MEASURED` with the reason. Parts the graded story does not render stay `UNRESOLVED`.",
     ],
     sources: [
       {doc: 'ADR-026', quote: "The component's MAS grade shouldn't regress"},

@@ -98,6 +98,36 @@ Default.play = async ({canvas, userEvent}: StoryContext) => {
   await userEvent.click(canvas.getByRole('button', {name: 'Show dialog'}))
 }
 
+export const DefaultWithParts = () => {
+  const [isOpen, setIsOpen] = useState(false)
+  const onDialogClose = useCallback(() => setIsOpen(false), [])
+  return (
+    <>
+      <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
+      {isOpen && (
+        <Dialog title="My Dialog" onClose={onDialogClose}>
+          <Dialog.Header>
+            <Dialog.Title>My Dialog</Dialog.Title>
+            <Dialog.Subtitle>Subtitle</Dialog.Subtitle>
+            <Dialog.CloseButton onClose={onDialogClose} />
+          </Dialog.Header>
+          <Dialog.Body>{lipsum}</Dialog.Body>
+          <Dialog.Footer>
+            <Dialog.Buttons
+              buttons={[
+                {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+                {buttonType: 'primary', content: 'Proceed', onClick: onDialogClose},
+              ]}
+            />
+          </Dialog.Footer>
+        </Dialog>
+      )}
+    </>
+  )
+}
+DefaultWithParts.storyName = 'Default (With Parts)'
+DefaultWithParts.play = Default.play
+
 type Positions = 'center' | 'left' | 'right'
 
 export const Playground = (

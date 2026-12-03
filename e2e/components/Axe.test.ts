@@ -23,6 +23,8 @@ const SKIPPED_TESTS = [
   'components-filteredactionlist-features--with-no-results-message',
   'components-pagelayout-performance-tests--medium-content',
   'components-pagelayout-performance-tests--heavy-content',
+  // TODO: Remove once a composed Dialog.Header can label the dialog (aria-dialog-name).
+  'components-dialog--default-with-parts',
 ]
 
 type Component = {

@@ -645,7 +645,7 @@ function harnessRow(id, results) {
       ...result,
       verdict: 'UNRESOLVED',
       evidence: `${evidence}${missingNote}`,
-      reason: 'Check the parts the Default story does not render by hand',
+      reason: 'Check by hand the parts that neither the Default nor the Default (With Parts) story renders',
     }
   return {...result, verdict: 'PASS', evidence}
 }
