@@ -1,17 +1,33 @@
 ---
-name: component-testing
-description: 'Use when authoring, modifying, reviewing, or debugging Primer React component and hook tests in Vitest browser mode. Do not use for Node/SSR tests, standalone Playwright visual or accessibility tests, or component implementation without test changes.'
+name: testing
+description: 'Use when adding, modifying, reviewing, or debugging tests for scripts or Primer React components and hooks. Covers Node-based Vitest script tests and browser-mode component tests. Do not use for other Node/SSR tests, standalone Playwright visual or accessibility tests, or component implementation without test changes.'
 ---
 
-# Component Testing
+# Testing
 
-Use these conventions for Primer React component and hook tests in Vitest browser
-mode. Test observable behavior and the component's public contract rather than
-its implementation details.
+Test observable behavior and public contracts rather than implementation details.
 
 Read [the testing guide](../../../contributor-docs/testing.md) for strategy,
-environment setup, and commands. Keep Node/SSR tests and the separate Playwright
-visual and accessibility suites on the APIs available in their own environments.
+environment setup, and commands.
+
+## Script tests
+
+Cover the behavior of files in `script/` directories with Vitest tests. Run them
+in a Node-configured Vitest project (`environment: 'node'`), not a browser
+project. Ensure the Node project's `include` patterns discover the tests and
+that the root `vitest.config.mts` includes the project, so `npm test` runs them.
+Exclude the tests from browser projects if their patterns would include them.
+
+For example, `packages/react/vitest.config.mts` is the React package's Node
+project, but its explicit `include` currently only lists tests in `src/__tests__`.
+Extend it for script tests, or add and register a Node project if none exists for
+the script directory.
+
+## Component tests
+
+Use the following conventions for Primer React component and hook tests in Vitest
+browser mode. Keep other Node/SSR tests and the separate Playwright visual and
+accessibility suites on the APIs available in their own environments.
 
 ## Start with RTL rendering and browser interactions
 
