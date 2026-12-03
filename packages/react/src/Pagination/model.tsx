@@ -1,3 +1,7 @@
+export function defaultHrefBuilder(page: number) {
+  return `#${page}`
+}
+
 export function buildPaginationModel(
   pageCount: number,
   currentPage: number,
@@ -153,7 +157,7 @@ export type PageDataProps = {
 
 export function buildComponentData(
   page: PageType,
-  hrefBuilder: (n: number) => string,
+  hrefBuilder: (n: number) => string | undefined,
   onClick: (e: React.MouseEvent) => void,
 ): PageDataProps {
   const props = {}

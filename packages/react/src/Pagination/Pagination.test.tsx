@@ -1,10 +1,10 @@
 import {render as HTMLRender} from '@testing-library/react'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import Pagination from '../Pagination'
 import {ReactRouterLikeLink} from './mocks/ReactRouterLink'
 import {implementsClassName} from '../utils/testing'
 import classes from './Pagination.module.css'
-import {page} from 'vitest/browser'
+import {page, userEvent} from 'vitest/browser'
 
 describe('Pagination', () => {
   implementsClassName(props => <Pagination pageCount={5} currentPage={1} {...props} />, classes.PaginationContainer)
@@ -27,6 +27,25 @@ describe('Pagination', () => {
     )
 
     expect(container.querySelectorAll('a').length).toEqual(10)
+  })
+
+  it('preserves the configured navigation structure and click contract', async () => {
+    const onPageChange = vi.fn((event: React.MouseEvent) => event.preventDefault())
+    HTMLRender(
+      <Pagination pageCount={20} currentPage={10} hrefBuilder={num => `?page=${num}`} onPageChange={onPageChange} />,
+    )
+
+    const nav = page.getByRole('navigation', {name: 'Pagination'})
+    const current = nav.getByRole('link', {name: 'Page 10', exact: true})
+    const next = nav.getByRole('link', {name: 'Next Page'})
+    const steps = nav.element().firstElementChild
+    expect(steps).toHaveClass(classes.TablePaginationSteps)
+    expect(steps?.lastElementChild).toBe(next.element())
+    await expect.element(current).toHaveAttribute('aria-current', 'page')
+    await expect.element(next).toHaveAttribute('href', '?page=11')
+    await userEvent.click(next)
+    expect(onPageChange).toHaveBeenCalledWith(expect.anything(), 11)
+    await expect.element(current).toHaveAttribute('aria-current', 'page')
   })
 
   describe('data-component attributes', () => {
