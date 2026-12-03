@@ -1,7 +1,13 @@
 import fs from 'fs'
 import path from 'path'
 import type {AuthoredDocsFile, AuthoredDocsPropInfo, DocsFile, DocsPropInfo} from './types'
-import {getTSProgram, parseTypeInfo, updateJSDocsForProp, type TSParsedComponentInfo, type TSPropInfo} from './ts-utils'
+import {
+  getSharedTSProgram,
+  parseTypeInfo,
+  updateJSDocsForProp,
+  type TSParsedComponentInfo,
+  type TSPropInfo,
+} from './ts-utils'
 import yargs from 'yargs'
 import {hideBin} from 'yargs/helpers'
 
@@ -241,7 +247,7 @@ export function compareTSDocsForComponent(componentPath: string) {
   const fileContent = fs.readFileSync(componentDocsFile, 'utf-8')
   const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
   const componentEntry = path.dirname(componentDocsFile)
-  const program = getTSProgram(componentEntry)
+  const program = getSharedTSProgram(componentEntry)
 
   const parsedTSInfo = parseTypeInfo(componentEntry, authoredDocs.name, program, getSubcomponentNames(authoredDocs))
   // Compare against the derived docs so `derive`d props reflect what will actually be published

@@ -54,22 +54,56 @@ function getFirstMatchingFile(componentPath: string, componentName: string): str
   return undefined
 }
 
-export function getTSProgram(rootDir?: string) {
+/**
+ * The tsconfig that applies to `rootDir`, or `rootDir/tsconfig.json` when there isn't one
+ */
+function findTSConfig(rootDir?: string): string {
   const configSearchDir = rootDir ? path.resolve(rootDir) : process.cwd()
-  const configPath = ts.findConfigFile(configSearchDir, ts.sys.fileExists)
-  const fallbackConfigPath = path.join(configSearchDir, 'tsconfig.json')
-  const config = ts.readConfigFile(configPath ?? fallbackConfigPath, ts.sys.readFile)
+  return ts.findConfigFile(configSearchDir, ts.sys.fileExists) ?? path.join(configSearchDir, 'tsconfig.json')
+}
+
+// Tests and stories are never documented component sources, and they import much of the rest of the project
+const NON_SOURCE_FILE = /\.(?:test|spec|stories)\.[cm]?[jt]sx?$/
+
+function createTSProgram(configPath: string, includeRoot: (fileName: string) => boolean = () => true): ts.Program {
+  const config = ts.readConfigFile(configPath, ts.sys.readFile)
   const parsedConfig = ts.parseJsonConfigFileContent(
     config.config,
     ts.sys,
-    configPath ? path.dirname(configPath) : configSearchDir,
+    path.dirname(configPath),
     undefined,
-    configPath ?? fallbackConfigPath,
+    configPath,
   )
-  const program = ts.createProgram({
-    rootNames: parsedConfig.fileNames,
+
+  return ts.createProgram({
+    rootNames: parsedConfig.fileNames.filter(includeRoot),
     options: parsedConfig.options,
   })
+}
+
+/**
+ * Create a new TypeScript program for the tsconfig that applies to `rootDir`
+ */
+export function getTSProgram(rootDir?: string): ts.Program {
+  return createTSProgram(findTSConfig(rootDir))
+}
+
+const sharedPrograms = new Map<string, ts.Program>()
+
+/**
+ * The TypeScript program for the tsconfig that applies to `rootDir`, shared by every component under that tsconfig.
+ * Building a program parses every file in the project, so reusing it across components avoids repeating that
+ * work (and its memory) for each one. Test and story files aren't root files, so the program only includes them when
+ * another file imports them. Source changes made after the first call aren't picked up.
+ */
+export function getSharedTSProgram(rootDir?: string): ts.Program {
+  const configPath = findTSConfig(rootDir)
+  let program = sharedPrograms.get(configPath)
+
+  if (!program) {
+    program = createTSProgram(configPath, fileName => !NON_SOURCE_FILE.test(fileName))
+    sharedPrograms.set(configPath, program)
+  }
 
   return program
 }
@@ -380,7 +414,7 @@ function getSiblingExportNames(componentName: string, subcomponentNames: string[
 export function parseTypeInfo(
   docsBasePath: string,
   componentName: string,
-  program: ts.Program = getTSProgram(docsBasePath),
+  program: ts.Program = getSharedTSProgram(docsBasePath),
   subcomponentNames: string[] = [],
 ): TSParsedComponentInfo {
   const log = new Signale({
