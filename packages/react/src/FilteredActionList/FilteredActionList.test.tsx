@@ -29,10 +29,10 @@ describe('FilteredActionList', () => {
     {name: 'an element to an array', initiallyArray: false},
     {name: 'an array to an element', initiallyArray: true},
   ])('preserves keyed child state when changing children from $name', ({initiallyArray}) => {
-    let mounts = 0
+    const initializeState = vi.fn<() => number>().mockReturnValueOnce(1).mockReturnValue(2)
 
     function StatefulContent() {
-      const [value] = React.useState(() => ++mounts)
+      const [value] = React.useState(initializeState)
       return <span>State {value}</span>
     }
 
