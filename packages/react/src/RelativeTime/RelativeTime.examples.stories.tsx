@@ -1,14 +1,17 @@
 import React from 'react'
+import type {Meta} from '@storybook/react-vite'
 import RelativeTime from './RelativeTime'
 import Link from '../Link'
 import {Tooltip} from '../TooltipV2'
 import {Button} from '../Button'
 import {Stack} from '../Stack'
 
-export default {
+const meta: Meta<typeof RelativeTime> = {
   title: 'Components/RelativeTime/Examples',
   component: RelativeTime,
 }
+
+export default meta
 
 export const DynamicRelativeTime = () => {
   const [time, setTime] = React.useState(false)

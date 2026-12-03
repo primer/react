@@ -595,6 +595,15 @@ describe('Button', () => {
     })
     await expect.element(triggerEl).toBeInTheDocument()
   })
+  it('should render aria-keyshortcuts on an icon button without a tooltip when keyshortcuts prop is passed', () => {
+    const {getByRole} = render(
+      // eslint-disable-next-line primer-react/a11y-remove-disable-tooltip -- covers the no-tooltip branch
+      <IconButton icon={HeartIcon} aria-label="Heart" keyshortcuts="Command+H" unsafeDisableTooltip />,
+    )
+
+    expect(getByRole('button', {name: 'Heart'})).toHaveAttribute('aria-keyshortcuts', 'Command+H')
+    expect(getByRole('button', {name: 'Heart'})).not.toHaveAttribute('keyshortcuts')
+  })
   it('should render aria-keyshortcuts on an icon button when keyshortcuts prop is passed (Description Type)', async () => {
     render(<IconButton icon={HeartIcon} aria-label="Heart" description="Love is all around" keyshortcuts="Command+H" />)
 
