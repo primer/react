@@ -69,7 +69,7 @@ it('preserves explicit heading semantics, callback-ref label registrations and t
   expect(document.getElementById('native-title')).toBeNull()
 })
 
-it('shares core scroll-lock ownership when a nested native modal closes', async () => {
+it('locks scrolling only while a nested native modal is open', async () => {
   const overflow = document.body.style.overflow
   const {unmount} = render(
     <SelectPanel.Root defaultOpen>
@@ -86,12 +86,13 @@ it('shares core scroll-lock ownership when a nested native modal closes', async 
       </SelectPanel.Overlay>
     </SelectPanel.Root>,
   )
+  expect(document.body.style.overflow).toBe(overflow)
   await userEvent.click(page.getByRole('button', {name: 'Open native child', exact: true}))
   await expect.element(page.getByRole('dialog', {name: 'Native child', exact: true})).toBeVisible()
   expect(document.body.style.overflow).toBe('hidden')
   await userEvent.click(page.getByRole('button', {name: 'Close native child', exact: true}))
   await expect.element(page.getByRole('button', {name: 'Open native child', exact: true})).toHaveFocus()
-  expect(document.body.style.overflow).toBe('hidden')
+  expect(document.body.style.overflow).toBe(overflow)
   unmount()
   expect(document.body.style.overflow).toBe(overflow)
 })

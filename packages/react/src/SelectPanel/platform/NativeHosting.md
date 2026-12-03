@@ -26,6 +26,11 @@ existing dialog and listbox contracts. Modal focus containment is exclusively
 browser-owned: there is no custom Tab trap. Anchored panels deliberately do not
 declare `aria-modal` or obscure the background.
 
+Scroll locking belongs only to native modal hosts. An ordinary composable overlay
+does not acquire a lock, including when it contains a nested native modal. Closing
+the last native modal restores the previous body overflow while its ordinary
+parent can remain open.
+
 ## Conservative configured adoption
 
 Configured SelectPanel under legacy `DialogContext` stays on the part-backed

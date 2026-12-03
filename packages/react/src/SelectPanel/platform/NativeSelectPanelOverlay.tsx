@@ -30,7 +30,7 @@ export function NativeSelectPanelOverlay({
   width = 'medium',
   height,
   align,
-  side = overlayProps?.anchorSide ?? 'outside-bottom',
+  side: suppliedSide,
   anchorOffset,
   alignmentOffset,
   displayInViewport,
@@ -44,6 +44,7 @@ export function NativeSelectPanelOverlay({
   const dialogRef = React.useRef<HTMLDialogElement>(null)
   const [portalRevision, onPortalMount] = React.useReducer((revision: number) => revision + 1, 0)
   const anchorRef = suppliedAnchorRef ?? state.anchorRef
+  const side = suppliedSide ?? overlayProps?.anchorSide ?? 'outside-bottom'
   const panelId = overlayProps?.id ?? `${state.id}-panel`
   const responsiveVariant: ResponsiveValue<'anchored' | 'modal', 'anchored' | 'modal' | 'fullscreen' | 'bottom-sheet'> =
     {

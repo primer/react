@@ -175,10 +175,10 @@ export function NativeDialogHost({
   React.useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    let escapeKey: KeyboardEvent | undefined
+    const keyboardState: {escapeKey?: KeyboardEvent} = {}
 
     const keydown = (event: KeyboardEvent) => {
-      escapeKey = event.key === 'Escape' ? event : undefined
+      keyboardState.escapeKey = event.key === 'Escape' ? event : undefined
     }
     const focusin = (event: FocusEvent) => {
       if (event.target === latestHandlers.current.initialFocusRef.current) initialFocusApplied.current = true
@@ -187,8 +187,8 @@ export function NativeDialogHost({
     const cancel = (event: Event) => {
       // Escape must request a controlled transition, not close behind Root's back.
       event.preventDefault()
-      if (latestHandlers.current.modal) latestHandlers.current.dismiss('escape', escapeKey ?? event)
-      escapeKey = undefined
+      if (latestHandlers.current.modal) latestHandlers.current.dismiss('escape', keyboardState.escapeKey ?? event)
+      keyboardState.escapeKey = undefined
     }
     const nativeChange = () => {
       reconcile()
