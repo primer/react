@@ -93,8 +93,8 @@ const sharedPrograms = new Map<string, ts.Program>()
 /**
  * The TypeScript program for the tsconfig that applies to `rootDir`, shared by every component under that tsconfig.
  * Building a program parses every file in the project, so reusing it across components avoids repeating that
- * work (and its memory) for each one. Test and story files are left out of its root files. Source changes made after
- * the first call aren't picked up.
+ * work (and its memory) for each one. Test and story files aren't root files, so the program only includes them when
+ * another file imports them. Source changes made after the first call aren't picked up.
  */
 export function getSharedTSProgram(rootDir?: string): ts.Program {
   const configPath = findTSConfig(rootDir)
