@@ -216,8 +216,8 @@ async function probe(testCase: StoryCase, target: Target): Promise<HarnessResult
           verdict: 'fail',
           detail: `renders \`data-component="${element.getAttribute('data-component') ?? ''}"\``,
         },
-    classes.length > 1 && classes.at(-1) === 'consumer-class'
-      ? {check: 'MERGE-CLASS', verdict: 'pass', detail: 'keeps Primer classes first'}
+    classes.includes('consumer-class') && classes.some(name => name !== 'consumer-class')
+      ? {check: 'MERGE-CLASS', verdict: 'pass', detail: 'keeps Primer and consumer classes'}
       : {check: 'MERGE-CLASS', verdict: 'fail', detail: `class is \`${element.className}\``},
     element.style.outlineColor === 'rgb(255, 0, 0)' && element.getAttribute('aria-describedby') === 'consumer-hint'
       ? {check: 'MERGE-STYLE-ATTR', verdict: 'pass', detail: 'applies consumer style and attributes'}

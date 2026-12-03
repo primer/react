@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.10.0'
+export const rubricVersion = '0.11.0'
 
 export const sections = {
   1: 'Parts and structure',
@@ -201,9 +201,9 @@ export const checks = {
     weight: 3,
     method: 'assisted',
     severity: 'NIT',
-    title: 'Class names combine with Primer first',
+    title: 'Class names combine',
     intent: "Consumer classes add to Primer's styling.",
-    pass: "`className` is combined with Primer's class first.",
+    pass: "The rendered element keeps Primer's class and the consumer `className`. Order is not graded.",
     gap: "A consumer `className` replaces or drops Primer's class.",
     na: 'No rendered element.',
     sources: [
@@ -272,7 +272,7 @@ export const checks = {
     severity: 'FIX',
     title: 'New state callbacks use the object shape',
     intent: 'Consumers can tell why state changed and cancel it where allowed.',
-    pass: 'Each callback added after ADR-026 takes one object with the value field, `reason`, and `event` typed per reason (required when always present, omitted when never present). `cancel()` appears only on cancellable callbacks. Existing callbacks keep their signatures until the component agrees a migration path (line 176).',
+    pass: 'Each callback added after ADR-026 takes one object with the value field, `reason`, and `event` typed per reason (required when always present, omitted when never present). `cancel()` appears only on cancellable callbacks. Existing callbacks keep their signatures until the component agrees a migration path (line 176). The `positional-callbacks` command lists existing positional callbacks, and the nightly summary tracks their count.',
     gap: 'A callback added after ADR-026 uses positional arguments or lacks `reason`, or an existing signature changed without an agreed migration.',
     na: 'No consumer-observable state change.',
     sources: [

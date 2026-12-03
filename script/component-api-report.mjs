@@ -317,6 +317,12 @@ export function renderComponentBody({report, run, repoUrl}) {
   return {body: lines.join('\n'), summary}
 }
 
+function changeSince(now, before) {
+  if (typeof before !== 'number') return ''
+  const delta = now - before
+  return ` (${delta > 0 ? '+' : ''}${delta === 0 ? 'no change' : delta} since last run)`
+}
+
 export function namingLine(naming) {
   if (!naming) return null
   const line = `**Naming:** ${naming.partNames} part names · ${naming.singleUse} used by one component`
@@ -330,7 +336,11 @@ export function namingLine(naming) {
     naming.docGenVsRuntime === undefined
       ? ''
       : `\n\n**doc-gen vs runtime:** ${naming.docGenVsRuntime} parts to investigate`
-  return `${line}\n\n**docs.json mismatches:** ${docs.join(' · ')}${crossCheck}`
+  const callbacks =
+    naming.positionalCallbacks === undefined
+      ? ''
+      : `\n\n**Positional state callbacks:** ${naming.positionalCallbacks}${changeSince(naming.positionalCallbacks, naming.positionalCallbacksBefore)}`
+  return `${line}\n\n**docs.json mismatches:** ${docs.join(' · ')}${crossCheck}${callbacks}`
 }
 
 function renderTrackingBody({reports, run, repoUrl, naming}) {

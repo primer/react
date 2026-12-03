@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable no-console */
 
 import {readFileSync, readdirSync, statSync} from 'node:fs'
 import {join, dirname} from 'node:path'
@@ -66,7 +67,7 @@ function main() {
   for (const testFile of testFiles) {
     try {
       // Make path relative to project root for comparison with IGNORED_FILES
-      const relativePath = testFile.replace(projectRoot + '/', '')
+      const relativePath = testFile.replace(`${projectRoot}/`, '')
 
       // Skip files in the ignored list
       if (IGNORED_FILES.includes(relativePath)) {
@@ -90,7 +91,7 @@ function main() {
 
   if (missingTests.length > 0) {
     console.log('❌ The following component test files are missing implementsClassName:')
-    missingTests.forEach(file => console.log(file))
+    for (const file of missingTests) console.log(file)
     console.log('')
     console.log('Please add implementsClassName test to ensure className prop works correctly.')
     process.exit(1)

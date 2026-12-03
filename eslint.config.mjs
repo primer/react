@@ -203,7 +203,7 @@ const config = defineConfig([
 
   // rules which apply only to JS
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,mjs}'],
     rules: {
       'eslint-comments/no-use': 'off',
       'import/no-namespace': 'off',

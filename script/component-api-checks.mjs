@@ -785,6 +785,24 @@ export function namingSummary(docGen) {
   return {partNames: users.size, singleUse: single.length, singleUseNames: single}
 }
 
+// State callbacks (`on*Change`, `onOpen`, `onClose`) whose first argument is not one object. They keep
+// passing STATE-CALLBACK until a component agrees a migration; the nightly summary tracks the count.
+const stateCallback = /^on(\w*Change|Open|Close)$/
+const eventOnly = /^\(\w+\??: (React\.)?\w*Event\b[^,]*\) =>/
+export function positionalCallbacks(docGen) {
+  const found = new Map()
+  for (const record of usable(docGen))
+    for (const [part, props] of Object.entries(record.props))
+      for (const prop of props) {
+        const type = prop.type.replace(/\s+/g, ' ')
+        const firstArg = type.match(/^\(+\s*([^)]*)/)?.[1] ?? ''
+        if (!stateCallback.test(prop.name) || !firstArg || eventOnly.test(type)) continue
+        if (/^(\{|\w+\??: \{)/.test(firstArg)) continue
+        found.set(`${part}.${prop.name}`, {part, prop: prop.name, type})
+      }
+  return [...found.values()].sort((a, b) => `${a.part}.${a.prop}`.localeCompare(`${b.part}.${b.prop}`))
+}
+
 // docs.json compared with doc-gen: parts in TypeScript but not docs.json and the reverse, plus props
 // that differ from TypeScript by kind. Each docs.json describes the export at its `importPath`.
 export function docsMismatches(docGen) {
@@ -926,7 +944,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   )
   if (!component) {
     process.stderr.write(
-      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|inventory|docs-mismatches|doc-gen-vs-runtime> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
+      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|inventory|docs-mismatches|doc-gen-vs-runtime|positional-callbacks> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
     )
     process.exit(2)
   }
@@ -939,6 +957,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     'doc-gen': () => docGen,
     inventory: () => readInventory(harnessReport),
     'docs-mismatches': () => docsMismatches(docGen),
+    'positional-callbacks': () => positionalCallbacks(docGen),
     'doc-gen-vs-runtime': () => docGenVsRuntime(docGen, readInventory(harnessReport)),
   }
   const result = commands[component]

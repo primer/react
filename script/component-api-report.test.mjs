@@ -117,13 +117,22 @@ test('previews the tracking issue and a component sub-issue with a checklist', (
     reports: [report(audit)],
     run: run(1),
     repoUrl,
-    naming: {partNames: 74, singleUse: 41, docsMismatches: 9, propDifferences: 1339, noDocsFile: 5, docGenVsRuntime: 0},
+    naming: {
+      partNames: 74,
+      singleUse: 41,
+      docsMismatches: 9,
+      propDifferences: 1339,
+      noDocsFile: 5,
+      docGenVsRuntime: 0,
+      positionalCallbacks: 19,
+      positionalCallbacksBefore: 21,
+    },
   })
   assert.match(preview, /^## Component API health$/m)
   assert.match(preview, /^## TestComponent API health$/m)
   assert.match(
     preview,
-    /\*\*Naming:\*\* 74 part names · 41 used by one component\n\n\*\*docs\.json mismatches:\*\* 9 parts · 1339 props that differ from TypeScript · 5 components with parts and no docs\.json\n\n\*\*doc-gen vs runtime:\*\* 0 parts to investigate/,
+    /\*\*Naming:\*\* 74 part names · 41 used by one component\n\n\*\*docs\.json mismatches:\*\* 9 parts · 1339 props that differ from TypeScript · 5 components with parts and no docs\.json\n\n\*\*doc-gen vs runtime:\*\* 0 parts to investigate\n\n\*\*Positional state callbacks:\*\* 19 \(-2 since last run\)/,
   )
   assert.match(preview, /\| TestComponent \| 93\.7\/100 \(A\) · 1 not measured \| 1 \| 1 \| 0 \|/)
   assert.ok(

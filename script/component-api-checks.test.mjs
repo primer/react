@@ -3,7 +3,13 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {afterEach, beforeEach, test} from 'node:test'
-import {docGenVsRuntime, docsMismatches, namingSummary, runChecks} from './component-api-checks.mjs'
+import {
+  docGenVsRuntime,
+  docsMismatches,
+  namingSummary,
+  positionalCallbacks,
+  runChecks,
+} from './component-api-checks.mjs'
 
 let repoRoot
 
@@ -443,4 +449,22 @@ test('cross-checks doc-gen parts with the export at each docs importPath', () =>
 
 test('throws for an unknown component', async () => {
   await assert.rejects(check('Missing'), /No component directory for Missing/)
+})
+
+test('lists state callbacks whose first argument is not one object', () => {
+  const props = {
+    Menu: [
+      {name: 'onOpenChange', type: '(open: boolean) => void'},
+      {name: 'onSelectedChange', type: '({ selected }: { selected: string; }) => void'},
+      {name: 'onChange', type: '(event: React.ChangeEvent<HTMLInputElement>) => void'},
+      {name: 'onClose', type: '() => void'},
+      {name: 'onSelect', type: '(item: string) => void'},
+    ],
+    'Menu.Item': [{name: 'onExpandedChange', type: '(expanded: boolean,\n  event: Event) => void'}],
+  }
+  const found = positionalCallbacks({components: [{name: 'Menu', props}]})
+  assert.deepEqual(
+    found.map(item => `${item.part}.${item.prop}`),
+    ['Menu.Item.onExpandedChange', 'Menu.onOpenChange'],
+  )
 })

@@ -379,11 +379,20 @@ export function bundleFiles({report, meta, run}) {
   return files
 }
 
+// A repository-wide count from the most recent earlier artifact that recorded it.
+export function lastCount(entries, key) {
+  const metas = entries
+    .map(entry => entry.previous?.meta)
+    .filter(meta => typeof meta?.[key] === 'number')
+    .sort((a, b) => String(b.gradedAt).localeCompare(String(a.gradedAt)))
+  return metas[0]?.[key] ?? null
+}
+
 async function commandRecord(values, env) {
   const out = path.resolve(values.out)
   const plan = await readJson(path.join(values.plan, 'plan.json'))
   const run = {...plan.run, ...runContext(env), startedAt: plan.run.startedAt, sha: plan.run.sha}
-  const {runChecks, readInventory, namingSummary, docsMismatches, docGenVsRuntime} = await import(
+  const {runChecks, readInventory, namingSummary, docsMismatches, docGenVsRuntime, positionalCallbacks} = await import(
     pathToFileURL(path.join(repoRoot, 'script/component-api-checks.mjs')).href
   )
   const errors = [...plan.errors]
@@ -398,18 +407,22 @@ async function commandRecord(values, env) {
   const inventory = harnessReport ? readInventory(harnessReport) : null
   const mismatches = docsMismatches(docGen)
   const crossCheck = inventory ? docGenVsRuntime(docGen, inventory) : null
+  const callbacks = positionalCallbacks(docGen)
   const naming = docGen.components.length
     ? {
         ...namingSummary(docGen),
         docsMismatches: mismatches.count,
         propDifferences: mismatches.propDifferences,
         ...(crossCheck ? {docGenVsRuntime: crossCheck.count, noDocsFile: crossCheck.noDocsFile.length} : {}),
+        positionalCallbacks: callbacks.length,
+        positionalCallbacksBefore: lastCount(plan.entries, 'positionalCallbacks'),
       }
     : null
   await mkdir(out, {recursive: true})
   const artifacts = {
     'docgen.json': docGen,
     'docs-mismatches.json': mismatches,
+    'positional-callbacks.json': callbacks,
     ...(inventory ? {'inventory.json': inventory, 'docgen-vs-runtime.json': crossCheck} : {}),
   }
   for (const [file, data] of Object.entries(artifacts))
@@ -420,7 +433,7 @@ async function commandRecord(values, env) {
     const entry = plan.entries.find(item => item.name === name)
     try {
       const report = await loadGradedReport({name, input: values.input, run, runChecks, harnessReport, docGen})
-      const meta = buildMeta({report, fingerprint: entry, run})
+      const meta = {...buildMeta({report, fingerprint: entry, run}), positionalCallbacks: naming?.positionalCallbacks}
       const change = compareResults(entry.previous?.meta ?? null, meta)
       const addedKeys = new Set(change.added.map(item => item.key))
       const addedItems = summarizeAudit(report.audit, report.grade).toFix.filter(item =>
