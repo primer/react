@@ -86,7 +86,7 @@ export const WithIconsHiddenOnNarrowScreen = () => (
 
 WithIconsHiddenOnNarrowScreen.parameters = {
   viewport: {
-    viewports: {
+    options: {
       ...INITIAL_VIEWPORTS,
       narrowScreen: {
         name: 'Narrow Screen',
@@ -96,7 +96,13 @@ WithIconsHiddenOnNarrowScreen.parameters = {
         },
       },
     },
-    defaultViewport: 'narrowScreen',
+  },
+}
+
+WithIconsHiddenOnNarrowScreen.globals = {
+  viewport: {
+    value: 'narrowScreen',
+    isRotated: false,
   },
 }
 
