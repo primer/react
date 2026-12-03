@@ -293,6 +293,14 @@
         {
           "name": "style",
           "derive": true
+        },
+        {
+          "name": "visuallyHidden",
+          "derive": true
+        },
+        {
+          "name": "size",
+          "derive": true
         }
       ]
     },

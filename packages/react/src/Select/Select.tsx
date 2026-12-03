@@ -35,9 +35,10 @@ const ArrowIndicator: React.FC<{className?: string}> = ({className}) => {
   return <ArrowIndicatorSVG className={clsx(classes.ArrowIndicator, className)} />
 }
 
-const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
+const Select = React.forwardRef<HTMLSelectElement, SelectProps & {as?: React.ElementType}>(
   (
     {
+      as: Component = 'select',
       block,
       children,
       className,
@@ -47,8 +48,12 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       size,
       required,
       validationStatus,
+      monospace,
+      width,
+      minWidth,
+      maxWidth,
       ...rest
-    }: SelectProps,
+    },
     ref,
   ) => {
     return (
@@ -57,9 +62,13 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         disabled={disabled}
         size={size}
         validationStatus={validationStatus}
+        monospace={monospace}
+        width={width}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
         className={clsx(classes.TextInputWrapper, className)}
       >
-        <select
+        <Component
           {...rest}
           ref={ref}
           required={required}
@@ -76,7 +85,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           )}
           {children}
-        </select>
+        </Component>
         <ArrowIndicator className={classes.ArrowIndicator} />
       </TextInputWrapper>
     )

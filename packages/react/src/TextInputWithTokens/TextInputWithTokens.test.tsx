@@ -11,6 +11,22 @@ import {MarkGithubIcon} from '@primer/octicons-react'
 import {implementsClassName} from '../utils/testing'
 import classes from './TextInputWithTokens.module.css'
 
+// `useId` values differ between React versions, so replace them with stable ones before snapshotting
+function normalizeGeneratedIds(container: HTMLElement) {
+  const ids = new Map<string, string>()
+  const stableId = (id: string) => {
+    if (!ids.has(id)) ids.set(id, `generated-id-${ids.size}`)
+    return ids.get(id) ?? id
+  }
+  for (const element of container.querySelectorAll('[id]')) {
+    element.id = stableId(element.id)
+  }
+  for (const element of container.querySelectorAll('[aria-describedby]')) {
+    const describedBy = element.getAttribute('aria-describedby') ?? ''
+    element.setAttribute('aria-describedby', describedBy.split(' ').map(stableId).join(' '))
+  }
+}
+
 const mockTokens = [
   {text: 'zero', id: 0},
   {text: 'one', id: 1},
@@ -149,94 +165,125 @@ describe('TextInputWithTokens', () => {
     ).toMatchSnapshot()
   })
 
+  it('applies `monospace` and `loaderText` without forwarding unsupported props to the input', () => {
+    const {container, getByRole} = render(
+      <TextInputWithTokens
+        tokens={mockTokens}
+        onTokenRemove={vi.fn()}
+        aria-label="Tokens"
+        monospace
+        loading
+        loaderText="Fetching tokens"
+        trailingAction={<button type="button">Clear</button>}
+        characterLimit={10}
+      />,
+    )
+    const input = getByRole('textbox', {name: 'Tokens'})
+    const loaderText = Array.from(container.querySelectorAll('span')).find(
+      span => span.textContent === 'Fetching tokens',
+    )
+
+    expect(container.querySelector('[data-component="TextInputWithTokens"]')).toHaveAttribute('data-monospace', 'true')
+    expect(loaderText).toBeDefined()
+    expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(loaderText?.id)
+    for (const attribute of ['monospace', 'loadertext', 'trailingaction', 'characterlimit']) {
+      expect(input).not.toHaveAttribute(attribute)
+    }
+  })
+
+  it('renders `trailingAction` inside the input wrapper', () => {
+    const {container, getByRole} = render(
+      <TextInputWithTokens
+        tokens={mockTokens}
+        onTokenRemove={vi.fn()}
+        aria-label="Tokens"
+        trailingAction={<button type="button">Clear</button>}
+      />,
+    )
+    const wrapper = container.querySelector('[data-component="TextInputWithTokens"]')
+
+    expect(wrapper).toContainElement(getByRole('button', {name: 'Clear'}))
+    expect(wrapper).toHaveAttribute('data-trailing-action', 'true')
+  })
+
   it('renders with a loading indicator', () => {
     vi.useFakeTimers()
     const onRemoveMock = vi.fn()
-    expect(
-      render(
-        <>
-          <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading />
+    const result = render(
+      <>
+        <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading />
 
-          <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading loaderPosition="leading" />
+        <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading loaderPosition="leading" />
 
-          <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading loaderPosition="trailing" />
+        <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading loaderPosition="trailing" />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-          />
+        <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading leadingVisual={MarkGithubIcon} />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-            loaderPosition="leading"
-          />
+        <TextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={onRemoveMock}
+          loading
+          leadingVisual={MarkGithubIcon}
+          loaderPosition="leading"
+        />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-            loaderPosition="trailing"
-          />
+        <TextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={onRemoveMock}
+          loading
+          leadingVisual={MarkGithubIcon}
+          loaderPosition="trailing"
+        />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            trailingVisual={MarkGithubIcon}
-          />
+        <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading trailingVisual={MarkGithubIcon} />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="leading"
-          />
+        <TextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={onRemoveMock}
+          loading
+          trailingVisual={MarkGithubIcon}
+          loaderPosition="leading"
+        />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="trailing"
-          />
+        <TextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={onRemoveMock}
+          loading
+          trailingVisual={MarkGithubIcon}
+          loaderPosition="trailing"
+        />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            size="small"
-            leadingVisual={MarkGithubIcon}
-            trailingVisual={MarkGithubIcon}
-          />
+        <TextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={onRemoveMock}
+          loading
+          size="small"
+          leadingVisual={MarkGithubIcon}
+          trailingVisual={MarkGithubIcon}
+        />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="leading"
-          />
+        <TextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={onRemoveMock}
+          loading
+          leadingVisual={MarkGithubIcon}
+          trailingVisual={MarkGithubIcon}
+          loaderPosition="leading"
+        />
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            size="large"
-            leadingVisual={MarkGithubIcon}
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="trailing"
-          />
-        </>,
-      ),
-    ).toMatchSnapshot()
+        <TextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={onRemoveMock}
+          loading
+          size="large"
+          leadingVisual={MarkGithubIcon}
+          trailingVisual={MarkGithubIcon}
+          loaderPosition="trailing"
+        />
+      </>,
+    )
+    normalizeGeneratedIds(result.container)
+    expect(result).toMatchSnapshot()
   })
 
   it('focuses the previous token when keying ArrowLeft', async () => {

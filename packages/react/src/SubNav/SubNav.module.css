@@ -1,6 +1,21 @@
 .SubNav {
   display: flex;
   justify-content: space-between;
+
+  &:where([data-align='right']) {
+    justify-content: flex-end;
+    gap: var(--base-size-8);
+  }
+}
+
+.SubNav:where([data-full]) .Body,
+.SubNav:where([data-full]) .Links,
+.SubNav:where([data-full]) .Link {
+  flex: 1;
+}
+
+.SubNav:where([data-full]) .Link {
+  justify-content: center;
 }
 
 .Body {

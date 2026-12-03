@@ -1,12 +1,12 @@
 import type {ButtonHTMLAttributes} from 'react'
-import type React from 'react'
+import React from 'react'
 import type {IconProps} from '@primer/octicons-react'
 import {isElement} from 'react-is'
 
 import classes from './SegmentedControl.module.css'
 import {clsx} from 'clsx'
 import CounterLabel from '../CounterLabel'
-import type {FCWithSlotMarker} from '../utils/types'
+import type {WithSlotMarker} from '../utils/types'
 
 export type SegmentedControlButtonProps = {
   /** The visible label rendered in the button */
@@ -31,18 +31,24 @@ export type SegmentedControlButtonProps = {
   count?: number | string
 } & ButtonHTMLAttributes<HTMLButtonElement | HTMLLIElement>
 
-const SegmentedControlButton: FCWithSlotMarker<React.PropsWithChildren<SegmentedControlButtonProps>> = ({
-  children,
-  leadingVisual,
-  leadingIcon,
-  selected,
-  className,
-  disabled,
-  // Note: this value is read in the `SegmentedControl` component to determine which button is selected but we do not need to apply it to an underlying element
-  defaultSelected: _defaultSelected,
-  count,
-  ...props
-}) => {
+const SegmentedControlButton = React.forwardRef<
+  HTMLButtonElement,
+  React.PropsWithChildren<SegmentedControlButtonProps>
+>(function SegmentedControlButton(
+  {
+    children,
+    leadingVisual,
+    leadingIcon,
+    selected,
+    className,
+    disabled,
+    // Note: this value is read in the `SegmentedControl` component to determine which button is selected but we do not need to apply it to an underlying element
+    defaultSelected: _defaultSelected,
+    count,
+    ...props
+  },
+  forwardedRef,
+) {
   const {'aria-disabled': ariaDisabled, ...rest} = props
   // Use leadingVisual if provided, otherwise fall back to leadingIcon for backwards compatibility
   const LeadingVisual = leadingVisual ?? leadingIcon
@@ -59,6 +65,7 @@ const SegmentedControlButton: FCWithSlotMarker<React.PropsWithChildren<Segmented
         className={clsx(classes.Button, className)}
         type="button"
         {...rest}
+        ref={forwardedRef}
       >
         <span className={clsx(classes.Content, 'segmentedControl-content')}>
           {LeadingVisual && (
@@ -76,7 +83,11 @@ const SegmentedControlButton: FCWithSlotMarker<React.PropsWithChildren<Segmented
       </button>
     </li>
   )
-}
+}) as WithSlotMarker<
+  React.ForwardRefExoticComponent<
+    React.PropsWithChildren<SegmentedControlButtonProps> & React.RefAttributes<HTMLButtonElement>
+  >
+>
 
 export default SegmentedControlButton
 

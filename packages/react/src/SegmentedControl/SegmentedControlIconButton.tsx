@@ -1,12 +1,12 @@
 import type {ButtonHTMLAttributes} from 'react'
-import type React from 'react'
+import React from 'react'
 import type {IconProps} from '@primer/octicons-react'
 import {isElement} from 'react-is'
 import type {TooltipDirection} from '../TooltipV2'
 import classes from './SegmentedControl.module.css'
 import {clsx} from 'clsx'
 import {Tooltip} from '../TooltipV2'
-import type {FCWithSlotMarker} from '../utils/types'
+import type {WithSlotMarker} from '../utils/types'
 
 export type SegmentedControlIconButtonProps = {
   /**
@@ -32,16 +32,13 @@ export type SegmentedControlIconButtonProps = {
   disabled?: boolean
 } & ButtonHTMLAttributes<HTMLButtonElement | HTMLLIElement>
 
-export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildren<SegmentedControlIconButtonProps>> = ({
-  'aria-label': ariaLabel,
-  icon: Icon,
-  selected,
-  className,
-  description,
-  tooltipDirection,
-  disabled,
-  ...props
-}) => {
+export const SegmentedControlIconButton = React.forwardRef<
+  HTMLButtonElement,
+  React.PropsWithChildren<SegmentedControlIconButtonProps>
+>(function SegmentedControlIconButton(
+  {'aria-label': ariaLabel, icon: Icon, selected, className, description, tooltipDirection, disabled, ...props},
+  forwardedRef,
+) {
   const {'aria-disabled': ariaDisabled, ...rest} = props
 
   return (
@@ -51,6 +48,7 @@ export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildre
       data-component="SegmentedControl.IconButton"
     >
       <Tooltip
+        ref={forwardedRef}
         type={description ? undefined : 'label'}
         text={description ? description : ariaLabel}
         direction={tooltipDirection}
@@ -69,7 +67,11 @@ export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildre
       </Tooltip>
     </li>
   )
-}
+}) as WithSlotMarker<
+  React.ForwardRefExoticComponent<
+    React.PropsWithChildren<SegmentedControlIconButtonProps> & React.RefAttributes<HTMLButtonElement>
+  >
+>
 
 SegmentedControlIconButton.__SLOT__ = Symbol('SegmentedControl.IconButton')
 

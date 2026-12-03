@@ -583,3 +583,25 @@ describe('TextInput forwarded ref', () => {
     expect(refCallback.mock.calls.some(([el]) => el instanceof HTMLInputElement)).toBe(true)
   })
 })
+
+describe('TextInput `as`', () => {
+  it('renders the inner control as the `as` element and forwards its ref', () => {
+    const ref = createRef<HTMLTextAreaElement>()
+    const {container} = render(<TextInput as="textarea" aria-label="Notes" ref={ref} />)
+    const textarea = container.querySelector('textarea')
+
+    expect(textarea).toBeInTheDocument()
+    expect(textarea).not.toHaveAttribute('as')
+    expect(textarea?.parentElement).toHaveAttribute('data-component', 'TextInput')
+    expect(ref.current).toBe(textarea)
+  })
+
+  it('renders a custom component as the inner control', () => {
+    const CustomInput = React.forwardRef<HTMLInputElement, React.ComponentPropsWithoutRef<'input'>>((props, ref) => (
+      <input ref={ref} data-custom-input="" {...props} />
+    ))
+    const {container} = render(<TextInput as={CustomInput} aria-label="Name" />)
+
+    expect(container.querySelector('input[data-custom-input]')).toHaveAttribute('aria-label', 'Name')
+  })
+})

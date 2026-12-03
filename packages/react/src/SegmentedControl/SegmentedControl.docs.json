@@ -74,6 +74,11 @@
     {
       "name": "className",
       "derive": true
+    },
+    {
+      "name": "ref",
+      "type": "React.RefObject<HTMLUListElement>",
+      "description": "A ref to the list element that contains the segments."
     }
   ],
   "subcomponents": [
@@ -107,6 +112,11 @@
         {
           "name": "disabled",
           "derive": true
+        },
+        {
+          "name": "ref",
+          "type": "React.RefObject<HTMLButtonElement>",
+          "description": "A ref to the segment's button element."
         }
       ]
     },
@@ -140,6 +150,11 @@
         {
           "name": "disabled",
           "derive": true
+        },
+        {
+          "name": "ref",
+          "type": "React.RefObject<HTMLButtonElement>",
+          "description": "A ref to the segment's button element."
         }
       ]
     },
