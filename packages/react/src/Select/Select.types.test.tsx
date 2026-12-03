@@ -28,3 +28,8 @@ export function shouldRejectAnIncompatibleRef() {
 export function shouldAcceptSpreadSelectProps(props: SelectProps) {
   return <Select {...props} />
 }
+
+export function shouldRejectANativeSelectRefForACustomComponent() {
+  // @ts-expect-error the ref receives the custom component's handle, not a select
+  return <Select as={CustomSelect} ref={createRef<HTMLSelectElement>()} />
+}

@@ -48,3 +48,8 @@ export function shouldUseTheAsElementRefAndEvents() {
 export function shouldAcceptSpreadSubNavLinkProps(props: SubNavLinkProps) {
   return <SubNav.Link {...props} />
 }
+
+export function shouldRejectAnAnchorRefWhenRenderedAsAButton() {
+  // @ts-expect-error the ref receives a button, not an anchor
+  return <SubNav.Link as="button" ref={createRef<HTMLAnchorElement>()} />
+}
