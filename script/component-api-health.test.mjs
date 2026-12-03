@@ -128,7 +128,14 @@ test('the summary lists every component with its change since the last run', asy
       {name: 'Link', decision: 'grade', previous: previousMeta('Link')},
     ],
     results: [
-      {name: 'Button', meta, change, addedItems: [], artifactUrl: `${run.url}/artifacts/9`},
+      {
+        name: 'Button',
+        meta,
+        change,
+        addedItems: [],
+        artifactUrl: `${run.url}/artifacts/9`,
+        reportMarkdown: '# Button API health\n\n### To fix (1)\n',
+      },
       {name: 'Link', error: 'audit is for Label'},
     ],
     run,
@@ -144,6 +151,10 @@ test('the summary lists every component with its change since the last run', asy
   assert.match(summary, /\| Dialog \| — \| Queued: not graded yet \| — \|/)
   assert.match(summary, /\| Link \| 90\.0\/100 \(A\) \| Not graded, kept last result: audit is for Label \|/)
   assert.match(summary, /Issues are not written\./)
+  assert.match(
+    summary,
+    /## Reports\n\n<details><summary>Button: .+<\/summary>\n\n### Button API health\n\n##### To fix \(1\)\n\n<\/details>/,
+  )
 })
 
 test('finds the newest unexpired artifact per component from scheduled or dispatched runs', async () => {

@@ -480,7 +480,11 @@ async function commandSummarize(values, env) {
   const {results, errors, naming} = await readJson(path.join(out, 'state.json'))
   const run = {...plan.run, ...runContext(env), sha: plan.run.sha}
   for (const result of results) {
-    if (result.slot) result.artifactUrl = env[`ARTIFACT_URL_${result.slot}`] || run.url
+    if (!result.slot) continue
+    result.artifactUrl = env[`ARTIFACT_URL_${result.slot}`] || run.url
+    const slug = plan.entries.find(entry => entry.name === result.name)?.slug
+    const reportPath = path.join(out, 'bundles', slug ?? '', 'report.md')
+    if (slug && existsSync(reportPath)) result.reportMarkdown = await readFile(reportPath, 'utf8')
   }
   const summary = renderSummary({
     entries: plan.entries,

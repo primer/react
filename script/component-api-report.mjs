@@ -467,6 +467,22 @@ export function renderSummary({entries, results, run, errors = [], previewName, 
     lines.push('', '## Problems', '')
     for (const error of errors) lines.push(`- ${markdownText(error)}`)
   }
+
+  const withReports = graded.filter(result => result.reportMarkdown)
+  if (withReports.length > 0) lines.push('', '## Reports')
+  for (const result of withReports) {
+    const body = result.reportMarkdown.trim().replace(/^(#{1,4}) /gm, '$1## ')
+    lines.push(
+      '',
+      // Job summaries render Markdown; the name and score are plain text.
+      // eslint-disable-next-line github/unescaped-html-literal
+      `<details><summary>${markdownText(result.name)}: ${markdownText(result.meta.score)}</summary>`,
+      '',
+      body,
+      '',
+      '</details>',
+    )
+  }
   return lines.join('\n')
 }
 
