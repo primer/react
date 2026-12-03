@@ -158,9 +158,22 @@ function getJSDocInfo(checker: Checker, prop: TSSymbol, localDeclarations: ts.De
   const documented = localDeclarations.find(declaration => ts.getJSDocCommentsAndTags(declaration).some(ts.isJSDoc))
 
   if (!documented) {
-    const tags = prop.getJsDocTags(checker)
+    const inherited = localDeclarations.flatMap(declaration => {
+      if (!ts.isInterfaceDeclaration(declaration.parent)) {
+        return []
+      }
+      const type = checker.getTypeAtLocation(declaration.parent)
+      return (type.getBaseTypes() ?? []).flatMap(base => {
+        const property = base.getProperty(prop.name)
+        return property ? [property] : []
+      })
+    })
+    const documentedProp = [prop, ...inherited].find(
+      symbol => symbol.getDocumentationComment(checker) || symbol.getJsDocTags(checker).length > 0,
+    )
+    const tags = documentedProp?.getJsDocTags(checker) ?? []
     return {
-      description: prop.getDocumentationComment(checker),
+      description: documentedProp?.getDocumentationComment(checker) ?? '',
       defaultValue: tags.find(tag => tag.name === 'default')?.text,
       deprecated: tags.some(tag => tag.name === 'deprecated'),
     }

@@ -20,8 +20,22 @@ function ElementPropsPart(props: Omit<React.ComponentPropsWithoutRef<'section'>,
   return <section {...props} />
 }
 
+interface ExtendedProps extends React.ComponentPropsWithoutRef<'div'> {
+  extra?: boolean
+}
+
+function ExtendedPart(props: ExtendedProps) {
+  return <div {...props} />
+}
+
 function PickedPart(props: Pick<React.HTMLAttributes<HTMLDivElement>, 'id'>) {
   return <div {...props} />
 }
 
-export const Passthrough = Object.assign(Root, {Polymorphic, HTMLAttributesPart, ElementPropsPart, PickedPart})
+export const Passthrough = Object.assign(Root, {
+  Polymorphic,
+  HTMLAttributesPart,
+  ElementPropsPart,
+  ExtendedPart,
+  PickedPart,
+})

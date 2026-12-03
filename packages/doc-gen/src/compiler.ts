@@ -45,14 +45,25 @@ function createTSProgram(configPath: string, includeRoot: (fileName: string) => 
       snapshot.dispose()
       throw new Error(`Could not create TypeScript project for ${configPath}`)
     }
+    let disposed = false
     return {
       api,
       snapshot,
       project,
       rootFileNames,
       dispose() {
-        snapshot.dispose()
-        api.close()
+        if (disposed) {
+          return
+        }
+        disposed = true
+        if (sharedPrograms.get(configPath) === this) {
+          sharedPrograms.delete(configPath)
+        }
+        try {
+          snapshot.dispose()
+        } finally {
+          api.close()
+        }
       },
     }
   } catch (error) {

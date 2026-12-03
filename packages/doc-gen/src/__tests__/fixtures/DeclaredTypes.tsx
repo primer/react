@@ -87,10 +87,28 @@ function Documented(
   return <div>{String(props.disabled)}</div>
 }
 
+interface BaseProps {
+  /** Description inherited from the base */
+  loading?: boolean
+  /** Description replaced by the component */
+  active?: boolean
+}
+
+interface InheritedProps extends Partial<BaseProps> {
+  loading: boolean
+  /** Component description */
+  active: boolean
+}
+
+function Inherited(props: InheritedProps) {
+  return <div>{String(props.loading)}</div>
+}
+
 export const DeclaredTypes = Object.assign(Root, {
   Option,
   Polymorphic,
   ConditionalPolymorphic,
   HeadingLike,
   Documented,
+  Inherited,
 })
