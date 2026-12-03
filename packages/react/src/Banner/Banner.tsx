@@ -133,7 +133,6 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
     variant = 'info',
     actionsLayout = 'default',
     flush = false,
-    layout = 'default',
     ...rest
   },
   forwardRef,
@@ -180,7 +179,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
         data-actions-layout={actionsLayout}
         tabIndex={-1}
         ref={ref}
-        data-layout={layout}
+        data-layout={rest.layout || 'default'}
         data-flush={flush ? '' : undefined}
       >
         <div data-component="Banner.Icon" className={classes.BannerIcon}>
@@ -305,7 +304,7 @@ const BannerSecondaryAction = forwardRef(({children, className, ...rest}, forwar
     <Button
       data-component="Banner.SecondaryAction"
       ref={forwardedRef}
-      className={clsx('BannerSecondaryAction', className)}
+      className={clsx('BannerPrimaryAction', className)}
       variant="invisible"
       {...rest}
     >
