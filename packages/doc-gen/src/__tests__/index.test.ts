@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import path from 'node:path'
 import {compareTSDocsForComponent, createComparisonSummary, deriveDocs, processDocsFile} from '..'
-import type ts from 'typescript'
+import type {Symbol as TSSymbol} from 'typescript/sync'
 import type {AuthoredDocsFile} from '../types'
 import type {TSParsedComponentInfo} from '../ts-utils'
 
@@ -27,7 +27,7 @@ describe('compareProps', () => {
       props: {
         testProp: {
           name: 'testProp',
-          propSymbol: null as unknown as ts.Symbol,
+          propSymbol: null as unknown as TSSymbol,
           type: 'string',
           required: true,
           defaultValue: 'default',
@@ -91,7 +91,7 @@ describe('compareProps', () => {
       props: {
         onlyInTS: {
           name: 'onlyInTS',
-          propSymbol: null as unknown as ts.Symbol,
+          propSymbol: null as unknown as TSSymbol,
           type: 'number',
           required: false,
           defaultValue: undefined,
@@ -128,7 +128,7 @@ describe('compareProps', () => {
       props: {
         foo: {
           name: 'foo',
-          propSymbol: null as unknown as ts.Symbol,
+          propSymbol: null as unknown as TSSymbol,
           type: 'number',
           required: false,
           defaultValue: undefined,
@@ -160,7 +160,7 @@ describe('compareProps', () => {
       props: {
         bar: {
           name: 'bar',
-          propSymbol: null as unknown as ts.Symbol,
+          propSymbol: null as unknown as TSSymbol,
           type: 'string',
           required: false,
           defaultValue: undefined,
@@ -192,7 +192,7 @@ describe('compareProps', () => {
       props: {
         baz: {
           name: 'baz',
-          propSymbol: null as unknown as ts.Symbol,
+          propSymbol: null as unknown as TSSymbol,
           type: 'string',
           required: false,
           defaultValue: 'def',
@@ -224,7 +224,7 @@ describe('compareProps', () => {
       props: {
         qux: {
           name: 'qux',
-          propSymbol: null as unknown as ts.Symbol,
+          propSymbol: null as unknown as TSSymbol,
           type: 'string',
           required: false,
           defaultValue: '',

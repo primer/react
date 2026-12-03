@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import path from 'node:path'
-import {API} from 'typescript-next/sync'
+import {API} from 'typescript/sync'
 
 const fixtureDirectory = path.resolve(import.meta.dirname, 'fixtures/public-api')
 

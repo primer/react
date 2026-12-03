@@ -73,7 +73,12 @@ describe('getSharedTSProgram', () => {
   it('leaves test and story files out of the root files', () => {
     const isTestFile = (fileName: string) => fileName.endsWith('.test.ts')
 
-    expect(getTSProgram(FIXTURE_PATH).getRootFileNames().some(isTestFile)).toBe(true)
-    expect(getSharedTSProgram(FIXTURE_PATH).getRootFileNames().some(isTestFile)).toBe(false)
+    const program = getTSProgram(FIXTURE_PATH)
+    try {
+      expect(program.rootFileNames.some(isTestFile)).toBe(true)
+      expect(getSharedTSProgram(FIXTURE_PATH).rootFileNames.some(isTestFile)).toBe(false)
+    } finally {
+      program.dispose()
+    }
   })
 })
