@@ -4,10 +4,10 @@ Date: 2026-11-17 · Updated: 2026-12-01
 
 ## Status
 
-| Stage          | State          |
-| -------------- | -------------- |
-| Status         | Accepted ✅    |
-| Implementation | Adoption planned in https://github.com/github/core-ux/issues/4344 🟡 |
+| Stage          | State                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------- |
+| Status         | Accepted ✅                                                                            |
+| Implementation | Adoption awaiting in [adoption plan](https://github.com/github/core-ux/issues/4344) ⏸️ |
 
 ## Context
 
