@@ -3,7 +3,7 @@
 // components whose inputs changed, and writes a job summary.
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
+import {existsSync} from 'node:fs'
 import {appendFile, mkdir, readFile, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
@@ -34,7 +34,11 @@ export const gradingInputs = [
   '.agents/skills/modular-ds-accessibility-contract',
   '.github/agents/component-api-grader.agent.md',
   'contributor-docs/adrs/adr-026-parts-based-composition.md',
+  '.github/workflows/component-api-health.md',
+  'packages/doc-gen/src',
+  'packages/react/src/__tests__/component-api-merge.test.tsx',
   'script/component-api-checks.mjs',
+  'script/component-api-report.mjs',
 ]
 
 function git(args, cwd = repoRoot) {
@@ -49,27 +53,14 @@ function gitObject(revisionPath, cwd) {
   }
 }
 
-// Components with a docs.json entry that is not deprecated and a directory the check script can find.
+// Components with a current docs.json entry, each in the directory that holds it.
 export async function listComponents(root = repoRoot) {
-  const {findComponentDir} = await import(pathToFileURL(path.join(root, 'script/component-api-checks.mjs')).href)
+  const {documentedComponents} = await import(pathToFileURL(path.join(root, 'script/component-api-checks.mjs')).href)
   const srcRoot = path.join(root, 'packages/react/src')
-  const statuses = new Map()
-  for (const directory of readdirSync(srcRoot)) {
-    const full = path.join(srcRoot, directory)
-    if (!statSync(full).isDirectory()) continue
-    for (const file of readdirSync(full).filter(name => name.endsWith('.docs.json'))) {
-      const {name, status} = JSON.parse(readFileSync(path.join(full, file), 'utf8'))
-      if (typeof name !== 'string') continue
-      if (status !== 'deprecated' || !statuses.has(name)) statuses.set(name, status)
-    }
-  }
-  const components = []
-  for (const [name, status] of statuses) {
-    if (status === 'deprecated') continue
-    const directory = findComponentDir(srcRoot, name)
-    if (directory) components.push({name, directory: path.relative(root, directory)})
-  }
-  return components.sort((a, b) => a.name.localeCompare(b.name))
+  return [...documentedComponents(srcRoot)]
+    .filter(([, {status}]) => status !== 'deprecated')
+    .map(([name, {dir}]) => ({name, directory: path.relative(root, dir)}))
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 
 // What a grade depends on: the component's directory and the shared grading inputs, as Git object IDs.
@@ -150,11 +141,13 @@ export function buildMeta({report, fingerprint, run}) {
   }
 }
 
-// What changed between two graded results of one component.
+// What changed between two graded results of one component. A finding whose checks now need
+// evidence is not counted as resolved.
 export function compareResults(previous, current) {
   if (!previous) return {kind: 'new', added: current.toFix, resolved: []}
   const before = new Map(previous.toFix.map(item => [item.key, item]))
   const after = new Map(current.toFix.map(item => [item.key, item]))
+  const unproven = new Set(current.needsEvidence ?? [])
   return {
     kind: 'regraded',
     scoreBefore: previous.score,
@@ -162,7 +155,9 @@ export function compareResults(previous, current) {
     statusBefore: previous.status,
     statusAfter: current.status,
     added: current.toFix.filter(item => !before.has(item.key)),
-    resolved: previous.toFix.filter(item => !after.has(item.key)),
+    resolved: previous.toFix.filter(
+      item => !after.has(item.key) && !(item.checkIds ?? []).some(id => unproven.has(id)),
+    ),
   }
 }
 

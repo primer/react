@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.15.0'
+export const rubricVersion = '0.16.0'
 
 export const sections = {
   1: 'Parts and structure',
@@ -188,7 +188,7 @@ export const checks = {
     severity: 'FIX',
     title: 'Primer and consumer handlers both run',
     intent: "Consumer handlers run without replacing Primer's behavior.",
-    pass: "Where both handle an event, both handlers run. An `undefined` handler counts as absent. Order is graded by the `MERGE-HANDLER-ORDER` candidate.",
+    pass: "Where both handle an event, both handlers run. An `undefined` handler counts as absent. Order is graded by the `MERGE-HANDLER-ORDER` candidate. When the harness sees only the consumer handler attached, the row is `UNRESOLVED` until a reviewer confirms Primer has no handler for that event.",
     gap: "A consumer handler is dropped or replaces Primer's handler.",
     na: 'The component handles no events.',
     sources: [

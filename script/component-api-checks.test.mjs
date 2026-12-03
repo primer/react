@@ -280,6 +280,12 @@ test('maps harness results to check rows', async () => {
 
   harness[1].results[6] = result('PART-AS', 'fail', 'loses its ref')
   assert.equal((await rows('Widget', report(harness)))['PART-AS'].verdict, 'GAP')
+
+  harness[1].results[2] = result('MERGE-HANDLER', 'unresolved', "Primer's handler is not observed")
+  const unobserved = (await rows('Widget', report(harness)))['MERGE-HANDLER']
+  assert.equal(unobserved.verdict, 'UNRESOLVED')
+  assert.match(unobserved.reason, /Primer attaches no handler/)
+  assert.equal((await rows('Widget', report()))['API-01'].verdict, 'NOT MEASURED')
 })
 
 test('lists docs.json mismatches and prop differences from doc-gen', () => {

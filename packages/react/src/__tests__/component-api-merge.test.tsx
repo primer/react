@@ -22,7 +22,7 @@ import * as deprecated from '../deprecated'
 
 type HarnessResult = {
   check: string
-  verdict: 'pass' | 'fail' | 'n/a' | 'not rendered' | 'not observed'
+  verdict: 'pass' | 'fail' | 'n/a' | 'not rendered' | 'not observed' | 'unresolved'
   detail: string
 }
 
@@ -163,12 +163,13 @@ async function loadCases(): Promise<Array<StoryCase | {component: string; error:
   )
 }
 
-// Adds props to every element of the target type in the story's tree, and marks the target's
-// first child so the harness can tell when the target renders no element of its own.
+// Adds props to the first element of the target type in the story's tree, so a shared ref and
+// marker point at one instance, and marks its first child so the harness can tell when the target
+// renders no element of its own.
 function inject(node: ReactNode, type: unknown, props: object, found: {count: number}): ReactNode {
   if (!isValidElement(node)) return node
   const element = node as ReactElement<{children?: ReactNode}>
-  const isTarget = element.type === type
+  const isTarget = element.type === type && found.count === 0
   if (isTarget) found.count++
   let marked = false
   const children = React.Children.map(element.props.children, child => {
@@ -203,6 +204,26 @@ async function renderWith(target: Target, props: object) {
     }
   }
   return {element: query(), rendered: found.count > 0, opened, baseElement: result.baseElement, unmount: result.unmount}
+}
+
+type Fiber = {type: unknown; elementType: unknown; memoizedProps?: Record<string, unknown> | null; return: Fiber | null}
+function reactInternal<T>(node: Element, prefix: string) {
+  const key = Object.keys(node).find(name => name.startsWith(prefix))
+  return key ? ((node as unknown as Record<string, T>)[key] ?? null) : null
+}
+
+// Walks React's tree from the target's marked child up to the target. Returns whether the target
+// renders an element of its own around that child, or null when the target is not found.
+function rendersOwnElement(child: Element, type: unknown) {
+  let fiber = reactInternal<Fiber>(child, '__reactFiber$')
+  let sawElement = false
+  while (fiber) {
+    if (fiber.type === type || fiber.elementType === type) return sawElement
+    if (fiber.memoizedProps?.['data-probe-child'] !== undefined) sawElement = false
+    else if (typeof fiber.type === 'string') sawElement = true
+    fiber = fiber.return
+  }
+  return null
 }
 
 function roleOf(element: HTMLElement) {
@@ -289,13 +310,21 @@ async function probe(target: Target): Promise<HarnessResult[]> {
   })
   // The play function may have clicked the target already.
   onClick.mockClear()
-  click.order = 'unknown'
+  // Object.assign keeps TypeScript from narrowing the order to 'unknown' for the rest of the probe.
+  Object.assign(click, {order: 'unknown'})
   const checks = [...mergeChecks, 'ACCESS-01', ...(target.documentsAs ? ['PART-AS'] : [])]
   const {element, opened} = merged
   if (!merged.rendered) return notRendered(checks, `the ${target.story.label} story does not render it`)
   const ownElement = 'renders no element of its own'
-  if (!element && merged.baseElement.querySelector('[data-probe-child]'))
+  const child = merged.baseElement.querySelector('[data-probe-child]')
+  if (!element && child && rendersOwnElement(child, target.type) === false)
     return checks.map(check => ({check, verdict: 'n/a', detail: `${ownElement} and drops consumer props`}))
+  if (!element && child)
+    return checks.map(check => ({
+      check,
+      verdict: 'unresolved',
+      detail: 'renders its children, but consumer props reach no element',
+    }))
   if (!element) return notRendered(checks, `consumer props reach no element${opened}`)
   if (element.hasAttribute('data-probe-child'))
     return checks.map(check => ({check, verdict: 'n/a', detail: `${ownElement} and passes props to its child`}))
@@ -319,15 +348,21 @@ async function probe(target: Target): Promise<HarnessResult[]> {
       ? {check: 'MERGE-REF', verdict: 'pass', detail: 'forwards the consumer ref'}
       : {check: 'MERGE-REF', verdict: 'fail', detail: 'does not forward the consumer ref'},
   ]
+  // Primer's handler shows when it wraps the consumer's, or when it affects the event.
+  const attached = reactInternal<{onClick?: unknown}>(element, '__reactProps$')?.onClick
   await userEvent.click(element)
+  const calls = onClick.mock.calls.length
+  const primerRan = attached !== onClick || click.order !== 'unknown'
   results.push(
-    onClick.mock.calls.length === 1
-      ? {check: 'MERGE-HANDLER', verdict: 'pass', detail: 'calls the consumer handler'}
-      : {
-          check: 'MERGE-HANDLER',
-          verdict: 'fail',
-          detail: `calls the consumer handler ${onClick.mock.calls.length} times`,
-        },
+    calls !== 1
+      ? {check: 'MERGE-HANDLER', verdict: 'fail', detail: `calls the consumer handler ${calls} times`}
+      : primerRan
+        ? {check: 'MERGE-HANDLER', verdict: 'pass', detail: "calls the consumer handler with Primer's"}
+        : {
+            check: 'MERGE-HANDLER',
+            verdict: 'unresolved',
+            detail: "attaches the consumer handler directly, so Primer's handler is not observed",
+          },
     handlerOrder(click.order),
   )
   merged.unmount()
@@ -386,7 +421,18 @@ for (const testCase of cases) {
       it(target.name, async ({task}) => {
         // React warns when a ref reaches a component that cannot hold one. MERGE-REF records that result.
         vi.spyOn(console, 'error').mockImplementation(() => {})
-        const results = await probe(target)
+        // A probe that throws still records every check, so the part is not silently dropped.
+        let results: HarnessResult[]
+        try {
+          results = await probe(target)
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error)
+          results = [...mergeChecks, 'ACCESS-01', ...(target.documentsAs ? ['PART-AS'] : [])].map(check => ({
+            check,
+            verdict: 'unresolved' as const,
+            detail: `the probe threw: ${message.split('\n')[0]}`,
+          }))
+        }
         expect(results.length).toBeGreaterThan(0)
         task.meta.componentApiHarness = {component: testCase.component, part: target.name, results}
       })

@@ -95,6 +95,12 @@ test('summarizes one to-fix line per finding, by severity, and keeps candidates 
   )
   assert.equal(summary.done, false)
 
+  Object.assign(
+    audit.checks.find(row => row.id === 'MERGE-REF'),
+    {verdict: 'GAP', findingId: 'C-1'},
+  )
+  assert.deepEqual(summarizeAudit(audit).toFix.at(-1).checkIds.toSorted(), ['MERGE-REF', candidateId].toSorted())
+
   const clean = createAudit()
   setGap(clean, candidateId, 'C-1')
   assert.equal(summarizeAudit(clean).done, true)

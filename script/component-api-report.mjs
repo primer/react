@@ -236,8 +236,10 @@ export function summarizeAudit(audit) {
   const all = [...items.values()].sort(
     (a, b) => severities.indexOf(a.finding.severity) - severities.indexOf(b.finding.severity),
   )
-  const toFix = all.filter(item => checks[item.finding.checkId].weight > 0)
-  const optional = all.filter(item => checks[item.finding.checkId].weight === 0)
+  // A finding is scored when any GAP check that points at it carries weight.
+  const scored = item => item.checkIds.some(id => checks[id].weight > 0)
+  const toFix = all.filter(scored)
+  const optional = all.filter(item => !scored(item))
   const needsEvidence = audit.checks
     .filter(row => row.verdict === 'NOT MEASURED' || row.verdict === 'UNRESOLVED')
     .map(row => ({checkId: row.id, verdict: row.verdict, reason: row.reason}))

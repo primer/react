@@ -102,7 +102,7 @@ function entryExports(program, repoRoot) {
 // One record per component a docs.json describes: its `name`, plus any other `<X>.<Part>` prefix
 // among its subcomponents (the DataTable docs describe Table parts).
 export async function runDocGen(repoRoot) {
-  const {createComparisonSummary, getTSProgram, parseTypeInfo} = await import('@primer/doc-gen')
+  const {createComparisonSummary, deriveDocs, getTSProgram, parseTypeInfo} = await import('@primer/doc-gen')
   const {default: ts} = await import('typescript')
   const program = getTSProgram(path.join(repoRoot, 'packages/react'))
   const srcDir = path.join(repoRoot, 'packages/react/src')
@@ -144,10 +144,11 @@ export async function runDocGen(repoRoot) {
           record.props[`${name}.${part}`] = plainProps(partInfo.props)
         const ownDir = path.dirname(file)
         const intercepted = destructuredNames(ts, program, ownDir)
+        // Props marked `derive` are resolved from TypeScript first, as the docs build does.
         const compare = (entry, docsProps, tsInfo) =>
           differences(
             entry,
-            createComparisonSummary(docsProps ?? [], tsInfo),
+            createComparisonSummary(deriveDocs({name: entry, props: docsProps ?? []}, tsInfo).props, tsInfo),
             inheritedProps(tsInfo.props, ownDir, intercepted, docsDirs, srcDir),
           )
         record.propDifferences = [
@@ -210,7 +211,28 @@ function walk(dir) {
   })
 }
 
+// Directories under src that hold several entry points' re-exports, not one component.
+const bucketDirs = new Set(['deprecated', 'experimental', 'next'])
+
+// Each documented component's directory, from its docs.json. A deprecated entry yields to a current
+// one with the same name, so `Tooltip` resolves to the TooltipV2 directory.
+export function documentedComponents(srcRoot) {
+  const found = new Map()
+  if (!existsSync(srcRoot)) return found
+  for (const file of docsFiles(path.resolve(srcRoot, '../../..'))) {
+    const dir = path.dirname(file)
+    if (dir === srcRoot || bucketDirs.has(path.relative(srcRoot, dir))) continue
+    const {name, status} = JSON.parse(readFileSync(file, 'utf8'))
+    if (typeof name !== 'string') continue
+    const previous = found.get(name)
+    if (!previous || (previous.status === 'deprecated' && status !== 'deprecated')) found.set(name, {dir, status})
+  }
+  return found
+}
+
 export function findComponentDir(srcRoot, component) {
+  const documented = documentedComponents(srcRoot).get(component)
+  if (documented) return documented.dir
   for (const candidate of [component, path.join('experimental', component), path.join('next', component)]) {
     const dir = path.join(srcRoot, candidate)
     if (existsSync(dir) && statSync(dir).isDirectory()) return dir
@@ -399,13 +421,14 @@ export function checkRender(entries) {
   )
 }
 
-// API-01: no `sx` or `theme` props. The harness adds the root `ref` result.
+// API-01: no `sx` or `theme` props. The harness adds the root `ref` result, so without it the row is
+// not measured.
 export function checkApiProps(entries) {
   const found = entries.flatMap(entry =>
     entry.props.filter(prop => ['sx', 'theme'].includes(prop.name)).map(prop => `${entry.name}.${prop.name}`),
   )
   if (found.length > 0) return row('API-01', 'GAP', `Props include ${list(found)}.`)
-  return row('API-01', 'PASS', 'No `sx` or `theme` props. Root ref not measured.')
+  return row('API-01', 'NOT MEASURED', 'No `sx` or `theme` props.', 'The harness checks that the root forwards `ref`')
 }
 
 // EXPORT-01 from the names each public entry exports in TypeScript.
@@ -608,15 +631,26 @@ function describe(results) {
 function harnessRow(id, results) {
   const result = {id}
   const by = verdict => results.filter(entry => entry.verdict === verdict)
-  const [failed, passed, notApplicable, missing, unobserved] = [
+  const [failed, passed, notApplicable, missing, unobserved, unresolved] = [
     'fail',
     'pass',
     'n/a',
     'not rendered',
     'not observed',
+    'unresolved',
   ].map(by)
-  const evidence = `${harnessFile}: ${describe([...failed, ...passed, ...notApplicable, ...unobserved])}.`
+  const evidence = `${harnessFile}: ${describe([...failed, ...unresolved, ...passed, ...notApplicable, ...unobserved])}.`
   if (failed.length > 0) return {...result, verdict: 'GAP', evidence}
+  if (unresolved.length > 0)
+    return {
+      ...result,
+      verdict: 'UNRESOLVED',
+      evidence,
+      reason:
+        id === 'MERGE-HANDLER' && unresolved.every(entry => /not observed/.test(entry.detail))
+          ? "The harness sees only the consumer handler. A reviewer confirms Primer attaches no handler to that event, or that the consumer's replaces it"
+          : 'A reviewer checks the parts the harness could not decide',
+    }
   if (passed.length === 0 && unobserved.length > 0)
     return {...result, verdict: 'NOT MEASURED', evidence, reason: 'No part shows which handler ran first'}
   if (passed.length === 0 && missing.length === 0)
@@ -689,19 +723,22 @@ export function applyHarness(checks, component, entries) {
       )
   const rootRef = results.get('MERGE-REF')?.find(result => result.part === component)
   const api = merged.findIndex(check => check.id === 'API-01')
-  if (api !== -1 && rootRef && merged[api].verdict === 'PASS') {
-    const base = merged[api].evidence.replace(' Root ref not measured.', '')
+  if (api !== -1 && rootRef && merged[api].verdict === 'NOT MEASURED') {
+    const base = merged[api].evidence
     const refText = {
       pass: 'The root forwards `ref`.',
       fail: 'The root does not forward `ref`.',
       'n/a': 'The root renders no element, so `ref` does not apply.',
     }[rootRef.verdict]
-    if (refText)
+    if (refText) {
+      const rest = {...merged[api]}
+      delete rest.reason
       merged[api] = {
-        ...merged[api],
+        ...rest,
         verdict: rootRef.verdict === 'fail' ? 'GAP' : 'PASS',
         evidence: `${base} ${refText}`,
       }
+    }
   }
   return merged
 }

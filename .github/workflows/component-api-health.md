@@ -147,6 +147,9 @@ safe-outputs:
   report-incomplete: false
   report-missing-tool: false
   report-missing-data: false
+  report-failed-jobs: false
+  threat-detection:
+    report-as-issue: false
   jobs:
     record-component-api-grades:
       description: Record the audit files in /tmp/gh-aw/agent/component-api-grades/. Call once, after every audit file is written.

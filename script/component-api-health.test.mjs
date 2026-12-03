@@ -74,8 +74,10 @@ function report(options) {
 test('lists documented, non-deprecated components that have their own directory', async () => {
   const names = (await listComponents()).map(item => item.name)
   assert.ok(names.includes('Button'))
-  assert.ok(names.includes('Tooltip'))
   assert.ok(!names.includes('Flash'))
+  const directories = Object.fromEntries((await listComponents()).map(item => [item.name, item.directory]))
+  assert.equal(directories.Tooltip, 'packages/react/src/TooltipV2')
+  assert.equal(directories.Tabs, 'packages/react/src/experimental/Tabs')
 })
 
 test('grades changed components first, skips unchanged ones, and queues the rest', () => {
@@ -113,6 +115,7 @@ test('reports new and fixed findings since the last grade', async () => {
     ['MERGE-REF'],
   )
   assert.equal(compareResults(null, after).kind, 'new')
+  assert.deepEqual(compareResults(before, {...after, needsEvidence: ['MERGE-REF']}).resolved, [])
 })
 
 test('the summary lists every component with its change since the last run', async () => {
