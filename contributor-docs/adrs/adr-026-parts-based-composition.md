@@ -6,8 +6,8 @@ Date: 2026-11-17 · Updated: 2026-12-01
 
 | Stage          | State          |
 | -------------- | -------------- |
-| Status         | Proposed ❓    |
-| Implementation | Not planned ⛔ |
+| Status         | Accepted ✅    |
+| Implementation | Adoption planned in https://github.com/github/core-ux/issues/4344 🟡 |
 
 ## Context
 
