@@ -69,8 +69,10 @@ For behavior or style changes (including fixes) in a public package.
   path unchanged. Props, types, and exports cannot be flagged
 - ✅ No public API impact: docs, stories, tests added, internal refactor with no
   observable change, `examples/`, private packages
-- ⚠️ One-way doors: removals, renames, data or file migrations, published
-  output changes that consumers may already rely on
+- ✅ Removing an internal, non-required automation and its dedicated files is
+  reversible when reverting the PR restores it without irreversible effects
+- ⚠️ One-way doors: public removals or renames, data or file migrations, and
+  published output changes that consumers may already rely on
 
 ### Verification (⚠️ / ✅)
 
@@ -89,13 +91,19 @@ Match the proof to the change. Missing proof is ⚠️.
 
 A complete check run that fails on the PR is ⚠️.
 
+For removal of an internal, non-required automation, verify the removed scope
+and that required checks, build, release, and deployment remain unaffected.
+The diff and relevant completed checks may provide that evidence; do not require
+the removed automation to run or a new test solely for its removal.
+
 ### Delivery reliability (⚠️ / ✅)
 
 Changes outside public packages are low risk unless they make delivery of
 public packages less reliable.
 
 - ⚠️ Tests removed, skipped (`.skip`, `.only`, `todo`), or weakened
-  (assertions removed, snapshots replaced with weaker checks)
+  (assertions removed, snapshots replaced with weaker checks), except tests
+  exclusively covering an internal, non-required automation removed in the PR
 - ⚠️ Required CI jobs removed, renamed, made optional, or given
   `continue-on-error`; lint or type rules disabled
 - ⚠️ Changes to how published packages build: `packages/*/script/build`,
