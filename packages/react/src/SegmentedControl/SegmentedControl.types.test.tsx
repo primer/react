@@ -18,3 +18,10 @@ export function iconButtonWithIconElement() {
     </SegmentedControl>
   )
 }
+
+export function rejectsSimultaneousAsAndRender() {
+  return (
+    // @ts-expect-error as and render are mutually exclusive
+    <SegmentedControl aria-label="File view" as="ul" render={<ul />} />
+  )
+}
