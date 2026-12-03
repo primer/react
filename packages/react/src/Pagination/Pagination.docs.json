@@ -18,6 +18,9 @@
     },
     {
       "id": "components-pagination-features--higher-surrounding-page-count"
+    },
+    {
+      "id": "components-pagination-features--parts-composition"
     }
   ],
   "importPath": "@primer/react",
@@ -59,5 +62,157 @@
       "derive": true
     }
   ],
-  "subcomponents": []
+  "subcomponents": [
+    {
+      "name": "Pagination.Root",
+      "passthrough": {"element": "nav", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/nav"},
+      "props": [
+        {"name": "pageCount", "derive": true},
+        {"name": "currentPage", "derive": true},
+        {"name": "defaultCurrentPage", "derive": true, "defaultValue": "1"},
+        {
+          "name": "onCurrentPageChange",
+          "type": "(change: PaginationCurrentPageChange) => void",
+          "description": "Reports the proposed `currentPage`, the click `event`, and the `reason` (`'previous-page'`, `'next-page'`, or `'page'`). Call `cancel()` synchronously to stop the change and navigation. The configured `Pagination` continues to use `onPageChange(event, page)`."
+        },
+        {"name": "onPageChange", "derive": true},
+        {"name": "hrefBuilder", "derive": true},
+        {"name": "marginPageCount", "derive": true, "defaultValue": "1"},
+        {"name": "surroundingPageCount", "derive": true, "defaultValue": "2"},
+        {"name": "showPages", "derive": true, "defaultValue": "true"},
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "description": "Compose any layout, summary, and pagination controls inside the navigation landmark. The default `aria-label` is `Pagination`; set a distinct label when more than one pagination landmark is present."
+        },
+        {
+          "name": "as",
+          "type": "React.ElementType",
+          "defaultValue": "'nav'",
+          "description": "Changes the rendered element or component. Keep its navigation landmark and accessible name. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state) => React.ReactElement)",
+          "description": "Replace the root element. A function receives the DOM props (including `ref`) and `{currentPage, pageCount}`. Forward the props and `ref` to your DOM element. Element props override ordinary part props; classes and styles merge, and part handlers run first, skipping later handlers after `preventDefault()`."
+        }
+      ]
+    },
+    {
+      "name": "Pagination.Previous",
+      "passthrough": {"element": "a", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a"},
+      "props": [
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "description": "Replaces the default left chevron and Previous label."
+        },
+        {
+          "name": "as",
+          "type": "React.ElementType",
+          "defaultValue": "'a'",
+          "description": "Use `as=\"button\"` for local state without link navigation. The default link supplies `rel=\"prev\"` and has no `href` at the first page. Buttons are natively disabled at the boundary. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state) => React.ReactElement)",
+          "description": "Replace the control. A function receives DOM props (including `ref`) and `{currentPage, pageCount, page, disabled}`, where `page` is the destination. Forward props and `ref`, and ensure a custom target remains a link or button and cannot activate when disabled."
+        }
+      ]
+    },
+    {
+      "name": "Pagination.Next",
+      "passthrough": {"element": "a", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a"},
+      "props": [
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "description": "Replaces the default Next label and right chevron."
+        },
+        {
+          "name": "as",
+          "type": "React.ElementType",
+          "defaultValue": "'a'",
+          "description": "Use `as=\"button\"` for local state without link navigation. The default link supplies `rel=\"next\"` and has no `href` at the last page. Buttons are natively disabled at the boundary. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state) => React.ReactElement)",
+          "description": "Same rendering contract and destination state as `Pagination.Previous`."
+        }
+      ]
+    },
+    {
+      "name": "Pagination.Pages",
+      "passthrough": {"element": "div", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div"},
+      "props": [
+        {
+          "name": "renderPage",
+          "type": "PaginationPageProps['render']",
+          "description": "Customize all computed numbered controls with a reusable element or function, such as a router link that maps the supplied `href` to its destination. Primer still computes the page numbers and ellipses and applies `showPages`; Previous and Next are separate parts."
+        },
+        {
+          "name": "as",
+          "type": "React.ElementType",
+          "defaultValue": "'div'",
+          "description": "Changes the wrapper around the computed page controls. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state) => React.ReactElement)",
+          "description": "Replace the wrapper. A function receives the DOM props (including `ref` and the computed `children`) and `{currentPage, pageCount}`."
+        }
+      ]
+    },
+    {
+      "name": "Pagination.Page",
+      "passthrough": {"element": "a", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a"},
+      "props": [
+        {
+          "name": "page",
+          "type": "number",
+          "required": true,
+          "description": "The destination page (1-based). The current page receives `aria-current=\"page\"`."
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "description": "Replaces the default page number. Supply an accessible name if the content does not identify the destination."
+        },
+        {
+          "name": "as",
+          "type": "React.ElementType",
+          "defaultValue": "'a'",
+          "description": "Changes the page control. Use `as=\"button\"` for local state without link navigation. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state) => React.ReactElement)",
+          "description": "Same rendering contract and destination state as `Pagination.Previous`."
+        }
+      ]
+    },
+    {
+      "name": "Pagination.Ellipsis",
+      "passthrough": {"element": "span", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span"},
+      "props": [
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "description": "Replaces the decorative ellipsis, which is hidden from assistive technology."
+        },
+        {
+          "name": "as",
+          "type": "React.ElementType",
+          "defaultValue": "'span'",
+          "description": "Changes the decorative element. Keep it non-interactive. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state) => React.ReactElement)",
+          "description": "Replace the decorative element. A function receives the DOM props (including `ref`) and an empty state object."
+        }
+      ]
+    }
+  ]
 }

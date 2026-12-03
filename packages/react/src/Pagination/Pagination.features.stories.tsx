@@ -51,3 +51,27 @@ export const RenderLinks = meta.story(() => {
     />
   )
 })
+
+export const PartsComposition = meta.story(() => {
+  const [currentPage, setCurrentPage] = useState(1)
+  const pageCount = 12
+
+  return (
+    <Pagination.Root
+      pageCount={pageCount}
+      currentPage={currentPage}
+      onCurrentPageChange={({currentPage: next}) => setCurrentPage(next)}
+    >
+      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16}}>
+        <span aria-live="polite">
+          Page {currentPage} of {pageCount}
+        </span>
+        <div>
+          <Pagination.Previous as="button" />
+          <Pagination.Pages renderPage={<button type="button" />} />
+          <Pagination.Next as="button" />
+        </div>
+      </div>
+    </Pagination.Root>
+  )
+})
