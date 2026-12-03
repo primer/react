@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import {isValidElementType} from 'react-is'
 import {ActionList} from '../../ActionList'
 
@@ -14,6 +14,7 @@ export interface ActionListItemContentProps {
 }
 
 // Materialize slots so ActionList.Item can discover them among its direct children.
+// Keep the array unchanged so consumer-provided children retain their keys.
 export function renderActionListItemContent({
   text,
   description,
@@ -24,7 +25,7 @@ export function renderActionListItemContent({
   trailingText,
   children,
 }: ActionListItemContentProps): React.ReactNode[] {
-  return React.Children.toArray([
+  return [
     LeadingVisual ? (
       // eslint-disable-next-line primer-react/direct-slot-children -- callers materialize this array directly inside ActionList.Item
       <ActionList.LeadingVisual key="leadingVisual">
@@ -51,5 +52,5 @@ export function renderActionListItemContent({
         {TrailingIcon && <TrailingIcon />}
       </ActionList.TrailingVisual>
     ) : null,
-  ])
+  ]
 }
