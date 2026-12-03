@@ -50,7 +50,6 @@ const IconButton = forwardRef(
           aria-label={ariaLabel}
           disabled={disabled}
           {...props}
-          // @ts-expect-error StyledButton wants both Anchor and Button refs
           ref={forwardedRef}
         />
       )

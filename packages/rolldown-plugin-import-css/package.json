@@ -18,7 +18,7 @@
     "postcss": "^8.5.25",
     "postcss-modules": "^6.0.0",
     "rolldown": "^1.2.16",
-    "typescript": "^6.0.3"
+    "typescript": "7.1.0-beta"
   },
   "sideEffects": false
 }
