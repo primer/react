@@ -19,9 +19,10 @@ export default {
   args: {},
 } as Meta<typeof Hidden>
 
-const setViewportParamToNarrow = {
+const narrowViewportGlobals = {
   viewport: {
-    defaultViewport: 'small',
+    value: 'small',
+    isRotated: false,
   },
 }
 export const Webhooks = () => (
@@ -51,7 +52,7 @@ export const WebhooksOnNarrowViewport = () => {
   return <Webhooks />
 }
 
-WebhooksOnNarrowViewport.parameters = setViewportParamToNarrow
+WebhooksOnNarrowViewport.globals = narrowViewportGlobals
 
 export const PullRequestPage = () => (
   <div style={{padding: 'var(--base-size-12)'}}>
@@ -95,4 +96,4 @@ export const PullRequestPageOnNarrowViewport = () => {
   return <PullRequestPage />
 }
 
-PullRequestPageOnNarrowViewport.parameters = setViewportParamToNarrow
+PullRequestPageOnNarrowViewport.globals = narrowViewportGlobals

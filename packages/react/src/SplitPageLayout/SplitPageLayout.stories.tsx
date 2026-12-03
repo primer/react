@@ -12,37 +12,30 @@ export default {
     // Debug controls
     'Render header?': {
       type: 'boolean',
-      defaultValue: true,
       table: {category: 'Debug'},
     },
     'Render pane?': {
       type: 'boolean',
-      defaultValue: true,
       table: {category: 'Debug'},
     },
     'Render footer?': {
       type: 'boolean',
-      defaultValue: true,
       table: {category: 'Debug'},
     },
     'Header placeholder height': {
       type: 'number',
-      defaultValue: 64,
       table: {category: 'Debug'},
     },
     'Pane placeholder height': {
       type: 'number',
-      defaultValue: 200,
       table: {category: 'Debug'},
     },
     'Content placeholder height': {
       type: 'number',
-      defaultValue: 400,
       table: {category: 'Debug'},
     },
     'Footer placeholder height': {
       type: 'number',
-      defaultValue: 64,
       table: {category: 'Debug'},
     },
 
@@ -52,7 +45,6 @@ export default {
         name: 'enum',
         value: ['none', 'line'],
       },
-      defaultValue: 'line',
       control: {
         type: 'radio',
       },
@@ -65,7 +57,6 @@ export default {
         name: 'enum',
         value: ['none', 'line', 'filled'],
       },
-      defaultValue: 'line',
       control: {
         type: 'radio',
       },
@@ -78,7 +69,6 @@ export default {
         name: 'enum',
         value: ['none', 'line'],
       },
-      defaultValue: 'line',
       control: {
         type: 'radio',
       },
@@ -91,23 +81,19 @@ export default {
         name: 'enum',
         value: ['none', 'condensed', 'normal'],
       },
-      defaultValue: 'normal',
       control: {type: 'radio'},
       table: {category: 'Header props'},
     },
     'Header.hidden.regular': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Header props'},
     },
     'Header.hidden.narrow': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Header props'},
     },
     'Header.hidden.wide': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Header props'},
     },
 
@@ -117,7 +103,6 @@ export default {
         name: 'enum',
         value: ['full', 'medium', 'large', 'xlarge'],
       },
-      defaultValue: 'xlarge',
       control: {type: 'radio'},
       table: {category: 'Content props'},
     },
@@ -126,23 +111,19 @@ export default {
         name: 'enum',
         value: ['none', 'condensed', 'normal'],
       },
-      defaultValue: 'normal',
       control: {type: 'radio'},
       table: {category: 'Content props'},
     },
     'Content.hidden.regular': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Content props'},
     },
     'Content.hidden.narrow': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Content props'},
     },
     'Content.hidden.wide': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Content props'},
     },
 
@@ -152,13 +133,11 @@ export default {
         name: 'enum',
         value: ['start', 'end'],
       },
-      defaultValue: 'start',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
     'Pane.id': {
       type: 'string',
-      defaultValue: 'customId',
       table: {category: 'Pane props'},
     },
     'Pane.position.narrow': {
@@ -166,7 +145,6 @@ export default {
         name: 'enum',
         value: ['start', 'end'],
       },
-      defaultValue: 'start',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
@@ -175,7 +153,6 @@ export default {
         name: 'enum',
         value: ['start', 'end'],
       },
-      defaultValue: 'start',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
@@ -184,23 +161,19 @@ export default {
         name: 'enum',
         value: ['small', 'medium', 'large'],
       },
-      defaultValue: 'medium',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
     'Pane.minWidth': {
       type: 'number',
-      defaultValue: 256,
       table: {category: 'Pane props'},
     },
     'Pane.sticky': {
       type: 'boolean',
-      defaultValue: true,
       table: {category: 'Pane props'},
     },
     'Pane.resizable': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Pane props'},
     },
     'Pane.padding': {
@@ -208,7 +181,6 @@ export default {
         name: 'enum',
         value: ['none', 'condensed', 'normal'],
       },
-      defaultValue: 'normal',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
@@ -217,7 +189,6 @@ export default {
         name: 'enum',
         value: ['none', 'line'],
       },
-      defaultValue: 'line',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
@@ -226,7 +197,6 @@ export default {
         name: 'enum',
         value: ['none', 'line', 'filled'],
       },
-      defaultValue: 'line',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
@@ -235,7 +205,6 @@ export default {
         name: 'enum',
         value: ['none', 'line'],
       },
-      defaultValue: 'line',
       control: {type: 'radio'},
       table: {category: 'Pane props'},
     },
@@ -246,7 +215,6 @@ export default {
         name: 'enum',
         value: ['none', 'line'],
       },
-      defaultValue: 'line',
       control: {
         type: 'radio',
       },
@@ -259,7 +227,6 @@ export default {
         name: 'enum',
         value: ['none', 'line', 'filled'],
       },
-      defaultValue: 'line',
       control: {
         type: 'radio',
       },
@@ -272,7 +239,6 @@ export default {
         name: 'enum',
         value: ['none', 'line'],
       },
-      defaultValue: 'line',
       control: {
         type: 'radio',
       },
@@ -285,23 +251,19 @@ export default {
         name: 'enum',
         value: ['none', 'condensed', 'normal'],
       },
-      defaultValue: 'normal',
       control: {type: 'radio'},
       table: {category: 'Footer props'},
     },
     'Footer.hidden.regular': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Footer props'},
     },
     'Footer.hidden.narrow': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Footer props'},
     },
     'Footer.hidden.wide': {
       type: 'boolean',
-      defaultValue: false,
       table: {category: 'Footer props'},
     },
   },

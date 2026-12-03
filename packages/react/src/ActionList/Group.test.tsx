@@ -1,5 +1,5 @@
 import {page} from 'vitest/browser'
-import {describe, it, expect} from 'vitest'
+import {afterEach, describe, it, expect, vi} from 'vitest'
 import {render as HTMLRender} from '@testing-library/react'
 import {PlusIcon} from '@primer/octicons-react'
 import BaseStyles from '../BaseStyles'
@@ -10,6 +10,10 @@ import {implementsClassName, withExpectedConsoleError} from '../utils/testing'
 import classes from './Group.module.css'
 
 describe('ActionList.Group', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   implementsClassName(
     props => (
       <ActionList>
@@ -174,6 +178,7 @@ describe('ActionList.Group', () => {
     })
 
     it('passes GroupHeading.TrailingAction through as a child of the heading when the feature flag is disabled', async () => {
+      const warnSpy = vi.spyOn(console, 'warn')
       HTMLRender(
         <ActionList>
           <ActionList.Heading as="h1">Heading</ActionList.Heading>
@@ -193,6 +198,7 @@ describe('ActionList.Group', () => {
       // Without the flag, the slot is not consumed: the button passes
       // through and still renders inside the heading element.
       await expect.element(heading).toContainElement(button.element())
+      expect(warnSpy).not.toHaveBeenCalled()
     })
 
     it('throws when GroupHeading.TrailingAction is used inside an ActionMenu (menu role) and the feature flag is enabled', () => {
@@ -238,6 +244,153 @@ describe('ActionList.Group', () => {
           ),
         ).toThrow(/can not be used inside an ActionList with an ARIA role of "listbox"/)
       })
+    })
+  })
+
+  describe('GroupHeading.LeadingVisual (behind feature flag)', () => {
+    it('renders GroupHeading.LeadingVisual as a sibling of the heading element when the feature flag is enabled', () => {
+      const {getByRole, getByTestId} = HTMLRender(
+        <FeatureFlags flags={{primer_react_action_list_group_heading_leading_visual: true}}>
+          <ActionList>
+            <ActionList.Heading as="h1">Heading</ActionList.Heading>
+            <ActionList.Group>
+              <ActionList.GroupHeading as="h2">
+                <ActionList.GroupHeading.LeadingVisual>
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
+                </ActionList.GroupHeading.LeadingVisual>
+                Group Heading
+              </ActionList.GroupHeading>
+              <ActionList.Item>Item</ActionList.Item>
+            </ActionList.Group>
+          </ActionList>
+        </FeatureFlags>,
+      )
+
+      const heading = getByRole('heading', {level: 2})
+      const visual = getByTestId('leading-visual')
+
+      // The visual must NOT be inside the heading element
+      expect(heading).not.toContainElement(visual)
+      // The heading text should only contain the heading text
+      expect(heading).toHaveTextContent('Group Heading')
+      // The visual should be inside the same wrapper as the heading
+      expect(heading.parentElement).toContainElement(visual)
+    })
+
+    it('passes GroupHeading.LeadingVisual through as a child of the heading when the feature flag is disabled', () => {
+      const warnSpy = vi.spyOn(console, 'warn')
+      const {getByRole, getByTestId} = HTMLRender(
+        <ActionList>
+          <ActionList.Heading as="h1">Heading</ActionList.Heading>
+          <ActionList.Group>
+            <ActionList.GroupHeading as="h2">
+              <ActionList.GroupHeading.LeadingVisual>
+                <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
+              </ActionList.GroupHeading.LeadingVisual>
+              Group Heading
+            </ActionList.GroupHeading>
+            <ActionList.Item>Item</ActionList.Item>
+          </ActionList.Group>
+        </ActionList>,
+      )
+
+      const heading = getByRole('heading', {level: 2})
+      const visual = getByTestId('leading-visual')
+
+      // Without the flag, the slot is not consumed: the visual passes through
+      // and still renders inside the heading element.
+      expect(heading).toContainElement(visual)
+      expect(warnSpy).not.toHaveBeenCalled()
+    })
+
+    it('renders GroupHeading.LeadingVisual inside a listbox role without throwing', () => {
+      const {getByText, getByTestId} = HTMLRender(
+        <FeatureFlags flags={{primer_react_action_list_group_heading_leading_visual: true}}>
+          <ActionList role="listbox">
+            <ActionList.Group>
+              <ActionList.GroupHeading>
+                <ActionList.GroupHeading.LeadingVisual>
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
+                </ActionList.GroupHeading.LeadingVisual>
+                Group Heading
+              </ActionList.GroupHeading>
+              <ActionList.Item>Item</ActionList.Item>
+            </ActionList.Group>
+          </ActionList>
+        </FeatureFlags>,
+      )
+
+      const label = getByText('Group Heading')
+      const visual = getByTestId('leading-visual')
+      // The visual renders before the presentational heading span, not inside it.
+      expect(label).not.toContainElement(visual)
+      expect(label.parentElement).toContainElement(visual)
+    })
+
+    it('renders both LeadingVisual and TrailingAction when both feature flags are enabled', () => {
+      const {getByRole, getByTestId} = HTMLRender(
+        <FeatureFlags
+          flags={{
+            primer_react_action_list_group_heading_leading_visual: true,
+            primer_react_action_list_group_heading_trailing_action: true,
+          }}
+        >
+          <ActionList>
+            <ActionList.Heading as="h1">Heading</ActionList.Heading>
+            <ActionList.Group>
+              <ActionList.GroupHeading as="h2">
+                <ActionList.GroupHeading.LeadingVisual>
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
+                </ActionList.GroupHeading.LeadingVisual>
+                Group Heading
+                <ActionList.GroupHeading.TrailingAction label="New field" icon={PlusIcon} />
+              </ActionList.GroupHeading>
+              <ActionList.Item>Item</ActionList.Item>
+            </ActionList.Group>
+          </ActionList>
+        </FeatureFlags>,
+      )
+
+      const heading = getByRole('heading', {level: 2})
+      const button = getByRole('button', {name: 'New field'})
+      const visual = getByTestId('leading-visual')
+
+      expect(heading).toHaveTextContent('Group Heading')
+      expect(heading).not.toContainElement(button)
+      expect(heading).not.toContainElement(visual)
+      expect(heading.parentElement).toContainElement(button)
+      expect(heading.parentElement).toContainElement(visual)
+    })
+
+    it('does not strip LeadingVisual when only the TrailingAction feature flag is enabled', () => {
+      const warnSpy = vi.spyOn(console, 'warn')
+      const {getByRole, getByTestId} = HTMLRender(
+        <FeatureFlags flags={{primer_react_action_list_group_heading_trailing_action: true}}>
+          <ActionList>
+            <ActionList.Heading as="h1">Heading</ActionList.Heading>
+            <ActionList.Group>
+              <ActionList.GroupHeading as="h2">
+                <ActionList.GroupHeading.LeadingVisual>
+                  <PlusIcon aria-label="Leading icon" data-testid="leading-visual" />
+                </ActionList.GroupHeading.LeadingVisual>
+                Group Heading
+                <ActionList.GroupHeading.TrailingAction label="New field" icon={PlusIcon} />
+              </ActionList.GroupHeading>
+              <ActionList.Item>Item</ActionList.Item>
+            </ActionList.Group>
+          </ActionList>
+        </FeatureFlags>,
+      )
+
+      const heading = getByRole('heading', {level: 2})
+      const button = getByRole('button', {name: 'New field'})
+      const visual = getByTestId('leading-visual')
+
+      // TrailingAction is extracted (its flag is on), but the LeadingVisual flag
+      // is off so it must remain inside the heading rather than being stripped.
+      expect(heading).not.toContainElement(button)
+      expect(heading).toContainElement(visual)
+      expect(warnSpy).not.toHaveBeenCalled()
     })
   })
 })

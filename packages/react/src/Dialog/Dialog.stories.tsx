@@ -164,7 +164,9 @@ Playground.argTypes = {
   position: {
     name: 'position',
     description: 'Sets the Dialog position for all viewports',
-    defaultValue: {summary: 'center'},
+    table: {
+      defaultValue: {summary: 'center'},
+    },
     if: {arg: 'positionNarrow', truthy: false},
     control: {
       type: 'radio',

@@ -235,8 +235,15 @@ jobs:
             ${{ runner.os }}-turbo-${{ github.job }}-default-
       - name: Install dependencies
         run: npm ci
-      - name: Build storybook to generate story IDs
-        run: npx turbo run build:storybook --filter=@primer/react
+      - name: Build doc-gen
+        run: npx turbo run build --filter=@primer/doc-gen
+      - name: Generate story IDs
+        working-directory: packages/react
+        run: |
+          if ! npx tsx script/components-json/storybook-index.ts storybook-static/index.json; then
+            echo "::warning title=Storybook index fallback::Generating the Storybook index without a full build failed, so falling back to a full Storybook build"
+            npx turbo run build:storybook --filter=@primer/react
+          fi
       - name: Build components.json
         run: npx tsx script/components-json/build.ts --storybook-data 'storybook-static/index.json'
         working-directory: packages/react
