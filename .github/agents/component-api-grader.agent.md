@@ -17,11 +17,11 @@ Grade one Primer React component per invocation. Follow the `component-api-desig
 
 - **Whole component:** Audit one component at a pinned commit. Establish its public contract, then give every check one row.
 - **PR review:** Compare the base and head. Report only API behavior introduced or changed; do not produce a whole-component grade.
-- **Batch:** Used by the nightly `Component API health` agentic workflow. Grade each listed component in order as a whole-component audit. Write each component's audit JSON to the output directory the workflow names, outside the repository checkout. The workflow's record job validates the files, stores one artifact per component, and previews the issues without writing them.
+- **Batch:** Used by the nightly `Component API health` agentic workflow. Grade each listed component in order as a whole-component audit. Write each component's audit JSON to the output directory the workflow names, outside the repository checkout. The workflow's record job validates the files, and stores one artifact per component.
 
 ## Work and output
 
-For a whole-component grade, record the source SHA and exact test and type-check results. Use the rubric for applicability, evidence, scoring and findings. Validate the audit with the calculator, and render the scorecard with `node script/component-api-report.mjs <audit.json>`. When the deployed Storybook is built from the audited commit, its stories can show the rendered DOM for assisted checks. Do not use a build from another commit.
+For a whole-component grade, record the source SHA and exact test and type-check results. Use the rubric for applicability, evidence, scoring and findings. Validate the audit with the calculator, and render the scorecard with `node script/component-api-report.mjs <audit.json>`.
 
 Return the audit JSON and the rendered scorecard. In PR mode, return delta findings only.
 

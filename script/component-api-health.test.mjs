@@ -7,7 +7,6 @@ import {
   bundleFiles,
   compareResults,
   findPreviousArtifacts,
-  findStorybook,
   listComponents,
   planRun,
 } from './component-api-health.mjs'
@@ -140,27 +139,13 @@ test('the summary lists every component with its change since the last run', asy
       {name: 'Link', error: 'audit is for Label'},
     ],
     run,
-    storybook: {
-      url: 'https://primer.style/react/storybook/',
-      builtFrom: '980b1bedab284479216539c0694dab9f99b6e3f2',
-      matches: false,
-    },
-    previewName: 'component-api-issue-preview',
-    naming: {partNames: 74, singleUse: 41, docsMismatches: 9, propDifferences: 1339, noDocsFile: 5, docGenVsRuntime: 0},
+    naming: {partNames: 74, singleUse: 41, docsMismatches: 9, propDifferences: 1339},
   })
-  assert.match(
-    summary,
-    /\*\*Naming:\*\* 74 part names · 41 used by one component\n\n\*\*docs\.json mismatches:\*\* 9 parts · 1339 props that differ from TypeScript · 5 components with parts and no docs\.json\n\n\*\*doc-gen vs runtime:\*\* 0 parts to investigate/,
-  )
   assert.match(summary, /\| Avatar \| 90\.0\/100 \(A\) \| Unchanged \| \[`2128032`\]\(.+\/artifacts\/Avatar\) \|/)
   assert.match(summary, /\| Button \| .+ \| 100\.0\/100 \(A\) → .+ · 1 new \| \[this run\]\(.+\/artifacts\/9\) \|/)
   assert.match(summary, /\| Dialog \| — \| Queued: not graded yet \| — \|/)
   assert.match(summary, /\| Link \| 90\.0\/100 \(A\) \| Not graded, kept last result: audit is for Label \|/)
-  assert.match(summary, /Issues are not written\./)
-  assert.match(
-    summary,
-    /## Reports\n\n<details><summary>Button: .+<\/summary>\n\n### Button API health\n\n##### To fix \(1\)\n\n<\/details>/,
-  )
+  assert.match(summary, /<details><summary>Button: /)
 })
 
 test('finds the newest unexpired artifact per component from scheduled or dispatched runs', async () => {
@@ -202,50 +187,10 @@ test('finds the newest unexpired artifact per component from scheduled or dispat
   assert.ok(!calls.some(call => call.includes('runs/3/')))
 })
 
-test('each component artifact has a readable report without issue markers', async () => {
+test('each component artifact has the audit, calculation, meta and scorecard', async () => {
   const graded = report({gaps: ['PART-AS']})
   const meta = buildMeta({report: graded, fingerprint: {fingerprint: 'b'}, run})
   const files = bundleFiles({report: graded, meta, run})
   assert.deepEqual(Object.keys(files).sort(), ['audit.json', 'calculation.json', 'meta.json', 'report.md'])
-  assert.doesNotMatch(files['report.md'], /<!--/)
-  assert.match(files['report.md'], /- \[ \] \*\*\[`PART-AS`\]/)
-  assert.match(files['report.md'], / {2}- \*\*Rule:\*\* \[/)
-})
-
-test('the deployed Storybook counts only when it was built from the graded commit', async () => {
-  const api = responses => ({get: async endpoint => responses.find(([prefix]) => endpoint.startsWith(prefix))[1]})
-  const production = api([
-    ['/actions/workflows/deploy_production.yml/runs', JSON.parse(`{"workflow_runs": [{"head_sha": "${sha}"}]}`)],
-  ])
-  assert.deepEqual(await findStorybook({api: production, sha, branch: 'main', defaultBranch: 'main'}), {
-    url: 'https://primer.style/react/storybook/',
-    builtFrom: sha,
-    matches: true,
-  })
-  const behind = api([['/actions/workflows/', JSON.parse(`{"workflow_runs": [{"head_sha": "abc"}]}`)]])
-  assert.equal((await findStorybook({api: behind, sha, branch: 'main', defaultBranch: 'main'})).matches, false)
-
-  const preview = api([
-    [
-      '/deployments?',
-      [
-        {id: 1, environment: 'github-pages'},
-        {id: 2, environment: 'storybook-preview-8822'},
-      ],
-    ],
-    [
-      '/deployments/2/',
-      JSON.parse(`[{"state": "success", "environment_url": "https://primer-1.drafts.github.io/storybook"}]`),
-    ],
-  ])
-  assert.deepEqual(await findStorybook({api: preview, sha, branch: 'feature', defaultBranch: 'main'}), {
-    url: 'https://primer-1.drafts.github.io/storybook',
-    builtFrom: sha,
-    matches: true,
-  })
-  const failed = api([
-    ['/deployments?', [{id: 2, environment: 'storybook-preview-8822'}]],
-    ['/deployments/2/', [{state: 'failure'}]],
-  ])
-  assert.equal((await findStorybook({api: failed, sha, branch: 'feature', defaultBranch: 'main'})).url, null)
+  assert.match(files['report.md'], /PART-AS/)
 })

@@ -4,14 +4,33 @@ import {getRoles, render, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React, {createRef, isValidElement, type ReactElement, type ReactNode} from 'react'
 import {storyNameFromExport, toId} from 'storybook/internal/csf'
-import {buildInventory, entries, type HarnessResult} from './component-api-inventory'
+// eslint-disable-next-line import/no-namespace
+import * as main from '../index'
+// eslint-disable-next-line import/no-namespace
+import * as experimental from '../experimental'
+// eslint-disable-next-line import/no-namespace
+import * as next from '../next'
+// eslint-disable-next-line import/no-namespace
+import * as deprecated from '../deprecated'
 
 // Component API grader harness for the MERGE-*, SELECTOR-01, ACCESS-01 and PART-AS checks.
 // For each component it renders the Default story listed in docs.json, adds consumer props to
-// the root and each part, and grades parts from a `Default (With Parts)` story when the
+// the root and each part docs.json lists, and grades parts from a `Default (With Parts)` story when the
 // component has one, and records what happened in the test's meta. The grader reads the
 // results from the Vitest JSON report, so the tests pass whatever the component does.
 // Set VITE_COMPONENT_API_HARNESS to a comma-separated list of components to grade others.
+
+type HarnessResult = {
+  check: string
+  verdict: 'pass' | 'fail' | 'n/a' | 'not rendered' | 'not observed'
+  detail: string
+}
+
+declare module 'vitest' {
+  interface TaskMeta {
+    componentApiHarness?: {component: string; part: string; results: HarnessResult[]}
+  }
+}
 
 type DocsProp = {name: string}
 type Docs = {
@@ -30,7 +49,9 @@ const requested = String(import.meta.env.VITE_COMPONENT_API_HARNESS || 'Button,A
   .split(',')
   .map(name => name.trim())
   .filter(Boolean)
-const inventory = buildInventory()
+const entries: Array<Record<string, unknown>> = [main, experimental, next, deprecated]
+const isComponent = (value: unknown) =>
+  typeof value === 'function' || (typeof value === 'object' && value !== null && '$$typeof' in value)
 
 // ARIA roles that require an accessible name.
 const namedRoles = new Set([
@@ -122,9 +143,8 @@ async function loadCases(): Promise<Array<StoryCase | {component: string; error:
   return Promise.all(
     requested.map(async component => {
       const docsEntry = Object.entries(docsFiles).find(([, docs]) => docs.name === component)
-      const value = Object.values(entries).find(exports => component in exports)?.[component]
-      if (!docsEntry || !value || !(component in inventory))
-        return {component, error: `${component} has no docs.json or export`}
+      const value = entries.find(exports => component in exports)?.[component] as Record<string, unknown> | undefined
+      if (!docsEntry || !value) return {component, error: `${component} has no docs.json or export`}
       const found = await findStories(...docsEntry)
       if ('error' in found) return {component, error: found.error!}
       const partStory = found.parts ?? found.root
@@ -133,16 +153,10 @@ async function loadCases(): Promise<Array<StoryCase | {component: string; error:
       const targets: Target[] = [
         {name: component, type: value, documentsAs: documentsAs(docs.props), story: found.root},
       ]
-      for (const part of inventory[component].parts) {
-        if (part.sharedWith) continue
-        const name = `${component}.${part.name}`
-        const partDocs = docs.subcomponents?.find(sub => sub.name === name)
-        targets.push({
-          name,
-          type: (value as Record<string, unknown>)[part.name],
-          documentsAs: documentsAs(partDocs?.props),
-          story: partStory,
-        })
+      for (const part of docs.subcomponents ?? []) {
+        const type = value[part.name.slice(component.length + 1)]
+        if (!part.name.startsWith(`${component}.`) || !isComponent(type)) continue
+        targets.push({name: part.name, type, documentsAs: documentsAs(part.props), story: partStory})
       }
       return {component, targets}
     }),

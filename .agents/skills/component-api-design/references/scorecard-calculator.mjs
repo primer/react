@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.14.0'
+export const rubricVersion = '0.15.0'
 
 export const sections = {
   1: 'Parts and structure',

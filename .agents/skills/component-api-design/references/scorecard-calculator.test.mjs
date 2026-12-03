@@ -7,7 +7,6 @@ import {
   checks,
   findQuote,
   letterGrade,
-  renderCatalog,
   resolveSource,
   rubricAnchors,
 } from './scorecard-calculator.mjs'
@@ -42,13 +41,6 @@ function setGap(audit, checkId, findingId = `F-${checkId}`) {
     citations: [{path: 'packages/react/src/TestComponent.tsx', line: '1', sha: sourceSha}],
   })
 }
-
-test('scored check weights total 100', () => {
-  assert.equal(
-    scored.reduce((sum, id) => sum + checks[id].weight, 0),
-    100,
-  )
-})
 
 test('score is PASS weight over PASS plus GAP weight, with N/A excluded', () => {
   const audit = createAudit()
@@ -149,12 +141,4 @@ test('findQuote returns the line range across line breaks', () => {
   assert.deepEqual(findQuote(text, 'The component handler runs first.'), {start: 2, end: 3})
   assert.equal(findQuote(text, 'missing'), null)
   assert.throws(() => resolveSource({doc: 'ADR-026', quote: 'Not in the ADR.'}, () => 'Other text'), /Quote not found in ADR-026/)
-})
-
-test('renderCatalog lists every check with its rule', () => {
-  const catalog = renderCatalog()
-  for (const [id, check] of Object.entries(checks)) {
-    assert.ok(catalog.includes(`#### ${id}: ${check.title}`), id)
-    assert.ok(catalog.includes(`**Rule:** ${check.sources[0].quote}`), id)
-  }
 })

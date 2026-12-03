@@ -1,5 +1,4 @@
-// The one renderer for component API grades: the scorecard (report.md), the dry-run issue preview
-// and the nightly job summary. Also loads and verifies audits. Nothing here calls the GitHub API.
+// The one renderer for component API grades: the scorecard (report.md) and the nightly job summary. Also loads and verifies audits. Nothing here calls the GitHub API.
 // CLI: node script/component-api-report.mjs <audit.json> [rubric-sha] prints the scorecard.
 import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
@@ -21,7 +20,6 @@ import {
 
 const maxInputLength = 60_000
 const maxEvidenceLength = 160
-export const trackingTitle = 'Component API health'
 
 export function componentSlug(component) {
   // Letters, digits, spaces, periods and hyphens, up to 80 characters.
@@ -268,7 +266,7 @@ export function findingLine(item, context, {checkbox = true} = {}) {
   return lines.join('\n')
 }
 
-// The component sub-issue body, also used as the readable report in the component's run artifact.
+// The scorecard body, saved as report.md in the component's run artifact.
 export function renderComponentBody({report, run, repoUrl}) {
   const {audit, grade} = report
   const summary = summarizeAudit(audit)
@@ -327,64 +325,12 @@ export function namingLine(naming) {
   if (!naming) return null
   const line = `**Naming:** ${naming.partNames} part names · ${naming.singleUse} used by one component`
   if (naming.docsMismatches === undefined) return line
-  const docs = [
-    `${naming.docsMismatches} parts`,
-    `${naming.propDifferences ?? 0} props that differ from TypeScript`,
-    ...(naming.noDocsFile === undefined ? [] : [`${naming.noDocsFile} components with parts and no docs.json`]),
-  ]
-  const crossCheck =
-    naming.docGenVsRuntime === undefined
-      ? ''
-      : `\n\n**doc-gen vs runtime:** ${naming.docGenVsRuntime} parts to investigate`
+  const docs = [`${naming.docsMismatches} parts`, `${naming.propDifferences ?? 0} props that differ from TypeScript`]
   const callbacks =
     naming.positionalCallbacks === undefined
       ? ''
       : `\n\n**Positional state callbacks:** ${naming.positionalCallbacks}${changeSince(naming.positionalCallbacks, naming.positionalCallbacksBefore)}`
-  return `${line}\n\n**docs.json mismatches:** ${docs.join(' · ')}${crossCheck}${callbacks}`
-}
-
-function renderTrackingBody({reports, run, repoUrl, naming}) {
-  const links = createLinks(run.sha, repoUrl)
-  const rows = reports
-    .map(report => ({report, summary: summarizeAudit(report.audit)}))
-    .sort((a, b) => a.report.audit.component.localeCompare(b.report.audit.component))
-  const open = rows.filter(({summary}) => !summary.done).length
-  const lines = [
-    `Component API health for Primer React, checked against [ADR-026](${links.adr}) with the [component API rubric](${links.rubric}). Each component has one sub-issue.`,
-    '',
-    `**Components:** ${rows.length} · **Open:** ${open} · **Done:** ${rows.length - open}`,
-  ]
-  const namingText = namingLine(naming)
-  if (namingText) lines.push('', namingText)
-  lines.push('', '| Component | Score | To fix | Needs evidence | Optional |', '| :-- | :-- | --: | --: | --: |')
-  for (const {report, summary} of rows) {
-    lines.push(
-      `| ${markdownText(report.audit.component)} | ${scoreText(report.grade)} | ${summary.toFix.length} | ${summary.needsEvidence.length} | ${summary.optional.length} |`,
-    )
-  }
-  if (rows.length === 0) lines.push('| No components graded yet | | | | |')
-  lines.push('', `Last updated by ${runLabel(run.url)}.`)
-  return lines.join('\n')
-}
-
-// The issues a sync would write, as one Markdown file. Turning on issue writes is a follow-up.
-export function renderIssuePreview({reports, run, repoUrl, naming}) {
-  const sections = [
-    '# Component API health: issue preview',
-    '',
-    'Issues are not written. This is what the tracking issue and each component sub-issue would contain.',
-    '',
-    `## ${trackingTitle}`,
-    '',
-    '~~~~markdown',
-    renderTrackingBody({reports, run, repoUrl, naming}),
-    '~~~~',
-  ]
-  for (const report of [...reports].sort((a, b) => a.audit.component.localeCompare(b.audit.component))) {
-    sections.push('', `## ${report.audit.component} API health`, '', '~~~~markdown')
-    sections.push(renderComponentBody({report, run, repoUrl}).body, '~~~~')
-  }
-  return sections.join('\n')
+  return `${line}\n\n**docs.json mismatches:** ${docs.join(' · ')}${callbacks}`
 }
 
 function changeText(change) {
@@ -404,16 +350,7 @@ function shortSha(sha) {
 }
 
 // The job summary: every component with its current result, then what changed this run.
-function storybookLine(storybook) {
-  if (!storybook) return null
-  if (!storybook.url) return '**Storybook:** no deployed build for this commit.'
-  const deployed = link('deployed build', storybook.url)
-  if (storybook.matches) return `**Storybook:** ${deployed} from this commit.`
-  const from = storybook.builtFrom ? `is from ${shortSha(storybook.builtFrom)}` : 'has no known commit'
-  return `**Storybook:** the ${deployed} ${from}, so the grader did not use it.`
-}
-
-export function renderSummary({entries, results, run, storybook, errors = [], previewName, naming}) {
+export function renderSummary({entries, results, run, errors = [], naming}) {
   const links = createLinks(run.sha, run.repoUrl)
   const graded = results.filter(result => result.meta)
   const failed = results.filter(result => result.error)
@@ -424,9 +361,6 @@ export function renderSummary({entries, results, run, storybook, errors = [], pr
     `[Rubric](${links.rubric}) ${rubricVersion} at ${shortSha(run.sha)} · [ADR-026](${links.adr}) · Graded: ${graded.length} · Unchanged: ${count('unchanged')} · Queued: ${count('queued')}${failed.length > 0 ? ` · Failed: ${failed.length}` : ''}`,
     '',
     ...(naming ? [namingLine(naming), ''] : []),
-    ...(storybook ? [storybookLine(storybook), ''] : []),
-    `Issues are not written. The planned issues are in the \`${previewName}\` artifact.`,
-    '',
     '| Component | Score | Change since last run | Artifact |',
     '| :-- | :-- | :-- | :-- |',
   ]

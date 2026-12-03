@@ -1,6 +1,6 @@
 // Nightly component API health run. Run artifacts are the record: one `component-api-grade-<slug>`
 // artifact per graded component. Each run reads the latest artifacts from earlier runs, grades only
-// components whose inputs changed, and writes a job summary plus a dry-run preview of the issues.
+// components whose inputs changed, and writes a job summary.
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
@@ -15,7 +15,6 @@ import {
   crossCheckDeterministic,
   loadReport,
   renderComponentBody,
-  renderIssuePreview,
   renderSummary,
   scoreText,
   summarizeAudit,
@@ -196,29 +195,6 @@ export async function findPreviousArtifacts({api, names, branch, maxRuns = 100})
   return found
 }
 
-export const productionStorybook = 'https://primer.style/react/storybook/'
-
-// The deployed Storybook for the graded commit. The default branch deploys to primer.style, and
-// each pull request commit deploys a `storybook-preview-<number>` environment. `matches` is true
-// only when the deployed build comes from the graded commit.
-export async function findStorybook({api, sha, branch, defaultBranch}) {
-  if (branch === defaultBranch) {
-    const {workflow_runs: runs} = await api.get(
-      `/actions/workflows/deploy_production.yml/runs?branch=${encodeURIComponent(branch)}&status=success&per_page=1`,
-    )
-    const builtFrom = runs[0]?.head_sha ?? null
-    return {url: productionStorybook, builtFrom, matches: builtFrom === sha}
-  }
-  for (const deployment of await api.get(`/deployments?sha=${sha}&per_page=20`)) {
-    if (!deployment.environment.startsWith('storybook-preview-')) continue
-    const [status] = await api.get(`/deployments/${deployment.id}/statuses?per_page=1`)
-    if (status?.state === 'success' && status.environment_url) {
-      return {url: status.environment_url, builtFrom: sha, matches: true}
-    }
-  }
-  return {url: null, builtFrom: null, matches: false}
-}
-
 function createApi({apiUrl, repository, token, fetchImpl = fetch}) {
   const root = `${apiUrl.replace(/\/$/, '')}/repos/${repository}`
   const headers = {
@@ -284,27 +260,6 @@ function parseComponentList(value) {
   return names
 }
 
-async function previewIssues(reports, run, out, naming) {
-  const preview = renderIssuePreview({reports, run, repoUrl: run.repoUrl, naming})
-  await writeFile(path.join(out, 'issue-preview.md'), `${preview}\n`)
-}
-
-// Loads the last graded audit for each component, for the issue preview. Audits that no longer pass
-// the calculator (for example after a rubric change) are left out.
-async function loadRecordedReports(entries, planDirectory, errors) {
-  const reports = []
-  for (const entry of entries) {
-    if (!entry.previous) continue
-    const directory = path.join(planDirectory, entry.previous.directory)
-    try {
-      reports.push(loadReport(await readFile(path.join(directory, 'audit.json'), 'utf8')))
-    } catch (error) {
-      errors.push(`${entry.name}: last recorded audit left out of the issue preview: ${error.message}`)
-    }
-  }
-  return reports
-}
-
 async function commandPlan(values, env) {
   const out = path.resolve(values.out)
   await mkdir(out, {recursive: true})
@@ -320,23 +275,12 @@ async function commandPlan(values, env) {
     .map(component => ({...component, slug: componentSlug(component.name), ...fingerprintComponent(component)}))
 
   const errors = []
-  let storybook = {url: null, builtFrom: null, matches: false}
   if (env.GITHUB_TOKEN && env.DEFAULT_BRANCH) {
     const api = createApi({
       apiUrl: env.GITHUB_API_URL || 'https://api.github.com',
       repository: run.repository,
       token: env.GITHUB_TOKEN,
     })
-    try {
-      storybook = await findStorybook({
-        api,
-        sha: run.sha,
-        branch: env.GITHUB_REF_NAME,
-        defaultBranch: env.DEFAULT_BRANCH,
-      })
-    } catch (error) {
-      errors.push(`Could not find the deployed Storybook: ${error.message}`)
-    }
     const artifacts = await findPreviousArtifacts({
       api,
       names: components.map(component => `${artifactPrefix}${component.slug}`),
@@ -361,15 +305,13 @@ async function commandPlan(values, env) {
     force: values.force,
     batchSize: Number(values['batch-size'] ?? maxBatchSize),
   })
-  await writeFile(path.join(out, 'plan.json'), `${JSON.stringify({run, storybook, entries, batch, errors}, null, 2)}\n`)
+  await writeFile(path.join(out, 'plan.json'), `${JSON.stringify({run, entries, batch, errors}, null, 2)}\n`)
   await writeOutput('grade_count', String(batch.length))
   await writeOutput('components', JSON.stringify(batch))
-  await writeOutput('storybook', JSON.stringify(storybook))
 
   if (batch.length === 0) {
-    const summary = renderSummary({entries, results: [], run, storybook, errors, previewName: values['preview-name']})
+    const summary = renderSummary({entries, results: [], run, errors})
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${summary}\n`)
-    await previewIssues(await loadRecordedReports(entries, out, errors), run, out)
     process.stdout.write(`${summary}\n`)
   } else {
     const names = batch.join(', ')
@@ -408,7 +350,7 @@ async function loadGradedReport({name, input, run, runChecks, harnessReport, doc
   return report
 }
 
-// Files in one component's artifact. report.md is the readable result in the issue format.
+// Files in one component's artifact. report.md is the scorecard.
 export function bundleFiles({report, meta, run}) {
   const {body} = renderComponentBody({report, run, repoUrl: run.repoUrl})
   const files = {
@@ -434,11 +376,11 @@ async function commandRecord(values, env) {
   const out = path.resolve(values.out)
   const plan = await readJson(path.join(values.plan, 'plan.json'))
   const run = {...plan.run, ...runContext(env), startedAt: plan.run.startedAt, sha: plan.run.sha}
-  const {runChecks, readInventory, namingSummary, docsMismatches, docGenVsRuntime, positionalCallbacks} = await import(
+  const {runChecks, namingSummary, docsMismatches, positionalCallbacks} = await import(
     pathToFileURL(path.join(repoRoot, 'script/component-api-checks.mjs')).href
   )
   const errors = [...plan.errors]
-  // The agent job runs the merge harness and the inventory test into one Vitest JSON report.
+  // The agent job writes the merge harness results as a Vitest JSON report.
   const harnessPath = path.join(values.input, 'harness.json')
   const harnessReport = existsSync(harnessPath) ? await readJson(harnessPath) : undefined
   if (!harnessReport) errors.push('No harness report, so harness-backed checks were not cross-checked')
@@ -446,16 +388,13 @@ async function commandRecord(values, env) {
   const docGenPath = path.join(values.input, 'docgen.json')
   const docGen = existsSync(docGenPath) ? await readJson(docGenPath) : {components: []}
   if (!existsSync(docGenPath)) errors.push('No doc-gen output, so parts and props came from docs.json only')
-  const inventory = harnessReport ? readInventory(harnessReport) : null
   const mismatches = docsMismatches(docGen)
-  const crossCheck = inventory ? docGenVsRuntime(docGen, inventory) : null
   const callbacks = positionalCallbacks(docGen)
   const naming = docGen.components.length
     ? {
         ...namingSummary(docGen),
         docsMismatches: mismatches.count,
         propDifferences: mismatches.propDifferences,
-        ...(crossCheck ? {docGenVsRuntime: crossCheck.count, noDocsFile: crossCheck.noDocsFile.length} : {}),
         positionalCallbacks: callbacks.length,
         positionalCallbacksBefore: lastCount(plan.entries, 'positionalCallbacks'),
       }
@@ -465,7 +404,6 @@ async function commandRecord(values, env) {
     'docgen.json': docGen,
     'docs-mismatches.json': mismatches,
     'positional-callbacks.json': callbacks,
-    ...(inventory ? {'inventory.json': inventory, 'docgen-vs-runtime.json': crossCheck} : {}),
   }
   for (const [file, data] of Object.entries(artifacts))
     await writeFile(path.join(out, file), `${JSON.stringify(data, null, 2)}\n`)
@@ -493,20 +431,12 @@ async function commandRecord(values, env) {
           `GRADE_SLOT_${slot}_NAME=${artifactPrefix}${entry.slug}\nGRADE_SLOT_${slot}_PATH=${directory}\n`,
         )
       }
-      results.push({name, slot, meta, change, addedItems, report})
+      results.push({name, slot, meta, change, addedItems})
     } catch (error) {
       results.push({name, error: error.message})
     }
   }
-  const state = results.map(result => Object.fromEntries(Object.entries(result).filter(([key]) => key !== 'report')))
-  const recorded = await loadRecordedReports(
-    plan.entries.filter(entry => !results.some(result => result.name === entry.name && result.meta)),
-    values.plan,
-    errors,
-  )
-  const reports = [...recorded, ...results.filter(result => result.report).map(result => result.report)]
-  await previewIssues(reports, run, out, naming)
-  await writeFile(path.join(out, 'state.json'), `${JSON.stringify({results: state, errors, naming}, null, 2)}\n`)
+  await writeFile(path.join(out, 'state.json'), `${JSON.stringify({results, errors, naming}, null, 2)}\n`)
 }
 
 async function commandSummarize(values, env) {
@@ -525,9 +455,7 @@ async function commandSummarize(values, env) {
     entries: plan.entries,
     results,
     run,
-    storybook: plan.storybook,
     errors,
-    previewName: values['preview-name'],
     naming,
   })
   if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${summary}\n`)
@@ -541,7 +469,7 @@ const usage = `Usage:
   node script/component-api-health.mjs record --plan <dir> --input <agent dir> --out <dir>
   node script/component-api-health.mjs summarize --plan <dir> --out <dir>
 
-plan reads earlier artifacts when GITHUB_TOKEN and DEFAULT_BRANCH are set. Nothing here writes to issues.`
+plan reads earlier artifacts when GITHUB_TOKEN and DEFAULT_BRANCH are set.`
 
 async function main(argv, env) {
   const {values, positionals} = parseArgs({
@@ -554,7 +482,6 @@ async function main(argv, env) {
       components: {type: 'string'},
       force: {type: 'boolean', default: false},
       'batch-size': {type: 'string'},
-      'preview-name': {type: 'string', default: 'component-api-issue-preview'},
     },
   })
   const [command] = positionals
