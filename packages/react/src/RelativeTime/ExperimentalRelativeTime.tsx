@@ -50,6 +50,12 @@ export interface ExperimentalRelativeTimeProps extends Omit<React.ComponentProps
   referenceTime?: number
   /** User preference for absolute timestamps. Duration formats remain durations. */
   preferAbsoluteTime?: boolean
+  /**
+   * Whether the timestamp updates with the client clock after mount. Defaults to `true`.
+   * Pass `false` with `referenceTime` to always format against `referenceTime` without
+   * timers, for example in tests and stories.
+   */
+  live?: boolean
   second?: Intl.DateTimeFormatOptions['second'] | ''
   minute?: Intl.DateTimeFormatOptions['minute'] | ''
   hour?: Intl.DateTimeFormatOptions['hour'] | ''
@@ -528,6 +534,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
       lang: langProp,
       referenceTime: referenceTimeProp,
       preferAbsoluteTime: preferAbsoluteTimeProp,
+      live: liveProp,
       formatStyle,
       noTitle,
       onRelativeTimeUpdated,
@@ -546,13 +553,14 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
         ? requestedReferenceTime
         : undefined
     const preferAbsoluteTime = preferAbsoluteTimeProp ?? context.preferAbsoluteTime
+    const live = liveProp ?? context.live ?? true
     const date = getDate(dateProp, datetime)
     const timestamp = date?.getTime()
     const [now, setNow] = useState(() => Date.now())
     // React uses the server snapshot during hydration, including deferred Suspense
     // boundaries. Client-only mounts can format immediately without a fallback pass.
     const isClient = useSyncExternalStore(subscribeToClient, getClientSnapshot, getServerSnapshot)
-    const renderTime = isClient ? now : referenceTime
+    const renderTime = isClient && (live || referenceTime === undefined) ? now : referenceTime
     const precision = precisionProp ?? (format === 'micro' ? 'minute' : 'second')
     const formattedText =
       renderTime === undefined
@@ -592,7 +600,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
     const previous = useRef<{text: string; title: string} | undefined>(undefined)
 
     useEffect(() => {
-      if (timestamp === undefined) return
+      if (timestamp === undefined || !live) return
       // A prop change may restart a clock that was idle or only updating hourly.
       setNow(Date.now())
       const date = new Date(timestamp)
@@ -607,7 +615,7 @@ const ExperimentalRelativeTime = forwardRef<HTMLTimeElement, ExperimentalRelativ
       }
       schedule()
       return () => window.clearTimeout(timer)
-    }, [timestamp, format, precision, threshold])
+    }, [timestamp, format, precision, threshold, live])
 
     useEffect(() => {
       const element = elementRef.current

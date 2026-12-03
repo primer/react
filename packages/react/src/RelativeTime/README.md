@@ -51,6 +51,28 @@ function App() {
   any Intl-based SSR, server and browser need compatible locale data. This does
   not guarantee identical bytes across arbitrary ICU/CLDR versions.
 
+## Stable output in tests and stories
+
+Pass `live={false}` with a `referenceTime` to format every timestamp against that time. No timers are scheduled, so the text never changes after mount. Use this in unit tests, Storybook stories, and visual regression tests instead of mocking `RelativeTime` or masking timestamps.
+
+```tsx
+import {render, screen} from '@testing-library/react'
+import {ExperimentalRelativeTime, RelativeTimeProvider} from '@primer/react/experimental'
+
+render(
+  <RelativeTimeProvider referenceTime={Date.parse('2024-03-07T12:00:00Z')} live={false}>
+    <ExperimentalRelativeTime datetime="2024-03-07T11:55:00Z" />
+  </RelativeTimeProvider>,
+)
+
+expect(screen.getByText('5 minutes ago')).toBeInTheDocument()
+```
+
+- Locale and time zone default to `en` and `UTC` instead of the host's settings, so output doesn't vary with a machine's locale or time zone. Exact text can still differ between runtimes with different ICU/CLDR data, so pin the browser or Node version used for snapshots. Set `lang` or `timeZone` on the provider to test other settings.
+- `live` can also be set on an individual timestamp, which overrides the provider.
+- Without a `referenceTime`, `live={false}` formats against the client clock at mount and does not update afterwards.
+- Fake timers are not required. To test live updates, keep `live` enabled and use `vi.useFakeTimers()` with `vi.setSystemTime()`.
+
 ## Behavior and compatibility
 
 The experiment supports auto, relative, datetime, duration, elapsed, and micro

@@ -218,6 +218,26 @@ describe('ExperimentalRelativeTime', () => {
     )
   })
 
+  it('formats against referenceTime without timers when live is false', () => {
+    const {container, rerender} = render(
+      <RelativeTimeProvider referenceTime={referenceTime - 5 * 60_000} live={false}>
+        <ExperimentalRelativeTime datetime={datetime} />
+      </RelativeTimeProvider>,
+    )
+    expect(container.textContent).toBe('in 4 minutes')
+    expect(vi.getTimerCount()).toBe(0)
+    act(() => vi.advanceTimersByTime(60 * 60_000))
+    expect(container.textContent).toBe('in 4 minutes')
+
+    rerender(
+      <RelativeTimeProvider referenceTime={referenceTime - 5 * 60_000} live={false}>
+        <ExperimentalRelativeTime datetime={datetime} live />
+      </RelativeTimeProvider>,
+    )
+    expect(container.textContent).toBe('1 hour ago')
+    expect(vi.getTimerCount()).toBe(1)
+  })
+
   it.each([undefined, '2020-01-01T00:00:00Z'])(
     'refreshes an idle or hourly clock when the date changes: %s',
     initialDatetime => {

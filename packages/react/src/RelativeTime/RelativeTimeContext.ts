@@ -8,6 +8,12 @@ export interface RelativeTimeProviderProps {
   hourCycle?: Intl.DateTimeFormatOptions['hourCycle']
   /** User preference for absolute timestamps. Duration formats remain durations. */
   preferAbsoluteTime?: boolean
+  /**
+   * Whether timestamps update with the client clock after mount. Defaults to `true`.
+   * With `live={false}` and a `referenceTime`, timestamps always format against
+   * `referenceTime` and never schedule timers, which keeps tests and stories stable.
+   */
+  live?: boolean
 }
 
 export const RelativeTimeContext = createContext<RelativeTimeProviderProps>({})

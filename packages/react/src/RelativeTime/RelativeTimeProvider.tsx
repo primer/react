@@ -11,10 +11,11 @@ export function RelativeTimeProvider({
   timeZone,
   hourCycle,
   preferAbsoluteTime,
+  live,
 }: PropsWithChildren<RelativeTimeProviderProps>) {
   const value = useMemo(
-    () => ({referenceTime, lang, timeZone, hourCycle, preferAbsoluteTime}),
-    [referenceTime, lang, timeZone, hourCycle, preferAbsoluteTime],
+    () => ({referenceTime, lang, timeZone, hourCycle, preferAbsoluteTime, live}),
+    [referenceTime, lang, timeZone, hourCycle, preferAbsoluteTime, live],
   )
   return <RelativeTimeContext.Provider value={value}>{children}</RelativeTimeContext.Provider>
 }
