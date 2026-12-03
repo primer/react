@@ -42,3 +42,17 @@ export function shouldAcceptLeadingAndTrailingVisualsOfVariousTypes() {
     </>
   )
 }
+
+export function shouldInferInputEventsByDefault() {
+  return <TextInput onChange={(event: React.ChangeEvent<HTMLInputElement>) => event.target.value} />
+}
+
+export function shouldUseTextareaEventsWithAs() {
+  return (
+    <TextInput
+      as="textarea"
+      ref={React.createRef<HTMLTextAreaElement>()}
+      onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => event.target.value}
+    />
+  )
+}

@@ -1,0 +1,30 @@
+import React, {createRef} from 'react'
+import Select, {type SelectProps} from '../Select'
+
+type CustomSelectHandle = {focusFirstOption: () => void}
+const CustomSelect = React.forwardRef<CustomSelectHandle, React.ComponentPropsWithoutRef<'select'>>((props, _ref) => (
+  <select {...props} />
+))
+
+export function shouldInferNativeSelectByDefault() {
+  return (
+    <Select
+      ref={createRef<HTMLSelectElement>()}
+      size="large"
+      onChange={(event: React.ChangeEvent<HTMLSelectElement>) => event.target.value}
+    />
+  )
+}
+
+export function shouldUseTheAsComponentRef() {
+  return <Select as={CustomSelect} ref={createRef<CustomSelectHandle>()} />
+}
+
+export function shouldRejectAnIncompatibleRef() {
+  // @ts-expect-error a div ref is not a select ref
+  return <Select ref={createRef<HTMLDivElement>()} />
+}
+
+export function shouldAcceptSpreadSelectProps(props: SelectProps) {
+  return <Select {...props} />
+}

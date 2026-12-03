@@ -1,4 +1,6 @@
-import SubNav from '../SubNav'
+import type React from 'react'
+import {createRef} from 'react'
+import SubNav, {type SubNavLinkProps} from '../SubNav'
 
 export function shouldAcceptCallWithNoProps() {
   return (
@@ -21,4 +23,28 @@ export function shouldNotAcceptSystemProps() {
       <SubNav.Links backgroundColor="thistle" />
     </>
   )
+}
+
+export function shouldInferAnchorByDefault() {
+  return (
+    <SubNav.Link
+      href="#"
+      ref={createRef<HTMLAnchorElement>()}
+      onClick={(event: React.MouseEvent<HTMLAnchorElement>) => event.currentTarget.href}
+    />
+  )
+}
+
+export function shouldUseTheAsElementRefAndEvents() {
+  return (
+    <SubNav.Link
+      as="button"
+      ref={createRef<HTMLButtonElement>()}
+      onClick={(event: React.MouseEvent<HTMLButtonElement>) => event.currentTarget.disabled}
+    />
+  )
+}
+
+export function shouldAcceptSpreadSubNavLinkProps(props: SubNavLinkProps) {
+  return <SubNav.Link {...props} />
 }

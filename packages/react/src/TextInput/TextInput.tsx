@@ -296,7 +296,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
       </>
     )
   },
-) as PolymorphicForwardRefComponent<'input', TextInputProps>
+) as PolymorphicForwardRefComponent<'input', TextInputNonPassthroughProps>
 
 TextInput.displayName = 'TextInput'
 

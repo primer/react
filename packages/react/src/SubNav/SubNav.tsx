@@ -76,6 +76,11 @@ SubNavLinks.displayName = 'SubNav.Links'
 
 // SubNav.Link
 
+// Native anchor props come from the `as` element so its ref and event handler types apply. The `SubNavLinkProps`
+// signature keeps spreading a `SubNavLinkProps` object (whose `ref` allows legacy string refs) working
+type SubNavLinkComponent = PolymorphicForwardRefComponent<'a', Omit<SubNavLinkProps, keyof React.ComponentProps<'a'>>> &
+  ((props: SubNavLinkProps) => React.ReactElement | null)
+
 const SubNavLink = React.forwardRef<HTMLAnchorElement, SubNavLinkProps>(
   ({as: Component = 'a', children, className, selected, ...rest}, forwardRef) => {
     return (
@@ -91,7 +96,7 @@ const SubNavLink = React.forwardRef<HTMLAnchorElement, SubNavLinkProps>(
       </Component>
     )
   },
-) as PolymorphicForwardRefComponent<'a', SubNavLinkProps>
+) as SubNavLinkComponent
 
 SubNavLink.displayName = 'SubNav.Link'
 
