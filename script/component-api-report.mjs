@@ -404,7 +404,16 @@ function shortSha(sha) {
 }
 
 // The job summary: every component with its current result, then what changed this run.
-export function renderSummary({entries, results, run, errors = [], previewName, naming}) {
+function storybookLine(storybook) {
+  if (!storybook) return null
+  if (!storybook.url) return '**Storybook:** no deployed build for this commit.'
+  const deployed = link('deployed build', storybook.url)
+  if (storybook.matches) return `**Storybook:** ${deployed} from this commit.`
+  const from = storybook.builtFrom ? `is from ${shortSha(storybook.builtFrom)}` : 'has no known commit'
+  return `**Storybook:** the ${deployed} ${from}, so the grader did not use it.`
+}
+
+export function renderSummary({entries, results, run, storybook, errors = [], previewName, naming}) {
   const links = createLinks(run.sha, run.repoUrl)
   const graded = results.filter(result => result.meta)
   const failed = results.filter(result => result.error)
@@ -415,6 +424,7 @@ export function renderSummary({entries, results, run, errors = [], previewName, 
     `[Rubric](${links.rubric}) ${rubricVersion} at ${shortSha(run.sha)} · [ADR-026](${links.adr}) · Graded: ${graded.length} · Unchanged: ${count('unchanged')} · Queued: ${count('queued')}${failed.length > 0 ? ` · Failed: ${failed.length}` : ''}`,
     '',
     ...(naming ? [namingLine(naming), ''] : []),
+    ...(storybook ? [storybookLine(storybook), ''] : []),
     `Issues are not written. The planned issues are in the \`${previewName}\` artifact.`,
     '',
     '| Component | Score | Change since last run | Artifact |',

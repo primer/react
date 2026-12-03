@@ -7,6 +7,7 @@ import {
   bundleFiles,
   compareResults,
   findPreviousArtifacts,
+  findStorybook,
   listComponents,
   planRun,
 } from './component-api-health.mjs'
@@ -139,6 +140,11 @@ test('the summary lists every component with its change since the last run', asy
       {name: 'Link', error: 'audit is for Label'},
     ],
     run,
+    storybook: {
+      url: 'https://primer.style/react/storybook/',
+      builtFrom: '980b1bedab284479216539c0694dab9f99b6e3f2',
+      matches: false,
+    },
     previewName: 'component-api-issue-preview',
     naming: {partNames: 74, singleUse: 41, docsMismatches: 9, propDifferences: 1339, noDocsFile: 5, docGenVsRuntime: 0},
   })
@@ -204,4 +210,42 @@ test('each component artifact has a readable report without issue markers', asyn
   assert.doesNotMatch(files['report.md'], /<!--/)
   assert.match(files['report.md'], /- \[ \] \*\*\[`PART-AS`\]/)
   assert.match(files['report.md'], / {2}- \*\*Rule:\*\* \[/)
+})
+
+test('the deployed Storybook counts only when it was built from the graded commit', async () => {
+  const api = responses => ({get: async endpoint => responses.find(([prefix]) => endpoint.startsWith(prefix))[1]})
+  const production = api([
+    ['/actions/workflows/deploy_production.yml/runs', JSON.parse(`{"workflow_runs": [{"head_sha": "${sha}"}]}`)],
+  ])
+  assert.deepEqual(await findStorybook({api: production, sha, branch: 'main', defaultBranch: 'main'}), {
+    url: 'https://primer.style/react/storybook/',
+    builtFrom: sha,
+    matches: true,
+  })
+  const behind = api([['/actions/workflows/', JSON.parse(`{"workflow_runs": [{"head_sha": "abc"}]}`)]])
+  assert.equal((await findStorybook({api: behind, sha, branch: 'main', defaultBranch: 'main'})).matches, false)
+
+  const preview = api([
+    [
+      '/deployments?',
+      [
+        {id: 1, environment: 'github-pages'},
+        {id: 2, environment: 'storybook-preview-8822'},
+      ],
+    ],
+    [
+      '/deployments/2/',
+      JSON.parse(`[{"state": "success", "environment_url": "https://primer-1.drafts.github.io/storybook"}]`),
+    ],
+  ])
+  assert.deepEqual(await findStorybook({api: preview, sha, branch: 'feature', defaultBranch: 'main'}), {
+    url: 'https://primer-1.drafts.github.io/storybook',
+    builtFrom: sha,
+    matches: true,
+  })
+  const failed = api([
+    ['/deployments?', [{id: 2, environment: 'storybook-preview-8822'}]],
+    ['/deployments/2/', [{state: 'failure'}]],
+  ])
+  assert.equal((await findStorybook({api: failed, sha, branch: 'feature', defaultBranch: 'main'})).url, null)
 })

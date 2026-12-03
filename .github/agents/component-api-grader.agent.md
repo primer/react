@@ -21,7 +21,7 @@ Grade one Primer React component per invocation. Follow the `component-api-desig
 
 ## Work and output
 
-For a whole-component grade, record the source SHA and exact test and type-check results. Use the rubric for applicability, evidence, scoring and findings. Validate the audit with the calculator, and render the scorecard with `node script/component-api-report.mjs <audit.json>`.
+For a whole-component grade, record the source SHA and exact test and type-check results. Use the rubric for applicability, evidence, scoring and findings. Validate the audit with the calculator, and render the scorecard with `node script/component-api-report.mjs <audit.json>`. When the deployed Storybook is built from the audited commit, its stories can show the rendered DOM for assisted checks. Do not use a build from another commit.
 
 Return the audit JSON and the rendered scorecard. In PR mode, return delta findings only.
 

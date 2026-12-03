@@ -196,6 +196,29 @@ export async function findPreviousArtifacts({api, names, branch, maxRuns = 100})
   return found
 }
 
+export const productionStorybook = 'https://primer.style/react/storybook/'
+
+// The deployed Storybook for the graded commit. The default branch deploys to primer.style, and
+// each pull request commit deploys a `storybook-preview-<number>` environment. `matches` is true
+// only when the deployed build comes from the graded commit.
+export async function findStorybook({api, sha, branch, defaultBranch}) {
+  if (branch === defaultBranch) {
+    const {workflow_runs: runs} = await api.get(
+      `/actions/workflows/deploy_production.yml/runs?branch=${encodeURIComponent(branch)}&status=success&per_page=1`,
+    )
+    const builtFrom = runs[0]?.head_sha ?? null
+    return {url: productionStorybook, builtFrom, matches: builtFrom === sha}
+  }
+  for (const deployment of await api.get(`/deployments?sha=${sha}&per_page=20`)) {
+    if (!deployment.environment.startsWith('storybook-preview-')) continue
+    const [status] = await api.get(`/deployments/${deployment.id}/statuses?per_page=1`)
+    if (status?.state === 'success' && status.environment_url) {
+      return {url: status.environment_url, builtFrom: sha, matches: true}
+    }
+  }
+  return {url: null, builtFrom: null, matches: false}
+}
+
 function createApi({apiUrl, repository, token, fetchImpl = fetch}) {
   const root = `${apiUrl.replace(/\/$/, '')}/repos/${repository}`
   const headers = {
@@ -297,12 +320,23 @@ async function commandPlan(values, env) {
     .map(component => ({...component, slug: componentSlug(component.name), ...fingerprintComponent(component)}))
 
   const errors = []
+  let storybook = {url: null, builtFrom: null, matches: false}
   if (env.GITHUB_TOKEN && env.DEFAULT_BRANCH) {
     const api = createApi({
       apiUrl: env.GITHUB_API_URL || 'https://api.github.com',
       repository: run.repository,
       token: env.GITHUB_TOKEN,
     })
+    try {
+      storybook = await findStorybook({
+        api,
+        sha: run.sha,
+        branch: env.GITHUB_REF_NAME,
+        defaultBranch: env.DEFAULT_BRANCH,
+      })
+    } catch (error) {
+      errors.push(`Could not find the deployed Storybook: ${error.message}`)
+    }
     const artifacts = await findPreviousArtifacts({
       api,
       names: components.map(component => `${artifactPrefix}${component.slug}`),
@@ -327,12 +361,13 @@ async function commandPlan(values, env) {
     force: values.force,
     batchSize: Number(values['batch-size'] ?? maxBatchSize),
   })
-  await writeFile(path.join(out, 'plan.json'), `${JSON.stringify({run, entries, batch, errors}, null, 2)}\n`)
+  await writeFile(path.join(out, 'plan.json'), `${JSON.stringify({run, storybook, entries, batch, errors}, null, 2)}\n`)
   await writeOutput('grade_count', String(batch.length))
   await writeOutput('components', JSON.stringify(batch))
+  await writeOutput('storybook', JSON.stringify(storybook))
 
   if (batch.length === 0) {
-    const summary = renderSummary({entries, results: [], run, errors, previewName: values['preview-name']})
+    const summary = renderSummary({entries, results: [], run, storybook, errors, previewName: values['preview-name']})
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${summary}\n`)
     await previewIssues(await loadRecordedReports(entries, out, errors), run, out)
     process.stdout.write(`${summary}\n`)
@@ -490,6 +525,7 @@ async function commandSummarize(values, env) {
     entries: plan.entries,
     results,
     run,
+    storybook: plan.storybook,
     errors,
     previewName: values['preview-name'],
     naming,
