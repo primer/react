@@ -16,6 +16,7 @@ import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes
 import type {WidthOnlyViewportRangeKeys} from '../utils/types/ViewportRangeKeys'
 import classes from './SegmentedControl.module.css'
 import {mergeProps} from '../utils/mergeProps'
+import {isSlot} from '../utils/is-slot'
 import {warning} from '../utils/warning'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {isElement} from 'react-is'
@@ -148,6 +149,10 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
   }
 
   const hasDropdownVariant = typeof variant === 'object' && Object.values(variant).includes('dropdown')
+  const hasDirectAction = React.Children.toArray(children).some(
+    child => React.isValidElement(child) && isSlot(child, Action),
+  )
+  const needsGroup = hasDropdownVariant || hasDirectAction || Boolean(action)
   const showDropdown = hasDropdownVariant && segmentCount > 0
   const listProps = mergeProps(
     {
@@ -193,54 +198,54 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
         initialValue: value ?? defaultValue,
       }}
     >
-      <div
-        className={hasDropdownVariant || action ? classes.DropdownGroup : classes.Ungrouped}
-        data-size={size}
-        {...getResponsiveAttributes('full-width', fullWidth)}
-      >
-        {showDropdown && (
-          <div className={classes.DropdownContainer} {...getResponsiveAttributes('variant', variant)}>
-            <ActionMenu>
-              <ActionMenu.Button
-                aria-label={ariaLabel && (selectedSegment ? `${selectedSegment.label}, ${ariaLabel}` : ariaLabel)}
-                aria-describedby={ariaDescribedby}
-                leadingVisual={renderIcon(selectedSegment?.icon)}
-              >
-                {selectedSegment?.label}
-              </ActionMenu.Button>
-              <ActionMenu.Overlay aria-labelledby={ariaLabelledby}>
-                <ActionList selectionVariant="single">
-                  {items.map(item =>
-                    item.kind === 'divider' ? (
-                      <ActionList.Divider key={item.id} className={item.className} style={item.style} />
-                    ) : (
-                      <ActionList.Item
-                        key={item.id}
-                        selected={item.id === selectedSegment?.id}
-                        disabled={item.disabled}
-                        onSelect={event => {
-                          select(item.id, event)
-                          if (!event.defaultPrevented) item.onClick?.(event as Parameters<SegmentClick>[0])
-                        }}
-                      >
-                        {renderIcon(item.icon)} {item.label}
-                      </ActionList.Item>
-                    ),
-                  )}
-                  {action && <SegmentedControlMenuAction {...action} />}
-                </ActionList>
-              </ActionMenu.Overlay>
-            </ActionMenu>
-          </div>
-        )}
-        {listContent}
-        <div
-          ref={setInlineActionTarget}
-          hidden={!action}
-          className={classes.InlineAction}
-          {...getResponsiveAttributes('variant', variant)}
-        />
-      </div>
+      {needsGroup ? (
+        <div className={classes.DropdownGroup} data-size={size} {...getResponsiveAttributes('full-width', fullWidth)}>
+          {showDropdown && (
+            <div className={classes.DropdownContainer} {...getResponsiveAttributes('variant', variant)}>
+              <ActionMenu>
+                <ActionMenu.Button
+                  aria-label={ariaLabel && (selectedSegment ? `${selectedSegment.label}, ${ariaLabel}` : ariaLabel)}
+                  aria-describedby={ariaDescribedby}
+                  leadingVisual={renderIcon(selectedSegment?.icon)}
+                >
+                  {selectedSegment?.label}
+                </ActionMenu.Button>
+                <ActionMenu.Overlay aria-labelledby={ariaLabelledby}>
+                  <ActionList selectionVariant="single">
+                    {items.map(item =>
+                      item.kind === 'divider' ? (
+                        <ActionList.Divider key={item.id} className={item.className} style={item.style} />
+                      ) : (
+                        <ActionList.Item
+                          key={item.id}
+                          selected={item.id === selectedSegment?.id}
+                          disabled={item.disabled}
+                          onSelect={event => {
+                            select(item.id, event)
+                            if (!event.defaultPrevented) item.onClick?.(event as Parameters<SegmentClick>[0])
+                          }}
+                        >
+                          {renderIcon(item.icon)} {item.label}
+                        </ActionList.Item>
+                      ),
+                    )}
+                    {action && <SegmentedControlMenuAction {...action} />}
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
+            </div>
+          )}
+          {listContent}
+          <div
+            ref={setInlineActionTarget}
+            hidden={!action && !hasDirectAction}
+            className={classes.InlineAction}
+            {...getResponsiveAttributes('variant', variant)}
+          />
+        </div>
+      ) : (
+        listContent
+      )}
     </SegmentedControlContext.Provider>
   )
 }) as PolymorphicPart<'ul', SegmentedControlOwnProps, SegmentedControlRenderState, 'ul' | 'ol'>
