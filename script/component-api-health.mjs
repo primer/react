@@ -362,6 +362,13 @@ async function loadGradedReport({name, input, run, runChecks, harnessReport, doc
   checkSourceSha(report, run.sha)
   await verifyCitations(report, repoRoot)
   report.checkOutput = await runChecks({component: name, repoRoot, harnessReport, docGen})
+  // This job has no dependencies installed, so TYPE-01 comes from the agent job's check step.
+  const agentChecksPath = path.join(input, `${base}.checks.json`)
+  if (existsSync(agentChecksPath)) {
+    const typeRow = (await readJson(agentChecksPath)).checks?.find(row => row.id === 'TYPE-01')
+    if (typeRow)
+      report.checkOutput.checks = report.checkOutput.checks.map(row => (row.id === 'TYPE-01' ? typeRow : row))
+  }
   crossCheckDeterministic(report, report.checkOutput)
   return report
 }
