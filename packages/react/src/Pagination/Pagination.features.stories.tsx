@@ -24,9 +24,10 @@ export const HidePageNumbersByViewport = () => (
   </>
 )
 
-HidePageNumbersByViewport.parameters = {
+HidePageNumbersByViewport.globals = {
   viewport: {
-    defaultViewport: 'small',
+    value: 'small',
+    isRotated: false,
   },
 }
 

@@ -148,9 +148,10 @@ export const FilesPage = () => (
   </PageHeader>
 )
 
-FilesPage.parameters = {
+FilesPage.globals = {
   viewport: {
-    defaultViewport: 'small',
+    value: 'small',
+    isRotated: false,
   },
 }
 

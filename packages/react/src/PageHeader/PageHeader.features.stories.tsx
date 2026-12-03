@@ -86,9 +86,10 @@ export const WithLeadingVisualHiddenOnRegularViewport = () => (
   </div>
 )
 
-WithLeadingVisualHiddenOnRegularViewport.parameters = {
+WithLeadingVisualHiddenOnRegularViewport.globals = {
   viewport: {
-    defaultViewport: 'regular',
+    value: 'medium',
+    isRotated: false,
   },
 }
 
@@ -212,9 +213,10 @@ export const WithParentLinkAndActionsOfContextArea = () => (
   </div>
 )
 
-WithParentLinkAndActionsOfContextArea.parameters = {
+WithParentLinkAndActionsOfContextArea.globals = {
   viewport: {
-    defaultViewport: 'small',
+    value: 'small',
+    isRotated: false,
   },
 }
 
@@ -248,9 +250,10 @@ export const WithContextBarAndActionsOfContextArea = () => (
   </div>
 )
 
-WithContextBarAndActionsOfContextArea.parameters = {
+WithContextBarAndActionsOfContextArea.globals = {
   viewport: {
-    defaultViewport: 'small',
+    value: 'small',
+    isRotated: false,
   },
 }
 

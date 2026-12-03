@@ -12,6 +12,7 @@ import yargs from 'yargs'
 import {hideBin} from 'yargs/helpers'
 
 export {disposeSharedTSPrograms} from './compiler'
+export {getTSProgram, parseTypeInfo} from './ts-utils'
 
 export interface PropCompareError {
   name: string
