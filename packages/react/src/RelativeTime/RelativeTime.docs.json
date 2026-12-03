@@ -15,6 +15,9 @@
     },
     {
       "id": "components-relativetime-features--count-down-timer"
+    },
+    {
+      "id": "components-relativetime-features--fixed-reference-time"
     }
   ],
   "importPath": "@primer/react",
@@ -111,6 +114,17 @@
       "type": "boolean",
       "defaultValue": "false",
       "description": "Removes the `title` attribute provided on the element by default"
+    },
+    {
+      "name": "live",
+      "type": "boolean",
+      "defaultValue": "true",
+      "description": "Whether the timestamp updates with the client clock. Pass `false` with `referenceTime` (or a `RelativeTimeProvider`) to render fixed text that never changes, for example in tests and stories. Locale and time zone default to `en` and `UTC` when `false`."
+    },
+    {
+      "name": "referenceTime",
+      "type": "number",
+      "description": "Time to format against when `live` is `false`, in milliseconds since the epoch. Defaults to the time of mount."
     },
     {
       "name": "onRelativeTimeUpdated",

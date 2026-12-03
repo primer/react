@@ -152,6 +152,8 @@ exports[`@primer/react > should not update exports without a semver change 1`] =
   "registerPortalRoot",
   "RelativeTime",
   "type RelativeTimeProps",
+  "RelativeTimeProvider",
+  "type RelativeTimeProviderProps",
   "ResponsiveValue",
   "SegmentedControl",
   "type SegmentedControlActionProps",

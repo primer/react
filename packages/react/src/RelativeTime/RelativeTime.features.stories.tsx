@@ -1,4 +1,5 @@
 import RelativeTime from './RelativeTime'
+import {RelativeTimeProvider} from './RelativeTimeProvider'
 import type {Meta, StoryFn} from '@storybook/react-vite'
 
 const meta: Meta = {
@@ -148,5 +149,14 @@ export const CountDownTimer: StoryFn = args => {
 }
 CountDownTimer.args = {date: new Date('2038-01-19T03:14:08Z'), format: 'elapsed', day: '', month: ''}
 CountDownTimer.argTypes = {date: {control: false}, format: {control: false}}
+
+export const FixedReferenceTime: StoryFn = args => {
+  const {date, ...rest} = args
+  return (
+    <RelativeTimeProvider referenceTime={Date.parse('2020-01-01T00:05:00Z')} live={false}>
+      <RelativeTime {...rest} date={new Date(date)} />
+    </RelativeTimeProvider>
+  )
+}
 
 export default meta

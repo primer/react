@@ -160,7 +160,8 @@ export type {ProgressBarProps, ProgressBarItemProps} from './ProgressBar'
 export {default as RadioGroup} from './RadioGroup'
 export type {RadioGroupProps} from './RadioGroup'
 export type {RelativeTimeProps} from './RelativeTime'
-export {default as RelativeTime} from './RelativeTime'
+export {default as RelativeTime, RelativeTimeProvider} from './RelativeTime'
+export type {RelativeTimeProviderProps} from './RelativeTime'
 export {SegmentedControl} from './SegmentedControl'
 export type {
   SegmentedControlProps,
