@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.12.0'
+export const rubricVersion = '0.13.0'
 
 export const sections = {
   1: 'Parts and structure',
@@ -836,8 +836,8 @@ export function validateAudit(audit) {
   }
 }
 
-// score = PASS weight / (PASS + GAP weight) × 100. N/A is excluded; NOT MEASURED and UNRESOLVED are
-// counted next to the score. Sections use the same formula.
+// score = PASS weight / (PASS + GAP weight) × 100. N/A is excluded; NOT MEASURED and UNRESOLVED rows on
+// scored checks are counted next to the score. Sections use the same formula.
 function weighed(rows) {
   const sum = verdict => rows.reduce((total, row) => total + (row.verdict === verdict ? checks[row.id].weight : 0), 0)
   const pass = sum('PASS')
@@ -848,8 +848,9 @@ function weighed(rows) {
 export function calculateAudit(audit) {
   validateAudit(audit)
   const {pass, gap, score} = weighed(audit.checks)
-  const notMeasured = audit.checks.filter(row => row.verdict === 'NOT MEASURED').length
-  const unresolved = audit.checks.filter(row => row.verdict === 'UNRESOLVED').length
+  const open = verdict => audit.checks.filter(row => row.verdict === verdict && checks[row.id].weight > 0).length
+  const notMeasured = open('NOT MEASURED')
+  const unresolved = open('UNRESOLVED')
   return {
     component: audit.component,
     rubricVersion,

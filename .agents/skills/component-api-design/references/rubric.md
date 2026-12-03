@@ -83,7 +83,7 @@ Each finding has one owning check, a severity, a classification, a reachable use
 
 ## Scoring
 
-The score is `100 × PASS weight ÷ (PASS weight + GAP weight)`. `N/A` rows are left out. `NOT MEASURED` and `UNRESOLVED` rows are counted and shown next to the score. Status is `complete` when both counts are 0, otherwise `partial`. Each section shows the same ratio over its own checks. The letter grade is a lookup: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F below 60.
+The score is `100 × PASS weight ÷ (PASS weight + GAP weight)`. `N/A` rows are left out. `NOT MEASURED` and `UNRESOLVED` rows on scored checks are counted and shown next to the score; candidates never change the status. Status is `complete` when both counts are 0, otherwise `partial`. Each section shows the same ratio over its own checks. The letter grade is a lookup: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F below 60.
 
 ## Check script
 

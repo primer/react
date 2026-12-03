@@ -67,18 +67,29 @@ test('score is PASS weight over PASS plus GAP weight, with N/A excluded', () => 
 
 test('NOT MEASURED and UNRESOLVED are counted next to the score and make it partial', () => {
   const audit = createAudit()
-  Object.assign(audit.checks[0], {verdict: 'NOT MEASURED', reason: 'No harness case'})
-  Object.assign(audit.checks[1], {verdict: 'UNRESOLVED', reason: 'Conflicting evidence'})
+  Object.assign(
+    audit.checks.find(row => row.id === scored[0]),
+    {verdict: 'NOT MEASURED', reason: 'No harness case'},
+  )
+  Object.assign(
+    audit.checks.find(row => row.id === scored[1]),
+    {verdict: 'UNRESOLVED', reason: 'Conflicting evidence'},
+  )
   const result = calculateAudit(audit)
   assert.equal(result.score, 100)
   assert.deepEqual([result.status, result.notMeasured, result.unresolved], ['partial', 1, 1])
 })
 
-test('weight-0 candidate checks never move the score', () => {
+test('weight-0 candidate checks never move the score or the status', () => {
   const audit = createAudit()
-  const candidate = Object.keys(checks).find(id => checks[id].weight === 0)
-  setGap(audit, candidate)
-  assert.equal(calculateAudit(audit).score, 100)
+  const [gap, notMeasured] = Object.keys(checks).filter(id => checks[id].weight === 0)
+  setGap(audit, gap)
+  Object.assign(
+    audit.checks.find(row => row.id === notMeasured),
+    {verdict: 'NOT MEASURED', reason: 'No part shows the order'},
+  )
+  const result = calculateAudit(audit)
+  assert.deepEqual([result.score, result.status, result.notMeasured], [100, 'complete', 0])
 })
 
 test('several GAP rows can share one finding', () => {
