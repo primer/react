@@ -794,7 +794,8 @@ export function namingSummary(docGen) {
   return {partNames: users.size, singleUse: single.length, singleUseNames: single}
 }
 
-// State callbacks (`on*Change`, `onOpen`, `onClose`) whose first argument is not one object. They keep
+// State callbacks (`on*Change`, `onOpen`, `onClose`) whose first argument is not one object, including value-first
+// callbacks such as `onChange(value, event)`. Callbacks that take only a DOM event are input handlers. They keep
 // passing STATE-CALLBACK until a component agrees a migration; the nightly summary tracks the count.
 const stateCallback = /^on(\w*Change|Open|Close)$/
 const eventOnly = /^\(\w+\??: (React\.)?\w*Event\b[^,]*\) =>/

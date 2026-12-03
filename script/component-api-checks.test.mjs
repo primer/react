@@ -464,11 +464,14 @@ test('lists state callbacks whose first argument is not one object', () => {
       {name: 'onClose', type: '() => void'},
       {name: 'onSelect', type: '(item: string) => void'},
     ],
+    'Menu.Input': [
+      {name: 'onValueChange', type: '(value: string, event: React.ChangeEvent<HTMLInputElement>) => void'},
+    ],
     'Menu.Item': [{name: 'onExpandedChange', type: '(expanded: boolean,\n  event: Event) => void'}],
   }
   const found = positionalCallbacks({components: [{name: 'Menu', props}]})
   assert.deepEqual(
     found.map(item => `${item.part}.${item.prop}`),
-    ['Menu.Item.onExpandedChange', 'Menu.onOpenChange'],
+    ['Menu.Input.onValueChange', 'Menu.Item.onExpandedChange', 'Menu.onOpenChange'],
   )
 })
