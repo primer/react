@@ -159,6 +159,8 @@ exports[`@primer/react > should not update exports without a semver change 1`] =
   "type SegmentedControlDividerProps",
   "type SegmentedControlIconButtonProps",
   "type SegmentedControlProps",
+  "type SegmentedControlRenderState",
+  "type SegmentedControlValueChangeDetails",
   "Select",
   "SelectPanel",
   "type SelectPanelGroupedListProps",

@@ -168,6 +168,8 @@ export type {
   SegmentedControlIconButtonProps,
   SegmentedControlActionProps,
   SegmentedControlDividerProps,
+  SegmentedControlRenderState,
+  SegmentedControlValueChangeDetails,
 } from './SegmentedControl'
 // Currently there is a duplicate Select component at the root of the dir, so need to be explicit about exporting from the src/Select dir
 export {default as Select} from './Select'

@@ -14,6 +14,9 @@
       "id": "components-segmentedcontrol-features--controlled"
     },
     {
+      "id": "components-segmentedcontrol-features--parts-composition"
+    },
+    {
       "id": "components-segmentedcontrol-features--variant-narrow-hide-labels"
     },
     {
@@ -42,7 +45,27 @@
     }
   ],
   "importPath": "@primer/react",
+  "passthrough": {
+    "element": "ul",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul"
+  },
   "props": [
+    {
+      "name": "children",
+      "type": "React.ReactNode",
+      "description": "Use Button, IconButton, Divider, and at most one Action. Parts can be extracted into components or fragments. Any wrapper around a list part must not add DOM outside its list item."
+    },
+    {
+      "name": "as",
+      "type": "'ul' | 'ol' | React.ComponentType",
+      "description": "Changes the list element, which receives the DOM props and ref. The custom component must render a semantic list and forward its props and ref. Cannot be combined with render.",
+      "defaultValue": "'ul'"
+    },
+    {
+      "name": "render",
+      "type": "React.ReactElement | ((props, state: SegmentedControlRenderState) => React.ReactElement)",
+      "description": "Customize the list, which has data-component=\"SegmentedControl\". Forward its props, children, and ref. State contains selectedIndex (-1 when none is selected) and value. Element target props win; classes, styles, and refs merge. Primer handlers run first and preventDefault() skips later handlers. Cannot be combined with as."
+    },
     {
       "name": "aria-label",
       "derive": true
@@ -61,11 +84,27 @@
     },
     {
       "name": "onChange",
+      "type": "(selectedIndex: number) => void",
+      "description": "Runs when a segment is activated, with its zero-based index in list order, excluding dividers and actions. With no value-based props, use selected with onChange or defaultSelected for uncontrolled selection."
+    },
+    {
+      "name": "value",
       "derive": true
     },
     {
-      "name": "variant",
+      "name": "defaultValue",
       "derive": true
+    },
+    {
+      "name": "onValueChange",
+      "type": "(details: SegmentedControlValueChangeDetails) => void",
+      "description": "Runs on activation of a segment with a string or number value. Details include value, index, reason ('item-press'), event, and cancel(). Calling cancel() skips the selection update and onChange; it does not prevent the event's default behavior. Use unique values for each segment."
+    },
+    {
+      "name": "variant",
+      "type": "'default' | 'subtle' | Partial<Record<'narrow' | 'regular' | 'wide', 'hideLabels' | 'dropdown' | 'default' | 'subtle'>>",
+      "description": "Configure the visual treatment or responsive behavior. The dropdown is populated after hydration; the server renders the list.",
+      "defaultValue": "'default'"
     },
     {
       "name": "size",
@@ -79,7 +118,31 @@
   "subcomponents": [
     {
       "name": "SegmentedControl.Button",
+      "passthrough": {
+        "element": "button",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
+      },
       "props": [
+        {
+          "name": "as",
+          "type": "'button' | 'a' | React.ComponentType",
+          "description": "Targets the button inside the list item, which receives the DOM props and ref. An intrinsic anchor uses aria-current in place of aria-pressed. A custom component must forward its props and ref and maintain suitable semantics. Cannot be combined with render.",
+          "defaultValue": "'button'"
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state: {selected: boolean; disabled: boolean}) => React.ReactElement)",
+          "description": "Customize the interactive element inside the list item. Forward the supplied props, children, and ref; a function can render a Tooltip around that element without breaking list markup. The responsive menu derives its items from the part props, not the custom target. Cannot be combined with as."
+        },
+        {
+          "name": "value",
+          "derive": true
+        },
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLButtonElement | HTMLLIElement>",
+          "description": "Runs after Primer selection handling. Used for both the inline segment and its responsive menu item. preventDefault() skips later render-element handlers and prevents menu dismissal, but does not undo selection."
+        },
         {
           "name": "children",
           "derive": true
@@ -112,7 +175,26 @@
     },
     {
       "name": "SegmentedControl.IconButton",
+      "passthrough": {
+        "element": "button",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
+      },
       "props": [
+        {
+          "name": "as",
+          "type": "'button' | 'a' | React.ComponentType",
+          "description": "Targets the interactive element inside the list item and tooltip. The ref goes to that element; className on the part still styles its list item. An intrinsic anchor uses aria-current in place of aria-pressed. Cannot be combined with render.",
+          "defaultValue": "'button'"
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state: {selected: boolean; disabled: boolean}) => React.ReactElement)",
+          "description": "Customize the interactive element. Forward its props, children, and ref to preserve its tooltip and interaction. The responsive menu uses the part's aria-label and icon. Cannot be combined with as."
+        },
+        {
+          "name": "value",
+          "derive": true
+        },
         {
           "name": "aria-label",
           "derive": true
@@ -147,6 +229,17 @@
       "name": "SegmentedControl.Divider",
       "props": [
         {
+          "name": "as",
+          "type": "'li' | React.ComponentType",
+          "description": "Changes the decorative divider. Custom targets must produce a list item and forward its props and ref. The divider is hidden from assistive technology in the list. Cannot be combined with render.",
+          "defaultValue": "'li'"
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state: undefined) => React.ReactElement)",
+          "description": "Customize the inline divider list item. The responsive menu renders its own divider. Cannot be combined with as."
+        },
+        {
           "name": "className",
           "derive": true
         },
@@ -159,6 +252,17 @@
     {
       "name": "SegmentedControl.Action",
       "props": [
+        {
+          "name": "as",
+          "type": "'button' | React.ComponentType",
+          "description": "Changes the inline action button, which receives the DOM props and ref. Custom targets must forward the props and ref and preserve button behavior. Cannot be combined with render.",
+          "defaultValue": "'button'"
+        },
+        {
+          "name": "render",
+          "type": "React.ReactElement | ((props, state: {disabled: boolean; loading: boolean}) => React.ReactElement)",
+          "description": "Customize the inline action button. On narrow dropdown layouts the menu presents a separate menu item using label, icon, disabled, loading, and onClick. Cannot be combined with as."
+        },
         {
           "name": "label",
           "derive": true

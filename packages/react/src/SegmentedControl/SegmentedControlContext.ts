@@ -1,0 +1,136 @@
+import type React from 'react'
+import {createContext, useContext, useId, useMemo, useRef} from 'react'
+import type {IconProps} from '@primer/octicons-react'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
+import {mergeProps} from '../utils/mergeProps'
+import {getRenderElementProps} from './SegmentedControlRender'
+
+export type SegmentValue = string | number
+export type SegmentVisual = React.FunctionComponent<React.PropsWithChildren<IconProps>> | React.ReactElement
+export type SegmentEvent = React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
+export type SegmentClick = React.MouseEventHandler<HTMLButtonElement | HTMLLIElement>
+
+interface SegmentOptions {
+  selected?: boolean
+  defaultSelected?: boolean
+  value?: string | number | readonly string[]
+}
+
+export interface SegmentState {
+  selected: boolean
+  disabled: boolean
+}
+
+interface SegmentEntry extends SegmentOptions {
+  kind: 'segment'
+  label: string
+  icon?: SegmentVisual
+  disabled: boolean
+  onClick?: SegmentClick
+}
+
+interface DividerEntry {
+  kind: 'divider'
+  className?: string
+  style?: React.CSSProperties
+}
+
+export type ListEntry = (SegmentEntry | DividerEntry) & {id: string; node: HTMLLIElement}
+
+export interface ActionEntry {
+  id: string
+  label: string
+  icon: React.ElementType
+  disabled?: boolean
+  loading?: boolean
+  onClick?: () => void
+}
+
+interface SegmentedControlContextValue {
+  registerItem(entry: ListEntry): () => void
+  registerAction(entry: ActionEntry): () => void
+  select(id: string, event: SegmentEvent): void
+  inlineActionTarget: HTMLDivElement | null
+  actionId?: string
+  selectedId?: string
+  previousId?: string
+  ready: boolean
+  initialValue?: SegmentValue
+}
+
+export const SegmentedControlContext = createContext<SegmentedControlContextValue | null>(null)
+
+export function isAriaDisabled(value: unknown) {
+  return value === true || value === 'true'
+}
+
+export function useSegmentedControlItem(entry: SegmentEntry | DividerEntry) {
+  const context = useContext(SegmentedControlContext)
+  const registerItem = context?.registerItem
+  const id = useId()
+  const itemRef = useRef<HTMLLIElement>(null)
+  useIsomorphicLayoutEffect(() => {
+    const node = itemRef.current
+    if (node) return registerItem?.({...entry, id, node})
+  }, [registerItem, entry, id])
+  return {context, id, itemRef}
+}
+
+export function useSegment({
+  label,
+  icon,
+  disabled,
+  ariaDisabled,
+  selected,
+  defaultSelected,
+  value,
+  onClick,
+  render,
+}: SegmentOptions & {
+  label: string
+  icon?: SegmentVisual
+  disabled?: boolean
+  ariaDisabled: unknown
+  onClick?: SegmentClick
+  render: unknown
+}) {
+  const targetProps = getRenderElementProps(render)
+  const isDisabled = Boolean(disabled || isAriaDisabled(ariaDisabled))
+  const targetDisabled = Boolean(targetProps?.disabled || isAriaDisabled(targetProps?.['aria-disabled']))
+  const entry = useMemo(
+    (): SegmentEntry => ({
+      kind: 'segment',
+      label,
+      icon,
+      disabled: isDisabled || targetDisabled,
+      selected,
+      defaultSelected,
+      value,
+      onClick,
+    }),
+    [label, icon, isDisabled, targetDisabled, selected, defaultSelected, value, onClick],
+  )
+  const {context, id, itemRef} = useSegmentedControlItem(entry)
+  const isSelected = context?.ready
+    ? context.selectedId === id
+    : context?.initialValue !== undefined
+      ? value === context.initialValue
+      : defaultSelected || selected
+  const hideSeparator = isSelected || context?.previousId === id
+  const props = mergeProps(
+    {
+      style: {
+        '--separator-color': hideSeparator ? 'transparent' : 'var(--borderColor-default)',
+      } as React.CSSProperties,
+      onClick(event: React.MouseEvent<HTMLButtonElement>) {
+        if (entry.disabled || isAriaDisabled(event.currentTarget.getAttribute('aria-disabled'))) {
+          event.preventDefault()
+          return
+        }
+        if (!event.defaultPrevented) context?.select(id, event)
+      },
+    },
+    {onClick},
+  )
+  return {itemRef, isSelected, props, state: {selected: Boolean(isSelected), disabled: entry.disabled}}
+}
