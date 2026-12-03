@@ -19,25 +19,36 @@ export const DEFAULT_TEXTAREA_RESIZE = 'both'
 export type TextareaProps = {
   /**
    * Apply inactive visual appearance to the Textarea
+   *
+   * @default false
    */
   disabled?: boolean
   /**
-   * Indicates whether the Textarea validation state
+   * Styles the textarea to match a form validation status.
    */
   validationStatus?: FormValidationStatus
   /**
-   * Block
+   * Whether the textarea takes the full width of its container.
+   *
+   * @default false
    */
   block?: boolean
   /**
-   * Allows resizing of the textarea
+   * Which directions the user can resize the textarea in.
+   *
+   * @default 'both'
    */
   resize?: 'none' | 'both' | 'horizontal' | 'vertical'
   /**
    * Allows the textarea to grow to fit its content
+   *
+   * @default false
    */
   autoSize?: boolean
   /**
+   * Uses a higher-contrast background color.
+   *
+   * @default false
    * @deprecated Omit this prop to use the default background.
    */
   contrast?: boolean

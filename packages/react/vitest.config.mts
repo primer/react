@@ -20,8 +20,21 @@ export default defineConfig({
   },
   test: {
     name: '@primer/react (node)',
-    include: ['src/__tests__/exports.test.ts', 'src/__tests__/ssr.test.tsx', 'src/__tests__/storybook.test.tsx'],
+    include: [
+      'src/__tests__/docs-json.test.ts',
+      'src/__tests__/exports.test.ts',
+      'src/__tests__/ssr.test.tsx',
+      'src/__tests__/storybook.test.tsx',
+      'script/components-json/agent-docs.test.ts',
+    ],
     environment: 'node',
     detectAsyncLeaks: true,
+    server: {
+      deps: {
+        // Externalized octicons would resolve the root React copy instead of the one used by
+        // this package when the two differ (React 19 CI job), breaking server-rendered icons.
+        inline: [/@primer\/octicons-react/],
+      },
+    },
   },
 })

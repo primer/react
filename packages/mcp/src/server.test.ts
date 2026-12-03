@@ -34,6 +34,7 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     rawIdPath: '/product/components/anchored_overlay/guidelines',
     publication: 'unpublished',
   },
+  {name: 'Announce', expectedPath: '/product/components/announce/guidelines', publication: 'unpublished'},
   {name: 'Autocomplete', expectedPath: '/product/components/autocomplete/guidelines', publication: 'published'},
   {name: 'Avatar', expectedPath: '/product/components/avatar/guidelines', publication: 'unpublished'},
   {
@@ -43,6 +44,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     publication: 'unpublished',
   },
   {name: 'Banner', expectedPath: '/product/components/banner/guidelines', publication: 'published'},
+  {
+    name: 'BaseStyles',
+    expectedPath: '/product/components/base-styles/guidelines',
+    rawIdPath: '/product/components/base_styles/guidelines',
+    publication: 'unpublished',
+  },
   {name: 'Blankslate', expectedPath: '/product/components/blankslate/guidelines', publication: 'published'},
   {
     name: 'BranchName',
@@ -52,6 +59,18 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
   },
   {name: 'Breadcrumbs', expectedPath: '/product/components/breadcrumbs/guidelines', publication: 'published'},
   {name: 'Button', expectedPath: '/product/components/button/guidelines', publication: 'published'},
+  {
+    name: 'ButtonBase',
+    expectedPath: '/product/components/button-base/guidelines',
+    rawIdPath: '/product/components/button_base/guidelines',
+    publication: 'unpublished',
+  },
+  {
+    name: 'DragHandle',
+    expectedPath: '/product/components/drag-handle/guidelines',
+    rawIdPath: '/product/components/drag_handle/guidelines',
+    publication: 'unpublished',
+  },
   {
     name: 'IconButton',
     expectedPath: '/product/components/icon-button/guidelines',
@@ -109,6 +128,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     rawIdPath: '/product/components/feature_flags/guidelines',
     publication: 'unpublished',
   },
+  {
+    name: 'FilteredActionList',
+    expectedPath: '/product/components/filtered-action-list/guidelines',
+    rawIdPath: '/product/components/filtered_action_list/guidelines',
+    publication: 'unpublished',
+  },
   {name: 'Flash', expectedPath: '/product/components/flash/guidelines', publication: 'unpublished'},
   {
     name: 'FormControl',
@@ -134,6 +159,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     publication: 'unpublished',
   },
   {name: 'Link', expectedPath: '/product/components/link/guidelines', publication: 'published'},
+  {
+    name: 'LinkButton',
+    expectedPath: '/product/components/link-button/guidelines',
+    rawIdPath: '/product/components/link_button/guidelines',
+    publication: 'unpublished',
+  },
   {
     name: 'NavList',
     expectedPath: '/product/components/nav-list/guidelines',
@@ -178,6 +209,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     publication: 'published',
   },
   {
+    name: 'ScrollableRegion',
+    expectedPath: '/product/components/scrollable-region/guidelines',
+    rawIdPath: '/product/components/scrollable_region/guidelines',
+    publication: 'unpublished',
+  },
+  {
     name: 'SegmentedControl',
     expectedPath: '/product/components/segmented-control/guidelines',
     rawIdPath: '/product/components/segmented_control/guidelines',
@@ -189,6 +226,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     expectedPath: '/product/components/select-panel/guidelines',
     rawIdPath: '/product/components/select_panel/guidelines',
     publication: 'published',
+  },
+  {
+    name: 'SideNav',
+    expectedPath: '/product/components/side-nav/guidelines',
+    rawIdPath: '/product/components/side_nav/guidelines',
+    publication: 'unpublished',
   },
   {
     name: 'SkeletonBox',
@@ -234,6 +277,7 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     rawIdPath: '/product/components/tab_nav/guidelines',
     publication: 'unpublished',
   },
+  {name: 'Tabs', expectedPath: '/product/components/tabs/guidelines', publication: 'unpublished'},
   {name: 'Text', expectedPath: '/product/components/text/guidelines', publication: 'unpublished'},
   {
     name: 'TextInput',
@@ -248,6 +292,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     publication: 'published',
   },
   {name: 'Textarea', expectedPath: '/product/components/textarea/guidelines', publication: 'published'},
+  {
+    name: 'ThemeProvider',
+    expectedPath: '/product/components/theme-provider/guidelines',
+    rawIdPath: '/product/components/theme_provider/guidelines',
+    publication: 'unpublished',
+  },
   {name: 'Timeline', expectedPath: '/product/components/timeline/guidelines', publication: 'unpublished'},
   {
     name: 'ToggleSwitch',
@@ -295,6 +345,12 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     expectedPath: '/product/components/underline-panels/guidelines',
     rawIdPath: '/product/components/underline_panels/guidelines',
     publication: 'published',
+  },
+  {
+    name: 'VisuallyHidden',
+    expectedPath: '/product/components/visually-hidden/guidelines',
+    rawIdPath: '/product/components/visually_hidden/guidelines',
+    publication: 'unpublished',
   },
 ]
 
@@ -429,8 +485,11 @@ describe('MCP server', () => {
 
     expect([...new Set(names)].sort()).toEqual(usageGuidelineRoutes.map(route => route.name).sort())
     expect(names.filter((name, index) => names.indexOf(name) !== index).sort()).toEqual([
+      'ActionList',
+      'ActionMenu',
       'Dialog',
       'SelectPanel',
+      'ThemeProvider',
       'Tooltip',
       'UnderlineNav',
     ])
@@ -481,6 +540,88 @@ describe('MCP server', () => {
       expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(expectedUrl)
     },
   )
+
+  it.each([
+    {
+      tool: 'get_component_examples',
+      expectedPath: '/product/components/text-input',
+      rawIdPath: '/product/components/text_input',
+    },
+    {
+      tool: 'get_component_accessibility_guidelines',
+      expectedPath: '/product/components/text-input/accessibility',
+      rawIdPath: '/product/components/text_input/accessibility',
+    },
+  ] as const)('$tool uses the TextInput slug in its URL', async ({tool, expectedPath, rawIdPath}) => {
+    const expectedUrl = `https://primer.style${expectedPath}`
+    const rawIdUrl = `https://primer.style${rawIdPath}`
+    const responseBody = 'synthetic-text-input-documentation'
+    const homepageBody = 'homepage-body-not-text-input-documentation'
+    const fetchMock = vi.mocked(fetch)
+    fetchMock.mockImplementation(async input => {
+      const url = input.toString()
+
+      if (url === expectedUrl) {
+        return responseWithFinalUrl(`<main><p>${responseBody}</p></main>`, expectedUrl)
+      }
+
+      if (url === rawIdUrl) {
+        return responseWithFinalUrl(`<main><p>${homepageBody}</p></main>`, 'https://primer.style/')
+      }
+
+      throw new Error(`Unexpected fetch request: ${url}`)
+    })
+
+    const result = await client.callTool({name: tool, arguments: {name: 'TextInput'}})
+
+    expect(result.isError).not.toBe(true)
+    expect(result.content).toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining(responseBody),
+      }),
+    )
+    expect(result.content).not.toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining(homepageBody),
+      }),
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(expectedUrl)
+  })
+
+  it.each([
+    {
+      tool: 'get_component_usage_guidelines',
+      expectedPath: '/product/components/card/guidelines',
+      expectedMessage: 'There are no usage guidelines for the `Card` component',
+    },
+    {
+      tool: 'get_component_accessibility_guidelines',
+      expectedPath: '/product/components/card/accessibility',
+      expectedMessage: 'There are no accessibility guidelines for the `Card` component',
+    },
+  ])('$tool does not return homepage content after a redirect', async ({tool, expectedPath, expectedMessage}) => {
+    const fetchMock = vi.mocked(fetch)
+    fetchMock.mockResolvedValue(responseWithFinalUrl('<main><h1>Primer homepage</h1></main>', 'https://primer.style/'))
+
+    const result = await client.callTool({name: tool, arguments: {name: 'Card'}})
+
+    expect(fetchMock).toHaveBeenCalledWith(new URL(expectedPath, 'https://primer.style'))
+    expect(result.content).toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining(expectedMessage),
+      }),
+    )
+    expect(result.content).not.toContainEqual(
+      expect.objectContaining({
+        type: 'text',
+        text: expect.stringContaining('Primer homepage'),
+      }),
+    )
+  })
 
   it.each(['ConfirmationDialog', 'confirmationdialog'])(
     'retrieves ConfirmationDialog documentation for %s from its published URL',

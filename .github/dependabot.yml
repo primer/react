@@ -60,3 +60,11 @@ updates:
     labels:
       - 'dependencies'
       - 'skip changeset'
+    groups:
+      artifacts:
+        patterns:
+          - 'actions/upload-artifact'
+          - 'actions/download-artifact'
+      gh-aw:
+        patterns:
+          - 'github/gh-aw-actions/*'

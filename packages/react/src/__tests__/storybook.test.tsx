@@ -139,6 +139,10 @@ const jsonFiles = glob
     cwd: ROOT_DIRECTORY,
   })
   .filter(filepath => {
+    // Deprecated components share names with allowlisted components but do not have stories
+    if (filepath.startsWith('src/deprecated/')) {
+      return false
+    }
     const name = path.basename(filepath, '.docs.json')
     return allowlist.includes(name)
   })

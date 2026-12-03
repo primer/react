@@ -51,9 +51,13 @@ export type ActionListGroupProps = React.HTMLAttributes<HTMLLIElement> & {
    *
    * - `"filled"` - Superimposed on a background, offset from nearby content
    * - `"subtle"` - Relatively less offset from nearby content
+   *
+   * @default 'subtle'
    */
   variant?: 'filled' | 'subtle'
   /**
+   * Text for the group heading. Use `ActionList.GroupHeading` instead.
+   *
    * @deprecated (Use `ActionList.GroupHeading` instead. i.e. <ActionList.Group title="Group title"> → <ActionList.GroupHeading>Group title</ActionList.GroupHeading>)
    */
   title?: string
@@ -129,9 +133,25 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
 export type ActionListGroupHeadingProps = Pick<ActionListGroupProps, 'variant' | 'auxiliaryText'> &
   Omit<ActionListHeadingProps, 'as'> &
   React.HTMLAttributes<HTMLElement> & {
+    /**
+     * The level of the heading. It is required for lists (enforced at runtime in development), and should not be set for `menu` or `listbox` roles such as `ActionMenu`, where group headings are presentational.
+     */
     as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+    /**
+     * Element that wraps the heading and its auxiliary text.
+     *
+     * @default 'div'
+     */
     headingWrapElement?: 'div' | 'li'
     _internalBackwardCompatibleTitle?: string
+    /**
+     * Style variations. Usage is discretionary.
+     *
+     * - `"filled"` - Superimposed on a background, offset from nearby content
+     * - `"subtle"` - Relatively less offset from nearby content
+     *
+     * @default 'subtle'
+     */
     variant?: 'filled' | 'subtle'
   }
 

@@ -27,6 +27,9 @@ import FormControl from '../FormControl'
 import {SegmentedControl} from '../SegmentedControl'
 import {Stack} from '../Stack'
 import classes from './SelectPanel.features.stories.module.css'
+import {FeatureFlags} from '../FeatureFlags'
+import {Default} from './SelectPanel.stories'
+import {expect, within} from 'storybook/test'
 
 const meta: Meta<typeof SelectPanel> = {
   title: 'Components/SelectPanel/Features',
@@ -34,6 +37,26 @@ const meta: Meta<typeof SelectPanel> = {
 } satisfies Meta<SelectPanelProps>
 
 export default meta
+
+export const LegacyContrast: StoryObj<typeof SelectPanel> = {
+  render: () => (
+    <FeatureFlags flags={{primer_react_select_panel_legacy_contrast: true}}>
+      <Default />
+    </FeatureFlags>
+  ),
+  play: async ({canvas, canvasElement, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: /bug/}))
+    const body = within(canvasElement.ownerDocument.body)
+    const input = body.getByRole('combobox', {name: 'Filter items'})
+    await expect(input.closest('[data-component="TextInput"]')).toHaveAttribute('data-contrast')
+    await expect(input).toBeEnabled()
+    await expect(input).toHaveFocus()
+    await userEvent.type(input, 'enhancement')
+    await expect(body.getAllByRole('option')).toHaveLength(1)
+    await expect(body.getByRole('option', {name: /enhancement/})).toBeVisible()
+    await userEvent.clear(input)
+  },
+}
 
 const NoResultsMessage = (filter: string): {variant: 'empty'; title: string; body: string} => {
   return {
@@ -205,6 +228,46 @@ export const MultiSelect = () => {
         onFilterChange={setFilter}
         width="medium"
         message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
+      />
+    </FormControl>
+  )
+}
+
+export const MultiSelectWithLongValues = () => {
+  const longItems = [
+    {id: 1, text: 'Enhancement requests that improve the experience for new contributors'},
+    {id: 2, text: 'Bugs that prevent users from completing their most important workflows'},
+    {id: 3, text: 'Good first issues with detailed instructions and support from maintainers'},
+  ]
+  const [selected, setSelected] = useState<ItemInput[]>(longItems.slice(0, 1))
+  const [filter, setFilter] = useState('')
+  const [open, setOpen] = useState(false)
+  const filteredItems = longItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
+
+  return (
+    <FormControl>
+      <FormControl.Label>Labels</FormControl.Label>
+      <SelectPanel
+        title="Select labels"
+        placeholder="Select labels"
+        subtitle="Use labels to organize issues and pull requests"
+        renderAnchor={anchorProps => (
+          <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog">
+            Select labels
+          </Button>
+        )}
+        open={open}
+        onOpenChange={setOpen}
+        items={filteredItems}
+        selected={selected}
+        onSelectedChange={setSelected}
+        onFilterChange={setFilter}
+        width="medium"
+        message={
+          filteredItems.length === 0
+            ? {variant: 'empty', title: 'No labels found', body: 'Try a different search term'}
+            : undefined
+        }
       />
     </FormControl>
   )

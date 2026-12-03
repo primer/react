@@ -7,28 +7,71 @@ import styles from './TextInputWrapper.module.css'
 export type TextInputSizes = 'small' | 'medium' | 'large'
 
 type StyledTextInputBaseWrapperProps = {
+  /**
+   * Whether the input takes the full width of its container.
+   *
+   * @default false
+   */
   block?: boolean
   /**
+   * Uses a higher-contrast background color.
+   *
+   * @default false
    * @deprecated Omit this prop to use the default background.
    */
   contrast?: boolean
+  /**
+   * Whether the input is disabled.
+   *
+   * @default false
+   */
   disabled?: boolean
   hasTrailingAction?: boolean
   isInputFocused?: boolean
+  /**
+   * Whether the input text uses a monospace font.
+   *
+   * @default false
+   */
   monospace?: boolean
+  /**
+   * Styles the input to match a form validation status.
+   */
   validationStatus?: FormValidationStatus
-  /** @deprecated Use `size` prop instead */
+  /**
+   * Creates a smaller or larger input than the default.
+   *
+   * @deprecated Use `size` prop instead
+   */
   variant?: TextInputSizes
+  /**
+   * Creates a smaller or larger input than the default.
+   */
   size?: TextInputSizes
+  /**
+   * Class name applied to the wrapper element.
+   */
   className?: string
   style?: React.CSSProperties
   onClick?: React.MouseEventHandler
   children?: React.ReactNode
-  /** @deprecated Update `width` using CSS modules or style. */
+  /**
+   * Sets the width of the input.
+   *
+   * @deprecated Update `width` using CSS modules or style.
+   */
   width?: string | number
-  /** @deprecated Update `min-width` using CSS modules or style. */
+  /**
+   * Sets the minimum width of the input.
+   *
+   * @deprecated Update `min-width` using CSS modules or style.
+   */
   minWidth?: string | number
-  /** @deprecated Update `max-width` using CSS modules or style. */
+  /**
+   * Sets the maximum width of the input.
+   *
+   * @deprecated Update `max-width` using CSS modules or style.
+   */
   maxWidth?: string | number
 }
 

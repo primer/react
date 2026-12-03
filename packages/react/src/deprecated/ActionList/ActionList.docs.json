@@ -1,0 +1,166 @@
+{
+  "id": "legacy_action_list",
+  "name": "ActionList",
+  "status": "deprecated",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/deprecated",
+  "props": [
+    {
+      "name": "role",
+      "derive": true
+    },
+    {
+      "name": "id",
+      "derive": true
+    },
+    {
+      "name": "aria-label",
+      "derive": true
+    },
+    {
+      "name": "renderItem",
+      "derive": true
+    },
+    {
+      "name": "renderGroup",
+      "derive": true,
+      "type": "(props: GroupProps) => React.ReactElement"
+    },
+    {
+      "name": "variant",
+      "derive": true
+    },
+    {
+      "name": "selectionVariant",
+      "derive": true
+    },
+    {
+      "name": "showItemDividers",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "items",
+      "derive": true,
+      "type": "ItemInput[]"
+    }
+  ],
+  "subcomponents": [
+    {
+      "name": "ActionList.Group",
+      "props": [
+        {
+          "name": "header",
+          "derive": true
+        },
+        {
+          "name": "groupId",
+          "derive": true
+        },
+        {
+          "name": "items",
+          "derive": true,
+          "type": "ItemProps[]"
+        },
+        {
+          "name": "showItemDividers",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "ActionList.Item",
+      "props": [
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "text",
+          "derive": true
+        },
+        {
+          "name": "description",
+          "derive": true
+        },
+        {
+          "name": "descriptionVariant",
+          "derive": true
+        },
+        {
+          "name": "leadingVisual",
+          "derive": true,
+          "type": "React.ElementType"
+        },
+        {
+          "name": "trailingIcon",
+          "derive": true,
+          "type": "React.ElementType"
+        },
+        {
+          "name": "trailingText",
+          "derive": true
+        },
+        {
+          "name": "trailingVisual",
+          "derive": true,
+          "type": "React.ElementType | React.ReactNode"
+        },
+        {
+          "name": "variant",
+          "derive": true
+        },
+        {
+          "name": "showDivider",
+          "derive": true
+        },
+        {
+          "name": "selected",
+          "derive": true
+        },
+        {
+          "name": "selectionVariant",
+          "derive": true
+        },
+        {
+          "name": "groupId",
+          "derive": true
+        },
+        {
+          "name": "disabled",
+          "derive": true
+        },
+        {
+          "name": "onAction",
+          "derive": true,
+          "type": "(item: ItemProps, event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => void"
+        },
+        {
+          "name": "id",
+          "derive": true
+        },
+        {
+          "name": "children",
+          "derive": true,
+          "type": "React.ReactNode"
+        },
+        {
+          "name": "role",
+          "derive": true
+        },
+        {
+          "name": "item",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "ActionList.Divider",
+      "props": []
+    }
+  ]
+}
