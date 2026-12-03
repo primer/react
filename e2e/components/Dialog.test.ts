@@ -6,6 +6,7 @@ const stories = [
   {
     title: 'Default',
     id: 'components-dialog--default',
+    opensInPlay: true,
   },
   {
     title: 'Stress Test',
@@ -55,6 +56,7 @@ test.describe('Dialog', () => {
             })
 
             // Default state
+            if ('opensInPlay' in story) await page.getByRole('dialog').waitFor()
             const isDialogOpen = await page.locator('role=dialog').isVisible()
             if (!isDialogOpen) {
               await page.getByRole('button', {name: 'Show dialog'}).click()

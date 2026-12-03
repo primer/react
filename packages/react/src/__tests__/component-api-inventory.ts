@@ -79,7 +79,11 @@ export function buildInventory(modules: Record<string, Record<string, unknown>> 
   return inventory
 }
 
-export type HarnessResult = {check: string; verdict: 'pass' | 'fail' | 'n/a' | 'not rendered'; detail: string}
+export type HarnessResult = {
+  check: string
+  verdict: 'pass' | 'fail' | 'n/a' | 'not rendered' | 'not observed'
+  detail: string
+}
 
 declare module 'vitest' {
   interface TaskMeta {

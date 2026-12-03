@@ -19,7 +19,8 @@ type Docs = {
   props?: DocsProp[]
   subcomponents?: Array<{name: string; props?: DocsProp[]}>
 }
-type Story = ((args: object, context: object) => ReactNode) | {render?: Story; args?: object}
+type Play = (context: object) => Promise<void> | void
+type Story = (((args: object, context: object) => ReactNode) | {render?: Story; args?: object}) & {play?: Play}
 type StoryModule = Record<string, unknown> & {default: {title: string; args?: object; render?: Story}}
 
 const docsFiles = import.meta.glob<Docs>('../**/*.docs.json', {eager: true, import: 'default'})
@@ -62,7 +63,14 @@ const namedRoles = new Set([
 const idReferences = ['aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-activedescendant', 'aria-owns']
 
 type Target = {name: string; type: unknown; documentsAs: boolean}
-type StoryCase = {component: string; render: () => ReactNode; targets: Target[]}
+type StoryCase = {
+  component: string
+  // Calls the story function inline, so its hooks run in the caller. The hook name keeps React
+  // Compiler from caching the result and skipping those hooks on later renders.
+  useStory: () => ReactNode
+  play?: (canvasElement: HTMLElement) => Promise<void>
+  targets: Target[]
+}
 
 async function findDefaultStory(docsPath: string, docs: Docs) {
   const id = docs.stories?.find(story => story.id.endsWith('--default'))?.id
@@ -79,11 +87,21 @@ async function findDefaultStory(docsPath: string, docs: Docs) {
   return {error: `No story module exports ${id}`}
 }
 
-function storyRenderer(story: Story, meta: StoryModule['default']): () => ReactNode {
+// The story's render and play functions. Play gets the context fields Primer's stories use.
+function storyRunner(story: Story, meta: StoryModule['default']): Pick<StoryCase, 'useStory' | 'play'> {
   const fn = typeof story === 'function' ? story : (story.render ?? meta.render)
   const args = {...meta.args, ...(typeof story === 'function' ? {} : story.args)}
   if (typeof fn !== 'function') throw new Error('The Default story has no render function')
-  return () => fn(args, {args})
+  const play = story.play
+  return {
+    useStory: () => fn(args, {args}),
+    play: play
+      ? async canvasElement => {
+          const step = async (_label: string, run: () => Promise<void> | void) => run()
+          await play({canvasElement, canvas: within(canvasElement), userEvent: userEvent.setup(), args, step})
+        }
+      : undefined,
+  }
 }
 
 async function loadCases(): Promise<Array<StoryCase | {component: string; error: string}>> {
@@ -108,7 +126,7 @@ async function loadCases(): Promise<Array<StoryCase | {component: string; error:
           documentsAs: documentsAs(partDocs?.props),
         })
       }
-      return {component, render: storyRenderer(found.story, found.meta), targets}
+      return {component, ...storyRunner(found.story, found.meta), targets}
     }),
   )
 }
@@ -131,17 +149,20 @@ function inject(node: ReactNode, type: unknown, props: object, found: {count: nu
   return React.cloneElement(element, isTarget ? props : {}, ...(children ?? []))
 }
 
-// Renders the story with consumer props on the target. Opens a collapsed trigger when the
-// target is not on screen, which puts overlay parts on screen.
+// Renders the story with consumer props on the target and runs its play function. Without a
+// play function, opens a collapsed trigger when the target is not on screen.
 async function renderWith(testCase: StoryCase, target: Target, props: object) {
   const found = {count: 0}
   function Probe() {
-    return <>{inject(testCase.render(), target.type, {...props, 'data-probe': 'consumer'}, found)}</>
+    return <>{inject(testCase.useStory(), target.type, {...props, 'data-probe': 'consumer'}, found)}</>
   }
   const result = render(<Probe />)
   const query = () => result.baseElement.querySelector<HTMLElement>('[data-probe="consumer"]')
   let opened = ''
-  if (!query() && found.count > 0) {
+  if (testCase.play) {
+    await testCase.play(result.container)
+    opened = ' after the play function'
+  } else if (!query() && found.count > 0) {
     const trigger = result.baseElement.querySelector<HTMLElement>('[aria-haspopup]:not([aria-expanded="true"])')
     if (trigger) {
       await userEvent.click(trigger)
@@ -185,11 +206,47 @@ function notRendered(checks: string[], detail: string): HarnessResult[] {
   return checks.map(check => ({check, verdict: 'not rendered', detail}))
 }
 
-const mergeChecks = ['SELECTOR-01', 'MERGE-CLASS', 'MERGE-STYLE-ATTR', 'MERGE-REF', 'MERGE-HANDLER']
+const mergeChecks = [
+  'SELECTOR-01',
+  'MERGE-CLASS',
+  'MERGE-STYLE-ATTR',
+  'MERGE-REF',
+  'MERGE-HANDLER',
+  'MERGE-HANDLER-ORDER',
+]
+
+// Primer's handler on the same element shows the order when it calls preventDefault() or
+// stopPropagation(): before the consumer's handler, or after it.
+type Order = 'before' | 'after' | 'unknown'
+function orderSpy() {
+  const state: {order: Order} = {order: 'unknown'}
+  const handler = vi.fn((event: React.SyntheticEvent) => {
+    if (event.isDefaultPrevented() || event.isPropagationStopped()) {
+      state.order = 'before'
+      return
+    }
+    const own = event.currentTarget
+    for (const method of ['preventDefault', 'stopPropagation'] as const) {
+      const original = event[method].bind(event)
+      event[method] = () => {
+        if (event.currentTarget === own) state.order = 'after'
+        original()
+      }
+    }
+  })
+  return {handler, state}
+}
+
+function handlerOrder(order: Order): HarnessResult {
+  if (order === 'before') return {check: 'MERGE-HANDLER-ORDER', verdict: 'pass', detail: "runs Primer's handler first"}
+  if (order === 'after')
+    return {check: 'MERGE-HANDLER-ORDER', verdict: 'fail', detail: "runs the consumer handler before Primer's"}
+  return {check: 'MERGE-HANDLER-ORDER', verdict: 'not observed', detail: 'does not show the handler order'}
+}
 
 async function probe(testCase: StoryCase, target: Target): Promise<HarnessResult[]> {
   const ref = createRef<HTMLElement>()
-  const onClick = vi.fn()
+  const {handler: onClick, state: click} = orderSpy()
   const merged = await renderWith(testCase, target, {
     ref,
     className: 'consumer-class',
@@ -197,6 +254,9 @@ async function probe(testCase: StoryCase, target: Target): Promise<HarnessResult
     onClick,
     'aria-describedby': 'consumer-hint',
   })
+  // The play function may have clicked the target already.
+  onClick.mockClear()
+  click.order = 'unknown'
   const checks = [...mergeChecks, 'ACCESS-01', ...(target.documentsAs ? ['PART-AS'] : [])]
   const {element, opened} = merged
   if (!merged.rendered) return notRendered(checks, 'the Default story does not render it')
@@ -235,6 +295,7 @@ async function probe(testCase: StoryCase, target: Target): Promise<HarnessResult
           verdict: 'fail',
           detail: `calls the consumer handler ${onClick.mock.calls.length} times`,
         },
+    handlerOrder(click.order),
   )
   merged.unmount()
 
@@ -248,6 +309,7 @@ async function probe(testCase: StoryCase, target: Target): Promise<HarnessResult
     const swapRef = createRef<HTMLElement>()
     const swapClick = vi.fn()
     const swapped = await renderWith(testCase, target, {as: 'a', href: '#probe', ref: swapRef, onClick: swapClick})
+    swapClick.mockClear()
     const swap = swapped.element
     if (!swap) results.push(...notRendered(['PART-AS'], 'not on screen with `as="a"`'))
     else {

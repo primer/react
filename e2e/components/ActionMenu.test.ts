@@ -8,10 +8,12 @@ const stories: Array<{
   buttonName?: string
   buttonNames?: string[]
   skipOpen?: boolean
+  opensInPlay?: boolean
 }> = [
   {
     title: 'Default',
     id: 'components-actionmenu--default',
+    opensInPlay: true,
   },
   {
     title: 'Inactive Items',
@@ -92,7 +94,11 @@ test.describe('ActionMenu', () => {
               // Default state
               // Open state
 
-              if (!story.skipOpen) {
+              if (story.opensInPlay) {
+                await page.getByRole('menu').waitFor()
+                // Match the pointer position a real click leaves behind.
+                await page.getByRole('button', {name: 'Open menu'}).hover()
+              } else if (!story.skipOpen) {
                 for (const buttonName of buttonNames) {
                   await page.locator('button', {hasText: buttonName}).waitFor()
                   await page.getByRole('button', {name: buttonName}).click()

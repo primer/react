@@ -261,6 +261,7 @@ test('maps harness results to check rows', async () => {
         result('MERGE-CLASS', 'pass'),
         result('MERGE-REF', 'fail', 'drops ref'),
         result('MERGE-HANDLER', 'pass'),
+        result('MERGE-HANDLER-ORDER', 'not observed'),
         result('SELECTOR-01', 'pass'),
         result('ACCESS-01', 'pass'),
         result('PART-AS', 'pass'),
@@ -286,8 +287,8 @@ test('maps harness results to check rows', async () => {
   assert.equal(checks['MERGE-CLASS'].verdict, 'PASS')
   assert.equal(checks['MERGE-REF'].verdict, 'GAP')
   assert.match(checks['MERGE-REF'].evidence, /Widget\.Item drops ref/)
-  assert.equal(checks['MERGE-HANDLER'].verdict, 'UNRESOLVED')
-  assert.match(checks['MERGE-HANDLER'].reason, /Primer runs first/)
+  assert.equal(checks['MERGE-HANDLER'].verdict, 'PASS')
+  assert.equal(checks['MERGE-HANDLER-ORDER'].verdict, 'NOT MEASURED')
   assert.equal(checks['SELECTOR-01'].verdict, 'UNRESOLVED')
   assert.match(checks['SELECTOR-01'].evidence, /Widget\.Footer not in the story/)
   assert.equal(checks['ACCESS-01'].verdict, 'UNRESOLVED')
@@ -296,7 +297,10 @@ test('maps harness results to check rows', async () => {
   assert.equal(checks['PART-AS'].verdict, 'UNRESOLVED')
   assert.match(checks['PART-AS'].evidence, /No `as` prop on Widget\.Footer, Widget\.Anchor/)
 
-  harness[1].results[5] = result('PART-AS', 'fail', 'loses its ref')
+  harness[1].results[3] = result('MERGE-HANDLER-ORDER', 'fail')
+  assert.equal((await rows('Widget', report(inventory, harness)))['MERGE-HANDLER-ORDER'].verdict, 'GAP')
+
+  harness[1].results[6] = result('PART-AS', 'fail', 'loses its ref')
   assert.equal((await rows('Widget', report(inventory, harness)))['PART-AS'].verdict, 'GAP')
 })
 

@@ -591,7 +591,15 @@ export function checkNamesDefaults(component, entries, others) {
   return row('NAMES-DEFAULTS', 'PASS', `Shared props on ${component} match the naming guide and other components.`)
 }
 
-const mergeChecks = ['MERGE-HANDLER', 'MERGE-CLASS', 'MERGE-STYLE-ATTR', 'MERGE-REF', 'SELECTOR-01', 'ACCESS-01']
+const mergeChecks = [
+  'MERGE-HANDLER',
+  'MERGE-HANDLER-ORDER',
+  'MERGE-CLASS',
+  'MERGE-STYLE-ATTR',
+  'MERGE-REF',
+  'SELECTOR-01',
+  'ACCESS-01',
+]
 
 function describe(results) {
   return list(
@@ -604,9 +612,17 @@ function describe(results) {
 function harnessRow(id, results) {
   const result = {id}
   const by = verdict => results.filter(entry => entry.verdict === verdict)
-  const [failed, passed, notApplicable, missing] = ['fail', 'pass', 'n/a', 'not rendered'].map(by)
-  const evidence = `${harnessFile}: ${describe([...failed, ...passed, ...notApplicable])}.`
+  const [failed, passed, notApplicable, missing, unobserved] = [
+    'fail',
+    'pass',
+    'n/a',
+    'not rendered',
+    'not observed',
+  ].map(by)
+  const evidence = `${harnessFile}: ${describe([...failed, ...passed, ...notApplicable, ...unobserved])}.`
   if (failed.length > 0) return {...result, verdict: 'GAP', evidence}
+  if (passed.length === 0 && unobserved.length > 0)
+    return {...result, verdict: 'NOT MEASURED', evidence, reason: 'No part shows which handler ran first'}
   if (passed.length === 0 && missing.length === 0)
     return {...result, verdict: 'N/A', evidence, reason: 'No part renders an element of its own'}
   if (passed.length === 0)
@@ -617,13 +633,6 @@ function harnessRow(id, results) {
       reason: 'The harness rendered no part for this check',
     }
   const missingNote = missing.length ? ` Not measured: ${describe(missing)}.` : ''
-  if (id === 'MERGE-HANDLER')
-    return {
-      ...result,
-      verdict: 'UNRESOLVED',
-      evidence: `${evidence}${missingNote}`,
-      reason: 'Both handlers run. Check by hand that Primer runs first',
-    }
   if (id === 'ACCESS-01')
     return {
       ...result,

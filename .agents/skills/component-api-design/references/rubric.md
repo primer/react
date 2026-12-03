@@ -12,8 +12,8 @@ Grades a component against the ADR-026 composition decisions plus a few cheap ba
 - [Findings](#findings), L:77
 - [Scoring](#scoring), L:84
 - [Check script](#check-script), L:88
-- [Audit JSON](#audit-json), L:125
-- [Recording results](#recording-results), L:157
+- [Audit JSON](#audit-json), L:126
+- [Recording results](#recording-results), L:158
 
 ## Sources
 
@@ -109,14 +109,15 @@ node script/component-api-checks.mjs catalog
 Two Vitest files in `packages/react/src/__tests__/` run in the same browser environment and write one JSON report.
 
 - `component-api-inventory.test.ts` imports the public entries (`src/index.ts`, `experimental`, `next`) and records each component's PascalCase static properties as its parts.
-- `component-api-merge.test.tsx` renders each component's `Default` story, found through the `stories` field in `docs.json`, with no Storybook server. It adds a consumer `className`, `style`, `onClick`, `ref`, `data-*` and `aria-*` prop to one part and asserts the result. It also swaps each part's element with `as`, checks role, accessible name and ARIA ID references, and detects a part that renders no element of its own. Set `VITE_COMPONENT_API_HARNESS` to a comma-separated list of components to limit the run.
+- `component-api-merge.test.tsx` renders each component's `Default` story, found through the `stories` field in `docs.json`, with no Storybook server. It runs the story's `play` function first, so a Default story that needs an interaction to show a part (for example, opening a dialog) should get there in `play`. It adds a consumer `className`, `style`, `onClick`, `ref`, `data-*` and `aria-*` prop to one part and asserts the result. It also swaps each part's element with `as`, checks role, accessible name and ARIA ID references, and detects a part that renders no element of its own. Set `VITE_COMPONENT_API_HARNESS` to a comma-separated list of components to limit the run.
+- The nightly plan step records the deployed Storybook and the commit it was built from. The agent may inspect its DOM for assisted checks only when that commit matches the graded one. Checks that inject consumer props always run in the harness.
 
 ```sh
 npx vitest run --project '@primer/react' packages/react/src/__tests__/component-api-inventory.test.ts packages/react/src/__tests__/component-api-merge.test.tsx --reporter=json --outputFile=harness.json
 node script/component-api-checks.mjs ActionMenu --harness harness.json
 ```
 
-With `--harness`, the script decides `SELECTOR-01`, `MERGE-CLASS`, `MERGE-STYLE-ATTR`, `MERGE-REF`, `MERGE-HANDLER`, `PART-AS` and `ACCESS-01`. A row is `GAP` when any part fails, `N/A` when no part renders an element of its own, and `UNRESOLVED` when the Default story does not render some part. `SELECTOR-01` reads `data-component` from the rendered element, and `MERGE-CLASS` passes when the element has both Primer's class and the consumer's, in any order. Without a harness case both are `NOT MEASURED`. `MERGE-HANDLER` stays `UNRESOLVED` when both handlers run, because the harness cannot see which ran first. `ACCESS-01` stays `UNRESOLVED` for the reviewer's keyboard and focus call. The root's `MERGE-REF` result decides the `ref` half of `API-01`. The inventory feeds only the `doc-gen-vs-runtime` cross-check. `EXPORT-01` reads each public entry's exports from doc-gen's TypeScript program, and `PART-DOCS` expects an entry for every part doc-gen finds, including a part reused from another component.
+With `--harness`, the script decides `SELECTOR-01`, `MERGE-CLASS`, `MERGE-STYLE-ATTR`, `MERGE-REF`, `MERGE-HANDLER`, `PART-AS` and `ACCESS-01`. A row is `GAP` when any part fails, `N/A` when no part renders an element of its own, and `UNRESOLVED` when the Default story does not render some part. `SELECTOR-01` reads `data-component` from the rendered element, and `MERGE-CLASS` passes when the element has both Primer's class and the consumer's, in any order. Without a harness case both are `NOT MEASURED`. `MERGE-HANDLER` passes when both handlers run. The `MERGE-HANDLER-ORDER` candidate reads the order when Primer's handler calls `preventDefault()` or `stopPropagation()`, and is `NOT MEASURED` otherwise. `ACCESS-01` stays `UNRESOLVED` for the reviewer's keyboard and focus call. The root's `MERGE-REF` result decides the `ref` half of `API-01`. The inventory feeds only the `doc-gen-vs-runtime` cross-check. `EXPORT-01` reads each public entry's exports from doc-gen's TypeScript program, and `PART-DOCS` expects an entry for every part doc-gen finds, including a part reused from another component.
 
 Regexes are limited to `WRAPPER-SAFE` (`Children.*`, `cloneElement`, `.type ===`, `useSlots`), `STYLE-01` (`@layer`), `SNAPSHOT-01` and the candidate checks.
 

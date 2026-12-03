@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.11.0'
+export const rubricVersion = '0.12.0'
 
 export const sections = {
   1: 'Parts and structure',
@@ -186,14 +186,15 @@ export const checks = {
     weight: 6,
     method: 'assisted',
     severity: 'FIX',
-    title: 'Primer handler runs first, then the consumer handler',
-    intent: "Consumer handlers run without breaking Primer's behavior.",
-    pass: "Where both handle an event, Primer's handler runs first. If it calls `preventDefault()` the consumer's handler is skipped; `stopPropagation()` alone does not skip it. An `undefined` handler counts as absent.",
-    gap: "A consumer handler is dropped, overwrites Primer's handler, or runs first.",
+    title: 'Primer and consumer handlers both run',
+    intent: "Consumer handlers run without replacing Primer's behavior.",
+    pass: "Where both handle an event, both handlers run. An `undefined` handler counts as absent. Order is graded by the `MERGE-HANDLER-ORDER` candidate.",
+    gap: "A consumer handler is dropped or replaces Primer's handler.",
     na: 'The component handles no events.',
     sources: [
-      {doc: 'ADR-026', quote: "Primer's event handler runs first, then the consumer's."},
-      {doc: 'ADR-025', quote: 'The component handler runs first.'},
+      {doc: 'ADR-025', quote: 'both handlers run for the same React event.'},
+      {doc: 'ADR-025', quote: 'An `undefined` consumer handler is treated as absent and does not replace the component handler.'},
+      {doc: 'ADR-026', quote: 'Passing `undefined` as a handler is the same as not passing one.'},
     ],
   },
   'MERGE-CLASS': {
@@ -469,6 +470,20 @@ export const checks = {
     gap: 'A reason renames an existing shared reason or command.',
     sources: [
       {doc: 'ADR-026', quote: "We'll reuse field names and `reason` values for the same behavior across components."},
+    ],
+  },
+  'MERGE-HANDLER-ORDER': {
+    section: 3,
+    weight: 0,
+    method: 'assisted',
+    severity: 'NIT',
+    title: "Consumer handler runs after Primer's",
+    intent: 'Handler order is the same across components, so a consumer can rely on it.',
+    pass: "Where the harness can see the order, the consumer's handler runs after Primer's. The order is visible when Primer's handler calls `preventDefault()` or `stopPropagation()`. `NOT MEASURED` when no part shows the order.",
+    gap: "The consumer's handler runs before Primer's.",
+    sources: [
+      {doc: 'ADR-026', quote: "Primer's event handler runs first, then the consumer's."},
+      {doc: 'ADR-025', quote: 'The component handler runs first.'},
     ],
   },
   'CUSTOM-ELEMENT-01': {
