@@ -204,10 +204,15 @@ function inject(node: ReactNode, type: unknown, props: object, found: {count: nu
 async function renderWith(target: Target, props: object) {
   const {story} = target
   const found = {count: 0}
+  const record = (count: number) => {
+    found.count = Math.max(found.count, count)
+  }
   function Probe() {
     // Each render injects again, so a state update in the story keeps the consumer props.
-    found.count = 0
-    return <>{inject(story.useStory(), target.type, {...props, 'data-probe': 'consumer'}, found)}</>
+    const seen = {count: 0}
+    const tree = inject(story.useStory(), target.type, {...props, 'data-probe': 'consumer'}, seen)
+    record(seen.count)
+    return <>{tree}</>
   }
   const result = render(<Probe />)
   const query = () => result.baseElement.querySelector<HTMLElement>('[data-probe="consumer"]')
