@@ -175,4 +175,9 @@ export type IconButtonProps = ButtonA11yProps & {
   keybindingHint?: string | string[]
 } & Omit<ButtonBaseProps, 'aria-label' | 'aria-labelledby'>
 
-export type LinkButtonProps = AnchorSpecificAttributes
+export type LinkButtonProps = AnchorSpecificAttributes & {
+  /**
+   * The URL that the link button navigates to.
+   */
+  href?: string
+}
