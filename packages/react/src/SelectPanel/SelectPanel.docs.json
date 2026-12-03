@@ -288,7 +288,8 @@
         },
         {
           "name": "className",
-          "derive": true
+          "type": "string",
+          "description": "Class name applied to the message container."
         }
       ]
     }
