@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import type {Meta, StoryContext} from '@storybook/react-vite'
 import type {ComponentProps} from '../utils/types'
 import {ActionMenu} from './ActionMenu'
 import {ActionList} from '../ActionList'
@@ -34,3 +34,7 @@ export const Default = () => (
     </ActionMenu.Overlay>
   </ActionMenu>
 )
+
+Default.play = async ({canvas, userEvent}: StoryContext) => {
+  await userEvent.click(canvas.getByRole('button', {name: 'Open menu'}))
+}
