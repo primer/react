@@ -110,7 +110,13 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
     ? value === undefined
     : onChange === undefined || segments.some(segment => segment.defaultSelected !== undefined)
   const requestedValue = value ?? (internalSelection ? internalSelection.value : defaultValue)
-  const fallbackSegment = segments.find(segment => segment.defaultSelected || segment.selected) ?? segments[0]
+  const allExplicitlyUnselected =
+    !valueMode &&
+    segments.length > 0 &&
+    segments.every(segment => segment.selected === false && !segment.defaultSelected)
+  const fallbackSegment =
+    segments.find(segment => segment.defaultSelected || segment.selected) ??
+    (allExplicitlyUnselected ? undefined : segments[0])
   const selectedSegment =
     valueMode && requestedValue !== undefined
       ? (segments.find(segment => segment.value === requestedValue) ?? (uncontrolled ? fallbackSegment : undefined))
