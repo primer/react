@@ -277,10 +277,6 @@
     }
   }
 
-  .Ungrouped {
-    display: contents;
-  }
-
   .DropdownGroup {
     --segmented-control-action-size: 32px;
     --segmented-control-list-flex: 0 1 auto;
