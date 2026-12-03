@@ -3,7 +3,15 @@ import React from 'react'
 import classes from './Timeline.module.css'
 import type {TimelineBadgeVariants} from './constants'
 
-type StyledTimelineProps = {clipSidebar?: boolean | 'start' | 'end' | 'both'; className?: string}
+type StyledTimelineProps = {
+  /**
+   * Controls which ends of the sidebar are clipped. When set to `true` or `'both'`, hides the sidebar above the first
+   * and below the last Timeline.Item. Use `'start'` to only clip the top or `'end'` to only clip the bottom.
+   */
+  clipSidebar?: boolean | 'start' | 'end' | 'both'
+  /** Class name for custom styling */
+  className?: string
+}
 
 export type TimelineProps = StyledTimelineProps & Omit<React.ComponentPropsWithoutRef<'ol'>, 'role'>
 
@@ -32,7 +40,12 @@ const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>(({clipSidebar
 
 Timeline.displayName = 'Timeline'
 
-type StyledTimelineItemProps = {condensed?: boolean; className?: string}
+type StyledTimelineItemProps = {
+  /** Reduces vertical padding and removes background from an item's badge. */
+  condensed?: boolean
+  /** Class name for custom styling */
+  className?: string
+}
 
 /**
  * @deprecated Use the `TimelineItemProps` type instead
@@ -59,7 +72,9 @@ TimelineItem.displayName = 'TimelineItem'
 export type TimelineBadgeVariant = (typeof TimelineBadgeVariants)[number]
 
 export type TimelineBadgeProps = {
+  /** Content of the badge, typically an `Octicon`. */
   children?: React.ReactNode
+  /** Class name for custom styling */
   className?: string
   /** The color variant of the badge */
   variant?: TimelineBadgeVariant

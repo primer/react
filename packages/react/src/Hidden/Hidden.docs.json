@@ -18,9 +18,19 @@
   "props": [
     {
       "name": "when",
-      "type": "'narrow' | 'wide' | 'regular' | Array<'narrow' | 'regular' | 'wide'>",
-      "defaultValue": "",
-      "description": "In which viewport(s) the children are going to be hidden"
+      "derive": true
+    },
+    {
+      "name": "children",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "style",
+      "derive": true
     }
   ],
   "subcomponents": []
