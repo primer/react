@@ -159,5 +159,23 @@ export function linkButtonKeepsCustomAsPropTypes() {
   )
 }
 
+export function linkButtonRequiresCustomAsProps() {
+  // @ts-expect-error the custom component requires to
+  return <LinkButton as={CustomLink}>Code</LinkButton>
+}
+
+export function linkButtonTypesRefsFromAs() {
+  return (
+    <>
+      <LinkButton ref={React.createRef<HTMLAnchorElement>()}>Code</LinkButton>
+      <LinkButton as="button" ref={React.createRef<HTMLButtonElement>()}>
+        Code
+      </LinkButton>
+      {/* @ts-expect-error the default element is an anchor */}
+      <LinkButton ref={React.createRef<HTMLButtonElement>()}>Code</LinkButton>
+    </>
+  )
+}
+
 type Expect<T extends true> = T
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false

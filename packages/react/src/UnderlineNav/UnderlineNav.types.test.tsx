@@ -58,18 +58,36 @@ export function shouldInferButtonEventTypesFromAs() {
 
 const CustomLink = React.forwardRef<
   HTMLAnchorElement,
-  {to: string; className?: (state: {isActive: boolean}) => string; children?: React.ReactNode}
->(({to, className, children}, ref) => (
-  <a href={to} className={className?.({isActive: false})} ref={ref}>
+  {to: string; style?: (state: {isActive: boolean}) => React.CSSProperties; children?: React.ReactNode}
+>(({to, style, children}, ref) => (
+  <a href={to} style={style?.({isActive: false})} ref={ref}>
     {children}
   </a>
 ))
 
 export function shouldKeepOverlappingPropTypesFromCustomAs() {
   return (
-    <UnderlineNav.Item as={CustomLink} to="/code" className={({isActive}) => (isActive ? 'active' : '')}>
+    <UnderlineNav.Item as={CustomLink} to="/code" style={({isActive}) => ({fontWeight: isActive ? 'bold' : 'normal'})}>
       Code
     </UnderlineNav.Item>
+  )
+}
+
+export function shouldRequireCustomAsProps() {
+  // @ts-expect-error the custom component requires to
+  return <UnderlineNav.Item as={CustomLink}>Code</UnderlineNav.Item>
+}
+
+export function shouldTypeRefsFromAs() {
+  return (
+    <>
+      <UnderlineNav.Item ref={React.createRef<HTMLAnchorElement>()}>Code</UnderlineNav.Item>
+      <UnderlineNav.Item as="button" ref={React.createRef<HTMLButtonElement>()}>
+        Code
+      </UnderlineNav.Item>
+      {/* @ts-expect-error the default element is an anchor */}
+      <UnderlineNav.Item ref={React.createRef<HTMLButtonElement>()}>Code</UnderlineNav.Item>
+    </>
   )
 }
 

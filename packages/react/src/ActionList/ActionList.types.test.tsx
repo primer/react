@@ -99,5 +99,34 @@ export function shouldAcceptListAs() {
   return <ActionList as="ol" start={2} ref={React.createRef<HTMLOListElement>()} />
 }
 
+export function shouldRejectButtonRefOnDefaultLinkItem() {
+  // @ts-expect-error the default element is an anchor
+  return <ActionList.LinkItem ref={React.createRef<HTMLButtonElement>()} />
+}
+
+export function shouldAcceptConditionalLinkItemAs(shouldNavigate: boolean) {
+  return (
+    <ActionList.LinkItem
+      as={shouldNavigate ? 'a' : 'button'}
+      href={shouldNavigate ? '/code' : undefined}
+      onAuxClick={() => {}}
+      tabIndex={0}
+    >
+      Code
+    </ActionList.LinkItem>
+  )
+}
+
+type NavLinkProps = {
+  to: string
+  className?: string | ((state: {isActive: boolean}) => string)
+  style?: React.CSSProperties | ((state: {isActive: boolean}) => React.CSSProperties)
+} & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'className' | 'style'>
+
+export function shouldComposeLinkItemPropsWithRouterLinkProps(props: ActionListLinkItemProps & NavLinkProps) {
+  type HrefLang = Expect<Equal<typeof props.hrefLang, string | undefined>>
+  return props.to
+}
+
 type Expect<T extends true> = T
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
