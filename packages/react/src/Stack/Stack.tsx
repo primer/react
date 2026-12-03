@@ -27,6 +27,7 @@ type Padding = PaddingScale | ResponsiveValue<PaddingScale>
 type StackProps<As> = React.PropsWithChildren<{
   /**
    * Customize the element type of the rendered container
+   * @default 'div'
    */
   as?: As
 
@@ -37,31 +38,31 @@ type StackProps<As> = React.PropsWithChildren<{
 
   /**
    * Specify the direction for the stack container
-   * @default vertical
+   * @default 'vertical'
    */
   direction?: Direction
 
   /**
    * Specify the alignment between items in the cross-axis of the direction
-   * @default stretch
+   * @default 'stretch'
    */
   align?: Align
 
   /**
    * Specify whether items are forced onto one line or can wrap onto multiple lines
-   * @default nowrap
+   * @default 'nowrap'
    */
   wrap?: Wrap
 
   /**
    * Specify how items will be distributed in the stacking direction
-   * @default start
+   * @default 'start'
    */
   justify?: Justify
 
   /**
    * Specify the padding of the stack container
-   * @default none
+   * @default 'none'
    */
   padding?: Padding
 
@@ -77,6 +78,7 @@ type StackProps<As> = React.PropsWithChildren<{
    */
   paddingInline?: Padding
 
+  /** Class name for custom styling */
   className?: string
 }>
 
@@ -122,6 +124,7 @@ const Stack = forwardRef(
 type StackItemProps<As> = React.PropsWithChildren<{
   /**
    * Customize the element type of the rendered container
+   * @default 'div'
    */
   as?: As
 
@@ -132,11 +135,12 @@ type StackItemProps<As> = React.PropsWithChildren<{
   grow?: boolean | ResponsiveValue<boolean>
 
   /**
-   * Allow item to keep size or expand to fill the available space
+   * Allow item to keep size or shrink to fit the available space
    * @default true
    */
   shrink?: boolean | ResponsiveValue<boolean>
 
+  /** Class name for custom styling */
   className?: string
 }>
 

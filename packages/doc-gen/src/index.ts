@@ -1,7 +1,13 @@
 import fs from 'fs'
 import path from 'path'
-import type {AuthoredDocsFile, AuthoredDocsPropInfo, DocsFile} from './types'
-import {getTSProgram, parseTypeInfo, updateJSDocsForProp, type TSParsedComponentInfo, type TSPropInfo} from './ts-utils'
+import type {AuthoredDocsFile, AuthoredDocsPropInfo, DocsFile, DocsPropInfo} from './types'
+import {
+  getSharedTSProgram,
+  parseTypeInfo,
+  updateJSDocsForProp,
+  type TSParsedComponentInfo,
+  type TSPropInfo,
+} from './ts-utils'
 import yargs from 'yargs'
 import {hideBin} from 'yargs/helpers'
 
@@ -106,26 +112,12 @@ function logPropComparison(results: Record<string, PropCompareError>) {
   )
 }
 
-export function processDocsFile(docsFilePath: string): DocsFile {
-  const fileContent = fs.readFileSync(docsFilePath, 'utf-8')
-  const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
-  const printAllSummary = process.env.SHOW_ALL === '1'
-
-  // Check and return early so we don't spend time creating a ts-program when it's not needed
-  const hasInheritedProps = authoredDocs.props.some(p => p.derive)
-  if (!hasInheritedProps && !printAllSummary) {
-    return authoredDocs
-  }
-
-  const parsedTSInfo = parseTypeInfo(path.dirname(docsFilePath), authoredDocs.name)
-
-  if (printAllSummary) {
-    const summary = createComparisonSummary(authoredDocs.props, parsedTSInfo)
-    logPropComparison(summary)
-  }
-
-  authoredDocs.props = authoredDocs.props.map(({derive, ...rest}) => {
-    const tsInfo = parsedTSInfo.props[rest.name]
+function mergeDerivedProps(
+  props: AuthoredDocsPropInfo[],
+  tsProps: TSParsedComponentInfo['props'] | undefined,
+): DocsPropInfo[] {
+  return props.map(({derive, ...rest}) => {
+    const tsInfo = tsProps?.[rest.name]
 
     if (derive && tsInfo) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -139,8 +131,74 @@ export function processDocsFile(docsFilePath: string): DocsFile {
 
     return rest
   })
+}
 
-  return authoredDocs
+/**
+ * Derive one component's props, and its `passthrough` when the docs don't author one
+ */
+function deriveComponentDocs(
+  authoredDocs: AuthoredDocsFile,
+  tsInfo: Pick<TSParsedComponentInfo, 'props' | 'passthrough'> | undefined,
+): DocsFile {
+  const passthrough = authoredDocs.passthrough ?? tsInfo?.passthrough
+
+  return {
+    ...authoredDocs,
+    props: mergeDerivedProps(authoredDocs.props, tsInfo?.props),
+    ...(passthrough && {passthrough}),
+  }
+}
+
+function getSubcomponentNames(authoredDocs: AuthoredDocsFile): string[] {
+  return (authoredDocs.subcomponents ?? []).map(sub => sub.name)
+}
+
+/**
+ * Merge TypeScript-derived prop info into the authored docs for every prop marked `derive`
+ */
+export function deriveDocs(authoredDocs: AuthoredDocsFile, parsedTSInfo: TSParsedComponentInfo): DocsFile {
+  const tsSubComponents = Object.values(parsedTSInfo.subComponents ?? {})
+  const docs: DocsFile = deriveComponentDocs(authoredDocs, parsedTSInfo)
+
+  if (authoredDocs.subcomponents) {
+    docs.subcomponents = authoredDocs.subcomponents.map(sub =>
+      deriveComponentDocs(
+        sub,
+        tsSubComponents.find(tsSub => tsSub.componentName === sub.name),
+      ),
+    )
+  }
+
+  return docs
+}
+
+export function processDocsFile(docsFilePath: string): DocsFile {
+  const fileContent = fs.readFileSync(docsFilePath, 'utf-8')
+  const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
+  const printAllSummary = process.env.SHOW_ALL === '1'
+
+  // Check and return early so we don't spend time creating a ts-program when it's not needed
+  const hasInheritedProps =
+    authoredDocs.props.some(p => p.derive) ||
+    (authoredDocs.subcomponents ?? []).some(sub => sub.props.some(p => p.derive))
+  if (!hasInheritedProps && !printAllSummary) {
+    return authoredDocs
+  }
+
+  const parsedTSInfo = parseTypeInfo(
+    path.dirname(docsFilePath),
+    authoredDocs.name,
+    undefined,
+    getSubcomponentNames(authoredDocs),
+  )
+  const docs = deriveDocs(authoredDocs, parsedTSInfo)
+
+  if (printAllSummary) {
+    const summary = createComparisonSummary(docs.props, parsedTSInfo)
+    logPropComparison(summary)
+  }
+
+  return docs
 }
 
 /**
@@ -187,11 +245,13 @@ export function compareTSDocsForComponent(componentPath: string) {
   }
 
   const fileContent = fs.readFileSync(componentDocsFile, 'utf-8')
-  const docs: DocsFile = JSON.parse(fileContent)
+  const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
   const componentEntry = path.dirname(componentDocsFile)
-  const program = getTSProgram(componentEntry)
+  const program = getSharedTSProgram(componentEntry)
 
-  const parsedTSInfo = parseTypeInfo(componentEntry, docs.name, program)
+  const parsedTSInfo = parseTypeInfo(componentEntry, authoredDocs.name, program, getSubcomponentNames(authoredDocs))
+  // Compare against the derived docs so `derive`d props reflect what will actually be published
+  const docs = deriveDocs(authoredDocs, parsedTSInfo)
 
   const results = createComparisonSummary(docs.props, parsedTSInfo)
 

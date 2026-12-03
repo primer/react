@@ -341,8 +341,9 @@ export const FixedHeightResponsive: StoryFn = () => (
   </div>
 )
 
-FixedHeightResponsive.parameters = {
+FixedHeightResponsive.globals = {
   viewport: {
-    defaultViewport: 'mobile1', // 320px width
+    value: 'xsmall',
+    isRotated: false,
   },
 }

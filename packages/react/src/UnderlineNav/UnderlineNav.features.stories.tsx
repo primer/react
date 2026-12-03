@@ -107,7 +107,7 @@ export const OverflowOnNarrowScreen = () => {
 
 OverflowOnNarrowScreen.parameters = {
   viewport: {
-    viewports: {
+    options: {
       ...INITIAL_VIEWPORTS,
       narrowScreen: {
         name: 'Narrow Screen',
@@ -117,7 +117,13 @@ OverflowOnNarrowScreen.parameters = {
         },
       },
     },
-    defaultViewport: 'narrowScreen',
+  },
+}
+
+OverflowOnNarrowScreen.globals = {
+  viewport: {
+    value: 'narrowScreen',
+    isRotated: false,
   },
 }
 

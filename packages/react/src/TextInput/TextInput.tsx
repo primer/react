@@ -17,22 +17,32 @@ import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import {getCharacterCountState, SCREEN_READER_DELAY} from '../utils/character-counter'
 import {AriaStatus} from '../live-region'
 import Text from '../Text'
-import {useMergedRefs, useProvidedRefOrCreate} from '../hooks'
-import {useFeatureFlag} from '../FeatureFlags'
+import {useMergedRefs} from '../hooks'
 
 export type TextInputNonPassthroughProps = {
-  /** @deprecated Use `leadingVisual` or `trailingVisual` prop instead */
+  /**
+   * An icon component rendered at the start of the input.
+   *
+   * @deprecated Use `leadingVisual` or `trailingVisual` prop instead
+   */
   icon?: React.ElementType
-  /** Whether the to show a loading indicator in the input */
+  /** Whether to show a loading indicator in the input */
   loading?: boolean
   /**
    * Which position to render the loading indicator
-   * 'auto' (default): at the end of the input, unless a `leadingVisual` is passed. Then, it will render at the beginning
-   * 'leading': at the beginning of the input
-   * 'trailing': at the end of the input
-   **/
+   *
+   * - 'auto': at the end of the input, unless a `leadingVisual` is passed. Then, it will render at the beginning
+   * - 'leading': at the beginning of the input
+   * - 'trailing': at the end of the input
+   *
+   * @default 'auto'
+   */
   loaderPosition?: 'auto' | 'leading' | 'trailing'
-  /** Text for screen readers to convey the loading state */
+  /**
+   * Text for screen readers to convey the loading state, should be descriptive and explain what is loading. This prop should only be used if there is visible context explaining what is loading, to ensure that context is provided to all users.
+   *
+   * @default 'Loading'
+   */
   loaderText?: string
   /**
    * A visual that renders inside the input before the typing area
@@ -43,7 +53,7 @@ export type TextInputNonPassthroughProps = {
    */
   trailingVisual?: React.ElementType | React.ReactNode
   /**
-   * A visual that renders inside the input after the typing area
+   * A `TextInput.Action` button that renders inside the input after the typing area
    */
   trailingAction?: React.ReactElement<React.HTMLProps<HTMLButtonElement>>
   /**
@@ -113,14 +123,8 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     ref,
   ) => {
     const [isInputFocused, setIsInputFocused] = useState<boolean>(false)
-    const mergedRefEnabled = useFeatureFlag('primer_react_merged_forwarded_refs')
     const inputRef = useRef<HTMLInputElement>(null)
     const mergedRef = useMergedRefs(inputRef, ref)
-    // Feature-flag scaffolding for `primer_react_merged_forwarded_refs`.
-    // At graduation: remove the three declarations below, and replace all instances of `readRef` with `inputRef` and `appliedRef` with `mergedRef`.
-    const providedOrCreatedRef = useProvidedRefOrCreate(ref as React.RefObject<HTMLInputElement | null>)
-    const readRef = mergedRefEnabled ? inputRef : providedOrCreatedRef
-    const appliedRef = mergedRefEnabled ? mergedRef : providedOrCreatedRef
 
     // For uncontrolled usage we track the length of the input's content so the
     // character counter can be derived during render rather than synced from an
@@ -149,8 +153,8 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
 
     const focusInput: MouseEventHandler = e => {
       // Don't call focus() if the input itself was clicked on date/time inputs.
-      if (e.target !== readRef.current || !isSegmentedInputType) {
-        readRef.current?.focus()
+      if (e.target !== inputRef.current || !isSegmentedInputType) {
+        inputRef.current?.focus()
       }
     }
     const leadingVisualId = useId()
@@ -227,8 +231,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
             {typeof LeadingVisual !== 'string' && isValidElementType(LeadingVisual) ? <LeadingVisual /> : LeadingVisual}
           </TextInputInnerVisualSlot>
           <UnstyledTextInput
-            // @ts-expect-error it needs a non nullable ref
-            ref={appliedRef}
+            ref={mergedRef}
             disabled={disabled}
             onFocus={handleInputFocus}
             onBlur={handleInputBlur}

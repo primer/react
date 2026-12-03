@@ -27,22 +27,15 @@
   "props": [
     {
       "name": "size",
-      "description": "Specify the size of the inline message",
-      "type": "'small' | 'medium'",
-      "defaultValue": "'medium'",
-      "required": false
+      "derive": true
     },
     {
       "name": "variant",
-      "description": "Specify the type of the inline message",
-      "type": "'critical' | 'success' | 'unvailable' | 'warning'",
-      "required": true
+      "derive": true
     },
     {
       "name": "leadingVisual",
-      "description": "A custom leading visual to display instead of the default variant icon.",
-      "type": "React.ElementType | React.ReactNode",
-      "required": false
+      "derive": true
     }
   ]
 }

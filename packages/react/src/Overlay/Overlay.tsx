@@ -13,12 +13,36 @@ import {useFeatureFlag} from '../FeatureFlags'
 import type {heightMap, widthMap} from './constants'
 
 type StyledOverlayProps = {
+  /**
+   * Sets the width of the overlay, pick from our set list of widths, or pass `auto` to size it to its content. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`.
+   *
+   * @default 'auto'
+   */
   width?: keyof typeof widthMap
+  /**
+   * Sets the height of the overlay, pick from our set list of heights, or pass `auto` to size it to its content. `xsmall` corresponds to `192px`, `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`.
+   *
+   * @default 'auto'
+   */
   height?: keyof typeof heightMap
+  /**
+   * Sets the maximum height of the overlay, pick from our set list of heights. `xsmall` corresponds to `192px`, `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`. When unset, the overlay is no taller than the viewport.
+   */
   maxHeight?: keyof Omit<typeof heightMap, 'auto' | 'initial'>
+  /**
+   * Sets the maximum width of the overlay, pick from our set list of widths. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`.
+   */
   maxWidth?: keyof Omit<typeof widthMap, 'auto'>
   visibility?: 'visible' | 'hidden'
+  /**
+   * Sets the CSS `overflow` of the overlay.
+   *
+   * @default 'auto'
+   */
   overflow?: 'auto' | 'hidden' | 'scroll' | 'visible'
+  /**
+   * Inline styles applied to the overlay element.
+   */
   style?: React.CSSProperties
 }
 
@@ -39,17 +63,56 @@ function getSlideAnimationStartingVector(anchorSide?: AnchorSide): {x: number; y
 }
 
 type BaseOverlayProps = {
+  /**
+   * Sets the visibility of the overlay.
+   *
+   * @default 'visible'
+   */
   visibility?: 'visible' | 'hidden'
+  /**
+   * Sets a `data-test-id` attribute on the overlay element.
+   */
   'data-test-id'?: unknown
   'data-component'?: string
+  /**
+   * The CSS `position` of the overlay, which sets how it is positioned relative to its `Portal`.
+   *
+   * @default 'absolute'
+   */
   position?: React.CSSProperties['position']
+  /**
+   * Vertical top position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
+   */
   top?: React.CSSProperties['top']
+  /**
+   * Horizontal left position of the overlay, relative to its closest positioned ancestor (often its `Portal`). Defaults to `0` when `right` is not set.
+   */
   left?: React.CSSProperties['left']
+  /**
+   * Horizontal right position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
+   */
   right?: React.CSSProperties['right']
+  /**
+   * Vertical bottom position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
+   */
   bottom?: React.CSSProperties['bottom']
+  /**
+   * ARIA role of the overlay, most often `dialog` or `menu`.
+   *
+   * @default 'none'
+   */
   role?: AriaRole
+  /**
+   * Content rendered inside the overlay.
+   */
   children?: React.ReactNode
+  /**
+   * Class name applied to the overlay element.
+   */
   className?: string
+  /**
+   * Sets the responsive variant for narrow screen sizes.
+   */
   responsiveVariant?: 'fullscreen' // we only support fullscreen today but we might add bottomsheet in the future
 }
 
@@ -58,15 +121,7 @@ type OwnOverlayProps = Merge<StyledOverlayProps, BaseOverlayProps>
 /**
  * An `Overlay` is a flexible floating surface, used to display transient content such as menus,
  * selection options, dialogs, and more. Overlays use shadows to express elevation. The `Overlay`
- * component handles all behaviors needed by overlay UIs as well as the common styles that all overlays * should have.
- * @param height Sets the height of the `Overlay`, pick from our set list of heights, or pass `auto` to automatically set the height based on the content of the `Overlay`, or pass `initial` to set the height based on the initial content of the `Overlay` (i.e. ignoring content changes). `xsmall` corresponds to `192px`, `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`.
- * @param width Sets the width of the `Overlay`, pick from our set list of widths, or pass `auto` to automatically set the width based on the content of the `Overlay`. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`.
- * @param maxHeight Sets the maximum height of the `Overlay`, pick from our set list of heights. `xsmall` corresponds to `192px`, `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`.
- * @param top Optional. Vertical top position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
- * @param left Optional. Horizontal left position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
- * @param right Optional. Horizontal right position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
- * @param bottom Optional. Vertical bottom position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
- * @param position Optional. Sets how an element is positioned in a document. Defaults to `absolute` positioning.
+ * component handles all behaviors needed by overlay UIs as well as the common styles that all overlays should have.
  */
 export const BaseOverlay = React.forwardRef(
   (
@@ -118,38 +173,57 @@ export const BaseOverlay = React.forwardRef(
 ) as PolymorphicForwardRefComponent<'div', OwnOverlayProps>
 
 type ContainerProps = {
+  /**
+   * If provided, the overlay slides into position from this side of the anchor with a brief animation.
+   */
   anchorSide?: AnchorSide
   _PrivateDisablePortal?: boolean
+  /**
+   * Refs to elements whose clicks are ignored by `onClickOutside`. Use it to ignore the element that toggles the overlay so it isn't toggled twice.
+   */
   ignoreClickRefs?: React.RefObject<HTMLElement | null>[]
+  /**
+   * Ref for the element to focus when the overlay opens. If not provided, the first focusable element in the overlay is focused.
+   */
   initialFocusRef?: React.RefObject<HTMLElement | null>
+  /**
+   * Called when the user clicks outside of the overlay. Typically sets the overlay's visibility state to `false`.
+   */
   onClickOutside: (e: TouchOrMouseEvent) => void
+  /**
+   * Called when the user presses `Escape`. Typically sets the overlay's visibility state to `false`.
+   */
   onEscape: (e: KeyboardEvent) => void
+  /**
+   * If defined, the overlay is rendered in the named portal. See also `Portal`.
+   */
   portalContainerName?: string
+  /**
+   * When `false`, the overlay's width is capped so it fits within the viewport.
+   *
+   * @default true
+   */
   preventOverflow?: boolean
+  /**
+   * If `true`, focus is not moved into the overlay when it first mounts, even if `initialFocusRef` is provided.
+   *
+   * @default false
+   */
   preventFocusOnOpen?: boolean
+  /**
+   * If `true`, focus is not returned to `returnFocusRef` when the overlay unmounts. Consumers must manage focus themselves.
+   *
+   * @default false
+   */
   preventFocusOnClose?: boolean
+  /**
+   * Ref for the element to focus when the overlay closes.
+   */
   returnFocusRef: React.RefObject<HTMLElement | null>
 }
 
 type internalOverlayProps = Merge<OwnOverlayProps, ContainerProps>
 
-/**
- * @param anchorSide If provided, the Overlay will slide into position from the side of the anchor with a brief animation
- * @param height Sets the height of the `Overlay`, pick from our set list of heights, or pass `auto` to automatically set the height based on the content of the `Overlay`, or pass `initial` to set the height based on the initial content of the `Overlay` (i.e. ignoring content changes). `xsmall` corresponds to `192px`, `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`.
- * @param ignoreClickRefs Optional. An array of ref objects to ignore clicks on in the `onOutsideClick` behavior. This is often used to ignore clicking on the element that toggles the open/closed state for the `Overlay` to prevent the `Overlay` from being toggled twice.
- * @param initialFocusRef Optional. Ref for the element to focus when the `Overlay` is opened. If nothing is provided, the first focusable element in the `Overlay` body is focused.
- * @param left Optional. Horizontal left position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
- * @param onClickOutside  Required. Function to call when clicking outside of the `Overlay`. Typically this function removes the Overlay.
- * @param onEscape Required. Function to call when user presses `Escape`. Typically this function removes the Overlay.
- * @param portalContainerName Optional. The name of the portal container to render the Overlay into.
- * @param preventOverflow Optional. The Overlay width will be adjusted responsively if there is not enough space to display the Overlay. If `preventOverflow` is `true`, the width of the `Overlay` will not be adjusted.
- * @param preventFocusOnOpen Optional. If 'true', focus will not be applied when the component is first mounted, even if initialFocusRef prop is given.
- * @param preventFocusOnClose Optional. If true, focus will not be returned when the component is unmounted. Consumers must manage focus themselves.
- * @param returnFocusRef Required. Ref for the element to focus when the `Overlay` is closed.
- * @param right Optional. Horizontal right position of the overlay, relative to its closest positioned ancestor (often its `Portal`).
- * @param width Sets the width of the `Overlay`, pick from our set list of widths, or pass `auto` to automatically set the width based on the content of the `Overlay`. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`.
-
- */
 const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
   (
     {
