@@ -363,6 +363,12 @@ export function renderSummary({entries, results, run, errors = [], naming}) {
     `[Rubric](${links.rubric}) ${rubricVersion} at ${shortSha(run.sha)} · [ADR-026](${links.adr}) · Graded: ${graded.length} · Unchanged: ${count('unchanged')} · Queued: ${count('queued')}${failed.length > 0 ? ` · Failed: ${failed.length}` : ''}`,
     '',
     ...(naming ? [namingLine(naming), ''] : []),
+    ...(count('unchanged') > 0
+      ? [
+          'Unchanged grades come from the commit in the Artifact column. A component is regraded when its own directory or the grader changes. Changes to shared code it imports, such as hooks or other components, do not trigger a regrade, so run with `force` to refresh every grade.',
+          '',
+        ]
+      : []),
     '| Component | Score | Change since last run | Artifact |',
     '| :-- | :-- | :-- | :-- |',
   ]

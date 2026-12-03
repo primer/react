@@ -35,6 +35,8 @@ declare module 'vitest' {
 type DocsProp = {name: string}
 type Docs = {
   name: string
+  status?: string
+  importPath?: string
   stories?: Array<{id: string}>
   props?: DocsProp[]
   subcomponents?: Array<{name: string; props?: DocsProp[]}>
@@ -50,6 +52,22 @@ const requested = String(import.meta.env.VITE_COMPONENT_API_HARNESS || 'Button,A
   .map(name => name.trim())
   .filter(Boolean)
 const entries: Array<Record<string, unknown>> = [main, experimental, next, deprecated]
+const entryPoints: Record<string, Record<string, unknown>> = {
+  '@primer/react': main,
+  '@primer/react/experimental': experimental,
+  '@primer/react/next': next,
+  '@primer/react/deprecated': deprecated,
+}
+
+// The docs file and export the grader plans for: a current docs file wins over a deprecated one
+// with the same name, as in the check script, and its importPath picks the entry point.
+function resolveComponent(component: string, files: Record<string, Docs> = docsFiles) {
+  const matches = Object.entries(files).filter(([, docs]) => docs.name === component)
+  const docsEntry = matches.find(([, docs]) => docs.status !== 'deprecated') ?? matches.at(0)
+  const entry = docsEntry?.[1].importPath ? entryPoints[docsEntry[1].importPath] : undefined
+  const value = (entry ?? entries.find(exports => component in exports))?.[component]
+  return {docsEntry, value: value as Record<string, unknown> | undefined}
+}
 const isComponent = (value: unknown) =>
   typeof value === 'function' || (typeof value === 'object' && value !== null && '$$typeof' in value)
 
@@ -142,8 +160,7 @@ function storyRunner(label: string, story: Story, meta: StoryModule['default']):
 async function loadCases(): Promise<Array<StoryCase | {component: string; error: string}>> {
   return Promise.all(
     requested.map(async component => {
-      const docsEntry = Object.entries(docsFiles).find(([, docs]) => docs.name === component)
-      const value = entries.find(exports => component in exports)?.[component] as Record<string, unknown> | undefined
+      const {docsEntry, value} = resolveComponent(component)
       if (!docsEntry || !value) return {component, error: `${component} has no docs.json or export`}
       const found = await findStories(...docsEntry)
       if ('error' in found) return {component, error: found.error!}
@@ -188,6 +205,8 @@ async function renderWith(target: Target, props: object) {
   const {story} = target
   const found = {count: 0}
   function Probe() {
+    // Each render injects again, so a state update in the story keeps the consumer props.
+    found.count = 0
     return <>{inject(story.useStory(), target.type, {...props, 'data-probe': 'consumer'}, found)}</>
   }
   const result = render(<Probe />)
@@ -399,6 +418,38 @@ async function probe(target: Target): Promise<HarnessResult[]> {
 }
 
 const cases = await loadCases()
+
+describe('harness', () => {
+  it('resolves a component from its current docs file and import path', () => {
+    const {docsEntry, value} = resolveComponent('Tooltip')
+    expect(docsEntry?.[0]).toContain('/TooltipV2/')
+    expect(value).toBe(next.Tooltip)
+  })
+
+  it('keeps consumer props on the first instance when the story re-renders', async () => {
+    const Item = (props: React.ComponentProps<'span'>) => <span {...props} />
+    // Story hooks run inside the harness's Probe, so this state update re-renders Probe.
+    function useStory() {
+      const [ready, setReady] = React.useState(false)
+      React.useEffect(() => {
+        const timer = setTimeout(() => setReady(true))
+        return () => clearTimeout(timer)
+      }, [])
+      return (
+        <div data-ready={ready}>
+          <Item>first</Item>
+          <Item>second</Item>
+        </div>
+      )
+    }
+    const runner: Runner = {label: 'Default', useStory}
+    const {baseElement, unmount} = await renderWith({name: 'Item', type: Item, documentsAs: false, story: runner}, {})
+    await vi.waitFor(() => expect(baseElement.querySelector('[data-ready="true"]')).not.toBeNull())
+    expect(baseElement.querySelectorAll('[data-probe="consumer"]')).toHaveLength(1)
+    expect(baseElement.querySelector('[data-probe="consumer"]')?.textContent).toBe('first')
+    unmount()
+  })
+})
 
 afterEach(() => {
   vi.restoreAllMocks()

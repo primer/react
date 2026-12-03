@@ -144,6 +144,7 @@ test('the summary lists every component with its change since the last run', asy
     run,
     naming: {partNames: 74, singleUse: 41, docsMismatches: 9, propDifferences: 1339},
   })
+  assert.match(summary, /shared code it imports.+do not trigger a regrade/)
   assert.match(summary, /\| Avatar \| 90\.0\/100 \(A\) \| Unchanged \| \[`2128032`\]\(.+\/artifacts\/Avatar\) \|/)
   assert.match(summary, /\| Button \| .+ \| 100\.0\/100 \(A\) → .+ · 1 new \| \[this run\]\(.+\/artifacts\/9\) \|/)
   assert.match(summary, /\| Dialog \| — \| Queued: not graded yet \| — \|/)
