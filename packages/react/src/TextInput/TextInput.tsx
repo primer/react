@@ -154,7 +154,9 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     const focusInput: MouseEventHandler = e => {
       // Don't call focus() if the input itself was clicked on date/time inputs.
       if (e.target !== inputRef.current || !isSegmentedInputType) {
-        inputRef.current?.focus()
+        // A custom `as` component may expose a handle without `focus()`
+        const control: Partial<Pick<HTMLElement, 'focus'>> | null = inputRef.current
+        if (typeof control?.focus === 'function') control.focus()
       }
     }
     const leadingVisualId = useId()

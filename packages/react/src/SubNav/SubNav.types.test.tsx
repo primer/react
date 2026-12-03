@@ -53,3 +53,21 @@ export function shouldRejectAnAnchorRefWhenRenderedAsAButton() {
   // @ts-expect-error the ref receives a button, not an anchor
   return <SubNav.Link as="button" ref={createRef<HTMLAnchorElement>()} />
 }
+
+export function shouldUseTheAsComponentToProp() {
+  const RouterLink = ({to, children, ...props}: React.ComponentPropsWithoutRef<'a'> & {to: string}) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  )
+  return (
+    <>
+      <SubNav.Link to="/home" />
+      <SubNav.Link as={RouterLink} to="/home" />
+      {/* @ts-expect-error RouterLink requires `to` */}
+      <SubNav.Link as={RouterLink} />
+      {/* @ts-expect-error RouterLink's `to` is a string */}
+      <SubNav.Link as={RouterLink} to={{pathname: '/home'}} />
+    </>
+  )
+}

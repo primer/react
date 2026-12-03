@@ -70,7 +70,8 @@ SubNavLinks.displayName = 'SubNav.Links'
 
 // SubNav.Link
 
-type SubNavLinkOwnProps = Omit<SubNavLinkProps, keyof React.ComponentProps<'a'>> & {
+// `to` is left to the `as` component so its destination type and requiredness apply
+type SubNavLinkOwnProps = Omit<SubNavLinkProps, keyof React.ComponentProps<'a'> | 'to'> & {
   /**
    * The element or component to render, such as React Router's `Link`.
    *

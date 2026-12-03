@@ -604,4 +604,17 @@ describe('TextInput `as`', () => {
 
     expect(container.querySelector('input[data-custom-input]')).toHaveAttribute('aria-label', 'Name')
   })
+
+  it('does not throw when the wrapper is clicked and the `as` component has no focus method', async () => {
+    const CustomControl = React.forwardRef<{reset: () => void}, React.ComponentPropsWithoutRef<'input'>>(
+      (props, ref) => {
+        React.useImperativeHandle(ref, () => ({reset: () => {}}))
+        return <input {...props} />
+      },
+    )
+    const {container} = render(<TextInput as={CustomControl} aria-label="Custom" />)
+    const wrapper = container.querySelector<HTMLElement>('[data-component="TextInput"]')
+
+    expect(() => wrapper?.click()).not.toThrow()
+  })
 })
