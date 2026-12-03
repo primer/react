@@ -607,7 +607,7 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
   const loadingItemRef = React.useRef<HTMLElement>(null)
   const ref = React.useRef<HTMLElement>(null)
   const [loadingFocused, setLoadingFocused] = React.useState(false)
-  const previousState = usePreviousValue(state)
+  const previousStateRef = React.useRef(state)
   const {safeSetTimeout} = useSafeTimeout()
 
   React.useEffect(() => {
@@ -626,11 +626,17 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
 
   // Handle transition from loading to done state
   React.useEffect(() => {
+    const previousState = previousStateRef.current
+    previousStateRef.current = state
     const isDoneLoading = previousState === 'loading' && state === 'done'
-    if (!isDoneLoading && state !== 'loading') return
+    if (!isDoneLoading && state !== 'loading') {
+      return
+    }
 
     const parentElement = document.getElementById(itemId)
-    if (!parentElement) return
+    if (!parentElement) {
+      return
+    }
 
     if (isDoneLoading) {
       // Announce update to screen readers
@@ -665,7 +671,7 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
       const parentName = getAccessibleName(parentElement)
       announceUpdate(`${parentName} content loading`)
     }
-  }, [loadingFocused, previousState, state, itemId, announceUpdate, ref, safeSetTimeout])
+  }, [loadingFocused, state, itemId, announceUpdate, ref, safeSetTimeout])
 
   // Track focus on the loading indicator
   React.useEffect(() => {
@@ -722,17 +728,6 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
 
 SubTree.displayName = 'TreeView.SubTree'
 SubTree.__SLOT__ = Symbol('TreeView.SubTree')
-
-function usePreviousValue<T>(value: T): T {
-  const ref = React.useRef(value)
-
-  React.useEffect(() => {
-    ref.current = value
-  }, [value])
-
-  // eslint-disable-next-line react-hooks/refs
-  return ref.current
-}
 
 const SkeletonItem = () => {
   return (
