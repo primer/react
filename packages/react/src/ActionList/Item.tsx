@@ -89,7 +89,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     size = 'medium',
     disabled = false,
     inactiveText,
-    selected = undefined,
+    selected = false,
     active = false,
     onSelect: onSelectUser,
     id,

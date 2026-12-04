@@ -611,3 +611,32 @@ describe('ActionList.Item', () => {
     })
   })
 })
+
+describe('unselected item state', () => {
+  it.each(['menuitemcheckbox', 'menuitemradio', 'option'] as const)(
+    'exposes the false state for %s before selection',
+    async role => {
+      const attribute = role === 'option' ? 'aria-selected' : 'aria-checked'
+      const {rerender} = HTMLRender(
+        <ActionList
+          role={role === 'option' ? 'listbox' : 'menu'}
+          selectionVariant={role === 'menuitemcheckbox' ? 'multiple' : 'single'}
+        >
+          <ActionList.Item role={role}>Item</ActionList.Item>
+        </ActionList>,
+      )
+      await expect.element(page.getByRole(role)).toHaveAttribute(attribute, 'false')
+      rerender(
+        <ActionList
+          role={role === 'option' ? 'listbox' : 'menu'}
+          selectionVariant={role === 'menuitemcheckbox' ? 'multiple' : 'single'}
+        >
+          <ActionList.Item role={role} selected>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+      await expect.element(page.getByRole(role)).toHaveAttribute(attribute, 'true')
+    },
+  )
+})
