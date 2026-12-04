@@ -86,6 +86,55 @@ const stories: Array<{title: string; id: string; viewports?: Array<keyof typeof 
 ]
 
 test.describe('Banner', () => {
+  test.describe('Icon alignment', () => {
+    const examples = [
+      {title: 'Default', id: 'components-banner--default'},
+      {
+        title: 'Wrapped compact heading',
+        id: 'components-banner--playground',
+        args: {title: 'A long banner heading that wraps onto multiple lines', layout: 'compact'},
+      },
+      {title: 'Hidden title', id: 'components-banner-features--with-hidden-title'},
+      {title: 'Hidden title with actions', id: 'components-banner-features--with-hidden-title-and-actions'},
+      {title: 'Custom icon', id: 'components-banner-features--custom-icon'},
+    ]
+
+    for (const example of examples) {
+      for (const width of [320, 1012]) {
+        test(`${example.title} at ${width}px @vrt`, async ({page}) => {
+          await page.setViewportSize({width, height: 768})
+          await visit(page, example)
+
+          const banners = page.getByRole('region')
+          await expect(banners).not.toHaveCount(0)
+
+          for (const banner of await banners.all()) {
+            const offset = await banner.evaluate(element => {
+              const icon = element.querySelector('[data-component="Banner.Icon"] svg')
+              const content = element.querySelector(
+                element.hasAttribute('data-title-hidden')
+                  ? '[data-component="Banner.Description"]'
+                  : '[data-component="Banner.Title"]',
+              )
+
+              if (!icon || !content) {
+                throw new Error('Expected a banner icon and visible content')
+              }
+
+              const iconBounds = icon.getBoundingClientRect()
+              const contentBounds = content.getBoundingClientRect()
+              const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight)
+
+              return iconBounds.top + iconBounds.height / 2 - (contentBounds.top + lineHeight / 2)
+            })
+
+            expect(Math.abs(offset)).toBeLessThan(0.1)
+          }
+        })
+      }
+    }
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
