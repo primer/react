@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {commands} from 'vitest/browser'
 import {createRef} from 'react'
 import type {RelativeTimeElement} from '@github/relative-time-element'
-import RelativeTime from '.'
+import RelativeTime, {type RelativeTimeProps} from '.'
 import {act, render} from '@testing-library/react'
 import {implementsClassName} from '../utils/testing'
 
@@ -149,6 +149,21 @@ describe('RelativeTime', () => {
 
       rerender(<RelativeTime {...props} />)
       await expect.poll(displayedText).toBe(standardText)
+    })
+
+    it('preserves the native absolute-format attribute when the React prop is absent', async () => {
+      const props = {
+        datetime: date.toISOString(),
+        format: 'datetime',
+        lang: 'en-US',
+        'time-zone': 'UTC',
+        'absolute-format': 'compact',
+      } as RelativeTimeProps
+      const {container} = render(<RelativeTime {...props} />)
+      const element = container.querySelector('relative-time')
+
+      expect(element).toHaveAttribute('absolute-format', 'compact')
+      await expect.poll(() => element?.shadowRoot?.textContent).toBe('today at 3:04 PM')
     })
 
     it.each([
