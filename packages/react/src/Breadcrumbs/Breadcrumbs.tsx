@@ -21,12 +21,14 @@ export type BreadcrumbsProps = React.PropsWithChildren<{
    * By default all overflowing crumbs will "wrap" in the given space taking up extra height.
    * In the "menu" option we'll see the overflowing crumbs as part of a menu like dropdown instead of the root breadcrumb.
    * In "menu-with-root" we see that instead of the root, the menu button will take the place of the next breadcrumb.
+   * @default 'wrap'
    */
   overflow?: 'wrap' | 'menu' | 'menu-with-root'
   /**
    * Controls the visual variant of the breadcrumbs.
    * By default, the breadcrumbs will have a normal appearance.
    * In the "spacious" option, the breadcrumbs will have increased padding and a more relaxed layout.
+   * @default 'normal'
    */
   variant?: 'normal' | 'spacious'
   /**
@@ -99,6 +101,15 @@ function computeFit(widths: number[], separators: Separators, available: number,
 function getContentWidth(nav: HTMLElement) {
   const {paddingLeft, paddingRight} = getComputedStyle(nav)
   return nav.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)
+}
+
+// A crumb can render several nodes (e.g. a link and a sibling button, or text), so its width is
+// the extent of everything in the item except the separator.
+function getCrumbWidth(li: HTMLElement, range: Range) {
+  range.selectNodeContents(li)
+  const last = li.lastElementChild
+  if (last?.classList.contains(classes.ItemSeparator)) range.setEndBefore(last)
+  return range.getBoundingClientRect().width
 }
 
 const sameFit = (a: Fit, b: Fit) => a.extra === b.extra && a.rootCollapsed === b.rootCollapsed && a.narrow === b.narrow
@@ -213,15 +224,15 @@ function Breadcrumbs({className, children, style, overflow = 'wrap', variant = '
       const previous = widthsRef.current
       const widths = new Map<React.Key, number>()
       let separators = separatorsRef.current
+      const range = nav.ownerDocument.createRange()
       for (const item of items) {
         const width = previous.get(item.key ?? '')
         if (width !== undefined) widths.set(item.key ?? '', width)
       }
       for (const li of nav.querySelectorAll<HTMLElement>(':scope > ol > li[data-index]')) {
         const key = items[Number(li.getAttribute('data-index'))]?.key
-        const crumb = li.firstElementChild
-        if (key == null || !crumb) continue
-        const crumbWidth = crumb.getBoundingClientRect().width
+        if (key == null) continue
+        const crumbWidth = getCrumbWidth(li, range)
         widths.set(key, crumbWidth)
         if (li.nextElementSibling && !li.hasAttribute('data-collapsed')) {
           const separator = li.getBoundingClientRect().width - crumbWidth
@@ -360,7 +371,12 @@ type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = Polymorphi
   As,
   'a',
   {
+    /** Used when the item is rendered using a component like React Router's `Link`. The path to navigate to. */
     to?: To
+    /**
+     * Whether this item represents the current page. Sets `aria-current="page"` for accessibility.
+     * @default false
+     */
     selected?: boolean
   }
 >

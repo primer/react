@@ -8,9 +8,7 @@
   "props": [
     {
       "name": "flags",
-      "type": "FeatureFlags",
-      "required": true,
-      "description": "Object where keys are feature flag names and values are boolean"
+      "derive": true
     }
   ],
   "subcomponents": []

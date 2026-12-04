@@ -2,6 +2,7 @@ import React, {useEffect, useRef} from 'react'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import Heading from '../Heading'
+import type {HeadingProps} from '../Heading'
 import {ArrowLeftIcon} from '@primer/octicons-react'
 import type {LinkProps as BaseLinkProps} from '../Link'
 import Link from '../Link'
@@ -10,9 +11,9 @@ import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 import {areAllValuesTheSame, haveRegularAndWideSameValue} from '../utils/getBreakpointDeclarations'
 import {warning} from '../utils/warning'
-import {useMergedRefs, useProvidedRefOrCreate} from '../hooks'
-import {useFeatureFlag} from '../FeatureFlags'
+import {useMergedRefs} from '../hooks'
 import type {AriaRole, FCWithSlotMarker} from '../utils/types'
+import {mergeProps} from '../utils/mergeProps'
 import {clsx} from 'clsx'
 
 import classes from './PageHeader.module.css'
@@ -20,7 +21,13 @@ import {isSlot} from '../utils/is-slot'
 
 // Types that are shared between PageHeader children components
 export type ChildrenPropTypes = {
+  /** Class name for custom styling. */
   className?: string
+  /**
+   * Whether the content is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * `PageHeader.ContextArea`, `PageHeader.ContextBar`, `PageHeader.ContextAreaActions`, and `PageHeader.ParentLink` are hidden on regular and wide viewports by default. `PageHeader.LeadingAction` and `PageHeader.TrailingAction` are hidden on narrow viewports by default.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
 }
 
@@ -41,23 +48,27 @@ const hiddenOnNarrow = {
 // Root
 // -----------------------------------------------------------------------------
 export type PageHeaderProps = {
+  /** A unique label for the rendered landmark. */
   'aria-label'?: React.AriaAttributes['aria-label']
+  /**
+   * Change the root node to another HTML element or custom component.
+   * @default 'div'
+   */
   as?: React.ElementType | 'header' | 'div'
+  /** Class name for custom styling. */
   className?: string
+  /** The ARIA role to assign to the top-level node of this component. */
   role?: AriaRole
+  /**
+   * Whether to render a border below the PageHeader. The border is not rendered if the PageHeader has a `PageHeader.Navigation` child that is not hidden at the current breakpoint.
+   */
   hasBorder?: boolean
 }
 
 const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageHeaderProps>>(
   ({children, className, as: BaseComponent = 'div', 'aria-label': ariaLabel, role, hasBorder}, forwardedRef) => {
-    const mergedRefEnabled = useFeatureFlag('primer_react_merged_forwarded_refs')
     const rootRef = useRef<HTMLDivElement>(null)
     const mergedRef = useMergedRefs(rootRef, forwardedRef)
-    // Feature-flag scaffolding for `primer_react_merged_forwarded_refs`.
-    // At graduation: remove the three declarations below, and replace all instances of `readRef` with `rootRef` and `appliedRef` with `mergedRef`.
-    const providedOrCreatedRef = useProvidedRefOrCreate<HTMLDivElement>(forwardedRef as React.RefObject<HTMLDivElement>)
-    const readRef = mergedRefEnabled ? rootRef : providedOrCreatedRef
-    const appliedRef = mergedRefEnabled ? mergedRef : providedOrCreatedRef
 
     // Hoist title size + navigation visibility off children onto the root so
     // styling can use plain attribute selectors instead of `:has()`. We descend
@@ -125,8 +136,8 @@ const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageHeader
         let hasContextArea = false
         let hasLeadingAction = false
 
-        if (!readRef.current || readRef.current.children.length <= 0) return
-        const titleArea = Array.from(readRef.current.children as HTMLCollection).find(child => {
+        if (!rootRef.current || rootRef.current.children.length <= 0) return
+        const titleArea = Array.from(rootRef.current.children as HTMLCollection).find(child => {
           return child instanceof HTMLElement && child.getAttribute('data-component') === 'TitleArea'
         })
 
@@ -158,12 +169,12 @@ const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageHeader
           'When PageHeader.ContextArea or PageHeader.LeadingAction is present, we recommended not to include any interactive items in the PageHeader.TitleArea to make sure the focus order is logical.',
         )
       },
-      [children, readRef],
+      [children],
     )
 
     return (
       <BaseComponent
-        ref={appliedRef}
+        ref={mergedRef}
         className={clsx(classes.PageHeader, className)}
         data-component="PageHeader"
         data-has-border={hasBorder ? 'true' : undefined}
@@ -205,6 +216,7 @@ type LinkProps = Pick<
   React.AnchorHTMLAttributes<HTMLAnchorElement> & BaseLinkProps,
   'download' | 'href' | 'hrefLang' | 'media' | 'ping' | 'rel' | 'target' | 'type' | 'referrerPolicy' | 'as'
 > & {
+  /** A label for the link. */
   'aria-label'?: React.AriaAttributes['aria-label']
 }
 export type ParentLinkProps = React.PropsWithChildren<ChildrenPropTypes & LinkProps>
@@ -273,6 +285,10 @@ const ContextAreaActions: React.FC<React.PropsWithChildren<ChildrenPropTypes>> =
 }
 
 export type TitleAreaProps = {
+  /**
+   * The title size. `'medium'` is the most common page title size and suits static titles in most situations. Use `'large'` for user-generated content such as issues, pull requests, or discussions. Use `'subtitle'` when a `PageHeader.Title` is already present in the page, such as in a `SplitPageLayout`.
+   * @default 'medium'
+   */
   variant?: 'subtitle' | 'medium' | 'large' | ResponsiveValue<'subtitle' | 'medium' | 'large'>
 } & ChildrenPropTypes
 // PageHeader.TitleArea: The main title area of the page. Visible on all viewports.
@@ -281,16 +297,10 @@ export type TitleAreaProps = {
 
 const TitleArea = React.forwardRef<HTMLDivElement, React.PropsWithChildren<TitleAreaProps>>(
   ({children, className, hidden = false, variant = 'medium'}, forwardedRef) => {
-    const mergedRefEnabled = useFeatureFlag('primer_react_merged_forwarded_refs')
-    // Feature-flag scaffolding for `primer_react_merged_forwarded_refs`.
-    // At graduation: remove the two declarations below, and replace all instances of `appliedRef` with `forwardedRef`.
-    const providedOrCreatedRef = useProvidedRefOrCreate<HTMLDivElement>(forwardedRef as React.RefObject<HTMLDivElement>)
-    const appliedRef = mergedRefEnabled ? forwardedRef : providedOrCreatedRef
     return (
       <div
         className={clsx(classes.TitleArea, className)}
-        // @ts-expect-error it needs a non nullable ref
-        ref={appliedRef}
+        ref={forwardedRef}
         data-component="TitleArea"
         {...getResponsiveAttributes('size-variant', variant)}
         {...getHiddenDataAttributes(hidden)}
@@ -348,23 +358,37 @@ const LeadingVisual: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({ch
   )
 }
 
-export type TitleProps = {
+// TitleArea owns responsive sizing, so callers cannot override it with Heading's static variant.
+export type TitleProps = Omit<HeadingProps, 'as' | 'variant' | 'hidden' | 'children' | 'className' | 'ref'> & {
+  /**
+   * Heading level to render. Standard heading attributes are forwarded to the rendered heading.
+   * @default 'h2'
+   */
   as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 } & ChildrenPropTypes
 
-const Title: React.FC<React.PropsWithChildren<TitleProps>> = ({children, className, hidden = false, as = 'h2'}) => {
-  return (
-    <Heading
-      className={clsx(classes.Title, className)}
-      data-component="PH_Title"
-      data-hidden={hidden}
-      as={as}
-      {...getHiddenDataAttributes(hidden)}
-    >
-      {children}
-    </Heading>
-  )
-}
+const Title = React.forwardRef<HTMLHeadingElement, React.PropsWithChildren<TitleProps>>(
+  ({children, className, hidden = false, as = 'h2', ...rest}, forwardedRef) => {
+    return (
+      <Heading
+        ref={forwardedRef}
+        {...mergeProps(
+          {
+            className: clsx(classes.Title, className),
+            as,
+          },
+          rest,
+        )}
+        data-component="PH_Title"
+        data-hidden={hidden}
+        {...getHiddenDataAttributes(hidden)}
+      >
+        {children}
+      </Heading>
+    )
+  },
+)
+Title.displayName = 'Title'
 
 // PageHeader.LeadingVisual and PageHeader.TrailingVisual should remain visible on narrow viewports.
 const TrailingVisual: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({
@@ -423,8 +447,14 @@ const Description: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({chil
 }
 
 export type NavigationProps = {
+  /**
+   * The HTML element used to render the navigation.
+   * @default 'div'
+   */
   as?: 'nav' | 'div'
+  /** The `aria-label` for the navigation. Only applied when it is rendered as a `nav` element. */
   'aria-label'?: React.AriaAttributes['aria-label']
+  /** The `aria-labelledby` for the navigation. Only applied when it is rendered as a `nav` element. */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
 } & ChildrenPropTypes
 

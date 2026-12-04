@@ -14,16 +14,38 @@ type ButtonNotificationIndicatorPlacement = Exclude<NotificationIndicatorPlaceme
 type IconButtonNotificationIndicatorPlacement = Exclude<NotificationIndicatorPlacement, 'leadingVisual'>
 
 type ButtonA11yProps =
-  | {'aria-label': string; 'aria-labelledby'?: undefined}
-  | {'aria-label'?: undefined; 'aria-labelledby': string}
+  | {
+      /**
+       * Use an aria label to describe the functionality of the button. Please refer to [our guidance on alt text](https://primer.style/guides/accessibility/alternative-text-for-images) for tips on writing good alternative text.
+       */
+      'aria-label': string
+      /**
+       * The id of an element that labels the button. Use instead of `aria-label` when a visible label exists.
+       */
+      'aria-labelledby'?: undefined
+    }
+  | {
+      /**
+       * Use an aria label to describe the functionality of the button. Please refer to [our guidance on alt text](https://primer.style/guides/accessibility/alternative-text-for-images) for tips on writing good alternative text.
+       */
+      'aria-label'?: undefined
+      /**
+       * The id of an element that labels the button. Use instead of `aria-label` when a visible label exists.
+       */
+      'aria-labelledby': string
+    }
 
 export type ButtonBaseProps = {
   /**
-   * Determines the styles on a button, one of 'default' | 'primary' | 'invisible' | 'danger' | 'link'
+   * Change the visual style of the button.
+   *
+   * @default 'default'
    */
   variant?: VariantType
   /**
    * Size of the button and fontSize of the text in the button
+   *
+   * @default 'medium'
    */
   size?: Size
   /**
@@ -33,23 +55,34 @@ export type ButtonBaseProps = {
   disabled?: boolean
   /**
    * Allow a button to fill its container horizontally
+   *
+   * @default false
    */
   block?: boolean
   /**
-   * Specify whether the button is in a loading state
+   * Specify whether the button is in a loading state. While loading, a spinner replaces the
+   * button's content and the button automatically announces its loading state to screen readers
+   * through a visually hidden live region. Do not add a separate `aria-live` loading message for
+   * the button, as that would cause a duplicate announcement.
    */
   loading?: boolean
   /**
-   * The content to announce to screen readers when loading
+   * The text announced to screen readers through the built-in visually hidden live region when the
+   * button enters its loading state. Requires `loading` to be true.
+   * @default 'Loading'
    */
   loadingAnnouncement?: string
-  /*
-   * Whether the button looks visually disabled, but can still accept all the same
-   * interactions as an enabled button.
+  /**
+   * Whether the button looks visually disabled, but can still accept all the same interactions as an enabled button.
+   * This is intended to be used when a system error such as an outage prevents the button from performing its usual action.
+   * Inactive styles are slightly different from disabled styles because inactive buttons need to have an accessible color contrast ratio. This is because inactive buttons can have tooltips or perform an action such as opening a dialog explaining why it's inactive.
+   * If both `disabled` and `inactive` are true, `disabled` takes precedence.
    */
   inactive?: boolean
   /**
    * Whether the button label should wrap to multiple lines if it is longer than the button width
+   *
+   * @default false
    */
   labelWrap?: boolean
 } & React.ButtonHTMLAttributes<HTMLButtonElement>
@@ -57,6 +90,8 @@ export type ButtonBaseProps = {
 export type ButtonProps = {
   /**
    * Content alignment for when visuals are present
+   *
+   * @default 'center'
    */
   alignContent?: AlignContent
 
@@ -83,8 +118,14 @@ export type ButtonProps = {
    */
   trailingAction?: React.ElementType | null
 
+  /**
+   * The content of the button.
+   */
   children?: React.ReactNode
 
+  /**
+   * For counter buttons, the number to display.
+   */
   count?: number | string
 
   /**
@@ -96,17 +137,40 @@ export type ButtonProps = {
 } & ButtonBaseProps
 
 export type IconButtonProps = ButtonA11yProps & {
+  /**
+   * Provide an icon component or React node. It will be placed in the center of the button. Use a React element when passing an icon from a Server Component.
+   */
   icon: React.ReactNode | React.ComponentType<IconProps> | React.ExoticComponent<IconProps>
   /**
    * Displays a visual indicator for new activity on the button boundary or icon. Consumers are
    * responsible for communicating the indicator's meaning through an accessible label or description.
    */
   notificationIndicator?: IconButtonNotificationIndicatorPlacement
+  /**
+   * Disables the tooltip that IconButton renders by default. This is a temporary escape hatch until the default tooltip is fully rolled out.
+   *
+   * @default false
+   */
   unsafeDisableTooltip?: boolean
+  /**
+   * Supplementary description shown in the tooltip. When set, the tooltip describes the button and `aria-label` labels it.
+   */
   description?: string
+  /**
+   * The direction of the tooltip.
+   *
+   * @default 's'
+   */
   tooltipDirection?: TooltipDirection
-  /** @deprecated Use `keybindingHint` instead. */
+  /**
+   * Keyboard shortcut shown in the tooltip.
+   *
+   * @deprecated Use `keybindingHint` instead.
+   */
   keyshortcuts?: string
+  /**
+   * Optional keybinding hint to show in the tooltip for this button. Pass a string for a single shortcut or an array of strings to show multiple shortcuts joined with "or". See the `KeybindingHint` component documentation for the correct format. Has no effect if tooltip is overridden or disabled. Does **not** bind any keybindings for this button - this is only for visual hints.
+   */
   keybindingHint?: string | string[]
 } & Omit<ButtonBaseProps, 'aria-label' | 'aria-labelledby'>
 

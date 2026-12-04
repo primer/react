@@ -95,7 +95,9 @@ test.describe('ActionMenu', () => {
               if (!story.skipOpen) {
                 for (const buttonName of buttonNames) {
                   await page.locator('button', {hasText: buttonName}).waitFor()
-                  await page.getByRole('button', {name: buttonName}).click()
+                  const button = page.getByRole('button', {name: buttonName})
+                  // A story's play function may already have opened the menu.
+                  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
                 }
               }
               if (story.title === 'Dev: Within Dialog') {
