@@ -76,7 +76,7 @@ The same `<button>` shows the Tooltip and opens the menu. It gets the menu's `ar
 
 ### Relationship to ADR-024 and ADR-025
 
-If approved, this ADR supersedes [ADR-024](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-024-modular-ds.md) as Primer React's direction for parts-based composition. It keeps ADR-024's spectrum of abstraction and its goal of letting teams start with a configured component and use parts when they need more control. Presentational and base components, like a presentational list or a shared base Dialog, remain part of that spectrum and will be added to Primer React over time.
+This ADR supersedes [ADR-024](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-024-modular-ds.md) as Primer React's direction for parts-based composition. It keeps ADR-024's spectrum of abstraction and its goal of letting teams start with a configured component and use parts when they need more control. Presentational and base components, like a presentational list or a shared base Dialog, remain part of that spectrum and will be added to Primer React over time.
 
 [ADR-025](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-025-prop-merging.md) remains the proposal for prop merging. Parts use its component-first handler order.
 
