@@ -1,4 +1,8 @@
 @layer primer.components.Tooltip {
+  .Trigger {
+    touch-action: manipulation;
+  }
+
   /* Animation definition */
   @keyframes tooltip-appear {
     from {

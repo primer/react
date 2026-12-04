@@ -23,73 +23,99 @@ import {usePlatform} from '../KeybindingHint/platform'
 import VisuallyHidden from '../_VisuallyHidden'
 import useSafeTimeout from '../hooks/useSafeTimeout'
 import type {SlotMarker} from '../utils/types'
-import type {DistributiveOmit} from '../utils/modern-polymorphic'
-import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import {RenderPart} from '../internal/components/RenderPart'
+import {
+  getElementRef,
+  getRenderElementProps,
+  resolveRenderProp,
+  type PartRenderProp,
+  type PolymorphicRenderComponent,
+  type PolymorphicRenderProps,
+} from '../internal/utils/renderPart'
 import {TooltipContext} from './TooltipContext'
-import {reactMajorVersion} from '../utils/environment'
 
 export type TooltipDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 
-export type TooltipOpenChangeReason =
+export type TooltipCancelableOpenChangeReason =
   | 'trigger-hover'
   | 'trigger-focus'
   | 'popup-hover'
-  | 'escape-key'
-  | 'light-dismiss'
+  | 'escape'
   | 'touch-end'
-  | 'disabled'
+
+export type TooltipNonCancelableOpenChangeReason = 'light-dismiss' | 'disabled'
+
+export type TooltipOpenChangeReason = TooltipCancelableOpenChangeReason | TooltipNonCancelableOpenChangeReason
 
 type TooltipOpenChangeSource =
+  | {reason: TooltipCancelableOpenChangeReason; event: Event}
+  | {reason: 'light-dismiss'; event: Event}
   | {reason: 'disabled'; event?: never}
-  | {reason: Exclude<TooltipOpenChangeReason, 'disabled'>; event: Event}
 
-export type TooltipOpenChange = TooltipOpenChangeSource & {
-  open: boolean
-  cancel(): void
-}
+export type TooltipOpenChange =
+  | {
+      open: boolean
+      reason: TooltipCancelableOpenChangeReason
+      event: Event
+      cancel(): void
+    }
+  | {
+      open: false
+      reason: 'light-dismiss'
+      event: Event
+      cancel?: never
+    }
+  | {
+      open: false
+      reason: 'disabled'
+      event?: never
+      cancel?: never
+    }
 
 export type TooltipOpenChangeHandler = (change: TooltipOpenChange) => void
 
 export interface TooltipRootProps {
+  /**
+   * Provides state and context for one `Tooltip.Trigger` and one `Tooltip.Popup`. Renders no DOM element and takes no `as`, `render`, or `ref`. Parts may be nested inside other components.
+   */
   children: React.ReactNode
   /**
-   * ID for the accessible content. Defaults to a generated ID.
+   * Sets the ID used to associate the parts after mount. Defaults to a generated ID unless supplied by `Tooltip.Popup`.
    */
   id?: string
   /**
-   * Controlled open state of the tooltip.
+   * Controls whether the popup is open. The popup stays hidden while disabled or empty.
    */
   open?: boolean
   /**
    * Initial open state when uncontrolled.
+   *
    * @default false
    */
   defaultOpen?: boolean
   /**
-   * Called when the tooltip open state changes. Call `change.cancel()` to prevent the transition.
+   * Receives `{open, reason, event, cancel}` for cancelable transitions (`trigger-hover`, `trigger-focus`, `popup-hover`, `escape`, `touch-end`) and `{open: false, reason, event?}` without `cancel` when native `light-dismiss` or `disabled` closes the popup.
    */
   onOpenChange?: TooltipOpenChangeHandler
   /**
-   * Delay before showing the tooltip on hover.
-   * @default short
+   * Delay before opening on hover: 50 ms for `short`, 400 ms for `medium`, or 1200 ms for `long`.
+   *
+   * @default 'short'
    */
   delay?: 'short' | 'medium' | 'long'
   /**
-   * Whether the tooltip labels or describes its trigger element.
-   * @default description
+   * Uses the popup as the trigger's accessible label or supplementary description.
+   *
+   * @default 'description'
    */
   type?: 'label' | 'description'
   /**
-   * Hides the tooltip and prevents opening while preserving its accessible relationship.
+   * Hides the popup and prevents opening without disabling the trigger or removing its accessible label or description.
+   *
    * @default false
    */
   disabled?: boolean
 }
-
-type TargetComponentProps<As extends React.ElementType> =
-  As extends PolymorphicForwardRefComponent<infer E, infer P>
-    ? DistributiveOmit<React.ComponentPropsWithRef<E extends React.ElementType ? E : never>, keyof P> & P
-    : React.ComponentPropsWithRef<As>
 
 export interface TooltipTriggerState {
   readonly open: boolean
@@ -102,56 +128,33 @@ export type TooltipTriggerRenderProps = React.HTMLAttributes<HTMLElement> & {
   'data-open'?: ''
 }
 
-type TooltipTriggerRenderProp =
-  | React.ReactElement
-  | ((props: TooltipTriggerRenderProps, state: TooltipTriggerState) => React.ReactElement)
-
-type TooltipTriggerOwnProps = {
+interface TooltipTriggerOwnProps {
+  /**
+   * Content for the trigger, a `button` with `type="button"` by default. Props and ref go to that element, along with focus and hover behavior. A nonempty popup supplies `aria-describedby` or `aria-labelledby`; the trigger exposes `data-open` while open.
+   */
   children?: React.ReactNode
 }
 
-type TooltipTriggerAsProps<As extends React.ElementType = 'button'> = TooltipTriggerOwnProps &
-  DistributiveOmit<
-    TargetComponentProps<React.ElementType extends As ? 'button' : As>,
-    keyof TooltipTriggerOwnProps | 'as' | 'render'
-  > & {
-    /**
-     * Render the trigger as a different element or component. Cannot be combined with `render`.
-     */
-    as?: As
-    render?: never
-  }
+export type TooltipTriggerProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
+  'button',
+  TooltipTriggerOwnProps,
+  TooltipTriggerRenderProps,
+  TooltipTriggerState,
+  As
+>
 
-type TooltipTriggerRenderElementProps = TooltipTriggerOwnProps &
-  Omit<React.HTMLAttributes<HTMLElement>, keyof TooltipTriggerOwnProps | 'as' | 'render'> &
-  React.RefAttributes<HTMLElement> & {
-    as?: never
-    /**
-     * Replace the default trigger element with a custom element or render function receiving merged props and state. Cannot be combined with `as`.
-     */
-    render: TooltipTriggerRenderProp
-    /**
-     * Button type attribute used when rendering the default native `<button>` element.
-     * @default button
-     */
-    type?: 'button' | 'submit' | 'reset'
-  }
-
-export type TooltipTriggerProps<As extends React.ElementType = 'button'> =
-  | TooltipTriggerAsProps<As>
-  | TooltipTriggerRenderElementProps
-
-export interface TooltipTriggerComponent {
-  (props: TooltipTriggerRenderElementProps): React.ReactElement | null
-  <As extends React.ElementType = 'button'>(props: TooltipTriggerAsProps<As>): React.ReactElement | null
-  displayName?: string
-}
+export type TooltipTriggerComponent = PolymorphicRenderComponent<
+  'button',
+  TooltipTriggerOwnProps,
+  TooltipTriggerRenderProps,
+  TooltipTriggerState
+>
 
 type TooltipTriggerInternalProps = React.HTMLAttributes<HTMLElement> & {
   as?: React.ElementType
-  render?: TooltipTriggerRenderProp
+  render?: PartRenderProp<TooltipTriggerRenderProps, TooltipTriggerState>
   children?: React.ReactNode
-  type?: string
+  type?: 'button' | 'submit' | 'reset'
 }
 
 export interface TooltipPopupState {
@@ -166,58 +169,45 @@ export type TooltipPopupRenderProps = React.HTMLAttributes<HTMLElement> & {
   'data-open'?: ''
 }
 
-type TooltipPopupRenderProp =
-  | React.ReactElement
-  | ((props: TooltipPopupRenderProps, state: TooltipPopupState) => React.ReactElement)
-
-type TooltipPopupOwnProps = {
+interface TooltipPopupOwnProps {
   /**
-   * Sets where the tooltip renders in relation to its trigger.
-   * @default s
+   * Non-interactive tooltip content. Defaults to a `span` with `aria-hidden`, and `role="tooltip"` for descriptions. Empty or whitespace-only content without a shortcut neither opens nor labels or describes the trigger.
+   */
+  children?: React.ReactNode
+  /**
+   * Overrides the generated accessible content ID when `Tooltip.Root` has no explicit ID. With a shortcut, the ID may be on an inner element.
+   */
+  id?: string
+  /**
+   * Preferred placement relative to the trigger. `data-direction` reflects the resolved placement; `data-open` is present while open.
+   *
+   * @default 's'
    */
   direction?: TooltipDirection
   /**
-   * Optional keybinding hint displayed next to the tooltip text.
+   * Shows a keyboard shortcut alongside the popup content. Multiple shortcuts are combined with "or".
    */
   keybindingHint?: KeybindingHintProps['keys'] | Array<KeybindingHintProps['keys']>
-  children?: React.ReactNode
 }
 
-type TooltipPopupAsProps<As extends React.ElementType = 'span'> = TooltipPopupOwnProps &
-  DistributiveOmit<
-    TargetComponentProps<React.ElementType extends As ? 'span' : As>,
-    keyof TooltipPopupOwnProps | 'as' | 'render'
-  > & {
-    /**
-     * Render the popup as a different element or component. Cannot be combined with `render`.
-     */
-    as?: As
-    render?: never
-  }
+export type TooltipPopupProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
+  'span',
+  TooltipPopupOwnProps,
+  TooltipPopupRenderProps,
+  TooltipPopupState,
+  As
+>
 
-type TooltipPopupRenderElementProps = TooltipPopupOwnProps &
-  Omit<React.HTMLAttributes<HTMLElement>, keyof TooltipPopupOwnProps | 'as' | 'render'> &
-  React.RefAttributes<HTMLElement> & {
-    as?: never
-    /**
-     * Replace the default popup element with a custom element or render function receiving merged props and state. Cannot be combined with `as`.
-     */
-    render: TooltipPopupRenderProp
-  }
-
-export type TooltipPopupProps<As extends React.ElementType = 'span'> =
-  | TooltipPopupAsProps<As>
-  | TooltipPopupRenderElementProps
-
-export interface TooltipPopupComponent {
-  (props: TooltipPopupRenderElementProps): React.ReactElement | null
-  <As extends React.ElementType = 'span'>(props: TooltipPopupAsProps<As>): React.ReactElement | null
-  displayName?: string
-}
+export type TooltipPopupComponent = PolymorphicRenderComponent<
+  'span',
+  TooltipPopupOwnProps,
+  TooltipPopupRenderProps,
+  TooltipPopupState
+>
 
 type TooltipPopupInternalProps = React.HTMLAttributes<HTMLElement> & {
   as?: React.ElementType
-  render?: TooltipPopupRenderProp
+  render?: PartRenderProp<TooltipPopupRenderProps, TooltipPopupState>
   direction?: TooltipDirection
   keybindingHint?: KeybindingHintProps['keys'] | Array<KeybindingHintProps['keys']>
   children?: React.ReactNode
@@ -227,16 +217,17 @@ type TooltipPopupInternalProps = React.HTMLAttributes<HTMLElement> & {
 export type TooltipProps = React.PropsWithChildren<{
   /**
    * Preferred placement relative to the trigger.
+   *
    * @default 's'
    */
   direction?: TooltipDirection
   /**
-   * The text to display. Empty or whitespace-only text without a keybinding hint
-   * disables the tooltip without unmounting its trigger.
+   * Use `<Tooltip text="…">` for plain text around one interactive child. The ref goes to the trigger; other DOM props go to the `span` popup. Without text or a shortcut, the tooltip does not open or label or describe its trigger. Use parts for shared triggers, custom content, or open-state control.
    */
   text: string
   /**
    * Whether the tooltip labels the trigger or provides a supplementary description.
+   *
    * @default 'description'
    */
   type?: 'label' | 'description'
@@ -246,6 +237,7 @@ export type TooltipProps = React.PropsWithChildren<{
   keybindingHint?: KeybindingHintProps['keys'] | Array<KeybindingHintProps['keys']>
   /**
    * Hover delay: 50 ms for `short`, 400 ms for `medium`, or 1200 ms for `long`.
+   *
    * @default 'short'
    */
   delay?: 'short' | 'medium' | 'long'
@@ -364,29 +356,9 @@ function getKeybindingHints(keybindingHint: TooltipPopupOwnProps['keybindingHint
 }
 
 function hasPopupContent(children: React.ReactNode): boolean {
-  return Children.toArray(children).some(child => {
-    if (typeof child === 'string') return child.trim().length > 0
-    return true
-  })
-}
-
-function validateRenderOptions(
-  part: string,
-  as: React.ElementType | undefined,
-  render: TooltipTriggerRenderProp | TooltipPopupRenderProp | undefined,
-) {
-  if (as !== undefined && render !== undefined) {
-    throw new Error(`${part} cannot use both \`as\` and \`render\`.`)
-  }
-  if (as === React.Fragment || (React.isValidElement(render) && render.type === React.Fragment)) {
-    throw new Error(`${part} needs an element that accepts props and a ref.`)
-  }
-}
-
-function getElementRef(element: React.ReactElement): React.Ref<HTMLElement> | undefined {
-  return reactMajorVersion > 18
-    ? (element.props as {ref?: React.Ref<HTMLElement>}).ref
-    : (element as unknown as {ref?: React.Ref<HTMLElement>}).ref
+  if (Array.isArray(children)) return children.some(hasPopupContent)
+  if (typeof children === 'string') return children.trim().length > 0
+  return children !== null && children !== undefined && typeof children !== 'boolean'
 }
 
 function isInvalidSelectorError(error: unknown): boolean {
@@ -561,7 +533,7 @@ function TooltipRootImpl({
         if (!isSupported()) apply()
         popupEl.setAttribute('popover', 'auto')
       }
-      if (visible && triggerEl instanceof HTMLElement) {
+      if (visible && popupEl.isConnected && triggerEl instanceof HTMLElement) {
         externallyClosedRef.current = false
         if (!popupEl.matches(':popover-open')) {
           syncingPopoverRef.current = true
@@ -610,21 +582,28 @@ function TooltipRootImpl({
         hasContent: hasCurrentContent,
         onOpenChange: handler,
       } = latestRef.current
-      if (nextOpen && (isDisabled || !hasCurrentContent)) return
+      if (nextOpen && (isDisabled || !hasCurrentContent || !popupRef.current?.isConnected)) return
       const effectiveOpen = controlled ? currentOpen : pendingOpenRef.current
       if (nextOpen === effectiveOpen) {
         return
       }
+      if (source.reason === 'light-dismiss' || source.reason === 'disabled') {
+        handler?.({open: false, ...source})
+        if (!controlled) {
+          pendingOpenRef.current = false
+          setUncontrolledOpen(false)
+        }
+        return
+      }
       const transition = {canceled: false}
-      const change: TooltipOpenChange = {
+      handler?.({
         open: nextOpen,
         ...source,
         cancel() {
           transition.canceled = true
         },
-      }
-      handler?.(change)
-      if (transition.canceled && source.reason !== 'light-dismiss' && source.reason !== 'disabled') {
+      })
+      if (transition.canceled) {
         return
       }
       if (!controlled) {
@@ -680,7 +659,7 @@ function TooltipRootImpl({
       }
       event.stopImmediatePropagation()
       event.preventDefault()
-      requestOpenChange(false, {reason: 'escape-key', event})
+      requestOpenChange(false, {reason: 'escape', event})
     },
     [visible, clearPendingOpenTimeout, requestOpenChange],
   )
@@ -785,57 +764,42 @@ export function TooltipRoot(props: TooltipRootProps) {
 }
 
 const TooltipTriggerImpl = React.forwardRef<HTMLElement, TooltipTriggerInternalProps>(
-  ({as: asProp, render, ...rest}, forwardedRef) => {
+  ({as: Component = 'button', render, ...rest}, forwardedRef) => {
     const context = useTooltipInternalContext('Tooltip.Trigger')
-    validateRenderOptions('Tooltip.Trigger', asProp, render)
-
-    const renderElement = React.isValidElement<React.HTMLAttributes<HTMLElement>>(render) ? render : undefined
-    const renderElementRef = renderElement ? getElementRef(renderElement) : undefined
-    const mergedRef = useMergedRefs(context.setTriggerEl, useMergedRefs(forwardedRef, renderElementRef))
-
-    const Component: React.ElementType = asProp ?? 'button'
     const accessibleId = context.hasContent ? context.accessibleId : undefined
-    const descriptionId = context.type === 'description' ? accessibleId : undefined
-    const renderElementProps = renderElement?.props
-    const descriptionProps = renderElementProps && 'aria-describedby' in renderElementProps ? renderElementProps : rest
-    const hasDescriptionOverride = 'aria-describedby' in descriptionProps
-    const description = descriptionProps['aria-describedby']
-    const describedBy =
-      descriptionId && (!hasDescriptionOverride || description !== undefined)
-        ? mergeAriaDescribedBy(descriptionId, rest['aria-describedby'], renderElementProps?.['aria-describedby'])
-        : description
+    const resolvedRender = resolveRenderProp(render)
+    // eslint-disable-next-line primer-local/element-type-check
+    const renderElement = React.isValidElement(resolvedRender) ? resolvedRender : undefined
+    const isNativeButton = renderElement ? renderElement.type === 'button' : !resolvedRender && Component === 'button'
+    const mergedRef = useMergedRefs(context.setTriggerEl, forwardedRef)
+    const triggerProps = mergeProps(
+      {
+        className: classes.Trigger,
+        ...(isNativeButton ? {type: 'button' as const} : {}),
+        ...(context.isOpen ? {'data-open': '' as const} : {}),
+        ...(context.type === 'description' && accessibleId ? {'aria-describedby': accessibleId} : {}),
+        ...(context.type === 'label' && accessibleId ? {'aria-labelledby': accessibleId} : {}),
+        onFocus: context.onTriggerFocus,
+        onBlur: context.onTriggerBlur,
+        onMouseOverCapture: context.onTriggerMouseOverCapture,
+        onMouseLeave: context.onTriggerMouseLeave,
+        onTouchEnd: context.onTriggerTouchEnd,
+      },
+      rest,
+    )
 
-    const isNative = renderElement ? typeof renderElement.type === 'string' : !render && typeof Component === 'string'
-    const isNativeButton = renderElement ? renderElement.type === 'button' : !render && Component === 'button'
-    const primerTriggerProps: TooltipTriggerRenderProps = {
-      ...(isNative ? {'data-component': 'Tooltip.Trigger'} : {}),
-      ...(isNativeButton ? {type: 'button'} : {}),
-      ...(context.isOpen ? {'data-open': ''} : {}),
-      ...(context.type === 'label' && accessibleId ? {'aria-labelledby': accessibleId} : {}),
-      onFocus: context.onTriggerFocus,
-      onBlur: context.onTriggerBlur,
-      onMouseOverCapture: context.onTriggerMouseOverCapture,
-      onMouseLeave: context.onTriggerMouseLeave,
-      onTouchEnd: context.onTriggerTouchEnd,
-    }
-
-    const elementProps = {
-      ...mergeProps(mergeProps(primerTriggerProps, rest), renderElementProps ?? {}),
-      ...(hasDescriptionOverride || describedBy ? {'aria-describedby': describedBy} : {}),
-      ref: mergedRef,
-    }
-    const inheritedTooltip = useContext(TooltipContext)
     return (
-      <TooltipContext.Provider
-        value={context.hasContent ? {tooltipId: accessibleId ?? context.rootId} : inheritedTooltip}
-      >
-        {typeof render === 'function' ? (
-          render(elementProps as TooltipTriggerRenderProps, {open: context.isOpen})
-        ) : renderElement ? (
-          React.cloneElement(renderElement, elementProps)
-        ) : (
-          <Component {...elementProps} />
-        )}
+      <TooltipContext.Provider value={{tooltipId: accessibleId ?? context.rootId}}>
+        <RenderPart<TooltipTriggerRenderProps, TooltipTriggerState>
+          {...triggerProps}
+          ref={mergedRef}
+          partOptions={{
+            name: 'Tooltip.Trigger',
+            as: Component,
+            render,
+            state: {open: context.isOpen},
+          }}
+        />
       </TooltipContext.Provider>
     )
   },
@@ -843,14 +807,11 @@ const TooltipTriggerImpl = React.forwardRef<HTMLElement, TooltipTriggerInternalP
 
 const TooltipPopupImpl = React.forwardRef<HTMLElement, TooltipPopupInternalProps>(
   (
-    {as: asProp, render, direction = 's', keybindingHint, id, className, children, configured, ...rest},
+    {as: Component = 'span', render, direction = 's', keybindingHint, id, className, children, configured, ...rest},
     forwardedRef,
   ) => {
     const context = useTooltipInternalContext('Tooltip.Popup')
-    validateRenderOptions('Tooltip.Popup', asProp, render)
-
     const localPopupRef = useRef<HTMLElement | null>(null)
-
     const setPopupEl = context.setPopupEl
     const handlePopupRef = useCallback(
       (node: HTMLElement | null) => {
@@ -859,12 +820,12 @@ const TooltipPopupImpl = React.forwardRef<HTMLElement, TooltipPopupInternalProps
       },
       [setPopupEl],
     )
+    const mergedRef = useMergedRefs(handlePopupRef, forwardedRef)
 
-    const renderElement = React.isValidElement<React.HTMLAttributes<HTMLElement>>(render) ? render : undefined
-    const renderElementRef = renderElement ? getElementRef(renderElement) : undefined
-    const mergedRef = useMergedRefs(handlePopupRef, useMergedRefs(forwardedRef, renderElementRef))
-
-    const renderElementProps = renderElement?.props
+    const resolvedRender = resolveRenderProp(render)
+    // eslint-disable-next-line primer-local/element-type-check
+    const renderElement = React.isValidElement(resolvedRender) ? resolvedRender : undefined
+    const renderElementProps = getRenderElementProps(renderElement) as React.HTMLAttributes<HTMLElement> | undefined
     const baseChildren = renderElementProps && 'children' in renderElementProps ? renderElementProps.children : children
     const keybindingHints = getKeybindingHints(keybindingHint)
     const hasHints = keybindingHints.length > 0
@@ -881,8 +842,9 @@ const TooltipPopupImpl = React.forwardRef<HTMLElement, TooltipPopupInternalProps
       : renderElementProps && 'id' in renderElementProps
         ? renderElementProps.id
         : effectiveTooltipId
+
     const {registerPopup} = context
-    useIsomorphicLayoutEffect(() => {
+    const syncPopup = useCallback(() => {
       if (configured) return
       const popup = localPopupRef.current
       const hasContent =
@@ -890,17 +852,31 @@ const TooltipPopupImpl = React.forwardRef<HTMLElement, TooltipPopupInternalProps
         (popup instanceof HTMLElement &&
           (Boolean(popup.textContent.trim()) || popup.querySelector('img[alt]:not([alt=""]), svg') !== null))
       registerPopup({accessibleId, direction, hasContent})
-    }, [accessibleId, asProp, baseChildren, configured, direction, hasHints, registerPopup, render])
+    }, [accessibleId, configured, direction, hasHints, registerPopup])
+
+    useIsomorphicLayoutEffect(() => {
+      syncPopup()
+    }, [syncPopup, Component, baseChildren, render])
 
     useEffect(() => {
       const popup = localPopupRef.current
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+
       if (configured || !(popup instanceof HTMLElement)) return
       warning(
         popup.matches(interactivePopupSelector) || popup.querySelector(interactivePopupSelector) !== null,
         'Tooltip.Popup must not contain interactive elements. Use Popover or AnchoredOverlay instead.',
       )
-    }, [baseChildren, configured, render, asProp])
+      const observer = new MutationObserver(() => syncPopup())
+      observer.observe(popup, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['alt'],
+      })
+      return () => observer.disconnect()
+    }, [baseChildren, configured, syncPopup, render, Component])
+
     const platform = usePlatform()
     const effectiveDirection = context.isOpen ? context.calculatedDirection : direction
 
@@ -935,39 +911,49 @@ const TooltipPopupImpl = React.forwardRef<HTMLElement, TooltipPopupInternalProps
       baseChildren
     )
 
-    const Component: React.ElementType = asProp ?? 'span'
-    const isNative = renderElement ? typeof renderElement.type === 'string' : !render && typeof Component === 'string'
     const role = context.type === 'description' ? 'tooltip' : undefined
-    const elementProps: TooltipPopupRenderProps = {
-      ...mergeProps(
-        mergeProps(
-          {
-            className: clsx(classes.Tooltip, className),
-            ...(isNative ? {'data-component': configured ? 'Tooltip' : 'Tooltip.Popup'} : {}),
-            role,
-            'aria-hidden': true,
-            'data-direction': effectiveDirection,
-            ...(!configured && context.isOpen ? {'data-open': '' as const} : {}),
-            onMouseEnter: context.onPopupMouseEnter,
-            onMouseLeave: context.onPopupMouseLeave,
-            id: hasInnerId ? undefined : effectiveTooltipId,
-          },
-          rest,
-        ),
-        renderElementProps ?? {},
-      ),
-      ...(configured
-        ? {role, 'aria-hidden': true, onMouseEnter: context.onPopupMouseEnter, onMouseLeave: context.onPopupMouseLeave}
-        : {}),
-      ref: mergedRef,
-      children: popupContent,
-    }
+    const popupProps = mergeProps(
+      {
+        className: classes.Tooltip,
+        role,
+        'aria-hidden': true as const,
+        'data-direction': effectiveDirection,
+        ...(!configured && context.isOpen ? {'data-open': '' as const} : {}),
+        onMouseEnter: context.onPopupMouseEnter,
+        onMouseLeave: context.onPopupMouseLeave,
+        id: hasInnerId ? undefined : effectiveTooltipId,
+      },
+      {className, ...rest},
+    )
+    const effectiveRender =
+      hasHints && renderElement
+        ? // eslint-disable-next-line @eslint-react/no-clone-element
+          React.cloneElement(renderElement, undefined, popupContent)
+        : render
 
-    if (typeof render === 'function') {
-      return render(elementProps, {open: context.isOpen, direction: effectiveDirection})
-    }
-
-    return renderElement ? React.cloneElement(renderElement, elementProps) : <Component {...elementProps} />
+    return (
+      <RenderPart<TooltipPopupRenderProps, TooltipPopupState>
+        {...popupProps}
+        {...(configured
+          ? {
+              role,
+              'aria-hidden': true,
+              onMouseEnter: context.onPopupMouseEnter,
+              onMouseLeave: context.onPopupMouseLeave,
+            }
+          : {})}
+        ref={mergedRef}
+        partOptions={{
+          name: 'Tooltip.Popup',
+          dataComponent: configured ? 'Tooltip' : 'Tooltip.Popup',
+          as: Component,
+          render: effectiveRender,
+          state: {open: context.isOpen, direction: effectiveDirection},
+        }}
+      >
+        {popupContent}
+      </RenderPart>
+    )
   },
 )
 
@@ -980,7 +966,6 @@ function ConfiguredTooltipTrigger({child, forwardedRef}: ConfiguredTooltipTrigge
   const context = useTooltipInternalContext('Tooltip')
   const childRef = child ? getElementRef(child) : undefined
   const mergedTriggerRef = useMergedRefs(context.setTriggerEl, useMergedRefs(forwardedRef, childRef))
-  const inheritedTooltip = useContext(TooltipContext)
 
   if (!child) return null
 
@@ -998,7 +983,7 @@ function ConfiguredTooltipTrigger({child, forwardedRef}: ConfiguredTooltipTrigge
   )
 
   return (
-    <TooltipContext.Provider value={accessibleId ? {tooltipId: accessibleId} : inheritedTooltip}>
+    <TooltipContext.Provider value={{tooltipId: accessibleId ?? context.rootId}}>
       {React.cloneElement(child as React.ReactElement<TriggerPropsType>, {
         ...triggerProps,
         ref: mergedTriggerRef,
