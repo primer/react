@@ -43,6 +43,11 @@ type LinkProps = {
 
 export type UnderlineNavItemProps = {
   /**
+   * Class name applied to the item's link.
+   */
+  className?: string
+
+  /**
    * Primary content for the item.
    */
   children?: React.ReactNode
