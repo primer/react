@@ -34,7 +34,7 @@ export interface SegmentedControlRenderState {
   value: SegmentValue | undefined
 }
 
-interface SegmentedControlOwnProps {
+export interface SegmentedControlOwnProps {
   /**
    * Accessible name for the control. Prefer `aria-labelledby` when there is a visible label.
    */
