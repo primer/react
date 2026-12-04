@@ -53,8 +53,20 @@ describe('sorting', () => {
           sorted: ['test123', 'test456', 'Test456'],
         },
       ],
+      [
+        'accented letters next to their base letter in every locale',
+        {
+          input: ['z2', 'ä2', 'a2'],
+          sorted: ['a2', 'ä2', 'z2'],
+        },
+      ],
     ])('%s', (_name, options) => {
       expect(options.input.sort(alphanumeric)).toEqual(options.sorted)
+    })
+
+    test('equal values compare as equal', () => {
+      expect(alphanumeric('test-123', 'test-123')).toBe(0)
+      expect(alphanumeric('', '')).toBe(0)
     })
   })
 
