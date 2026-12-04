@@ -269,7 +269,6 @@ export default defineMain({
   features: {
     backgrounds: false,
     componentsManifest: true,
-    docgenServer: false,
   },
 })
 
