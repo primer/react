@@ -1,3 +1,8 @@
+import {spawnSync} from 'node:child_process'
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
@@ -198,4 +203,37 @@ test('each component artifact has the audit, calculation, meta and scorecard', a
   const files = bundleFiles({report: graded, meta, run})
   assert.deepEqual(Object.keys(files).sort(), ['audit.json', 'calculation.json', 'meta.json', 'report.md'])
   assert.match(files['report.md'], /PART-AS/)
+})
+
+test('summarize exits nonzero unless every planned grade was recorded', () => {
+  const script = fileURLToPath(new URL('./component-api-health.mjs', import.meta.url))
+  const meta = buildMeta({report: report(), fingerprint: {fingerprint: 'b'}, run})
+  const graded = name => ({name, slot: 1, meta, change: compareResults(null, meta), addedItems: []})
+  const summarize = (batch, results) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'component-api-health-'))
+    try {
+      const entries = batch.map(name => ({name, slug: name.toLowerCase(), decision: 'grade'}))
+      writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries, batch, errors: []}))
+      mkdirSync(path.join(dir, 'out'))
+      writeFileSync(path.join(dir, 'out', 'state.json'), JSON.stringify({results, errors: [], naming: null}))
+      const env = {...process.env, GITHUB_STEP_SUMMARY: '', GITHUB_OUTPUT: ''}
+      return spawnSync(process.execPath, [script, 'summarize', '--plan', dir, '--out', path.join(dir, 'out')], {
+        encoding: 'utf8',
+        env,
+      })
+    } finally {
+      rmSync(dir, {recursive: true, force: true})
+    }
+  }
+
+  const none = summarize(['Button', 'Link'], [])
+  assert.equal(none.status, 1)
+  assert.match(none.stdout, /::error::Recorded 0 of 2 planned grades/)
+  const some = summarize(['Button', 'Link'], [graded('Button'), {name: 'Link', error: 'no audit file was written'}])
+  assert.equal(some.status, 1)
+  assert.match(some.stdout, /::error::Recorded 1 of 2 planned grades/)
+  const all = summarize(['Button', 'Link'], [graded('Button'), graded('Link')])
+  assert.equal(all.status, 0, all.stderr)
+  assert.doesNotMatch(all.stdout, /::error::/)
+  assert.equal(summarize([], []).status, 0)
 })

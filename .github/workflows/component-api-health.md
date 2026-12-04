@@ -192,6 +192,9 @@ safe-outputs:
           uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
           with:
             node-version-file: .nvmrc
+        - name: Install locked dependencies
+          # LIVE-01 uses TypeScript to skip comments. Scripts don't run, so nothing from the agent executes.
+          run: npm ci --ignore-scripts --no-audit --no-fund
         - name: Download the plan
           uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
           with:
