@@ -964,3 +964,19 @@ describe('NavList.ShowMoreItem with pages', () => {
     })
   })
 })
+
+it('expands router link items and focuses the new link', async () => {
+  render(
+    <NavList>
+      <NavList.Group title="Docs">
+        <NavList.GroupExpand
+          label="More docs"
+          items={[{text: 'Getting started', as: ReactRouterLikeLink, to: '/start'}]}
+        />
+      </NavList.Group>
+    </NavList>,
+  )
+  await userEvent.click(page.getByRole('button', {name: 'More docs'}))
+  await expect.element(page.getByRole('link', {name: 'Getting started'})).toHaveAttribute('href', '/start')
+  await expect.element(page.getByRole('link', {name: 'Getting started'})).toHaveFocus()
+})
