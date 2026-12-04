@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import React, {useState, useRef, useCallback} from 'react'
 import {Stack} from '../Stack'
 import TextInput from '../TextInput'
@@ -10,9 +11,9 @@ import classes from './Dialog.stories.module.css'
 
 /* Dialog Version 2 */
 
-export default {
+const meta = preview.type<{args: DialogStoryProps}>().meta({
   title: 'Components/Dialog/Features',
-}
+})
 
 const lipsum = (
   <>
@@ -57,9 +58,9 @@ const lipsum = (
   </>
 )
 interface DialogStoryProps {
-  width: DialogWidth
-  height: DialogHeight
-  subtitle: boolean
+  width?: DialogWidth
+  height?: DialogHeight
+  subtitle?: boolean
 }
 
 function CustomHeader({
@@ -93,176 +94,184 @@ function CustomFooter({footerButtons}: React.PropsWithChildren<DialogProps>) {
     </Dialog.Footer>
   )
 }
-export const WithCustomRenderers = ({width, height, subtitle}: DialogStoryProps) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  return (
-    <>
-      <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
-      {isOpen && (
-        <Dialog
-          title="My Dialog"
-          subtitle={subtitle ? 'This is a subtitle!' : undefined}
-          width={width}
-          height={height}
-          renderHeader={CustomHeader}
-          renderBody={CustomBody}
-          renderFooter={CustomFooter}
-          onClose={onDialogClose}
-          footerButtons={[
-            {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
-            {buttonType: 'primary', content: 'Proceed'},
-          ]}
-        >
-          {lipsum}
-        </Dialog>
-      )}
-    </>
-  )
-}
+export const WithCustomRenderers = meta.story({
+  render: ({width, height, subtitle}: DialogStoryProps) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    return (
+      <>
+        <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
+        {isOpen && (
+          <Dialog
+            title="My Dialog"
+            subtitle={subtitle ? 'This is a subtitle!' : undefined}
+            width={width}
+            height={height}
+            renderHeader={CustomHeader}
+            renderBody={CustomBody}
+            renderFooter={CustomFooter}
+            onClose={onDialogClose}
+            footerButtons={[
+              {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+              {buttonType: 'primary', content: 'Proceed'},
+            ]}
+          >
+            {lipsum}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+})
 
-export const WithDirectSubcomponents = ({width, height, subtitle}: DialogStoryProps) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  return (
-    <>
-      <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
-      {isOpen && (
-        <Dialog
-          title="My Dialog"
-          subtitle={subtitle ? 'This is a subtitle!' : undefined}
-          width={width}
-          height={height}
-          onClose={onDialogClose}
-        >
-          <Dialog.Header>My dialog</Dialog.Header>
-          <Dialog.Body>{lipsum}</Dialog.Body>
-          <Dialog.Footer>
-            <Dialog.Buttons
-              buttons={[
-                {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
-                {buttonType: 'primary', content: 'Proceed'},
-              ]}
-            />
-          </Dialog.Footer>
-        </Dialog>
-      )}
-    </>
-  )
-}
+export const WithDirectSubcomponents = meta.story({
+  render: ({width, height, subtitle}: DialogStoryProps) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    return (
+      <>
+        <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
+        {isOpen && (
+          <Dialog
+            title="My Dialog"
+            subtitle={subtitle ? 'This is a subtitle!' : undefined}
+            width={width}
+            height={height}
+            onClose={onDialogClose}
+          >
+            <Dialog.Header>My dialog</Dialog.Header>
+            <Dialog.Body>{lipsum}</Dialog.Body>
+            <Dialog.Footer>
+              <Dialog.Buttons
+                buttons={[
+                  {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+                  {buttonType: 'primary', content: 'Proceed'},
+                ]}
+              />
+            </Dialog.Footer>
+          </Dialog>
+        )}
+      </>
+    )
+  },
+})
 
-export const StressTest = ({width, height, subtitle}: DialogStoryProps) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const [secondOpen, setSecondOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  const onSecondDialogClose = useCallback(() => setSecondOpen(false), [])
-  const openSecondDialog = useCallback(() => setSecondOpen(true), [])
-  const manyButtons = new Array(7).fill(undefined).map((_, i) => ({content: `Button ${i}`}))
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog
-          title="This dialog has a really long title. So long, in fact, that it should cause wrapping, going to multiple lines!."
-          subtitle={
-            subtitle
-              ? "It's not a common scenario, sure, but what if the subtitle is generated from a really long value? Do we just break the dialog? Or do we handle it because we are pros?"
-              : undefined
-          }
-          onClose={onDialogClose}
-          width={width}
-          height={height}
-          footerButtons={[
-            ...manyButtons,
-            {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
-            {buttonType: 'primary', content: 'Proceed', onClick: openSecondDialog},
-          ]}
-          position={{narrow: 'fullscreen', regular: 'center'}}
-        >
-          {lipsum}
-          {secondOpen && (
-            <Dialog title="Inner dialog!" onClose={onSecondDialogClose} width="small">
-              Hello world
-            </Dialog>
-          )}
-        </Dialog>
-      )}
-    </>
-  )
-}
+export const StressTest = meta.story({
+  render: ({width, height, subtitle}: DialogStoryProps) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const [secondOpen, setSecondOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    const onSecondDialogClose = useCallback(() => setSecondOpen(false), [])
+    const openSecondDialog = useCallback(() => setSecondOpen(true), [])
+    const manyButtons = new Array(7).fill(undefined).map((_, i) => ({content: `Button ${i}`}))
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog
+            title="This dialog has a really long title. So long, in fact, that it should cause wrapping, going to multiple lines!."
+            subtitle={
+              subtitle
+                ? "It's not a common scenario, sure, but what if the subtitle is generated from a really long value? Do we just break the dialog? Or do we handle it because we are pros?"
+                : undefined
+            }
+            onClose={onDialogClose}
+            width={width}
+            height={height}
+            footerButtons={[
+              ...manyButtons,
+              {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+              {buttonType: 'primary', content: 'Proceed', onClick: openSecondDialog},
+            ]}
+            position={{narrow: 'fullscreen', regular: 'center'}}
+          >
+            {lipsum}
+            {secondOpen && (
+              <Dialog title="Inner dialog!" onClose={onSecondDialogClose} width="small">
+                Hello world
+              </Dialog>
+            )}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+})
 
 // repro for https://github.com/github/primer/issues/2480
-export const ReproMultistepDialogWithConditionalFooter = ({width, height}: DialogStoryProps) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  const [step, setStep] = React.useState(1)
+export const ReproMultistepDialogWithConditionalFooter = meta.story({
+  render: ({width, height}: DialogStoryProps) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    const [step, setStep] = React.useState(1)
 
-  const [inputText, setInputText] = React.useState('')
+    const [inputText, setInputText] = React.useState('')
 
-  const dialogRef = useRef<HTMLDivElement>(null)
+    const dialogRef = useRef<HTMLDivElement>(null)
 
-  const renderFooterConditionally = () => {
-    if (step === 1) return null
+    const renderFooterConditionally = () => {
+      if (step === 1) return null
+
+      return (
+        <Dialog.Footer>
+          <Button variant="primary">Submit</Button>
+        </Dialog.Footer>
+      )
+    }
+
+    React.useEffect(() => {
+      // focus the close button when the step changes
+      const focusTarget = dialogRef.current?.querySelector('button[aria-label="Close"]') as HTMLButtonElement
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+      if (step === 2) {
+        focusTarget.focus()
+      }
+    }, [step])
 
     return (
-      <Dialog.Footer>
-        <Button variant="primary">Submit</Button>
-      </Dialog.Footer>
+      <>
+        <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
+        {isOpen && (
+          <Dialog
+            title={`Step ${step}`}
+            width={width}
+            height={height}
+            renderFooter={renderFooterConditionally}
+            onClose={onDialogClose}
+            footerButtons={[{buttonType: 'primary', content: 'Proceed'}]}
+            ref={dialogRef}
+          >
+            {step === 1 ? (
+              <Stack gap="spacious" direction="vertical">
+                <Stack direction="horizontal" justify="space-between">
+                  Bug Report <Button onClick={() => setStep(2)}>Choose</Button>
+                </Stack>
+                <Stack direction="horizontal" justify="space-between">
+                  Feature request <Button onClick={() => setStep(2)}>Choose</Button>
+                </Stack>
+              </Stack>
+            ) : (
+              <div>
+                <Stack gap="condensed" direction="vertical">
+                  <label htmlFor="description">Description</label>
+                  <TextInput
+                    id="description"
+                    placeholder="Write the description here"
+                    value={inputText}
+                    onChange={event => setInputText(event.target.value)}
+                  />
+                </Stack>
+              </div>
+            )}
+          </Dialog>
+        )}
+      </>
     )
-  }
-
-  React.useEffect(() => {
-    // focus the close button when the step changes
-    const focusTarget = dialogRef.current?.querySelector('button[aria-label="Close"]') as HTMLButtonElement
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (step === 2) {
-      focusTarget.focus()
-    }
-  }, [step])
-
-  return (
-    <>
-      <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
-      {isOpen && (
-        <Dialog
-          title={`Step ${step}`}
-          width={width}
-          height={height}
-          renderFooter={renderFooterConditionally}
-          onClose={onDialogClose}
-          footerButtons={[{buttonType: 'primary', content: 'Proceed'}]}
-          ref={dialogRef}
-        >
-          {step === 1 ? (
-            <Stack gap="spacious" direction="vertical">
-              <Stack direction="horizontal" justify="space-between">
-                Bug Report <Button onClick={() => setStep(2)}>Choose</Button>
-              </Stack>
-              <Stack direction="horizontal" justify="space-between">
-                Feature request <Button onClick={() => setStep(2)}>Choose</Button>
-              </Stack>
-            </Stack>
-          ) : (
-            <div>
-              <Stack gap="condensed" direction="vertical">
-                <label htmlFor="description">Description</label>
-                <TextInput
-                  id="description"
-                  placeholder="Write the description here"
-                  value={inputText}
-                  onChange={event => setInputText(event.target.value)}
-                />
-              </Stack>
-            </div>
-          )}
-        </Dialog>
-      )}
-    </>
-  )
-}
+  },
+})
 
 const bodyContent = (
   <Text className={classes.SmallParagraphText} as="p">
@@ -276,67 +285,73 @@ const bodyContent = (
   </Text>
 )
 
-export const BottomSheetNarrow = () => {
-  const [isOpen, setIsOpen] = useState(true)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
+export const BottomSheetNarrow = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(true)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
 
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog title="My Dialog" onClose={onDialogClose} position={{narrow: 'bottom', regular: 'center'}}>
-          {bodyContent}
-        </Dialog>
-      )}
-    </>
-  )
-}
-BottomSheetNarrow.storyName = '[Position] Bottom sheet (narrow)'
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog title="My Dialog" onClose={onDialogClose} position={{narrow: 'bottom', regular: 'center'}}>
+            {bodyContent}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  name: '[Position] Bottom sheet (narrow)',
+})
 
-export const FullScreenNarrow = () => {
-  const [isOpen, setIsOpen] = useState(true)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
+export const FullScreenNarrow = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(true)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
 
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog title="My Dialog" onClose={onDialogClose} position={{narrow: 'fullscreen', regular: 'center'}}>
-          {bodyContent}
-        </Dialog>
-      )}
-    </>
-  )
-}
-FullScreenNarrow.storyName = '[Position] Fullscreen (narrow)'
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog title="My Dialog" onClose={onDialogClose} position={{narrow: 'fullscreen', regular: 'center'}}>
+            {bodyContent}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  name: '[Position] Fullscreen (narrow)',
+})
 
-export const SideSheet = () => {
-  const [isOpen, setIsOpen] = useState(true)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
+export const SideSheet = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(true)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
 
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog title="My Dialog" onClose={onDialogClose} position="right">
-          {bodyContent}
-        </Dialog>
-      )}
-    </>
-  )
-}
-SideSheet.storyName = '[Position] Side sheet'
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog title="My Dialog" onClose={onDialogClose} position="right">
+            {bodyContent}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  name: '[Position] Side sheet',
+})
 
-export const ReturnFocusRef = () => {
+export const ReturnFocusRef = meta.story(() => {
   const [isOpen, setIsOpen] = useState(false)
   const onDialogClose = useCallback(() => setIsOpen(false), [])
 
@@ -358,9 +373,9 @@ export const ReturnFocusRef = () => {
       </Dialog>
     </React.Suspense>
   )
-}
+})
 
-export const NewIssues = () => {
+export const NewIssues = meta.story(() => {
   const [isOpen, setIsOpen] = useState(false)
   const onDialogClose = useCallback(() => setIsOpen(false), [])
   const initialFocusRef = useRef(null)
@@ -384,9 +399,9 @@ export const NewIssues = () => {
       ) : null}
     </>
   )
-}
+})
 
-export const RetainsFocusTrapWithDynamicContent = () => {
+export const RetainsFocusTrapWithDynamicContent = meta.story(() => {
   const [isOpen, setIsOpen] = useState(false)
   const [secondOpen, setSecondOpen] = useState(false)
   const [expandContent, setExpandContent] = useState(false)
@@ -437,9 +452,9 @@ export const RetainsFocusTrapWithDynamicContent = () => {
       )}
     </>
   )
-}
+})
 
-export const LoadingFooterButtons = () => {
+export const LoadingFooterButtons = meta.story(() => {
   const [isOpen, setIsOpen] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -506,13 +521,13 @@ export const LoadingFooterButtons = () => {
       )}
     </>
   )
-}
+})
 
 function LoadingCustomFooter({footerButtons}: React.PropsWithChildren<DialogProps>) {
   return <Dialog.Footer>{footerButtons && <Dialog.Buttons buttons={footerButtons} />}</Dialog.Footer>
 }
 
-export const LoadingCustomFooterButtonsCould = () => {
+export const LoadingCustomFooterButtonsCould = meta.story(() => {
   const [isOpen, setIsOpen] = useState(true)
   const [isProcessing, setIsProcessing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -580,49 +595,53 @@ export const LoadingCustomFooterButtonsCould = () => {
       )}
     </>
   )
-}
+})
 
-export const AlignTop = () => {
-  const [isOpen, setIsOpen] = useState(true)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
+export const AlignTop = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(true)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
 
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog title="My Dialog" onClose={onDialogClose} align="top">
-          {bodyContent}
-        </Dialog>
-      )}
-    </>
-  )
-}
-AlignTop.storyName = '[Align] Top'
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog title="My Dialog" onClose={onDialogClose} align="top">
+            {bodyContent}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  name: '[Align] Top',
+})
 
-export const AlignBottom = () => {
-  const [isOpen, setIsOpen] = useState(true)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
+export const AlignBottom = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(true)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
 
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog title="My Dialog" onClose={onDialogClose} align="bottom">
-          {bodyContent}
-        </Dialog>
-      )}
-    </>
-  )
-}
-AlignBottom.storyName = '[Align] Bottom'
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog title="My Dialog" onClose={onDialogClose} align="bottom">
+            {bodyContent}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  name: '[Align] Bottom',
+})
 
-export const CustomWidth = () => {
+export const CustomWidth = meta.story(() => {
   const [isOpen, setIsOpen] = useState(true)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const onDialogClose = useCallback(() => setIsOpen(false), [])
@@ -639,4 +658,4 @@ export const CustomWidth = () => {
       )}
     </>
   )
-}
+})

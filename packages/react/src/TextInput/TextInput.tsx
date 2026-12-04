@@ -20,18 +20,29 @@ import Text from '../Text'
 import {useMergedRefs} from '../hooks'
 
 export type TextInputNonPassthroughProps = {
-  /** @deprecated Use `leadingVisual` or `trailingVisual` prop instead */
+  /**
+   * An icon component rendered at the start of the input.
+   *
+   * @deprecated Use `leadingVisual` or `trailingVisual` prop instead
+   */
   icon?: React.ElementType
   /** Whether to show a loading indicator in the input */
   loading?: boolean
   /**
    * Which position to render the loading indicator
-   * 'auto' (default): at the end of the input, unless a `leadingVisual` is passed. Then, it will render at the beginning
-   * 'leading': at the beginning of the input
-   * 'trailing': at the end of the input
-   **/
+   *
+   * - 'auto': at the end of the input, unless a `leadingVisual` is passed. Then, it will render at the beginning
+   * - 'leading': at the beginning of the input
+   * - 'trailing': at the end of the input
+   *
+   * @default 'auto'
+   */
   loaderPosition?: 'auto' | 'leading' | 'trailing'
-  /** Text for screen readers to convey the loading state */
+  /**
+   * Text for screen readers to convey the loading state, should be descriptive and explain what is loading. This prop should only be used if there is visible context explaining what is loading, to ensure that context is provided to all users.
+   *
+   * @default 'Loading'
+   */
   loaderText?: string
   /**
    * A visual that renders inside the input before the typing area
@@ -42,7 +53,7 @@ export type TextInputNonPassthroughProps = {
    */
   trailingVisual?: React.ElementType | React.ReactNode
   /**
-   * A visual that renders inside the input after the typing area
+   * A `TextInput.Action` button that renders inside the input after the typing area
    */
   trailingAction?: React.ReactElement<React.HTMLProps<HTMLButtonElement>>
   /**

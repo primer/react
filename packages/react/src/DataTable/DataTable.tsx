@@ -65,6 +65,8 @@ type DataTableBaseProps<Data extends UniqueRow> = {
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 
@@ -92,6 +94,8 @@ type DataTableBaseProps<Data extends UniqueRow> = {
    * When true, disables client-side sorting for all sortable columns in the
    * table. Use this when sorting is handled server-side. The `onToggleSort`
    * callback will still be fired when a sortable column header is clicked.
+   *
+   * @default false
    */
   externalSorting?: boolean
 
@@ -112,66 +116,98 @@ type DataTableBaseProps<Data extends UniqueRow> = {
   onToggleSort?: (columnId: ObjectPaths<Data> | string | number, direction: Exclude<SortDirection, 'NONE'>) => void
 
   /**
-   * Whether to render controls for selecting rows.
+   * Render row checkboxes and a select-all checkbox for the current page.
+   * Collapsible groups also get a checkbox for their selectable members.
+   *
+   * @default false
    */
   rowSelection?: boolean
 
   /**
-   * Controls the selected row IDs.
+   * Control selection using stable IDs from `getRowId`. Missing or
+   * non-selectable IDs stay stored but do not count as selected.
    */
   selectedRows?: ReadonlySet<DataTableRowId>
 
   /**
-   * Provides the initially selected row IDs for an uncontrolled table.
-   * Uncontrolled selection is intended for static, single-page data.
+   * Set the initial selection for an uncontrolled table. Uncontrolled
+   * selection is intended for static, single-page data.
    */
   defaultSelectedRows?: ReadonlySet<DataTableRowId>
 
   /**
-   * Handles changes to the selected row IDs.
+   * Receive a new selection set when a checkbox is toggled. Data changes alone
+   * do not trigger this callback.
    */
   onSelectionChange?: ({selectedRows}: {selectedRows: Set<DataTableRowId>}) => void
 
   /**
-   * Determines whether a row can be selected.
+   * Determine which rows can be selected and counted by select-all.
    */
   isRowSelectable?: (row: Data) => boolean
 
   /**
-   * Formats the live announcement after the selected row count changes.
+   * Localize the live announcement after the selected row count changes. Receives selectedCount and whether the active bulk-action toolbar contains rendered content.
    */
   getSelectionAnnouncement?: (context: DataTableSelectionAnnouncementContext) => string
 
   /**
-   * Whether groups have disclosure controls. Groups are expanded by default.
+   * Enable group disclosures. Collapsing only hides members; selection and
+   * select-all still include them.
+   *
+   * @default false
    */
   collapsibleGroups?: boolean
 
+  /**
+   * Localize the description shared by each group checkbox and disclosure. The
+   * count includes all members, including non-selectable rows, and defaults to
+   * "1 row" or "N rows".
+   */
   getGroupRowCountLabel?: (rowCount: number) => string
 
   /**
-   * Controls the expanded group IDs.
+   * Control expanded groups by stable `groupId`. String and numeric IDs remain
+   * distinct.
    */
   expandedGroups?: ReadonlySet<DataTableRowId>
 
   /**
-   * Initially expanded group IDs. Defaults to all groups in the initial data.
+   * Initially expanded group IDs. Defaults to all groups in the initial data;
+   * groups introduced later start collapsed.
    */
   defaultExpandedGroups?: ReadonlySet<DataTableRowId>
 
   /**
-   * Handles requests to change the expanded group IDs.
+   * Receive a new expansion set on a disclosure request. Sorting and data
+   * replacement do not emit this callback or clear stored IDs.
    */
   onExpandedGroupsChange?: ({expandedGroups}: {expandedGroups: Set<DataTableRowId>}) => void
 
+  /**
+   * Render actions in place of the visible column labels when `rowSelection`
+   * is enabled and selectable rows are selected. The context excludes missing
+   * and non-selectable rows.
+   */
   renderBulkActions?: (context: DataTableBulkActionsContext) => ReactNode
+
+  /**
+   * Localize the bulk-action group name and visible selected count.
+   */
   bulkActionsProps?: Pick<TableBulkActionsProps, 'aria-label' | 'getSelectedCountLabel'>
+
+  /**
+   * Override where focus returns when a focused bulk action disappears.
+   * Defaults to the select-all checkbox, or the table when no selectable rows
+   * remain. Focus the consumer already moved is left alone.
+   */
   bulkActionsReturnFocusRef?: RefObject<HTMLElement | null>
 }
 
 export type DataTableProps<Data extends UniqueRow> = DataTableBaseProps<Data> & {
   /**
-   * Provide a collection of rows, row groups, or a mixture of both.
+   * Provide rows, row groups, or a mixture of both to render in the table, in
+   * display order.
    */
   data: DataTableData<Data>
 }
@@ -186,6 +222,10 @@ type DataFromInput<Input extends DataTableData<UniqueRow>> =
   IsAny<Input> extends true ? UniqueRow : DataFromItem<Input[number]>
 
 type InferredDataTableProps<Input extends DataTableData<UniqueRow>> = DataTableBaseProps<DataFromInput<Input>> & {
+  /**
+   * Provide rows, row groups, or a mixture of both to render in the table, in
+   * display order.
+   */
   data: Input & DataTableData<DataFromInput<Input>>
 }
 

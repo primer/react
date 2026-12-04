@@ -19,7 +19,6 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 - `examples/`: Example applications (nextjs, theming, codesandbox) demonstrating design system usage
 - `packages/react/`: Primary package containing all React components and main development workspace
 - `packages/mcp/`: Model Context Protocol server for AI tools integration
-- `packages/styled-react/`: Legacy styled-components package (being migrated from)
 - `script/`: Repository-wide build and utility scripts
 - `contributor-docs/`: Contributing guidelines, testing docs, and Architecture Decision Records (ADRs)
 
@@ -155,7 +154,17 @@ npm run lint:fix        # Auto-fix linting issues
 
 ## Storybook
 
-When working on UI components, always use the `primer-storybook` MCP tools to access Storybook's component and documentation knowledge before answering or taking any action. Reference the `.agent/skills/storybook/SKILL.md` file for detailed instructions on using the Storybook MCP effectively and accurately.
+When working on Storybook-backed UI changes, use the official Storybook skills in this order:
+
+1. `/component-docs`: look up existing components, props, and usage examples before editing.
+2. `/write-stories`: write stories for each component created or changed.
+3. `/ui-review`: tell the user how to review visible changes with this skill.
+
+For local Storybook commands and preview-server details, use `.agents/skills/storybook/SKILL.md`.
+
+Storybook's `tools test run` command requires `@storybook/addon-vitest`, which is not configured in this repository. Use the existing unit, accessibility, and visual test workflows instead.
+
+Use `npx --no-install` for local Storybook commands when their packages are installed. Use CFS only when acquiring new packages.
 
 **Story conventions:**
 

@@ -1,13 +1,14 @@
+import preview from '../../.storybook/preview'
 import {useState} from 'react'
 import Checkbox from '../Checkbox'
 import FormControl from '../FormControl'
 import {MarkGithubIcon} from '@primer/octicons-react'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Checkbox/Features',
-}
+})
 
-export const WithLeadingVisual = () => {
+export const WithLeadingVisual = meta.story(() => {
   return (
     <form>
       <FormControl>
@@ -19,9 +20,9 @@ export const WithLeadingVisual = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const Disabled = () => {
+export const Disabled = meta.story(() => {
   return (
     <form>
       <FormControl disabled>
@@ -30,9 +31,9 @@ export const Disabled = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithCaption = () => {
+export const WithCaption = meta.story(() => {
   return (
     <form>
       <FormControl>
@@ -42,9 +43,9 @@ export const WithCaption = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const Indeterminate = () => {
+export const Indeterminate = meta.story(() => {
   const [isIndeterminate, setIsIndeterminate] = useState(true)
   return (
     <form>
@@ -61,4 +62,4 @@ export const Indeterminate = () => {
       </FormControl>
     </form>
   )
-}
+})

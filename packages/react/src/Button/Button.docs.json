@@ -93,12 +93,11 @@
   "props": [
     {
       "name": "alignContent",
-      "type": "'start' | 'center'",
-      "description": "Content alignment for when visuals are present."
+      "derive": true
     },
     {
       "name": "as",
-      "type": "React.ElementType",
+      "derive": true,
       "defaultValue": "'button'"
     },
     {
@@ -108,46 +107,31 @@
     },
     {
       "name": "block",
-      "type": "boolean",
-      "description": "Allow button width to fill its container."
+      "derive": true
     },
     {
       "name": "children",
-      "required": true,
-      "type": "React.ReactNode",
-      "description": "The content of the button."
+      "derive": true
     },
     {
       "name": "count",
-      "type": "number",
-      "description": "For counter buttons, the number to display."
+      "derive": true
     },
     {
       "name": "inactive",
-      "type": "boolean",
-      "description": "Whether the button looks visually disabled, but can still accept all the same interactions as an enabled button.\nThis is intended to be used when a system error such as an outage prevents the button from performing its usual action.\nInactive styles are slightly different from disabled styles because inactive buttons need to have an accessible color contrast ratio. This is because inactive buttons can have tooltips or perform an action such as opening a dialog explaining why it's inactive.\nIf both `disabled` and `inactive` are true, `disabled` takes precedence."
-    },
-    {
-      "name": "leadingIcon",
-      "type": "React.ComponentType<OcticonProps>",
-      "description": "An icon to display before the button text.",
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "leadingVisual",
-      "type": "React.ElementType",
-      "description": "A visual to display before the button text."
+      "derive": true
     },
     {
       "name": "loading",
-      "type": "boolean",
-      "description": "When true, the button is in a loading state. A spinner replaces the button's content and the button automatically announces its loading state to screen readers through a built-in, visually hidden live region. Do not add your own separate `aria-live` loading message for the button, as that would cause a duplicate announcement."
+      "derive": true
     },
     {
       "name": "loadingAnnouncement",
-      "type": "string",
-      "defaultValue": "'Loading'",
-      "description": "The text announced to screen readers through the built-in, visually hidden live region when the button enters its loading state. Requires the `loading` prop to be true."
+      "derive": true
     },
     {
       "name": "ref",
@@ -155,46 +139,31 @@
     },
     {
       "name": "size",
-      "type": "'small'\n| 'medium'\n| 'large'",
-      "defaultValue": "'medium'"
-    },
-    {
-      "name": "trailingIcon",
-      "type": "React.ComponentType<OcticonProps>",
-      "description": "An icon to display after the button text.",
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "trailingVisual",
-      "type": "React.ElementType",
-      "description": "A visual to display after the button text."
+      "derive": true
     },
     {
       "name": "trailingAction",
-      "type": "React.ElementType",
-      "description": "Trailing action appears to the right of the trailing visual and is always locked to the end"
+      "derive": true
     },
     {
       "name": "variant",
-      "type": "'default'\n| 'primary'\n| 'danger'\n| 'invisible'\n| 'link'",
-      "defaultValue": "'default'",
-      "description": "Change the visual style of the button."
+      "derive": true
     },
     {
       "name": "labelWrap",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Whether the button label should wrap to multiple lines of it is longer than the button width."
+      "derive": true
     },
     {
       "name": "disabled",
-      "type": "boolean",
-      "description": "Avoid disabling buttons because it will make them inaccessible to users who rely on keyboard navigation. Buttons that are disabled can not be clicked, selected, or navigated through.",
-      "defaultValue": ""
+      "derive": true
+    },
+    {
+      "name": "notificationIndicator",
+      "derive": true
     }
-  ],
-  "passthrough": {
-    "element": "button",
-    "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes"
-  }
+  ]
 }

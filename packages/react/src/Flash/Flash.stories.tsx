@@ -1,30 +1,30 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Flash from './Flash'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/Flash',
   component: Flash,
-} as Meta<typeof Flash>
+})
 
-export const Default = () => <Flash>Default</Flash>
+export const Default = meta.story(() => <Flash>Default</Flash>)
 
-export const Playground: StoryFn<typeof Flash> = args => <Flash {...args}>Default</Flash>
-
-Playground.args = {
-  variant: 'default',
-}
-
-Playground.argTypes = {
-  as: {
-    controls: false,
-    table: {
-      disable: true,
+export const Playground = meta.story({
+  render: args => <Flash {...args}>Default</Flash>,
+  args: {
+    variant: 'default',
+  },
+  argTypes: {
+    as: {
+      controls: false,
+      table: {
+        disable: true,
+      },
+    },
+    ref: {
+      controls: false,
+      table: {
+        disable: true,
+      },
     },
   },
-  ref: {
-    controls: false,
-    table: {
-      disable: true,
-    },
-  },
-}
+})

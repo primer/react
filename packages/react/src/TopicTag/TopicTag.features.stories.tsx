@@ -1,15 +1,15 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {TopicTag} from './TopicTag'
 import {TopicTagGroup} from './TopicTagGroup'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/TopicTag/Features',
   component: TopicTag,
-} satisfies Meta<typeof TopicTag>
+})
 
-export const AsButton = () => <TopicTag as="button">react</TopicTag>
+export const AsButton = meta.story(() => <TopicTag as="button">react</TopicTag>)
 
-export const AsGroup = () => {
+export const AsGroup = meta.story(() => {
   const tags = [
     'react',
     'nodejs',
@@ -32,4 +32,4 @@ export const AsGroup = () => {
       ))}
     </TopicTagGroup>
   )
-}
+})

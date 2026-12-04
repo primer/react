@@ -18,11 +18,30 @@ In order to validate that the properties taken from TypeScript and the authored 
 npx doc-gen validate ./packages/react/src/Button
 ```
 
-This will display a table summary of all props found in `.docs.json` and ensure they are also present in TypeScript.
+This will display a table summary of all props found in `.docs.json` and ensure they are also present in TypeScript. Props marked `derive` are compared after their TypeScript values are merged in, matching what the build publishes.
 
 #### Deriving Props from TS
 
-In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. Any property marked as _derived_ that are not found within the TS source will throw an error.
+In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. A subcomponent named after another export from the same entry file (e.g. `Table` or `Table.Head` documented in `DataTable.docs.json`) maps to that export and its static properties. Any property marked as _derived_ that are not found within the TS source will throw an error.
+
+Derived types are printed as declared in the source (e.g. `typeof Group`, `React.ReactNode`), with these rules:
+
+- Type aliases keep their name only when they're exported from a public entry point of the package. Other aliases are replaced by the type they stand for; generic aliases and aliases of a generic application like `Exclude<…>` print the resolved type. Public entry points are the `types` paths in the package.json `exports`, mapped back to source through the `outDir` and `rootDir` of `tsconfig.build.json` (or `tsconfig.json`).
+- Type lookups (`Props['key']`, `keyof typeof MAP`) print the resolved type.
+- A bare generic parameter, such as a polymorphic `as?: As`, prints its constraint (or its default when it has no constraint).
+- A prop declared in several places (e.g. in each variant of a union) prints its declared type when every declaration matches, and the resolved type otherwise.
+
+The description, `@default`, and `@deprecated` (which sets `deprecated: true`) come from the first local declaration with JSDoc, so docs from several declarations aren't joined. When no local declaration has JSDoc, TypeScript's docs for the prop are used, including docs inherited from a base type.
+
+Props that only come from third-party types such as `@types/react` are not derived, and their names are listed in `inheritedProps`. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
+
+#### Passthrough
+
+For each component and subcomponent in a docs.json that derives props, `passthrough` (where props the component doesn't declare go) is derived when it isn't authored. An authored `passthrough` always wins.
+
+- A component typed with an element as its first type argument, e.g. `PolymorphicForwardRefComponent<'a', Props>` or `<typeof TextInput, Props>`, passes through to that element.
+- Otherwise the props type is searched through intersections, local aliases, interface `extends`, and generic wrappers like `Omit<…>` for another public component's props (`ButtonProps` -> `Button`) or an HTML element (`React.ComponentPropsWithoutRef<'div'>`, `React.HTMLAttributes<HTMLDivElement>`). The component's own props and `Pick<…>` don't count.
+- Elements link to their MDN attributes page, and components link to `/react/<Component>`.
 
 <table>
 <tr><td>Before</td><td>After</td></tr>

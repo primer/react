@@ -1,13 +1,14 @@
+import preview from '../../.storybook/preview'
 import Radio from '../Radio'
 import RadioGroup from '.'
 import FormControl from '../FormControl'
 import classes from './RadioGroup.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/RadioGroup/Features',
-}
+})
 
-export const VisuallyHiddenLabel = () => (
+export const VisuallyHiddenLabel = meta.story(() => (
   <RadioGroup name="defaultRadioGroup">
     <RadioGroup.Label visuallyHidden>Choices</RadioGroup.Label>
     <FormControl>
@@ -23,9 +24,9 @@ export const VisuallyHiddenLabel = () => (
       <FormControl.Label>Choice three</FormControl.Label>
     </FormControl>
   </RadioGroup>
-)
+))
 
-export const WithExternalLabel = () => (
+export const WithExternalLabel = meta.story(() => (
   <>
     <div id="choiceHeading" className={classes.ExternalLabel}>
       External label
@@ -45,9 +46,9 @@ export const WithExternalLabel = () => (
       </FormControl>
     </RadioGroup>
   </>
-)
+))
 
-export const Error = () => (
+export const Error = meta.story(() => (
   <RadioGroup name="defaultRadioGroup">
     <RadioGroup.Label>Choices</RadioGroup.Label>
     <FormControl>
@@ -64,9 +65,9 @@ export const Error = () => (
     </FormControl>
     <RadioGroup.Validation variant="error">Something went wrong</RadioGroup.Validation>
   </RadioGroup>
-)
+))
 
-export const Success = () => (
+export const Success = meta.story(() => (
   <RadioGroup name="defaultRadioGroup">
     <RadioGroup.Label>Choices</RadioGroup.Label>
     <FormControl>
@@ -83,9 +84,9 @@ export const Success = () => (
     </FormControl>
     <RadioGroup.Validation variant="success">Great job!</RadioGroup.Validation>
   </RadioGroup>
-)
+))
 
-export const Caption = () => (
+export const Caption = meta.story(() => (
   <RadioGroup name="defaultRadioGroup">
     <RadioGroup.Label>Choices</RadioGroup.Label>
     <RadioGroup.Caption>Caption</RadioGroup.Caption>
@@ -102,4 +103,4 @@ export const Caption = () => (
       <FormControl.Label>Choice three</FormControl.Label>
     </FormControl>
   </RadioGroup>
-)
+))

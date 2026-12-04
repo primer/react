@@ -1,13 +1,13 @@
-import type {StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {useEffect, useState} from 'react'
 import {AriaStatus} from './AriaStatus'
 
-export default {
+const meta = preview.meta({
   title: 'Components/AriaStatus',
   component: AriaStatus,
-}
+})
 
-export const Default = () => {
+export const Default = meta.story(() => {
   const [message, setMessage] = useState('Default message')
 
   useEffect(() => {
@@ -20,9 +20,9 @@ export const Default = () => {
   }, [])
 
   return <AriaStatus>{message}</AriaStatus>
-}
+})
 
-export const Playground: StoryObj = {
+export const Playground = meta.story({
   argTypes: {
     announceOnShow: {
       control: 'boolean',
@@ -37,4 +37,4 @@ export const Playground: StoryObj = {
   render: args => {
     return <AriaStatus {...args}>Example message</AriaStatus>
   },
-}
+})

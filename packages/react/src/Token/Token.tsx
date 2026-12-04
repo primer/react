@@ -17,8 +17,7 @@ import {clsx} from 'clsx'
 // TODO: This is a temporary solution until we figure out why these methods are causing type errors.
 export interface TokenProps extends TokenBaseProps {
   /**
-   * A component that renders before the token text
-   * disabled when size is 'small'
+   * A component that renders before the token text. It is not rendered when `size` is `'small'`.
    */
   leadingVisual?: React.ElementType
 }

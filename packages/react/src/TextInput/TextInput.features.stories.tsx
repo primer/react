@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import {useState} from 'react'
 import FormControl from '../FormControl'
@@ -6,24 +7,23 @@ import {Stack} from '../Stack'
 import type {TextInputProps} from '../TextInput'
 import TextInput from '../TextInput'
 import {CalendarIcon, CheckIcon, XCircleFillIcon} from '@primer/octicons-react'
-import type {FormControlArgs} from '../utils/story-helpers'
 import {formControlArgTypes, textInputExcludedControlKeys} from '../utils/story-helpers'
 import classes from './TextInput.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/TextInput/Features',
-}
+})
 
-export const Disabled = () => (
+export const Disabled = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <TextInput disabled />
     </FormControl>
   </form>
-)
+))
 
-export const WithCaption = () => (
+export const WithCaption = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -31,9 +31,9 @@ export const WithCaption = () => (
       <TextInput />
     </FormControl>
   </form>
-)
+))
 
-export const VisuallyHiddenLabel = () => (
+export const VisuallyHiddenLabel = meta.story(() => (
   <form>
     <Heading as="h2" variant="small">
       Primer form title
@@ -44,9 +44,9 @@ export const VisuallyHiddenLabel = () => (
       <FormControl.Caption>Label is visually hidden; the title describes the purpose visually</FormControl.Caption>
     </FormControl>
   </form>
-)
+))
 
-export const Error = () => (
+export const Error = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -54,9 +54,9 @@ export const Error = () => (
       <FormControl.Validation variant="error">Something went wrong</FormControl.Validation>
     </FormControl>
   </form>
-)
+))
 
-export const Success = () => (
+export const Success = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -64,45 +64,45 @@ export const Success = () => (
       <FormControl.Validation variant="success">Something went wrong</FormControl.Validation>
     </FormControl>
   </form>
-)
+))
 
-export const Block = () => (
+export const Block = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <TextInput block />
     </FormControl>
   </form>
-)
+))
 
-export const Small = () => (
+export const Small = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <TextInput size="small" />
     </FormControl>
   </form>
-)
+))
 
-export const Large = () => (
+export const Large = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
       <TextInput size="large" />
     </FormControl>
   </form>
-)
+))
 
-export const Required = () => (
+export const Required = meta.story(() => (
   <form>
     <FormControl required>
       <FormControl.Label>Default label</FormControl.Label>
       <TextInput size="large" />
     </FormControl>
   </form>
-)
+))
 
-export const WithLeadingVisual = () => {
+export const WithLeadingVisual = meta.story(() => {
   const Checkmark = () => <CheckIcon aria-label="Checkmark" />
 
   return (
@@ -117,9 +117,9 @@ export const WithLeadingVisual = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithTrailingIcon = () => {
+export const WithTrailingIcon = meta.story(() => {
   const Checkmark = () => <CheckIcon aria-label="Checkmark" />
 
   return (
@@ -134,9 +134,9 @@ export const WithTrailingIcon = () => {
       </FormControl>
     </div>
   )
-}
+})
 
-export const WithTrailingAction = () => {
+export const WithTrailingAction = meta.story(() => {
   const [value, setValue] = useState('sample text')
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -160,9 +160,9 @@ export const WithTrailingAction = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithTooltipDirection = () => {
+export const WithTooltipDirection = meta.story(() => {
   const [value, setValue] = useState('sample text')
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,124 +191,125 @@ export const WithTooltipDirection = () => {
       </FormControl>
     </form>
   )
-}
+})
 
 const Calendar = () => <CalendarIcon aria-label="Calendar" />
 
-export const WithLoadingIndicator = (args: FormControlArgs<TextInputProps>) => {
-  return (
-    <div>
-      <h3>No visual</h3>
+export const WithLoadingIndicator = meta.type<{args: TextInputProps}>().story({
+  render: (args: TextInputProps) => {
+    return (
+      <div>
+        <h3>No visual</h3>
 
-      <div className={classes.MarginBottom}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput value="auto" {...args} />
-        </FormControl>
-      </div>
-      <div className={classes.MarginBottom}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput value="leading" {...args} loaderPosition="leading" />
-        </FormControl>
-      </div>
-      <div className={classes.MarginBottomLarge}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput value="trailing" {...args} loaderPosition="trailing" />
-        </FormControl>
-      </div>
-
-      <h3>Leading visual</h3>
-
-      <div className={classes.MarginBottom}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput leadingVisual={Calendar} {...args} value="auto" />
-        </FormControl>
-      </div>
-      <div className={classes.MarginBottom}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput leadingVisual={Calendar} {...args} loaderPosition="leading" value="leading" />
-        </FormControl>
-      </div>
-      <div className={classes.MarginBottomLarge}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput leadingVisual={Calendar} {...args} loaderPosition="trailing" value="trailing" />
-        </FormControl>
-      </div>
-
-      <h3>Trailing visual</h3>
-      <FormControl>
         <div className={classes.MarginBottom}>
           <FormControl>
             <FormControl.Label>Default label</FormControl.Label>
-            <TextInput trailingVisual={Calendar} {...args} value="auto" />
+            <TextInput value="auto" {...args} />
           </FormControl>
         </div>
         <div className={classes.MarginBottom}>
           <FormControl>
             <FormControl.Label>Default label</FormControl.Label>
-            <TextInput trailingVisual={Calendar} {...args} loaderPosition="leading" value="leading" />
+            <TextInput value="leading" {...args} loaderPosition="leading" />
           </FormControl>
         </div>
         <div className={classes.MarginBottomLarge}>
           <FormControl>
             <FormControl.Label>Default label</FormControl.Label>
-            <TextInput trailingVisual={Calendar} {...args} loaderPosition="trailing" value="trailing" />
+            <TextInput value="trailing" {...args} loaderPosition="trailing" />
           </FormControl>
         </div>
-      </FormControl>
 
-      <h3>Both visuals</h3>
+        <h3>Leading visual</h3>
 
-      <div className={classes.MarginBottom}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput size="small" leadingVisual={Calendar} trailingVisual={Calendar} {...args} value="auto" />
-        </FormControl>
-      </div>
-      <div className={classes.MarginBottom}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput
-            leadingVisual={Calendar}
-            trailingVisual={Calendar}
-            {...args}
-            loaderPosition="leading"
-            value="leading"
-          />
-        </FormControl>
-      </div>
-      <div className={classes.MarginBottom}>
-        <FormControl>
-          <FormControl.Label>Default label</FormControl.Label>
-          <TextInput
-            size="large"
-            leadingVisual={Calendar}
-            trailingVisual={Calendar}
-            {...args}
-            loaderPosition="trailing"
-            value="trailing"
-          />
-        </FormControl>
-      </div>
-    </div>
-  )
-}
+        <div className={classes.MarginBottom}>
+          <FormControl>
+            <FormControl.Label>Default label</FormControl.Label>
+            <TextInput leadingVisual={Calendar} {...args} value="auto" />
+          </FormControl>
+        </div>
+        <div className={classes.MarginBottom}>
+          <FormControl>
+            <FormControl.Label>Default label</FormControl.Label>
+            <TextInput leadingVisual={Calendar} {...args} loaderPosition="leading" value="leading" />
+          </FormControl>
+        </div>
+        <div className={classes.MarginBottomLarge}>
+          <FormControl>
+            <FormControl.Label>Default label</FormControl.Label>
+            <TextInput leadingVisual={Calendar} {...args} loaderPosition="trailing" value="trailing" />
+          </FormControl>
+        </div>
 
-WithLoadingIndicator.args = {
-  loading: true,
-}
-WithLoadingIndicator.parameters = {
-  controls: {
-    exclude: [...textInputExcludedControlKeys, 'loaderPosition', ...Object.keys(formControlArgTypes), 'children'],
+        <h3>Trailing visual</h3>
+        <FormControl>
+          <div className={classes.MarginBottom}>
+            <FormControl>
+              <FormControl.Label>Default label</FormControl.Label>
+              <TextInput trailingVisual={Calendar} {...args} value="auto" />
+            </FormControl>
+          </div>
+          <div className={classes.MarginBottom}>
+            <FormControl>
+              <FormControl.Label>Default label</FormControl.Label>
+              <TextInput trailingVisual={Calendar} {...args} loaderPosition="leading" value="leading" />
+            </FormControl>
+          </div>
+          <div className={classes.MarginBottomLarge}>
+            <FormControl>
+              <FormControl.Label>Default label</FormControl.Label>
+              <TextInput trailingVisual={Calendar} {...args} loaderPosition="trailing" value="trailing" />
+            </FormControl>
+          </div>
+        </FormControl>
+
+        <h3>Both visuals</h3>
+
+        <div className={classes.MarginBottom}>
+          <FormControl>
+            <FormControl.Label>Default label</FormControl.Label>
+            <TextInput size="small" leadingVisual={Calendar} trailingVisual={Calendar} {...args} value="auto" />
+          </FormControl>
+        </div>
+        <div className={classes.MarginBottom}>
+          <FormControl>
+            <FormControl.Label>Default label</FormControl.Label>
+            <TextInput
+              leadingVisual={Calendar}
+              trailingVisual={Calendar}
+              {...args}
+              loaderPosition="leading"
+              value="leading"
+            />
+          </FormControl>
+        </div>
+        <div className={classes.MarginBottom}>
+          <FormControl>
+            <FormControl.Label>Default label</FormControl.Label>
+            <TextInput
+              size="large"
+              leadingVisual={Calendar}
+              trailingVisual={Calendar}
+              {...args}
+              loaderPosition="trailing"
+              value="trailing"
+            />
+          </FormControl>
+        </div>
+      </div>
+    )
   },
-}
+  args: {
+    loading: true,
+  },
+  parameters: {
+    controls: {
+      exclude: [...textInputExcludedControlKeys, 'loaderPosition', ...Object.keys(formControlArgTypes), 'children'],
+    },
+  },
+})
 
-export const WithAutocompleteAttribute = () => (
+export const WithAutocompleteAttribute = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>First name</FormControl.Label>
@@ -319,9 +320,9 @@ export const WithAutocompleteAttribute = () => (
       <TextInput autoComplete="family-name" />
     </FormControl>
   </form>
-)
+))
 
-export const WithCharacterLimit = () => {
+export const WithCharacterLimit = meta.story(() => {
   const [value, setValue] = useState('')
 
   return (
@@ -332,9 +333,9 @@ export const WithCharacterLimit = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithCharacterLimitAndCaption = () => {
+export const WithCharacterLimitAndCaption = meta.story(() => {
   const [value, setValue] = useState('')
 
   return (
@@ -346,9 +347,9 @@ export const WithCharacterLimitAndCaption = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithCharacterLimitExceeded = () => {
+export const WithCharacterLimitExceeded = meta.story(() => {
   const [value, setValue] = useState('This is a very long text that exceeds the limit')
 
   return (
@@ -360,4 +361,4 @@ export const WithCharacterLimitExceeded = () => {
       </FormControl>
     </form>
   )
-}
+})

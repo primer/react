@@ -44,7 +44,6 @@ const config = defineConfig([
     'contributor-docs/adrs/*',
     'examples/codesandbox/**/*',
     'packages/react/src/utils/polymorphic.ts',
-    'packages/styled-react/src/polymorphic.ts',
     '**/storybook-static',
     '**/CHANGELOG.md',
     '**/node_modules/**/*',
@@ -63,7 +62,6 @@ const config = defineConfig([
   reactHooks.configs.flat['recommended-latest'],
   {
     files: ['**/*.{jsx,tsx}'],
-    ignores: ['packages/styled-react/src/index.tsx'],
     plugins: {
       'react-refresh': reactRefreshPlugin,
     },
@@ -205,7 +203,7 @@ const config = defineConfig([
 
   // rules which apply only to JS
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,mjs}'],
     rules: {
       'eslint-comments/no-use': 'off',
       'import/no-namespace': 'off',
@@ -405,20 +403,6 @@ const config = defineConfig([
     files: ['**/next-env.d.ts'],
     rules: {
       '@typescript-eslint/triple-slash-reference': 'off',
-    },
-  },
-
-  // packages/styled-react overrides
-  {
-    files: ['packages/styled-react/**/*.{ts,tsx}'],
-    rules: {},
-  },
-  {
-    files: ['packages/styled-react/**/*.test.{ts,tsx}'],
-    rules: {
-      'github/a11y-aria-label-is-well-formatted': 'off',
-      'github/a11y-svg-has-accessible-name': 'off',
-      'primer-react/direct-slot-children': 'off',
     },
   },
 ])
