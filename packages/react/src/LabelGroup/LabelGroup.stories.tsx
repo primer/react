@@ -80,7 +80,6 @@ Playground.argTypes = {
   },
   autoTruncateTokens: {
     name: 'Truncate to fit width',
-    defaultValue: false,
     control: {
       type: 'boolean',
     },

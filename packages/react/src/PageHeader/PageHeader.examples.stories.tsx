@@ -41,9 +41,10 @@ const meta: Meta = {
   args: {},
 }
 
-const setViewportParamToNarrow = {
+const narrowViewportGlobals = {
   viewport: {
-    defaultViewport: 'small',
+    value: 'small',
+    isRotated: false,
   },
 }
 export const Webhooks = () => (
@@ -70,7 +71,7 @@ export const WebhooksOnNarrowViewport = () => {
   return <Webhooks />
 }
 
-WebhooksOnNarrowViewport.parameters = setViewportParamToNarrow
+WebhooksOnNarrowViewport.globals = narrowViewportGlobals
 
 export const PullRequestPage = () => (
   <div className={classes.PaddingContainer}>
@@ -141,7 +142,7 @@ export const PullRequestPageOnNarrowViewport = () => {
   return <PullRequestPage />
 }
 
-PullRequestPageOnNarrowViewport.parameters = setViewportParamToNarrow
+PullRequestPageOnNarrowViewport.globals = narrowViewportGlobals
 
 export const FilesPage = () => (
   <div className={classes.PaddingContainer}>
@@ -537,6 +538,6 @@ export const IssuesPage = () => {
   )
 }
 
-FilesPageOnNarrowViewport.parameters = setViewportParamToNarrow
+FilesPageOnNarrowViewport.globals = narrowViewportGlobals
 
 export default meta

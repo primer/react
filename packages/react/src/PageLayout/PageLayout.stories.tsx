@@ -239,7 +239,6 @@ const meta: Meta = {
     },
     'Pane.minWidth': {
       type: 'number',
-      defaultValue: 256,
       table: {category: 'Pane props'},
     },
     'Pane.sticky': {

@@ -78,8 +78,23 @@ export type ActionListItemProps<As extends React.ElementType = 'li'> = ExcludeSe
    * Class name applied to the item's root element.
    */
   className?: string
+  /**
+   * Has no effect on `ActionList.Item`. Accepted so item objects from `FilteredActionList` and `SelectPanel` can be spread onto it.
+   *
+   * @private
+   */
   groupId?: string
+  /**
+   * Has no effect on `ActionList.Item`. Accepted so item objects from `FilteredActionList` and `SelectPanel` can be spread onto it.
+   *
+   * @private
+   */
   renderItem?: (item: React.FC<React.PropsWithChildren<MenuItemProps>>) => React.ReactNode
+  /**
+   * Has no effect on `ActionList.Item`. Accepted so item objects from `FilteredActionList` and `SelectPanel` can be spread onto it.
+   *
+   * @private
+   */
   handleAddItem?: (item: React.FC<React.PropsWithChildren<MenuItemProps>>) => void
   /**
    * Has no effect on `ActionList.Item`. Use `ActionList.LinkItem` to render a link.

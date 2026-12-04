@@ -290,6 +290,7 @@ function Panel({
   height,
   width,
   id,
+  anchorId: externalAnchorId,
   message,
   notice,
   onCancel,
@@ -379,7 +380,8 @@ function Panel({
   const shouldOrderSelectedFirst =
     useFeatureFlag('primer_react_select_panel_order_selected_at_top') && showSelectedOptionsFirst
   const {isReferenced, labelId} = useFormControlContext()
-  const selectedValueId = id ? `${id}-selected-value` : undefined
+  const anchorId = externalAnchorId ?? id
+  const selectedValueId = anchorId ? `${anchorId}-selected-value` : undefined
 
   // Single select modals work differently, they have an intermediate state where the user has selected an item but
   // has not yet confirmed the selection. This is the only time the user can cancel the selection.
@@ -1028,7 +1030,7 @@ function Panel({
         focusZoneSettings={focusZoneSettings}
         height={height}
         width={width}
-        anchorId={id}
+        anchorId={anchorId}
         variant={usingFullScreenOnNarrow ? {regular: 'anchored', narrow: 'fullscreen'} : undefined}
         pinPosition={!height}
         className={classes.Overlay}
