@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {useState} from 'react'
 import {CheckCircleIcon, EyeIcon, IssueOpenedIcon} from '@primer/octicons-react'
 import type {ComponentProps} from '../utils/types'
@@ -14,7 +14,7 @@ import {
 } from './internal/timelinePlaygroundData'
 import classes from './Timeline.filter.features.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Features',
   component: Timeline,
   subcomponents: {
@@ -22,7 +22,7 @@ export default {
     'Timeline.Badge': Timeline.Badge,
     'Timeline.Body': Timeline.Body,
   },
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
 // The single representative surface for this demo. `issue` offers the richest
 // category set (status / references / moderation / metadata).
@@ -119,7 +119,7 @@ function ViewingFilterMenu({
  * authoritative Timeline event taxonomy lives in github-ui as
  * `@github-ui/timeline-taxonomy`; primer/react is taxonomy-agnostic.
  */
-export const WithFiltering = () => {
+export const WithFiltering = meta.story(() => {
   const surface = PLAYGROUND_SURFACES[SURFACE_ID]
   const categoryIds = playgroundCategoryIds(SURFACE_ID)
   const options: ViewingOption[] = categoryIds.map(id => ({
@@ -204,4 +204,4 @@ export const WithFiltering = () => {
       </Timeline>
     </Examples>
   )
-}
+})

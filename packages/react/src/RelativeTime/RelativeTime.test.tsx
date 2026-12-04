@@ -1,6 +1,8 @@
 import {hydrateRoot, type Root} from 'react-dom/client'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {commands} from 'vitest/browser'
+import {createRef} from 'react'
+import type {RelativeTimeElement} from '@github/relative-time-element'
 import RelativeTime from '.'
 import {act, render} from '@testing-library/react'
 import {implementsClassName} from '../utils/testing'
@@ -10,6 +12,13 @@ describe('RelativeTime', () => {
   it('renders a <relative-time>', () => {
     const {container} = render(<RelativeTime />)
     expect(container.firstChild?.nodeName.toLowerCase()).toEqual('relative-time')
+  })
+
+  it('forwards its ref to the <relative-time> element', () => {
+    const ref = createRef<RelativeTimeElement>()
+    const {container} = render(<RelativeTime ref={ref} />)
+
+    expect(ref.current).toBe(container.firstChild)
   })
 
   it('renders data-component attribute', () => {

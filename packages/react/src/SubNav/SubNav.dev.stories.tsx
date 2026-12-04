@@ -1,18 +1,18 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import SubNav from './SubNav'
 import type {ComponentProps} from '../utils/types'
 
 import styles from './SubNav.dev.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SubNav>}>().meta({
   title: 'Components/SubNav/Dev',
   component: SubNav,
   subcomponents: {
     'SubNav.Link': SubNav.Link,
   },
-} as Meta<ComponentProps<typeof SubNav>>
+})
 
-export const WithCss = () => (
+export const WithCss = meta.story(() => (
   <SubNav aria-label="Main" className={styles.SubNavDev}>
     <SubNav.Links className={styles.SubNavLinksDev}>
       <SubNav.Link href="#home" selected className={styles.SubNavLinkDev}>
@@ -26,4 +26,4 @@ export const WithCss = () => (
       </SubNav.Link>
     </SubNav.Links>
   </SubNav>
-)
+))

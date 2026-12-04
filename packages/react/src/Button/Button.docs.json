@@ -165,9 +165,5 @@
       "name": "notificationIndicator",
       "derive": true
     }
-  ],
-  "passthrough": {
-    "element": "button",
-    "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes"
-  }
+  ]
 }

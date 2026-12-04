@@ -298,6 +298,21 @@ describe('ActionList.LinkItem', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
+  it('renders anchor attributes', async () => {
+    render(
+      <ActionList>
+        <ActionList.LinkItem href="/docs" download="file.txt" hrefLang="en" referrerPolicy="no-referrer" title="Docs">
+          Docs
+        </ActionList.LinkItem>
+      </ActionList>,
+    )
+    const link = page.getByRole('link', {name: 'Docs'})
+    await expect.element(link).toHaveAttribute('download', 'file.txt')
+    await expect.element(link).toHaveAttribute('hreflang', 'en')
+    await expect.element(link).toHaveAttribute('referrerpolicy', 'no-referrer')
+    await expect.element(link).toHaveAttribute('title', 'Docs')
+  })
+
   describe('as prop', () => {
     it('supports polymorphic LinkItem with as prop', async () => {
       const CustomLink = React.forwardRef<

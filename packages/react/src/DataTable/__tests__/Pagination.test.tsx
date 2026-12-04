@@ -3,10 +3,23 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {Pagination} from '../Pagination'
 import {act, fireEvent, render} from '@testing-library/react'
 import {StrictMode, useCallback, useState} from 'react'
+import {implementsClassName} from '../../utils/testing'
+import classes from '../Pagination.module.css'
 
 describe('Table.Pagination', () => {
   beforeEach(async () => {
     await page.viewport(1400, 728)
+  })
+
+  implementsClassName(
+    props => <Pagination aria-label="Pagination" totalCount={100} {...props} />,
+    classes.TablePagination,
+  )
+
+  it('should support additional props on the navigation landmark', () => {
+    const {container} = render(<Pagination aria-label="Pagination" totalCount={100} data-testid="pagination" />)
+    expect(container.querySelector('nav')).toHaveAttribute('data-testid', 'pagination')
+    expect(container.querySelector('nav')).toHaveAttribute('data-component', 'Table.Pagination')
   })
 
   it('should render a navigation landmark with an accessible name provided by `aria-label`', async () => {

@@ -1,17 +1,20 @@
+import preview from '../../../.storybook/preview'
 import {useState} from 'react'
 import type {ComponentProps} from '../../utils/types'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import UnderlinePanels from './UnderlinePanels'
 import {AnchoredOverlay} from '../../AnchoredOverlay'
 import {Button} from '../../Button'
 
-export default {
+const meta = preview.type<{args: Omit<ComponentProps<typeof UnderlinePanels>, 'children'>}>().meta({
   title: 'Experimental/Components/UnderlinePanels/Dev',
   component: UnderlinePanels,
+  args: {
+    children: null,
+  },
   subcomponents: {Tab: UnderlinePanels.Tab, Panel: UnderlinePanels.Panel},
-} as Meta<ComponentProps<typeof UnderlinePanels>>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <UnderlinePanels aria-label="Select a tab">
     <UnderlinePanels.Tab>Tab 1</UnderlinePanels.Tab>
     <UnderlinePanels.Tab>Tab 2</UnderlinePanels.Tab>
@@ -20,36 +23,41 @@ export const Default = () => (
     <UnderlinePanels.Panel>Panel 2</UnderlinePanels.Panel>
     <UnderlinePanels.Panel>Panel 3</UnderlinePanels.Panel>
   </UnderlinePanels>
-)
+))
 
-export const SingleTabPlayground: StoryFn<ComponentProps<typeof UnderlinePanels.Tab>> = args => {
-  return (
-    <UnderlinePanels aria-label="Select a tab">
-      <UnderlinePanels.Tab {...args}>Users</UnderlinePanels.Tab>
-      <UnderlinePanels.Panel>Users Panel</UnderlinePanels.Panel>
-    </UnderlinePanels>
-  )
-}
-
-SingleTabPlayground.args = {
-  'aria-selected': true,
-  counter: '14K',
-}
-
-SingleTabPlayground.argTypes = {
-  'aria-selected': {
-    control: {
-      type: 'boolean',
+export const SingleTabPlayground = meta
+  .type<{
+    args: Omit<ComponentProps<typeof UnderlinePanels.Tab>, 'children'>
+  }>()
+  .story({
+    render: args => {
+      return (
+        <UnderlinePanels aria-label="Select a tab">
+          <UnderlinePanels.Tab {...args}>Users</UnderlinePanels.Tab>
+          <UnderlinePanels.Panel>Users Panel</UnderlinePanels.Panel>
+        </UnderlinePanels>
+      )
     },
-  },
-  counter: {
-    control: {
-      type: 'text',
+    args: {
+      'aria-selected': true,
+      counter: '14K',
+      children: 'Users',
     },
-  },
-}
+    argTypes: {
+      'aria-selected': {
+        control: {
+          type: 'boolean',
+        },
+      },
+      counter: {
+        control: {
+          type: 'text',
+        },
+      },
+    },
+  })
 
-export const InOverlay = () => {
+export const InOverlay = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -71,4 +79,4 @@ export const InOverlay = () => {
       </UnderlinePanels>
     </AnchoredOverlay>
   )
-}
+})
