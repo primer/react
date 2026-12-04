@@ -208,7 +208,6 @@ export default defineMain({
     getAbsolutePath('@storybook/addon-links'),
     getAbsolutePath('@storybook/addon-docs'),
     getAbsolutePath('@github-ui/storybook-addon-performance-panel'),
-    getAbsolutePath('@storybook/addon-mcp'),
   ],
 
   framework: {

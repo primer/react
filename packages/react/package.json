@@ -112,7 +112,6 @@
     "@storybook/addon-a11y": "11.0.0-beta.5",
     "@storybook/addon-docs": "11.0.0-beta.5",
     "@storybook/addon-links": "11.0.0-beta.5",
-    "@storybook/addon-mcp": "11.0.0-beta.5",
     "@storybook/icons": "^2.2.0",
     "@storybook/react-vite": "11.0.0-beta.5",
     "@testing-library/dom": "^10.4.0",
