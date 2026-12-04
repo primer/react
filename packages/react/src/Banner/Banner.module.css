@@ -158,8 +158,7 @@
 }
 
 .BannerIcon svg {
-  /* 20px is the line box height of the trailing action buttons */
-  height: var(--base-size-20);
+  height: 1lh;
   /* stylelint-disable-next-line primer/colors */
   color: var(--banner-icon-fgColor);
   /* stylelint-disable-next-line primer/colors */
