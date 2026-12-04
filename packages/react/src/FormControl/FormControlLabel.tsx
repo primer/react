@@ -61,11 +61,11 @@ const FormControlLabel: FCWithSlotMarker<
           id: resolvedId,
           className,
           visuallyHidden,
-          required,
           requiredText,
           requiredIndicator,
-          disabled,
           ...props,
+          required: required ?? props.required,
+          disabled: disabled ?? props.disabled,
         }
       : {
           as,
@@ -73,11 +73,11 @@ const FormControlLabel: FCWithSlotMarker<
           className,
           visuallyHidden,
           htmlFor: isReferenced === false ? undefined : htmlFor || formControlId,
-          required,
           requiredText,
           requiredIndicator,
-          disabled,
           ...props,
+          required: required ?? props.required,
+          disabled: disabled ?? props.disabled,
         }
 
   return (
