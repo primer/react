@@ -1,19 +1,19 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
-import type {Meta} from '@storybook/react-vite'
 import RelativeTime from './RelativeTime'
 import Link from '../Link'
 import {Tooltip} from '../TooltipV2'
 import {Button} from '../Button'
 import {Stack} from '../Stack'
 
-const meta: Meta<typeof RelativeTime> = {
+const meta = preview.type<{args: {date?: Date}}>().meta({
   title: 'Components/RelativeTime/Examples',
-  component: RelativeTime,
-}
+  component: RelativeTime as React.ComponentType<{date?: Date}>,
+})
 
-export default meta
+type Story = ReturnType<typeof meta.story>
 
-export const DynamicRelativeTime = () => {
+export const DynamicRelativeTime: Story = meta.story(() => {
   const [time, setTime] = React.useState(false)
   return (
     <Stack>
@@ -38,9 +38,9 @@ export const DynamicRelativeTime = () => {
       </div>
     </Stack>
   )
-}
+})
 
-export const LongDate = () => (
+export const LongDate: Story = meta.story(() => (
   <RelativeTime
     date={new Date('2020-01-01T00:00:00Z')}
     minute="2-digit"
@@ -52,12 +52,12 @@ export const LongDate = () => (
     prefix=""
     noTitle
   />
-)
+))
 
-export const LinkWithTooltip = () => (
+export const LinkWithTooltip: Story = meta.story(() => (
   <Tooltip text={new Date('2020-01-01T00:00:00Z').toString()}>
     <Link href="https://www.github.com">
       <RelativeTime date={new Date('2020-01-01T00:00:00Z')} noTitle={true} />
     </Link>
   </Tooltip>
-)
+))

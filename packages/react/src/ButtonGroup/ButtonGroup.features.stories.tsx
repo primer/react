@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
-import type {Meta} from '@storybook/react-vite'
 import ButtonGroup from './ButtonGroup'
 import {IconButton, Button} from '../Button'
 import {PlusIcon, DashIcon, TriangleDownIcon} from '@primer/octicons-react'
@@ -7,20 +7,20 @@ import {ActionMenu} from '../ActionMenu'
 import {ActionList} from '../ActionList'
 import {Tooltip} from '../next'
 
-export default {
+const meta = preview.meta({
   title: 'Components/ButtonGroup/Features',
   component: ButtonGroup,
-} as Meta<typeof ButtonGroup>
+})
 
-export const IconButtons = () => (
+export const IconButtons = meta.story(() => (
   <ButtonGroup>
     {/* We can remove these unsafe props after we resolve https://github.com/primer/react/issues/4129 */}
     <IconButton icon={PlusIcon} aria-label="Add" />
     <IconButton icon={DashIcon} aria-label="Subtract" />
   </ButtonGroup>
-)
+))
 
-export const LoadingButtons = () => {
+export const LoadingButtons = meta.story(() => {
   const handleClick = () => {}
   return (
     <ButtonGroup>
@@ -33,24 +33,24 @@ export const LoadingButtons = () => {
       </Tooltip>
     </ButtonGroup>
   )
-}
+})
 
-export const IconButtonsWithTooltip = () => (
+export const IconButtonsWithTooltip = meta.story(() => (
   <ButtonGroup>
     <IconButton icon={PlusIcon} aria-label="Add" />
     <IconButton icon={DashIcon} aria-label="Subtract" />
   </ButtonGroup>
-)
-export const ButtonAndLink = () => (
+))
+export const ButtonAndLink = meta.story(() => (
   <ButtonGroup>
     <Button>Button</Button>
     <Button as="a" href="https://primer.style">
       Link
     </Button>
   </ButtonGroup>
-)
+))
 
-export const LinksWithTooltip = () => (
+export const LinksWithTooltip = meta.story(() => (
   <ButtonGroup>
     <Tooltip text="Additonal text for link 1" direction="s">
       <Button as="a" href="https://primer.style">
@@ -63,9 +63,9 @@ export const LinksWithTooltip = () => (
       </Button>
     </Tooltip>
   </ButtonGroup>
-)
+))
 
-export const InactiveButtonsGroup = () => {
+export const InactiveButtonsGroup = meta.story(() => {
   const primaryButton = (
     <Button inactive={true} aria-disabled={true} onClick={() => {}}>
       Primary Button
@@ -95,9 +95,9 @@ export const InactiveButtonsGroup = () => {
       </ActionMenu>
     </ButtonGroup>
   )
-}
+})
 
-export const DropdownSplit = () => {
+export const DropdownSplit = meta.story(() => {
   const actions = ['Action one', 'Action two', 'Action three']
   const [selectedActionIndex, setSelectedActionIndex] = React.useState<number>(0)
   const selectedAction = actions[selectedActionIndex]
@@ -131,12 +131,12 @@ export const DropdownSplit = () => {
       </ActionMenu>
     </ButtonGroup>
   )
-}
+})
 
-export const AsToolbar = () => (
+export const AsToolbar = meta.story(() => (
   <ButtonGroup role="toolbar">
     <Button>Button 1</Button>
     <Button>Button 2</Button>
     <Button>Button 3</Button>
   </ButtonGroup>
-)
+))

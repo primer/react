@@ -1,4 +1,4 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {KeybindingHint, type KeybindingHintProps} from '.'
 import {Button} from '../Button'
 import {ActionList} from '../ActionList'
@@ -6,12 +6,12 @@ import FormControl from '../FormControl'
 import TextInput from '../TextInput'
 import classes from './KeybindingHint.examples.stories.module.css'
 
-export default {
+const meta = preview.type<{args: KeybindingHintProps}>().meta({
   title: 'Experimental/Components/KeybindingHint/Examples',
   component: KeybindingHint,
-} satisfies Meta<typeof KeybindingHint>
+})
 
-export const ButtonExample: StoryObj<KeybindingHintProps> = {
+export const ButtonExample = meta.story({
   render: args => (
     <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
       <div style={{display: 'flex', gap: '8px'}}>
@@ -105,9 +105,9 @@ export const ButtonExample: StoryObj<KeybindingHintProps> = {
     },
   },
   name: 'Button',
-}
+})
 
-export const ActionListExample: StoryObj<KeybindingHintProps> = {
+export const ActionListExample = meta.story({
   render: args => (
     <ActionList className={classes.ActionListExample}>
       <ActionList.Item>Add comment</ActionList.Item>
@@ -122,9 +122,9 @@ export const ActionListExample: StoryObj<KeybindingHintProps> = {
   ),
   args: {keys: 'Mod+c'},
   name: 'ActionList',
-}
+})
 
-export const Prose: StoryObj<KeybindingHintProps> = {
+export const Prose = meta.story({
   render: args => (
     <p>
       Press <KeybindingHint {...args} /> to toggle between write and preview modes.
@@ -134,9 +134,9 @@ export const Prose: StoryObj<KeybindingHintProps> = {
     keys: 'Mod+Shift+P',
     format: 'full',
   },
-}
+})
 
-export const TextInputExample: StoryObj<KeybindingHintProps> = {
+export const TextInputExample = meta.story({
   render: args => (
     <FormControl>
       <FormControl.Label visuallyHidden>Search</FormControl.Label>
@@ -145,4 +145,4 @@ export const TextInputExample: StoryObj<KeybindingHintProps> = {
   ),
   args: {keys: '/'},
   name: 'TextInput',
-}
+})

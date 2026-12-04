@@ -50,8 +50,8 @@ For example, `Button.examples.stories.tsx` uses
   props. Pass its `args` to the component so changing controls updates the preview.
 - Configure controls with `argTypes` on the meta or Playground, or let Storybook
   infer them from `component` and nonempty `args`. Do not disable controls on the
-  Playground. Both CSF object stories and function stories with `.args` and
-  `.argTypes` assignments are supported.
+  Playground. CSF 4 factories, CSF object stories, and function stories with
+  `.args` and `.argTypes` assignments are supported.
 - Feature stories isolate supported variants, states, and behaviors. Examples
   demonstrate compositions or realistic scenarios. Neither replaces the
   component file's `Default` and `Playground`.

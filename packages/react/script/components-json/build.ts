@@ -1,7 +1,13 @@
 import {generate} from '@babel/generator'
 import {parse} from '@babel/parser'
 import {traverse} from '@babel/core'
-import type {ArrowFunctionExpression, Identifier, FunctionDeclaration} from '@babel/types'
+import type {
+  ArrowFunctionExpression,
+  FunctionDeclaration,
+  FunctionExpression,
+  Identifier,
+  ObjectExpression,
+} from '@babel/types'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
 import Ajv from 'ajv'
@@ -267,7 +273,7 @@ function getStorySourceCode(filepath: string) {
       const varDeclaration = path.node.declaration
 
       let id: Identifier | null = null
-      let func: ArrowFunctionExpression | FunctionDeclaration | null = null
+      let func: ArrowFunctionExpression | FunctionDeclaration | FunctionExpression | null = null
 
       if (varDeclaration?.type === 'VariableDeclaration') {
         id = varDeclaration.declarations[0].id as Identifier
@@ -275,17 +281,18 @@ function getStorySourceCode(filepath: string) {
         if (init?.type === 'ArrowFunctionExpression') {
           func = init
         } else if (init?.type === 'ObjectExpression') {
-          const renderProperty = init.properties.find(property => {
-            if (property.type === 'ObjectProperty') {
-              if (property.key.type === 'Identifier') {
-                return property.key.name === 'render'
-              }
-            }
-            return false
-          })
-
-          if (renderProperty?.type === 'ObjectProperty' && renderProperty.value.type === 'ArrowFunctionExpression') {
-            func = renderProperty.value
+          func = getRenderFunction(init)
+        } else if (
+          init?.type === 'CallExpression' &&
+          init.callee.type === 'MemberExpression' &&
+          init.callee.property.type === 'Identifier' &&
+          init.callee.property.name === 'story'
+        ) {
+          const storyConfig = init.arguments.at(0)
+          if (storyConfig?.type === 'ArrowFunctionExpression' || storyConfig?.type === 'FunctionExpression') {
+            func = storyConfig
+          } else if (storyConfig?.type === 'ObjectExpression') {
+            func = getRenderFunction(storyConfig)
           }
         }
       } else if (varDeclaration?.type === 'FunctionDeclaration') {
@@ -319,6 +326,21 @@ function getStorySourceCode(filepath: string) {
 function getStoryName(id: string) {
   const parts = id.split('--')
   return pascalCase(parts[parts.length - 1])
+}
+
+function getRenderFunction(storyObject: ObjectExpression) {
+  const renderProperty = storyObject.properties.find(property => {
+    return property.type === 'ObjectProperty' && property.key.type === 'Identifier' && property.key.name === 'render'
+  })
+
+  if (renderProperty?.type === 'ObjectProperty') {
+    const renderFunction = renderProperty.value
+    if (renderFunction.type === 'ArrowFunctionExpression' || renderFunction.type === 'FunctionExpression') {
+      return renderFunction
+    }
+  }
+
+  return null
 }
 
 function getStoryIds(docs: Component, storyNames: string[]) {
