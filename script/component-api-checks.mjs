@@ -3,6 +3,7 @@
 // .agents/skills/component-api-design/references/rubric.md#check-script
 import {execFileSync} from 'node:child_process'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
+import {createRequire} from 'node:module'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {renderCatalog} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
@@ -240,34 +241,33 @@ export function findComponentDir(srcRoot, component) {
   return null
 }
 
-// Replaces comments with spaces and keeps line breaks, so line numbers still match. Strings and
-// template literals are skipped so `//` in a URL stays.
-export function blankComments(source) {
-  let out = ''
-  let quote = null
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i]
-    if (quote) {
-      out += char
-      if (char === '\\') out += source[++i] ?? ''
-      // Quotes can't span lines, so a stray apostrophe in JSX text only affects its own line.
-      else if (char === quote || (char === '\n' && quote !== '`')) quote = null
-    } else if (char === '/' && source[i + 1] === '/') {
-      while (i < source.length && source[i] !== '\n') {
-        out += ' '
-        i++
-      }
-      if (i < source.length) out += '\n'
-    } else if (char === '/' && source[i + 1] === '*') {
-      const end = source.indexOf('*/', i + 2)
-      const stop = end === -1 ? source.length : end + 2
-      out += source.slice(i, stop).replace(/[^\n]/g, ' ')
-      i = stop - 1
-    } else {
-      if (char === '"' || char === "'" || char === '`') quote = char
-      out += char
+// Replaces comments with spaces and keeps line breaks, so line numbers still match. TypeScript's
+// parser finds the comments, so `//` in JSX text, strings or regular expressions stays. It loads
+// lazily because the plan job runs without dependencies.
+export function blankComments(source, fileName = 'source.tsx') {
+  const ts = createRequire(import.meta.url)('typescript')
+  const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  const comments = new Map()
+  const collect = node => {
+    if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return
+    const children = node.getChildren(sourceFile)
+    if (children.length > 0) {
+      for (const child of children) collect(child)
+      return
     }
+    // JSX text has no trivia: `//` there is text.
+    if (node.kind === ts.SyntaxKind.JsxText) return
+    // Comments before a token: those on the previous token's line, then the rest.
+    for (const range of [
+      ...(ts.getTrailingCommentRanges(source, node.pos) ?? []),
+      ...(ts.getLeadingCommentRanges(source, node.pos) ?? []),
+    ])
+      comments.set(range.pos, range.end)
   }
+  collect(sourceFile)
+  let out = source
+  for (const [pos, end] of comments)
+    out = `${out.slice(0, pos)}${out.slice(pos, end).replace(/[^\n]/g, ' ')}${out.slice(end)}`
   return out
 }
 
@@ -275,7 +275,8 @@ function lineMatches(files, pattern, repoRoot, {skipComments = false} = {}) {
   const matches = []
   for (const file of files) {
     const source = readFileSync(file, 'utf8')
-    for (const [index, line] of (skipComments ? blankComments(source) : source).split('\n').entries()) {
+    const text = skipComments ? blankComments(source, file) : source
+    for (const [index, line] of text.split('\n').entries()) {
       if (pattern.test(line)) matches.push(`${path.relative(repoRoot, file)}:${index + 1}`)
     }
   }
