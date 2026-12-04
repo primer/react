@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import {StressTest} from '../utils/StressTest'
 import {TreeView} from './TreeView'
@@ -7,10 +7,10 @@ import Octicon from '../Octicon'
 
 import classes from './Treeview.stress.dev.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof TreeView>}>().meta({
   title: 'StressTests/Components/TreeView',
   component: TreeView,
-} as Meta<ComponentProps<typeof TreeView>>
+})
 
 const totalIterations = 100
 
@@ -18,7 +18,7 @@ const Files = Array.from({length: totalIterations}, (_, i) => ({
   name: `File_${i + 1}.tsx`,
 }))
 
-export const CurrentUpdate = () => {
+export const CurrentUpdate = meta.story(() => {
   return (
     <StressTest
       componentName="TreeView"
@@ -50,4 +50,4 @@ export const CurrentUpdate = () => {
       )}
     />
   )
-}
+})

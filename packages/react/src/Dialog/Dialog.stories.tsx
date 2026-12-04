@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import {useState, useRef, useCallback} from 'react'
-import type {Meta, StoryContext} from '@storybook/react-vite'
 import {Button} from '../Button'
 import Text from '../Text'
 import type {DialogProps} from './Dialog'
@@ -8,15 +8,23 @@ import classes from './Dialog.stories.module.css'
 
 /* Dialog Version 2 */
 
-const meta: Meta<typeof Dialog> = {
+type Positions = 'center' | 'left' | 'right'
+type DialogStoryArgs = DialogProps & {
+  position?: DialogProps['position']
+  positionNarrow?: Positions
+  positionRegular?: Positions
+}
+
+const meta = preview.type<{args: DialogStoryArgs}>().meta({
   title: 'Components/Dialog',
   component: Dialog,
   parameters: {
     controls: {expanded: true},
   },
-} as Meta<typeof Dialog>
-
-export default meta
+  args: {
+    onClose: () => {},
+  },
+})
 
 const lipsum = (
   <>
@@ -60,159 +68,158 @@ const lipsum = (
     </Text>
   </>
 )
-export const Default = () => {
-  const [isOpen, setIsOpen] = useState(false)
-  const [secondOpen, setSecondOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  const onSecondDialogClose = useCallback(() => setSecondOpen(false), [])
-  const openSecondDialog = useCallback(() => setSecondOpen(true), [])
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog
-          title="My Dialog"
-          onClose={onDialogClose}
-          footerButtons={[
-            {buttonType: 'default', content: 'Open Second Dialog', onClick: openSecondDialog},
-            {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
-            {buttonType: 'primary', content: 'Proceed', onClick: openSecondDialog},
-          ]}
-        >
-          {lipsum}
-          {secondOpen && (
-            <Dialog title="Inner dialog!" onClose={onSecondDialogClose} width="small">
-              Hello world
-            </Dialog>
-          )}
-        </Dialog>
-      )}
-    </>
-  )
-}
+export const Default = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(false)
+    const [secondOpen, setSecondOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    const onSecondDialogClose = useCallback(() => setSecondOpen(false), [])
+    const openSecondDialog = useCallback(() => setSecondOpen(true), [])
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog
+            title="My Dialog"
+            onClose={onDialogClose}
+            footerButtons={[
+              {buttonType: 'default', content: 'Open Second Dialog', onClick: openSecondDialog},
+              {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+              {buttonType: 'primary', content: 'Proceed', onClick: openSecondDialog},
+            ]}
+          >
+            {lipsum}
+            {secondOpen && (
+              <Dialog title="Inner dialog!" onClose={onSecondDialogClose} width="small">
+                Hello world
+              </Dialog>
+            )}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Show dialog'}))
+  },
+})
 
-Default.play = async ({canvas, userEvent}: StoryContext) => {
-  await userEvent.click(canvas.getByRole('button', {name: 'Show dialog'}))
-}
-
-type Positions = 'center' | 'left' | 'right'
-
-export const Playground = (
-  args: Omit<DialogProps, 'position'> & {
-    positionNarrow: Positions
-    positionRegular: Positions
+export const Playground = meta.story({
+  render: (args: DialogStoryArgs) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const [secondOpen, setSecondOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    const onSecondDialogClose = useCallback(() => setSecondOpen(false), [])
+    const openSecondDialog = useCallback(() => setSecondOpen(true), [])
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
+          Show dialog
+        </Button>
+        {isOpen && (
+          <Dialog
+            {...args}
+            position={{
+              narrow: args.positionNarrow ?? 'center',
+              regular: args.positionRegular ?? 'center',
+            }}
+            onClose={onDialogClose}
+            footerButtons={[
+              {buttonType: 'default', content: 'Open Second Dialog', onClick: openSecondDialog},
+              {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+              {buttonType: 'primary', content: 'Proceed', onClick: openSecondDialog},
+            ]}
+          >
+            {lipsum}
+            {secondOpen && (
+              <Dialog title="Inner dialog!" onClose={onSecondDialogClose} width="small">
+                Hello world
+              </Dialog>
+            )}
+          </Dialog>
+        )}
+      </>
+    )
   },
-) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const [secondOpen, setSecondOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  const onSecondDialogClose = useCallback(() => setSecondOpen(false), [])
-  const openSecondDialog = useCallback(() => setSecondOpen(true), [])
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
-        Show dialog
-      </Button>
-      {isOpen && (
-        <Dialog
-          {...args}
-          position={{narrow: args.positionNarrow, regular: args.positionRegular}}
-          onClose={onDialogClose}
-          footerButtons={[
-            {buttonType: 'default', content: 'Open Second Dialog', onClick: openSecondDialog},
-            {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
-            {buttonType: 'primary', content: 'Proceed', onClick: openSecondDialog},
-          ]}
-        >
-          {lipsum}
-          {secondOpen && (
-            <Dialog title="Inner dialog!" onClose={onSecondDialogClose} width="small">
-              Hello world
-            </Dialog>
-          )}
-        </Dialog>
-      )}
-    </>
-  )
-}
-Playground.args = {
-  width: 'xlarge',
-  height: 'auto',
-  subtitle: 'Subtitle',
-  title: 'Dialog heading',
-  position: 'center',
-}
-Playground.argTypes = {
-  width: {
-    control: {
-      type: 'text',
-    },
-    description: 'Named size (small, medium, large, xlarge) or a custom CSS width value (e.g. 400px, 80rem)',
+  args: {
+    width: 'xlarge',
+    height: 'auto',
+    subtitle: 'Subtitle',
+    title: 'Dialog heading',
+    position: 'center',
   },
-  height: {
-    control: {
-      type: 'radio',
+  argTypes: {
+    width: {
+      control: {
+        type: 'text',
+      },
+      description: 'Named size (small, medium, large, xlarge) or a custom CSS width value (e.g. 400px, 80rem)',
     },
-    options: ['small', 'large', 'auto'],
+    height: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'large', 'auto'],
+    },
+    subtitle: {
+      name: 'subtitle',
+      control: {
+        type: 'text',
+      },
+    },
+    position: {
+      name: 'position',
+      description: 'Sets the Dialog position for all viewports',
+      table: {
+        defaultValue: {summary: 'center'},
+      },
+      if: {arg: 'positionNarrow', truthy: false},
+      control: {
+        type: 'radio',
+      },
+      options: ['center', 'left', 'right'],
+    },
+    positionNarrow: {
+      name: 'position.narrow',
+      description:
+        'See <a href="https://github.com/primer/react/blob/main/src/hooks/useResponsiveValue.ts">useResponsiveValue</a> for details.',
+      control: {
+        type: 'radio',
+      },
+      options: ['center', 'bottom', 'fullscreen', 'inherit'],
+      table: {
+        category: 'Responsive props',
+      },
+    },
+    positionRegular: {
+      name: 'position.regular',
+      description:
+        'See <a href="https://github.com/primer/react/blob/main/src/hooks/useResponsiveValue.ts">useResponsiveValue</a> for details.',
+      control: {
+        type: 'radio',
+      },
+      options: ['center', 'left', 'right'],
+      table: {
+        category: 'Responsive props',
+      },
+    },
+    title: {
+      name: 'title',
+      control: {
+        type: 'text',
+      },
+    },
+    renderHeader: {table: {disable: true}},
+    renderBody: {table: {disable: true}},
+    renderFooter: {table: {disable: true}},
+    onClose: {table: {disable: true}},
+    role: {table: {disable: true}},
+    ref: {table: {disable: true}},
+    key: {table: {disable: true}},
+    footerButtons: {table: {disable: true}},
   },
-  subtitle: {
-    name: 'subtitle',
-    control: {
-      type: 'text',
-    },
-  },
-  position: {
-    name: 'position',
-    description: 'Sets the Dialog position for all viewports',
-    table: {
-      defaultValue: {summary: 'center'},
-    },
-    if: {arg: 'positionNarrow', truthy: false},
-    control: {
-      type: 'radio',
-    },
-    options: ['center', 'left', 'right'],
-  },
-  positionNarrow: {
-    name: 'position.narrow',
-    description:
-      'See <a href="https://github.com/primer/react/blob/main/src/hooks/useResponsiveValue.ts">useResponsiveValue</a> for details.',
-    control: {
-      type: 'radio',
-    },
-    options: ['center', 'bottom', 'fullscreen', 'inherit'],
-    table: {
-      category: 'Responsive props',
-    },
-  },
-  positionRegular: {
-    name: 'position.regular',
-    description:
-      'See <a href="https://github.com/primer/react/blob/main/src/hooks/useResponsiveValue.ts">useResponsiveValue</a> for details.',
-    control: {
-      type: 'radio',
-    },
-    options: ['center', 'left', 'right'],
-    table: {
-      category: 'Responsive props',
-    },
-  },
-  title: {
-    name: 'title',
-    control: {
-      type: 'text',
-    },
-  },
-  renderHeader: {table: {disable: true}},
-  renderBody: {table: {disable: true}},
-  renderFooter: {table: {disable: true}},
-  onClose: {table: {disable: true}},
-  role: {table: {disable: true}},
-  ref: {table: {disable: true}},
-  key: {table: {disable: true}},
-  footerButtons: {table: {disable: true}},
-}
+})

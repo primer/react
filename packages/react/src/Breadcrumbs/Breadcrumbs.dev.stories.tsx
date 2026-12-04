@@ -1,13 +1,14 @@
+import preview from '../../.storybook/preview'
 import {useState} from 'react'
 import Breadcrumbs from '.'
 import TextInput from '../TextInput'
 import classes from './Breadcrumbs.dev.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Breadcrumbs/Dev',
-}
+})
 
-export const DynamicChildren = () => {
+export const DynamicChildren = meta.story(() => {
   const [items, setItems] = useState([
     {id: 1, href: '#', name: 'Home'},
     {id: 2, href: '#', name: 'Docs'},
@@ -81,9 +82,9 @@ export const DynamicChildren = () => {
       </div>
     </div>
   )
-}
+})
 
-export const OverflowMenuNarrowContainer = () => (
+export const OverflowMenuNarrowContainer = meta.story(() => (
   <div style={{width: '350px', border: '1px solid #ccc', padding: '8px'}}>
     <Breadcrumbs overflow="menu">
       <Breadcrumbs.Item href="#">Home</Breadcrumbs.Item>
@@ -95,7 +96,7 @@ export const OverflowMenuNarrowContainer = () => (
       </Breadcrumbs.Item>
     </Breadcrumbs>
   </div>
-)
+))
 
 // Wrapper components to test that BreadcrumbsItem works when wrapped
 const StyledWrapper = ({children}: {children: React.ReactNode}) => (
@@ -112,7 +113,7 @@ const DataAttributeWrapper = ({children}: {children: React.ReactNode}) => (
   </span>
 )
 
-export const WrappedBreadcrumbItemsWithOverflow = () => (
+export const WrappedBreadcrumbItemsWithOverflow = meta.story(() => (
   <Breadcrumbs overflow="menu">
     <StyledWrapper>
       <Breadcrumbs.Item href="#">Wrapped Home</Breadcrumbs.Item>
@@ -136,9 +137,9 @@ export const WrappedBreadcrumbItemsWithOverflow = () => (
       Current Page
     </Breadcrumbs.Item>
   </Breadcrumbs>
-)
+))
 
-export const WithEditableNameInput = () => (
+export const WithEditableNameInput = meta.story(() => (
   <Breadcrumbs>
     <Breadcrumbs.Item href="#">Home</Breadcrumbs.Item>
     <Breadcrumbs.Item href="#">Documents</Breadcrumbs.Item>
@@ -152,4 +153,4 @@ export const WithEditableNameInput = () => (
       />
     </Breadcrumbs.Item>
   </Breadcrumbs>
-)
+))

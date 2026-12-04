@@ -1,11 +1,11 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {useId, useState} from 'react'
 import {Table, type DataTableRowId} from '../DataTable'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/Table/Features',
   component: Table,
-} satisfies Meta<typeof Table>
+})
 
 const groups = [
   {
@@ -23,7 +23,7 @@ const groups = [
   },
 ]
 
-export const WithGroups = () => {
+export const WithGroups = meta.story(() => {
   const id = useId()
   const titleId = `${id}-title`
   const nameColumnId = `${id}-name`
@@ -60,9 +60,9 @@ export const WithGroups = () => {
       </Table>
     </Table.Container>
   )
-}
+})
 
-export const WithCollapsibleGroups = () => {
+export const WithCollapsibleGroups = meta.story(() => {
   const id = useId()
   return (
     <Table.Container>
@@ -99,9 +99,9 @@ export const WithCollapsibleGroups = () => {
       </Table>
     </Table.Container>
   )
-}
+})
 
-export const WithRowSelection = () => {
+export const WithRowSelection = meta.story(() => {
   const id = useId()
   const titleId = `${id}-title`
   const selectionColumnId = `${id}-selection`
@@ -174,4 +174,4 @@ export const WithRowSelection = () => {
       </Table>
     </Table.Container>
   )
-}
+})

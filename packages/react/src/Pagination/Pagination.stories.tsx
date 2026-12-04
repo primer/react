@@ -1,12 +1,12 @@
+import preview from '../../.storybook/preview'
 import {useState} from 'react'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import type {ComponentProps} from '../utils/types'
 import Pagination from './Pagination'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Pagination>}>().meta({
   title: 'Components/Pagination',
   component: Pagination,
-} as Meta<ComponentProps<typeof Pagination>>
+})
 
 const parseShowPagesArg = (value: boolean | string) => {
   if (typeof value === 'boolean') {
@@ -26,7 +26,7 @@ const parseShowPagesArg = (value: boolean | string) => {
   }
 }
 
-export const Default = () => {
+export const Default = meta.story(() => {
   const [page, setPage] = useState(2)
 
   return (
@@ -40,42 +40,43 @@ export const Default = () => {
       showPages={{narrow: false}}
     />
   )
-}
+})
 
-export const Playground: StoryFn<ComponentProps<typeof Pagination>> = ({showPages, ...args}) => {
-  return (
-    <Pagination
-      onPageChange={e => e.preventDefault()}
-      showPages={parseShowPagesArg(showPages as boolean | string)}
-      {...args}
-    />
-  )
-}
-
-Playground.args = {
-  currentPage: 5,
-  marginPageCount: 1,
-  pageCount: 15,
-  showPages: true,
-  surroundingPageCount: 2,
-}
-Playground.argTypes = {
-  showPages: {
-    control: {
-      type: 'radio',
-    },
-    options: [true, false, 'hide at narrow', 'hide at regular', 'hide at wide'],
+export const Playground = meta.story({
+  render: ({showPages, ...args}) => {
+    return (
+      <Pagination
+        onPageChange={e => e.preventDefault()}
+        showPages={parseShowPagesArg(showPages as boolean | string)}
+        {...args}
+      />
+    )
   },
-  hrefBuilder: {
-    control: false,
-    table: {
-      disable: true,
+  args: {
+    currentPage: 5,
+    marginPageCount: 1,
+    pageCount: 15,
+    showPages: true,
+    surroundingPageCount: 2,
+  },
+  argTypes: {
+    showPages: {
+      control: {
+        type: 'radio',
+      },
+      options: [true, false, 'hide at narrow', 'hide at regular', 'hide at wide'],
+    },
+    hrefBuilder: {
+      control: false,
+      table: {
+        disable: true,
+      },
+    },
+    onPageChange: {
+      control: false,
+      table: {
+        disable: true,
+      },
     },
   },
-  onPageChange: {
-    control: false,
-    table: {
-      disable: true,
-    },
-  },
-}
+})

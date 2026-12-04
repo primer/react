@@ -1,44 +1,45 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Label from './Label'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Label>}>().meta({
   title: 'Components/Label',
   component: Label,
-} as Meta<ComponentProps<typeof Label>>
+})
 
-export const Playground: StoryFn<ComponentProps<typeof Label>> = args => <Label {...args}>Label</Label>
-
-Playground.args = {
-  variant: 'default',
-  size: 'small',
-}
-Playground.argTypes = {
-  variant: {
-    options: [
-      'default',
-      'primary',
-      'secondary',
-      'accent',
-      'success',
-      'attention',
-      'severe',
-      'danger',
-      'done',
-      'sponsors',
-    ],
-    control: {type: 'select'},
+export const Playground = meta.story({
+  render: args => <Label {...args}>Label</Label>,
+  args: {
+    variant: 'default',
+    size: 'small',
   },
-  size: {
-    options: ['small', 'large'],
-    control: {type: 'inline-radio'},
-  },
-  ref: {
-    control: false,
-    table: {
-      disable: true,
+  argTypes: {
+    variant: {
+      options: [
+        'default',
+        'primary',
+        'secondary',
+        'accent',
+        'success',
+        'attention',
+        'severe',
+        'danger',
+        'done',
+        'sponsors',
+      ],
+      control: {type: 'select'},
+    },
+    size: {
+      options: ['small', 'large'],
+      control: {type: 'inline-radio'},
+    },
+    ref: {
+      control: false,
+      table: {
+        disable: true,
+      },
     },
   },
-}
+})
 
-export const Default = () => <Label>Default</Label>
+export const Default = meta.story(() => <Label>Default</Label>)

@@ -1,47 +1,46 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import CircleBadge from './CircleBadge'
 import {ZapIcon} from '@primer/octicons-react'
 
-const meta: Meta<typeof CircleBadge> = {
+const meta = preview.meta({
   title: 'Deprecated/Components/CircleBadge',
   component: CircleBadge,
-}
-export default meta
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <CircleBadge>
     <CircleBadge.Icon icon={ZapIcon} aria-label="User badge" />
   </CircleBadge>
-)
+))
 
-export const Playground: StoryFn<typeof CircleBadge> = args => (
-  <CircleBadge {...args}>
-    <CircleBadge.Icon icon={ZapIcon} aria-label="Zap" />
-  </CircleBadge>
-)
-
-Playground.args = {
-  variant: 'medium',
-  size: undefined,
-  inline: false,
-  as: 'div',
-}
-
-Playground.argTypes = {
-  variant: {
-    control: {
-      type: 'radio',
-    },
-    options: ['small', 'medium', 'large'],
+export const Playground = meta.story({
+  render: args => (
+    <CircleBadge {...args}>
+      <CircleBadge.Icon icon={ZapIcon} aria-label="Zap" />
+    </CircleBadge>
+  ),
+  args: {
+    variant: 'medium',
+    size: undefined,
+    inline: false,
+    as: 'div',
   },
-  size: {
-    control: {
-      type: 'number',
+  argTypes: {
+    variant: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'medium', 'large'],
+    },
+    size: {
+      control: {
+        type: 'number',
+      },
+    },
+    inline: {
+      control: {
+        type: 'boolean',
+      },
     },
   },
-  inline: {
-    control: {
-      type: 'boolean',
-    },
-  },
-}
+})
