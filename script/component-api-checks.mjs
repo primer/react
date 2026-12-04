@@ -240,10 +240,42 @@ export function findComponentDir(srcRoot, component) {
   return null
 }
 
-function lineMatches(files, pattern, repoRoot) {
+// Replaces comments with spaces and keeps line breaks, so line numbers still match. Strings and
+// template literals are skipped so `//` in a URL stays.
+export function blankComments(source) {
+  let out = ''
+  let quote = null
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i]
+    if (quote) {
+      out += char
+      if (char === '\\') out += source[++i] ?? ''
+      // Quotes can't span lines, so a stray apostrophe in JSX text only affects its own line.
+      else if (char === quote || (char === '\n' && quote !== '`')) quote = null
+    } else if (char === '/' && source[i + 1] === '/') {
+      while (i < source.length && source[i] !== '\n') {
+        out += ' '
+        i++
+      }
+      if (i < source.length) out += '\n'
+    } else if (char === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2)
+      const stop = end === -1 ? source.length : end + 2
+      out += source.slice(i, stop).replace(/[^\n]/g, ' ')
+      i = stop - 1
+    } else {
+      if (char === '"' || char === "'" || char === '`') quote = char
+      out += char
+    }
+  }
+  return out
+}
+
+function lineMatches(files, pattern, repoRoot, {skipComments = false} = {}) {
   const matches = []
   for (const file of files) {
-    for (const [index, line] of readFileSync(file, 'utf8').split('\n').entries()) {
+    const source = readFileSync(file, 'utf8')
+    for (const [index, line] of (skipComments ? blankComments(source) : source).split('\n').entries()) {
       if (pattern.test(line)) matches.push(`${path.relative(repoRoot, file)}:${index + 1}`)
     }
   }
@@ -464,10 +496,10 @@ export function checkStructure(srcRoot, componentDir, component) {
   return row('STRUCTURE-01', 'GAP', `Component directory is src/${relative}.`)
 }
 
-function evidenceRow(id, sourceFiles, repoRoot, {pattern, none, label, pass}) {
-  const found = lineMatches(sourceFiles, pattern, repoRoot)
+function evidenceRow(id, sourceFiles, repoRoot, {pattern, none, label, pass, skipComments}) {
+  const found = lineMatches(sourceFiles, pattern, repoRoot, {skipComments})
   if (found.length === 0) {
-    const passing = pass ? lineMatches(sourceFiles, pass.pattern, repoRoot) : []
+    const passing = pass ? lineMatches(sourceFiles, pass.pattern, repoRoot, {skipComments}) : []
     if (passing.length > 0) return row(id, 'PASS', `${pass.label}: ${list(passing, 4)}.`)
     return row(id, 'N/A', `No ${label} in ${sourceFiles.length} source files.`, none)
   }
@@ -509,6 +541,8 @@ export function checkLiveRegions(sourceFiles, repoRoot) {
     pattern: /aria-live|role=["'{]+(?:status|alert)\b/,
     label: 'own live regions',
     none: 'The component announces nothing',
+    // Doc comments often mention `aria-live` to explain the built-in announcement.
+    skipComments: true,
     // AriaStatus, AriaAlert or announce from the shared live region
     pass: {pattern: /\b(?:AriaStatus|AriaAlert|announce)\b/, label: 'Announcements use the shared live region'},
   })
@@ -652,7 +686,18 @@ function harnessRow(id, results) {
           : 'A reviewer checks the parts the harness could not decide',
     }
   if (passed.length === 0 && unobserved.length > 0)
-    return {...result, verdict: 'NOT MEASURED', evidence, reason: 'No part shows which handler ran first'}
+    return {
+      ...result,
+      verdict: 'NOT MEASURED',
+      evidence,
+      reason:
+        id === 'ACCESS-01'
+          ? 'No part exposes a role the harness can see, for example a closed overlay. A reviewer checks the open state'
+          : 'No part shows which handler ran first',
+    }
+  // ACCESS-01 is never N/A: the harness only shows that it could not check a part.
+  if (passed.length === 0 && missing.length === 0 && id === 'ACCESS-01')
+    return {...result, verdict: 'NOT MEASURED', evidence, reason: 'No part renders an element the harness can check'}
   if (passed.length === 0 && missing.length === 0)
     return {...result, verdict: 'N/A', evidence, reason: 'No part renders an element of its own'}
   if (passed.length === 0)
