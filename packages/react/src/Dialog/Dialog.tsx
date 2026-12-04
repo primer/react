@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState, type CSSProperties, type SyntheticEvent} from 'react'
-import type {ButtonProps} from '../Button'
+import type {ButtonProps, IconButtonProps} from '../Button'
 import {Button, IconButton} from '../Button'
 import {useMergedRefs, useOnEscapePress} from '../hooks'
 import {useFocusTrap} from '../hooks/useFocusTrap'
@@ -58,7 +58,7 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
 /**
  * Props to customize the rendering of the Dialog.
  */
-export interface DialogProps {
+export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'onClose'> {
   'data-component'?: string
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
@@ -303,6 +303,8 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     initialFocusRef,
     className,
     style,
+    children: dialogChildren,
+    ...rest
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
@@ -324,7 +326,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     },
     [onClose, lastMouseDownIsBackdrop],
   )
-  const [slots, childrenWithoutSlots] = useSlots(props.children, {
+  const [slots, childrenWithoutSlots] = useSlots(dialogChildren, {
     body: Dialog.Body,
     header: Dialog.Header,
     footer: Dialog.Footer,
@@ -423,10 +425,11 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
           }}
         >
           <div
+            {...rest}
             ref={mergedDialogRef}
             role={role}
-            aria-labelledby={dialogLabelId}
-            aria-describedby={dialogDescriptionId}
+            aria-labelledby={rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : dialogLabelId)}
+            aria-describedby={rest['aria-describedby'] ?? dialogDescriptionId}
             aria-modal
             {...positionDataAttributes}
             {...(align && {'data-align': align})}
@@ -497,14 +500,15 @@ const Footer = React.forwardRef<HTMLDivElement, StyledFooterProps>(function Foot
 }) as PolymorphicForwardRefComponent<'div', StyledFooterProps>
 Footer.displayName = 'Dialog.Footer'
 
-const Buttons: React.FC<
-  React.PropsWithChildren<{
+const Buttons = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement> & {
     /**
      * The buttons to render in the Dialog footer.
      */
     buttons: DialogButtonProps[]
-  }>
-> = ({buttons}) => {
+  }
+>(function Buttons({buttons, className, ...props}, ref) {
   const providedButtonRef = buttons.find(button => button.autoFocus)?.ref
   const autoFocusRef = useRef<HTMLButtonElement>(null)
   const mergedRef = useMergedRefs(autoFocusRef, providedButtonRef)
@@ -521,7 +525,7 @@ const Buttons: React.FC<
   }, [hasRendered])
 
   return (
-    <>
+    <div {...props} ref={ref} className={clsx(classes.Buttons, className)} data-component="Dialog.Buttons">
       {buttons.map((dialogButtonProps, index) => {
         const {content, buttonType = 'default', autoFocus = false, ...buttonProps} = dialogButtonProps
         return (
@@ -537,34 +541,39 @@ const Buttons: React.FC<
           </Button>
         )
       })}
-    </>
+    </div>
   )
-}
+})
 
-const CloseButton: React.FC<
-  React.PropsWithChildren<{
-    /**
-     * Callback for closing the Dialog
-     */
+const CloseButton = React.forwardRef<
+  HTMLButtonElement,
+  Omit<IconButtonProps, 'icon' | 'aria-label' | 'aria-labelledby' | 'onClose'> & {
+    /** Callback for closing the Dialog. */
     onClose: () => void
-
-    /**
-     * Handle key presses on the close button.
-     */
-    onKeyDown?: React.KeyboardEventHandler
-  }>
-> = ({onClose, onKeyDown}) => {
+    /** Handle key presses on the close button. */
+    onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>
+    'aria-label'?: string
+    'aria-labelledby'?: string
+  }
+>(function CloseButton(
+  {onClose, onClick, variant = 'invisible', 'aria-label': ariaLabel = 'Close', 'aria-labelledby': labelledBy, ...props},
+  ref,
+) {
   return (
     <IconButton
+      {...props}
+      ref={ref}
       icon={XIcon}
-      aria-label="Close"
-      onClick={onClose}
-      onKeyDown={onKeyDown}
-      variant="invisible"
+      {...(labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': ariaLabel})}
+      onClick={event => {
+        onClick?.(event)
+        if (!event.defaultPrevented) onClose()
+      }}
+      variant={variant}
       data-component="Dialog.CloseButton"
     />
   )
-}
+})
 
 /**
  * A dialog is a type of overlay that can be used for confirming actions, asking
