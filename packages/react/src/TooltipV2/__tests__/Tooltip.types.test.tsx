@@ -1,10 +1,18 @@
 import {createRef} from 'react'
 import {Button} from '../../Button'
-import {Tooltip} from '../Tooltip'
+import {Tooltip, type TooltipOpenChange} from '../Tooltip'
 
 export function acceptsPolymorphicParts() {
   return (
-    <Tooltip.Root>
+    <Tooltip.Root
+      onOpenChange={(change: TooltipOpenChange) => {
+        if (change.reason === 'escape') change.cancel()
+        if (change.reason === 'light-dismiss' || change.reason === 'disabled') {
+          // @ts-expect-error non-cancelable transitions do not provide cancel()
+          change.cancel()
+        }
+      }}
+    >
       <Tooltip.Trigger as={Button} variant="primary" ref={createRef<HTMLButtonElement>()}>
         Save
       </Tooltip.Trigger>

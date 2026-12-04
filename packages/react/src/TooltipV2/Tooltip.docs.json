@@ -43,14 +43,11 @@
   "props": [
     {
       "name": "direction",
-      "derive": true,
-      "type": "'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'"
+      "derive": true
     },
     {
       "name": "text",
-      "type": "string",
-      "required": true,
-      "description": "Use `<Tooltip text=\"…\">` for plain text around one interactive child. The ref goes to the trigger; other DOM props go to the `span` popup. Without text or a shortcut, the tooltip does not open or label or describe its trigger. Use parts for shared triggers, custom content, or open-state control."
+      "derive": true
     },
     {
       "name": "type",
@@ -71,112 +68,81 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "required": true,
-          "description": "Provides state and context for one Trigger and one Popup. Renders no DOM element and takes no ref. Parts may be nested inside other components. For React Server Components, import `TooltipRoot`, `TooltipTrigger`, and `TooltipPopup` directly."
+          "derive": true
         },
         {
           "name": "type",
-          "type": "'label' | 'description'",
-          "defaultValue": "'description'",
-          "description": "Uses the popup as the trigger's label or supplementary description."
+          "derive": true
         },
         {
           "name": "id",
-          "type": "string",
-          "description": "Sets the ID used to associate the parts after mount. Defaults to a generated ID unless supplied by the Popup."
+          "derive": true
         },
         {
           "name": "delay",
-          "type": "'short' | 'medium' | 'long'",
-          "defaultValue": "'short'",
-          "description": "Delay before opening on hover: 50 ms, 400 ms, or 1200 ms."
+          "derive": true
         },
         {
           "name": "disabled",
-          "type": "boolean",
-          "defaultValue": "false",
-          "description": "Hides the popup and prevents opening without disabling the trigger or removing its accessible label or description. Use it when the same trigger opens a menu or another overlay."
+          "derive": true
         },
         {
           "name": "open",
-          "type": "boolean",
-          "description": "Controls whether the popup is open. The popup stays hidden while disabled or empty."
+          "derive": true
         },
         {
           "name": "defaultOpen",
-          "type": "boolean",
-          "defaultValue": "false",
-          "description": "Initial open state when uncontrolled."
+          "derive": true
         },
         {
           "name": "onOpenChange",
-          "type": "TooltipOpenChangeHandler",
-          "description": "Receives `{open, reason, event, cancel}` for requests to change open state. Reasons are `trigger-hover`, `trigger-focus`, `popup-hover`, `escape-key`, `light-dismiss`, `touch-end`, and `disabled` (no event). Call `cancel()` synchronously to decline cancelable state changes; disabled, empty, and light-dismissed popups always close."
+          "derive": true
         }
       ]
     },
     {
       "name": "Tooltip.Trigger",
-      "passthrough": {
-        "element": "button",
-        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
-      },
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "description": "Content for the trigger, a `button` with `type=\"button\"` by default. Props and ref go to that element, along with focus and hover behavior. A nonempty popup supplies `aria-describedby` or `aria-labelledby`; the trigger exposes `data-open` while open."
+          "derive": true
         },
         {
           "name": "as",
-          "type": "React.ElementType",
-          "description": "Changes the trigger element. Use a single interactive target that forwards its ref and props. Cannot be combined with `render`."
+          "derive": true
         },
         {
           "name": "render",
-          "type": "React.ReactElement | ((props: TooltipTriggerRenderProps, state: TooltipTriggerState) => React.ReactElement)",
-          "description": "Reuses an interactive element or calls a function with props, ref, and `{open}`. Forward those props and ref to the same DOM element. Element props take precedence; description IDs are combined."
+          "derive": true
         }
       ]
     },
     {
       "name": "Tooltip.Popup",
-      "passthrough": {
-        "element": "span",
-        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span"
-      },
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "description": "Non-interactive tooltip content. Defaults to a `span` with `aria-hidden`, and `role=\"tooltip\"` for descriptions. Empty or whitespace-only content without a shortcut neither opens nor labels or describes the trigger."
+          "derive": true
         },
         {
           "name": "as",
-          "type": "React.ElementType",
-          "description": "Changes the popup element. Props and ref go to the popup DOM element. Cannot be combined with `render`."
+          "derive": true
         },
         {
           "name": "render",
-          "type": "React.ReactElement | ((props: TooltipPopupRenderProps, state: TooltipPopupState) => React.ReactElement)",
-          "description": "Reuses a non-interactive element or calls a function with props, ref, and `{open, direction}`. Forward those props and ref to the same DOM element. Element props, including role and ARIA attributes, take precedence."
+          "derive": true
         },
         {
           "name": "id",
-          "type": "string",
-          "description": "Overrides the generated accessible content ID when Root has no explicit ID. With a shortcut, the ID may be on an inner element."
+          "derive": true
         },
         {
           "name": "direction",
-          "type": "TooltipDirection",
-          "defaultValue": "'s'",
-          "description": "Preferred placement relative to the trigger. `data-direction` reflects the resolved placement; `data-open` is present while open."
+          "derive": true
         },
         {
           "name": "keybindingHint",
-          "type": "string | string[]",
-          "description": "Shows a keyboard shortcut alongside the popup content. Multiple shortcuts are combined with “or”."
+          "derive": true
         }
       ]
     }
