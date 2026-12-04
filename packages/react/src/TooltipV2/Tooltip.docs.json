@@ -112,7 +112,7 @@
         {
           "name": "onOpenChange",
           "type": "TooltipOpenChangeHandler",
-          "description": "Receives `{open, reason, event, cancel}` for requests to change open state. Reasons are `trigger-hover`, `trigger-focus`, `popup-hover`, `escape-key`, `touch-end`, and `disabled` (no event). Call `cancel()` synchronously to decline the state change; disabled and empty popups are always hidden."
+          "description": "Receives `{open, reason, event, cancel}` for requests to change open state. Reasons are `trigger-hover`, `trigger-focus`, `popup-hover`, `escape-key`, `light-dismiss`, `touch-end`, and `disabled` (no event). Call `cancel()` synchronously to decline cancelable state changes; disabled, empty, and light-dismissed popups always close."
         }
       ]
     },
