@@ -131,6 +131,12 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(optionProps?.value).toMatchObject({name: 'value', type: 'string', required: true})
       expect(optionProps?.label).toBeUndefined()
     })
+
+    it('lists the skipped React props as inherited', () => {
+      const option = info.subComponents?.Option
+      expect(option?.inheritedProps).toContain('label')
+      expect(option?.inheritedProps).not.toContain('value')
+    })
   })
 
   describe('public aliases', () => {

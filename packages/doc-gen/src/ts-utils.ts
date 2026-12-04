@@ -33,6 +33,8 @@ export interface TSParsedComponentInfo {
   componentPath: string
   componentName: string
   props: Record<string, TSPropInfo | undefined>
+  /** Props declared only by third-party types (e.g. `@types/react`), which aren't derived */
+  inheritedProps?: string[]
   passthrough?: Passthrough
 
   subComponents?: Record<string, TSParsedComponentInfo>
@@ -190,8 +192,11 @@ function getJSDocInfo(checker: Checker, prop: TSSymbol, localDeclarations: ts.De
   }
 }
 
-function getPropTypesForNode(log: Logger, program: DocgenProgram, componentNode: ts.Node): Record<string, TSPropInfo> {
+type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps'>
+
+function getPropTypesForNode(log: Logger, program: DocgenProgram, componentNode: ts.Node): ParsedProps {
   const props: Record<string, TSPropInfo> = {}
+  const inheritedProps = new Set<string>()
   const checker = program.project.checker
   const typePrinterContext: TypePrinterContext = {
     checker,
@@ -222,6 +227,7 @@ function getPropTypesForNode(log: Logger, program: DocgenProgram, componentNode:
       const localDeclarations = declarations.filter(d => !isThirdPartySource(d.getSourceFile()))
 
       if (declarations.length > 0 && localDeclarations.length === 0) {
+        inheritedProps.add(prop.name)
         continue
       }
 
@@ -252,7 +258,7 @@ function getPropTypesForNode(log: Logger, program: DocgenProgram, componentNode:
     }
   }
 
-  return props
+  return {props, inheritedProps: [...inheritedProps].filter(name => !(name in props))}
 }
 
 /**
@@ -298,11 +304,7 @@ function getComponentNodeForSymbol(checker: Checker, componentSymbol: TSSymbol):
   return declaration
 }
 
-function getPropTypeForComponent(
-  log: Logger,
-  program: DocgenProgram,
-  componentSymbol: TSSymbol,
-): Record<string, TSPropInfo> {
+function getPropTypeForComponent(log: Logger, program: DocgenProgram, componentSymbol: TSSymbol): ParsedProps {
   const checker = program.project.checker
 
   const componentNode = getComponentNodeForSymbol(checker, componentSymbol)
@@ -325,16 +327,16 @@ function parseComponentExport(
     publicSymbols: getPublicSymbols(program, componentFile),
     publicValueNames: getPublicValueNames(program, componentFile),
   }
-  const propsType = getPropTypeForComponent(log, program, exportedComponent)
+  const parsedProps = getPropTypeForComponent(log, program, exportedComponent)
   const subComponents = getSubComponentsForSymbol(log, program, exportedComponent)
 
-  log.debug(`Extracted props for ${componentName}: ${Object.keys(propsType).join(', ')}`)
+  log.debug(`Extracted props for ${componentName}: ${Object.keys(parsedProps.props).join(', ')}`)
 
   return {
     sourceFile: componentFile,
     componentPath: docsBasePath,
     componentName,
-    props: propsType,
+    ...parsedProps,
     passthrough: getPassthrough(
       passthroughContext,
       componentName,
@@ -342,14 +344,14 @@ function parseComponentExport(
     ),
     subComponents: Object.fromEntries(
       Object.entries(subComponents).map(([name, node]) => {
-        const subComponentType = getPropTypesForNode(log, program, node)
+        const subComponentProps = getPropTypesForNode(log, program, node)
         return [
           name,
           {
             sourceFile: componentFile,
             componentPath: docsBasePath,
             componentName: [componentName, name].join('.'),
-            props: subComponentType,
+            ...subComponentProps,
             passthrough: getPassthrough(passthroughContext, [componentName, name].join('.'), node),
           },
         ]

@@ -49,7 +49,7 @@ export type CheckboxProps = {
    * @private
    */
   'data-component'?: string
-} & Exclude<InputHTMLAttributes<HTMLInputElement>, 'value'>
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'value'>
 
 /**
  * An accessible, native checkbox component
