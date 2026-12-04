@@ -6,7 +6,7 @@ import {useSegmentedControlItem} from './SegmentedControlContext'
 import {getRenderElementProps, useSegmentedControlRender} from './SegmentedControlRender'
 import type {PartProps, PolymorphicPart} from './SegmentedControlRender'
 
-interface SegmentedControlDividerOwnProps {
+export interface SegmentedControlDividerOwnProps {
   /**
    * Class name(s) for custom styling.
    */

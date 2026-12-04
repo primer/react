@@ -12,7 +12,7 @@ import {useSegmentedControlRender} from './SegmentedControlRender'
 import type {PartProps, PartRender, PolymorphicPart} from './SegmentedControlRender'
 import {mergeProps} from '../utils/mergeProps'
 
-interface SegmentedControlActionOwnProps {
+export interface SegmentedControlActionOwnProps {
   /**
    * Accessible label for the action icon button.
    */

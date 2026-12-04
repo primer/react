@@ -11,7 +11,7 @@ import type {SegmentClick, SegmentState, SegmentVisual} from './SegmentedControl
 import {getRenderElementProps, useSegmentedControlRender} from './SegmentedControlRender'
 import type {PartProps, PolymorphicPart} from './SegmentedControlRender'
 
-interface SegmentedControlIconButtonOwnProps {
+export interface SegmentedControlIconButtonOwnProps {
   /**
    * Accessible label for the button. It is also shown in the tooltip unless `description` is set.
    */

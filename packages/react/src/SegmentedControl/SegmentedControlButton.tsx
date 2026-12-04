@@ -11,7 +11,7 @@ import type {SegmentClick, SegmentState, SegmentVisual} from './SegmentedControl
 import {useSegmentedControlRender} from './SegmentedControlRender'
 import type {PartProps, PolymorphicPart} from './SegmentedControlRender'
 
-interface SegmentedControlButtonOwnProps {
+export interface SegmentedControlButtonOwnProps {
   /** The visible label rendered in the button */
   children: string
   /** Whether the segment is selected. This is used for controlled `SegmentedControls`, and needs to be updated using the `onChange` handler on `SegmentedControl`. */
