@@ -509,6 +509,16 @@ describe('Tooltip parts', () => {
     expect(isOpen(popup)).toBe(true)
     fireEvent.mouseLeave(popup)
     await waitFor(() => expect(isOpen(popup)).toBe(false))
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.mouseOver(el)
+      fireEvent.keyDown(document, {key: 'Escape'})
+      act(() => vi.advanceTimersByTime(100))
+      expect(isOpen(popup)).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('closes for blank content without dropping trigger focus or external ARIA', async () => {
@@ -633,13 +643,13 @@ describe('Tooltip parts', () => {
     expect(page.getByRole('button', {name: 'Close', exact: true}).element()).toHaveAttribute('aria-labelledby')
   })
 
-  it('supports onOpenChange cancel(), disabled, and ActionMenu coordination', async () => {
+  it('supports onOpenChange cancel(), disabled, and light-dismiss', async () => {
     const changes: Array<Pick<TooltipOpenChange, 'open' | 'reason'>> = []
     let blockOpen = true
     function Harness() {
       const [menuOpen, setMenuOpen] = useState(false)
       return (
-        <div>
+        <div style={{display: 'flex', gap: 160}}>
           <button type="button">Before</button>
           <Tooltip.Root
             disabled={menuOpen}
@@ -660,6 +670,12 @@ describe('Tooltip parts', () => {
             </ActionMenu>
             <Tooltip.Popup>More draft actions</Tooltip.Popup>
           </Tooltip.Root>
+          <Tooltip text="Checking mergeability" direction="se">
+            <div role="group">
+              <Button>Merge when ready</Button>
+              <Button>Select merge method</Button>
+            </div>
+          </Tooltip>
         </div>
       )
     }
@@ -676,12 +692,29 @@ describe('Tooltip parts', () => {
     expect(isOpen(menuPopup)).toBe(true)
     await userEvent.keyboard('{Escape}')
     expect(changes.at(-1)).toEqual({open: false, reason: 'escape-key'})
-    fireEvent.mouseOver(menuBtn.element())
-    await waitFor(() => expect(isOpen(menuPopup)).toBe(true))
-    await userEvent.click(menuBtn)
+    await userEvent.tab({shift: true})
+    await userEvent.tab()
+    expect(isOpen(menuPopup)).toBe(true)
+    await userEvent.keyboard('{Enter}')
     await expect.element(page.getByRole('menuitem', {name: 'Preview draft'})).toBeVisible()
     await waitFor(() => expect(isOpen(menuPopup)).toBe(false))
     expect(changes.at(-1)).toEqual({open: false, reason: 'disabled'})
+    await userEvent.keyboard('{Escape}')
+
+    const primaryMergeBtn = page.getByRole('button', {name: 'Merge when ready'})
+    const secondaryMergeBtn = page.getByRole('button', {name: 'Select merge method'})
+    const groupPopup = page.getByText('Checking mergeability').element()
+    await userEvent.hover(primaryMergeBtn)
+    await waitFor(() => expect(isOpen(groupPopup)).toBe(true))
+    await userEvent.click(primaryMergeBtn)
+    expect(isOpen(groupPopup)).toBe(false)
+    await userEvent.hover(secondaryMergeBtn)
+    await waitFor(() => expect(isOpen(groupPopup)).toBe(true))
+
+    fireEvent.mouseOver(menuBtn.element())
+    await waitFor(() => expect(isOpen(menuPopup)).toBe(true))
+    await userEvent.click(menuBtn)
+    expect(changes).toContainEqual({open: false, reason: 'light-dismiss'})
   })
 
   it('throws on conflicting as+render props and warns on interactive popup content', () => {

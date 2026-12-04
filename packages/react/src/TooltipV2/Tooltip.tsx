@@ -35,6 +35,7 @@ export type TooltipOpenChangeReason =
   | 'trigger-focus'
   | 'popup-hover'
   | 'escape-key'
+  | 'light-dismiss'
   | 'touch-end'
   | 'disabled'
 
@@ -548,6 +549,8 @@ function TooltipRootImpl({
     pendingOpenRef.current = isOpen
   })
 
+  const syncingPopoverRef = useRef(false)
+  const externallyClosedRef = useRef(false)
   const direction = configuredDirection ?? popup?.direction ?? 's'
   useIsomorphicLayoutEffect(() => {
     const popupEl = partPopupEl ?? popupRef.current
@@ -559,8 +562,11 @@ function TooltipRootImpl({
         popupEl.setAttribute('popover', 'auto')
       }
       if (visible && triggerEl instanceof HTMLElement) {
+        externallyClosedRef.current = false
         if (!popupEl.matches(':popover-open')) {
+          syncingPopoverRef.current = true
           popupEl.showPopover()
+          syncingPopoverRef.current = false
         }
         const {top, left, anchorAlign, anchorSide} = getAnchoredPosition(
           popupEl,
@@ -570,10 +576,15 @@ function TooltipRootImpl({
         setCalculatedDirection(positionToDirection[`${anchorSide}-${anchorAlign}`] ?? direction)
         popupEl.style.setProperty('--tooltip-top', `${top}px`)
         popupEl.style.setProperty('--tooltip-left', `${left}px`)
+      } else if (externallyClosedRef.current) {
+        externallyClosedRef.current = false
       } else if (popupEl.matches(':popover-open')) {
+        syncingPopoverRef.current = true
         popupEl.hidePopover()
+        syncingPopoverRef.current = false
       }
     } catch (error) {
+      syncingPopoverRef.current = false
       if (!isInvalidSelectorError(error)) {
         throw error
       }
@@ -613,7 +624,7 @@ function TooltipRootImpl({
         },
       }
       handler?.(change)
-      if (transition.canceled) {
+      if (transition.canceled && source.reason !== 'light-dismiss' && source.reason !== 'disabled') {
         return
       }
       if (!controlled) {
@@ -623,6 +634,20 @@ function TooltipRootImpl({
     },
     [clearPendingOpenTimeout],
   )
+
+  useIsomorphicLayoutEffect(() => {
+    const popupEl = partPopupEl ?? popupRef.current
+    if (!(popupEl instanceof HTMLElement)) return
+    const handleBeforeToggle = (event: Event) => {
+      if (syncingPopoverRef.current || !popupEl.isConnected || (event as ToggleEvent).newState !== 'closed') {
+        return
+      }
+      externallyClosedRef.current = true
+      requestOpenChange(false, {reason: 'light-dismiss', event})
+    }
+    popupEl.addEventListener('beforetoggle', handleBeforeToggle)
+    return () => popupEl.removeEventListener('beforetoggle', handleBeforeToggle)
+  }, [partPopupEl, requestOpenChange])
 
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
@@ -642,6 +667,9 @@ function TooltipRootImpl({
 
   useOnEscapePress(
     (event: KeyboardEvent) => {
+      if (openTimeoutRef.current !== null) {
+        clearPendingOpenTimeout()
+      }
       const popupEl = popupRef.current
       if (!visible || !(popupEl instanceof HTMLElement)) return
       try {
@@ -654,7 +682,7 @@ function TooltipRootImpl({
       event.preventDefault()
       requestOpenChange(false, {reason: 'escape-key', event})
     },
-    [visible, requestOpenChange],
+    [visible, clearPendingOpenTimeout, requestOpenChange],
   )
 
   const onTriggerFocus = useCallback(
