@@ -134,11 +134,7 @@
           "name": "maxWidth",
           "derive": true
         }
-      ],
-      "passthrough": {
-        "element": "TextInput",
-        "url": "/react/TextInput"
-      }
+      ]
     },
     {
       "name": "Autocomplete.Overlay",
@@ -156,11 +152,7 @@
           "derive": true,
           "deprecated": true
         }
-      ],
-      "passthrough": {
-        "element": "Overlay",
-        "url": "/react/Overlay"
-      }
+      ]
     },
     {
       "name": "Autocomplete.Menu",

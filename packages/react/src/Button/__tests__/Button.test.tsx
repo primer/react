@@ -67,6 +67,19 @@ describe('IconButton', () => {
 
 describe('LinkButton', () => {
   implementsClassName(LinkButton, classes.ButtonBase)
+
+  it('renders anchor attributes', async () => {
+    render(
+      <LinkButton href="/docs" download="file.txt" hrefLang="en" referrerPolicy="no-referrer" title="Docs">
+        Docs
+      </LinkButton>,
+    )
+    const link = page.getByRole('link', {name: 'Docs'})
+    await expect.element(link).toHaveAttribute('download', 'file.txt')
+    await expect.element(link).toHaveAttribute('hreflang', 'en')
+    await expect.element(link).toHaveAttribute('referrerpolicy', 'no-referrer')
+    await expect.element(link).toHaveAttribute('title', 'Docs')
+  })
 })
 
 describe('Button', () => {
