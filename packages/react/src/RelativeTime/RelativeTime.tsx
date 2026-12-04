@@ -14,15 +14,18 @@ const localeOptions: Intl.DateTimeFormatOptions = {
 const RelativeTime: React.ForwardRefExoticComponent<
   React.PropsWithoutRef<RelativeTimeProps> & React.RefAttributes<RelativeTimeElement>
 > = React.forwardRef<RelativeTimeElement, RelativeTimeProps>(function RelativeTime(
-  {date, datetime, children, noTitle, ...props},
+  {date, datetime, children, noTitle, absoluteFormat, ...props},
   ref,
 ) {
+  const nativeAbsoluteFormat = 'absolute-format' in props ? props['absolute-format'] : undefined
+
   if (datetime) date = new Date(datetime)
   return (
     <RelativeTimeComponent
       {...props}
       ref={ref}
       date={date}
+      absolute-format={absoluteFormat ?? nativeAbsoluteFormat}
       no-title={noTitle ? '' : undefined}
       data-component="RelativeTime"
     >
