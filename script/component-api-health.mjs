@@ -457,6 +457,11 @@ async function commandSummarize(values, env) {
   process.stdout.write(`${summary}\n`)
   const failed = results.filter(result => result.error)
   for (const result of failed) process.stdout.write(`::warning::${result.name}: ${result.error}\n`)
+  const recorded = results.filter(result => result.meta).length
+  if (recorded < plan.batch.length) {
+    process.stdout.write(`::error::Recorded ${recorded} of ${plan.batch.length} planned grades\n`)
+    process.exitCode = 1
+  }
 }
 
 const usage = `Usage:

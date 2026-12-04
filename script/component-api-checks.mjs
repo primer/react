@@ -3,6 +3,7 @@
 // .agents/skills/component-api-design/references/rubric.md#check-script
 import {execFileSync} from 'node:child_process'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
+import {createRequire} from 'node:module'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {renderCatalog} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
@@ -240,10 +241,42 @@ export function findComponentDir(srcRoot, component) {
   return null
 }
 
-function lineMatches(files, pattern, repoRoot) {
+// Replaces comments with spaces and keeps line breaks, so line numbers still match. TypeScript's
+// parser finds the comments, so `//` in JSX text, strings or regular expressions stays. It loads
+// lazily because the plan job runs without dependencies.
+export function blankComments(source, fileName = 'source.tsx') {
+  const ts = createRequire(import.meta.url)('typescript')
+  const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  const comments = new Map()
+  const collect = node => {
+    if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return
+    const children = node.getChildren(sourceFile)
+    if (children.length > 0) {
+      for (const child of children) collect(child)
+      return
+    }
+    // JSX text has no trivia: `//` there is text.
+    if (node.kind === ts.SyntaxKind.JsxText) return
+    // Comments before a token: those on the previous token's line, then the rest.
+    for (const range of [
+      ...(ts.getTrailingCommentRanges(source, node.pos) ?? []),
+      ...(ts.getLeadingCommentRanges(source, node.pos) ?? []),
+    ])
+      comments.set(range.pos, range.end)
+  }
+  collect(sourceFile)
+  let out = source
+  for (const [pos, end] of comments)
+    out = `${out.slice(0, pos)}${out.slice(pos, end).replace(/[^\n]/g, ' ')}${out.slice(end)}`
+  return out
+}
+
+function lineMatches(files, pattern, repoRoot, {skipComments = false} = {}) {
   const matches = []
   for (const file of files) {
-    for (const [index, line] of readFileSync(file, 'utf8').split('\n').entries()) {
+    const source = readFileSync(file, 'utf8')
+    const text = skipComments ? blankComments(source, file) : source
+    for (const [index, line] of text.split('\n').entries()) {
       if (pattern.test(line)) matches.push(`${path.relative(repoRoot, file)}:${index + 1}`)
     }
   }
@@ -464,10 +497,10 @@ export function checkStructure(srcRoot, componentDir, component) {
   return row('STRUCTURE-01', 'GAP', `Component directory is src/${relative}.`)
 }
 
-function evidenceRow(id, sourceFiles, repoRoot, {pattern, none, label, pass}) {
-  const found = lineMatches(sourceFiles, pattern, repoRoot)
+function evidenceRow(id, sourceFiles, repoRoot, {pattern, none, label, pass, skipComments}) {
+  const found = lineMatches(sourceFiles, pattern, repoRoot, {skipComments})
   if (found.length === 0) {
-    const passing = pass ? lineMatches(sourceFiles, pass.pattern, repoRoot) : []
+    const passing = pass ? lineMatches(sourceFiles, pass.pattern, repoRoot, {skipComments}) : []
     if (passing.length > 0) return row(id, 'PASS', `${pass.label}: ${list(passing, 4)}.`)
     return row(id, 'N/A', `No ${label} in ${sourceFiles.length} source files.`, none)
   }
@@ -509,6 +542,8 @@ export function checkLiveRegions(sourceFiles, repoRoot) {
     pattern: /aria-live|role=["'{]+(?:status|alert)\b/,
     label: 'own live regions',
     none: 'The component announces nothing',
+    // Doc comments often mention `aria-live` to explain the built-in announcement.
+    skipComments: true,
     // AriaStatus, AriaAlert or announce from the shared live region
     pass: {pattern: /\b(?:AriaStatus|AriaAlert|announce)\b/, label: 'Announcements use the shared live region'},
   })
@@ -652,7 +687,18 @@ function harnessRow(id, results) {
           : 'A reviewer checks the parts the harness could not decide',
     }
   if (passed.length === 0 && unobserved.length > 0)
-    return {...result, verdict: 'NOT MEASURED', evidence, reason: 'No part shows which handler ran first'}
+    return {
+      ...result,
+      verdict: 'NOT MEASURED',
+      evidence,
+      reason:
+        id === 'ACCESS-01'
+          ? 'No part exposes a role the harness can see, for example a closed overlay. A reviewer checks the open state'
+          : 'No part shows which handler ran first',
+    }
+  // ACCESS-01 is never N/A: the harness only shows that it could not check a part.
+  if (passed.length === 0 && missing.length === 0 && id === 'ACCESS-01')
+    return {...result, verdict: 'NOT MEASURED', evidence, reason: 'No part renders an element the harness can check'}
   if (passed.length === 0 && missing.length === 0)
     return {...result, verdict: 'N/A', evidence, reason: 'No part renders an element of its own'}
   if (passed.length === 0)

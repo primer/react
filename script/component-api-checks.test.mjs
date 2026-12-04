@@ -152,6 +152,20 @@ test('reports structure, warnings and live regions', async () => {
   assert.equal(widget['RESP-01'].verdict, 'N/A')
   assert.equal(widget['CUSTOM-ELEMENT-01'].verdict, 'N/A')
   assert.equal((await rows('Panel'))['STRUCTURE-01'].verdict, 'PASS')
+
+  // Comments that mention `aria-live` are not live regions, but code after them still counts.
+  write(
+    'Widget/Widget.tsx',
+    "/**\n * Don't add a separate `aria-live` message.\n */\n// role=\"status\"\nconst url = 'https://example.com' // aria-live\nexport const Widget = () => <AriaStatus />\n",
+  )
+  assert.equal((await rows('Widget'))['LIVE-01'].verdict, 'PASS')
+  write('Widget/Widget.tsx', '/* note */ export const Widget = () => <div role="alert" />\n')
+  assert.match((await rows('Widget'))['LIVE-01'].evidence, /Widget\.tsx:1/)
+  // `//` in JSX text or a regular expression does not start a comment.
+  write('Widget/Widget.tsx', 'export const Widget = () => <div>https://example.com<span role="alert" /></div>\n')
+  assert.match((await rows('Widget'))['LIVE-01'].evidence, /Widget\.tsx:1/)
+  write('Widget/Widget.tsx', 'export const Widget = ({s}) => (/^\\//.test(s) ? <div role="alert" /> : null)\n')
+  assert.match((await rows('Widget'))['LIVE-01'].evidence, /Widget\.tsx:1/)
 })
 
 test('CHILD-01 lists content props for review', async () => {
@@ -286,6 +300,13 @@ test('maps harness results to check rows', async () => {
   assert.equal(unobserved.verdict, 'UNRESOLVED')
   assert.match(unobserved.reason, /Primer attaches no handler/)
   assert.equal((await rows('Widget', report()))['API-01'].verdict, 'NOT MEASURED')
+
+  // ACCESS-01 is never N/A. A closed overlay shows no role, so the check is not measured.
+  const access = verdict => [{component: 'Widget', part: 'Widget', results: [result('ACCESS-01', verdict)]}]
+  const closed = (await rows('Widget', report(access('not observed'))))['ACCESS-01']
+  assert.equal(closed.verdict, 'NOT MEASURED')
+  assert.match(closed.reason, /closed overlay/)
+  assert.equal((await rows('Widget', report(access('n/a'))))['ACCESS-01'].verdict, 'NOT MEASURED')
 })
 
 test('lists docs.json mismatches and prop differences from doc-gen', () => {

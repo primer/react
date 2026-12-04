@@ -95,6 +95,26 @@ jobs:
     if: needs.plan.outputs.grade_count != '0'
     timeout-minutes: 150
 
+  # The record job is skipped when the agent calls noop, so this job fails the run when grades
+  # were planned but not all recorded.
+  check-recorded:
+    needs: [plan, agent, record_component_api_grades]
+    if: always() && needs.plan.outputs.grade_count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail when planned grades were not recorded
+        env:
+          GRADE_COUNT: ${{ needs.plan.outputs.grade_count }}
+          RECORD_RESULT: ${{ needs.record_component_api_grades.result }}
+        run: |
+          if [ "$RECORD_RESULT" = "success" ]; then exit 0; fi
+          message="Planned $GRADE_COUNT grade(s), but the record job result is $RECORD_RESULT."
+          printf '> [!WARNING]\n> %s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$message"
+          exit 1
+
 steps:
   - name: Set up Node.js
     uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -172,6 +192,9 @@ safe-outputs:
           uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
           with:
             node-version-file: .nvmrc
+        - name: Install locked dependencies
+          # LIVE-01 uses TypeScript to skip comments. Scripts don't run, so nothing from the agent executes.
+          run: npm ci --ignore-scripts --no-audit --no-fund
         - name: Download the plan
           uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
           with:
@@ -255,6 +278,7 @@ safe-outputs:
               --out "$RUNNER_TEMP/component-api-health/out"
 
 timeout-minutes: 120
+max-ai-credits: 3K
 ---
 
 # Component API health
@@ -263,7 +287,7 @@ Grade each component listed in `/tmp/gh-aw/agent/component-api-grades/components
 
 ## Grade each component
 
-1. Grade components one at a time, in the listed order. Use the checked-out commit as the audited source SHA (`git rev-parse HEAD`).
+1. Grade the components yourself, one at a time, in the listed order. Finish each component and write its audit file (or skipped note) before starting the next. Do not start background or parallel sub-agents. Use the checked-out commit as the audited source SHA (`git rev-parse HEAD`).
 2. Follow the `component-api-design` skill and its rubric. `catalog.md` in the same folder lists every check with its pass, gap and N/A criteria; grade against it. `NAME.checks.json` (see below for `NAME`) holds the deterministic check results for that component. `docgen.json` holds the parts and TypeScript props `@primer/doc-gen` reads for every component, for comparing names across components. Copy every `PASS`, `GAP`, and `N/A` row into the audit unchanged, with its evidence. Settle its `UNRESOLVED` and `NOT MEASURED` rows, and the checks it does not cover, with your own review. The record job reruns the check script and rejects audits that change a definite result.
 3. Run the calculator and the component's tests and type checks as the rubric asks. Run browser tests from the repository root with the existing Vitest setup. Do not run a build at the same time as tests.
 4. Record unknown evidence as `NOT MEASURED` or `UNRESOLVED` with a reason. Never guess a pass.
@@ -279,7 +303,7 @@ If a component cannot be graded, write no audit file for it. Write `NAME.skipped
 
 ## Record
 
-Call `record_component_api_grades` once with `components` set to the comma-separated names you wrote files for. The record job validates every audit again, stores one artifact per component, and writes the run summary. Nothing writes to issues.
+Call `record_component_api_grades` once, only after every listed component has an audit file or a skipped note, with `components` set to the comma-separated names you wrote files for. The record job validates every audit again, stores one artifact per component, and writes the run summary. Nothing writes to issues.
 
 If no component could be graded, call `noop` with a one-line reason instead.
 
