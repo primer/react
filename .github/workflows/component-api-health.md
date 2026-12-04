@@ -95,6 +95,26 @@ jobs:
     if: needs.plan.outputs.grade_count != '0'
     timeout-minutes: 150
 
+  # The record job is skipped when the agent calls noop, so this job fails the run when grades
+  # were planned but not all recorded.
+  check-recorded:
+    needs: [plan, agent, record_component_api_grades]
+    if: always() && needs.plan.outputs.grade_count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail when planned grades were not recorded
+        env:
+          GRADE_COUNT: ${{ needs.plan.outputs.grade_count }}
+          RECORD_RESULT: ${{ needs.record_component_api_grades.result }}
+        run: |
+          if [ "$RECORD_RESULT" = "success" ]; then exit 0; fi
+          message="Planned $GRADE_COUNT grade(s), but the record job result is $RECORD_RESULT."
+          printf '> [!WARNING]\n> %s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$message"
+          exit 1
+
 steps:
   - name: Set up Node.js
     uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020

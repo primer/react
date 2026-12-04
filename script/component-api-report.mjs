@@ -362,6 +362,9 @@ export function renderSummary({entries, results, run, errors = [], naming}) {
     '',
     `[Rubric](${links.rubric}) ${rubricVersion} at ${shortSha(run.sha)} · [ADR-026](${links.adr}) · Graded: ${graded.length} · Unchanged: ${count('unchanged')} · Queued: ${count('queued')}${failed.length > 0 ? ` · Failed: ${failed.length}` : ''}`,
     '',
+    ...(graded.length < count('grade')
+      ? [`> [!WARNING]`, `> Recorded ${graded.length} of ${count('grade')} planned grades.`, '']
+      : []),
     ...(naming ? [namingLine(naming), ''] : []),
     ...(count('unchanged') > 0
       ? [
