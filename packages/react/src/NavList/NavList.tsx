@@ -466,15 +466,15 @@ const Group: React.FC<NavListGroupProps> = ({title, children, hideDivider, ...pr
 // ----------------------------------------------------------------------------
 // NavList.GroupExpand
 
-type GroupItem = {
+type GroupItem<As extends React.ElementType = React.ElementType> = {
   text: string
   trailingVisual?: Icon | string
   leadingVisual?: Icon
   trailingAction?: ActionListTrailingActionProps
   'data-expand-focus-target'?: string
-} & Omit<NavListItemProps, 'children'>
+} & Omit<NavListItemProps<As>, 'children'>
 
-export type NavListGroupExpandProps = {
+export type NavListGroupExpandProps<As extends React.ElementType = React.ElementType> = {
   /**
    * Text of the button that shows more items. It is also the button's accessible name.
    *
@@ -490,94 +490,95 @@ export type NavListGroupExpandProps = {
   /**
    * The items to render in the group. Each item takes `text`, optional `leadingVisual`, `trailingVisual`, and `trailingAction`, plus any `NavList.Item` props.
    */
-  items: GroupItem[]
+  items: GroupItem<As>[]
   /**
    * A function that returns a ReactNode to render for each item. If this is not provided, each item renders as a `NavList.Item`.
    */
-  renderItem?: (item: GroupItem) => React.ReactNode
+  renderItem?: (item: GroupItem<As>) => React.ReactNode
 }
 
-export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpandProps>(
-  ({label = 'Show more', pages = 0, items, renderItem, ...props}, forwardedRef) => {
-    const [currentPage, setCurrentPage] = React.useState(0)
-    const groupId = useId()
+export const GroupExpand = fixedForwardRef(function GroupExpand<As extends React.ElementType = React.ElementType>(
+  {label = 'Show more', pages = 0, items, renderItem, ...props}: NavListGroupExpandProps<As>,
+  forwardedRef: React.Ref<HTMLButtonElement>,
+) {
+  const [currentPage, setCurrentPage] = React.useState(0)
+  const groupId = useId()
 
-    const itemsPerPage = items.length / pages
-    const amountToShow = pages === 0 ? items.length : Math.ceil(itemsPerPage * currentPage)
-    const focusTargetIndex = currentPage === 1 ? 0 : amountToShow - Math.floor(itemsPerPage)
+  const itemsPerPage = items.length / pages
+  const amountToShow = pages === 0 ? items.length : Math.ceil(itemsPerPage * currentPage)
+  const focusTargetIndex = currentPage === 1 ? 0 : amountToShow - Math.floor(itemsPerPage)
 
-    return (
-      <>
-        {currentPage > 0 ? (
-          <>
-            {items.map((itemArr, index) => {
-              const {
-                text,
-                trailingVisual: TrailingVisualIcon,
-                leadingVisual: LeadingVisualIcon,
-                trailingAction,
-                ...rest
-              } = itemArr
-              const {icon, label: actionLabel, ...actionProps} = trailingAction || {}
-              const focusTarget = index === focusTargetIndex ? groupId : undefined
+  return (
+    <>
+      {currentPage > 0 ? (
+        <>
+          {items.map((itemArr, index) => {
+            const {
+              text,
+              trailingVisual: TrailingVisualIcon,
+              leadingVisual: LeadingVisualIcon,
+              trailingAction,
+              ...rest
+            } = itemArr
+            const {icon, label: actionLabel, ...actionProps} = trailingAction || {}
+            const focusTarget = index === focusTargetIndex ? groupId : undefined
 
-              if (index < amountToShow) {
-                if (renderItem) {
-                  return renderItem({
-                    ...itemArr,
-                    ['data-expand-focus-target']: focusTarget,
-                  })
-                }
-                return (
-                  <Item {...rest} key={index} data-expand-focus-target={focusTarget}>
-                    {LeadingVisualIcon ? (
-                      <LeadingVisual>
-                        <LeadingVisualIcon />
-                      </LeadingVisual>
-                    ) : null}
-                    {text}
-                    {TrailingVisualIcon ? (
-                      <TrailingVisual>
-                        <TrailingVisualIcon />
-                      </TrailingVisual>
-                    ) : null}
-                    {trailingAction ? <TrailingAction {...actionProps} icon={icon} label={actionLabel || ''} /> : null}
-                  </Item>
-                )
+            if (index < amountToShow) {
+              if (renderItem) {
+                return renderItem({
+                  ...itemArr,
+                  ['data-expand-focus-target']: focusTarget,
+                })
               }
-            })}
-          </>
-        ) : null}
-
-        {currentPage < pages || currentPage === 0 ? (
-          <ActionList.Item
-            as="button"
-            aria-expanded="false"
-            ref={forwardedRef}
-            onSelect={() => {
-              flushSync(() => {
-                setCurrentPage(currentPage + 1)
-              })
-              const focusTarget: HTMLElement[] | null = Array.from(
-                document.querySelectorAll(`[data-expand-focus-target="${groupId}"]`),
+              return (
+                <Item {...rest} key={index} data-expand-focus-target={focusTarget}>
+                  {LeadingVisualIcon ? (
+                    <LeadingVisual>
+                      <LeadingVisualIcon />
+                    </LeadingVisual>
+                  ) : null}
+                  {text}
+                  {TrailingVisualIcon ? (
+                    <TrailingVisual>
+                      <TrailingVisualIcon />
+                    </TrailingVisual>
+                  ) : null}
+                  {trailingAction ? <TrailingAction {...actionProps} icon={icon} label={actionLabel || ''} /> : null}
+                </Item>
               )
+            }
+          })}
+        </>
+      ) : null}
 
-              if (focusTarget.length > 0) {
-                focusTarget[focusTarget.length - 1].focus()
-              }
-            }}
-            {...props}
-          >
-            {label}
-            <TrailingVisual>
-              <PlusIcon />
-            </TrailingVisual>
-          </ActionList.Item>
-        ) : null}
-      </>
-    )
-  },
-)
+      {currentPage < pages || currentPage === 0 ? (
+        <ActionList.Item
+          as="button"
+          aria-expanded="false"
+          ref={forwardedRef}
+          onSelect={() => {
+            flushSync(() => {
+              setCurrentPage(currentPage + 1)
+            })
+            const focusTarget: HTMLElement[] | null = Array.from(
+              document.querySelectorAll(`[data-expand-focus-target="${groupId}"]`),
+            )
+
+            if (focusTarget.length > 0) {
+              focusTarget[focusTarget.length - 1].focus()
+            }
+          }}
+          {...props}
+        >
+          {label}
+          <TrailingVisual>
+            <PlusIcon />
+          </TrailingVisual>
+        </ActionList.Item>
+      ) : null}
+    </>
+  )
+})
 
 // ----------------------------------------------------------------------------
 // NavList.GroupHeading
