@@ -5,93 +5,103 @@
   "status": "deprecated",
   "a11yReviewed": false,
   "stories": [
-    {"id": "deprecated-components-selectpanel-examples--minimal"},
-    {"id": "deprecated-components-selectpanel-examples--short-select-panel"},
-    {"id": "deprecated-components-selectpanel-features--instant-selection-variant"},
-    {"id": "deprecated-components-selectpanel-features--with-warning"},
-    {"id": "deprecated-components-selectpanel-examples--open-from-menu"},
-    {"id": "deprecated-components-selectpanel-examples--with-groups"},
-    {"id": "deprecated-components-selectpanel-examples--async-search-with-use-transition"},
-    {"id": "deprecated-components-selectpanel-examples--async-with-suspended-list"},
-    {"id": "deprecated-components-selectpanel-examples--with-filter-buttons"}
+    {
+      "id": "deprecated-components-selectpanel-examples--minimal"
+    },
+    {
+      "id": "deprecated-components-selectpanel-examples--short-select-panel"
+    },
+    {
+      "id": "deprecated-components-selectpanel-features--instant-selection-variant"
+    },
+    {
+      "id": "deprecated-components-selectpanel-features--with-warning"
+    },
+    {
+      "id": "deprecated-components-selectpanel-examples--open-from-menu"
+    },
+    {
+      "id": "deprecated-components-selectpanel-examples--with-groups"
+    },
+    {
+      "id": "deprecated-components-selectpanel-examples--async-search-with-use-transition"
+    },
+    {
+      "id": "deprecated-components-selectpanel-examples--async-with-suspended-list"
+    },
+    {
+      "id": "deprecated-components-selectpanel-examples--with-filter-buttons"
+    }
   ],
   "importPath": "@primer/react/experimental",
   "props": [
     {
       "name": "title",
-      "type": "string",
-      "required": true,
-      "description": "A descriptive title for the panel"
-    },
-    {
-      "name": "defaultOpen",
-      "type": "boolean",
-      "description": "",
-      "defaultValue": "false"
+      "derive": true
     },
     {
       "name": "description",
-      "type": "string",
-      "description": "When provided, a description is displayed below the title"
-    },
-    {
-      "name": "variant",
-      "type": "'anchored' | 'modal'",
-      "defaultValue": "anchored"
-    },
-    {
-      "name": "selectionVariant",
-      "type": "'multiple' | 'single' | 'instant'",
-      "defaultValue": "multiple"
-    },
-    {
-      "name": "onSubmit",
-      "type": "(event: React.FormEvent) => void",
-      "description": "Function that will be called when the panel is closed"
-    },
-    {
-      "name": "onCancel",
-      "type": "() => void",
-      "description": "Function that will be called when the selection is submitted"
-    },
-    {
-      "name": "onClearSelection",
-      "type": "() => void",
-      "description": "Function that will be called when the clear selection is selection"
-    },
-    {
-      "name": "anchorRef",
-      "type": "React.RefObject<HTMLButtonElement>",
-      "description": "Useful for defining an external anchor"
-    },
-    {
-      "name": "open",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "If defined, will control the open/closed state of the panel."
+      "derive": true
     },
     {
       "name": "children",
-      "type": "React.ReactNode[]",
-      "description": "Recommended: `SelectPanel.Button`, `SelectPanel.Header`, `ActionList`, `SelectPanel.Loading`, `SelectPanel.Message`, `SelectPanel.Footer`"
+      "derive": true
+    },
+    {
+      "name": "defaultOpen",
+      "derive": true
+    },
+    {
+      "name": "open",
+      "derive": true
+    },
+    {
+      "name": "onSubmit",
+      "derive": true
+    },
+    {
+      "name": "onCancel",
+      "derive": true
+    },
+    {
+      "name": "onClearSelection",
+      "derive": true
+    },
+    {
+      "name": "variant",
+      "derive": true
+    },
+    {
+      "name": "selectionVariant",
+      "derive": true
+    },
+    {
+      "name": "anchorRef",
+      "derive": true
+    },
+    {
+      "name": "anchoredPositionSettings",
+      "derive": true
     },
     {
       "name": "width",
-      "type": "| 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | 'auto'",
-      "defaultValue": "'medium'",
-      "description": "Sets the width of the Dialog, pick from our set list of widths, or pass `auto` to automatically set the width based on the contents. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`."
-    },
-    {
-      "name": "height",
-      "type": "| 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge' | 'fit-content'",
-      "defaultValue": "'large'",
-      "description": "Sets the height of the `Dialog`, pick from our set list of heights, or pass `fit-content` to set the height based on the contents. `xsmall` corresponds to `192px`, `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `432px`, `xlarge` corresponds to `600px`."
+      "derive": true
     },
     {
       "name": "maxHeight",
-      "type": "'small' | 'large' | 'medium' | 'fit-content' | 'xlarge'",
-      "description": "",
-      "defaultValue": "'large'"
+      "derive": true
+    },
+    {
+      "name": "height",
+      "derive": true
+    },
+    {
+      "name": "id",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -100,9 +110,7 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactElement",
-          "required": true,
-          "defaultValue": ""
+          "derive": true
         }
       ],
       "passthrough": {
@@ -120,9 +128,7 @@
         },
         {
           "name": "onBack",
-          "type": "() => void",
-          "description": "",
-          "defaultValue": ""
+          "derive": true
         }
       ]
     },
@@ -136,8 +142,7 @@
         },
         {
           "name": "loading",
-          "type": "boolean",
-          "description": "Useful for subtle loading states while fetching items asynchronously"
+          "derive": true
         }
       ],
       "passthrough": {
@@ -151,7 +156,7 @@
         {
           "name": "children",
           "type": "React.ReactNode",
-          "description": "Optional: `<SelectPanel.SecondaryButton>`"
+          "description": "Optional: `SelectPanel.SecondaryAction`"
         }
       ]
     },
@@ -160,7 +165,15 @@
       "props": [
         {
           "name": "variant",
-          "type": "'button' | 'link' | 'checkbox'"
+          "derive": true
+        },
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "id",
+          "derive": true
         }
       ]
     },
@@ -169,7 +182,9 @@
       "props": [
         {
           "name": "children",
-          "type": "string"
+          "type": "React.ReactNode",
+          "defaultValue": "'Fetching items...'",
+          "description": "The loading text."
         }
       ]
     },
@@ -178,20 +193,19 @@
       "props": [
         {
           "name": "variant",
-          "type": "'warning' | 'error' | 'empty'"
+          "derive": true
         },
         {
           "name": "size",
-          "type": "'inline' | 'full'"
+          "derive": true
         },
         {
           "name": "title",
-          "type": "string",
-          "description": "`inline` variant does not accept `title`"
+          "derive": true
         },
         {
           "name": "children",
-          "type": "React.ReactNode"
+          "derive": true
         }
       ]
     }

@@ -19,7 +19,6 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 - `examples/`: Example applications (nextjs, theming, codesandbox) demonstrating design system usage
 - `packages/react/`: Primary package containing all React components and main development workspace
 - `packages/mcp/`: Model Context Protocol server for AI tools integration
-- `packages/styled-react/`: Legacy styled-components package (being migrated from)
 - `script/`: Repository-wide build and utility scripts
 - `contributor-docs/`: Contributing guidelines, testing docs, and Architecture Decision Records (ADRs)
 

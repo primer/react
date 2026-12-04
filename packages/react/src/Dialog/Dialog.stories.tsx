@@ -1,5 +1,5 @@
 import {useState, useRef, useCallback} from 'react'
-import type {Meta} from '@storybook/react-vite'
+import type {Meta, StoryContext} from '@storybook/react-vite'
 import {Button} from '../Button'
 import Text from '../Text'
 import type {DialogProps} from './Dialog'
@@ -94,6 +94,10 @@ export const Default = () => {
   )
 }
 
+Default.play = async ({canvas, userEvent}: StoryContext) => {
+  await userEvent.click(canvas.getByRole('button', {name: 'Show dialog'}))
+}
+
 type Positions = 'center' | 'left' | 'right'
 
 export const Playground = (
@@ -164,7 +168,9 @@ Playground.argTypes = {
   position: {
     name: 'position',
     description: 'Sets the Dialog position for all viewports',
-    defaultValue: {summary: 'center'},
+    table: {
+      defaultValue: {summary: 'center'},
+    },
     if: {arg: 'positionNarrow', truthy: false},
     control: {
       type: 'radio',

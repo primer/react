@@ -19,8 +19,17 @@ import {isSlot} from '../utils/is-slot'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 export type SegmentedControlProps = {
+  /**
+   * Accessible name for the control. Prefer `aria-labelledby` when there is a visible label.
+   */
   'aria-label'?: string
+  /**
+   * The id of the visible label element that names the control
+   */
   'aria-labelledby'?: string
+  /**
+   * The id of an element that describes the control
+   */
   'aria-describedby'?: string
   /** Whether the control fills the width of its parent */
   fullWidth?: boolean | ResponsiveValue<boolean>
@@ -28,11 +37,18 @@ export type SegmentedControlProps = {
   onChange?: (selectedIndex: number) => void
   /** The size of the buttons */
   size?: 'small' | 'medium'
-  /** Configure alternative ways to render the control when it gets rendered in tight spaces */
+  /**
+   * Configure the control's visual treatment or responsive behavior in tight spaces.
+   *
+   * @default 'default'
+   */
   variant?:
     | 'default'
     | 'subtle'
     | Partial<Record<WidthOnlyViewportRangeKeys, 'hideLabels' | 'dropdown' | 'default' | 'subtle'>>
+  /**
+   * Class name(s) for custom styling.
+   */
   className?: string
 }
 

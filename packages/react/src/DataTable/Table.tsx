@@ -38,6 +38,8 @@ export type TableProps = React.ComponentPropsWithoutRef<'table'> & {
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 }
@@ -214,11 +216,14 @@ export type TableSelectionHeaderProps = Omit<
 
   /**
    * Provides an accessible name for the selection checkbox.
+   *
+   * @default 'Select rows'
    */
   'aria-label'?: string
 
   /**
-   * Provides an accessible description for the selection checkbox.
+   * Describes the select-all scope for the selection checkbox, for example
+   * "Select all 10 rows".
    */
   'aria-description'?: string
 }
@@ -334,7 +339,9 @@ export type TableRowSelectionProps = Omit<React.ComponentPropsWithoutRef<'td'>, 
   checkboxRef?: React.Ref<HTMLInputElement>
 
   /**
-   * Provides an accessible name when no row header labels the checkbox.
+   * Names the row checkbox when `aria-labelledby` is not provided.
+   *
+   * @default 'Select row'
    */
   'aria-label'?: string
 
@@ -415,13 +422,15 @@ export type TableTitleProps = React.PropsWithChildren<
   {
     /**
      * Provide an alternate element or component to use as the container for
-     * `TableSubtitle`. This is useful when specifying markup that is more
+     * `TableTitle`. This is useful when specifying markup that is more
      * semantic for your use-case, such as a heading tag.
+     *
+     * @default 'h2'
      */
     as?: keyof JSX.IntrinsicElements | React.ComponentType
 
     /**
-     * Provide a unique id for the table subtitle. This should be used along with
+     * Provide a unique id for the table title. This should be used along with
      * `aria-labelledby` on `DataTable`
      */
     id: string
@@ -447,6 +456,8 @@ export type TableSubtitleProps = React.PropsWithChildren<
      * Provide an alternate element or component to use as the container for
      * `TableSubtitle`. This is useful when specifying markup that is more
      * semantic for your use-case
+     *
+     * @default 'div'
      */
     as?: keyof JSX.IntrinsicElements | React.ComponentType
 
@@ -489,6 +500,8 @@ export type TableSkeletonProps<Data extends UniqueRow> = React.ComponentPropsWit
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 
@@ -501,6 +514,8 @@ export type TableSkeletonProps<Data extends UniqueRow> = React.ComponentPropsWit
   /**
    * Optionally specify the number of rows which should be included in the
    * skeleton state of the component
+   *
+   * @default 10
    */
   rows?: number
 }
