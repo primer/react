@@ -33,9 +33,9 @@ export const TokenWithOnRemoveFn = meta.story({
           href="/?path=/story/components-token-features--issue-label-token-custom-colors"
           onRemove={action('remove me')}
           {...args}
-          text={text}
+          text="Link"
         />
-        <Token as="button" onClick={action('clicked')} onRemove={action('remove me')} {...args} text={text} />
+        <Token as="button" onClick={action('clicked')} onRemove={action('remove me')} {...args} text="Button" />
       </div>
     )
   },

@@ -6,12 +6,14 @@ import {Tooltip} from '../TooltipV2'
 import {Button} from '../Button'
 import {Stack} from '../Stack'
 
-const meta = preview.meta({
+const meta = preview.type<{args: {date?: Date}}>().meta({
   title: 'Components/RelativeTime/Examples',
-  component: RelativeTime,
+  component: RelativeTime as React.ComponentType<{date?: Date}>,
 })
 
-export const DynamicRelativeTime = meta.story(() => {
+type Story = ReturnType<typeof meta.story>
+
+export const DynamicRelativeTime: Story = meta.story(() => {
   const [time, setTime] = React.useState(false)
   return (
     <Stack>
@@ -38,7 +40,7 @@ export const DynamicRelativeTime = meta.story(() => {
   )
 })
 
-export const LongDate = meta.story(() => (
+export const LongDate: Story = meta.story(() => (
   <RelativeTime
     date={new Date('2020-01-01T00:00:00Z')}
     minute="2-digit"
@@ -52,7 +54,7 @@ export const LongDate = meta.story(() => (
   />
 ))
 
-export const LinkWithTooltip = meta.story(() => (
+export const LinkWithTooltip: Story = meta.story(() => (
   <Tooltip text={new Date('2020-01-01T00:00:00Z').toString()}>
     <Link href="https://www.github.com">
       <RelativeTime date={new Date('2020-01-01T00:00:00Z')} noTitle={true} />

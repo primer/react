@@ -3,7 +3,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {getRoles, render, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React, {createRef, isValidElement, type ReactElement, type ReactNode} from 'react'
-import {storyNameFromExport, toId} from 'storybook/internal/csf'
+import {isStory, storyNameFromExport, toId} from 'storybook/internal/csf'
 // eslint-disable-next-line import/no-namespace
 import * as main from '../index'
 // eslint-disable-next-line import/no-namespace
@@ -43,7 +43,8 @@ type Docs = {
 }
 type Play = (context: object) => Promise<void> | void
 type Story = (((args: object, context: object) => ReactNode) | {render?: Story; args?: object}) & {play?: Play}
-type StoryModule = Record<string, unknown> & {default: {title: string; args?: object; render?: Story}}
+type StoryMeta = {title: string; args?: object; render?: Story; play?: Play}
+type StoryModule = Record<string, unknown> & {default?: StoryMeta}
 
 const docsFiles = import.meta.glob<Docs>('../**/*.docs.json', {eager: true, import: 'default'})
 const storyFiles = import.meta.glob<StoryModule>('../**/*.stories.tsx')
@@ -117,8 +118,12 @@ async function findStory(dir: string, id: string) {
     if (!file.startsWith(dir)) continue
     const module = await load()
     for (const [exportName, story] of Object.entries(module)) {
-      if (exportName === 'default' || toId(module.default.title, storyNameFromExport(exportName)) !== id) continue
-      return {story: story as Story, meta: module.default}
+      const factoryStory = isStory(story) ? story : null
+      const meta = factoryStory ? factoryStory.meta.input : module.default
+      if (exportName === 'default' || !meta?.title || toId(meta.title, storyNameFromExport(exportName)) !== id) {
+        continue
+      }
+      return {story: (factoryStory ? factoryStory.input : story) as Story, meta: meta as StoryMeta}
     }
   }
   return null
@@ -140,11 +145,11 @@ async function findStories(docsPath: string, docs: Docs) {
 }
 
 // The story's render and play functions. Play gets the context fields Primer's stories use.
-function storyRunner(label: string, story: Story, meta: StoryModule['default']): Runner {
+function storyRunner(label: string, story: Story, meta: StoryMeta): Runner {
   const fn = typeof story === 'function' ? story : (story.render ?? meta.render)
   const args = {...meta.args, ...(typeof story === 'function' ? {} : story.args)}
   if (typeof fn !== 'function') throw new Error(`The ${label} story has no render function`)
-  const play = story.play
+  const play = story.play ?? meta.play
   return {
     label,
     useStory: () => fn(args, {args}),
@@ -425,6 +430,27 @@ async function probe(target: Target): Promise<HarnessResult[]> {
 const cases = await loadCases()
 
 describe('harness', () => {
+  it('finds CSF 4 stories and runs their play functions', async () => {
+    expect(await findStory('../Button/', 'components-button--default')).not.toBeNull()
+    const {docsEntry} = resolveComponent('ActionMenu')
+    if (!docsEntry) {
+      throw new Error('ActionMenu has no docs entry')
+    }
+    const found = await findStories(...docsEntry)
+    if ('error' in found) {
+      throw new Error(found.error)
+    }
+
+    const {baseElement, unmount} = await renderWith(
+      {name: 'ActionMenu', type: main.ActionMenu, documentsAs: false, story: found.root},
+      {},
+    )
+    await vi.waitFor(() => {
+      expect(within(baseElement).getByRole('menu')).toBeVisible()
+    })
+    unmount()
+  })
+
   it('resolves a component from its current docs file and import path', () => {
     const {docsEntry, value} = resolveComponent('Tooltip')
     expect(docsEntry?.[0]).toContain('/TooltipV2/')
