@@ -6,7 +6,7 @@ export default defineConfig({
       {
         test: {
           name: 'scripts',
-          include: ['script/**/*.test.?(c|m)[jt]s?(x)'],
+          include: ['script/**/*.test.mts'],
           environment: 'node',
         },
       },
