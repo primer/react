@@ -13,6 +13,8 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
     children,
     counter,
     onSelect,
+    onClick,
+    onKeyDown,
     'aria-current': ariaCurrent,
     icon: Icon,
     leadingVisual,
@@ -32,19 +34,21 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
 
   const keyDownHandler = React.useCallback(
     (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+      onKeyDown?.(event)
       if ((event.key === ' ' || event.key === 'Enter') && !event.defaultPrevented && typeof onSelect === 'function') {
         onSelect(event)
       }
     },
-    [onSelect],
+    [onSelect, onKeyDown],
   )
   const clickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>) => {
+      onClick?.(event)
       if (!event.defaultPrevented && typeof onSelect === 'function') {
         onSelect(event)
       }
     },
-    [onSelect],
+    [onSelect, onClick],
   )
 
   return (

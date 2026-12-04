@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 import type React from 'react'
-import {render} from '@testing-library/react'
+import {render, fireEvent} from '@testing-library/react'
 import {
   CodeIcon,
   IssueOpenedIcon,
@@ -307,5 +307,55 @@ describe('Keyboard Navigation', () => {
     await userEvent.tab()
     // focus should be on the next item
     await expect.element(nextItem).toHaveFocus()
+  })
+})
+
+describe('UnderlineNav consumer handlers', () => {
+  it.each([false, true])('composes click handlers (cancelled: %s)', cancelled => {
+    const calls: string[] = []
+    const {getByRole} = render(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item
+          onSelect={() => calls.push('select')}
+          onClick={event => {
+            calls.push('click')
+            if (cancelled) event.preventDefault()
+          }}
+        >
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+    fireEvent.click(getByRole('link', {name: 'Code'}))
+    expect(calls).toEqual(cancelled ? ['click'] : ['click', 'select'])
+  })
+
+  it.each(['Enter', ' ', 'ArrowRight'])('composes keyboard handlers for %s', key => {
+    const calls: string[] = []
+    const {getByRole, rerender} = render(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item onSelect={() => calls.push('select')} onKeyDown={() => calls.push('key')}>
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+    fireEvent.keyDown(getByRole('link', {name: 'Code'}), {key})
+    expect(calls).toEqual(key === 'ArrowRight' ? ['key'] : ['key', 'select'])
+    calls.length = 0
+    rerender(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item
+          onSelect={() => calls.push('select')}
+          onKeyDown={event => {
+            calls.push('key')
+            event.preventDefault()
+          }}
+        >
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+    fireEvent.keyDown(getByRole('link', {name: 'Code'}), {key})
+    expect(calls).toEqual(['key'])
   })
 })
