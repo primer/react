@@ -550,6 +550,8 @@ const CloseButton = React.forwardRef<
   Omit<IconButtonProps, 'icon' | 'aria-label' | 'aria-labelledby' | 'onClose'> & {
     /** Callback for closing the Dialog. */
     onClose: () => void
+    /** Handle key presses on the close button. */
+    onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>
     'aria-label'?: string
     'aria-labelledby'?: string
   }
