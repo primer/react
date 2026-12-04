@@ -27,8 +27,8 @@ const GroupHeadingTrailingActionImpl = forwardRef(
       variant="invisible"
       size="small"
       tooltipDirection={tooltipDirection}
+      // @ts-ignore TypeScript 7 cannot resolve the polymorphic prop union here
       href={href}
-      // @ts-expect-error StyledButton wants both Anchor and Button refs
       ref={forwardedRef}
       data-component="ActionList.GroupHeading.TrailingAction"
       {...props}

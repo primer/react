@@ -1,4 +1,6 @@
-import ts from 'typescript'
+// eslint-disable-next-line import/no-namespace
+import * as ts from 'typescript/ast'
+import {SymbolFlags, type Checker, type Symbol as TSSymbol} from 'typescript/sync'
 import {isThirdPartySource, type TypePrinterContext} from './type-printer'
 
 export interface PassthroughContext extends TypePrinterContext {
@@ -48,7 +50,7 @@ export function getPassthrough(
  * Follow references to a component (`export {ButtonComponent as Button}`, `{Item}` in `Object.assign(Root, {Item})`)
  * to the expression or declaration that defines it
  */
-function resolveComponentNode(checker: ts.TypeChecker, node: ts.Node): ts.Node {
+function resolveComponentNode(checker: Checker, node: ts.Node): ts.Node {
   let current = node
   for (let depth = 0; depth < MAX_DEPTH; depth++) {
     const next = getReferencedComponentNode(checker, current)
@@ -60,7 +62,7 @@ function resolveComponentNode(checker: ts.TypeChecker, node: ts.Node): ts.Node {
   return current
 }
 
-function getReferencedComponentNode(checker: ts.TypeChecker, node: ts.Node): ts.Node | undefined {
+function getReferencedComponentNode(checker: Checker, node: ts.Node): ts.Node | undefined {
   if (ts.isPropertyAssignment(node) || ts.isVariableDeclaration(node)) {
     return node.initializer
   }
@@ -76,9 +78,9 @@ function getReferencedComponentNode(checker: ts.TypeChecker, node: ts.Node): ts.
       : ts.isIdentifier(node)
         ? checker.getSymbolAtLocation(node)
         : undefined
-  const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+  const target = symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
 
-  return target?.valueDeclaration
+  return target?.valueDeclaration?.resolve()
 }
 
 /**
@@ -96,12 +98,12 @@ function getComponentTypeNode(componentNode: ts.Node): ts.TypeNode | undefined {
 /**
  * The type node written for a component's props, following wrappers like `forwardRef(…)` and `Object.assign(…)`
  */
-function getPropsTypeNode(checker: ts.TypeChecker, node: ts.Node, depth: number): ts.TypeNode | undefined {
+function getPropsTypeNode(checker: Checker, node: ts.Node, depth: number): ts.TypeNode | undefined {
   if (depth > MAX_DEPTH) {
     return undefined
   }
 
-  if (ts.isFunctionLike(node)) {
+  if (ts.isFunctionLikeDeclaration(node)) {
     return node.parameters.at(0)?.type
   }
 
@@ -125,17 +127,17 @@ function getPropsTypeNode(checker: ts.TypeChecker, node: ts.Node, depth: number)
     : ts.isIdentifier(node)
       ? checker.getSymbolAtLocation(node)
       : undefined
-  const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
-  const declaration = target?.valueDeclaration
+  const target = symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+  const declaration = target?.valueDeclaration?.resolve()
 
   return declaration && getPropsTypeNode(checker, declaration, depth + 1)
 }
 
 class PassthroughFinder {
-  private readonly checker: ts.TypeChecker
-  private readonly publicSymbols: Set<ts.Symbol> | undefined
+  private readonly checker: Checker
+  private readonly publicSymbols: Set<TSSymbol> | undefined
   private readonly publicValueNames: Set<string> | undefined
-  private readonly htmlTags: Map<string, ts.Symbol | undefined>
+  private readonly htmlTags: Map<string, TSSymbol | undefined>
   /** The documented component's name without dots (`ActionListItem`), so its own props don't count */
   private readonly ownName: string
 
@@ -147,7 +149,7 @@ class PassthroughFinder {
     this.htmlTags = getHTMLTags(context.checker, sourceFile)
   }
 
-  fromTypeNode(node: ts.TypeNode, depth: number): Passthrough | undefined {
+  fromTypeNode(node: ts.TypeNode | ts.ExpressionWithTypeArguments, depth: number): Passthrough | undefined {
     if (depth > MAX_DEPTH) {
       return undefined
     }
@@ -200,7 +202,10 @@ class PassthroughFinder {
       return componentPassthrough(component)
     }
 
-    const aliasDeclaration = symbol.declarations?.find(ts.isTypeAliasDeclaration)
+    const aliasDeclaration = symbol.declarations
+      .map(handle => handle.resolve())
+      .filter(node => node !== undefined)
+      .find(ts.isTypeAliasDeclaration)
     const aliasedReference =
       aliasDeclaration &&
       !isThirdPartySource(aliasDeclaration.getSourceFile()) &&
@@ -270,8 +275,8 @@ class PassthroughFinder {
     )
   }
 
-  private fromLocalDeclaration(symbol: ts.Symbol, depth: number): Passthrough | undefined {
-    const declaration = symbol.declarations?.at(0)
+  private fromLocalDeclaration(symbol: TSSymbol, depth: number): Passthrough | undefined {
+    const declaration = symbol.declarations.at(0)?.resolve()
     if (!declaration || isThirdPartySource(declaration.getSourceFile())) {
       return undefined
     }
@@ -291,8 +296,8 @@ class PassthroughFinder {
   /**
    * `ButtonProps` -> `Button`, when both are exported from a public entry point
    */
-  private getPublicComponentForProps(symbol: ts.Symbol): string | undefined {
-    const name = symbol.getName()
+  private getPublicComponentForProps(symbol: TSSymbol): string | undefined {
+    const name = symbol.name
     if (!this.publicSymbols?.has(symbol) || !name.endsWith('Props')) {
       return undefined
     }
@@ -319,35 +324,35 @@ class PassthroughFinder {
     return undefined
   }
 
-  private getTargetSymbol(name: ts.EntityName): ts.Symbol | undefined {
+  private getTargetSymbol(name: ts.EntityName): TSSymbol | undefined {
     const symbol = this.checker.getSymbolAtLocation(name)
-    return symbol && symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
+    return symbol && symbol.flags & SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
   }
 }
 
-const htmlTagsCache = new WeakMap<ts.TypeChecker, Map<string, ts.Symbol | undefined>>()
+const htmlTagsCache = new WeakMap<Checker, Map<string, TSSymbol | undefined>>()
 
 /**
  * HTML tag names mapped to their specific element interface (e.g. `div` -> `HTMLDivElement`), from the DOM lib's
  * `HTMLElementTagNameMap`. The first tag listed for an interface wins (`h1` for `HTMLHeadingElement`), and tags
  * that only use the generic `HTMLElement` don't map to an interface.
  */
-function getHTMLTags(checker: ts.TypeChecker, sourceFile: ts.SourceFile): Map<string, ts.Symbol | undefined> {
+function getHTMLTags(checker: Checker, sourceFile: ts.SourceFile): Map<string, TSSymbol | undefined> {
   const cached = htmlTagsCache.get(checker)
   if (cached) {
     return cached
   }
 
   const tagNameMap = checker
-    .getSymbolsInScope(sourceFile, ts.SymbolFlags.Interface)
-    .find(symbol => symbol.getName() === 'HTMLElementTagNameMap')
+    .getSymbolsInScope(sourceFile, SymbolFlags.Interface)
+    .find(symbol => symbol.name === 'HTMLElementTagNameMap')
 
-  const tags = new Map<string, ts.Symbol | undefined>()
+  const tags = new Map<string, TSSymbol | undefined>()
   for (const tag of tagNameMap ? checker.getDeclaredTypeOfSymbol(tagNameMap).getProperties() : []) {
     const elementSymbol = checker.getTypeOfSymbol(tag).getSymbol()
-    const isSpecific = elementSymbol?.getName() !== 'HTMLElement'
+    const isSpecific = elementSymbol?.name !== 'HTMLElement'
     const alreadyMapped = Array.from(tags.values()).includes(elementSymbol)
-    tags.set(tag.getName(), isSpecific && !alreadyMapped ? elementSymbol : undefined)
+    tags.set(tag.name, isSpecific && !alreadyMapped ? elementSymbol : undefined)
   }
 
   htmlTagsCache.set(checker, tags)
@@ -357,8 +362,14 @@ function getHTMLTags(checker: ts.TypeChecker, sourceFile: ts.SourceFile): Map<st
 /**
  * `Pick<Props, 'a'>` takes specific props, so the rest of `Props` isn't passed through
  */
-function isPick(symbol: ts.Symbol): boolean {
-  return symbol.getName() === 'Pick' && Boolean(symbol.declarations?.every(d => isThirdPartySource(d.getSourceFile())))
+function isPick(symbol: TSSymbol): boolean {
+  return (
+    symbol.name === 'Pick' &&
+    symbol.declarations.every(d => {
+      const declaration = d.resolve()
+      return declaration && isThirdPartySource(declaration.getSourceFile())
+    })
+  )
 }
 
 function elementPassthrough(tag: string): Passthrough {

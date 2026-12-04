@@ -1,20 +1,30 @@
-import ts from 'typescript'
+// eslint-disable-next-line import/no-namespace
+import * as ts from 'typescript/ast'
+import {
+  type API,
+  type Checker,
+  type Symbol as TSSymbol,
+  type Type,
+  TypeFlags,
+  TypeFormatFlags,
+  SymbolFlags,
+} from 'typescript/sync'
 import fs from 'node:fs'
 import path from 'node:path'
+import type {DocgenProgram} from './compiler'
 
-const TYPE_FORMAT_FLAGS = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
+const TYPE_FORMAT_FLAGS = TypeFormatFlags.NoTruncation | TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
 
 const PLACEHOLDER_PREFIX = 'DOC_GEN_EXPANDED_ALIAS_'
 
-const typePrinter = ts.createPrinter({removeComments: true})
-
 export interface TypePrinterContext {
-  checker: ts.TypeChecker
+  checker: Checker
+  api: API
   /**
    * Symbols exported from the package's public entry points. `undefined` when they can't be determined,
    * in which case every alias name is kept as written.
    */
-  publicSymbols: Set<ts.Symbol> | undefined
+  publicSymbols: Set<TSSymbol> | undefined
 }
 
 export function isThirdPartySource(sourceFile: ts.SourceFile): boolean {
@@ -25,7 +35,7 @@ export function isThirdPartySource(sourceFile: ts.SourceFile): boolean {
 /**
  * Print a type through the checker, without truncation
  */
-export function printResolvedType(checker: ts.TypeChecker, type: ts.Type): string {
+export function printResolvedType(checker: Checker, type: Type): string {
   return checker.typeToString(type, undefined, TYPE_FORMAT_FLAGS)
 }
 
@@ -50,31 +60,27 @@ export function printTypeNode(
   const typeParameter = getReferencedTypeParameter(context.checker, typeNode)
   if (typeParameter) {
     const constraint =
-      typeParameter.constraint ?? getConditionalConstraint(context.checker, typeParameter) ?? typeParameter.default
+      typeParameter.constraint ?? getConditionalConstraint(context.checker, typeParameter) ?? typeParameter.defaultType
     return constraint ? printTypeNode(context, constraint, expanding) : undefined
   }
 
   const expansions: string[] = []
-  const result = ts.transform(typeNode, [
-    transformContext => root => {
-      const visit = (node: ts.Node): ts.Node => {
-        const expansion = ts.isTypeReferenceNode(node) ? expandInternalAlias(context, node, expanding) : undefined
+  const visit = (node: ts.Node): ts.Node => {
+    const expansion = ts.isTypeReferenceNode(node) ? expandInternalAlias(context, node, expanding) : undefined
 
-        if (expansion === undefined) {
-          return ts.visitEachChild(node, visit, transformContext)
-        }
+    if (expansion === undefined) {
+      return ts.visitEachChild(node, visit)
+    }
 
-        expansions.push(expansion)
-        const placeholder = ts.factory.createTypeReferenceNode(`${PLACEHOLDER_PREFIX}${expansions.length - 1}`)
-        return needsParentheses(node) ? ts.factory.createParenthesizedType(placeholder) : placeholder
-      }
+    expansions.push(expansion)
+    const placeholder = ts.factory.createTypeReferenceNode(
+      ts.factory.createIdentifier(`${PLACEHOLDER_PREFIX}${expansions.length - 1}`),
+      undefined,
+    )
+    return needsParentheses(node) ? ts.factory.createParenthesizedTypeNode(placeholder) : placeholder
+  }
 
-      return ts.visitNode(root, visit) as ts.TypeNode
-    },
-  ])
-
-  let printed = typePrinter.printNode(ts.EmitHint.Unspecified, result.transformed[0], typeNode.getSourceFile())
-  result.dispose()
+  let printed = context.api.printer.printNode(visit(typeNode))
 
   for (const [index, expansion] of expansions.entries()) {
     printed = printed.replace(`${PLACEHOLDER_PREFIX}${index}`, expansion)
@@ -94,7 +100,10 @@ function expandInternalAlias(
   expanding: ReadonlySet<ts.Declaration>,
 ): string | undefined {
   const symbol = getTargetSymbol(context.checker, node.typeName)
-  const aliasDeclaration = symbol?.declarations?.find(ts.isTypeAliasDeclaration)
+  const aliasDeclaration = symbol?.declarations
+    .map(handle => handle.resolve())
+    .filter(node => node !== undefined)
+    .find(ts.isTypeAliasDeclaration)
 
   if (!aliasDeclaration || !isInternalAlias(context, symbol) || expanding.has(aliasDeclaration)) {
     return undefined
@@ -104,7 +113,7 @@ function expandInternalAlias(
     context.checker.typeToString(
       context.checker.getTypeFromTypeNode(node),
       undefined,
-      TYPE_FORMAT_FLAGS | ts.TypeFormatFlags.InTypeAlias,
+      TYPE_FORMAT_FLAGS | TypeFormatFlags.InTypeAlias,
     )
   const aliasesGenericApplication = ts.isTypeReferenceNode(aliasDeclaration.type) && aliasDeclaration.type.typeArguments
 
@@ -118,8 +127,11 @@ function expandInternalAlias(
 /**
  * A type alias declared in local source that isn't exported from a public entry point
  */
-function isInternalAlias(context: TypePrinterContext, symbol: ts.Symbol | undefined): boolean {
-  const aliasDeclaration = symbol?.declarations?.find(ts.isTypeAliasDeclaration)
+function isInternalAlias(context: TypePrinterContext, symbol: TSSymbol | undefined): boolean {
+  const aliasDeclaration = symbol?.declarations
+    .map(handle => handle.resolve())
+    .filter(node => node !== undefined)
+    .find(ts.isTypeAliasDeclaration)
 
   return Boolean(
     symbol &&
@@ -130,9 +142,9 @@ function isInternalAlias(context: TypePrinterContext, symbol: ts.Symbol | undefi
   )
 }
 
-function getTargetSymbol(checker: ts.TypeChecker, name: ts.EntityName): ts.Symbol | undefined {
+function getTargetSymbol(checker: Checker, name: ts.EntityName): TSSymbol | undefined {
   const symbol = checker.getSymbolAtLocation(name)
-  return symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+  return symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
 }
 
 /**
@@ -154,24 +166,20 @@ function needsParentheses(node: ts.Node): boolean {
  * A lookup like `React.CSSProperties['maxWidth']` resolves to a third-party alias (`MaxWidth<string | number>`) or
  * a long union, so it reads better as written. Lookups that resolve to primitives or literals (`string`) don't.
  */
-function isOpaqueThirdPartyLookup(checker: ts.TypeChecker, node: ts.TypeNode): boolean {
+function isOpaqueThirdPartyLookup(checker: Checker, node: ts.TypeNode): boolean {
   if (!ts.isIndexedAccessTypeNode(node) || !ts.isTypeReferenceNode(node.objectType)) {
     return false
   }
 
-  const objectDeclaration = checker.getSymbolAtLocation(node.objectType.typeName)?.declarations?.at(0)
+  const objectDeclaration = checker.getSymbolAtLocation(node.objectType.typeName)?.declarations.at(0)?.resolve()
   if (!objectDeclaration || !isThirdPartySource(objectDeclaration.getSourceFile())) {
     return false
   }
 
   const resolved = checker.getTypeFromTypeNode(node)
   const primitiveFlags =
-    ts.TypeFlags.StringLike |
-    ts.TypeFlags.NumberLike |
-    ts.TypeFlags.BooleanLike |
-    ts.TypeFlags.Null |
-    ts.TypeFlags.Undefined
-  return (resolved.isUnion() ? resolved.types : [resolved]).some(member => !(member.flags & primitiveFlags))
+    TypeFlags.StringLike | TypeFlags.NumberLike | TypeFlags.BooleanLike | TypeFlags.Null | TypeFlags.Undefined
+  return (resolved.isUnionType() ? resolved.getTypes() : [resolved]).some(member => !(member.flags & primitiveFlags))
 }
 
 function isTypeLookup(node: ts.Node): boolean {
@@ -181,7 +189,7 @@ function isTypeLookup(node: ts.Node): boolean {
 }
 
 function containsTypeLookup(node: ts.Node): boolean {
-  return isTypeLookup(node) || (ts.forEachChild(node, containsTypeLookup) ?? false)
+  return isTypeLookup(node) || (node.forEachChild(containsTypeLookup) ?? false)
 }
 
 /**
@@ -190,31 +198,31 @@ function containsTypeLookup(node: ts.Node): boolean {
  * component's own type parameter (`<As extends React.ElementType = 'a'>`). Printed like a JSDoc `@default "a"`.
  */
 export function getDefaultElement(
-  checker: ts.TypeChecker,
+  checker: Checker,
   declaration: ts.Declaration,
-  resolvedType: ts.Type,
+  resolvedType: Type,
 ): string | undefined {
   const declaredType =
-    (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+    (ts.isPropertySignatureDeclaration(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
   if (!declaredType || !getReferencedTypeParameter(checker, declaredType)) {
     return undefined
   }
 
-  const elements = (resolvedType.isUnion() ? resolvedType.types : [resolvedType]).filter(
-    member => !(member.flags & ts.TypeFlags.Undefined),
+  const elements = (resolvedType.isUnionType() ? resolvedType.getTypes() : [resolvedType]).filter(
+    member => !(member.flags & TypeFlags.Undefined),
   )
   const element = elements.length === 1 ? elements.at(0) : undefined
   const defaultElement = element?.isTypeParameter() ? checker.getDefaultFromTypeParameter(element) : element
 
-  return defaultElement?.isStringLiteral() ? JSON.stringify(defaultElement.value) : undefined
+  return defaultElement?.isStringLiteralType() ? JSON.stringify(defaultElement.value) : undefined
 }
 
 /**
  * Whether a prop is declared as a bare generic parameter, like a polymorphic `as?: As`
  */
-export function declaresTypeParameter(checker: ts.TypeChecker, declaration: ts.Declaration): boolean {
+export function declaresTypeParameter(checker: Checker, declaration: ts.Declaration): boolean {
   const declaredType =
-    (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+    (ts.isPropertySignatureDeclaration(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
   return Boolean(declaredType && getReferencedTypeParameter(checker, declaredType))
 }
 
@@ -223,7 +231,7 @@ export function declaresTypeParameter(checker: ts.TypeChecker, declaration: ts.D
  * (`E extends React.ElementType ? … : never`), is constrained by that check
  */
 function getConditionalConstraint(
-  checker: ts.TypeChecker,
+  checker: Checker,
   typeParameter: ts.TypeParameterDeclaration,
 ): ts.TypeNode | undefined {
   const typeParameterSymbol = checker.getSymbolAtLocation(typeParameter.name)
@@ -236,30 +244,31 @@ function getConditionalConstraint(
     ) {
       return node.extendsType
     }
-    return ts.forEachChild(node, find)
+    return node.forEachChild(find)
   }
 
   return find(typeParameter.parent)
 }
 
-function getReferencedTypeParameter(
-  checker: ts.TypeChecker,
-  typeNode: ts.TypeNode,
-): ts.TypeParameterDeclaration | undefined {
+function getReferencedTypeParameter(checker: Checker, typeNode: ts.TypeNode): ts.TypeParameterDeclaration | undefined {
   if (!ts.isTypeReferenceNode(typeNode) || typeNode.typeArguments) {
     return undefined
   }
 
-  return checker.getSymbolAtLocation(typeNode.typeName)?.declarations?.find(ts.isTypeParameterDeclaration)
+  return checker
+    .getSymbolAtLocation(typeNode.typeName)
+    ?.declarations.map(handle => handle.resolve())
+    .filter(node => node !== undefined)
+    .find(ts.isTypeParameterDeclaration)
 }
 
 interface PublicApi {
-  symbols: Set<ts.Symbol>
+  symbols: Set<TSSymbol>
   /** Names of exported values, as exported (e.g. `Button` for `export {ButtonComponent as Button}`) */
   valueNames: Set<string>
 }
 
-const publicApiCache = new WeakMap<ts.Program, Map<string, PublicApi | undefined>>()
+const publicApiCache = new WeakMap<DocgenProgram, Map<string, PublicApi | undefined>>()
 
 /**
  * Collect the symbols exported from the public entry points of the package containing `fileName`.
@@ -267,18 +276,18 @@ const publicApiCache = new WeakMap<ts.Program, Map<string, PublicApi | undefined
  * Entry points are the `types` paths in the package.json `exports`, mapped back to source through the outDir and
  * rootDir of the package's declaration build config (`tsconfig.build.json`, or `tsconfig.json`).
  */
-export function getPublicSymbols(program: ts.Program, fileName: string): Set<ts.Symbol> | undefined {
+export function getPublicSymbols(program: DocgenProgram, fileName: string): Set<TSSymbol> | undefined {
   return getPublicApi(program, fileName)?.symbols
 }
 
 /**
  * The names of values (e.g. components) exported from the public entry points, see `getPublicSymbols`
  */
-export function getPublicValueNames(program: ts.Program, fileName: string): Set<string> | undefined {
+export function getPublicValueNames(program: DocgenProgram, fileName: string): Set<string> | undefined {
   return getPublicApi(program, fileName)?.valueNames
 }
 
-function getPublicApi(program: ts.Program, fileName: string): PublicApi | undefined {
+function getPublicApi(program: DocgenProgram, fileName: string): PublicApi | undefined {
   const packageDir = findPackageDir(path.dirname(fileName))
   if (!packageDir) {
     return undefined
@@ -294,22 +303,22 @@ function getPublicApi(program: ts.Program, fileName: string): PublicApi | undefi
   return programCache.get(packageDir)
 }
 
-function collectPublicApi(program: ts.Program, packageDir: string): PublicApi | undefined {
+function collectPublicApi(program: DocgenProgram, packageDir: string): PublicApi | undefined {
   const entrySourceFiles = getEntryPointSourceFiles(program, packageDir)
   if (entrySourceFiles.length === 0) {
     return undefined
   }
 
-  const checker = program.getTypeChecker()
+  const checker = program.project.checker
   const publicApi: PublicApi = {symbols: new Set(), valueNames: new Set()}
 
   for (const sourceFile of entrySourceFiles) {
     const moduleSymbol = checker.getSymbolAtLocation(sourceFile)
     for (const exported of moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : []) {
-      const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
+      const target = exported.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
       publicApi.symbols.add(target)
-      if (target.flags & ts.SymbolFlags.Value) {
-        publicApi.valueNames.add(exported.getName())
+      if (target.flags & SymbolFlags.Value) {
+        publicApi.valueNames.add(exported.name)
       }
     }
   }
@@ -317,8 +326,8 @@ function collectPublicApi(program: ts.Program, packageDir: string): PublicApi | 
   return publicApi
 }
 
-function getEntryPointSourceFiles(program: ts.Program, packageDir: string): ts.SourceFile[] {
-  const buildConfig = readBuildConfig(packageDir)
+function getEntryPointSourceFiles(program: DocgenProgram, packageDir: string): ts.SourceFile[] {
+  const buildConfig = readBuildConfig(program, packageDir)
   const {outDir, rootDir} = buildConfig?.options ?? {}
   if (!outDir || !rootDir) {
     return []
@@ -327,13 +336,13 @@ function getEntryPointSourceFiles(program: ts.Program, packageDir: string): ts.S
   return getExportedTypesPaths(packageDir).flatMap(typesPath => {
     const relativeSourcePath = path.relative(outDir, path.resolve(packageDir, typesPath)).replace(/\.d\.ts$/, '')
     const sourceFile = ['.ts', '.tsx']
-      .map(extension => program.getSourceFile(path.join(rootDir, `${relativeSourcePath}${extension}`)))
+      .map(extension => program.project.program.getSourceFile(path.join(rootDir, `${relativeSourcePath}${extension}`)))
       .find(Boolean)
     return sourceFile ? [sourceFile] : []
   })
 }
 
-function readBuildConfig(packageDir: string): ts.ParsedCommandLine | undefined {
+function readBuildConfig(program: DocgenProgram, packageDir: string) {
   const configPath = ['tsconfig.build.json', 'tsconfig.json']
     .map(name => path.join(packageDir, name))
     .find(candidate => fs.existsSync(candidate))
@@ -342,10 +351,7 @@ function readBuildConfig(packageDir: string): ts.ParsedCommandLine | undefined {
     return undefined
   }
 
-  return ts.getParsedCommandLineOfConfigFile(configPath, undefined, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: () => {},
-  })
+  return program.api.parseConfigFile(configPath)
 }
 
 function getExportedTypesPaths(packageDir: string): string[] {

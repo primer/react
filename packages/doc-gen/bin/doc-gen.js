@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 
-import {main} from '../dist/index.js'
+import {disposeSharedTSPrograms, main} from '../dist/index.js'
 
-// eslint-disable-next-line github/no-then
-main().catch(() => {
-  process.exit(1)
-})
+try {
+  await main()
+} catch {
+  process.exitCode = 1
+} finally {
+  disposeSharedTSPrograms()
+}

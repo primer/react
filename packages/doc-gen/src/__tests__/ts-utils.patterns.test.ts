@@ -96,6 +96,23 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(info.subComponents?.Documented.props.disabled?.description).toBe('Closest to the component')
     })
 
+    it('preserves inherited JSDoc unless the local declaration has its own', () => {
+      expect(info.subComponents?.Inherited.props.loading).toMatchObject({
+        required: true,
+        description: 'Description inherited from the base',
+      })
+      expect(info.subComponents?.Inherited.props.active?.description).toBe('Component description')
+    })
+
+    it('inherits default and deprecated tags from a directly extended interface', () => {
+      expect(info.subComponents?.DirectInherited.props.enabled).toMatchObject({
+        description: 'Inherited description',
+        defaultValue: 'true',
+        deprecated: true,
+        required: true,
+      })
+    })
+
     it('resolves props declared differently across union variants', () => {
       expect(typeOf('href')).toBe('string')
     })
@@ -159,6 +176,7 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     it('reads the element from HTML attribute and element props types', () => {
       expect(passthroughOf('HTMLAttributesPart')?.element).toBe('div')
       expect(passthroughOf('ElementPropsPart')?.element).toBe('section')
+      expect(passthroughOf('ExtendedPart')?.element).toBe('div')
     })
 
     it('skips components without passthrough props', () => {

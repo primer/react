@@ -11,6 +11,7 @@ import {
 import yargs from 'yargs'
 import {hideBin} from 'yargs/helpers'
 
+export {disposeSharedTSPrograms} from './compiler'
 export {getTSProgram, parseTypeInfo} from './ts-utils'
 
 export interface PropCompareError {
@@ -344,7 +345,7 @@ export async function main() {
           ...(acc[sourceFile] ?? []),
           {
             name: propName,
-            location: tsProp.propSymbol.valueDeclaration?.getStart() ?? 0,
+            location: tsProp.propSymbol.valueDeclaration?.resolve()?.getStart() ?? 0,
           },
         ]
       }
