@@ -13,12 +13,22 @@ export function inspectStory(filename: string, source: string): string[] | undef
   const variables = new Map<string, ts.Expression>()
   const assignments = new Map<string, Map<string, ts.Expression>>()
   const exports = new Map<string, ts.Expression | undefined>()
+  const previews = new Set(['preview'])
   const errors: string[] = []
   const unknown = Symbol('unknown')
   let meta: ts.Expression | undefined
 
   for (const statement of file.statements) {
-    if (ts.isExportAssignment(statement) && !statement.isExportEquals) {
+    if (ts.isImportDeclaration(statement)) {
+      const name = statement.importClause?.name
+      if (
+        name &&
+        ts.isStringLiteral(statement.moduleSpecifier) &&
+        /(?:^|\/)\.storybook\/preview(?:\.[cm]?[jt]sx?)?$/.test(statement.moduleSpecifier.text)
+      ) {
+        previews.add(name.text)
+      }
+    } else if (ts.isExportAssignment(statement) && !statement.isExportEquals) {
       meta = statement.expression
     } else if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
@@ -70,6 +80,59 @@ export function inspectStory(filename: string, source: string): string[] | undef
     }
     return node
   }
+
+  function isFactoryReceiver(node: ts.Expression, roots: Set<string>, seen = new Set<string>()): boolean {
+    if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+      return isFactoryReceiver(node.expression, roots, seen)
+    }
+    if (ts.isIdentifier(node)) {
+      if (roots.has(node.text)) {
+        return true
+      }
+      if (seen.has(node.text)) {
+        return false
+      }
+      seen.add(node.text)
+      const value = variables.get(node.text)
+      return value ? isFactoryReceiver(value, roots, seen) : false
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'type'
+    ) {
+      return isFactoryReceiver(node.expression.expression, roots, seen)
+    }
+    return false
+  }
+
+  function factoryInput(
+    node: ts.Expression | undefined,
+    method: 'meta' | 'story',
+    roots: Set<string>,
+  ): ts.Expression | undefined {
+    const call = resolve(node)
+    if (
+      !call ||
+      !ts.isCallExpression(call) ||
+      !ts.isPropertyAccessExpression(call.expression) ||
+      call.expression.name.text !== method ||
+      !isFactoryReceiver(call.expression.expression, roots)
+    ) {
+      return undefined
+    }
+    return call.arguments[0]
+  }
+
+  const storyMetas = new Set<string>()
+  for (const [name, initializer] of variables) {
+    const input = factoryInput(initializer, 'meta', previews)
+    if (input) {
+      storyMetas.add(name)
+      meta ??= input
+    }
+  }
+  meta = factoryInput(meta, 'meta', previews) ?? meta
 
   function hasAssignedSpread(node: ts.Expression, seen = new Set<string>()): boolean {
     if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
@@ -235,7 +298,8 @@ export function inspectStory(filename: string, source: string): string[] | undef
       if (!exports.has(name)) errors.push(`Component stories must export ${name}.`)
     }
     if (exports.has('Playground')) {
-      const playground = exports.get('Playground')
+      const exportedPlayground = exports.get('Playground')
+      const playground = factoryInput(exportedPlayground, 'story', storyMetas) ?? exportedPlayground
       const metaControls = property(property(meta, 'parameters'), 'controls')
       const storyControls = property(property(playground, 'parameters'), 'controls')
       const controlsDisabled =

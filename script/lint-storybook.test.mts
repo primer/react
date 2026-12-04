@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {assert, test} from 'vitest'
-import {lintStory} from './lint-storybook.mts'
+import {inspectStory, lintStory} from './lint-storybook.mts'
 
 const componentStory = `
   const meta = {title: 'Components/Button', component: Button} satisfies Meta<typeof Button>
@@ -13,8 +13,81 @@ const componentStory = `
   export const Playground = {args: {disabled: false}, render: args => <Button {...args} />}
 `
 
+const csf4ComponentStory = `
+  import preview from '../.storybook/preview'
+  const meta = preview.meta({
+    title: 'Components/Button',
+    component: Button,
+  })
+  export const Default = meta.story(() => {
+    return <Button>Button</Button>
+  })
+  export const Playground = meta.story({
+    args: {disabled: false},
+    render: args => {
+      return <Button {...args} />
+    },
+  })
+`
+
 test('accepts CSF object stories with inferred controls and typed metadata', () => {
   assert.deepEqual(lintStory('Button.stories.tsx', componentStory), [])
+})
+
+test('accepts CSF 4 stories with inferred or explicit controls and typed factories', () => {
+  assert.deepEqual(lintStory('Button.stories.tsx', csf4ComponentStory), [])
+  const typed = csf4ComponentStory
+    .replace('preview.meta(', 'preview.type<{args: ButtonProps}>().meta(')
+    .replace(
+      'export const Playground = meta.story(',
+      'export const Playground = meta.type<{args: ButtonProps}>().story(',
+    )
+  assert.deepEqual(lintStory('Button.stories.tsx', typed), [])
+  const renamedPreview = csf4ComponentStory
+    .replace('import preview from', 'import storybookPreview from')
+    .replace('preview.meta(', 'storybookPreview.meta(')
+  assert.deepEqual(lintStory('Button.stories.tsx', renamedPreview), [])
+  const explicit = csf4ComponentStory
+    .replace('component: Button,', '')
+    .replace('args: {disabled: false}', "argTypes: {disabled: {control: 'boolean'}}")
+  assert.deepEqual(lintStory('Button.stories.tsx', explicit), [])
+  const inherited = csf4ComponentStory
+    .replace('component: Button,', "argTypes: {disabled: {control: 'boolean'}},")
+    .replace('args: {disabled: false}', 'args: {}')
+  assert.deepEqual(lintStory('Button.stories.tsx', inherited), [])
+})
+
+test('checks CSF 4 titles, controls, categories, and excluded namespaces', () => {
+  assert.match(
+    lintStory('Button.stories.tsx', csf4ComponentStory.replace('Components/Button', 'Components/Other')).join('\n'),
+    /Use title/,
+  )
+  assert.match(
+    lintStory('Button.stories.tsx', csf4ComponentStory.replace('args: {disabled: false}', 'args: {}')).join('\n'),
+    /Playground must expose controls/,
+  )
+  assert.match(
+    lintStory(
+      'Button.stories.tsx',
+      csf4ComponentStory.replace(
+        'args: {disabled: false}',
+        'args: {disabled: false}, parameters: {controls: {disable: true}}',
+      ),
+    ).join('\n'),
+    /Playground must expose controls/,
+  )
+  assert.match(
+    lintStory(
+      'Button.stories.tsx',
+      csf4ComponentStory.replace('export const Playground = meta.story(', 'export const Playground = other.story('),
+    ).join('\n'),
+    /Playground must expose controls/,
+  )
+  assert.deepEqual(
+    lintStory('Button.features.stories.tsx', `const meta = preview.meta({title: 'Components/Button/Features'})`),
+    [],
+  )
+  assert.equal(inspectStory('Hook.stories.tsx', `const meta = preview.meta({title: 'Hooks/useHook'})`), undefined)
 })
 
 test('accepts function stories, local export aliases, and assigned argTypes', () => {
@@ -293,9 +366,9 @@ test('migration report lists migrated, not migrated, and excluded files', () => 
   const script = fileURLToPath(new URL('./storybook-migration-status.mts', import.meta.url))
   const run = (...args: string[]) => spawnSync(process.execPath, [script, ...args], {encoding: 'utf8'})
   try {
-    writeFileSync(path.join(directory, 'Button.stories.tsx'), componentStory)
+    writeFileSync(path.join(directory, 'Button.stories.tsx'), csf4ComponentStory)
     writeFileSync(path.join(directory, 'Other.stories.tsx'), `export default {title: 'Components/Other'}`)
-    writeFileSync(path.join(directory, 'Hook.stories.tsx'), `export default {title: 'Hooks/useHook'}`)
+    writeFileSync(path.join(directory, 'Hook.stories.tsx'), `const meta = preview.meta({title: 'Hooks/useHook'})`)
     const report = run(path.join(directory, '*.stories.tsx'))
     assert.equal(report.status, 0, report.stderr)
     assert.match(report.stdout, /Migrated: 1 of 2 in-scope files \(50%\)/)
