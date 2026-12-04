@@ -1,3 +1,4 @@
+import React from 'react'
 import {describe, expect, it} from 'vitest'
 import Select from '.'
 import {render} from '@testing-library/react'
@@ -9,6 +10,39 @@ describe('Select', () => {
   implementsClassName(Select, classes.TextInputWrapper)
   implementsClassName(Select.Option)
   implementsClassName(Select.OptGroup)
+
+  it('applies `monospace`, `width`, `minWidth` and `maxWidth` to the wrapper instead of the select', () => {
+    const {container} = render(
+      <Select aria-label="Choice" monospace width={200} minWidth={100} maxWidth={300}>
+        <Select.Option value="one">One</Select.Option>
+      </Select>,
+    )
+    const wrapper = container.querySelector('[data-component="TextInput"]')
+    const select = container.querySelector('select')
+
+    expect(wrapper).toHaveAttribute('data-monospace', 'true')
+    expect(wrapper).toHaveStyle({width: '200px', minWidth: '100px', maxWidth: '300px'})
+    for (const attribute of ['monospace', 'width', 'minwidth', 'maxwidth']) {
+      expect(select).not.toHaveAttribute(attribute)
+    }
+  })
+
+  it('renders the `as` element inside the wrapper and forwards its ref', () => {
+    const CustomSelect = React.forwardRef<HTMLSelectElement, React.ComponentPropsWithoutRef<'select'>>((props, ref) => (
+      <select ref={ref} data-custom-select="" {...props} />
+    ))
+    const ref = React.createRef<HTMLSelectElement>()
+    const {container} = render(
+      <Select as={CustomSelect} aria-label="Choice" ref={ref}>
+        <Select.Option value="one">One</Select.Option>
+      </Select>,
+    )
+    const select = container.querySelector('select[data-custom-select]')
+
+    expect(select).toBeInTheDocument()
+    expect(select).not.toHaveAttribute('as')
+    expect(ref.current).toBe(select)
+  })
 
   it('renders data-component attributes', async () => {
     render(

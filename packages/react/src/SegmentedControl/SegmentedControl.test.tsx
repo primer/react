@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import {act, render} from '@testing-library/react'
 import {EyeIcon, FileCodeIcon, PeopleIcon, PlusIcon} from '@primer/octicons-react'
 import {page, userEvent} from 'vitest/browser'
@@ -581,5 +582,25 @@ describe('SegmentedControl', () => {
 
     const menuButton = page.getByLabelText('Blame, File view')
     await expect.element(menuButton).toBeInTheDocument()
+  })
+})
+
+describe('SegmentedControl refs', () => {
+  it('forwards refs to the list and the segment buttons', () => {
+    const rootRef = createRef<HTMLUListElement>()
+    const buttonRef = createRef<HTMLButtonElement>()
+    const iconButtonRef = createRef<HTMLButtonElement>()
+    const {getByRole} = render(
+      <SegmentedControl aria-label="File view" ref={rootRef}>
+        <SegmentedControl.Button ref={buttonRef} defaultSelected>
+          Preview
+        </SegmentedControl.Button>
+        <SegmentedControl.IconButton ref={iconButtonRef} icon={EyeIcon} aria-label="Raw" />
+      </SegmentedControl>,
+    )
+
+    expect(rootRef.current).toBe(getByRole('list', {name: 'File view'}))
+    expect(buttonRef.current).toBe(getByRole('button', {name: 'Preview'}))
+    expect(iconButtonRef.current).toBe(getByRole('button', {name: 'Raw'}))
   })
 })

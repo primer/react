@@ -85,7 +85,9 @@ export type PopoverContentProps = {
    */
   height?: 'small' | 'large' | 'medium' | 'auto' | 'xlarge' | 'fit-content'
   /**
-   * Sets the overflow behavior of the popover content.
+   * Has no effect. Use CSS to set the overflow behavior of the popover content.
+   *
+   * @deprecated `overflow` has no effect on `Popover.Content`
    */
   overflow?: 'auto' | 'hidden' | 'scroll' | 'visible'
   /**
@@ -109,6 +111,7 @@ const PopoverContent: React.FC<React.PropsWithChildren<PopoverContentProps>> = (
   onClickOutside,
   onEscape,
   ignoreClickRefs,
+  overflow: _overflow,
   ...props
 }) => {
   const divRef = useRef(null)

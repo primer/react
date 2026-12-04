@@ -16,6 +16,12 @@ export type SelectProps = Omit<
   placeholder?: string
 }
 
+// Native <select> props come from the `as` element so its ref and event handler types apply
+type SelectOwnProps = Omit<SelectProps, Exclude<keyof React.ComponentProps<'select'>, 'size'>>
+// The `SelectProps` signature keeps spreading a `SelectProps` object (whose `ref` allows legacy string refs) working
+type SelectComponent = PolymorphicForwardRefComponent<'select', SelectOwnProps> &
+  ((props: SelectProps) => React.ReactElement | null)
+
 const ArrowIndicatorSVG: React.FC<React.PropsWithChildren<{className?: string}>> = ({className}) => {
   return (
     <svg
@@ -35,9 +41,10 @@ const ArrowIndicator: React.FC<{className?: string}> = ({className}) => {
   return <ArrowIndicatorSVG className={clsx(classes.ArrowIndicator, className)} />
 }
 
-const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
+const Select = React.forwardRef<HTMLSelectElement, SelectProps & {as?: React.ElementType}>(
   (
     {
+      as: Component = 'select',
       block,
       children,
       className,
@@ -47,8 +54,12 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       size,
       required,
       validationStatus,
+      monospace,
+      width,
+      minWidth,
+      maxWidth,
       ...rest
-    }: SelectProps,
+    },
     ref,
   ) => {
     return (
@@ -57,9 +68,13 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         disabled={disabled}
         size={size}
         validationStatus={validationStatus}
+        monospace={monospace}
+        width={width}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
         className={clsx(classes.TextInputWrapper, className)}
       >
-        <select
+        <Component
           {...rest}
           ref={ref}
           required={required}
@@ -76,12 +91,12 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           )}
           {children}
-        </select>
+        </Component>
         <ArrowIndicator className={classes.ArrowIndicator} />
       </TextInputWrapper>
     )
   },
-) as PolymorphicForwardRefComponent<'select', SelectProps>
+) as SelectComponent
 
 const Option: React.FC<
   React.PropsWithChildren<

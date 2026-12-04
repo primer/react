@@ -9531,12 +9531,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-0"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-0"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -10012,12 +10019,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-1"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-1"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -10453,12 +10467,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-2"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-2"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -10955,12 +10976,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-3"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-3"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -11457,12 +11485,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-4"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-4"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -11959,12 +11994,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-5"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-5"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -12400,12 +12442,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-6"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-6"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -12902,12 +12951,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-7"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-7"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -13364,12 +13420,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-8"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-8"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -13887,12 +13950,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-9"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-9"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -14410,12 +14480,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-10"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-10"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -14933,12 +15010,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             class="prc-TextInputWithTokens-InputWrapper-fdtPL"
           >
             <input
+              aria-describedby="generated-id-11"
               aria-invalid="false"
               class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
             />
+            <span
+              class="prc-src-InternalVisuallyHidden-4enpf"
+              id="generated-id-11"
+            >
+              Loading
+            </span>
           </div>
           <span
             class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -15398,12 +15482,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-0"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-0"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -15879,12 +15970,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-1"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-1"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -16320,12 +16418,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-2"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-2"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -16822,12 +16927,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-3"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-3"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -17324,12 +17436,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-4"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-4"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -17826,12 +17945,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-5"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-5"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -18267,12 +18393,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-6"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-6"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -18769,12 +18902,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-7"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-7"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -19231,12 +19371,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-8"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-8"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -19754,12 +19901,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-9"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-9"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -20277,12 +20431,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-10"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-10"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"
@@ -20800,12 +20961,19 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           class="prc-TextInputWithTokens-InputWrapper-fdtPL"
         >
           <input
+            aria-describedby="generated-id-11"
             aria-invalid="false"
             class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
           />
+          <span
+            class="prc-src-InternalVisuallyHidden-4enpf"
+            id="generated-id-11"
+          >
+            Loading
+          </span>
         </div>
         <span
           class="prc-Token-TokenBase-MtVGQ prc-Token-Token-HwPm6"

@@ -14,6 +14,29 @@ describe('Banner', () => {
     await expect.element(page.getByRole('heading', {name: 'test'})).toBeInTheDocument()
   })
 
+  it('applies `layout` as a data attribute without forwarding it to the DOM', () => {
+    const {container} = render(<Banner title="test" layout="compact" />)
+    const banner = container.querySelector('section')
+
+    expect(banner).toHaveAttribute('data-layout', 'compact')
+    expect(banner).not.toHaveAttribute('layout')
+  })
+
+  it('does not add global class names to Banner.Description and the actions', () => {
+    const {container, getByRole} = render(
+      <Banner
+        title="test"
+        description={<Banner.Description>Description</Banner.Description>}
+        primaryAction={<Banner.PrimaryAction>Primary</Banner.PrimaryAction>}
+        secondaryAction={<Banner.SecondaryAction>Secondary</Banner.SecondaryAction>}
+      />,
+    )
+
+    expect(container.querySelector('[data-component="Banner.Description"]')).not.toHaveClass('BannerDescription')
+    expect(getByRole('button', {name: 'Primary'})).not.toHaveClass('BannerPrimaryAction')
+    expect(getByRole('button', {name: 'Secondary'})).not.toHaveClass('BannerPrimaryAction')
+  })
+
   it('renders data-component attributes', async () => {
     const {container} = render(
       <Banner
