@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import {useState} from 'react'
 import {CheckIcon, NumberIcon} from '@primer/octicons-react'
 import FormControl from '../FormControl'
@@ -10,9 +11,9 @@ import classes from './TextInputWithTokens.features.stories.module.css'
 
 const excludedControls = ['tokens', 'onTokenRemove', 'tokenComponent', ...textInputExcludedControlKeys]
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/TextInputWithTokens/Features',
-}
+})
 
 const mockTokens = [
   {text: 'zero', id: 0},
@@ -27,7 +28,7 @@ const mockTokens = [
   {text: 'twentyone', id: 21},
 ]
 
-export const WithLeadingVisual = () => {
+export const WithLeadingVisual = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -39,9 +40,9 @@ export const WithLeadingVisual = () => {
       <TextInputWithTokens leadingVisual={NumberIcon} tokens={tokens} onTokenRemove={onTokenRemove} />
     </FormControl>
   )
-}
+})
 
-export const WithTrailingVisual = () => {
+export const WithTrailingVisual = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -53,50 +54,68 @@ export const WithTrailingVisual = () => {
       <TextInputWithTokens trailingVisual={CheckIcon} tokens={tokens} onTokenRemove={onTokenRemove} />
     </FormControl>
   )
-}
+})
 
-export const WithLoadingIndicator = (args: FormControlArgs<TextInputWithTokensProps>) => {
-  const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
-  const onTokenRemove: (tokenId: string | number) => void = tokenId => {
-    setTokens(tokens.filter(token => token.id !== tokenId))
-  }
+export const WithLoadingIndicator = meta.type<{args: FormControlArgs<TextInputWithTokensProps>}>().story({
+  render: (args: FormControlArgs<TextInputWithTokensProps>) => {
+    const inputArgs = {...args}
+    delete inputArgs.labelChildren
+    delete inputArgs.visuallyHidden
+    delete inputArgs.captionChildren
+    delete inputArgs.validationChildren
+    delete inputArgs.variant
+    const textInputArgs: Omit<
+      FormControlArgs<TextInputWithTokensProps>,
+      'labelChildren' | 'visuallyHidden' | 'captionChildren' | 'validationChildren' | 'variant'
+    > = inputArgs
+    const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
+    const onTokenRemove: (tokenId: string | number) => void = tokenId => {
+      setTokens(tokens.filter(token => token.id !== tokenId))
+    }
 
-  return (
-    <form className={classes.Grid}>
-      <FormControl>
-        <FormControl.Label>No visual</FormControl.Label>
-        <TextInputWithTokens {...args} tokens={tokens} onTokenRemove={onTokenRemove} />
-      </FormControl>
+    return (
+      <form className={classes.Grid}>
+        <FormControl>
+          <FormControl.Label>No visual</FormControl.Label>
+          <TextInputWithTokens {...textInputArgs} tokens={tokens} onTokenRemove={onTokenRemove} />
+        </FormControl>
 
-      <FormControl>
-        <FormControl.Label>Leading visual</FormControl.Label>
-        <TextInputWithTokens {...args} tokens={tokens} onTokenRemove={onTokenRemove} leadingVisual={NumberIcon} />
-      </FormControl>
+        <FormControl>
+          <FormControl.Label>Leading visual</FormControl.Label>
+          <TextInputWithTokens
+            {...textInputArgs}
+            tokens={tokens}
+            onTokenRemove={onTokenRemove}
+            leadingVisual={NumberIcon}
+          />
+        </FormControl>
 
-      <FormControl>
-        <FormControl.Label>Both visuals</FormControl.Label>
-        <TextInputWithTokens
-          {...args}
-          tokens={tokens}
-          onTokenRemove={onTokenRemove}
-          leadingVisual={NumberIcon}
-          trailingVisual={CheckIcon}
-        />
-      </FormControl>
-    </form>
-  )
-}
-
-WithLoadingIndicator.args = {
-  loading: true,
-}
-WithLoadingIndicator.parameters = {
-  controls: {
-    exclude: [...excludedControls, 'loaderPosition', ...Object.keys(formControlArgTypes), 'children'],
+        <FormControl>
+          <FormControl.Label>Both visuals</FormControl.Label>
+          <TextInputWithTokens
+            {...textInputArgs}
+            tokens={tokens}
+            onTokenRemove={onTokenRemove}
+            leadingVisual={NumberIcon}
+            trailingVisual={CheckIcon}
+          />
+        </FormControl>
+      </form>
+    )
   },
-}
+  args: {
+    loading: true,
+    tokens: [],
+    onTokenRemove: () => {},
+  },
+  parameters: {
+    controls: {
+      exclude: [...excludedControls, 'loaderPosition', ...Object.keys(formControlArgTypes), 'children'],
+    },
+  },
+})
 
-export const UsingIssueLabelTokens = () => {
+export const UsingIssueLabelTokens = meta.story(() => {
   const [tokens, setTokens] = useState([
     {text: 'enhancement', id: 1, fillColor: '#a2eeef'},
     {text: 'bug', id: 2, fillColor: '#d73a4a'},
@@ -114,9 +133,9 @@ export const UsingIssueLabelTokens = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const Unstyled = () => {
+export const Unstyled = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens].slice(0, 2))
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -130,9 +149,9 @@ export const Unstyled = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const PreventTokensFromWrapping = () => {
+export const PreventTokensFromWrapping = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -146,9 +165,9 @@ export const PreventTokensFromWrapping = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const MaxHeight = () => {
+export const MaxHeight = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens].slice(0, 7))
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -168,9 +187,9 @@ export const MaxHeight = () => {
       </FormControl>
     </div>
   )
-}
+})
 
-export const Size = () => {
+export const Size = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -184,9 +203,9 @@ export const Size = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const Truncated = () => {
+export const Truncated = meta.story(() => {
   const [tokens, setTokens] = useState(mockTokens)
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -200,4 +219,4 @@ export const Truncated = () => {
       </FormControl>
     </form>
   )
-}
+})

@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import {TriangleDownIcon} from '@primer/octicons-react'
-import type {Meta} from '@storybook/react-vite'
 import type React from 'react'
 import {useState, useEffect, useRef} from 'react'
 
@@ -12,12 +12,24 @@ import Select from '../Select/Select'
 import type {SelectPanelSecondaryAction} from './SelectPanel'
 import classes from './SelectPanel.stories.module.css'
 
-const meta: Meta<typeof SelectPanel> = {
+const meta = preview.type<{args: ParamProps}>().meta({
   title: 'Components/SelectPanel/Dev',
   component: SelectPanel,
-} satisfies Meta<typeof SelectPanel>
+  args: {
+    variant: 'anchored',
+  },
+})
 
-export default meta
+const defaultStoryArgs = {
+  variant: 'anchored' as const,
+  open: false,
+  onFilterChange: () => {},
+  items: [],
+  selected: [],
+  onSelectedChange: () => {},
+  onOpenChange: () => {},
+  renderAnchor: () => <span />,
+}
 
 const NoResultsMessage = (filter: string): {variant: 'empty'; title: string; body: string} => {
   return {
@@ -69,7 +81,7 @@ const items: ItemInput[] = [
   {leadingVisual: getColorCircle('#8dc6fc'), text: 'frontend', id: 7},
 ]
 
-export const WithCss = () => {
+export const WithCss = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text?.toLowerCase().startsWith(filter.toLowerCase()))
@@ -106,7 +118,7 @@ export const WithCss = () => {
       />
     </FormControl>
   )
-}
+})
 
 const simpleItems = [
   {leadingVisual: getColorCircle('#a2eeef'), text: 'enhancement', id: 1},
@@ -225,7 +237,7 @@ const MultiSelectParams = ({variant, onCancel, secondaryAction}: ParamProps) => 
   )
 }
 
-export const AllVariants = () => {
+export const AllVariants = meta.story(() => {
   const modes: {
     title: string
     component: React.FunctionComponent<ParamProps>
@@ -317,7 +329,7 @@ export const AllVariants = () => {
       </table>
     </>
   )
-}
+})
 
 const NUMBER_OF_ITEMS = 500
 const lotsOfItems = Array.from({length: NUMBER_OF_ITEMS}, (_, index) => {
@@ -329,7 +341,7 @@ const lotsOfItems = Array.from({length: NUMBER_OF_ITEMS}, (_, index) => {
   }
 })
 
-export const LotsOfItems = () => {
+export const LotsOfItems = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>([])
   const [filter, setFilter] = useState('')
   const filteredItems = lotsOfItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -382,66 +394,72 @@ export const LotsOfItems = () => {
       </FormControl>
     </>
   )
-}
+})
 
-export const WithDisableOnHover = ({onCancel, secondaryAction}: ParamProps) => {
-  const [selected, setSelected] = useState<ItemInput[]>(simpleItems.slice(1, 3))
-  const [filter, setFilter] = useState('')
-  const filteredItems = simpleItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
-  const [open, setOpen] = useState(false)
+export const WithDisableOnHover = meta.story({
+  args: defaultStoryArgs,
+  render: ({onCancel, secondaryAction}: ParamProps) => {
+    const [selected, setSelected] = useState<ItemInput[]>(simpleItems.slice(1, 3))
+    const [filter, setFilter] = useState('')
+    const filteredItems = simpleItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
+    const [open, setOpen] = useState(false)
 
-  return (
-    <SelectPanel
-      title="Select labels"
-      placeholder="Select labels"
-      subtitle="Use labels to organize issues and pull requests"
-      renderAnchor={({children, ...anchorProps}) => (
-        <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog">
-          {children}
-        </Button>
-      )}
-      open={open}
-      onOpenChange={setOpen}
-      items={filteredItems}
-      selected={selected}
-      onSelectedChange={setSelected}
-      onFilterChange={setFilter}
-      width="medium"
-      message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
-      onCancel={onCancel}
-      secondaryAction={secondaryAction}
-      disableSelectOnHover
-    />
-  )
-}
+    return (
+      <SelectPanel
+        title="Select labels"
+        placeholder="Select labels"
+        subtitle="Use labels to organize issues and pull requests"
+        renderAnchor={({children, ...anchorProps}) => (
+          <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog">
+            {children}
+          </Button>
+        )}
+        open={open}
+        onOpenChange={setOpen}
+        items={filteredItems}
+        selected={selected}
+        onSelectedChange={setSelected}
+        onFilterChange={setFilter}
+        width="medium"
+        message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
+        onCancel={onCancel}
+        secondaryAction={secondaryAction}
+        disableSelectOnHover
+      />
+    )
+  },
+})
 
-export const WithInitialFocusEnabled = ({onCancel, secondaryAction}: ParamProps) => {
-  const [selected, setSelected] = useState<ItemInput[]>(simpleItems.slice(1, 3))
-  const [filter, setFilter] = useState('')
-  const filteredItems = simpleItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
-  const [open, setOpen] = useState(false)
+export const WithInitialFocusEnabled = meta.story({
+  args: defaultStoryArgs,
+  render: ({onCancel, secondaryAction}: ParamProps) => {
+    const [selected, setSelected] = useState<ItemInput[]>(simpleItems.slice(1, 3))
+    const [filter, setFilter] = useState('')
+    const filteredItems = simpleItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
+    const [open, setOpen] = useState(false)
 
-  return (
-    <SelectPanel
-      title="Select labels"
-      placeholder="Select labels"
-      subtitle="Use labels to organize issues and pull requests"
-      renderAnchor={({children, ...anchorProps}) => (
-        <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog">
-          {children}
-        </Button>
-      )}
-      open={open}
-      onOpenChange={setOpen}
-      items={filteredItems}
-      selected={selected}
-      onSelectedChange={setSelected}
-      onFilterChange={setFilter}
-      width="medium"
-      message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
-      onCancel={onCancel}
-      secondaryAction={secondaryAction}
-      setInitialFocus={true}
-    />
-  )
-}
+    return (
+      <SelectPanel
+        title="Select labels"
+        placeholder="Select labels"
+        subtitle="Use labels to organize issues and pull requests"
+        renderAnchor={({children, ...anchorProps}) => (
+          <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog">
+            {children}
+          </Button>
+        )}
+        open={open}
+        onOpenChange={setOpen}
+        items={filteredItems}
+        selected={selected}
+        onSelectedChange={setSelected}
+        onFilterChange={setFilter}
+        width="medium"
+        message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
+        onCancel={onCancel}
+        secondaryAction={secondaryAction}
+        setInitialFocus={true}
+      />
+    )
+  },
+})

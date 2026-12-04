@@ -1,28 +1,28 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import {SkeletonText} from './SkeletonText'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SkeletonText>}>().meta({
   title: 'Components/Skeleton/SkeletonText/Features',
   component: SkeletonText,
-} as Meta<ComponentProps<typeof SkeletonText>>
+})
 
-export const WithMaxWidth = () => <SkeletonText maxWidth={200} />
+export const WithMaxWidth = meta.story(() => <SkeletonText maxWidth={200} />)
 
-export const WithMultipleLines = () => <SkeletonText lines={3} />
+export const WithMultipleLines = meta.story(() => <SkeletonText lines={3} />)
 
-export const Display = () => <SkeletonText size="display" />
+export const Display = meta.story(() => <SkeletonText size="display" />)
 
-export const Subtitle = () => <SkeletonText size="subtitle" />
+export const Subtitle = meta.story(() => <SkeletonText size="subtitle" />)
 
-export const TitleLarge = () => <SkeletonText size="titleLarge" />
+export const TitleLarge = meta.story(() => <SkeletonText size="titleLarge" />)
 
-export const TitleMedium = () => <SkeletonText size="titleMedium" />
+export const TitleMedium = meta.story(() => <SkeletonText size="titleMedium" />)
 
-export const TitleSmall = () => <SkeletonText size="titleSmall" />
+export const TitleSmall = meta.story(() => <SkeletonText size="titleSmall" />)
 
-export const BodyLarge = () => <SkeletonText size="bodyLarge" />
+export const BodyLarge = meta.story(() => <SkeletonText size="bodyLarge" />)
 
-export const BodyMedium = () => <SkeletonText size="bodyMedium" />
+export const BodyMedium = meta.story(() => <SkeletonText size="bodyMedium" />)
 
-export const BodySmall = () => <SkeletonText size="bodySmall" />
+export const BodySmall = meta.story(() => <SkeletonText size="bodySmall" />)

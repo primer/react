@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
 import {
   EyeIcon,
@@ -11,17 +12,14 @@ import {
   ShieldLockIcon,
   GearIcon,
 } from '@primer/octicons-react'
-import type {Meta} from '@storybook/react-vite'
 import {UnderlineNav} from './index'
 import {INITIAL_VIEWPORTS} from 'storybook/viewport'
 
-const meta = {
+const meta = preview.meta({
   title: 'Components/UnderlineNav/Features',
-} satisfies Meta<typeof UnderlineNav>
+})
 
-export default meta
-
-export const Default = () => {
+export const Default = meta.story(() => {
   return (
     <UnderlineNav aria-label="Repository">
       <UnderlineNav.Item aria-current="page">Code</UnderlineNav.Item>
@@ -29,9 +27,9 @@ export const Default = () => {
       <UnderlineNav.Item>Pull Requests</UnderlineNav.Item>
     </UnderlineNav>
   )
-}
+})
 
-export const WithIcons = () => {
+export const WithIcons = meta.story(() => {
   return (
     <UnderlineNav aria-label="Repository with icons">
       <UnderlineNav.Item leadingVisual={<CodeIcon />}>Code</UnderlineNav.Item>
@@ -47,9 +45,9 @@ export const WithIcons = () => {
       <UnderlineNav.Item leadingVisual={<ProjectIcon />}>Projects</UnderlineNav.Item>
     </UnderlineNav>
   )
-}
+})
 
-export const WithCounterLabels = () => {
+export const WithCounterLabels = meta.story(() => {
   return (
     <UnderlineNav aria-label="Repository with counters">
       <UnderlineNav.Item aria-current="page" leadingVisual={<CodeIcon />} counter="11K">
@@ -60,7 +58,7 @@ export const WithCounterLabels = () => {
       </UnderlineNav.Item>
     </UnderlineNav>
   )
-}
+})
 
 const items: {navigation: string; icon: React.ReactElement; counter?: number | string; href?: string}[] = [
   {navigation: 'Code', icon: <CodeIcon />, href: '#code'},
@@ -74,7 +72,9 @@ const items: {navigation: string; icon: React.ReactElement; counter?: number | s
   {navigation: 'Security', icon: <ShieldLockIcon />, href: '#security'},
 ]
 
-export const OverflowTemplate = ({initialSelectedIndex = 1}: {initialSelectedIndex?: number}) => {
+type OverflowTemplateArgs = {initialSelectedIndex?: number}
+
+export function overflowTemplateComponent({initialSelectedIndex = 1}: OverflowTemplateArgs) {
   const [selectedIndex, setSelectedIndex] = React.useState<number | null>(initialSelectedIndex)
   return (
     <UnderlineNav aria-label="Repository" hideIconsBreakpoint="medium">
@@ -101,33 +101,39 @@ export const OverflowTemplate = ({initialSelectedIndex = 1}: {initialSelectedInd
   )
 }
 
-export const OverflowOnNarrowScreen = () => {
-  return <OverflowTemplate initialSelectedIndex={items.length - 1} />
-}
+const OverflowTemplateComponent = overflowTemplateComponent
 
-OverflowOnNarrowScreen.parameters = {
-  viewport: {
-    options: {
-      ...INITIAL_VIEWPORTS,
-      narrowScreen: {
-        name: 'Narrow Screen',
-        styles: {
-          width: '800px',
-          height: '100%',
+export const OverflowTemplate = meta.type<{args: OverflowTemplateArgs}>().story({
+  render: args => <OverflowTemplateComponent {...args} />,
+})
+
+export const OverflowOnNarrowScreen = meta.story({
+  render: () => {
+    return <OverflowTemplateComponent initialSelectedIndex={items.length - 1} />
+  },
+  parameters: {
+    viewport: {
+      options: {
+        ...INITIAL_VIEWPORTS,
+        narrowScreen: {
+          name: 'Narrow Screen',
+          styles: {
+            width: '800px',
+            height: '100%',
+          },
         },
       },
     },
   },
-}
-
-OverflowOnNarrowScreen.globals = {
-  viewport: {
-    value: 'narrowScreen',
-    isRotated: false,
+  globals: {
+    viewport: {
+      value: 'narrowScreen',
+      isRotated: false,
+    },
   },
-}
+})
 
-export const CountersLoadingState = () => {
+export const CountersLoadingState = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState<number | null>(1)
 
   return (
@@ -145,9 +151,9 @@ export const CountersLoadingState = () => {
       ))}
     </UnderlineNav>
   )
-}
+})
 
-export const VariantFlush = () => {
+export const VariantFlush = meta.story(() => {
   return (
     <UnderlineNav aria-label="Repository" variant="flush">
       <UnderlineNav.Item aria-current="page">Code</UnderlineNav.Item>
@@ -155,4 +161,4 @@ export const VariantFlush = () => {
       <UnderlineNav.Item>Pull Requests</UnderlineNav.Item>
     </UnderlineNav>
   )
-}
+})
