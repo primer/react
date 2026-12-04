@@ -84,8 +84,21 @@ export type {
   NavListDividerProps,
 } from '../NavList'
 export * from './SelectPanel2'
-export {Tooltip} from '../TooltipV2'
-export type {TooltipProps} from '../TooltipV2'
+export {Tooltip, TooltipRoot, TooltipTrigger, TooltipPopup} from '../TooltipV2'
+export type {
+  TooltipProps,
+  TooltipDirection,
+  TooltipOpenChange,
+  TooltipOpenChangeReason,
+  TooltipOpenChangeHandler,
+  TooltipRootProps,
+  TooltipTriggerProps,
+  TooltipTriggerRenderProps,
+  TooltipTriggerState,
+  TooltipPopupProps,
+  TooltipPopupRenderProps,
+  TooltipPopupState,
+} from '../TooltipV2'
 export * from '../ActionBar'
 
 export {ScrollableRegion} from '../ScrollableRegion'

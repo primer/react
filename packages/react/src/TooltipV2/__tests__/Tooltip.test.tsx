@@ -1,9 +1,9 @@
 import type React from 'react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
-import type {TooltipProps} from '../Tooltip'
+import type {TooltipOpenChange, TooltipProps} from '../Tooltip'
 import {Tooltip} from '../Tooltip'
-import {act, fireEvent, render as HTMLRender} from '@testing-library/react'
+import {act, fireEvent, render as HTMLRender, waitFor} from '@testing-library/react'
 import BaseStyles from '../../BaseStyles'
 import {Button, IconButton} from '../../Button'
 import {ActionMenu} from '../../ActionMenu'
@@ -13,7 +13,7 @@ import {XIcon} from '@primer/octicons-react'
 import classes from '../Tooltip.module.css'
 
 import type {JSX} from 'react'
-import {createRef, forwardRef, useImperativeHandle, useState} from 'react'
+import {createRef, forwardRef, useEffect, useImperativeHandle, useState} from 'react'
 import {implementsClassName, withExpectedConsoleError, withExpectedConsoleWarning} from '../../utils/testing'
 
 const TooltipComponent = (props: Omit<TooltipProps, 'text'> & {text?: string}) => (
@@ -460,5 +460,342 @@ describe('Tooltip forwarded ref', () => {
 
       expect(() => fireEvent.focus(page.getByRole('button', {name: 'Button Text'}).element())).not.toThrow()
     })
+  })
+})
+
+const isOpen = (el: Element) => el.matches(':popover-open')
+
+describe('Tooltip parts', () => {
+  implementsClassName(
+    props => (
+      <Tooltip.Root>
+        <Tooltip.Trigger>Save</Tooltip.Trigger>
+        <Tooltip.Popup {...props}>Save changes</Tooltip.Popup>
+      </Tooltip.Root>
+    ),
+    classes.Tooltip,
+  )
+
+  it('handles hover, focus, pointer transfer, and Escape dismissal', async () => {
+    HTMLRender(
+      <Tooltip.Root>
+        <Tooltip.Trigger>Save</Tooltip.Trigger>
+        <Tooltip.Popup direction="n">Save changes</Tooltip.Popup>
+      </Tooltip.Root>,
+    )
+    const trigger = page.getByRole('button', {name: 'Save'})
+    const [el, popup] = [trigger.element(), page.getByText('Save changes').element()]
+    expect(el).toHaveAttribute('type', 'button')
+    expect(el).toHaveAttribute('data-component', 'Tooltip.Trigger')
+    expect(el).toHaveAttribute('aria-describedby', popup.id)
+    expect(popup).toHaveAttribute('data-component', 'Tooltip.Popup')
+    expect(popup).toHaveAttribute('data-direction', 'n')
+    expect(popup).toHaveAttribute('role', 'tooltip')
+    expect(popup).toHaveAttribute('aria-hidden', 'true')
+
+    await userEvent.tab()
+    expect(el).toHaveAttribute('data-open', '')
+    expect(isOpen(popup)).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    expect(el).not.toHaveAttribute('data-open')
+    expect(isOpen(popup)).toBe(false)
+    expect(document.activeElement).toBe(el)
+    fireEvent.mouseOver(el)
+    await waitFor(() => expect(isOpen(popup)).toBe(true))
+    act(() => {
+      fireEvent.mouseLeave(el)
+      fireEvent.mouseEnter(popup)
+    })
+    expect(isOpen(popup)).toBe(true)
+    fireEvent.mouseLeave(popup)
+    await waitFor(() => expect(isOpen(popup)).toBe(false))
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.mouseOver(el)
+      fireEvent.keyDown(document, {key: 'Escape'})
+      act(() => vi.advanceTimersByTime(100))
+      expect(isOpen(popup)).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tracks blank and async descendant content without dropping trigger focus', async () => {
+    const asyncSetter = {set: (_value: string) => {}}
+    function AsyncText() {
+      const [value, setValue] = useState('')
+      useEffect(() => {
+        asyncSetter.set = setValue
+      }, [])
+      return <span>{value}</span>
+    }
+    const ui = (content: React.ReactNode, shortcut?: string) => (
+      <Tooltip.Root>
+        <Tooltip.Trigger>Save</Tooltip.Trigger>
+        <Tooltip.Popup id="detail" keybindingHint={shortcut}>
+          {content}
+        </Tooltip.Popup>
+      </Tooltip.Root>
+    )
+    const {rerender} = HTMLRender(ui('Extra info'))
+    const trigger = page.getByRole('button', {name: 'Save', exact: true}).element()
+    const popup = page.getByText('Extra info').element()
+    await userEvent.tab()
+    expect(isOpen(popup)).toBe(true)
+
+    rerender(ui(<span>{' \t '}</span>, ''))
+    expect(trigger).toHaveFocus()
+    expect(trigger).not.toHaveAttribute('aria-describedby')
+    expect(isOpen(popup)).toBe(false)
+    vi.useFakeTimers()
+    try {
+      fireEvent.mouseOver(trigger)
+      act(() => vi.advanceTimersByTime(50))
+      expect(isOpen(popup)).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+    rerender(ui('', 'Control+S'))
+    expect(trigger).toHaveAttribute('aria-describedby', 'detail')
+    expect(trigger).toHaveFocus()
+
+    rerender(ui(<AsyncText />))
+    await waitFor(() => expect(trigger).not.toHaveAttribute('aria-describedby'))
+    act(() => asyncSetter.set('Loaded async'))
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-describedby', 'detail'))
+    act(() => asyncSetter.set('   '))
+    await waitFor(() => expect(trigger).not.toHaveAttribute('aria-describedby'))
+  })
+
+  it('supports polymorphic as, element/function render, precedence, ref merging, and data-component', async () => {
+    const aRef = createRef<HTMLAnchorElement>()
+    const bRef = createRef<HTMLButtonElement>()
+    const tRef = createRef<HTMLElement>()
+    const pRef = createRef<HTMLElement>()
+    const rpRef = createRef<HTMLDivElement>()
+    const calls: string[] = []
+    const onPartFocus = (e: React.FocusEvent<HTMLElement>) => {
+      calls.push('part')
+      e.preventDefault()
+    }
+    const mergedEl = (
+      <Button ref={bRef} className="btn-cls" aria-describedby="ext" onFocus={() => calls.push('render')}>
+        Merged
+      </Button>
+    )
+    const overrideEl = (
+      <div ref={rpRef} role="note" aria-hidden={false} style={{color: 'blue'}} title={undefined}>
+        Override
+      </div>
+    )
+    HTMLRender(
+      <>
+        <Tooltip.Root>
+          <Tooltip.Trigger as="a" href="/docs" ref={aRef}>
+            Docs
+          </Tooltip.Trigger>
+          <Tooltip.Popup as="div" direction="e">
+            Docs hint
+          </Tooltip.Popup>
+        </Tooltip.Root>
+        <Tooltip.Root onOpenChange={() => calls.push('primer')}>
+          <div>
+            <Tooltip.Trigger ref={tRef} className="trig-cls" onFocus={onPartFocus} render={mergedEl} />
+          </div>
+          <Tooltip.Popup ref={pRef} role="tooltip" style={{color: 'red', margin: 0}} title="P" render={overrideEl}>
+            Replaced
+          </Tooltip.Popup>
+        </Tooltip.Root>
+        <Tooltip.Root>
+          <Tooltip.Trigger render={(p, s) => <button {...p} data-o={String(s.open)} type="button" aria-label="Fn" />} />
+          <Tooltip.Popup direction="n" render={(p, s) => <div {...p} data-dir={s.direction} data-o={String(s.open)} />}>
+            Fn hint
+          </Tooltip.Popup>
+        </Tooltip.Root>
+      </>,
+    )
+
+    const merged = page.getByRole('button', {name: 'Merged'}).element()
+    const override = page.getByText('Override').element()
+    expect([aRef.current?.tagName, page.getByText('Docs hint').element().tagName]).toEqual(['A', 'DIV'])
+    expect([tRef.current, bRef.current, pRef.current, rpRef.current]).toEqual([merged, merged, override, override])
+    expect(merged).toHaveAttribute('data-component', 'Button')
+    expect(merged.className).toMatch(/trig-cls.*btn-cls|btn-cls.*trig-cls/)
+    expect(merged).toHaveAttribute('aria-describedby', 'ext')
+    expect(override).toHaveAttribute('role', 'note')
+    expect(override).toHaveAttribute('aria-hidden', 'false')
+    expect(override).not.toHaveAttribute('title')
+    expect([rpRef.current?.style.color, rpRef.current?.style.margin]).toEqual(['blue', '0px'])
+    const fnPopup = page.getByText('Fn hint')
+    await expect.element(fnPopup).toHaveAttribute('data-dir', 'n')
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(calls).toEqual(['primer', 'part'])
+    await userEvent.tab()
+    const fnBtn = page.getByRole('button', {name: 'Fn'})
+    expect(fnBtn.element()).not.toHaveAttribute('data-component')
+    await expect.element(fnBtn).toHaveAttribute('data-o', 'true')
+    await expect.element(fnPopup).toHaveAttribute('data-o', 'true')
+  })
+
+  it('deduplicates IconButton tooltip and preserves trigger focus when content becomes empty', async () => {
+    const ui = (text: string) => (
+      <div>
+        <Tooltip.Root>
+          <Tooltip.Trigger render={<IconButton icon={XIcon} aria-label="Close" />} />
+          <Tooltip.Popup>{text}</Tooltip.Popup>
+        </Tooltip.Root>
+        <Tooltip text={text}>
+          <IconButton icon={XIcon} aria-label="Dismiss" />
+        </Tooltip>
+      </div>
+    )
+    const {container, rerender} = HTMLRender(ui('Extra detail'))
+    const closeBtn = page.getByRole('button', {name: 'Close', exact: true}).element()
+    const dismissBtn = page.getByRole('button', {name: 'Dismiss', exact: true}).element()
+    expect(container.querySelectorAll('button')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-component="Tooltip"]')).toHaveLength(1)
+    expect(closeBtn).toHaveAttribute(
+      'aria-describedby',
+      container.querySelector('[data-component="Tooltip.Popup"]')!.id,
+    )
+
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(dismissBtn).toHaveFocus()
+    rerender(ui(' '))
+    expect(dismissBtn).toHaveFocus()
+    expect(container.querySelectorAll('[data-component="Tooltip"]')).toHaveLength(1)
+    expect(dismissBtn).not.toHaveAttribute('aria-describedby')
+    expect(closeBtn).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('supports controlled open, defaultOpen, onOpenChange cancel(), disabled, and light-dismiss', async () => {
+    const changes: Array<{open: boolean; reason: TooltipOpenChange['reason']; hasCancel: boolean}> = []
+    let blockOpen = true
+    const controlledSetter = {set: (_open: boolean) => {}}
+    function Harness() {
+      const [menuOpen, setMenuOpen] = useState(false)
+      const [controlledOpen, updateControlledOpen] = useState(false)
+      useEffect(() => {
+        controlledSetter.set = updateControlledOpen
+      }, [])
+      return (
+        <div style={{display: 'flex', gap: 160}}>
+          <button type="button">Before</button>
+          <Tooltip.Root
+            disabled={menuOpen}
+            onOpenChange={c => {
+              changes.push({open: c.open, reason: c.reason, hasCancel: 'cancel' in c})
+              if (blockOpen && c.open) c.cancel()
+            }}
+          >
+            <ActionMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <ActionMenu.Anchor>
+                <Tooltip.Trigger render={<Button>More actions</Button>} />
+              </ActionMenu.Anchor>
+              <ActionMenu.Overlay>
+                <ActionList>
+                  <ActionList.Item>Preview draft</ActionList.Item>
+                </ActionList>
+              </ActionMenu.Overlay>
+            </ActionMenu>
+            <Tooltip.Popup>More draft actions</Tooltip.Popup>
+          </Tooltip.Root>
+          <Tooltip text="Checking mergeability" direction="se">
+            <div role="group">
+              <Button>Merge when ready</Button>
+              <Button>Select merge method</Button>
+            </div>
+          </Tooltip>
+          <Tooltip.Root defaultOpen>
+            <Tooltip.Trigger>Initially open</Tooltip.Trigger>
+            <Tooltip.Popup>Initial hint</Tooltip.Popup>
+          </Tooltip.Root>
+          <Tooltip.Root
+            open={controlledOpen}
+            onOpenChange={c => changes.push({open: c.open, reason: c.reason, hasCancel: 'cancel' in c})}
+          >
+            <Tooltip.Trigger>Controlled</Tooltip.Trigger>
+            <Tooltip.Popup>Controlled hint</Tooltip.Popup>
+          </Tooltip.Root>
+        </div>
+      )
+    }
+    HTMLRender(<Harness />)
+    const initialPopup = page.getByText('Initial hint').element()
+    const controlledPopup = page.getByText('Controlled hint').element()
+    expect(isOpen(initialPopup)).toBe(true)
+    expect(isOpen(controlledPopup)).toBe(false)
+    act(() => controlledSetter.set(true))
+    expect(isOpen(controlledPopup)).toBe(true)
+    expect(isOpen(initialPopup)).toBe(false)
+    await userEvent.keyboard('{Escape}')
+    expect(isOpen(controlledPopup)).toBe(true)
+    expect(changes).toContainEqual({open: false, reason: 'escape', hasCancel: true})
+    act(() => controlledSetter.set(false))
+    expect(isOpen(controlledPopup)).toBe(false)
+    changes.length = 0
+
+    const menuBtn = page.getByRole('button', {name: 'More actions'})
+    const menuPopup = page.getByText('More draft actions').element()
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(changes).toEqual([{open: true, reason: 'trigger-focus', hasCancel: true}])
+    expect(isOpen(menuPopup)).toBe(false)
+    blockOpen = false
+    await userEvent.tab({shift: true})
+    await userEvent.tab()
+    expect(isOpen(menuPopup)).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    expect(changes.at(-1)).toEqual({open: false, reason: 'escape', hasCancel: true})
+    await userEvent.tab({shift: true})
+    await userEvent.tab()
+    expect(isOpen(menuPopup)).toBe(true)
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('menuitem', {name: 'Preview draft'})).toBeVisible()
+    await waitFor(() => expect(isOpen(menuPopup)).toBe(false))
+    expect(changes.at(-1)).toEqual({open: false, reason: 'disabled', hasCancel: false})
+    await userEvent.keyboard('{Escape}')
+
+    const primaryMergeBtn = page.getByRole('button', {name: 'Merge when ready'})
+    const secondaryMergeBtn = page.getByRole('button', {name: 'Select merge method'})
+    const groupPopup = page.getByText('Checking mergeability').element()
+    await userEvent.hover(primaryMergeBtn)
+    await waitFor(() => expect(isOpen(groupPopup)).toBe(true))
+    await userEvent.click(primaryMergeBtn)
+    expect(isOpen(groupPopup)).toBe(false)
+    await userEvent.hover(secondaryMergeBtn)
+    await waitFor(() => expect(isOpen(groupPopup)).toBe(true))
+
+    fireEvent.mouseOver(menuBtn.element())
+    await waitFor(() => expect(isOpen(menuPopup)).toBe(true))
+    await userEvent.click(menuBtn)
+    expect(changes).toContainEqual({open: false, reason: 'light-dismiss', hasCancel: false})
+  })
+
+  it('throws on conflicting as+render props and warns on interactive popup content', () => {
+    const badTrigger = {as: 'a', render: <button type="button">X</button>} as Record<string, unknown>
+    const badPopup = {as: 'div', render: <span>X</span>} as Record<string, unknown>
+    const mount = (el: React.ReactElement) => HTMLRender(<Tooltip.Root>{el}</Tooltip.Root>)
+    withExpectedConsoleError(() => {
+      expect(() => mount(<Tooltip.Trigger {...badTrigger} />)).toThrow('Tooltip.Trigger cannot use both')
+      expect(() => mount(<Tooltip.Popup {...badPopup} />)).toThrow('Tooltip.Popup cannot use both')
+    })
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      mount(
+        <>
+          <Tooltip.Trigger>Info</Tooltip.Trigger>
+          <Tooltip.Popup>
+            <a href="https://example.com">docs</a>
+          </Tooltip.Popup>
+        </>,
+      )
+      expect(warnSpy).toHaveBeenCalledWith('Warning:', expect.stringContaining('must not contain interactive elements'))
+    } finally {
+      warnSpy.mockRestore()
+    }
   })
 })
