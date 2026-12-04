@@ -378,3 +378,7 @@ Add a border between the body and footer if:
   flex-direction: row;
   justify-content: unset;
 }
+
+.Buttons {
+  display: contents;
+}
