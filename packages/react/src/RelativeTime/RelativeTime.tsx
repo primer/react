@@ -17,11 +17,7 @@ const RelativeTime: React.ForwardRefExoticComponent<
   {date, datetime, children, noTitle, absoluteFormat, ...props},
   ref,
 ) {
-  const absoluteFormatWasSet = React.useRef(false)
-  const shouldForwardAbsoluteFormat =
-    absoluteFormat !== undefined ||
-    (absoluteFormatWasSet.current && !Object.prototype.hasOwnProperty.call(props, 'absolute-format'))
-  absoluteFormatWasSet.current = absoluteFormat !== undefined
+  const nativeAbsoluteFormat = 'absolute-format' in props ? props['absolute-format'] : undefined
 
   if (datetime) date = new Date(datetime)
   return (
@@ -29,7 +25,7 @@ const RelativeTime: React.ForwardRefExoticComponent<
       {...props}
       ref={ref}
       date={date}
-      {...(shouldForwardAbsoluteFormat ? {absoluteFormat} : {})}
+      absolute-format={absoluteFormat ?? nativeAbsoluteFormat}
       no-title={noTitle ? '' : undefined}
       data-component="RelativeTime"
     >

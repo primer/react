@@ -1,9 +1,9 @@
 import {hydrateRoot, type Root} from 'react-dom/client'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {commands} from 'vitest/browser'
-import {createRef} from 'react'
+import {createRef, StrictMode} from 'react'
 import type {RelativeTimeElement} from '@github/relative-time-element'
-import RelativeTime, {type RelativeTimeProps} from '.'
+import RelativeTime from '.'
 import {act, render} from '@testing-library/react'
 import {implementsClassName} from '../utils/testing'
 
@@ -121,7 +121,7 @@ describe('RelativeTime', () => {
       vi.useRealTimers()
     })
 
-    it('updates and restores absolute text without changing the datetime or full title', async () => {
+    it.each([undefined, null])('updates and restores absolute text (native attribute: %s)', async nativeFormat => {
       const props = {
         date,
         format: 'datetime',
@@ -132,8 +132,9 @@ describe('RelativeTime', () => {
         hour: 'numeric',
         minute: '2-digit',
         timeZoneName: 'short',
+        'absolute-format': nativeFormat,
       } as const
-      const {container, rerender} = render(<RelativeTime {...props} />)
+      const {container, rerender} = render(<RelativeTime {...props} />, {wrapper: StrictMode})
       const element = container.querySelector('relative-time')
       const displayedText = () => element?.shadowRoot?.textContent
 
@@ -149,6 +150,22 @@ describe('RelativeTime', () => {
 
       rerender(<RelativeTime {...props} />)
       await expect.poll(displayedText).toBe(standardText)
+      expect(container.firstChild).toBe(element)
+      expect(element).not.toHaveAttribute('absolute-format')
+      expect(element).toHaveAttribute('datetime', date.toISOString())
+      expect(element).toHaveAttribute('title', fullTitle)
+    })
+
+    it('resets the compact prop when it is omitted under StrictMode', async () => {
+      const props = {date, format: 'datetime', lang: 'en-US', 'time-zone': 'UTC', prefix: 'Uploaded:'} as const
+      const {container, rerender} = render(<RelativeTime {...props} absoluteFormat="compact" />, {wrapper: StrictMode})
+      const element = container.querySelector('relative-time')
+
+      await expect.poll(() => element?.shadowRoot?.textContent).toBe('today at 3:04 PM')
+
+      rerender(<RelativeTime {...props} />)
+      await expect.poll(() => element?.shadowRoot?.textContent).toContain('Uploaded:')
+      expect(element).not.toHaveAttribute('absolute-format')
     })
 
     it('preserves the native absolute-format attribute when the React prop is absent', async () => {
@@ -158,12 +175,27 @@ describe('RelativeTime', () => {
         lang: 'en-US',
         'time-zone': 'UTC',
         'absolute-format': 'compact',
-      } as RelativeTimeProps
-      const {container} = render(<RelativeTime {...props} />)
+      } as const
+      const {container, rerender} = render(<RelativeTime {...props} />, {wrapper: StrictMode})
       const element = container.querySelector('relative-time')
 
       expect(element).toHaveAttribute('absolute-format', 'compact')
       await expect.poll(() => element?.shadowRoot?.textContent).toBe('today at 3:04 PM')
+
+      rerender(<RelativeTime {...props} absoluteFormat="compact" />)
+      rerender(<RelativeTime {...props} />)
+      expect(element).toHaveAttribute('absolute-format', 'compact')
+      await expect.poll(() => element?.shadowRoot?.textContent).toBe('today at 3:04 PM')
+
+      rerender(<RelativeTime {...props} absolute-format="" />)
+      await expect.poll(() => element?.shadowRoot?.textContent).not.toBe('today at 3:04 PM')
+      const standardText = element?.shadowRoot?.textContent
+
+      rerender(<RelativeTime {...props} absolute-format="" absoluteFormat="compact" />)
+      await expect.poll(() => element?.shadowRoot?.textContent).toBe('today at 3:04 PM')
+
+      rerender(<RelativeTime {...props} absolute-format="" />)
+      await expect.poll(() => element?.shadowRoot?.textContent).toBe(standardText)
     })
 
     it.each([
