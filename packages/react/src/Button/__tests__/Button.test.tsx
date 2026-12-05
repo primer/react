@@ -91,6 +91,48 @@ describe('Button', () => {
     expect(button.element().textContent).toEqual('Default')
   })
 
+  it('updates and clears forwarded callback and object refs', () => {
+    const callbackRef = vi.fn()
+    const objectRef = React.createRef<HTMLButtonElement>()
+    const {rerender, unmount} = render(<Button ref={callbackRef}>Submit</Button>)
+    const button = page.getByRole('button', {name: 'Submit', exact: true}).element()
+
+    expect(callbackRef).toHaveBeenLastCalledWith(button)
+
+    rerender(<Button ref={objectRef}>Submit</Button>)
+    expect(callbackRef).toHaveBeenLastCalledWith(null)
+    expect(objectRef.current).toBe(button)
+
+    unmount()
+    expect(objectRef.current).toBeNull()
+  })
+
+  it('does not warn for an initially rendered non-semantic element', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const {rerender} = render(<Button as="div">Submit</Button>)
+    expect(consoleSpy).not.toHaveBeenCalledWith('This component should be an instanceof a semantic button or anchor')
+
+    rerender(
+      <Button as="div" className="updated">
+        Submit
+      </Button>,
+    )
+
+    expect(consoleSpy).not.toHaveBeenCalledWith('This component should be an instanceof a semantic button or anchor')
+    consoleSpy.mockRestore()
+  })
+
+  it('warns when a changed element is non-semantic', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const {rerender} = render(<Button>Submit</Button>)
+    rerender(<Button as="div">Submit</Button>)
+
+    expect(consoleSpy).toHaveBeenCalledWith('This component should be an instanceof a semantic button or anchor')
+    consoleSpy.mockRestore()
+  })
+
   it('preserves "onClick" prop', async () => {
     const onClick = vi.fn()
     render(<Button onClick={onClick}>Noop</Button>)
