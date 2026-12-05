@@ -25,6 +25,91 @@ describe('FilteredActionList', () => {
     expect(onFocus).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    {
+      loadingType: FilteredActionListLoadingTypes.bodySpinner,
+      testId: 'filtered-action-list-spinner',
+    },
+    {
+      loadingType: FilteredActionListLoadingTypes.bodySkeleton,
+      testId: 'filtered-action-list-skeleton',
+    },
+  ])('shows $testId before the empty message on initial mount', async ({loadingType, testId}) => {
+    const props = {
+      items: [],
+      onFilterChange: vi.fn(),
+      loadingType,
+      message: <div>No matching items</div>,
+    }
+    const {rerender} = render(<FilteredActionList {...props} loading />)
+
+    await expect.element(page.getByTestId(testId)).toBeInTheDocument()
+    await expect.element(page.getByText('No matching items')).not.toBeInTheDocument()
+    await expect.element(page.getByRole('combobox')).not.toHaveAttribute('aria-controls')
+
+    rerender(<FilteredActionList {...props} loading={false} />)
+
+    await expect.element(page.getByTestId(testId)).not.toBeInTheDocument()
+    await expect.element(page.getByText('No matching items')).toBeVisible()
+  })
+
+  it('sizes the skeleton to content that resizes without changing list props', async () => {
+    function ResizableMessage() {
+      const [expanded, setExpanded] = React.useState(false)
+
+      return (
+        <div
+          style={{
+            height: expanded ? 240 : 48,
+            flexShrink: 0,
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setExpanded(true)
+            }}
+          >
+            Expand message
+          </button>
+        </div>
+      )
+    }
+
+    function Fixture() {
+      const [loading, setLoading] = React.useState(false)
+
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true)
+            }}
+          >
+            Load items
+          </button>
+          <FilteredActionList
+            items={[]}
+            onFilterChange={() => {}}
+            message={<ResizableMessage />}
+            loading={loading}
+            loadingType={FilteredActionListLoadingTypes.bodySkeleton}
+          />
+        </>
+      )
+    }
+
+    render(<Fixture />)
+
+    await userEvent.click(page.getByRole('button', {name: 'Expand message', exact: true}))
+    await userEvent.click(page.getByRole('button', {name: 'Load items', exact: true}))
+
+    const skeleton = page.getByTestId('filtered-action-list-skeleton')
+    await expect.element(skeleton).toBeVisible()
+    expect(skeleton.element().children).toHaveLength(10)
+  })
+
   describe('combobox list reference', () => {
     it('references the rendered list when items are shown', async () => {
       render(<FilteredActionList items={items} onFilterChange={vi.fn()} />)

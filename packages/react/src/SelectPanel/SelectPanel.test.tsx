@@ -530,6 +530,28 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       await expect.element(page.getByLabelText('Filter items')).toHaveFocus()
     })
 
+    it('keeps the provided input ref current when the panel reopens', async () => {
+      const inputRef = React.createRef<HTMLInputElement>()
+      const onInputRefChanged = vi.fn()
+      renderWithProp(
+        <BasicSelectPanel inputRef={inputRef} onInputRefChanged={onInputRefChanged} />,
+        usingRemoveActiveDescendant,
+      )
+
+      await userEvent.click(page.getByText('Select items', {exact: true}))
+      const input = page.getByRole('combobox', {name: 'Filter items', exact: true})
+      await expect.element(input).toHaveFocus()
+      expect(inputRef.current).toBe(input.element())
+      expect(onInputRefChanged).toHaveBeenLastCalledWith(expect.objectContaining({current: input.element()}))
+
+      await userEvent.keyboard('{Escape}')
+      expect(inputRef.current).toBeNull()
+
+      await userEvent.click(page.getByText('Select items', {exact: true}))
+      await expect.element(input).toHaveFocus()
+      expect(inputRef.current).toBe(input.element())
+    })
+
     describe('selection', () => {
       it('should select an active option when activated', async () => {
         renderWithProp(<BasicSelectPanel />, usingRemoveActiveDescendant)
@@ -821,7 +843,10 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       )
     }
 
-    function NoItemAvailableSelectPanel() {
+    function NoItemAvailableSelectPanel({
+      items,
+      _PrivateFocusManagement,
+    }: Pick<SelectPanelProps, 'items' | '_PrivateFocusManagement'>) {
       const [selected, setSelected] = React.useState<SelectPanelProps['items']>([])
       const [filter, setFilter] = React.useState('')
       const [open, setOpen] = React.useState(false)
@@ -830,10 +855,9 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         setSelected(selected)
       }
 
-      const items: SelectPanelProps['items'] = []
-
       return (
         <SelectPanel
+          _PrivateFocusManagement={_PrivateFocusManagement}
           title="test title"
           subtitle="test subtitle"
           items={items.filter(item => item.text?.includes(filter))}
@@ -1233,11 +1257,18 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       })
 
       it('should display the default empty state message when there is no item after the initial load (No custom message is provided)', async () => {
-        renderWithProp(<NoItemAvailableSelectPanel />, usingRemoveActiveDescendant)
+        const {rerender} = renderWithProp(<NoItemAvailableSelectPanel items={[]} />, usingRemoveActiveDescendant)
 
         await userEvent.click(page.getByText('Select items', {exact: true}))
         await expect.element(page.getByTestId('filtered-action-list-spinner')).toBeInTheDocument()
         await userEvent.keyboard('{Escape}')
+        // Deliver an empty response explicitly, independent of unrelated fixture renders.
+        rerender(
+          <NoItemAvailableSelectPanel
+            items={[]}
+            _PrivateFocusManagement={getFocusManagement(usingRemoveActiveDescendant)}
+          />,
+        )
         await userEvent.click(page.getByText('Select items', {exact: true}))
         await expect.element(page.getByText('No items available', {exact: true})).toBeInTheDocument()
       })

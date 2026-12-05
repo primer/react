@@ -1,5 +1,6 @@
 import {SearchIcon, TriangleDownIcon, XIcon, type IconProps} from '@primer/octicons-react'
-import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react'
+import type React from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react'
 import type {AnchoredOverlayProps} from '../AnchoredOverlay'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import type {AnchoredOverlayWrapperAnchorProps} from '../AnchoredOverlay/AnchoredOverlay'
@@ -29,6 +30,7 @@ import type {ButtonProps, LinkButtonProps} from '../Button/types'
 import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
+import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -283,6 +285,7 @@ function Panel({
   items,
   footer,
   textInputProps,
+  inputRef: providedInputRef,
   overlayProps,
   loading,
   initialLoadingType = 'spinner',
@@ -325,7 +328,7 @@ function Panel({
 
     if (loadingState.items !== items) {
       if (loadingManagedExternally) {
-        dataLoadedOnce ||= items.length > 0
+        dataLoadedOnce = dataLoadedOnce || items.length > 0
       } else if (isLoading || items.length > 0) {
         dataLoadedOnce = true
         isLoading = false
@@ -345,7 +348,7 @@ function Panel({
   }
 
   const {dataLoadedOnce, isLoading} = loadingState
-  const [inputRef, setInputRef] = React.useState<React.RefObject<HTMLInputElement> | null>(null)
+  const inputRef = useProvidedRefOrCreate(providedInputRef)
   const [listContainerElement, setListContainerElement] = useState<HTMLElement | null>(null)
   const [needsNoItemsAnnouncement, setNeedsNoItemsAnnouncement] = useState<boolean>(false)
   const isNarrowScreenSize = useResponsiveValue({narrow: true, regular: false, wide: false}, false)
@@ -417,13 +420,6 @@ function Panel({
       }
     },
     [needsNoItemsAnnouncement],
-  )
-
-  const onInputRefChanged = useCallback(
-    (ref: React.RefObject<HTMLInputElement>) => {
-      setInputRef(ref)
-    },
-    [setInputRef],
   )
 
   const resetSort = useCallback(() => {
@@ -550,13 +546,10 @@ function Panel({
     }
   }, [isNarrowScreenSize, open, usingFullScreenOnNarrow, variant])
 
-  useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+  const onItemsChanged = useEffectCallback(() => {
     if (open) {
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (items.length === 0 && !(isLoading || loading)) {
         // we need to wait for the listContainerElement to disappear before announcing no items, otherwise it will be interrupted
-        // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
         setNeedsNoItemsAnnouncement(true)
       }
     }
@@ -564,19 +557,17 @@ function Panel({
     if (loadingDelayTimeoutId.current) {
       safeClearTimeout(loadingDelayTimeoutId.current)
     }
-
-    // Only fire this effect if items have changed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items])
+  })
 
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (inputRef?.current) {
+    onItemsChanged()
+  }, [items, onItemsChanged])
+
+  useEffect(() => {
+    if (inputRef.current) {
       const ref = inputRef.current
 
-      // We would normally expect AnchoredOverlay's focus trap to automatically focus the input,
-      // but for some reason the ref isn't populated until _after_ the panel is open, which is
-      // too late. So, we focus manually here.
+      // Move focus when the controlled panel opens, including before positioning settles.
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (open) {
         ref.focus()
@@ -870,7 +861,7 @@ function Panel({
     selectedOnSort,
   ])
 
-  const focusTrapSettings = useMemo(() => ({initialFocusRef: inputRef || undefined}), [inputRef])
+  const focusTrapSettings = useMemo(() => ({initialFocusRef: inputRef}), [inputRef])
 
   const extendedTextInputProps: Partial<TextInputProps> = useMemo(() => {
     return {
@@ -1088,10 +1079,9 @@ function Panel({
             filterValue={filterValue}
             onFilterChange={onFilterChange}
             onListContainerRefChanged={onListContainerRefChanged}
-            // @ts-expect-error it needs a non nullable ref
-            onInputRefChanged={onInputRefChanged}
             placeholderText={placeholderText}
             {...listProps}
+            inputRef={inputRef}
             variant={listProps.groupMetadata?.length ? 'horizontal-inset' : 'inset'}
             role="listbox"
             // browsers give aria-labelledby precedence over aria-label so we need to make sure

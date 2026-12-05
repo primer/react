@@ -207,6 +207,32 @@ describe('SelectPanel', () => {
     await expect.element(buttonByRole).toHaveAttribute('aria-label', 'Assign label, Select Panel Label')
   })
 
+  it('updates the form label when button content changes and supports callback refs', async () => {
+    const onButtonRef = vi.fn()
+    const renderButton = (text: string) => {
+      return (
+        <FormControl>
+          <FormControl.Label>Select Panel Label</FormControl.Label>
+          <SelectPanel.Button ref={onButtonRef}>
+            <span>{text}</span>
+          </SelectPanel.Button>
+        </FormControl>
+      )
+    }
+    const {rerender} = render(renderButton('Assign label'))
+
+    await expect
+      .element(page.getByRole('button', {name: 'Assign label, Select Panel Label', exact: true}))
+      .toBeVisible()
+    expect(onButtonRef).toHaveBeenCalledWith(expect.any(HTMLButtonElement))
+
+    rerender(renderButton('Update labels'))
+
+    await expect
+      .element(page.getByRole('button', {name: 'Update labels, Select Panel Label', exact: true}))
+      .toBeVisible()
+  })
+
   it('SelectPanel outside of FormControl should not be automatically assigned aria-label and aria-labelledby', async () => {
     render(<Fixture />)
     const buttonByRole = page.getByRole('button')
