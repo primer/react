@@ -31,7 +31,6 @@ const unsupportedPatterns = [
   'src/hooks/useAnchoredPosition.ts',
   'src/hooks/useFocusTrap.ts',
   'src/hooks/useFocusZone.ts',
-  'src/hooks/useOnEscapePress.ts',
   'src/hooks/useResizeObserver.ts',
   'src/internal/hooks/__tests__/useFocus.test.tsx',
   'src/utils/StressTest.tsx',
