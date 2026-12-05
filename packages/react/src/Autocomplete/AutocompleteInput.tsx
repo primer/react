@@ -1,5 +1,5 @@
 import type {ChangeEventHandler, FocusEventHandler, KeyboardEventHandler} from 'react'
-import React, {useCallback, useContext, useEffect, useState} from 'react'
+import React, {useCallback, useContext, useEffect, useRef} from 'react'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 import {AutocompleteContext, AutocompleteInputContext} from './AutocompleteContext'
 import TextInput from '../TextInput'
@@ -52,7 +52,7 @@ const AutocompleteInput = React.forwardRef(
     const {activeDescendantRef, id, inputRef, setInputValue, setShowMenu, showMenu} = autocompleteContext
     const {autocompleteSuggestion = '', inputValue = '', isMenuDirectlyActivated} = inputContext
     const mergedRef = useMergedRefs(forwardedRef, inputRef)
-    const [highlightRemainingText, setHighlightRemainingText] = useState<boolean>(true)
+    const highlightRemainingText = useRef(true)
     const {safeSetTimeout} = useSafeTimeout()
 
     const handleInputFocus: FocusEventHandler<HTMLInputElement> = event => {
@@ -105,7 +105,7 @@ const AutocompleteInput = React.forwardRef(
         onKeyDown?.(event)
 
         if (event.key === 'Backspace') {
-          setHighlightRemainingText(false)
+          highlightRemainingText.current = false
         }
 
         if (event.key === 'Escape' && inputRef.current?.value) {
@@ -116,7 +116,7 @@ const AutocompleteInput = React.forwardRef(
           setShowMenu(true)
         }
       },
-      [inputRef, setInputValue, setHighlightRemainingText, onKeyDown, showMenu, setShowMenu],
+      [inputRef, setInputValue, onKeyDown, showMenu, setShowMenu],
     )
 
     const handleInputKeyDownCapture: KeyboardEventHandler<HTMLInputElement> = event => {
@@ -132,10 +132,10 @@ const AutocompleteInput = React.forwardRef(
         onKeyUp?.(event)
 
         if (event.key === 'Backspace') {
-          setHighlightRemainingText(true)
+          highlightRemainingText.current = true
         }
       },
-      [setHighlightRemainingText, onKeyUp],
+      [onKeyUp],
     )
 
     const onInputKeyPress: KeyboardEventHandler<HTMLInputElement> = useCallback(
@@ -165,8 +165,7 @@ const AutocompleteInput = React.forwardRef(
 
       if (
         isInputFocused &&
-        // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-        highlightRemainingText &&
+        highlightRemainingText.current &&
         autocompleteSuggestion &&
         (inputValue || isMenuDirectlyActivated)
       ) {
@@ -176,8 +175,6 @@ const AutocompleteInput = React.forwardRef(
           inputRef.current.setSelectionRange(inputValue.length, autocompleteSuggestion.length)
         }
       }
-
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [autocompleteSuggestion, inputValue, inputRef, isMenuDirectlyActivated])
 
     useEffect(() => {
