@@ -9,7 +9,8 @@ jobs:
       startsWith(github.event.context, 'github-ui') &&
       contains(fromJSON('["success", "failure", "error"]'), github.event.state) &&
       github.event.description != 'Skipped' &&
-      github.event.description != 'Manual override'
+      github.event.description != 'Manual override' &&
+      github.event.description != 'Not required'
     runs-on: ubuntu-latest
     permissions:
       statuses: read
@@ -62,7 +63,7 @@ jobs:
           skipped=$(jq '
             [.[].statuses[]
               | select(.context | startswith("github-ui"))
-              | select(.description == "Skipped" or .description == "Manual override")]
+              | select(.description == "Skipped" or .description == "Manual override" or .description == "Not required")]
             | length > 0
           ' <<< "$statuses")
 
