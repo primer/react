@@ -567,3 +567,32 @@ it('focuses the auto-focus footer button', async () => {
   )
   await expect.element(page.getByRole('button', {name: 'Footer button', exact: true})).toHaveFocus()
 })
+
+describe('composed dialog labels', () => {
+  it('uses a title and subtitle inside a custom header', async () => {
+    render(
+      <Dialog onClose={() => {}}>
+        <Dialog.Header>
+          <div>
+            <Dialog.Title>Delete file</Dialog.Title>
+            <Dialog.Subtitle>This cannot be undone.</Dialog.Subtitle>
+          </div>
+        </Dialog.Header>
+        <Dialog.Body>Choose a file.</Dialog.Body>
+      </Dialog>,
+    )
+    await expect.element(page.getByRole('dialog')).toHaveAccessibleName('Delete file')
+    await expect.element(page.getByRole('dialog')).toHaveAccessibleDescription('This cannot be undone.')
+  })
+
+  it('preserves explicit ids outside a dialog', () => {
+    const {getByRole} = render(
+      <>
+        <Dialog.Title id="custom-title">Title</Dialog.Title>
+        <Dialog.Subtitle id="custom-subtitle">Subtitle</Dialog.Subtitle>
+      </>,
+    )
+    expect(getByRole('heading', {name: 'Title'}).id).toBe('custom-title')
+    expect(getByRole('heading', {name: 'Subtitle'}).id).toBe('custom-subtitle')
+  })
+})
