@@ -78,6 +78,33 @@ it('should defer initial updatePosition to useEffect when overlay is closed on m
 })
 
 describe('scroll recalculation', () => {
+  it('uses the latest callback without recalculating on callback-only renders', async () => {
+    function Example({onPositionChange}: {onPositionChange: () => void}) {
+      const {floatingElementRef, anchorElementRef} = useAnchoredPosition({
+        onPositionChange,
+      })
+      return (
+        <>
+          <div ref={floatingElementRef as React.RefObject<HTMLDivElement>} />
+          <div ref={anchorElementRef as React.RefObject<HTMLDivElement>} />
+        </>
+      )
+    }
+
+    const first = vi.fn()
+    const latest = vi.fn()
+    const {rerender, unmount} = render(<Example onPositionChange={first} />)
+    rerender(<Example onPositionChange={latest} />)
+    expect(latest).not.toHaveBeenCalled()
+
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    await expect.poll(() => latest.mock.calls.length).toBeGreaterThan(0)
+    expect(first).not.toHaveBeenCalled()
+    unmount()
+  })
+
   it('should recalculate position when window scrolls', async () => {
     const cb = vi.fn()
     render(<Component callback={cb} />)
