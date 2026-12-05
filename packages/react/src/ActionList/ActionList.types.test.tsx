@@ -130,3 +130,15 @@ export function shouldComposeLinkItemPropsWithRouterLinkProps(props: ActionListL
 
 type Expect<T extends true> = T
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
+
+export function shouldAcceptDividerProps() {
+  return (
+    <ActionList.Divider
+      ref={React.createRef<HTMLLIElement>()}
+      id="separator"
+      onClick={event => {
+        type Event = Expect<Equal<typeof event, React.MouseEvent<HTMLLIElement>>>
+      }}
+    />
+  )
+}
