@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deterministic evidence for the component API rubric. See
-// .agents/skills/component-api-design/references/rubric.md#check-script
+// .agents/skills/component-api-design/references/rubric.md#procedure
 import {execFileSync} from 'node:child_process'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
 import {createRequire} from 'node:module'

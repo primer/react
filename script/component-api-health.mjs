@@ -12,7 +12,7 @@ import {assert, rubricVersion} from '../.agents/skills/component-api-design/refe
 import {
   checkSourceSha,
   componentSlug,
-  crossCheckDeterministic,
+  applyDeterministic,
   loadReport,
   renderComponentBody,
   renderSummary,
@@ -22,6 +22,7 @@ import {
 } from './component-api-report.mjs'
 
 export const artifactPrefix = 'component-api-grade-'
+const harnessFile = 'packages/react/src/__tests__/component-api-merge.test.tsx'
 export const workflowFile = 'component-api-health.lock.yml'
 export const maxBatchSize = 5
 const metaSchema = 2
@@ -36,7 +37,7 @@ export const gradingInputs = [
   'contributor-docs/adrs/adr-026-parts-based-composition.md',
   '.github/workflows/component-api-health.md',
   'packages/doc-gen/src',
-  'packages/react/src/__tests__/component-api-merge.test.tsx',
+  harnessFile,
   'script/component-api-checks.mjs',
   'script/component-api-report.mjs',
 ]
@@ -77,33 +78,50 @@ function changeReason(current, previous) {
   return 'rubric or grader changed'
 }
 
-// Decides which components to grade this run. Changed components go first, then never-graded ones,
-// each oldest first, so a full sweep rotates through every component over several nights.
-export function planRun(components, {force = false, batchSize = maxBatchSize} = {}) {
+// Never-graded components get up to `newSlots` of each batch. The rest go oldest grade first.
+export function planRun(components, {force = false, batchSize = maxBatchSize, newSlots = 2} = {}) {
   assert(
     Number.isInteger(batchSize) && batchSize >= 1 && batchSize <= maxBatchSize,
     `Batch size must be 1-${maxBatchSize}`,
   )
-  const rank = {'source changed': 0, 'rubric or grader changed': 1, 'not graded yet': 2, forced: 3}
   const entries = components.map(component => {
     const previous = component.previous?.meta ?? null
     const unchanged = previous?.fingerprint === component.fingerprint
     if (unchanged && !force) return {...component, decision: 'unchanged', reason: null}
     return {...component, decision: 'grade', reason: unchanged ? 'forced' : changeReason(component, previous)}
   })
-  const due = entries
-    .filter(entry => entry.decision === 'grade')
-    .sort(
-      (a, b) =>
-        rank[a.reason] - rank[b.reason] ||
-        String(a.previous?.meta?.gradedAt ?? '').localeCompare(String(b.previous?.meta?.gradedAt ?? '')) ||
-        a.name.localeCompare(b.name),
-    )
-  const batch = new Set(due.slice(0, batchSize).map(entry => entry.name))
+  const gradedAt = entry => String(entry.previous?.meta?.gradedAt ?? '')
+  const due = entries.filter(entry => entry.decision === 'grade')
+  const fresh = due.filter(entry => !entry.previous).sort((a, b) => a.name.localeCompare(b.name))
+  const stale = due
+    .filter(entry => entry.previous)
+    .sort((a, b) => gradedAt(a).localeCompare(gradedAt(b)) || a.name.localeCompare(b.name))
+  const reserved = fresh.slice(0, newSlots)
+  const batch = [...reserved, ...stale, ...fresh.slice(reserved.length)].slice(0, batchSize).map(entry => entry.name)
   for (const entry of entries) {
-    if (entry.decision === 'grade' && !batch.has(entry.name)) entry.decision = 'queued'
+    if (entry.decision === 'grade' && !batch.includes(entry.name)) entry.decision = 'queued'
   }
-  return {entries, batch: due.slice(0, batchSize).map(entry => entry.name)}
+  return {entries, batch}
+}
+
+// PR grades use their own prefix, so they never become main's previous grades.
+export function gradeArtifactName(slug, pr) {
+  return `${pr ? 'component-api-pr-grade-' : artifactPrefix}${slug}`
+}
+
+export function touchedComponents(components, files) {
+  return components
+    .filter(component => files.some(file => file.startsWith(`${component.directory}/`)))
+    .map(component => component.name)
+}
+
+export function changedChecks(previousAudit, audit) {
+  const before = new Map(
+    ((previousAudit?.audits?.[0] ?? previousAudit)?.checks ?? []).map(row => [row.id, row.verdict]),
+  )
+  return audit.checks
+    .filter(row => before.has(row.id) && before.get(row.id) !== row.verdict)
+    .map(row => `${row.id} ${before.get(row.id)} → ${row.verdict}`)
 }
 
 function findingKey(item) {
@@ -231,6 +249,20 @@ function writeOutput(name, value) {
   return appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`)
 }
 
+// Same-repository PRs only: the agent job runs the PR's component code.
+async function readPullRequest(api, number, repository) {
+  assert(/^\d+$/.test(number), `Invalid PR number: ${number}`)
+  const pr = await api.get(`/pulls/${number}`)
+  assert(pr.head.repo?.full_name === repository, `PR #${number} is from a fork`)
+  const files = []
+  for (let page = 1; page <= 30; page += 1) {
+    const changed = await api.get(`/pulls/${number}/files?per_page=100&page=${page}`)
+    files.push(...changed.flatMap(file => [file.filename, file.previous_filename].filter(Boolean)))
+    if (changed.length < 100) break
+  }
+  return {number: pr.number, sha: pr.head.sha, files}
+}
+
 function runContext(env) {
   const serverUrl = env.GITHUB_SERVER_URL || 'https://github.com'
   const repository = env.GITHUB_REPOSITORY || 'primer/react'
@@ -260,7 +292,17 @@ async function commandPlan(values, env) {
   await mkdir(out, {recursive: true})
   const run = runContext(env)
   const all = await listComponents()
-  const requested = parseComponentList(values.components)
+  const api = env.GITHUB_TOKEN
+    ? createApi({
+        apiUrl: env.GITHUB_API_URL || 'https://api.github.com',
+        repository: run.repository,
+        token: env.GITHUB_TOKEN,
+      })
+    : null
+  assert(!values.pr || api, 'GITHUB_TOKEN is required with --pr')
+  const pr = values.pr ? await readPullRequest(api, values.pr, run.repository) : null
+  if (pr) Object.assign(run, {pr: pr.number, sha: pr.sha})
+  const requested = parseComponentList(values.components) ?? (pr ? touchedComponents(all, pr.files) : null)
   if (requested) {
     const known = new Set(all.map(component => component.name))
     for (const name of requested) assert(known.has(name), `Unknown component: ${name}`)
@@ -270,12 +312,7 @@ async function commandPlan(values, env) {
     .map(component => ({...component, slug: componentSlug(component.name), ...fingerprintComponent(component)}))
 
   const errors = []
-  if (env.GITHUB_TOKEN && env.DEFAULT_BRANCH) {
-    const api = createApi({
-      apiUrl: env.GITHUB_API_URL || 'https://api.github.com',
-      repository: run.repository,
-      token: env.GITHUB_TOKEN,
-    })
+  if (api && env.DEFAULT_BRANCH) {
     const artifacts = await findPreviousArtifacts({
       api,
       names: components.map(component => `${artifactPrefix}${component.slug}`),
@@ -297,12 +334,11 @@ async function commandPlan(values, env) {
   }
 
   const {entries, batch} = planRun(components, {
-    force: values.force,
+    force: values.force || Boolean(pr),
     batchSize: Number(values['batch-size'] ?? maxBatchSize),
   })
   await writeFile(path.join(out, 'plan.json'), `${JSON.stringify({run, entries, batch, errors}, null, 2)}\n`)
   await writeOutput('grade_count', String(batch.length))
-  await writeOutput('components', JSON.stringify(batch))
 
   if (batch.length === 0) {
     const summary = renderSummary({entries, results: [], run, errors})
@@ -341,8 +377,7 @@ async function loadGradedReport({name, input, run, runChecks, harnessReport, doc
     if (typeRow)
       report.checkOutput.checks = report.checkOutput.checks.map(row => (row.id === 'TYPE-01' ? typeRow : row))
   }
-  crossCheckDeterministic(report, report.checkOutput)
-  return report
+  return {...applyDeterministic(report, report.checkOutput), checkOutput: report.checkOutput}
 }
 
 // Files in one component's artifact. report.md is the scorecard.
@@ -410,6 +445,9 @@ async function commandRecord(values, env) {
       const report = await loadGradedReport({name, input: values.input, run, runChecks, harnessReport, docGen})
       const meta = {...buildMeta({report, fingerprint: entry, run}), positionalCallbacks: naming?.positionalCallbacks}
       const change = compareResults(entry.previous?.meta ?? null, meta)
+      const previousAudit = path.join(values.plan, entry.previous?.directory ?? '', 'audit.json')
+      if (entry.previous && existsSync(previousAudit))
+        change.checks = changedChecks(await readJson(previousAudit), report.audit)
       const addedKeys = new Set(change.added.map(item => item.key))
       const addedItems = summarizeAudit(report.audit, report.grade).toFix.filter(item =>
         addedKeys.has(findingKey(item)),
@@ -423,10 +461,10 @@ async function commandRecord(values, env) {
       if (env.GITHUB_ENV) {
         await appendFile(
           env.GITHUB_ENV,
-          `GRADE_SLOT_${slot}_NAME=${artifactPrefix}${entry.slug}\nGRADE_SLOT_${slot}_PATH=${directory}\n`,
+          `GRADE_SLOT_${slot}_NAME=${gradeArtifactName(entry.slug, plan.run.pr)}\nGRADE_SLOT_${slot}_PATH=${directory}\n`,
         )
       }
-      results.push({name, slot, meta, change, addedItems})
+      results.push({name, slot, meta, change, addedItems, corrected: report.corrected})
     } catch (error) {
       results.push({name, error: error.message})
     }
@@ -464,8 +502,34 @@ async function commandSummarize(values, env) {
   }
 }
 
+// Writes the agent's component list, audited SHA and each component's previous audit.
+export async function commandPrepare(values) {
+  const {run, batch, entries} = await readJson(path.join(values.plan, 'plan.json'))
+  assert(batch.length >= 1 && batch.length <= maxBatchSize, `Expected 1 to ${maxBatchSize} components`)
+  await mkdir(values.out, {recursive: true})
+  for (const name of batch) {
+    componentSlug(name)
+    const previous = entries.find(entry => entry.name === name)?.previous
+    const audit = previous && path.join(values.plan, previous.directory, 'audit.json')
+    if (audit && existsSync(audit))
+      await writeFile(path.join(values.out, `${name.replace(/\s+/g, '-')}.previous.json`), await readFile(audit))
+  }
+  await writeFile(path.join(values.out, 'components.json'), JSON.stringify({components: batch, sourceSha: run.sha}))
+}
+
+// PR runs grade the PR's component code with main's grader and harness.
+async function commandCheckout(values) {
+  const {run} = await readJson(path.join(values.plan, 'plan.json'))
+  if (!run.pr) return
+  git(['fetch', '--no-tags', '--depth=1', 'origin', run.sha])
+  git(['restore', `--source=${run.sha}`, '--', 'packages/react/src'])
+  git(['restore', '--source=HEAD', '--', harnessFile])
+}
+
 const usage = `Usage:
-  node script/component-api-health.mjs plan --out <dir> [--components "A, B"] [--force] [--batch-size N]
+  node script/component-api-health.mjs plan --out <dir> [--components "A, B"] [--force] [--batch-size N] [--pr N]
+  node script/component-api-health.mjs prepare --plan <dir> --out <dir>
+  node script/component-api-health.mjs checkout --plan <dir>
   node script/component-api-health.mjs record --plan <dir> --input <agent dir> --out <dir>
   node script/component-api-health.mjs summarize --plan <dir> --out <dir>
 
@@ -482,12 +546,19 @@ async function main(argv, env) {
       components: {type: 'string'},
       force: {type: 'boolean', default: false},
       'batch-size': {type: 'string'},
+      pr: {type: 'string'},
     },
   })
   const [command] = positionals
-  assert(positionals.length === 1 && values.out, usage)
+  assert(positionals.length === 1, usage)
+  if (command === 'checkout') {
+    assert(values.plan, usage)
+    return commandCheckout(values)
+  }
+  assert(values.out, usage)
   if (command === 'plan') return commandPlan(values, env)
   assert(values.plan, usage)
+  if (command === 'prepare') return commandPrepare(values)
   if (command === 'record') {
     assert(values.input, usage)
     return commandRecord(values, env)

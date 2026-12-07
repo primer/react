@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process'
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -8,12 +8,17 @@ import assert from 'node:assert/strict'
 import {checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {loadReport, renderSummary} from './component-api-report.mjs'
 import {
+  artifactPrefix,
   buildMeta,
   bundleFiles,
+  changedChecks,
+  commandPrepare,
   compareResults,
   findPreviousArtifacts,
   listComponents,
+  gradeArtifactName,
   planRun,
+  touchedComponents,
 } from './component-api-health.mjs'
 
 const sha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
@@ -85,7 +90,7 @@ test('lists documented, non-deprecated components that have their own directory'
   assert.equal(directories.Tabs, 'packages/react/src/experimental/Tabs')
 })
 
-test('grades changed components first, skips unchanged ones, and queues the rest', () => {
+test('reserves slots for never-graded components, then grades the oldest grades first', () => {
   const components = [
     component('Avatar', {previous: previousMeta('Avatar')}),
     component('Button', {source: 'src-new', fingerprint: 'fp-new', previous: previousMeta('Button')}),
@@ -94,12 +99,14 @@ test('grades changed components first, skips unchanged ones, and queues the rest
     component('Link'),
   ]
   const {entries, batch} = planRun(components, {batchSize: 3})
-  assert.deepEqual(batch, ['Button', 'Label', 'Dialog'])
+  assert.deepEqual(batch, ['Dialog', 'Link', 'Label'])
+  assert.deepEqual(planRun(components, {batchSize: 4}).batch, ['Dialog', 'Link', 'Label', 'Button'])
+  assert.deepEqual(planRun(components, {batchSize: 3, newSlots: 1}).batch, ['Dialog', 'Label', 'Button'])
   const byName = Object.fromEntries(entries.map(entry => [entry.name, entry]))
   assert.equal(byName.Avatar.decision, 'unchanged')
   assert.equal(byName.Button.reason, 'source changed')
   assert.equal(byName.Label.reason, 'rubric or grader changed')
-  assert.equal(byName.Link.decision, 'queued')
+  assert.equal(byName.Button.decision, 'queued')
   assert.equal(byName.Link.reason, 'not graded yet')
 
   const forced = planRun(components, {force: true, batchSize: 5})
@@ -141,6 +148,7 @@ test('the summary lists every component with its change since the last run', asy
         meta,
         change,
         addedItems: [],
+        corrected: ['RESP-01 PASS → N/A'],
         artifactUrl: `${run.url}/artifacts/9`,
         reportMarkdown: '# Button API health\n\n### To fix (1)\n',
       },
@@ -152,7 +160,10 @@ test('the summary lists every component with its change since the last run', asy
   assert.match(summary, /shared code it imports.+do not trigger a regrade/)
   assert.match(summary, /> \[!WARNING\]\n> Recorded 1 of 2 planned grades\./)
   assert.match(summary, /\| Avatar \| 90\.0\/100 \(A\) \| Unchanged \| \[`2128032`\]\(.+\/artifacts\/Avatar\) \|/)
-  assert.match(summary, /\| Button \| .+ \| 100\.0\/100 \(A\) → .+ · 1 new \| \[this run\]\(.+\/artifacts\/9\) \|/)
+  assert.match(
+    summary,
+    /\| Button \| .+ \| 100\.0\/100 \(A\) → .+ · 1 new · Script verdicts applied: RESP-01 PASS → N\/A \| \[this run\]\(.+\/artifacts\/9\) \|/,
+  )
   assert.match(summary, /\| Dialog \| — \| Queued: not graded yet \| — \|/)
   assert.match(summary, /\| Link \| 90\.0\/100 \(A\) \| Not graded, kept last result: audit is for Label \|/)
   assert.match(summary, /<details><summary>Button: /)
@@ -229,11 +240,78 @@ test('summarize exits nonzero unless every planned grade was recorded', () => {
   const none = summarize(['Button', 'Link'], [])
   assert.equal(none.status, 1)
   assert.match(none.stdout, /::error::Recorded 0 of 2 planned grades/)
-  const some = summarize(['Button', 'Link'], [graded('Button'), {name: 'Link', error: 'no audit file was written'}])
+  const some = summarize(
+    ['Button', 'Link'],
+    [graded('Button'), {name: 'Link', error: 'F4 cites a missing file: packages/react/src/Link.tsx'}],
+  )
   assert.equal(some.status, 1)
   assert.match(some.stdout, /::error::Recorded 1 of 2 planned grades/)
   const all = summarize(['Button', 'Link'], [graded('Button'), graded('Link')])
   assert.equal(all.status, 0, all.stderr)
   assert.doesNotMatch(all.stdout, /::error::/)
   assert.equal(summarize([], []).status, 0)
+})
+
+test('PR runs grade touched components, compare checks with main and keep their own artifacts', () => {
+  const components = [
+    {name: 'Button', directory: 'packages/react/src/Button'},
+    {name: 'ButtonGroup', directory: 'packages/react/src/ButtonGroup'},
+    {name: 'Tooltip', directory: 'packages/react/src/TooltipV2'},
+  ]
+  const files = ['packages/react/src/Button/Button.tsx', 'packages/react/src/TooltipV2/Tooltip.tsx', 'README.md']
+  assert.deepEqual(touchedComponents(components, files), ['Button', 'Tooltip'])
+  assert.equal(gradeArtifactName('button-1'), `${artifactPrefix}button-1`)
+  assert.ok(!gradeArtifactName('button-1', 8954).startsWith(artifactPrefix))
+
+  const before = {
+    audits: [
+      {
+        checks: [
+          {id: 'PART-AS', verdict: 'GAP'},
+          {id: 'MIG-01', verdict: 'PASS'},
+        ],
+      },
+    ],
+  }
+  const after = {
+    checks: [
+      {id: 'PART-AS', verdict: 'PASS'},
+      {id: 'MIG-01', verdict: 'PASS'},
+      {id: 'X', verdict: 'GAP'},
+    ],
+  }
+  assert.deepEqual(changedChecks(before, after), ['PART-AS GAP → PASS'])
+
+  const meta = buildMeta({report: report(), fingerprint: {fingerprint: 'b'}, run})
+  const previous = previousMeta('Button', {score: '80.0/100 (B)'})
+  const change = {...compareResults(previous.meta, meta), checks: ['PART-AS GAP → PASS']}
+  const summary = renderSummary({
+    entries: [{name: 'Button', decision: 'grade', previous}],
+    results: [{name: 'Button', meta, change, addedItems: []}],
+    run: {...run, pr: 8954},
+  })
+  assert.match(
+    summary,
+    /\[PR #8954\]\(https:\/\/github\.com\/primer\/react\/pull\/8954\) compared with the latest grades from `main`/,
+  )
+  assert.match(summary, /80\.0\/100 \(B\) → .+ · Checks: PART-AS GAP → PASS/)
+})
+
+test('prepare writes the component list, source SHA and previous audits', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'component-api-prepare-'))
+  try {
+    mkdirSync(path.join(dir, 'previous/button'), {recursive: true})
+    writeFileSync(path.join(dir, 'previous/button/audit.json'), '{"checks":[]}')
+    const entries = [{name: 'Button', previous: {directory: 'previous/button'}}, {name: 'Action Bar'}]
+    writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries, batch: ['Button', 'Action Bar']}))
+    const out = path.join(dir, 'grades')
+    await commandPrepare({plan: dir, out})
+    assert.deepEqual(JSON.parse(readFileSync(path.join(out, 'components.json'), 'utf8')), {
+      components: ['Button', 'Action Bar'],
+      sourceSha: sha,
+    })
+    assert.equal(readFileSync(path.join(out, 'Button.previous.json'), 'utf8'), '{"checks":[]}')
+  } finally {
+    rmSync(dir, {recursive: true, force: true})
+  }
 })
