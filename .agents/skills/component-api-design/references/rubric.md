@@ -21,7 +21,7 @@ How to grade a component. Each check's criteria, weight and ADR sources live in 
    node script/component-api-checks.mjs <Component> --type-check --harness harness.json
    ```
 
-3. Copy every `PASS`, `GAP` and `N/A` row unchanged. Settle each `UNRESOLVED` row from the evidence it lists, and grade the checks the script doesn't cover against the catalog.
+3. Copy every `PASS`, `GAP` and `N/A` row unchanged. Lint-backed rows come from the rules in `script/component-api/lint.mjs`; `npm run lint` shows the same warnings. Settle each `UNRESOLVED` row from the evidence it lists, and grade the checks the script doesn't cover against the catalog.
 4. Give each cause one finding. Checks that share a cause and fix share a `findingId`.
 5. Validate and render. Don't write the scorecard by hand.
 

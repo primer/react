@@ -3,6 +3,7 @@
  */
 export default {
   extends: ['@primer/stylelint-config'],
+  plugins: ['./script/component-api/stylelint-plugin.mjs'],
   rules: {
     // We want to allow type selectors like `svg`
     'selector-max-type': 1,
@@ -27,6 +28,11 @@ export default {
     ],
   },
   overrides: [
+    {
+      // STYLE-01 evidence for the component API grader.
+      files: ['packages/react/src/**/*.module.css'],
+      rules: {'primer-react/component-layer': [true, {severity: 'warning'}]},
+    },
     {
       files: ['examples/**/*.css'],
       rules: {

@@ -134,11 +134,20 @@ test('falls back to docs.json parts and flags missing exports', async () => {
   assert.equal((await rows('Hidden'))['EXPORT-01'].verdict, 'NOT MEASURED')
 })
 
-test('allows slot lookups and flags direct child mapping for review', async () => {
+test('allows slot lookups and flags direct child mapping and disables for review', async () => {
   write('Widget/Widget.tsx', 'const slots = useSlots(children, {icon: Icon})\n')
   assert.equal((await rows('Widget'))['WRAPPER-SAFE'].verdict, 'PASS')
   write('Widget/Widget.tsx', 'const items = React.Children.map(children, child => child)\n')
-  assert.equal((await rows('Widget'))['WRAPPER-SAFE'].verdict, 'UNRESOLVED')
+  const flagged = (await rows('Widget'))['WRAPPER-SAFE']
+  assert.equal(flagged.verdict, 'UNRESOLVED')
+  assert.match(flagged.evidence, /Widget\.tsx:1 \(@eslint-react\/no-children-map\)/)
+  write(
+    'Widget/Widget.tsx',
+    '// eslint-disable-next-line @eslint-react/no-children-map -- reads static options\nconst items = React.Children.map(children, child => child)\n',
+  )
+  const disabled = (await rows('Widget'))['WRAPPER-SAFE']
+  assert.equal(disabled.verdict, 'UNRESOLVED')
+  assert.match(disabled.evidence, /Disabled: .*Widget\.tsx:2 \(@eslint-react\/no-children-map\)/)
 })
 
 test('reports structure, warnings and live regions', async () => {

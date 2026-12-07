@@ -196,7 +196,7 @@ safe-outputs:
           with:
             node-version-file: .nvmrc
         - name: Install locked dependencies
-          # LIVE-01 needs TypeScript.
+          # Lint-backed checks run ESLint and stylelint.
           run: npm ci --ignore-scripts --no-audit --no-fund
         - name: Download the plan
           uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

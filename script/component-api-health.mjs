@@ -39,6 +39,9 @@ export const gradingInputs = [
   'packages/doc-gen/src',
   harnessFile,
   'script/component-api-checks.mjs',
+  'script/component-api',
+  'eslint.config.mjs',
+  'stylelint.config.mjs',
   'script/component-api-report.mjs',
 ]
 
