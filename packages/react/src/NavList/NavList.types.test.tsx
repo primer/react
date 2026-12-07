@@ -43,6 +43,31 @@ export function shouldAcceptAlternateIntrinsicGroupExpandItems() {
   )
 }
 
+export function shouldKeepDefaultAndAlternateGroupExpandItemsCorrelated() {
+  return (
+    <NavList.GroupExpand
+      items={[
+        {
+          text: 'Default link',
+          href: '/start',
+          ref: React.createRef<HTMLAnchorElement>(),
+          onClick: event => {
+            type DefaultEvent = Expect<Equal<typeof event, React.MouseEvent<HTMLAnchorElement>>>
+          },
+        },
+        {
+          text: 'Action',
+          as: 'button',
+          ref: React.createRef<HTMLButtonElement>(),
+          onClick: event => {
+            type ButtonEvent = Expect<Equal<typeof event, React.MouseEvent<HTMLButtonElement>>>
+          },
+        },
+      ]}
+    />
+  )
+}
+
 export function shouldAcceptCustomGroupExpandItems() {
   return (
     <NavList.GroupExpand
@@ -61,10 +86,27 @@ export function shouldAcceptCustomGroupExpandItems() {
   )
 }
 
+export function shouldAcceptDefaultAndCustomGroupExpandItemsTogether() {
+  return (
+    <NavList.GroupExpand<'a' | typeof RouterLink>
+      items={[
+        {text: 'Default link', href: '/start'},
+        {text: 'Router link', as: RouterLink, to: '/router'},
+      ]}
+    />
+  )
+}
+
 export function shouldRequireCustomGroupExpandItemProps() {
   const items = [{text: 'Getting started', as: RouterLink}]
   // @ts-expect-error RouterLink requires its `to` prop
   return <NavList.GroupExpand items={items} />
+}
+
+export function shouldRequireCustomGroupExpandItemPropsInAUnion() {
+  const items = [{text: 'Getting started', as: RouterLink}]
+  // @ts-expect-error RouterLink requires its `to` prop when used in a union
+  return <NavList.GroupExpand<'a' | typeof RouterLink> items={items} />
 }
 
 export function shouldRejectIncorrectGroupExpandItemRef() {
@@ -76,6 +118,21 @@ export function shouldRejectIncorrectGroupExpandItemRef() {
           as: RouterLink,
           to: '/start',
           // @ts-expect-error RouterLink renders an anchor and requires an anchor ref
+          ref: React.createRef<HTMLButtonElement>(),
+        },
+      ]}
+    />
+  )
+}
+
+export function shouldRejectButtonRefsForDefaultGroupExpandItems() {
+  return (
+    <NavList.GroupExpand
+      items={[
+        {
+          text: 'Getting started',
+          href: '/start',
+          // @ts-expect-error Default items render anchors and require an anchor ref
           ref: React.createRef<HTMLButtonElement>(),
         },
       ]}

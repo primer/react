@@ -466,23 +466,25 @@ const Group: React.FC<NavListGroupProps> = ({title, children, hideDivider, ...pr
 // ----------------------------------------------------------------------------
 // NavList.GroupExpand
 
-type GroupItem<As extends React.ElementType = 'a'> = {
+type GroupItemOwnProps = {
   text: string
   trailingVisual?: Icon | string
   leadingVisual?: Icon
   trailingAction?: ActionListTrailingActionProps
   'data-expand-focus-target'?: string
-  as?: As
-} & Omit<
-  React.ComponentPropsWithRef<As>,
-  'as' | 'children' | 'text' | 'trailingVisual' | 'leadingVisual' | 'trailingAction' | 'data-expand-focus-target'
-> & {
-    defaultOpen?: NavListItemProps['defaultOpen']
-    href?: NavListItemProps['href']
-    'aria-current'?: NavListItemProps['aria-current']
-    inactiveText?: NavListItemProps['inactiveText']
-    tooltipText?: NavListItemProps['tooltipText']
-  }
+  defaultOpen?: NavListItemProps['defaultOpen']
+  href?: NavListItemProps['href']
+  'aria-current'?: NavListItemProps['aria-current']
+  inactiveText?: NavListItemProps['inactiveText']
+  tooltipText?: NavListItemProps['tooltipText']
+}
+
+type GroupItemProps<As extends React.ElementType> = GroupItemOwnProps &
+  Omit<React.ComponentPropsWithRef<As>, 'as' | 'children' | keyof GroupItemOwnProps>
+
+type GroupItem<As extends React.ElementType = 'a'> =
+  | (GroupItemProps<'a'> & {as?: 'a'})
+  | (As extends 'a' ? never : GroupItemProps<As> & {as: As})
 
 export type NavListGroupExpandProps<As extends React.ElementType = 'a'> = {
   /**
