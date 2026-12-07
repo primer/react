@@ -130,6 +130,8 @@
 
 .BannerContent {
   display: grid;
+  font-size: var(--text-body-size-medium);
+  line-height: var(--text-body-lineHeight-medium);
   row-gap: var(--base-size-4);
   grid-column-start: 1;
   margin-block: var(--base-size-8);

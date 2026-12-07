@@ -9,6 +9,7 @@
     {"id": "components-banner-features--without-visual"},
     {"id": "components-banner-features--composed-without-visual"},
     {"id": "components-banner-features--custom-parts"},
+    {"id": "components-banner-features--composed-hidden-title-and-actions"},
     {"id": "components-banner-features--critical"},
     {"id": "components-banner-features--info"},
     {"id": "components-banner-features--success"},
@@ -80,6 +81,8 @@
         {"name": "layout", "derive": true},
         {"name": "actionsLayout", "derive": true},
         {"name": "flush", "derive": true},
+        {"name": "hideTitle", "derive": true},
+        {"name": "hasActions", "derive": true},
         {"name": "onDismiss", "derive": true}
       ]
     },
@@ -110,7 +113,8 @@
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "primaryAction", "derive": true},
-        {"name": "secondaryAction", "derive": true}
+        {"name": "secondaryAction", "derive": true},
+        {"name": "actionGroupClassName", "derive": true}
       ]
     },
     {

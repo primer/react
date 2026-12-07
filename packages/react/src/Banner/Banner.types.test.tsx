@@ -1,6 +1,6 @@
 import React from 'react'
 import {Banner} from './index'
-import type {BannerTitleProps} from './Banner'
+import type {BannerProps, BannerPolymorphicProps, BannerTitleProps} from './Banner'
 import {expectTypeOf} from 'vitest'
 
 const divRef = React.createRef<HTMLDivElement>()
@@ -8,6 +8,33 @@ const buttonRef = React.createRef<HTMLButtonElement>()
 const anchorRef = React.createRef<HTMLAnchorElement>()
 const headingRef = React.createRef<HTMLHeadingElement>()
 
+interface BannerInput extends BannerProps {
+  dismissible?: boolean
+  persistOnNavigation?: boolean
+}
+
+interface InitialBanner extends BannerInput {
+  id: string
+}
+
+function updateBanner(existing: InitialBanner, update: Partial<BannerInput>): InitialBanner {
+  return {...existing, ...update}
+}
+
+const updatedBanner = updateBanner({id: 'notice', title: 'Notice'}, {description: 'Updated notice'})
+;<Banner {...updatedBanner} />
+
+function ConfiguredBanner(props: BannerProps) {
+  return <Banner {...props} />
+}
+
+;<ConfiguredBanner
+  title="Notice"
+  onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLElement>()}
+/>
+
+const linkBannerProps: BannerPolymorphicProps<'a'> = {as: 'a', href: '#notice', title: 'Notice'}
+;<Banner {...linkBannerProps} ref={anchorRef} />
 ;<Banner.Root
   as="div"
   ref={divRef}
@@ -30,6 +57,8 @@ const headingRef = React.createRef<HTMLHeadingElement>()
 ;<Banner.Root
   render={(props, state) => {
     expectTypeOf(state.variant).toEqualTypeOf<'critical' | 'info' | 'success' | 'upsell' | 'warning'>()
+    expectTypeOf(state.hideTitle).toEqualTypeOf<boolean>()
+    expectTypeOf(state.hasActions).toEqualTypeOf<boolean>()
     return <section {...props} />
   }}
 />

@@ -68,6 +68,103 @@ describe('Banner', () => {
     expect(container.querySelector('button')).toBeNull()
   })
 
+  it.each([900, 288])('preserves configured hidden-title action layout at %dpx', async width => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(width, 800)
+    try {
+      const {container} = render(
+        <>
+          <Banner
+            title="Account notice"
+            description="Review your account settings."
+            hideTitle
+            leadingVisual={null}
+            onDismiss={() => {}}
+            primaryAction={<Banner.PrimaryAction>Continue</Banner.PrimaryAction>}
+            secondaryAction={<Banner.SecondaryAction>Later</Banner.SecondaryAction>}
+          />
+          <Banner.Root hideTitle hasActions onDismiss={() => {}}>
+            <Banner.Container>
+              <Banner.Content>
+                <Banner.Title>Account notice</Banner.Title>
+                <Banner.Description>Review your account settings.</Banner.Description>
+              </Banner.Content>
+              <Banner.Actions
+                primaryAction={<Banner.PrimaryAction>Continue</Banner.PrimaryAction>}
+                secondaryAction={<Banner.SecondaryAction>Later</Banner.SecondaryAction>}
+              />
+            </Banner.Container>
+            <Banner.Close />
+          </Banner.Root>
+        </>,
+      )
+      const configured = container.querySelector<HTMLElement>('[data-component="Banner"]')!
+      const composed = container.querySelector<HTMLElement>('[data-component="Banner.Root"]')!
+      expect(composed).toHaveAccessibleName('Account notice')
+      expect(composed.getBoundingClientRect().height).toBe(configured.getBoundingClientRect().height)
+      for (const selector of ['Banner.Description', 'Banner.PrimaryAction', 'Banner.SecondaryAction']) {
+        const getRelativeTop = (root: HTMLElement) => {
+          const element = Array.from(root.querySelectorAll<HTMLElement>(`[data-component="${selector}"]`)).find(node =>
+            node.checkVisibility(),
+          )!
+          return element.getBoundingClientRect().top - root.getBoundingClientRect().top
+        }
+        expect(getRelativeTop(composed)).toBe(getRelativeTop(configured))
+      }
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
+  it('updates hidden-title and action state through wrapped parts', async () => {
+    function Title() {
+      return <Banner.Title>Account notice</Banner.Title>
+    }
+    const {rerender} = render(
+      <Banner.Root hideTitle hasActions>
+        <Banner.Content>
+          <Title />
+        </Banner.Content>
+      </Banner.Root>,
+    )
+    const region = page.getByRole('region', {name: 'Account notice'})
+    const heading = page.getByRole('heading', {name: 'Account notice'})
+    await expect.element(region).toHaveAttribute('data-title-hidden')
+    await expect.element(region).toHaveAttribute('data-has-actions')
+    expect(heading.element().getBoundingClientRect().width).toBeLessThanOrEqual(1)
+    rerender(
+      <Banner.Root>
+        <Banner.Content>
+          <Title />
+        </Banner.Content>
+      </Banner.Root>,
+    )
+    await expect.element(region).not.toHaveAttribute('data-title-hidden')
+    await expect.element(region).not.toHaveAttribute('data-has-actions')
+    expect(heading.element().getBoundingClientRect().width).toBeGreaterThan(1)
+  })
+
+  it('styles both configured responsive action groups without adding wrappers to authored children', () => {
+    const {container, rerender} = render(
+      <Banner.Root aria-label="Account notice" hasActions>
+        <Banner.Actions
+          actionGroupClassName="campaign-actions"
+          primaryAction={<Banner.PrimaryAction>Continue</Banner.PrimaryAction>}
+        />
+      </Banner.Root>,
+    )
+    expect(container.querySelectorAll('.campaign-actions')).toHaveLength(2)
+    rerender(
+      <Banner.Root aria-label="Account notice" hasActions>
+        <Banner.Actions actionGroupClassName="campaign-actions">
+          <Banner.PrimaryAction>Continue</Banner.PrimaryAction>
+        </Banner.Actions>
+      </Banner.Root>,
+    )
+    expect(container.querySelector('.campaign-actions')).toBeNull()
+    expect(container.querySelectorAll('button')).toHaveLength(1)
+  })
+
   it('supports custom visuals for all variants in the parts API', async () => {
     render(
       <Banner.Root variant="critical">
@@ -78,6 +175,28 @@ describe('Banner', () => {
       </Banner.Root>,
     )
     await expect.element(page.getByText('Custom visual')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('retains configured body typography when Content is used without Container', () => {
+    const description = (
+      <>
+        Review your settings. <a href="#settings">Open settings</a>
+      </>
+    )
+    const {container} = render(
+      <div style={{fontSize: 16}}>
+        <Banner title="Account notice" description={description} />
+        <Banner.Root>
+          <Banner.Content>
+            <Banner.Title>Account notice</Banner.Title>
+            <Banner.Description>{description}</Banner.Description>
+          </Banner.Content>
+        </Banner.Root>
+      </div>,
+    )
+    const links = container.querySelectorAll('a')
+    expect(getComputedStyle(links[1]).fontSize).toBe(getComputedStyle(links[0]).fontSize)
+    expect(getComputedStyle(links[1]).lineHeight).toBe(getComputedStyle(links[0]).lineHeight)
   })
 
   it('calls the existing dismissal notification before consumer click handlers using the keyboard', async () => {

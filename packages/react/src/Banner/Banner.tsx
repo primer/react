@@ -109,7 +109,9 @@ type BannerOwnProps = {
   flush?: boolean
 }
 
-export type BannerProps<As extends React.ElementType = 'section'> = PolymorphicRenderProps<
+export type BannerProps = BannerOwnProps & Omit<React.ComponentPropsWithoutRef<'section'>, keyof BannerOwnProps>
+
+export type BannerPolymorphicProps<As extends React.ElementType = 'section'> = PolymorphicRenderProps<
   'section',
   BannerOwnProps,
   BannerRenderProps,
@@ -117,7 +119,7 @@ export type BannerProps<As extends React.ElementType = 'section'> = PolymorphicR
   As
 >
 
-export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner(
+export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(function Banner(
   {
     'aria-label': label,
     'aria-labelledby': labelledBy,
@@ -153,6 +155,8 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
       onDismiss={onDismiss}
       data-has-actions={hasActions ? '' : undefined}
       data-title-hidden={hideTitle ? '' : undefined}
+      hasActions={Boolean(hasActions)}
+      hideTitle={hideTitle}
       variant={variant}
       actionsLayout={actionsLayout}
       ref={forwardRef}
@@ -165,15 +169,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
       ) : null}
       <BannerContainer>
         <BannerContent>
-          {title ? (
-            hideTitle ? (
-              <VisuallyHidden>
-                <BannerTitle>{title}</BannerTitle>
-              </VisuallyHidden>
-            ) : (
-              <BannerTitle>{title}</BannerTitle>
-            )
-          ) : null}
+          {title ? <BannerTitle>{title}</BannerTitle> : null}
           {description ? <BannerDescription>{description}</BannerDescription> : null}
           {children}
         </BannerContent>
@@ -204,7 +200,14 @@ export type BannerTitleProps<As extends HeadingElement = 'h2'> = PolymorphicRend
   As
 >
 
-const defaultState: BannerState = {variant: 'info', layout: 'default', actionsLayout: 'default', flush: false}
+const defaultState: BannerState = {
+  variant: 'info',
+  layout: 'default',
+  actionsLayout: 'default',
+  flush: false,
+  hideTitle: false,
+  hasActions: false,
+}
 
 export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(function BannerTitle(
   {as, render, className, id, ...props},
@@ -213,7 +216,7 @@ export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(func
   const context = React.useContext(BannerContext)
   const titleId = id ?? context?.titleId
 
-  return useRenderPart({
+  const element = useRenderPart({
     partName: 'Banner.Title',
     defaultElement: 'h2',
     as,
@@ -223,6 +226,8 @@ export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(func
     state: context?.state ?? defaultState,
     ref,
   })
+
+  return context?.state.hideTitle ? <VisuallyHidden>{element}</VisuallyHidden> : element
 }) as PolymorphicRenderComponent<'h2', BannerTitleOwnProps, BannerRenderProps, BannerState, HeadingElement>
 
 export type BannerDescriptionProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
@@ -259,6 +264,11 @@ type BannerActionsOwnProps = {
    * Configured secondary action. Use children instead for authored order without responsive duplication.
    */
   secondaryAction?: React.ReactNode
+  /**
+   * Class name applied to both responsive groups when using configured actions.
+   * Not used when children provide the action layout.
+   */
+  actionGroupClassName?: string
 }
 
 export type BannerActionsProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
@@ -270,7 +280,7 @@ export type BannerActionsProps<As extends React.ElementType = 'div'> = Polymorph
 >
 
 export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(function BannerActions(
-  {as, render, className, children, primaryAction, secondaryAction, ...props},
+  {as, render, className, children, primaryAction, secondaryAction, actionGroupClassName, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
@@ -283,11 +293,11 @@ export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(func
       className: clsx(classes.BannerActions, className),
       children: children ?? (
         <>
-          <div className={classes.BannerActionsContainer} data-primary-action="trailing">
+          <div className={clsx(classes.BannerActionsContainer, actionGroupClassName)} data-primary-action="trailing">
             {secondaryAction ?? null}
             {primaryAction ?? null}
           </div>
-          <div className={classes.BannerActionsContainer} data-primary-action="leading">
+          <div className={clsx(classes.BannerActionsContainer, actionGroupClassName)} data-primary-action="leading">
             {primaryAction ?? null}
             {secondaryAction ?? null}
           </div>
