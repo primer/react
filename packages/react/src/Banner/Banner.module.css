@@ -228,11 +228,15 @@
 
 .BannerActionsContainer {
   display: flex;
-  flex-wrap: wrap;
   column-gap: var(--base-size-12);
   row-gap: var(--base-size-8);
   align-items: center;
   margin-block: var(--base-size-2);
+}
+
+/* Actions below the content wrap; trailing actions keep a single row */
+.BannerActionsContainer[data-primary-action='leading'] {
+  flex-wrap: wrap;
 }
 
 .BannerActions :where([data-primary-action='trailing']) {
