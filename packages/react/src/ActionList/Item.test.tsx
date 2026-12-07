@@ -92,18 +92,21 @@ describe('ActionList.Item', () => {
     await expect.element(options[0]).toHaveAttribute('aria-selected', 'false')
     await expect.element(options[1]).toHaveAttribute('aria-selected', 'true')
   })
-  it('should call onSelect and onClick when an item is clicked', async () => {
+  it.each([
+    {name: 'listbox option', listRole: 'listbox', itemRole: 'option', queryRole: 'option'},
+    {name: 'default button item', listRole: undefined, itemRole: undefined, queryRole: 'button'},
+  ])('should call onSelect and onClick once when a $name is clicked', async ({listRole, itemRole, queryRole}) => {
     const onSelect = vi.fn()
     const onClick = vi.fn()
     HTMLRender(
-      <ActionList role="listbox">
-        <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
+      <ActionList role={listRole}>
+        <ActionList.Item role={itemRole} onSelect={onSelect} onClick={onClick}>
           Item
         </ActionList.Item>
       </ActionList>,
     )
 
-    await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+    await userEvent.click(page.getByRole(queryRole, {name: 'Item', exact: true}))
 
     expect(onSelect).toHaveBeenCalledTimes(1)
     expect(onClick).toHaveBeenCalledTimes(1)
