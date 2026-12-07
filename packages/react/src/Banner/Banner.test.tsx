@@ -3,6 +3,7 @@ import {render} from '@testing-library/react'
 import React from 'react'
 import {page, userEvent} from 'vitest/browser'
 import {Banner} from '../Banner'
+import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName} from '../utils/testing'
 import classes from './Banner.module.css'
 
@@ -744,6 +745,81 @@ describe('Banner', () => {
       const [secondary, primary] = group.querySelectorAll('button')
       expect(getComputedStyle(group).display).toBe('flex')
       expect(primary.getBoundingClientRect().top).toBeCloseTo(secondary.getBoundingClientRect().top, 0)
+    })
+  })
+
+  describe('action alignment', () => {
+    const description = 'Copilot cloud agent access is limited for this organization. '.repeat(6)
+
+    function renderHiddenTitleBanner(flag: boolean) {
+      return render(
+        <FeatureFlags flags={{primer_react_banner_center_hidden_title_actions: flag}}>
+          <div style={{width: 700}}>
+            <Banner
+              title="Access notice"
+              hideTitle
+              description={description}
+              primaryAction={<Banner.PrimaryAction>Request access</Banner.PrimaryAction>}
+            />
+          </div>
+        </FeatureFlags>,
+      )
+    }
+
+    function verticalCenter(element: Element) {
+      const {top, height} = element.getBoundingClientRect()
+      return top + height / 2
+    }
+
+    it('centres actions against multi-line content when the title is hidden and the flag is enabled', () => {
+      const {container} = renderHiddenTitleBanner(true)
+      const content = container.querySelector(`.${classes.BannerContent}`)!
+      const actions = container.querySelector('[data-primary-action="trailing"]')!
+      expect(content.getBoundingClientRect().height).toBeGreaterThan(40)
+      expect(verticalCenter(actions)).toBeCloseTo(verticalCenter(content), 0)
+    })
+
+    it('keeps actions top-aligned when the flag is disabled', () => {
+      const {container} = renderHiddenTitleBanner(false)
+      const root = container.querySelector('[data-component="Banner"]')!
+      const content = container.querySelector(`.${classes.BannerContent}`)!
+      const actions = container.querySelector('[data-primary-action="trailing"]')!
+      expect(root).not.toHaveAttribute('data-center-actions')
+      expect(verticalCenter(content) - verticalCenter(actions)).toBeGreaterThan(10)
+    })
+
+    it('only centres actions when the title is hidden and actions are present', () => {
+      const {container} = render(
+        <FeatureFlags flags={{primer_react_banner_center_hidden_title_actions: true}}>
+          <Banner title="Visible title" primaryAction={<Banner.PrimaryAction>Continue</Banner.PrimaryAction>} />
+          <Banner title="No actions" hideTitle />
+        </FeatureFlags>,
+      )
+      expect(container.querySelector('[data-center-actions]')).toBeNull()
+    })
+
+    it('keeps stacked inline actions start-aligned on narrow viewports when centring is enabled', async () => {
+      const {innerWidth, innerHeight} = window
+      await page.viewport(400, 800)
+      try {
+        const {container} = render(
+          <FeatureFlags flags={{primer_react_banner_center_hidden_title_actions: true}}>
+            <Banner
+              title="Access notice"
+              hideTitle
+              actionsLayout="inline"
+              description="Access is limited."
+              primaryAction={<Banner.PrimaryAction>Request access</Banner.PrimaryAction>}
+            />
+          </FeatureFlags>,
+        )
+        const content = container.querySelector(`.${classes.BannerContent}`)!
+        const actions = container.querySelector(`.${classes.BannerActions}`)!
+        expect(container.querySelector('[data-center-actions]')).not.toBeNull()
+        expect(actions.getBoundingClientRect().left).toBeCloseTo(content.getBoundingClientRect().left, 0)
+      } finally {
+        await page.viewport(innerWidth, innerHeight)
+      }
     })
   })
 })

@@ -3,6 +3,7 @@ import {clsx} from 'clsx'
 import {AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, XIcon} from '@primer/octicons-react'
 import {IconButton} from '../Button/IconButton'
 import buttonClasses from '../Button/ButtonBase.module.css'
+import {useFeatureFlag} from '../FeatureFlags'
 import {useId} from '../hooks/useId'
 import {BannerContext, useBannerContext, type BannerState} from '../internal/components/BannerContext'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
@@ -51,6 +52,7 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
   ref,
 ) {
   const titleId = useId()
+  const centerHiddenTitleActions = useFeatureFlag('primer_react_banner_center_hidden_title_actions')
   const internalRef = React.useRef<HTMLElement>(null)
   const state = {variant, layout, actionsLayout, flush, hideTitle, hasActions}
   const renderAttributes = getRenderElementProps<React.AriaAttributes>(render)
@@ -84,6 +86,7 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
       'data-dismissible': onDismiss ? '' : undefined,
       'data-title-hidden': hideTitle ? '' : undefined,
       'data-has-actions': hasActions ? '' : undefined,
+      'data-center-actions': centerHiddenTitleActions && hideTitle && hasActions ? '' : undefined,
     },
     consumerProps: props,
     state,

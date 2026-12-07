@@ -3,6 +3,7 @@ import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
 import {action} from 'storybook/actions'
 import React from 'react'
 import {Banner} from '../Banner'
+import {FeatureFlags} from '../FeatureFlags'
 import Link from '../Link'
 import {Dialog} from '../Dialog'
 import {Stack} from '../Stack'
@@ -494,6 +495,21 @@ export const ActionsLayoutInline = meta.story(() => {
         />
       </Stack>
     </Stack>
+  )
+})
+
+export const CenteredActionsWithHiddenTitle = meta.story(() => {
+  return (
+    <FeatureFlags flags={{primer_react_banner_center_hidden_title_actions: true}}>
+      <Banner
+        title="Repository access"
+        hideTitle
+        description="You no longer have access to this repository. Request access from an organization owner to continue reviewing its pull requests, issues, and discussions."
+        primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Request access</Banner.PrimaryAction>}
+        secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Learn more</Banner.SecondaryAction>}
+        onDismiss={action('onDismiss')}
+      />
+    </FeatureFlags>
   )
 })
 

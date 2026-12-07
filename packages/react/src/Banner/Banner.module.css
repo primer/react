@@ -49,6 +49,7 @@
     @media screen and (--viewportRange-narrow) {
       & .BannerContainer {
         flex-direction: column;
+        align-items: start;
       }
 
       & .BannerActions :where([data-primary-action='trailing']) {
@@ -128,6 +129,11 @@
   display: grid;
   grid-template-columns: auto;
   grid-template-rows: auto;
+}
+
+/* Centre actions against hidden-title content in row layouts. */
+.Banner:where([data-center-actions]:not([data-actions-layout='stacked'])) .BannerContainer {
+  align-items: center;
 }
 
 /* BannerContent ---------------------------------------------------------- */

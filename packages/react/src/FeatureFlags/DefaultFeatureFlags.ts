@@ -11,4 +11,5 @@ export const DefaultFeatureFlags = FeatureFlagScope.create({
   primer_react_action_list_item_gap: false,
   primer_react_button_loading_disabled_styles: false,
   primer_react_blankslate_compact_default: false,
+  primer_react_banner_center_hidden_title_actions: false,
 })
