@@ -732,6 +732,36 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
         currentWidth: controlledWidth,
       })
 
+    React.useEffect(() => {
+      const wrapper = contentWrapperRef.current?.closest<HTMLElement>(`.${classes.PageLayoutWrapper}`)
+      const pane = paneRef.current
+      const paneWrapper = pane?.parentElement
+      if (!wrapper || !paneWrapper) return
+
+      const updateCenteringFallback = () => {
+        const paneWrapperStyle = getComputedStyle(paneWrapper)
+        const paneGap = parseFloat(paneWrapperStyle.marginLeft) + parseFloat(paneWrapperStyle.marginRight)
+        const availableWidth = wrapper.getBoundingClientRect().width
+        const paneWidth = pane.getBoundingClientRect().width
+        if (availableWidth <= 2 * (paneWidth + paneGap)) {
+          wrapper.setAttribute('data-content-centering-fallback', 'true')
+        } else {
+          wrapper.removeAttribute('data-content-centering-fallback')
+        }
+      }
+
+      const observer = new ResizeObserver(updateCenteringFallback)
+      observer.observe(wrapper)
+      observer.observe(paneWrapper)
+      observer.observe(pane)
+      updateCenteringFallback()
+
+      return () => {
+        observer.disconnect()
+        wrapper.removeAttribute('data-content-centering-fallback')
+      }
+    }, [columnGap, contentWrapperRef, paneRef])
+
     const mergedPaneRef = useMergedRefs(forwardRef, paneRef)
 
     const hasOverflow = useOverflow(paneRef)

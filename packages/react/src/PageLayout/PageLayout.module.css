@@ -502,6 +502,19 @@
   }
 }
 
+@media screen and (min-width: 768px) {
+  .PageLayoutWrapper:where([data-content-centering-fallback='true']) {
+    .PageLayoutContent {
+      .ContentWrapper {
+        .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+          max-width: 100%;
+          left: 0;
+        }
+      }
+    }
+  }
+}
+
 .PaneWrapper {
   display: flex;
   width: 100%;
