@@ -35,7 +35,7 @@ export const DefaultWithParts = meta.story({
   name: 'Default (With Parts)',
   args: {onDismiss: fn()},
   render: ({onDismiss}) => (
-    <Banner.Root onDismiss={onDismiss}>
+    <Banner.Root hasActions onDismiss={onDismiss}>
       <Banner.Visual />
       <Banner.Container>
         <Banner.Content>

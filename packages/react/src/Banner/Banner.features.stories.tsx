@@ -30,7 +30,7 @@ export const WithoutVisual = meta.story({
 
 export const ComposedWithoutVisual = meta.story({
   render: () => (
-    <Banner.Root variant="warning">
+    <Banner.Root variant="warning" hasActions>
       <Banner.Container>
         <Banner.Content>
           <Banner.Title>Finish setting up your account</Banner.Title>
@@ -66,6 +66,38 @@ export const CustomParts = meta.story({
   ),
   play: async ({canvas, userEvent, args}) => {
     await userEvent.click(canvas.getByRole('button', {name: 'Hide pull request notification'}))
+    await expect(args.onDismiss).toHaveBeenCalled()
+  },
+})
+
+export const ComposedHiddenTitleAndActions = meta.story({
+  args: {onDismiss: fn()},
+  render: ({onDismiss}) => (
+    <Banner.Root hideTitle hasActions onDismiss={onDismiss}>
+      <Banner.Container>
+        <Banner.Content>
+          <Banner.Title>Review your account</Banner.Title>
+          <Banner.Description>Choose how you want to protect your account.</Banner.Description>
+        </Banner.Content>
+        <Banner.Actions
+          primaryAction={
+            <Banner.PrimaryAction as="a" href="#settings">
+              Open settings
+            </Banner.PrimaryAction>
+          }
+          secondaryAction={
+            <Banner.SecondaryAction as="a" href="#later">
+              Remind me later
+            </Banner.SecondaryAction>
+          }
+        />
+      </Banner.Container>
+      <Banner.Close />
+    </Banner.Root>
+  ),
+  play: async ({canvas, userEvent, args}) => {
+    await expect(canvas.getByRole('region', {name: 'Review your account'})).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', {name: 'Dismiss banner'}))
     await expect(args.onDismiss).toHaveBeenCalled()
   },
 })
