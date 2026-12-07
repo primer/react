@@ -4,7 +4,8 @@
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {existsSync} from 'node:fs'
-import {appendFile, mkdir, readFile, rm, writeFile} from 'node:fs/promises'
+import {appendFile, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
 import {fileURLToPath, pathToFileURL} from 'node:url'
@@ -49,17 +50,19 @@ function git(args, cwd = repoRoot) {
   return execFileSync('git', args, {cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim()
 }
 
-function gitObject(revisionPath, cwd) {
+function gitObject(revisionPath, cwd, revision = 'HEAD') {
   try {
-    return git(['rev-parse', `HEAD:${revisionPath}`], cwd)
+    return git(['rev-parse', `${revision}:${revisionPath}`], cwd)
   } catch {
     return null
   }
 }
 
-// Components with a current docs.json entry, each in the directory that holds it.
+// Components with a current docs.json entry under `root`, found with this checkout's grader.
 export async function listComponents(root = repoRoot) {
-  const {documentedComponents} = await import(pathToFileURL(path.join(root, 'script/component-api-checks.mjs')).href)
+  const {documentedComponents} = await import(
+    pathToFileURL(path.join(repoRoot, 'script/component-api-checks.mjs')).href
+  )
   const srcRoot = path.join(root, 'packages/react/src')
   return [...documentedComponents(srcRoot)]
     .filter(([, {status}]) => status !== 'deprecated')
@@ -68,9 +71,9 @@ export async function listComponents(root = repoRoot) {
 }
 
 // What a grade depends on: the component's directory and the shared grading inputs, as Git object IDs.
-export function fingerprintComponent(component, root = repoRoot) {
+export function fingerprintComponent(component, root = repoRoot, sourceRevision = 'HEAD') {
   const inputs = Object.fromEntries(gradingInputs.map(input => [input, gitObject(input, root)]))
-  const source = gitObject(component.directory, root)
+  const source = gitObject(component.directory, root, sourceRevision)
   const fingerprint = createHash('sha256').update(JSON.stringify({source, inputs})).digest('hex')
   return {fingerprint, source, inputs}
 }
@@ -266,6 +269,18 @@ async function readPullRequest(api, number, repository) {
   return {number: pr.number, sha: pr.head.sha, files}
 }
 
+// Components documented at another commit, such as a PR head that adds one.
+async function listComponentsAt(sha) {
+  git(['fetch', '--no-tags', '--depth=1', 'origin', sha])
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'component-api-source-'))
+  git(['worktree', 'add', '--detach', directory, sha])
+  try {
+    return await listComponents(directory)
+  } finally {
+    git(['worktree', 'remove', '--force', directory])
+  }
+}
+
 function runContext(env) {
   const serverUrl = env.GITHUB_SERVER_URL || 'https://github.com'
   const repository = env.GITHUB_REPOSITORY || 'primer/react'
@@ -294,7 +309,6 @@ async function commandPlan(values, env) {
   const out = path.resolve(values.out)
   await mkdir(out, {recursive: true})
   const run = runContext(env)
-  const all = await listComponents()
   const api = env.GITHUB_TOKEN
     ? createApi({
         apiUrl: env.GITHUB_API_URL || 'https://api.github.com',
@@ -304,7 +318,8 @@ async function commandPlan(values, env) {
     : null
   assert(!values.pr || api, 'GITHUB_TOKEN is required with --pr')
   const pr = values.pr ? await readPullRequest(api, values.pr, run.repository) : null
-  if (pr) Object.assign(run, {pr: pr.number, sha: pr.sha})
+  if (pr) Object.assign(run, {pr: pr.number, sourceSha: pr.sha})
+  const all = pr ? await listComponentsAt(pr.sha) : await listComponents()
   const requested = parseComponentList(values.components) ?? (pr ? touchedComponents(all, pr.files) : null)
   if (requested) {
     const known = new Set(all.map(component => component.name))
@@ -312,7 +327,11 @@ async function commandPlan(values, env) {
   }
   const components = all
     .filter(component => !requested || requested.includes(component.name))
-    .map(component => ({...component, slug: componentSlug(component.name), ...fingerprintComponent(component)}))
+    .map(component => ({
+      ...component,
+      slug: componentSlug(component.name),
+      ...fingerprintComponent(component, repoRoot, run.sourceSha ?? 'HEAD'),
+    }))
 
   const errors = []
   if (api && env.DEFAULT_BRANCH) {
@@ -370,7 +389,7 @@ async function loadGradedReport({name, input, run, runChecks, harnessReport, doc
   assert(existsSync(auditPath), 'no audit file was written')
   const report = loadReport(await readFile(auditPath, 'utf8'))
   assert(report.audit.component === name, `audit is for ${report.audit.component}`)
-  checkSourceSha(report, run.sha)
+  checkSourceSha(report, run.sourceSha ?? run.sha)
   await verifyCitations(report, repoRoot)
   report.checkOutput = await runChecks({component: name, repoRoot, harnessReport, docGen})
   // This job has no dependencies installed, so TYPE-01 comes from the agent job's check step.
@@ -517,15 +536,18 @@ export async function commandPrepare(values) {
     if (audit && existsSync(audit))
       await writeFile(path.join(values.out, `${name.replace(/\s+/g, '-')}.previous.json`), await readFile(audit))
   }
-  await writeFile(path.join(values.out, 'components.json'), JSON.stringify({components: batch, sourceSha: run.sha}))
+  await writeFile(
+    path.join(values.out, 'components.json'),
+    JSON.stringify({components: batch, sourceSha: run.sourceSha ?? run.sha}),
+  )
 }
 
 // PR runs grade the PR's component code with main's grader and harness.
 async function commandCheckout(values) {
   const {run} = await readJson(path.join(values.plan, 'plan.json'))
   if (!run.pr) return
-  git(['fetch', '--no-tags', '--depth=1', 'origin', run.sha])
-  git(['restore', `--source=${run.sha}`, '--', 'packages/react/src'])
+  git(['fetch', '--no-tags', '--depth=1', 'origin', run.sourceSha])
+  git(['restore', `--source=${run.sourceSha}`, '--', 'packages/react/src'])
   git(['restore', '--source=HEAD', '--', harnessFile])
 }
 

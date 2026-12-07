@@ -88,6 +88,16 @@ test('lists documented, non-deprecated components that have their own directory'
   const directories = Object.fromEntries((await listComponents()).map(item => [item.name, item.directory]))
   assert.equal(directories.Tooltip, 'packages/react/src/TooltipV2')
   assert.equal(directories.Tabs, 'packages/react/src/experimental/Tabs')
+
+  // A PR head that adds a component is read from its own checkout.
+  const head = mkdtempSync(path.join(tmpdir(), 'component-api-head-'))
+  try {
+    mkdirSync(path.join(head, 'packages/react/src/NewThing'), {recursive: true})
+    writeFileSync(path.join(head, 'packages/react/src/NewThing/NewThing.docs.json'), '{"name":"NewThing"}')
+    assert.deepEqual(await listComponents(head), [{name: 'NewThing', directory: 'packages/react/src/NewThing'}])
+  } finally {
+    rmSync(head, {recursive: true, force: true})
+  }
 })
 
 test('reserves slots for never-graded components, then grades the oldest grades first', () => {
@@ -297,7 +307,7 @@ test('PR runs grade touched components, compare checks with main and keep their 
   assert.match(summary, /80\.0\/100 \(B\) → .+ · Checks: PART-AS GAP → PASS/)
 })
 
-test('prepare writes the component list, source SHA and previous audits', async () => {
+test('prepare writes the component list, audited source SHA and previous audits', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'component-api-prepare-'))
   try {
     mkdirSync(path.join(dir, 'previous/button'), {recursive: true})
@@ -311,6 +321,15 @@ test('prepare writes the component list, source SHA and previous audits', async 
       sourceSha: sha,
     })
     assert.equal(readFileSync(path.join(out, 'Button.previous.json'), 'utf8'), '{"checks":[]}')
+
+    // PR runs audit the PR head; rubric links keep the grader's run.sha.
+    const prSha = 'a'.repeat(40)
+    writeFileSync(
+      path.join(dir, 'plan.json'),
+      JSON.stringify({run: {...run, sourceSha: prSha}, entries, batch: ['Button']}),
+    )
+    await commandPrepare({plan: dir, out})
+    assert.equal(JSON.parse(readFileSync(path.join(out, 'components.json'), 'utf8')).sourceSha, prSha)
   } finally {
     rmSync(dir, {recursive: true, force: true})
   }

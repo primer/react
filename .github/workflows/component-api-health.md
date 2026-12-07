@@ -104,10 +104,12 @@ jobs:
     if: needs.plan.outputs.grade_count != '0'
     timeout-minutes: 150
 
-  # Fails the run when the record job is skipped (noop) or fails.
+  # Fails the run when the record job is skipped (noop, skipped agent) or fails.
   check-recorded:
     needs: [plan, agent, record_component_api_grades]
-    if: always() && needs.plan.outputs.grade_count != '0'
+    # Reads only job results, so it also runs when the agent or detection is skipped.
+    detection-gate: status-only
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -117,7 +119,7 @@ jobs:
           GRADE_COUNT: ${{ needs.plan.outputs.grade_count }}
           RECORD_RESULT: ${{ needs.record_component_api_grades.result }}
         run: |
-          if [ "$RECORD_RESULT" = "success" ]; then exit 0; fi
+          if [ "$GRADE_COUNT" = "0" ] || [ "$RECORD_RESULT" = "success" ]; then exit 0; fi
           message="Planned $GRADE_COUNT grade(s), but the record job result is $RECORD_RESULT."
           printf '> [!WARNING]\n> %s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
           echo "::error::$message"
