@@ -92,6 +92,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     selected = undefined,
     active = false,
     onSelect: onSelectUser,
+    onClick: onClickUser,
     id,
     role,
     loading,
@@ -191,6 +192,14 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     [onSelect, disabled, inactive, afterSelect, loading],
   )
 
+  const composedClickHandler = React.useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      clickHandler(event)
+      onClickUser?.(event)
+    },
+    [clickHandler, onClickUser],
+  )
+
   const keyPressHandler = React.useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
       if (disabled || inactive || loading) return
@@ -277,15 +286,16 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   )
 
   const containerProps = _PrivateItemWrapper
-    ? {role: itemRole ? 'none' : undefined, ...props}
+    ? {role: itemRole ? 'none' : undefined, ...props, onClick: onClickUser}
     : // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      (listSemantics && {...menuItemProps, ...props, ref: forwardedRef}) || {}
+      (listSemantics && {...menuItemProps, ...props, onClick: composedClickHandler, ref: forwardedRef}) || {}
 
   const wrapperProps = _PrivateItemWrapper
     ? menuItemProps
     : !listSemantics && {
         ...menuItemProps,
         ...props,
+        onClick: composedClickHandler,
         ref: forwardedRef,
       }
 

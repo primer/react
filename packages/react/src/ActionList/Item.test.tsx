@@ -92,6 +92,60 @@ describe('ActionList.Item', () => {
     await expect.element(options[0]).toHaveAttribute('aria-selected', 'false')
     await expect.element(options[1]).toHaveAttribute('aria-selected', 'true')
   })
+  it('should call onSelect and onClick when an item is clicked', async () => {
+    const onSelect = vi.fn()
+    const onClick = vi.fn()
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
+          Item
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+  it('should call onClick when onSelect prevents the default action', async () => {
+    const onSelect = vi.fn((event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) =>
+      event.preventDefault(),
+    )
+    const onClick = vi.fn()
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
+          Item
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+  it.each([
+    {name: 'disabled', props: {disabled: true}},
+    {name: 'inactive', props: {inactiveText: 'Unavailable'}},
+    {name: 'loading', props: {loading: true}},
+  ])('should preserve click handling without selecting a $name item', ({props}) => {
+    const onSelect = vi.fn()
+    const onClick = vi.fn()
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Item role="option" {...props} onSelect={onSelect} onClick={onClick}>
+          Item
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    fireEvent.click(page.getByRole('option').element())
+
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
   it('should skip onSelect on disabled items', async () => {
     HTMLRender(<SingleSelectListStory />)
     const options = page.getByRole('option').all()
