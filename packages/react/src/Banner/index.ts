@@ -8,6 +8,7 @@ import {
 } from './Banner'
 import type {
   BannerProps,
+  BannerPolymorphicProps,
   BannerTitleProps,
   BannerDescriptionProps,
   BannerPrimaryActionProps,
@@ -54,6 +55,7 @@ export const Banner = Object.assign(BannerImpl, {
 
 export type {
   BannerProps,
+  BannerPolymorphicProps,
   BannerTitleProps,
   BannerDescriptionProps,
   BannerPrimaryActionProps,

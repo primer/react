@@ -110,6 +110,7 @@ export {
 } from './Banner'
 export type {
   BannerProps,
+  BannerPolymorphicProps,
   BannerRootProps,
   BannerVisualProps,
   BannerContainerProps,

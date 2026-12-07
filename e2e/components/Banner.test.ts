@@ -94,6 +94,7 @@ test.describe('Banner', () => {
         'components-banner-features--without-visual',
         'components-banner-features--composed-without-visual',
         'components-banner-features--custom-parts',
+        'components-banner-features--composed-hidden-title-and-actions',
       ]) {
         await visit(page, {id})
         const banner = page.getByRole('region')

@@ -48,6 +48,7 @@ exports[`@primer/react > should not update exports without a semver change 1`] =
   "type BannerContentProps",
   "BannerDescription",
   "type BannerDescriptionProps",
+  "type BannerPolymorphicProps",
   "BannerPrimaryAction",
   "type BannerPrimaryActionProps",
   "type BannerProps",

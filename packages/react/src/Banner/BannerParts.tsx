@@ -41,6 +41,8 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
     layout = 'default',
     actionsLayout = 'default',
     flush = false,
+    hideTitle = false,
+    hasActions = false,
     onDismiss,
     'aria-label': label,
     'aria-labelledby': labelledBy,
@@ -50,7 +52,7 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
 ) {
   const titleId = useId()
   const internalRef = React.useRef<HTMLElement>(null)
-  const state = {variant, layout, actionsLayout, flush}
+  const state = {variant, layout, actionsLayout, flush, hideTitle, hasActions}
   const renderAttributes = getRenderElementProps<React.AriaAttributes>(render)
 
   useDevOnlyEffect(() => {
@@ -80,6 +82,8 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
       'data-actions-layout': actionsLayout,
       'data-flush': flush ? '' : undefined,
       'data-dismissible': onDismiss ? '' : undefined,
+      'data-title-hidden': hideTitle ? '' : undefined,
+      'data-has-actions': hasActions ? '' : undefined,
     },
     consumerProps: props,
     state,

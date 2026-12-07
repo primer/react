@@ -22,6 +22,16 @@ export interface BannerState {
    * @default false
    */
   flush: boolean
+  /**
+   * Visually hide Title while retaining the region's accessible name.
+   * @default false
+   */
+  hideTitle: boolean
+  /**
+   * Reserve the responsive action layout when the composition includes actions.
+   * @default false
+   */
+  hasActions: boolean
 }
 
 interface BannerContextValue {
