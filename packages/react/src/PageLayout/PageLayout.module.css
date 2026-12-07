@@ -468,11 +468,22 @@
   .PageLayoutContent {
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
     &:has(
+        > .PaneWrapper:where([data-is-hidden-wide='true'])[data-position],
+        > .PaneWrapper:where([data-is-hidden-wide='true'])[data-position-regular]
+      ) {
+      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+        left: 0;
+      }
+    }
+
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
+    &:has(
         > .PaneWrapper:where(
             :not([data-is-hidden='true']):not([data-is-hidden-regular='true']):not([data-is-hidden-wide='true'])
           )[data-position-wide='start']
       ) {
       .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+        position: relative;
         left: calc((100% - 100cqw) / 2);
       }
     }
@@ -484,6 +495,7 @@
           )[data-position-wide='end']
       ) {
       .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+        position: relative;
         left: calc((100cqw - 100%) / 2);
       }
     }

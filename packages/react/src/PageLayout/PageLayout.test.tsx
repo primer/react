@@ -404,7 +404,14 @@ describe('PageLayout', async () => {
       expect(getContentCenterOffset(container)).toBeLessThan(1)
       expect(isContentSeparatedFromPane(container)).toBe(true)
 
-      await page.viewport(1280, 800)
+      await page.viewport(1440, 800)
+      expect(getContentCenterOffset(container)).toBeLessThan(1)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
+    })
+
+    it.each(['start', 'end'] as const)('centers content with a wide-only pane at the %s', async position => {
+      await page.viewport(1440, 800)
+      const container = renderCenteredContent({position: {wide: position}, width: 'large'})
       expect(getContentCenterOffset(container)).toBeLessThan(1)
       expect(isContentSeparatedFromPane(container)).toBe(true)
     })
@@ -412,7 +419,8 @@ describe('PageLayout', async () => {
     it.each([
       {position: 'start', hidden: true},
       {position: 'end', hidden: {wide: true}},
-    ] as const)('does not offset content when the $position pane is hidden', ({position, hidden}) => {
+    ] as const)('does not offset content when the $position pane is hidden', async ({position, hidden}) => {
+      await page.viewport(1440, 800)
       const container = renderCenteredContent({position, width: 'medium', hidden})
       expect(getContentCenterOffset(container)).toBeLessThan(1)
       expect(isContentSeparatedFromPane(container)).toBe(true)
