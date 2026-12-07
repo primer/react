@@ -710,4 +710,40 @@ describe('Banner', () => {
       await expect.element(page.getByText('test description')).toHaveAttribute('data-testid', 'test')
     })
   })
+
+  describe('action wrapping', () => {
+    it('wraps long actions within a narrow banner', () => {
+      const {container} = render(
+        <div style={{width: 280}}>
+          <Banner
+            title="Protect your branches"
+            actionsLayout="stacked"
+            primaryAction={<Banner.PrimaryAction>Add branch ruleset</Banner.PrimaryAction>}
+            secondaryAction={<Banner.SecondaryAction>Add classic branch protection rule</Banner.SecondaryAction>}
+          />
+        </div>,
+      )
+      const group = container.querySelector<HTMLElement>('[data-primary-action="leading"]')!
+      const [secondary, primary] = group.querySelectorAll('button')
+      expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth)
+      expect(primary.getBoundingClientRect().top).toBeGreaterThan(secondary.getBoundingClientRect().top)
+    })
+
+    it('keeps trailing actions on one row next to a long description', () => {
+      const {container} = render(
+        <div style={{width: 560}}>
+          <Banner
+            title="Protect your branches"
+            description="Repository rules let you enforce branch protections across every repository in your organization. Migrate your classic branch protection rules to rulesets to get started."
+            primaryAction={<Banner.PrimaryAction>Add branch ruleset</Banner.PrimaryAction>}
+            secondaryAction={<Banner.SecondaryAction>Add classic rule</Banner.SecondaryAction>}
+          />
+        </div>,
+      )
+      const group = container.querySelector<HTMLElement>('[data-primary-action="trailing"]')!
+      const [secondary, primary] = group.querySelectorAll('button')
+      expect(getComputedStyle(group).display).toBe('flex')
+      expect(primary.getBoundingClientRect().top).toBeCloseTo(secondary.getBoundingClientRect().top, 0)
+    })
+  })
 })

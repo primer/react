@@ -496,3 +496,21 @@ export const ActionsLayoutInline = meta.story(() => {
     </Stack>
   )
 })
+
+export const WrappingActions = meta.story(() => {
+  return (
+    <div style={{maxWidth: '320px'}}>
+      <Banner
+        title="Upgrade your plan"
+        description="Get more Actions minutes and storage."
+        actionsLayout="stacked"
+        primaryAction={
+          <Banner.PrimaryAction onClick={action('Primary')}>Upgrade to GitHub Enterprise</Banner.PrimaryAction>
+        }
+        secondaryAction={
+          <Banner.SecondaryAction onClick={action('Secondary')}>Compare all available plans</Banner.SecondaryAction>
+        }
+      />
+    </div>
+  )
+})
