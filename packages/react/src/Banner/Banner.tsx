@@ -131,7 +131,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(func
       ) : null}
       <BannerContainer>
         <BannerContent>
-          {title ? <BannerTitle>{title}</BannerTitle> : null}
+          {title || title === 0 ? <BannerTitle>{title}</BannerTitle> : null}
           {description ? <BannerDescription>{description}</BannerDescription> : null}
           {children}
         </BannerContent>
