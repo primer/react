@@ -1,10 +1,13 @@
-import ts from 'typescript'
+// eslint-disable-next-line import/no-namespace
+import * as ts from 'typescript/ast'
+import {SymbolFlags, type Checker, type Symbol as TSSymbol} from 'typescript/sync'
 import fs from 'node:fs'
 import path from 'path'
 import prettier from 'prettier'
 import signale, {type DefaultMethods} from 'signale'
 import type {DocsPropInfo} from './types'
 import {getPassthrough, type Passthrough, type PassthroughContext} from './passthrough'
+import {getSharedTSProgram, type DocgenProgram} from './compiler'
 import {
   declaresTypeParameter,
   getDefaultElement,
@@ -21,7 +24,7 @@ type Logger = signale.Signale<DefaultMethods>
 const {Signale} = signale
 
 export interface TSPropInfo extends DocsPropInfo {
-  propSymbol: ts.Symbol
+  propSymbol: TSSymbol
   source?: ts.SourceFile
 }
 
@@ -56,67 +59,22 @@ function getFirstMatchingFile(componentPath: string, componentName: string): str
   return undefined
 }
 
-/**
- * The tsconfig that applies to `rootDir`, or `rootDir/tsconfig.json` when there isn't one
- */
-function findTSConfig(rootDir?: string): string {
-  const configSearchDir = rootDir ? path.resolve(rootDir) : process.cwd()
-  return ts.findConfigFile(configSearchDir, ts.sys.fileExists) ?? path.join(configSearchDir, 'tsconfig.json')
-}
+export {getSharedTSProgram, getTSProgram} from './compiler'
 
-// Tests and stories are never documented component sources, and they import much of the rest of the project
-const NON_SOURCE_FILE = /\.(?:test|spec|stories)\.[cm]?[jt]sx?$/
-
-function createTSProgram(configPath: string, includeRoot: (fileName: string) => boolean = () => true): ts.Program {
-  const config = ts.readConfigFile(configPath, ts.sys.readFile)
-  const parsedConfig = ts.parseJsonConfigFileContent(
-    config.config,
-    ts.sys,
-    path.dirname(configPath),
-    undefined,
-    configPath,
-  )
-
-  return ts.createProgram({
-    rootNames: parsedConfig.fileNames.filter(includeRoot),
-    options: parsedConfig.options,
+function getDeclarations(symbol: TSSymbol): ts.Declaration[] {
+  return symbol.declarations.flatMap(handle => {
+    const declaration = handle.resolve()
+    return declaration ? [declaration] : []
   })
-}
-
-/**
- * Create a new TypeScript program for the tsconfig that applies to `rootDir`
- */
-export function getTSProgram(rootDir?: string): ts.Program {
-  return createTSProgram(findTSConfig(rootDir))
-}
-
-const sharedPrograms = new Map<string, ts.Program>()
-
-/**
- * The TypeScript program for the tsconfig that applies to `rootDir`, shared by every component under that tsconfig.
- * Building a program parses every file in the project, so reusing it across components avoids repeating that
- * work (and its memory) for each one. Test and story files aren't root files, so the program only includes them when
- * another file imports them. Source changes made after the first call aren't picked up.
- */
-export function getSharedTSProgram(rootDir?: string): ts.Program {
-  const configPath = findTSConfig(rootDir)
-  let program = sharedPrograms.get(configPath)
-
-  if (!program) {
-    program = createTSProgram(configPath, fileName => !NON_SOURCE_FILE.test(fileName))
-    sharedPrograms.set(configPath, program)
-  }
-
-  return program
 }
 
 function getComponentExport(
   log: Logger,
-  program: ts.Program,
+  program: DocgenProgram,
   sourceFile: ts.SourceFile,
   componentName: string,
-): ts.Symbol {
-  const checker = program.getTypeChecker()
+): TSSymbol {
+  const checker = program.project.checker
   const sourceSymbol = checker.getSymbolAtLocation(sourceFile)
 
   if (!sourceSymbol) {
@@ -143,10 +101,10 @@ function getComponentExport(
  */
 function getSubComponentsForSymbol(
   log: Logger,
-  program: ts.Program,
-  componentSymbol: ts.Symbol,
+  program: DocgenProgram,
+  componentSymbol: TSSymbol,
 ): Record<string, ts.Node> {
-  const checker = program.getTypeChecker()
+  const checker = program.project.checker
   const componentNode = getComponentNodeForSymbol(checker, componentSymbol)
   const componentType = checker.getTypeAtLocation(componentNode)
 
@@ -156,13 +114,14 @@ function getSubComponentsForSymbol(
 
   return componentType.getProperties().reduce(
     (acc, prop) => {
-      if (prop.valueDeclaration) {
-        const subCompType = checker.getTypeAtLocation(prop.valueDeclaration)
+      const declaration = prop.valueDeclaration?.resolve()
+      if (declaration) {
+        const subCompType = checker.getTypeAtLocation(declaration)
 
         // Use the call-signature as a Proxy for this being a React component
         // There might be a more reliable way, but this removes `defaultProps`, `displayName`, etc
         if (subCompType.getCallSignatures().length > 0) {
-          acc[prop.getName()] = prop.valueDeclaration
+          acc[prop.name] = declaration
         }
       }
 
@@ -181,7 +140,7 @@ function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Decla
   const concrete = declarations.filter(declaration => !declaresTypeParameter(context.checker, declaration))
   const printed = new Set(
     (concrete.length > 0 ? concrete : declarations).map(declaration =>
-      (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+      (ts.isPropertySignatureDeclaration(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
         ? printTypeNode(context, declaration.type)
         : undefined,
     ),
@@ -197,17 +156,27 @@ type JSDocInfo = Pick<TSPropInfo, 'description' | 'defaultValue'> & {deprecated:
  * declaration in `A`, so docs from several declarations aren't joined together.
  * Without a documented local declaration, use TypeScript's docs for the prop (inherited or third-party).
  */
-function getJSDocInfo(checker: ts.TypeChecker, prop: ts.Symbol, localDeclarations: ts.Declaration[]): JSDocInfo {
+function getJSDocInfo(checker: Checker, prop: TSSymbol, localDeclarations: ts.Declaration[]): JSDocInfo {
   const documented = localDeclarations.find(declaration => ts.getJSDocCommentsAndTags(declaration).some(ts.isJSDoc))
 
   if (!documented) {
-    const tags = prop.getJsDocTags(checker)
+    const inherited = localDeclarations.flatMap(declaration => {
+      if (!ts.isInterfaceDeclaration(declaration.parent)) {
+        return []
+      }
+      const type = checker.getTypeAtLocation(declaration.parent)
+      return (type.getBaseTypes() ?? []).flatMap(base => {
+        const property = base.getProperty(prop.name)
+        return property ? [property] : []
+      })
+    })
+    const documentedProp = [...inherited, prop].find(
+      symbol => symbol.getDocumentationComment(checker) || symbol.getJsDocTags(checker).length > 0,
+    )
+    const tags = documentedProp?.getJsDocTags(checker) ?? []
     return {
-      description: ts.displayPartsToString(prop.getDocumentationComment(checker)),
-      defaultValue: tags
-        .find(tag => tag.name === 'default')
-        ?.text?.map(part => part.text)
-        .join(' '),
+      description: documentedProp?.getDocumentationComment(checker) ?? '',
+      defaultValue: tags.find(tag => tag.name === 'default')?.text,
       deprecated: tags.some(tag => tag.name === 'deprecated'),
     }
   }
@@ -225,12 +194,13 @@ function getJSDocInfo(checker: ts.TypeChecker, prop: ts.Symbol, localDeclaration
 
 type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps'>
 
-function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): ParsedProps {
+function getPropTypesForNode(log: Logger, program: DocgenProgram, componentNode: ts.Node): ParsedProps {
   const props: Record<string, TSPropInfo> = {}
   const inheritedProps = new Set<string>()
-  const checker = program.getTypeChecker()
+  const checker = program.project.checker
   const typePrinterContext: TypePrinterContext = {
     checker,
+    api: program.api,
     publicSymbols: getPublicSymbols(program, componentNode.getSourceFile().fileName),
   }
 
@@ -239,31 +209,30 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
   const callSignatures = componentType.getCallSignatures()
 
   for (const callSignature of callSignatures) {
-    log.debug(`Call signature: ${checker.signatureToString(callSignature)}`)
-
     const params = callSignature.getParameters()
 
-    if (params.length === 0 || params[0].valueDeclaration === undefined) {
+    const valueDeclaration = params[0]?.valueDeclaration?.resolve()
+    if (params.length === 0 || valueDeclaration === undefined) {
       continue
     }
 
-    log.debug(params[0].valueDeclaration!.getFullText())
+    log.debug(valueDeclaration.getFullText())
 
     const propTypesType = checker.getTypeOfSymbolAtLocation(params[0], componentNode)
 
     for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
-      const declarations = prop.getDeclarations() ?? []
+      const declarations = getDeclarations(prop)
       // Props only declared by third-party types (e.g. `@types/react`) are skipped, but a prop that is
       // re-declared locally (e.g. `React.HTMLProps<T> & {value: string}`) is kept via its local declaration.
       const localDeclarations = declarations.filter(d => !isThirdPartySource(d.getSourceFile()))
 
       if (declarations.length > 0 && localDeclarations.length === 0) {
-        inheritedProps.add(prop.getName())
+        inheritedProps.add(prop.name)
         continue
       }
 
       const declaredTypeText = getDeclaredTypeText(typePrinterContext, localDeclarations)
-      const isRequired = !(prop.getFlags() & ts.SymbolFlags.Optional)
+      const isRequired = !(prop.flags & SymbolFlags.Optional)
       const resolvedType = checker.getTypeOfSymbolAtLocation(prop, componentNode)
       let typeString = declaredTypeText ?? printResolvedType(checker, resolvedType)
 
@@ -277,8 +246,8 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
       jsDocInfo.defaultValue ??=
         localDeclarations.length === 1 ? getDefaultElement(checker, localDeclarations[0], resolvedType) : undefined
 
-      props[prop.getName()] = {
-        name: prop.getName(),
+      props[prop.name] = {
+        name: prop.name,
         type: typeString,
         propSymbol: prop,
         required: isRequired,
@@ -296,26 +265,34 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
  * Given a component node (the node that is exported at the root), resolve it to the _thing_ that it actually represents.
  * i.e. Follow any redirects for exports, renaming, etc
  */
-function getComponentNodeForSymbol(checker: ts.TypeChecker, componentSymbol: ts.Symbol): ts.Node {
-  const declarations = componentSymbol.getDeclarations()
-  if (!declarations || declarations.length === 0) {
-    throw new Error(`No declarations found for component ${componentSymbol.getName()}`)
+function getComponentNodeForSymbol(checker: Checker, componentSymbol: TSSymbol): ts.Node {
+  const declarations = getDeclarations(componentSymbol)
+  if (declarations.length === 0) {
+    throw new Error(`No declarations found for component ${componentSymbol.name}`)
   }
 
   let declaration = declarations[0]
 
   if (ts.isExportAssignment(declaration)) {
     // If the declaration is an export assignment, we need to find the symbol it exports
-    const exportedSymbol = checker.getSymbolAtLocation(declaration.getChildren()[0])
+    let expression = declaration.expression
+    while (
+      ts.isAsExpression(expression) ||
+      ts.isSatisfiesExpression(expression) ||
+      ts.isParenthesizedExpression(expression)
+    ) {
+      expression = expression.expression
+    }
+    const exportedSymbol = checker.getSymbolAtLocation(expression)
     if (!exportedSymbol) {
-      throw new Error(`Unable to find export symbol for component ${componentSymbol.getName()}`)
+      throw new Error(`Unable to find export symbol for component ${componentSymbol.name}`)
     }
     // `import X from './X'; export default X` exports the import, so follow it to the component itself
     const exportSymbol =
-      exportedSymbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exportedSymbol) : exportedSymbol
-    const exportDeclarations = exportSymbol.getDeclarations()
-    if (!exportDeclarations || exportDeclarations.length === 0) {
-      throw new Error(`No declarations found for export symbol of component ${componentSymbol.getName()}`)
+      exportedSymbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(exportedSymbol) : exportedSymbol
+    const exportDeclarations = getDeclarations(exportSymbol)
+    if (exportDeclarations.length === 0) {
+      throw new Error(`No declarations found for export symbol of component ${componentSymbol.name}`)
     }
     declaration = exportDeclarations[0]
   }
@@ -327,8 +304,8 @@ function getComponentNodeForSymbol(checker: ts.TypeChecker, componentSymbol: ts.
   return declaration
 }
 
-function getPropTypeForComponent(log: Logger, program: ts.Program, componentSymbol: ts.Symbol): ParsedProps {
-  const checker = program.getTypeChecker()
+function getPropTypeForComponent(log: Logger, program: DocgenProgram, componentSymbol: TSSymbol): ParsedProps {
+  const checker = program.project.checker
 
   const componentNode = getComponentNodeForSymbol(checker, componentSymbol)
 
@@ -337,15 +314,16 @@ function getPropTypeForComponent(log: Logger, program: ts.Program, componentSymb
 
 function parseComponentExport(
   log: Logger,
-  program: ts.Program,
+  program: DocgenProgram,
   componentFile: string,
   docsBasePath: string,
   componentName: string,
-  exportedComponent: ts.Symbol,
+  exportedComponent: TSSymbol,
 ): TSParsedComponentInfo {
-  const checker = program.getTypeChecker()
+  const checker = program.project.checker
   const passthroughContext: PassthroughContext = {
     checker,
+    api: program.api,
     publicSymbols: getPublicSymbols(program, componentFile),
     publicValueNames: getPublicValueNames(program, componentFile),
   }
@@ -382,9 +360,9 @@ function parseComponentExport(
   }
 }
 
-function isComponentSymbol(checker: ts.TypeChecker, symbol: ts.Symbol): boolean {
-  const resolved = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
-  if (!(resolved.flags & ts.SymbolFlags.Value)) {
+function isComponentSymbol(checker: Checker, symbol: TSSymbol): boolean {
+  const resolved = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+  if (!(resolved.flags & SymbolFlags.Value)) {
     return false
   }
 
@@ -416,7 +394,7 @@ function getSiblingExportNames(componentName: string, subcomponentNames: string[
 export function parseTypeInfo(
   docsBasePath: string,
   componentName: string,
-  program: ts.Program = getSharedTSProgram(docsBasePath),
+  program: DocgenProgram = getSharedTSProgram(docsBasePath),
   subcomponentNames: string[] = [],
 ): TSParsedComponentInfo {
   const log = new Signale({
@@ -433,7 +411,7 @@ export function parseTypeInfo(
 
   log.debug(`Found source for ${componentName}: ${componentFile}`)
 
-  const sourceFile = program.getSourceFile(componentFile)
+  const sourceFile = program.project.program.getSourceFile(componentFile)
 
   if (!sourceFile) {
     log.error(`Unable to retrieve source file for ${componentName}`)
@@ -445,7 +423,7 @@ export function parseTypeInfo(
 
   const siblingNames = getSiblingExportNames(componentName, subcomponentNames)
   if (siblingNames.length > 0) {
-    const checker = program.getTypeChecker()
+    const checker = program.project.checker
     const sourceSymbol = checker.getSymbolAtLocation(sourceFile)
     const moduleExports = sourceSymbol ? checker.getExportsOfModule(sourceSymbol) : []
 
@@ -505,9 +483,9 @@ export async function updateJSDocsForProp(tsPropInfo: TSPropInfo, docsProps: Doc
   // Update the JSDoc comment to use the description & defaultValue from the docsProps.
   // Everything else should be the same
 
-  const declarations = propSymbol.getDeclarations()
-  if (!declarations || declarations.length === 0) {
-    throw new Error(`No declarations found for prop ${propSymbol.getName()}`)
+  const declarations = getDeclarations(propSymbol)
+  if (declarations.length === 0) {
+    throw new Error(`No declarations found for prop ${propSymbol.name}`)
   }
 
   const declaration = declarations.find(d => !isThirdPartySource(d.getSourceFile())) ?? declarations[0]
@@ -515,7 +493,7 @@ export async function updateJSDocsForProp(tsPropInfo: TSPropInfo, docsProps: Doc
 
   if (!sourceFile.fileName.startsWith(componentSourceDir)) {
     // eslint-disable-next-line no-console
-    console.log(`Skipping prop ${propSymbol.getName()} from file ${sourceFile.fileName}`)
+    console.log(`Skipping prop ${propSymbol.name} from file ${sourceFile.fileName}`)
     // eslint-disable-next-line no-console
     console.log(`Source Dir: ${componentSourceDir}`)
     return

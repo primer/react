@@ -65,7 +65,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
     ...rest
   } = props
 
-  const innerRef = React.useRef<HTMLButtonElement>(null)
+  const innerRef = React.useRef<HTMLButtonElement & HTMLAnchorElement>(null)
   const mergedRef = useMergedRefs(forwardedRef, innerRef)
   const loadingDisabledStylesEnabled = useFeatureFlag(BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG)
 

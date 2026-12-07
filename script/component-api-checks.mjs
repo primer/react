@@ -70,11 +70,17 @@ function docsDirFor(file, docsDirs, srcDir) {
 function destructuredNames(ts, program, dir) {
   const names = new Set()
   const visit = node => {
-    if (ts.isBindingElement(node)) names.add((node.propertyName ?? node.name).getText())
-    ts.forEachChild(node, visit)
+    if (ts.isBindingElement(node)) {
+      const name = node.propertyName ?? node.name
+      if (name) names.add(name.getText())
+    }
+    node.forEachChild(visit)
   }
-  for (const source of program.getSourceFiles())
-    if (path.dirname(source.fileName) === dir && !/\.(test|stories)\./.test(source.fileName)) visit(source)
+  for (const file of readdirSync(dir)) {
+    if (/\.(test|stories)\./.test(file)) continue
+    const source = program.project.program.getSourceFile(path.join(dir, file))
+    if (source) visit(source)
+  }
   return names
 }
 
@@ -88,12 +94,12 @@ const inheritedProps = (tsProps, ownDir, intercepted, docsDirs, srcDir) => name 
 
 // The names each public entry exports, read from the same TypeScript program doc-gen uses.
 function entryExports(program, repoRoot) {
-  const checker = program.getTypeChecker()
+  const checker = program.project.checker
   return Object.fromEntries(
     Object.entries(entryFiles).map(([entry, file]) => {
-      const source = program.getSourceFile(path.join(repoRoot, file))
+      const source = program.project.program.getSourceFile(path.join(repoRoot, file))
       const symbol = source && checker.getSymbolAtLocation(source)
-      const names = symbol ? checker.getExportsOfModule(symbol).map(item => item.getName()) : []
+      const names = symbol ? checker.getExportsOfModule(symbol).map(item => item.name) : []
       return [entry, names.sort()]
     }),
   )
@@ -102,9 +108,17 @@ function entryExports(program, repoRoot) {
 // One record per component a docs.json describes: its `name`, plus any other `<X>.<Part>` prefix
 // among its subcomponents (the DataTable docs describe Table parts).
 export async function runDocGen(repoRoot) {
-  const {createComparisonSummary, deriveDocs, getTSProgram, parseTypeInfo} = await import('@primer/doc-gen')
-  const {default: ts} = await import('typescript')
-  const program = getTSProgram(path.join(repoRoot, 'packages/react'))
+  const docGen = await import('@primer/doc-gen')
+  const ts = await import('typescript7/ast')
+  const program = docGen.getTSProgram(path.join(repoRoot, 'packages/react'))
+  try {
+    return collectDocGen(repoRoot, program, ts, docGen)
+  } finally {
+    program.dispose()
+  }
+}
+
+function collectDocGen(repoRoot, program, ts, {createComparisonSummary, deriveDocs, parseTypeInfo}) {
   const srcDir = path.join(repoRoot, 'packages/react/src')
   const files = docsFiles(repoRoot)
   const docsDirs = new Set(files.map(file => path.dirname(file)))
