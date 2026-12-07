@@ -1,11 +1,13 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 
 import ThemeProvider, {type ThemeProviderProps} from '../ThemeProvider'
 import {useTheme} from '../useTheme'
 import BaseStyles from '../BaseStyles'
 import classes from './ThemeProvider.stories.module.css'
 
-export default {
+type ThemeProviderStoryArgs = ThemeProviderProps & {theme?: Record<string, unknown>}
+
+const meta = preview.type<{args: ThemeProviderStoryArgs}>().meta({
   title: 'Behaviors/ThemeProvider',
   component: ThemeProvider,
   parameters: {disableThemeDecorator: true},
@@ -16,28 +18,29 @@ export default {
       },
     },
   },
-} as Meta
+})
 
 function ActiveColorScheme() {
   const {colorScheme} = useTheme()
   return <span>Active color scheme: {colorScheme}</span>
 }
 
-export const Default: StoryFn<ThemeProviderProps> = args => {
-  return (
-    <ThemeProvider {...args}>
-      <BaseStyles>
-        <ActiveColorScheme />
-      </BaseStyles>
-    </ThemeProvider>
-  )
-}
-
-Default.args = {
-  colorMode: 'day',
-  dayScheme: 'light',
-  nightScheme: 'dark',
-}
+export const Default = meta.type<{args: ThemeProviderProps}>().story({
+  render: args => {
+    return (
+      <ThemeProvider {...args}>
+        <BaseStyles>
+          <ActiveColorScheme />
+        </BaseStyles>
+      </ThemeProvider>
+    )
+  },
+  args: {
+    colorMode: 'day',
+    dayScheme: 'light',
+    nightScheme: 'dark',
+  },
+})
 
 function NightMode() {
   return (
@@ -60,17 +63,19 @@ function InverseMode() {
   )
 }
 
-export const Nested: StoryFn<ThemeProviderProps> = args => {
-  return (
-    <ThemeProvider {...args}>
-      <BaseStyles>
-        <ActiveColorScheme />
-        <NightMode />
-        <InverseMode />
-      </BaseStyles>
-    </ThemeProvider>
-  )
-}
+export const Nested = meta.type<{args: ThemeProviderProps}>().story({
+  render: args => {
+    return (
+      <ThemeProvider {...args}>
+        <BaseStyles>
+          <ActiveColorScheme />
+          <NightMode />
+          <InverseMode />
+        </BaseStyles>
+      </ThemeProvider>
+    )
+  },
+})
 
 const AutoContents = () => {
   const {colorMode, resolvedColorMode} = useTheme()
@@ -83,7 +88,7 @@ const AutoContents = () => {
   )
 }
 
-export const Auto = () => {
+export const Auto = meta.story(() => {
   return (
     <ThemeProvider colorMode="auto">
       <BaseStyles>
@@ -91,4 +96,4 @@ export const Auto = () => {
       </BaseStyles>
     </ThemeProvider>
   )
-}
+})

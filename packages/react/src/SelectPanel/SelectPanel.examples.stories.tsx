@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React, {useState, useMemo, useRef, useEffect, useCallback} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {Button} from '../Button'
 import type {ItemInput} from '../FilteredActionList'
 import {SelectPanel} from './SelectPanel'
@@ -15,12 +15,10 @@ import Checkbox from '../Checkbox'
 import Label from '../Label'
 import Avatar from '../Avatar'
 
-const meta: Meta<typeof SelectPanel> = {
+const meta = preview.meta({
   title: 'Components/SelectPanel/Examples',
   component: SelectPanel,
-} satisfies Meta<typeof SelectPanel>
-
-export default meta
+})
 
 const NoResultsMessage = (filter: string): {variant: 'empty'; title: string; body: string} => {
   return {
@@ -54,117 +52,123 @@ const items = [
   {leadingVisual: getColorCircle('#8dc6fc'), text: 'frontend', id: 7},
 ]
 
-export const HeightInitialWithOverflowingItemsStory = () => {
-  const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
-  const [filter, setFilter] = useState('')
-  const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
+export const HeightInitialWithOverflowingItemsStory = meta.story({
+  render: () => {
+    const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
+    const [filter, setFilter] = useState('')
+    const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
 
-  const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(false)
 
-  return (
-    <FormControl>
-      <FormControl.Label>Labels</FormControl.Label>
-      <SelectPanel
-        renderAnchor={({children, ...anchorProps}) => (
-          <Button trailingAction={TriangleDownIcon} {...anchorProps}>
-            {children}
-          </Button>
-        )}
-        placeholder="Select labels" // button text when no items are selected
-        open={open}
-        onOpenChange={setOpen}
-        items={filteredItems}
-        selected={selected}
-        onSelectedChange={setSelected}
-        onFilterChange={setFilter}
-        overlayProps={{width: 'small', height: 'initial', maxHeight: 'xsmall'}}
-        message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
-      />
-    </FormControl>
-  )
-}
-HeightInitialWithOverflowingItemsStory.storyName = 'Height: Initial, Overflowing Items'
+    return (
+      <FormControl>
+        <FormControl.Label>Labels</FormControl.Label>
+        <SelectPanel
+          renderAnchor={({children, ...anchorProps}) => (
+            <Button trailingAction={TriangleDownIcon} {...anchorProps}>
+              {children}
+            </Button>
+          )}
+          placeholder="Select labels" // button text when no items are selected
+          open={open}
+          onOpenChange={setOpen}
+          items={filteredItems}
+          selected={selected}
+          onSelectedChange={setSelected}
+          onFilterChange={setFilter}
+          overlayProps={{width: 'small', height: 'initial', maxHeight: 'xsmall'}}
+          message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
+        />
+      </FormControl>
+    )
+  },
+  name: 'Height: Initial, Overflowing Items',
+})
 
-export const HeightInitialWithUnderflowingItemsStory = () => {
-  const underflowingItems = [items[0], items[1]]
-  const [selected, setSelected] = useState<ItemInput[]>([underflowingItems[0]])
-  const [filter, setFilter] = useState('')
-  const filteredItems = underflowingItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
+export const HeightInitialWithUnderflowingItemsStory = meta.story({
+  render: () => {
+    const underflowingItems = [items[0], items[1]]
+    const [selected, setSelected] = useState<ItemInput[]>([underflowingItems[0]])
+    const [filter, setFilter] = useState('')
+    const filteredItems = underflowingItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
 
-  const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(false)
 
-  return (
-    <FormControl>
-      <FormControl.Label>Labels</FormControl.Label>
-      <SelectPanel
-        renderAnchor={({children, ...anchorProps}) => (
-          <Button trailingAction={TriangleDownIcon} {...anchorProps}>
-            {children}
-          </Button>
-        )}
-        placeholder="Select labels" // button text when no items are selected
-        open={open}
-        onOpenChange={setOpen}
-        items={filteredItems}
-        selected={selected}
-        onSelectedChange={setSelected}
-        onFilterChange={setFilter}
-        showItemDividers={true}
-        overlayProps={{width: 'small', height: 'initial', maxHeight: 'xsmall'}}
-        message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
-      />
-    </FormControl>
-  )
-}
-HeightInitialWithUnderflowingItemsStory.storyName = 'Height: Initial, Underflowing Items'
+    return (
+      <FormControl>
+        <FormControl.Label>Labels</FormControl.Label>
+        <SelectPanel
+          renderAnchor={({children, ...anchorProps}) => (
+            <Button trailingAction={TriangleDownIcon} {...anchorProps}>
+              {children}
+            </Button>
+          )}
+          placeholder="Select labels" // button text when no items are selected
+          open={open}
+          onOpenChange={setOpen}
+          items={filteredItems}
+          selected={selected}
+          onSelectedChange={setSelected}
+          onFilterChange={setFilter}
+          showItemDividers={true}
+          overlayProps={{width: 'small', height: 'initial', maxHeight: 'xsmall'}}
+          message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
+        />
+      </FormControl>
+    )
+  },
+  name: 'Height: Initial, Underflowing Items',
+})
 
-export const HeightInitialWithUnderflowingItemsAfterFetch = () => {
-  const [selected, setSelected] = useState<ItemInput[]>([items[0]])
-  const [filter, setFilter] = useState('')
-  const [fetchedItems, setFetchedItems] = useState<typeof items>([])
-  const filteredItems = useMemo(
-    () => fetchedItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())),
-    [fetchedItems, filter],
-  )
+export const HeightInitialWithUnderflowingItemsAfterFetch = meta.story({
+  render: () => {
+    const [selected, setSelected] = useState<ItemInput[]>([items[0]])
+    const [filter, setFilter] = useState('')
+    const [fetchedItems, setFetchedItems] = useState<typeof items>([])
+    const filteredItems = useMemo(
+      () => fetchedItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())),
+      [fetchedItems, filter],
+    )
 
-  const [open, setOpen] = useState(false)
-  const [height, setHeight] = useState<OverlayProps['height']>('auto')
+    const [open, setOpen] = useState(false)
+    const [height, setHeight] = useState<OverlayProps['height']>('auto')
 
-  const onOpenChange = () => {
-    setOpen(!open)
-    setTimeout(() => {
-      setFetchedItems([items[0], items[1]])
-      setHeight('initial')
-    }, 1500)
-  }
+    const onOpenChange = () => {
+      setOpen(!open)
+      setTimeout(() => {
+        setFetchedItems([items[0], items[1]])
+        setHeight('initial')
+      }, 1500)
+    }
 
-  return (
-    <FormControl>
-      <FormControl.Label>Labels</FormControl.Label>
-      <SelectPanel
-        renderAnchor={({children, ...anchorProps}) => (
-          <Button trailingAction={TriangleDownIcon} {...anchorProps}>
-            {children}
-          </Button>
-        )}
-        placeholder="Select labels" // button text when no items are selected
-        open={open}
-        onOpenChange={onOpenChange}
-        loading={fetchedItems.length === 0}
-        items={filteredItems}
-        selected={selected}
-        onSelectedChange={setSelected}
-        onFilterChange={setFilter}
-        showItemDividers={true}
-        overlayProps={{width: 'small', height, maxHeight: 'xsmall'}}
-        message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
-      />
-    </FormControl>
-  )
-}
-HeightInitialWithUnderflowingItemsAfterFetch.storyName = 'Height: Initial, Underflowing Items (After Fetch)'
+    return (
+      <FormControl>
+        <FormControl.Label>Labels</FormControl.Label>
+        <SelectPanel
+          renderAnchor={({children, ...anchorProps}) => (
+            <Button trailingAction={TriangleDownIcon} {...anchorProps}>
+              {children}
+            </Button>
+          )}
+          placeholder="Select labels" // button text when no items are selected
+          open={open}
+          onOpenChange={onOpenChange}
+          loading={fetchedItems.length === 0}
+          items={filteredItems}
+          selected={selected}
+          onSelectedChange={setSelected}
+          onFilterChange={setFilter}
+          showItemDividers={true}
+          overlayProps={{width: 'small', height, maxHeight: 'xsmall'}}
+          message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
+        />
+      </FormControl>
+    )
+  },
+  name: 'Height: Initial, Underflowing Items (After Fetch)',
+})
 
-export const AboveTallBody = () => {
+export const AboveTallBody = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -203,9 +207,9 @@ export const AboveTallBody = () => {
       </div>
     </FormControl>
   )
-}
+})
 
-export const HeightVariationsAndScroll = () => {
+export const HeightVariationsAndScroll = meta.story(() => {
   const longItems = [...items, ...items, ...items, ...items, ...items, ...items, ...items, ...items]
   const [filter, setFilter] = useState('')
   // Example A
@@ -268,9 +272,9 @@ export const HeightVariationsAndScroll = () => {
       </FormControl>
     </>
   )
-}
+})
 
-export const CustomItemRenderer = () => {
+export const CustomItemRenderer = meta.story(() => {
   const items = [
     {text: 'src/SelectPanel/SelectPanel.tsx', id: 3},
     {text: 'src/SelectPanel/SelectPanel.stories.tsx', id: 4},
@@ -309,9 +313,9 @@ export const CustomItemRenderer = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const ItemsInScope = () => {
+export const ItemsInScope = meta.story(() => {
   // items are defined in the same scope as selection, so they could rerender and create new object references
   // We use item.id to track selection
   // Reported in: https://github.com/primer/react/issues/4315
@@ -346,9 +350,9 @@ export const ItemsInScope = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const RepositionAfterLoading = () => {
+export const RepositionAfterLoading = meta.story(() => {
   const [selected, setSelected] = React.useState<ItemInput[]>([items[0], items[1]])
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = React.useState('')
@@ -357,7 +361,7 @@ export const RepositionAfterLoading = () => {
   const [loading, setLoading] = useState(true)
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-event-handler
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-event-handler
     if (!open) setLoading(true)
     window.setTimeout(() => {
       if (open) {
@@ -371,7 +375,7 @@ export const RepositionAfterLoading = () => {
   React.useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (!loading) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates
       setFilteredItems(items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -396,9 +400,9 @@ export const RepositionAfterLoading = () => {
       </Stack>
     </>
   )
-}
+})
 
-export const SelectPanelRepositionInsideDialog = () => {
+export const SelectPanelRepositionInsideDialog = meta.story(() => {
   const [selected, setSelected] = React.useState<ItemInput[]>([items[0], items[1]])
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = React.useState('')
@@ -407,7 +411,7 @@ export const SelectPanelRepositionInsideDialog = () => {
   const [loading, setLoading] = useState(true)
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-event-handler
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-event-handler
     if (!open) setLoading(true)
     window.setTimeout(() => {
       if (open) {
@@ -421,7 +425,7 @@ export const SelectPanelRepositionInsideDialog = () => {
   React.useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (!loading) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates
       setFilteredItems(items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase())))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -447,9 +451,9 @@ export const SelectPanelRepositionInsideDialog = () => {
       </Stack>
     </Dialog>
   )
-}
+})
 
-export const WithDefaultMessage = () => {
+export const WithDefaultMessage = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -478,7 +482,7 @@ export const WithDefaultMessage = () => {
       />
     </FormControl>
   )
-}
+})
 
 const NUMBER_OF_ITEMS = 1800
 const lotsOfItems = Array.from({length: NUMBER_OF_ITEMS}, (_, index) => {
@@ -498,7 +502,7 @@ const lotsOfItems = Array.from({length: NUMBER_OF_ITEMS}, (_, index) => {
   }
 })
 
-export const RenderMoreOnScroll = () => {
+export const RenderMoreOnScroll = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>([])
   const [open, setOpen] = useState(false)
   const [renderSubset, setRenderSubset] = React.useState(true)
@@ -597,11 +601,11 @@ export const RenderMoreOnScroll = () => {
       </FormControl>
     </form>
   )
-}
+})
 
 const DEFAULT_VIRTUAL_ITEM_HEIGHT = 35
 
-export const VirtualizedConsumerSide = () => {
+export const VirtualizedConsumerSide = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>([])
   const [open, setOpen] = useState(false)
   const [renderSubset, setRenderSubset] = useState(true)
@@ -631,7 +635,6 @@ export const VirtualizedConsumerSide = () => {
     [open],
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: filteredItems.length,
     getScrollElement: () => scrollContainer ?? null,
@@ -739,7 +742,7 @@ export const VirtualizedConsumerSide = () => {
       </FormControl>
     </form>
   )
-}
+})
 
 const longNamedUsers: ItemInput[] = [
   {login: 'pksjce', name: 'Pavithra Kodmad'},
@@ -759,7 +762,7 @@ const longNamedUsers: ItemInput[] = [
   leadingVisual: () => <Avatar src="https://github.com/primer.png" size={16} />,
 }))
 
-export const WithLongTitles = () => {
+export const WithLongTitles = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>([])
   const [filter, setFilter] = useState('')
   const filteredItems = longNamedUsers.filter(item => item.text?.toLowerCase().startsWith(filter.toLowerCase()))
@@ -787,9 +790,9 @@ export const WithLongTitles = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const VirtualizedBuiltIn = () => {
+export const VirtualizedBuiltIn = meta.story(() => {
   const [selectedA, setSelectedA] = useState<ItemInput[]>([])
   const [selectedB, setSelectedB] = useState<ItemInput[]>([])
   const [filterA, setFilterA] = useState('')
@@ -901,4 +904,4 @@ export const VirtualizedBuiltIn = () => {
       </form>
     </Stack>
   )
-}
+})

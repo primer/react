@@ -6,13 +6,34 @@ import styles from './SubNav.module.css'
 import type {WithSlotMarker} from '../utils/types'
 
 export type SubNavProps = React.ComponentProps<'nav'> & {
+  /**
+   * Place another element, such as a button, to the opposite side of the navigation items.
+   */
   actions?: React.ReactNode
+  /**
+   * Use `right` to have navigation items aligned right.
+   */
   align?: 'right'
+  /**
+   * Used to make navigation fill the width of the container.
+   */
   full?: boolean
+  /**
+   * Used to set the `aria-label` on the top level `<nav>` element.
+   */
   label?: string
 }
 export type SubNavLinksProps = React.ComponentProps<'div'>
-export type SubNavLinkProps = React.ComponentProps<'a'> & {to?: To; selected?: boolean}
+export type SubNavLinkProps = React.ComponentProps<'a'> & {
+  /**
+   * Used when the item is rendered using a component like React Router's `Link`. The path to navigate to.
+   */
+  to?: To
+  /**
+   * Whether this item represents the current page. Sets `aria-current` and the selected styles.
+   */
+  selected?: boolean
+}
 
 const SubNav = React.forwardRef<HTMLElement, SubNavProps>(function SubNav(
   {actions, className, children, label, ...rest},

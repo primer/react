@@ -1,13 +1,13 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {TopicTag} from './TopicTag'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/TopicTag',
   component: TopicTag,
-} satisfies Meta<typeof TopicTag>
+})
 
-export const Default = () => <TopicTag>react</TopicTag>
+export const Default = meta.story(() => <TopicTag>react</TopicTag>)
 
-export const Playground: StoryObj<typeof TopicTag> = {
+export const Playground = meta.story({
   render: args => <TopicTag {...args}>react</TopicTag>,
-}
+})

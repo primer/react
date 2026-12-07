@@ -1,86 +1,112 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import glob from 'fast-glob'
-import {compareTSDocsForComponent} from '@primer/doc-gen'
+import {compareTSDocsForComponent, type PropCompareError} from '@primer/doc-gen'
 
 const rootDir = path.resolve(import.meta.dirname, '..')
 const componentDocsFiles = glob.sync(path.join(rootDir, 'packages/react/src/**/*.docs.json'))
 
-const componentSummary: Array<{
+type AuthoredProp = {name: string; derive?: boolean} & Record<string, unknown>
+type AuthoredComponent = {name: string; props: AuthoredProp[]; subcomponents?: AuthoredComponent[]}
+
+type ComponentStatus = {
   name: string
-  brokenProps: string[]
   passingProps: string[]
-}> = []
+  brokenProps: string[]
+  inheritedProps: string[]
+  overriddenProps: string[]
+}
 
-for (const componentDocFile of componentDocsFiles) {
-  const {docs, propCompareResults, subComponents} = compareTSDocsForComponent(componentDocFile)
+const OVERRIDE_FIELDS = ['type', 'defaultValue', 'description', 'required']
 
-  const passingProps: string[] = []
-  const brokenProps: string[] = []
-
-  for (const [propName, propResult] of Object.entries(propCompareResults)) {
-    if (
-      propResult.missingInDocs ||
+function isBroken(propResult: PropCompareError): boolean {
+  return Boolean(
+    propResult.missingInDocs ||
       propResult.missingInTS ||
       propResult.mismatchedDefaultValue ||
       propResult.mismatchedRequired ||
       // Ignore for now since this is likely to cause some noise in the short-term
       // propResult.mismatchedType ||
-      propResult.missingJSDoc
-    ) {
-      brokenProps.push(propName)
+      propResult.missingJSDoc,
+  )
+}
+
+function isOverridden(authoredProp: AuthoredProp | undefined): boolean {
+  return Boolean(authoredProp?.derive && OVERRIDE_FIELDS.some(field => field in authoredProp))
+}
+
+function getComponentStatus(
+  name: string,
+  propCompareResults: Record<string, PropCompareError>,
+  authoredProps: AuthoredProp[],
+  inheritedPropNames: string[] = [],
+): ComponentStatus {
+  const status: ComponentStatus = {name, passingProps: [], brokenProps: [], inheritedProps: [], overriddenProps: []}
+
+  for (const [propName, propResult] of Object.entries(propCompareResults)) {
+    if (!isBroken(propResult)) {
+      status.passingProps.push(propName)
+    } else if (propResult.missingInTS && inheritedPropNames.includes(propName)) {
+      status.inheritedProps.push(propName)
+    } else if (!propResult.missingInTS && isOverridden(authoredProps.find(prop => prop.name === propName))) {
+      status.overriddenProps.push(propName)
     } else {
-      passingProps.push(propName)
+      status.brokenProps.push(propName)
     }
   }
 
-  componentSummary.push({
-    name: docs.name,
-    passingProps,
-    brokenProps,
-  })
+  return status
+}
+
+const componentSummary: ComponentStatus[] = []
+const unmatchedSubcomponents: string[] = []
+
+for (const componentDocFile of componentDocsFiles) {
+  const {docs, propCompareResults, parsedTSInfo, subComponents} = compareTSDocsForComponent(componentDocFile)
+  const authoredDocs: AuthoredComponent = JSON.parse(fs.readFileSync(componentDocFile, 'utf-8'))
+
+  componentSummary.push(
+    getComponentStatus(docs.name, propCompareResults, authoredDocs.props, parsedTSInfo.inheritedProps),
+  )
+
+  const matchedSubcomponentNames = new Set<string>()
 
   for (const subCompInfo of subComponents ?? []) {
-    const subPassingProps: string[] = []
-    const subBrokenProps: string[] = []
-
     if (!subCompInfo) {
       continue
     }
 
-    for (const [propName, propResult] of Object.entries(subCompInfo?.propCompareResults ?? {})) {
-      if (
-        propResult.missingInDocs ||
-        propResult.missingInTS ||
-        propResult.mismatchedDefaultValue ||
-        propResult.mismatchedRequired ||
-        // Ignore for now since this is likely to cause some noise in the short-term
-        // propResult.mismatchedType ||
-        propResult.missingJSDoc
-      ) {
-        subPassingProps.push(propName)
-      } else {
-        subBrokenProps.push(propName)
-      }
-    }
+    matchedSubcomponentNames.add(subCompInfo.componentName)
+    const authoredSubcomponent = authoredDocs.subcomponents?.find(sub => sub.name === subCompInfo.componentName)
 
-    componentSummary.push({
-      name: subCompInfo.componentName,
-      passingProps: subPassingProps,
-      brokenProps: subBrokenProps,
-    })
+    componentSummary.push(
+      getComponentStatus(
+        subCompInfo.componentName,
+        subCompInfo.propCompareResults,
+        authoredSubcomponent?.props ?? [],
+        subCompInfo.parsedTSInfo.inheritedProps,
+      ),
+    )
+  }
+
+  for (const subcomponent of authoredDocs.subcomponents ?? []) {
+    if (!matchedSubcomponentNames.has(subcomponent.name)) {
+      unmatchedSubcomponents.push(subcomponent.name)
+    }
   }
 }
 
-const {passingPropsCount, totalPropsCount, passingCompsCount} = componentSummary.reduce(
+const {notBrokenPropsCount, totalPropsCount, passingCompsCount} = componentSummary.reduce(
   (acc, comp) => {
-    acc.passingPropsCount += comp.passingProps.length
-    acc.totalPropsCount += comp.passingProps.length + comp.brokenProps.length
+    const notBrokenCount = comp.passingProps.length + comp.inheritedProps.length + comp.overriddenProps.length
+    acc.notBrokenPropsCount += notBrokenCount
+    acc.totalPropsCount += notBrokenCount + comp.brokenProps.length
     if (comp.brokenProps.length === 0) {
       acc.passingCompsCount += 1
     }
     return acc
   },
-  {passingPropsCount: 0, totalPropsCount: 0, passingCompsCount: 0},
+  {notBrokenPropsCount: 0, totalPropsCount: 0, passingCompsCount: 0},
 )
 
 // eslint-disable-next-line no-console
@@ -94,13 +120,17 @@ console.log(`
 
 **Status by prop count**
 
-![Status by prop count](https://geps.dev/progress/${Math.floor((passingPropsCount / totalPropsCount) * 100)})
+![Status by prop count](https://geps.dev/progress/${Math.floor((notBrokenPropsCount / totalPropsCount) * 100)})
+
+Inherited props are declared only by React or DOM types. Overridden props are derived props with an authored override. Neither counts as broken.
+
+**Unmatched subcomponents (no TypeScript match):** ${unmatchedSubcomponents.length}${unmatchedSubcomponents.length > 0 ? ` (${unmatchedSubcomponents.join(', ')})` : ''}
 
 <details>
   <summary>Detailed Component Summary</summary>
 
-| Component Name | Passing Props (Count) | Passing Props | Broken Props (Count) | Broken Props |
-|----------------|-----------------------|---------------|----------------------|--------------|
+| Component Name | Passing Props (Count) | Passing Props | Broken Props (Count) | Broken Props | Inherited Props (Count) | Inherited Props | Overridden Props (Count) | Overridden Props |
+|----------------|-----------------------|---------------|----------------------|--------------|-------------------------|-----------------|--------------------------|------------------|
 ${componentSummary
   .map(
     component =>
@@ -110,6 +140,10 @@ ${componentSummary
         component.passingProps.join(', '),
         component.brokenProps.length,
         component.brokenProps.join(', '),
+        component.inheritedProps.length,
+        component.inheritedProps.join(', '),
+        component.overriddenProps.length,
+        component.overriddenProps.join(', '),
       ].join(' | ')} |`,
   )
   .join('\n')}

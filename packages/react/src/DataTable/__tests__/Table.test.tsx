@@ -162,7 +162,60 @@ describe('Table', () => {
     })
   })
 
+  describe('Table.Head', () => {
+    implementsClassName(
+      props => (
+        <table>
+          <Table.Head {...props} />
+        </table>
+      ),
+      classes.TableHead,
+    )
+
+    it('should support additional props on the thead element', () => {
+      const {container} = render(
+        <table>
+          <Table.Head data-testid="head" />
+        </table>,
+      )
+      expect(container.querySelector('thead')).toHaveAttribute('data-testid', 'head')
+      expect(container.querySelector('thead')).toHaveAttribute('data-component', 'Table.Head')
+    })
+  })
+
+  describe('Table.Body', () => {
+    implementsClassName(
+      props => (
+        <table>
+          <Table.Body {...props} />
+        </table>
+      ),
+      classes.TableBody,
+    )
+
+    it('should support additional props on the tbody element', () => {
+      const {container} = render(
+        <table>
+          <Table.Body data-testid="body" />
+        </table>,
+      )
+      expect(container.querySelector('tbody')).toHaveAttribute('data-testid', 'body')
+      expect(container.querySelector('tbody')).toHaveAttribute('data-component', 'Table.Body')
+    })
+  })
+
   describe('Table.Title', () => {
+    implementsClassName(props => <Table.Title id="title" {...props} />, classes.TableTitle)
+
+    it('should support additional props on the outermost element', () => {
+      const {container} = render(
+        <Table.Title id="test" data-testid="title">
+          test
+        </Table.Title>,
+      )
+      expect(container.firstElementChild).toHaveAttribute('data-testid', 'title')
+    })
+
     it('should default to rendering a level 2 heading', async () => {
       render(<Table.Title id="test">test</Table.Title>)
       await expect.element(page.getByRole('heading', {name: 'test', level: 2, exact: true})).toBeInTheDocument()
@@ -184,6 +237,17 @@ describe('Table', () => {
   })
 
   describe('Table.Subtitle', () => {
+    implementsClassName(props => <Table.Subtitle id="subtitle" {...props} />, classes.TableSubtitle)
+
+    it('should support additional props on the outermost element', () => {
+      const {container} = render(
+        <Table.Subtitle id="test" data-testid="subtitle">
+          test
+        </Table.Subtitle>,
+      )
+      expect(container.firstElementChild).toHaveAttribute('data-testid', 'subtitle')
+    })
+
     it('should support changing the outermost element through the `as` prop', () => {
       const {container} = render(
         <Table.Subtitle id="test" as="p">

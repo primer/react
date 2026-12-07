@@ -95,7 +95,15 @@ test.describe('ActionMenu', () => {
               if (!story.skipOpen) {
                 for (const buttonName of buttonNames) {
                   await page.locator('button', {hasText: buttonName}).waitFor()
-                  await page.getByRole('button', {name: buttonName}).click()
+                  const button = page.getByRole('button', {name: buttonName})
+                  if (story.title === 'Default') {
+                    // Reopen with a real pointer after the story's play function.
+                    await expect(button).toHaveAttribute('aria-expanded', 'true')
+                    await button.click()
+                    await button.click()
+                  } else if ((await button.getAttribute('aria-expanded')) !== 'true') {
+                    await button.click()
+                  }
                 }
               }
               if (story.title === 'Dev: Within Dialog') {

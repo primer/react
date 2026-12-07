@@ -41,9 +41,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up gh-aw
-        uses: github/gh-aw-actions/setup-cli@dfe97a19c8249d41e2adfc95f92db2b8facea58f # v1.3.1
+        uses: github/gh-aw-actions/setup-cli@b907753c079ddd7d6829a0d8c24e02e818b4b45f # v1.4.0
         with:
-          version: v1.3.1
+          version: v1.4.0
       - name: Check agentic workflows
         run: |
           gh aw compile --validate
@@ -71,12 +71,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Check lockfiles for internal package feed URLs
+      - name: Check lockfiles only resolve packages from the npm registry
         shell: bash
         run: |
-          if git grep -nE '(pkgs\.visualstudio\.com|pkgs\.dev\.azure\.com|packagefeedproxy\.microsoft\.io)' -- \
-              '*package-lock.json' '*npm-shrinkwrap.json'; then
-            echo "::error::A lockfile contains internal package feed URLs. Replace them with public registry URLs using script/update-registry-download-urls."
+          if git grep -nE '"resolved": "https?://' -- '*package-lock.json' '*npm-shrinkwrap.json' \
+              | grep -v '"resolved": "https://registry\.npmjs\.org/'; then
+            echo "::error::A lockfile resolves packages from a registry other than https://registry.npmjs.org. Replace them with public registry URLs using script/update-registry-download-urls."
             exit 1
           fi
       - name: Set up Node.js
@@ -110,6 +110,8 @@ jobs:
         run: npx turbo run lint:npm
       - name: Check className test coverage
         run: npm run test:classname-coverage
+      - name: Run script tests
+        run: npm run test:scripts
       - name: Check react compiler coverage
         run: npx turbo run lint:react-compiler
 
@@ -235,8 +237,15 @@ jobs:
             ${{ runner.os }}-turbo-${{ github.job }}-default-
       - name: Install dependencies
         run: npm ci
-      - name: Build storybook to generate story IDs
-        run: npx turbo run build:storybook --filter=@primer/react
+      - name: Build doc-gen
+        run: npx turbo run build --filter=@primer/doc-gen
+      - name: Generate story IDs
+        working-directory: packages/react
+        run: |
+          if ! npx tsx script/components-json/storybook-index.ts storybook-static/index.json; then
+            echo "::warning title=Storybook index fallback::Generating the Storybook index without a full build failed, so falling back to a full Storybook build"
+            npx turbo run build:storybook --filter=@primer/react
+          fi
       - name: Build components.json
         run: npx tsx script/components-json/build.ts --storybook-data 'storybook-static/index.json'
         working-directory: packages/react

@@ -8,12 +8,19 @@ import type {ComponentProps} from '../utils/types'
 import useSafeTimeout from '../hooks/useSafeTimeout'
 
 type InternalAutocompleteInputProps = {
+  /**
+   * The component to render as the text input.
+   *
+   * @default TextInput
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   as?: React.ComponentType<React.PropsWithChildren<any>>
 
   /**
+   * When `true`, the autocomplete menu opens when the input is focused or clicked.
+   *
+   * @default false
    * @deprecated `openOnFocus` is deprecated and will be removed in v38.
-   * When `true`, autocomplete menu will show on focus or click.
    */
   openOnFocus?: boolean
 }

@@ -371,6 +371,21 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       await expect.element(trigger).toHaveAttribute('aria-expanded', 'false')
     })
 
+    it('applies `anchorId` to the anchor instead of the list', async () => {
+      const {container} = render(<BasicSelectPanel anchorId="custom-anchor" open />)
+
+      const trigger = page.getByRole('button', {name: 'Select items'})
+      await expect.element(trigger).toHaveAttribute('id', 'custom-anchor')
+      expect(container.ownerDocument.querySelector('[anchorid]')).toBeNull()
+      expect(container.ownerDocument.querySelectorAll('#custom-anchor')).toHaveLength(1)
+    })
+
+    it('keeps applying `id` to the anchor when `anchorId` is not set', async () => {
+      render(<BasicSelectPanel id="legacy-anchor" />)
+
+      await expect.element(page.getByRole('button', {name: 'Select items'})).toHaveAttribute('id', 'legacy-anchor')
+    })
+
     it('should call onActiveDescendantChanged when using keyboard while focusing on an item', async () => {
       // jest function
       const onActiveDescendantChanged = vi.fn()

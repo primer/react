@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React, {useState, useRef} from 'react'
 
 import {Button} from '../Button'
@@ -14,12 +14,10 @@ import Link from '../Link'
 import {LocationIcon, RepoIcon} from '@primer/octicons-react'
 import classes from './AnchoredOverlay.features.stories.module.css'
 
-const meta = {
+const meta = preview.meta({
   title: 'Components/AnchoredOverlay/Dev',
   component: AnchoredOverlay,
-} satisfies Meta<typeof AnchoredOverlay>
-
-export default meta
+})
 
 const hoverCard = (
   <Stack gap="condensed" style={{padding: '16px'}}>
@@ -49,7 +47,7 @@ const hoverCard = (
   </Stack>
 )
 
-export const RepositionAfterContentGrows = () => {
+export const RepositionAfterContentGrows = meta.story(() => {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -93,9 +91,9 @@ export const RepositionAfterContentGrows = () => {
       </AnchoredOverlay>
     </Stack>
   )
-}
+})
 
-export const ScrollRecalculation = () => {
+export const ScrollRecalculation = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -155,9 +153,9 @@ export const ScrollRecalculation = () => {
       </div>
     </div>
   )
-}
+})
 
-export const WindowScrollRecalculation = () => {
+export const WindowScrollRecalculation = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -207,9 +205,9 @@ export const WindowScrollRecalculation = () => {
       <div style={{height: '120vh'}} />
     </div>
   )
-}
+})
 
-export const RepositionAfterContentGrowsWithinDialog = () => {
+export const RepositionAfterContentGrowsWithinDialog = meta.story(() => {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -255,7 +253,7 @@ export const RepositionAfterContentGrowsWithinDialog = () => {
       </Stack>
     </Dialog>
   )
-}
+})
 
 function LazyAnchoredOverlay() {
   const [wasTriggered, setWasTriggered] = useState(false)
@@ -323,7 +321,7 @@ function LazyActionMenu() {
   )
 }
 
-export const WithAnchoredOverlay = {
+export const WithAnchoredOverlay = meta.story({
   render: () => <LazyAnchoredOverlay />,
   parameters: {
     docs: {
@@ -333,9 +331,9 @@ export const WithAnchoredOverlay = {
       },
     },
   },
-}
+})
 
-export const WithActionMenu = {
+export const WithActionMenu = meta.story({
   render: () => <LazyActionMenu />,
   parameters: {
     docs: {
@@ -344,7 +342,7 @@ export const WithActionMenu = {
       },
     },
   },
-}
+})
 
 const ManyOverlaysItem = ({index}: {index: number}) => {
   const [open, setOpen] = useState(false)
@@ -362,7 +360,7 @@ const ManyOverlaysItem = ({index}: {index: number}) => {
   )
 }
 
-export const ManyOverlays = () => {
+export const ManyOverlays = meta.story(() => {
   const count = 50
   const items = Array.from({length: count}, (_, i) => i)
   return (
@@ -380,7 +378,7 @@ export const ManyOverlays = () => {
       <div style={{height: '120vh'}} />
     </div>
   )
-}
+})
 
 const gridPositions = [
   {row: 'start', col: 'start'},
@@ -394,9 +392,9 @@ const gridPositions = [
   {row: 'end', col: 'end'},
 ]
 
-export const AnchorPositionGridFallbackDisabled = () => {
+export const AnchorPositionGridFallbackDisabled = meta.story(() => {
   return <AnchorPositionGridFallback cssAnchorPositioningSettings={{fallbackStrategy: 'none'}} />
-}
+})
 
 const AnchorPositionGridFallback = ({
   cssAnchorPositioningSettings,
@@ -445,6 +443,6 @@ const AnchorPositionGridFallback = ({
   )
 }
 
-export const AnchorPositionGridFallbackOppositeSide = () => {
+export const AnchorPositionGridFallbackOppositeSide = meta.story(() => {
   return <AnchorPositionGridFallback cssAnchorPositioningSettings={{fallbackStrategy: 'opposite-side'}} />
-}
+})
