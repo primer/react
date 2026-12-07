@@ -38,6 +38,8 @@ export type TableProps = React.ComponentPropsWithoutRef<'table'> & {
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 }
@@ -76,11 +78,16 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(function Table(
 
 export type TableHeadProps = React.ComponentPropsWithoutRef<'thead'>
 
-function TableHead({children}: TableHeadProps) {
+function TableHead({children, className, ...rest}: TableHeadProps) {
   return (
     // We need to explicitly pass this role because some ATs and browsers drop table semantics
     // when we use `display: contents` or `display: grid` in the table
-    <thead className={clsx('TableHead', classes.TableHead)} role="rowgroup" data-component="Table.Head">
+    <thead
+      {...rest}
+      className={clsx('TableHead', classes.TableHead, className)}
+      role="rowgroup"
+      data-component="Table.Head"
+    >
       {children}
     </thead>
   )
@@ -92,11 +99,16 @@ function TableHead({children}: TableHeadProps) {
 
 export type TableBodyProps = React.ComponentPropsWithoutRef<'tbody'>
 
-function TableBody({children}: TableBodyProps) {
+function TableBody({children, className, ...rest}: TableBodyProps) {
   return (
     // We need to explicitly pass this role because some ATs and browsers drop table semantics
     // when we use `display: contents` or `display: grid` in the table
-    <tbody className={clsx('TableBody', classes.TableBody)} role="rowgroup" data-component="Table.Body">
+    <tbody
+      {...rest}
+      className={clsx('TableBody', classes.TableBody, className)}
+      role="rowgroup"
+      data-component="Table.Body"
+    >
       {children}
     </tbody>
   )
@@ -214,11 +226,14 @@ export type TableSelectionHeaderProps = Omit<
 
   /**
    * Provides an accessible name for the selection checkbox.
+   *
+   * @default 'Select rows'
    */
   'aria-label'?: string
 
   /**
-   * Provides an accessible description for the selection checkbox.
+   * Describes the select-all scope for the selection checkbox, for example
+   * "Select all 10 rows".
    */
   'aria-description'?: string
 }
@@ -334,7 +349,9 @@ export type TableRowSelectionProps = Omit<React.ComponentPropsWithoutRef<'td'>, 
   checkboxRef?: React.Ref<HTMLInputElement>
 
   /**
-   * Provides an accessible name when no row header labels the checkbox.
+   * Names the row checkbox when `aria-labelledby` is not provided.
+   *
+   * @default 'Select row'
    */
   'aria-label'?: string
 
@@ -415,13 +432,15 @@ export type TableTitleProps = React.PropsWithChildren<
   {
     /**
      * Provide an alternate element or component to use as the container for
-     * `TableSubtitle`. This is useful when specifying markup that is more
+     * `TableTitle`. This is useful when specifying markup that is more
      * semantic for your use-case, such as a heading tag.
+     *
+     * @default 'h2'
      */
     as?: keyof JSX.IntrinsicElements | React.ComponentType
 
     /**
-     * Provide a unique id for the table subtitle. This should be used along with
+     * Provide a unique id for the table title. This should be used along with
      * `aria-labelledby` on `DataTable`
      */
     id: string
@@ -430,12 +449,18 @@ export type TableTitleProps = React.PropsWithChildren<
 >
 
 const TableTitle = React.forwardRef<HTMLElement, TableTitleProps>(function TableTitle(
-  {as: Component = 'h2', children, id},
+  {as: Component = 'h2', children, className, id, ...rest},
   ref,
 ) {
   const BaseComponent = Component as React.ElementType
   return (
-    <BaseComponent className={clsx('TableTitle', classes.TableTitle)} id={id} ref={ref} data-component="Table.Title">
+    <BaseComponent
+      {...rest}
+      className={clsx('TableTitle', classes.TableTitle, className)}
+      id={id}
+      ref={ref}
+      data-component="Table.Title"
+    >
       {children}
     </BaseComponent>
   )
@@ -447,6 +472,8 @@ export type TableSubtitleProps = React.PropsWithChildren<
      * Provide an alternate element or component to use as the container for
      * `TableSubtitle`. This is useful when specifying markup that is more
      * semantic for your use-case
+     *
+     * @default 'div'
      */
     as?: keyof JSX.IntrinsicElements | React.ComponentType
 
@@ -458,9 +485,15 @@ export type TableSubtitleProps = React.PropsWithChildren<
   } & React.HTMLAttributes<HTMLElement>
 >
 
-function TableSubtitle({as: BaseComponent = 'div', children, id}: TableSubtitleProps) {
+function TableSubtitle({as: Component = 'div', children, className, id, ...rest}: TableSubtitleProps) {
+  const BaseComponent = Component as React.ElementType
   return (
-    <BaseComponent className={clsx('TableSubtitle', classes.TableSubtitle)} id={id} data-component="Table.Subtitle">
+    <BaseComponent
+      {...rest}
+      className={clsx('TableSubtitle', classes.TableSubtitle, className)}
+      id={id}
+      data-component="Table.Subtitle"
+    >
       {children}
     </BaseComponent>
   )
@@ -489,6 +522,8 @@ export type TableSkeletonProps<Data extends UniqueRow> = React.ComponentPropsWit
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 
@@ -501,6 +536,8 @@ export type TableSkeletonProps<Data extends UniqueRow> = React.ComponentPropsWit
   /**
    * Optionally specify the number of rows which should be included in the
    * skeleton state of the component
+   *
+   * @default 10
    */
   rows?: number
 }

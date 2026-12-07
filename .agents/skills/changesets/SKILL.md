@@ -1,6 +1,6 @@
 ---
 name: changesets
-description: 'Use when: adding changesets to pull requests, determining semver bump types, versioning packages, or preparing releases. Covers changeset file format, semver guidance, when changesets are required, and the release pipeline.'
+description: 'Use when: adding changesets to pull requests, checking changeset requirements, or preparing releases. Covers changeset file format and the release pipeline. For public Primer package semver classification, use the versioning skill.'
 ---
 
 # Changesets in Primer React
@@ -85,34 +85,13 @@ Use lowercase kebab-case for the filename. The name is arbitrary but should be d
 
 ## Choosing the correct semver bump
 
-Use this quick reference to determine the bump type. For the full decision table with detailed examples, see `contributor-docs/versioning.md`.
+For changes to public Primer packages, use the
+[versioning skill](../versioning/SKILL.md) to classify the change and choose
+the semver bump. It is the source of truth for the public API surface and
+breaking-change rules. Do not copy its classification table here.
 
-### `patch` — Bug fixes and internal corrections
-
-- Fix a bug in component behavior
-- Fix a styling issue
-- Fix a TypeScript type that was incorrect
-- Internal refactor that does not change the public API
-
-### `minor` — New features and non-breaking additions
-
-- Add a new component
-- Add a new prop to an existing component
-- Broaden the type of an existing prop (e.g., `string` → `string | number`)
-- Deprecate a component or prop
-- Add a new export
-- Add a `data-component` attribute
-- Add a dependency
-
-### `major` — Breaking changes
-
-- Remove a component
-- Remove a prop
-- Narrow the type of a prop (e.g., `string` → `'a' | 'b'`)
-- Change the element that props are spread onto
-- Broaden the element type in an event handler
-- Remove or rename a `data-component` attribute
-- Bump a dependency to a new major version
+For changes outside its scope, follow the package's release policy or ask a
+maintainer before choosing a bump.
 
 ## When a changeset is NOT needed
 
@@ -143,5 +122,6 @@ Understanding the release pipeline helps explain why changesets are required:
 
 - `.changeset/*.md` — Changeset files (one per change)
 - `.changeset/config.json` — Changesets configuration
-- `contributor-docs/versioning.md` — Detailed semver bump guidance
+- `.agents/skills/versioning/SKILL.md` — Public Primer package semver and API classification
+- `contributor-docs/versioning.md` — Source of truth for the versioning skill
 - `contributor-docs/CONTRIBUTING.md` — Contributing guidelines including changeset instructions

@@ -1,14 +1,16 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Avatar from './Avatar'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Avatar/Features',
   component: Avatar,
-} as Meta<typeof Avatar>
+})
 
-export const Square = () => <Avatar square alt="primer" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
+export const Square = meta.story(() => (
+  <Avatar square alt="primer" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
+))
 
-export const Size = () => (
+export const Size = meta.story(() => (
   <div>
     <Avatar size={4} alt="mona" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar size={8} alt="mona" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
@@ -23,9 +25,9 @@ export const Size = () => (
     <Avatar size={56} alt="mona" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar size={64} alt="mona" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
   </div>
-)
+))
 
-export const SizeResponsive = () => (
+export const SizeResponsive = meta.story(() => (
   <div>
     <Avatar
       size={{narrow: 4, regular: 8, wide: 12}}
@@ -78,4 +80,4 @@ export const SizeResponsive = () => (
       src="https://avatars.githubusercontent.com/u/7143434?v=4"
     />
   </div>
-)
+))

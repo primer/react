@@ -14,10 +14,20 @@ type BaseProps = {
 
 export type LabelProps = BaseProps & {
   htmlFor?: string
+  /**
+   * The label element can be changed to a 'legend' when it's being used to label a fieldset, or a 'span' when it's being used to label an element that is not a form input. For example: when using a FormControl to render a labeled SegmentedControl, the label should be a 'span'.
+   *
+   * @default 'label'
+   */
   as?: 'label'
 }
 
 export type LegendOrSpanProps = BaseProps & {
+  /**
+   * The label element can be changed to a 'legend' when it's being used to label a fieldset, or a 'span' when it's being used to label an element that is not a form input. For example: when using a FormControl to render a labeled SegmentedControl, the label should be a 'span'.
+   *
+   * @default 'label'
+   */
   as: 'legend' | 'span'
   htmlFor?: undefined
 }

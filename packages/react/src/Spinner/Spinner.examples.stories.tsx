@@ -1,15 +1,15 @@
+import preview from '../../.storybook/preview'
 import React, {useEffect, useState} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import Spinner from './Spinner'
 import {Button} from '../Button'
 import {VisuallyHidden} from '../VisuallyHidden'
 import {AriaStatus} from '../live-region'
 import classes from './Spinner.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Spinner/Examples',
   component: Spinner,
-} as Meta<typeof Spinner>
+})
 
 type LoadingState = 'initial' | 'loading' | 'done'
 
@@ -18,7 +18,7 @@ async function wait(ms: number) {
 }
 
 // There should be an announcement when loading is completed or if there was an error loading
-export const FullLifecycle = () => {
+export const FullLifecycle = meta.story(() => {
   const [isLoading, setIsLoading] = React.useState(false)
   const [loadedContent, setLoadedContent] = React.useState('')
   let state: LoadingState = 'initial'
@@ -52,10 +52,10 @@ export const FullLifecycle = () => {
       </VisuallyHidden>
     </>
   )
-}
+})
 
 // We should avoid duplicate loading announcements
-export const FullLifecycleVisibleLoadingText = () => {
+export const FullLifecycleVisibleLoadingText = meta.story(() => {
   const [isLoading, setIsLoading] = React.useState(false)
   const [loadedContent, setLoadedContent] = React.useState('')
   let state: LoadingState = 'initial'
@@ -94,9 +94,9 @@ export const FullLifecycleVisibleLoadingText = () => {
       </VisuallyHidden>
     </div>
   )
-}
+})
 
-export const SynchronizedSpinners = () => (
+export const SynchronizedSpinners = meta.story(() => (
   <>
     <Spinner />
     <Delay ms={250}>
@@ -112,7 +112,7 @@ export const SynchronizedSpinners = () => (
       <Spinner />
     </Delay>
   </>
-)
+))
 
 function Delay({children, ms}: {children: React.ReactNode; ms: number}) {
   const [show, setShow] = useState(false)
