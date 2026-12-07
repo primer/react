@@ -225,6 +225,19 @@ describe('Banner', () => {
     await expect.element(page.getByRole('region', {name: 'Notice'})).toBeInTheDocument()
   })
 
+  it('preserves an explicitly labelled Close instead of replacing its accessible name with the default tooltip', () => {
+    render(
+      <Banner.Root aria-label="Notice">
+        <span id="dismiss-label">Close notice</span>
+        <Banner.Close aria-labelledby="dismiss-label" />
+      </Banner.Root>,
+    )
+    expect(page.getByRole('button', {name: 'Close notice', exact: true}).element()).toHaveAttribute(
+      'aria-labelledby',
+      'dismiss-label',
+    )
+  })
+
   it('supports as and render on the configured API', async () => {
     const ref = React.createRef<HTMLDivElement>()
     const {rerender} = render(<Banner as="div" role="region" ref={ref} title="Notice" />)

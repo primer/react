@@ -190,6 +190,8 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
   ref,
 ) {
   const {state, onDismiss} = useBannerContext()
+  const labelledBy =
+    props['aria-labelledby'] ?? getRenderElementProps<React.AriaAttributes>(render)?.['aria-labelledby']
   return useRenderPart<BannerCloseRenderProps, BannerState>({
     partName: 'Banner.Close',
     defaultElement: IconButton,
@@ -197,7 +199,7 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
     render,
     primerProps: {
       className: clsx(buttonClasses.IconButton, classes.BannerDismiss, className),
-      'aria-label': 'Dismiss banner',
+      'aria-label': labelledBy ? undefined : 'Dismiss banner',
       onClick: () => onDismiss?.(),
       type: 'button',
       children: as || render ? <XIcon /> : undefined,
