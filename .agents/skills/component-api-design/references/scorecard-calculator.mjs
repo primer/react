@@ -570,7 +570,7 @@ export const checks = {
       },
     ],
   },
-  // Unscored until Primer has a plan to adopt ADR-021 and ADR-022 CSS layers across components.
+  // Unscored until Primer adopts ADR-021 and ADR-022 CSS layers.
   'STYLE-01': {
     section: 5,
     weight: 0,

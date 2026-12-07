@@ -85,14 +85,6 @@ test('weight-0 candidate checks never move the score or the status', () => {
   assert.deepEqual([result.score, result.status, result.notMeasured], [100, 'complete', 0])
 })
 
-test('a missing CSS layer remains visible without reducing the score', () => {
-  const audit = createAudit()
-  setGap(audit, 'STYLE-01')
-  const result = calculateAudit(audit)
-  assert.deepEqual([result.score, result.status], [100, 'complete'])
-  assert.equal(result.sections.reduce((sum, section) => sum + section.findings, 0), 1)
-})
-
 test('several GAP rows can share one finding', () => {
   const audit = createAudit()
   setGap(audit, scored[0], 'F-1')

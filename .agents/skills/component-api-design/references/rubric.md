@@ -5,15 +5,15 @@ Grades a component against the ADR-026 composition decisions plus a few cheap ba
 ## Table of contents
 
 - [Sources](#sources), L:18
-- [Grading modes](#grading-modes), L:36
-- [Procedure](#procedure), L:43
-- [Check catalog](#check-catalog), L:52
-- [Verdicts](#verdicts), L:69
-- [Findings](#findings), L:79
-- [Scoring](#scoring), L:86
-- [Check script](#check-script), L:90
-- [Audit JSON](#audit-json), L:120
-- [Recording results](#recording-results), L:152
+- [Grading modes](#grading-modes), L:34
+- [Procedure](#procedure), L:41
+- [Check catalog](#check-catalog), L:50
+- [Verdicts](#verdicts), L:67
+- [Findings](#findings), L:77
+- [Scoring](#scoring), L:84
+- [Check script](#check-script), L:88
+- [Audit JSON](#audit-json), L:118
+- [Recording results](#recording-results), L:150
 
 ## Sources
 
@@ -28,8 +28,6 @@ Not graded:
 - `MERGE-CONFIG`: the `MERGE-*` checks already grade ADR-025's merge order.
 - `TEST-01`: CI runs the tests, so a passing run adds no API signal.
 - `INTERACTION-01`: ADR-017 is a testing strategy with no API requirement.
-
-`STYLE-01` is a candidate with weight 0. ADR-021 and ADR-022 aren't adopted yet, and Primer has no plan to add CSS layers across components, so a missing `@layer` is shown and not scored.
 
 ADR-002, 005, 006, 007, 008, 010 and 014 carry no component API requirement or are superseded.
 
