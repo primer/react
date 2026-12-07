@@ -1,7 +1,7 @@
 import React from 'react'
 import {clsx} from 'clsx'
 import {AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, XIcon} from '@primer/octicons-react'
-import {ButtonBase} from '../Button/ButtonBase'
+import {IconButton} from '../Button/IconButton'
 import buttonClasses from '../Button/ButtonBase.module.css'
 import {useId} from '../hooks/useId'
 import {BannerContext, useBannerContext, type BannerState} from '../internal/components/BannerContext'
@@ -192,7 +192,7 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
   const {state, onDismiss} = useBannerContext()
   return useRenderPart<BannerCloseRenderProps, BannerState>({
     partName: 'Banner.Close',
-    defaultElement: ButtonBase,
+    defaultElement: IconButton,
     as,
     render,
     primerProps: {
