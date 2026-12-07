@@ -195,6 +195,97 @@ describe('Banner', () => {
     expect(container.querySelectorAll('button')).toHaveLength(1)
   })
 
+  it('wraps configured actions that do not fit on one line', () => {
+    const {container} = render(
+      <div style={{width: 320}}>
+        <Banner
+          title="Upgrade your plan"
+          actionsLayout="stacked"
+          primaryAction={<Banner.PrimaryAction>Start a free trial of Enterprise</Banner.PrimaryAction>}
+          secondaryAction={<Banner.SecondaryAction>Compare all plans</Banner.SecondaryAction>}
+        />
+      </div>,
+    )
+    const group = container.querySelector<HTMLElement>('[data-primary-action="leading"]')!
+    const [primary, secondary] = group.querySelectorAll('button')
+    expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth)
+    expect(secondary.getBoundingClientRect().top).toBeGreaterThan(primary.getBoundingClientRect().bottom)
+  })
+
+  async function renderWithViewport(width: number, ui: React.ReactElement) {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(width, 800)
+    const result = render(ui)
+    return {...result, restore: () => page.viewport(viewport.width, viewport.height)}
+  }
+
+  function getActionAlignment(container: HTMLElement) {
+    const content = container.querySelector(`.${classes.BannerContent}`)!.getBoundingClientRect()
+    const actions = container.querySelector(`.${classes.BannerActions}`)!.getBoundingClientRect()
+    return {content, actions, middle: (rect: DOMRect) => rect.top + rect.height / 2}
+  }
+
+  const longDescription =
+    'Two-factor authentication is now required for every account. Enable it before the deadline to keep access to your repositories and organizations.'
+
+  it.each([
+    {hideTitle: true, actionsLayout: 'default', centered: true},
+    {hideTitle: true, actionsLayout: 'inline', centered: true},
+    {hideTitle: false, actionsLayout: 'default', centered: false},
+  ] as const)('aligns actions with multi-line content when %o', async ({hideTitle, actionsLayout, centered}) => {
+    const {container, restore} = await renderWithViewport(
+      1280,
+      <div style={{width: 600}}>
+        <Banner
+          title="Account notice"
+          hideTitle={hideTitle}
+          actionsLayout={actionsLayout}
+          description={longDescription}
+          primaryAction={<Banner.PrimaryAction>Enable</Banner.PrimaryAction>}
+        />
+      </div>,
+    )
+    try {
+      const {content, actions, middle} = getActionAlignment(container)
+      expect(content.height).toBeGreaterThan(actions.height)
+      if (centered) {
+        expect(middle(actions)).toBeCloseTo(middle(content), 0)
+      } else {
+        expect(actions.top).toBeLessThan(middle(content) - actions.height / 2)
+      }
+    } finally {
+      await restore()
+    }
+  })
+
+  it.each([
+    {actionsLayout: 'stacked', viewportWidth: 1280},
+    {actionsLayout: 'inline', viewportWidth: 400},
+  ] as const)(
+    'keeps actions below hidden-title content aligned to the start with %o',
+    async ({actionsLayout, viewportWidth}) => {
+      const {container, restore} = await renderWithViewport(
+        viewportWidth,
+        <div style={{width: 360}}>
+          <Banner
+            title="Account notice"
+            hideTitle
+            actionsLayout={actionsLayout}
+            description={longDescription}
+            primaryAction={<Banner.PrimaryAction>Enable</Banner.PrimaryAction>}
+          />
+        </div>,
+      )
+      try {
+        const {content, actions} = getActionAlignment(container)
+        expect(actions.top).toBeGreaterThanOrEqual(content.bottom)
+        expect(actions.left).toBe(content.left)
+      } finally {
+        await restore()
+      }
+    },
+  )
+
   it('supports custom visuals for all variants in the parts API', async () => {
     render(
       <Banner.Root variant="critical">

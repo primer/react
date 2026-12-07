@@ -321,6 +321,43 @@ export const DismissibleWithHiddenTitleAndSecondaryAction = meta.story(() => {
   )
 })
 
+export const WithHiddenTitleAndMultilineDescription = meta.story(() => {
+  return (
+    <div style={{maxWidth: 640}}>
+      <Banner
+        title="Warning"
+        hideTitle
+        description="GitHub users are now required to enable two-factor authentication as an additional security measure. Your activity on GitHub includes you in this requirement."
+        variant="warning"
+        primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Enable 2FA</Banner.PrimaryAction>}
+      />
+    </div>
+  )
+})
+
+export const WithWrappingActions = meta.story(() => {
+  return (
+    <div style={{maxWidth: 480}}>
+      <Banner
+        title="Upgrade your plan"
+        description="Get more Actions minutes, storage, and advanced security features."
+        variant="upsell"
+        actionsLayout="stacked"
+        primaryAction={
+          <Banner.PrimaryAction labelWrap onClick={action('Primary')}>
+            Start a free 30-day trial of GitHub Enterprise
+          </Banner.PrimaryAction>
+        }
+        secondaryAction={
+          <Banner.SecondaryAction labelWrap onClick={action('Secondary')}>
+            Compare all plans and features
+          </Banner.SecondaryAction>
+        }
+      />
+    </div>
+  )
+})
+
 export const WithActions = meta.story(() => {
   return (
     <Banner

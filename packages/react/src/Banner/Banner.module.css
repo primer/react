@@ -228,13 +228,27 @@
 
 .BannerActionsContainer {
   display: flex;
+  flex-wrap: wrap;
   column-gap: var(--base-size-12);
+  row-gap: var(--base-size-8);
   align-items: center;
   margin-block: var(--base-size-2);
 }
 
 .BannerActions :where([data-primary-action='trailing']) {
   display: none;
+}
+
+/* Without a visible title, center actions with the content beside them. */
+.Banner[data-title-hidden]:is([data-actions-layout='default'], [data-actions-layout='inline']) .BannerActions {
+  align-self: center;
+}
+
+/* Inline actions stack below the content on narrow viewports. */
+@media screen and (--viewportRange-narrow) {
+  .Banner[data-title-hidden][data-actions-layout='inline'] .BannerActions {
+    align-self: auto;
+  }
 }
 
 .Banner[data-dismissible]:not([data-title-hidden], [data-actions-layout='inline']) .BannerActions {
