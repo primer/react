@@ -4,6 +4,7 @@ import {Banner} from '../Banner'
 import {PageLayout} from '../PageLayout'
 import {action} from 'storybook/actions'
 import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
+import {expect, fn} from 'storybook/test'
 
 const meta = preview.meta({
   title: 'Components/Banner',
@@ -28,6 +29,31 @@ export const Default = meta.story(() => {
       secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
     />
   )
+})
+
+export const DefaultWithParts = meta.story({
+  name: 'Default (With Parts)',
+  args: {onDismiss: fn()},
+  render: ({onDismiss}) => (
+    <Banner.Root onDismiss={onDismiss}>
+      <Banner.Visual />
+      <Banner.Container>
+        <Banner.Content>
+          <Banner.Title>Enable two-factor authentication</Banner.Title>
+          <Banner.Description>Protect your account with an additional security measure.</Banner.Description>
+        </Banner.Content>
+        <Banner.Actions>
+          <Banner.SecondaryAction>Remind me later</Banner.SecondaryAction>
+          <Banner.PrimaryAction>Enable now</Banner.PrimaryAction>
+        </Banner.Actions>
+      </Banner.Container>
+      <Banner.Close />
+    </Banner.Root>
+  ),
+  play: async ({canvas, userEvent, args}) => {
+    await userEvent.click(canvas.getByLabelText('Dismiss banner'))
+    await expect(args.onDismiss).toHaveBeenCalled()
+  },
 })
 
 const iconMap = {

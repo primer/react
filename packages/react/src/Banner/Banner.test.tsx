@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
+import React from 'react'
 import {page, userEvent} from 'vitest/browser'
 import {Banner} from '../Banner'
 import {implementsClassName} from '../utils/testing'
@@ -7,6 +8,214 @@ import classes from './Banner.module.css'
 
 describe('Banner', () => {
   implementsClassName(props => <Banner title="test" {...props} />, classes.Banner)
+
+  it.each(['critical', 'info', 'success', 'upsell', 'warning'] as const)(
+    'omits an explicitly disabled visual for %s without leaving an empty grid column',
+    async variant => {
+      const {container, rerender} = render(
+        <Banner variant={variant} title="Account notice" leadingVisual={null} onDismiss={() => {}} />,
+      )
+      expect(container.querySelector('[data-component="Banner.Icon"]')).toBeNull()
+      const root = page.getByRole('region', {name: 'Account notice'}).element()
+      const close = page.getByRole('button', {name: 'Dismiss banner'}).element()
+      expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(root.getBoundingClientRect().right)
+      const content = container.querySelector(`.${classes.BannerContainer}`)!
+      const columns = getComputedStyle(root).gridTemplateColumns.split(' ')
+      expect(parseFloat(columns[0])).toBe(0)
+      expect(content.getBoundingClientRect().width).toBeGreaterThan(close.getBoundingClientRect().width)
+      rerender(<Banner variant={variant} title="Account notice" leadingVisual={false} />)
+      expect(container.querySelector('[data-component="Banner.Icon"]')).toBeNull()
+      rerender(<Banner variant={variant} title="Account notice" leadingVisual={undefined} />)
+      expect(container.querySelector('[data-component="Banner.Icon"] svg')).toBeInTheDocument()
+    },
+  )
+
+  it('composes wrapped parts with generated title wiring and one copy of each action', async () => {
+    function Content() {
+      return (
+        <Banner.Container>
+          <Banner.Content>
+            <Banner.Title>Account notice</Banner.Title>
+            <Banner.Description>Additional information</Banner.Description>
+          </Banner.Content>
+          <Banner.Actions>
+            <Banner.PrimaryAction>Continue</Banner.PrimaryAction>
+          </Banner.Actions>
+        </Banner.Container>
+      )
+    }
+    const {container} = render(
+      <Banner.Root>
+        <Content />
+      </Banner.Root>,
+    )
+    const region = page.getByRole('region', {name: 'Account notice'})
+    await expect.element(region).toHaveAttribute('aria-labelledby', page.getByRole('heading').element().id)
+    expect(container.querySelector('[data-component="Banner.Icon"]')).toBeNull()
+    expect(container.querySelectorAll('button')).toHaveLength(1)
+  })
+
+  it('lets parts omit visuals, actions, and close independently', async () => {
+    const {container} = render(
+      <Banner.Root>
+        <Banner.Content>
+          <Banner.Title>Simple notice</Banner.Title>
+        </Banner.Content>
+      </Banner.Root>,
+    )
+    await expect.element(page.getByRole('region', {name: 'Simple notice'})).toBeVisible()
+    expect(container.querySelector('[data-component="Banner.Icon"]')).toBeNull()
+    expect(container.querySelector('button')).toBeNull()
+  })
+
+  it('supports custom visuals for all variants in the parts API', async () => {
+    render(
+      <Banner.Root variant="critical">
+        <Banner.Visual>Custom visual</Banner.Visual>
+        <Banner.Content>
+          <Banner.Title>Notice</Banner.Title>
+        </Banner.Content>
+      </Banner.Root>,
+    )
+    await expect.element(page.getByText('Custom visual')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('calls the existing dismissal notification before consumer click handlers using the keyboard', async () => {
+    const calls: string[] = []
+    render(
+      <Banner.Root onDismiss={() => calls.push('dismiss')}>
+        <Banner.Content>
+          <Banner.Title>Notice</Banner.Title>
+        </Banner.Content>
+        <Banner.Close onClick={() => calls.push('click')} />
+      </Banner.Root>,
+    )
+    await userEvent.tab()
+    await expect.element(page.getByRole('button', {name: 'Dismiss banner'})).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(calls).toEqual(['dismiss', 'click'])
+    await expect.element(page.getByRole('region', {name: 'Notice'})).toBeInTheDocument()
+  })
+
+  it('does not dismiss from a disabled custom close button', async () => {
+    const onDismiss = vi.fn()
+    render(
+      <Banner.Root aria-label="Notice" onDismiss={onDismiss}>
+        <Banner.Close render={<button type="button" disabled />} />
+      </Banner.Root>,
+    )
+    const button = page.getByRole('button', {name: 'Dismiss banner'}).element()
+    button.dispatchEvent(new MouseEvent('click', {bubbles: true}))
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('merges render target props, state and refs without losing title wiring', async () => {
+    const ref = React.createRef<HTMLHeadingElement>()
+    const targetRef = React.createRef<HTMLHeadingElement>()
+    const rootRef = React.createRef<HTMLElement>()
+    render(
+      <Banner.Root ref={rootRef} variant="warning" tabIndex={0}>
+        <Banner.Content
+          render={(props, state) => <article {...props} data-variant={state.variant} data-testid="content" />}
+        >
+          <Banner.Title
+            ref={ref}
+            className="consumer"
+            style={{color: 'red', margin: 3}}
+            render={
+              <h3 ref={targetRef} className="target" style={{color: 'blue'}}>
+                Notice
+              </h3>
+            }
+          >
+            Notice
+          </Banner.Title>
+        </Banner.Content>
+      </Banner.Root>,
+    )
+    const heading = page.getByRole('heading', {name: 'Notice', level: 3})
+    expect(ref.current).toBe(heading.element())
+    expect(targetRef.current).toBe(heading.element())
+    await expect.element(heading).toHaveClass(classes.BannerTitle, 'consumer', 'target')
+    await expect.element(heading).toHaveStyle({color: 'rgb(0, 0, 255)', margin: '3px'})
+    await expect.element(page.getByTestId('content')).toHaveAttribute('data-variant', 'warning')
+    expect(rootRef.current).toHaveAttribute('aria-labelledby', heading.element().id)
+    expect(rootRef.current).toHaveAttribute('tabindex', '0')
+  })
+
+  it('merges close handlers in part then render-target order and respects preventDefault', async () => {
+    const calls: string[] = []
+    const {rerender} = render(
+      <Banner.Root aria-label="Notice" onDismiss={() => calls.push('dismiss')}>
+        <Banner.Close
+          onClick={event => {
+            calls.push('part')
+            event.preventDefault()
+          }}
+          render={<button type="button" onClick={() => calls.push('target')} />}
+        />
+      </Banner.Root>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Dismiss banner'}))
+    expect(calls).toEqual(['dismiss', 'part'])
+    calls.length = 0
+    rerender(
+      <Banner.Root aria-label="Notice" onDismiss={() => calls.push('dismiss')}>
+        <Banner.Close
+          onClick={event => {
+            calls.push('part')
+            event.stopPropagation()
+          }}
+          render={<button type="button" onClick={() => calls.push('target')} />}
+        />
+      </Banner.Root>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Dismiss banner'}))
+    expect(calls).toEqual(['dismiss', 'part', 'target'])
+  })
+
+  it('supports as and render on the configured API', async () => {
+    const ref = React.createRef<HTMLDivElement>()
+    const {rerender} = render(<Banner as="div" role="region" ref={ref} title="Notice" />)
+    expect(ref.current?.tagName).toBe('DIV')
+    rerender(<Banner title="Notice" render={<article data-testid="custom-banner" />} />)
+    await expect.element(page.getByTestId('custom-banner')).toHaveAccessibleName('Notice')
+  })
+
+  it('preserves configured consumer data-component precedence', async () => {
+    render(<Banner title="Notice" data-component="ProductNotice" />)
+    await expect.element(page.getByRole('region', {name: 'Notice'})).toHaveAttribute('data-component', 'ProductNotice')
+  })
+
+  it('accepts an accessible name supplied by the root render target', async () => {
+    render(<Banner.Root render={<section aria-label="Custom notice" />} />)
+    await expect.element(page.getByRole('region', {name: 'Custom notice'})).toBeInTheDocument()
+  })
+
+  it('rejects combining as and render at runtime', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => {
+      render(
+        <Banner.Root aria-label="Notice">
+          {/* @ts-expect-error Runtime callers must also choose only one target. */}
+          <Banner.Content as="article" render={<div />} />
+        </Banner.Root>,
+      )
+    }).toThrow('Banner.Content cannot use both `as` and `render`.')
+    spy.mockRestore()
+  })
+
+  it('rejects fragment render targets that cannot receive props and refs', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => {
+      render(
+        <Banner.Root aria-label="Notice">
+          <Banner.Content render={<></>} />
+        </Banner.Root>,
+      )
+    }).toThrow('Banner.Content needs an element that accepts props and a ref.')
+    spy.mockRestore()
+  })
 
   it('should render as a region element', async () => {
     render(<Banner title="test" />)

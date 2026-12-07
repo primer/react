@@ -179,14 +179,24 @@ function getSubComponentsForSymbol(
 /**
  * Print a prop's declared type (see `printTypeNode`). A prop declared several times (e.g. in each variant of a
  * union) only has a declared type when every declaration prints the same; otherwise this returns `undefined`.
+ * Branches forbidding a prop yield to declarations that accept it.
  * Generic plumbing like a polymorphic `{as?: E}` yields to a concrete declaration of the same prop.
  */
 function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Declaration[]): string | undefined {
   // Accessors document the readable type, which can differ from the setter's accepted input.
   const readable = declarations.filter(declaration => !ts.isSetAccessorDeclaration(declaration))
-  const concrete = readable.filter(declaration => !declaresTypeParameter(context.checker, declaration))
+  const allowed = readable.filter(
+    declaration =>
+      !(
+        (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) &&
+        declaration.type &&
+        context.checker.getTypeFromTypeNode(declaration.type).flags & ts.TypeFlags.Never
+      ),
+  )
+  const relevant = allowed.length > 0 ? allowed : readable
+  const concrete = relevant.filter(declaration => !declaresTypeParameter(context.checker, declaration))
   const printed = new Set(
-    (concrete.length > 0 ? concrete : readable).map(declaration =>
+    (concrete.length > 0 ? concrete : relevant).map(declaration =>
       (ts.isPropertySignature(declaration) ||
         ts.isPropertyDeclaration(declaration) ||
         ts.isGetAccessorDeclaration(declaration)) &&
@@ -316,6 +326,16 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
       const {deprecated, ...jsDocInfo} = getJSDocInfo(checker, prop, localDeclarations)
       jsDocInfo.defaultValue ??=
         localDeclarations.length === 1 ? getDefaultElement(checker, localDeclarations[0], resolvedType) : undefined
+
+      const previousProp = props[prop.getName()]
+      if (
+        Object.prototype.hasOwnProperty.call(props, prop.getName()) &&
+        (typeString === 'never' || typeString === 'undefined')
+      ) {
+        // Exclusive overloads must not erase a prop accepted by another signature.
+        previousProp.required &&= isRequired
+        continue
+      }
 
       props[prop.getName()] = {
         name: prop.getName(),

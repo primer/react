@@ -95,8 +95,35 @@ export {default as Avatar} from './Avatar'
 export type {AvatarProps} from './Avatar'
 export {default as AvatarStack} from './AvatarStack'
 export type {AvatarStackProps} from './AvatarStack'
-export {Banner} from './Banner'
-export type {BannerProps} from './Banner'
+export {
+  Banner,
+  BannerRoot,
+  BannerVisual,
+  BannerContainer,
+  BannerContent,
+  BannerTitle,
+  BannerDescription,
+  BannerActions,
+  BannerPrimaryAction,
+  BannerSecondaryAction,
+  BannerClose,
+} from './Banner'
+export type {
+  BannerProps,
+  BannerRootProps,
+  BannerVisualProps,
+  BannerContainerProps,
+  BannerContentProps,
+  BannerTitleProps,
+  BannerDescriptionProps,
+  BannerActionsProps,
+  BannerPrimaryActionProps,
+  BannerSecondaryActionProps,
+  BannerCloseProps,
+  BannerState,
+  BannerRenderProps,
+  BannerCloseRenderProps,
+} from './Banner'
 
 export {default as BranchName} from './BranchName'
 export type {BranchNameProps} from './BranchName'
