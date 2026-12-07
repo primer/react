@@ -1,5 +1,4 @@
-// Rules the component API grader reads. `warnings` are on in eslint.config.mjs; the rest are
-// evidence the grader enables only for its own run.
+// Rules the component API grader enables for its own lint run (script/component-api/lint.mjs).
 const selectorRule = (message, selectors) => ({
   meta: {type: 'suggestion', schema: [], messages: {found: message}},
   create: context =>
@@ -56,22 +55,5 @@ const rules = {
 }
 
 const plugin = {meta: {name: 'component-api'}, rules}
-
-export const warnings = {
-  source: {
-    '@eslint-react/no-children-count': 'warn',
-    '@eslint-react/no-children-for-each': 'warn',
-    '@eslint-react/no-children-map': 'warn',
-    '@eslint-react/no-children-only': 'warn',
-    '@eslint-react/no-children-to-array': 'warn',
-    '@eslint-react/no-clone-element': 'warn',
-    'component-api/element-type-check': 'warn',
-    'component-api/own-live-region': 'warn',
-    'component-api/console-warning': 'warn',
-    'component-api/responsive-value': 'warn',
-    'component-api/custom-element': 'warn',
-  },
-  test: {'component-api/render-tree-snapshot': 'warn'},
-}
 
 export default plugin
