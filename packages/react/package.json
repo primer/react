@@ -170,7 +170,7 @@
     "rolldown-plugin-import-css": "^0.0.0",
     "rolldown-plugin-preserve-directives": "^0.0.0",
     "storybook": "11.0.0-beta.5",
-    "terser": "5.36.0",
+    "terser": "5.51.4",
     "ts-toolbelt": "9.6.0",
     "tsx": "4.20.3",
     "typed-css-modules": "^0.9.1",
