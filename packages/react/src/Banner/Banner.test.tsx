@@ -724,9 +724,9 @@ describe('Banner', () => {
         </div>,
       )
       const group = container.querySelector<HTMLElement>('[data-primary-action="leading"]')!
-      const [secondary, primary] = group.querySelectorAll('button')
+      const [first, second] = group.querySelectorAll('button')
       expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth)
-      expect(primary.getBoundingClientRect().top).toBeGreaterThan(secondary.getBoundingClientRect().top)
+      expect(second.getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().top)
     })
 
     it('keeps trailing actions on one row next to a long description', () => {
