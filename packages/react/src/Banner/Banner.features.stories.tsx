@@ -7,10 +7,67 @@ import Link from '../Link'
 import {Dialog} from '../Dialog'
 import {Stack} from '../Stack'
 import Heading from '../Heading'
+import {expect, fn} from 'storybook/test'
 
 const meta = preview.meta({
   title: 'Components/Banner/Features',
   component: Banner,
+})
+
+export const WithoutVisual = meta.story({
+  render: args => <Banner {...args} />,
+  args: {
+    title: 'Protect your account',
+    description: 'Enable two-factor authentication to add another layer of security.',
+    leadingVisual: null,
+    onDismiss: fn(),
+  },
+  play: async ({canvas, userEvent, args}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Dismiss banner'}))
+    await expect(args.onDismiss).toHaveBeenCalled()
+  },
+})
+
+export const ComposedWithoutVisual = meta.story({
+  render: () => (
+    <Banner.Root variant="warning">
+      <Banner.Container>
+        <Banner.Content>
+          <Banner.Title>Finish setting up your account</Banner.Title>
+          <Banner.Description>Choose the next step when you are ready.</Banner.Description>
+        </Banner.Content>
+        <Banner.Actions>
+          <Banner.PrimaryAction as="a" href="#setup">
+            Continue setup
+          </Banner.PrimaryAction>
+        </Banner.Actions>
+      </Banner.Container>
+    </Banner.Root>
+  ),
+})
+
+export const CustomParts = meta.story({
+  args: {onDismiss: fn()},
+  render: ({onDismiss}) => (
+    <Banner.Root
+      onDismiss={onDismiss}
+      variant="success"
+      render={(props, state) => <section {...props} data-status={state.variant} />}
+    >
+      <Banner.Visual>
+        <GitPullRequestIcon />
+      </Banner.Visual>
+      <Banner.Content as="article">
+        <Banner.Title as="h3">Your pull request is ready</Banner.Title>
+        <Banner.Description as="p">All required checks have passed.</Banner.Description>
+      </Banner.Content>
+      <Banner.Close render={<button type="button" aria-label="Hide pull request notification" />} />
+    </Banner.Root>
+  ),
+  play: async ({canvas, userEvent, args}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Hide pull request notification'}))
+    await expect(args.onDismiss).toHaveBeenCalled()
+  },
 })
 
 export const Critical = meta.story(() => {

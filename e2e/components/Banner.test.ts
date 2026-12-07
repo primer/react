@@ -86,6 +86,39 @@ const stories: Array<{title: string; id: string; viewports?: Array<keyof typeof 
 ]
 
 test.describe('Banner', () => {
+  for (const width of [320, 1024]) {
+    test(`parts layout at ${width}px`, async ({page}) => {
+      await page.setViewportSize({width, height: 800})
+      for (const id of [
+        'components-banner--default-with-parts',
+        'components-banner-features--without-visual',
+        'components-banner-features--composed-without-visual',
+        'components-banner-features--custom-parts',
+      ]) {
+        await visit(page, {id})
+        const banner = page.getByRole('region')
+        await expect(banner).toBeVisible()
+        const bounds = await banner.boundingBox()
+        expect(bounds).not.toBeNull()
+        const overflow = await banner.evaluate(element => element.scrollWidth > element.clientWidth)
+        expect(overflow, id).toBe(false)
+        for (const action of await banner.getByRole('button').all()) {
+          if (!(await action.isVisible())) continue
+          const actionBounds = await action.boundingBox()
+          expect(actionBounds).not.toBeNull()
+          expect(actionBounds!.x, id).toBeGreaterThanOrEqual(bounds!.x)
+          expect(actionBounds!.x + actionBounds!.width, id).toBeLessThanOrEqual(bounds!.x + bounds!.width)
+        }
+        if (id.includes('without-visual')) {
+          await expect(banner.locator('[data-component="Banner.Icon"], [data-component="Banner.Visual"]')).toHaveCount(
+            0,
+          )
+        }
+        await expect(page).toHaveNoViolations()
+      }
+    })
+  }
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {

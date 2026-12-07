@@ -105,6 +105,8 @@
 /* BannerContainer -------------------------------------------------------- */
 
 .BannerContainer {
+  grid-column: 2;
+  grid-row: 1;
   font-size: var(--text-body-size-medium);
   align-items: start;
   line-height: var(--text-body-lineHeight-medium);
@@ -133,6 +135,11 @@
   margin-block: var(--base-size-8);
 }
 
+.Banner > .BannerContent {
+  grid-column: 2;
+  grid-row: 1;
+}
+
 .Banner[data-title-hidden]:not([data-has-actions]) .BannerContent {
   margin-block: var(--base-size-6);
 }
@@ -152,6 +159,8 @@
 /* BannerIcon ------------------------------------------------------------- */
 
 .BannerIcon {
+  grid-column: 1;
+  grid-row: 1;
   display: grid;
   place-items: center;
   padding: var(--base-size-8);
@@ -174,6 +183,8 @@
 /* BannerDismiss ---------------------------------------------------------- */
 
 .BannerDismiss {
+  grid-column: 3;
+  grid-row: 1;
   display: grid;
   place-items: center;
   padding: var(--base-size-8);
@@ -190,6 +201,19 @@
 }
 
 /* BannerActions ---------------------------------------------------------- */
+
+.BannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--base-size-12);
+  row-gap: var(--base-size-4);
+}
+
+.Banner > .BannerActions {
+  grid-column: 2;
+  grid-row: 2;
+}
 
 .BannerActionsContainer {
   display: flex;

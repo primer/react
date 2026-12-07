@@ -87,10 +87,24 @@ function Documented(
   return <div>{String(props.disabled)}</div>
 }
 
+function Overloaded<As extends React.ElementType>(props: {as: As; render?: never}): React.ReactElement
+function Overloaded(props: {as?: never; render?: React.ReactElement}): React.ReactElement
+function Overloaded(props: {as?: React.ElementType; render?: React.ReactElement}) {
+  return <div>{props.render}</div>
+}
+
+function ExclusivePolymorphic<As extends React.ElementType = 'div'>(
+  props: {as?: As; render?: never} | {as?: As & never; render: React.ReactElement},
+) {
+  return <div>{props.render}</div>
+}
+
 export const DeclaredTypes = Object.assign(Root, {
   Option,
   Polymorphic,
   ConditionalPolymorphic,
   HeadingLike,
   Documented,
+  Overloaded,
+  ExclusivePolymorphic,
 })
