@@ -102,6 +102,10 @@
   }
 }
 
+.BannerWithoutVisual {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 /* BannerContainer -------------------------------------------------------- */
 
 .BannerContainer {
@@ -200,6 +204,11 @@
 .BannerDismiss svg {
   /* stylelint-disable-next-line primer/colors */
   color: var(--banner-icon-fgColor);
+}
+
+/* Preserve configured auto-placement when consumers override the grid. */
+.BannerConfigured > :is(.BannerIcon, .BannerContainer, .BannerDismiss) {
+  grid-area: auto;
 }
 
 /* BannerActions ---------------------------------------------------------- */

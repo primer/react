@@ -20,8 +20,10 @@ describe('Banner', () => {
       const close = page.getByRole('button', {name: 'Dismiss banner'}).element()
       expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(root.getBoundingClientRect().right)
       const content = container.querySelector(`.${classes.BannerContainer}`)!
-      const columns = getComputedStyle(root).gridTemplateColumns.split(' ')
-      expect(parseFloat(columns[0])).toBe(0)
+      const style = getComputedStyle(root)
+      expect(content.getBoundingClientRect().left - root.getBoundingClientRect().left).toBeCloseTo(
+        parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth),
+      )
       expect(content.getBoundingClientRect().width).toBeGreaterThan(close.getBoundingClientRect().width)
       rerender(<Banner variant={variant} title="Account notice" leadingVisual={false} />)
       expect(container.querySelector('[data-component="Banner.Icon"]')).toBeNull()
@@ -29,6 +31,47 @@ describe('Banner', () => {
       expect(container.querySelector('[data-component="Banner.Icon"] svg')).toBeInTheDocument()
     },
   )
+
+  it.each([false, true])('preserves the legacy hidden-visual grid with dismissible=%s', dismissible => {
+    const props = {
+      title: 'Account notice',
+      description: 'Review your account settings.',
+      hideTitle: true,
+      onDismiss: dismissible ? () => {} : undefined,
+      primaryAction: (
+        <Banner.PrimaryAction as="a" href="/settings">
+          Continue
+        </Banner.PrimaryAction>
+      ),
+    }
+    const {container} = render(
+      <div style={{width: 800}}>
+        <style>{`
+          .legacy-hidden-visual [data-component='Banner'] { grid-template-columns: 1fr auto; }
+          .legacy-hidden-visual [data-component='Banner.Icon'] { display: none; }
+        `}</style>
+        <div className="legacy-hidden-visual">
+          <Banner {...props} />
+          <Banner {...props} leadingVisual={null} />
+        </div>
+        <Banner {...props} leadingVisual={null} />
+      </div>,
+    )
+    const [legacy, transitional, native] = container.querySelectorAll<HTMLElement>('[data-component="Banner"]')
+    const contentBounds = (root: HTMLElement) => {
+      const rootRect = root.getBoundingClientRect()
+      const contentRect = root.querySelector<HTMLElement>(`.${classes.BannerContainer}`)!.getBoundingClientRect()
+      const dismiss = root.querySelector<HTMLElement>('[data-component="IconButton"]')
+      return {
+        left: contentRect.left - rootRect.left,
+        width: contentRect.width,
+        height: rootRect.height,
+        dismissRight: dismiss ? rootRect.right - dismiss.getBoundingClientRect().right : null,
+      }
+    }
+    expect(contentBounds(legacy)).toEqual(contentBounds(native))
+    expect(contentBounds(transitional)).toEqual(contentBounds(native))
+  })
 
   it('composes wrapped parts with generated title wiring and one copy of each action', async () => {
     function Content() {
@@ -247,8 +290,15 @@ describe('Banner', () => {
   })
 
   it('preserves configured consumer data-component precedence', async () => {
-    render(<Banner title="Notice" data-component="ProductNotice" />)
-    await expect.element(page.getByRole('region', {name: 'Notice'})).toHaveAttribute('data-component', 'ProductNotice')
+    render(<Banner title="Notice" data-component="ProductNotice" leadingVisual={null} onDismiss={() => {}} />)
+    const banner = page.getByRole('region', {name: 'Notice'})
+    await expect.element(banner).toHaveAttribute('data-component', 'ProductNotice')
+    const root = banner.element()
+    const content = root.querySelector<HTMLElement>(`.${classes.BannerContainer}`)!
+    const style = getComputedStyle(root)
+    expect(content.getBoundingClientRect().left - root.getBoundingClientRect().left).toBeCloseTo(
+      parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth),
+    )
   })
 
   it('accepts an accessible name supplied by the root render target', async () => {

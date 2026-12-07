@@ -113,7 +113,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(func
       {...rest}
       aria-labelledby={labelledBy}
       aria-label={label}
-      className={className}
+      className={clsx(classes.BannerConfigured, !showVisual && classes.BannerWithoutVisual, className)}
       onDismiss={onDismiss}
       data-has-actions={hasActions ? '' : undefined}
       data-title-hidden={hideTitle ? '' : undefined}
