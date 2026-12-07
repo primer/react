@@ -8,6 +8,7 @@ import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphi
 
 type StyledLinkProps<As extends React.ElementType = 'a'> = {
   as?: As
+  className?: string
   /**
    * Has no effect. Use CSS modules to style the hover color instead.
    *

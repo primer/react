@@ -24,18 +24,28 @@ export function shouldAcceptButtonProps() {
   )
 }
 
-const CustomLink = React.forwardRef<HTMLAnchorElement, {to: string; children?: React.ReactNode}>(
-  ({to, children}, ref) => {
-    return (
-      <a href={to} ref={ref}>
-        {children}
-      </a>
-    )
-  },
-)
+const CustomLink = React.forwardRef<
+  HTMLAnchorElement,
+  {
+    to: string
+    className?: string | ((state: {isActive: boolean}) => string)
+    children?: React.ReactNode
+  }
+>(({to, children}, ref) => {
+  return (
+    <a href={to} ref={ref}>
+      {children}
+    </a>
+  )
+})
 
 export function shouldAcceptCustomComponentProps() {
-  return <Link as={CustomLink} to="/example" inline ref={React.createRef<HTMLAnchorElement>()} />
+  return <Link as={CustomLink} to="/example" inline className="custom" ref={React.createRef<HTMLAnchorElement>()} />
+}
+
+export function shouldRejectFunctionClassNameFromCustomAs() {
+  // @ts-expect-error className is merged with Primer styles and must be a string
+  return <Link as={CustomLink} to="/example" className={({isActive}) => (isActive ? 'active' : '')} />
 }
 
 export function shouldRequireCustomComponentProps() {

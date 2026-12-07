@@ -371,6 +371,7 @@ type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = Polymorphi
   As,
   'a',
   {
+    className?: string
     /** Used when the item is rendered using a component like React Router's `Link`. The path to navigate to. */
     to?: To
     /**
