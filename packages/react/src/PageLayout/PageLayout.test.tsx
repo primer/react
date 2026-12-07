@@ -3,7 +3,7 @@ import {page, userEvent} from 'vitest/browser'
 import {act, render} from '@testing-library/react'
 import 'react-intersection-observer/test-utils'
 import {viewportRanges} from '../hooks/useResponsiveValue'
-import {PageLayout} from './PageLayout'
+import {PageLayout, type PageLayoutContentProps, type PageLayoutPaneProps} from './PageLayout'
 import {Placeholder} from '../Placeholder'
 import {implementsClassName} from '../utils/testing'
 import {createRenderCounter} from '../utils/testing/profiler'
@@ -331,6 +331,50 @@ describe('PageLayout', async () => {
 
   describe('PageLayout.Content', () => {
     implementsClassName(PageLayout.Content, classes.ContentWrapper)
+
+    const renderCenteredContent = ({
+      position,
+      width,
+      hidden,
+    }: {
+      position: PageLayoutPaneProps['position']
+      width: NonNullable<PageLayoutContentProps['width']>
+      hidden?: PageLayoutPaneProps['hidden']
+    }) => {
+      const {container} = render(
+        <PageLayout>
+          <PageLayout.Pane position={position} hidden={hidden}>
+            Pane
+          </PageLayout.Pane>
+          <PageLayout.Content width={width}>Content</PageLayout.Content>
+        </PageLayout>,
+      )
+
+      return container
+    }
+
+    const getContentCenterOffset = (container: HTMLElement) => {
+      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
+      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
+      expect(layoutWrapper).not.toBeNull()
+      expect(content).not.toBeNull()
+
+      const layoutBounds = layoutWrapper!.getBoundingClientRect()
+      const contentBounds = content!.getBoundingClientRect()
+      return Math.abs(layoutBounds.x + layoutBounds.width / 2 - (contentBounds.x + contentBounds.width / 2))
+    }
+
+    const isContentSeparatedFromPane = (container: HTMLElement) => {
+      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
+      const pane = container.querySelector<HTMLElement>(`.${classes.Pane}`)
+      expect(content).not.toBeNull()
+      expect(pane).not.toBeNull()
+
+      const contentBounds = content!.getBoundingClientRect()
+      const paneBounds = pane!.getBoundingClientRect()
+      return contentBounds.right <= paneBounds.left || paneBounds.right <= contentBounds.left
+    }
+
     it('should support a custom element type with the `as` prop', () => {
       const {container} = render(
         <PageLayout.Content as="div">
@@ -338,6 +382,40 @@ describe('PageLayout', async () => {
         </PageLayout.Content>,
       )
       expect(container.firstChild?.nodeName).toEqual('DIV')
+    })
+
+    it.each([
+      {position: 'start', width: 'medium'},
+      {position: 'start', width: 'large'},
+      {position: 'start', width: 'xlarge'},
+      {position: 'end', width: 'medium'},
+      {position: 'end', width: 'large'},
+      {position: 'end', width: 'xlarge'},
+    ] as const)('centers $width content with a pane at the $position', ({position, width}) => {
+      const container = renderCenteredContent({position, width})
+      expect(getContentCenterOffset(container)).toBeLessThan(1)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
+    })
+
+    it('centers content when the pane changes position at the wide breakpoint', async () => {
+      const container = renderCenteredContent({position: {regular: 'start', wide: 'end'}, width: 'large'})
+
+      await page.viewport(1024, 800)
+      expect(getContentCenterOffset(container)).toBeLessThan(1)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
+
+      await page.viewport(1280, 800)
+      expect(getContentCenterOffset(container)).toBeLessThan(1)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
+    })
+
+    it.each([
+      {position: 'start', hidden: true},
+      {position: 'end', hidden: {wide: true}},
+    ] as const)('does not offset content when the $position pane is hidden', ({position, hidden}) => {
+      const container = renderCenteredContent({position, width: 'medium', hidden})
+      expect(getContentCenterOffset(container)).toBeLessThan(1)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
     })
   })
 

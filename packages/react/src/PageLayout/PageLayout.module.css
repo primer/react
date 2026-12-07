@@ -70,6 +70,7 @@
 }
 
 .PageLayoutWrapper {
+  container-type: inline-size;
   display: flex;
   margin-right: auto;
   margin-left: auto;
@@ -415,6 +416,77 @@
 
   &:where([data-width='xlarge']) {
     max-width: 1280px;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .PageLayoutContent {
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
+    &:has(> .PaneWrapper:where([data-position], [data-position-regular], [data-position-wide])) {
+      .Content:where([data-width='medium']) {
+        max-width: max(0px, min(768px, calc(100% - (100cqw - 100%))));
+      }
+
+      .Content:where([data-width='large']) {
+        max-width: max(0px, min(1012px, calc(100% - (100cqw - 100%))));
+      }
+
+      .Content:where([data-width='xlarge']) {
+        max-width: max(0px, min(1280px, calc(100% - (100cqw - 100%))));
+      }
+    }
+
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
+    &:has(
+        > .PaneWrapper:where(:not([data-is-hidden='true']):not([data-is-hidden-regular='true']))[data-position='start'],
+        > .PaneWrapper:where(
+            :not([data-is-hidden='true']):not([data-is-hidden-regular='true'])
+          )[data-position-regular='start']
+      ) {
+      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+        position: relative;
+        left: calc((100% - 100cqw) / 2);
+      }
+    }
+
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
+    &:has(
+        > .PaneWrapper:where(:not([data-is-hidden='true']):not([data-is-hidden-regular='true']))[data-position='end'],
+        > .PaneWrapper:where(
+            :not([data-is-hidden='true']):not([data-is-hidden-regular='true'])
+          )[data-position-regular='end']
+      ) {
+      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+        position: relative;
+        left: calc((100cqw - 100%) / 2);
+      }
+    }
+  }
+}
+
+@media (--viewportRange-wide) {
+  .PageLayoutContent {
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
+    &:has(
+        > .PaneWrapper:where(
+            :not([data-is-hidden='true']):not([data-is-hidden-regular='true']):not([data-is-hidden-wide='true'])
+          )[data-position-wide='start']
+      ) {
+      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+        left: calc((100% - 100cqw) / 2);
+      }
+    }
+
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
+    &:has(
+        > .PaneWrapper:where(
+            :not([data-is-hidden='true']):not([data-is-hidden-regular='true']):not([data-is-hidden-wide='true'])
+          )[data-position-wide='end']
+      ) {
+      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
+        left: calc((100cqw - 100%) / 2);
+      }
+    }
   }
 }
 
