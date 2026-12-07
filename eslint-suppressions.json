@@ -43,11 +43,6 @@
       "count": 1
     }
   },
-  "packages/react/src/Breadcrumbs/__tests__/BreadcrumbsItem.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 1
-    }
-  },
   "packages/react/src/Button/ButtonBase.tsx": {
     "primer-local/console-warning": {
       "count": 2
@@ -72,11 +67,6 @@
     },
     "primer-local/element-type-check": {
       "count": 6
-    }
-  },
-  "packages/react/src/CircleBadge/CircleBadge.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 3
     }
   },
   "packages/react/src/DataTable/useTable.ts": {
@@ -172,6 +162,11 @@
       "count": 15
     }
   },
+  "packages/react/src/StateLabel/__tests__/StateLabel.test.tsx": {
+    "primer-local/render-tree-snapshot": {
+      "count": 16
+    }
+  },
   "packages/react/src/TextInput/TextInput.test.tsx": {
     "primer-local/render-tree-snapshot": {
       "count": 5
@@ -237,6 +232,11 @@
   "packages/react/src/deprecated/DialogV1/Dialog.tsx": {
     "@eslint-react/no-children-to-array": {
       "count": 1
+    }
+  },
+  "packages/react/src/deprecated/utils/createSlots.test.tsx": {
+    "primer-local/render-tree-snapshot": {
+      "count": 4
     }
   },
   "packages/react/src/experimental/SelectPanel2/SelectPanel.tsx": {
