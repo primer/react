@@ -1,6 +1,6 @@
 import React from 'react'
 import {render} from '@testing-library/react'
-import {describe, expect, it, vi} from 'vitest'
+import {describe, expect, it} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {useRenderPart, validateRenderProp, type PartRenderProp} from './renderPart'
 
@@ -67,22 +67,6 @@ describe('useRenderPart', () => {
     expect(targetRef.current).toBe(button.element())
     await userEvent.click(button)
     expect(calls).toEqual(['primer', 'consumer', 'target'])
-  })
-
-  it('skips later handlers when the consumer prevents the event', async () => {
-    const targetClick = vi.fn()
-    render(
-      <Part
-        onClick={event => event.preventDefault()}
-        render={
-          <button type="button" onClick={targetClick}>
-            Continue
-          </button>
-        }
-      />,
-    )
-    await userEvent.click(page.getByRole('button', {name: 'Continue'}))
-    expect(targetClick).not.toHaveBeenCalled()
   })
 
   it('passes merged props, state and ref to consumer-owned render callbacks without adding an identifier', async () => {

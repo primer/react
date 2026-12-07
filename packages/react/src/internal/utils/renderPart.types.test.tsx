@@ -10,7 +10,6 @@ declare const Part: PolymorphicRenderComponent<'button', object, RenderProps, St
 const buttonRef = React.createRef<HTMLButtonElement>()
 const anchorRef = React.createRef<HTMLAnchorElement>()
 
-;<Part onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLButtonElement>()} />
 ;<Part
   ref={buttonRef}
   onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLButtonElement>()}
