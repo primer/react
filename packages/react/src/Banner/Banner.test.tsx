@@ -357,6 +357,12 @@ describe('Banner', () => {
     await expect.element(region).not.toHaveAttribute('aria-label')
   })
 
+  it('renders and uses a zero title as the accessible name', async () => {
+    render(<Banner title={0} />)
+    await expect.element(page.getByRole('heading', {name: '0'})).toBeVisible()
+    await expect.element(page.getByRole('region', {name: '0'})).toBeVisible()
+  })
+
   it('should use aria-labelledby to reference the title for the critical variant', async () => {
     render(<Banner title="Critical Issue" variant="critical" />)
     const region = page.getByRole('region', {name: 'Critical Issue'})
