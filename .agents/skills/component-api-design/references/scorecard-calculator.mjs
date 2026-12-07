@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.16.0'
+export const rubricVersion = '0.17.0'
 
 export const sections = {
   1: 'Parts and structure',
@@ -399,21 +399,6 @@ export const checks = {
       },
     ],
   },
-  'STYLE-01': {
-    section: 5,
-    weight: 1,
-    method: 'deterministic',
-    severity: 'NIT',
-    title: 'CSS Modules use the component cascade layer',
-    intent: 'Component styles sit in the component cascade layer.',
-    pass: 'Every non-story CSS Module declares `@layer primer.components.<Name>`.',
-    gap: 'A CSS Module has no component layer.',
-    na: 'No CSS Modules.',
-    sources: [
-      {doc: 'ADR-021', quote: 'use a CSS layer to create a stable selector specificity.'},
-      {doc: 'ADR-022', quote: 'Below is the list of CSS layers that we will use in Primer.'},
-    ],
-  },
   'STRUCTURE-01': {
     section: 5,
     weight: 1,
@@ -583,6 +568,22 @@ export const checks = {
         doc: 'ADR-020',
         quote: 'Primer React will make use of a `live-region` custom element from `@primer/live-region-element`.',
       },
+    ],
+  },
+  // Unscored until Primer has a plan to adopt ADR-021 and ADR-022 CSS layers across components.
+  'STYLE-01': {
+    section: 5,
+    weight: 0,
+    method: 'deterministic',
+    severity: 'NIT',
+    title: 'CSS Modules use the component cascade layer',
+    intent: 'Component styles sit in the component cascade layer.',
+    pass: 'Every non-story CSS Module declares `@layer primer.components.<Name>`.',
+    gap: 'A CSS Module has no component layer.',
+    na: 'No CSS Modules.',
+    sources: [
+      {doc: 'ADR-021', quote: 'use a CSS layer to create a stable selector specificity.'},
+      {doc: 'ADR-022', quote: 'Below is the list of CSS layers that we will use in Primer.'},
     ],
   },
 }
