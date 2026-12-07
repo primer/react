@@ -185,6 +185,8 @@ npx eslint src/**/MyComponent.tsx
 npm run lint -- --fix
 ```
 
+Existing violations of newer rules are recorded in `eslint-suppressions.json`. When you fix one, run `npm run lint:fix` (which passes `--prune-suppressions`) to remove its entry. Don't add new suppressions; fix the code or use a scoped disable comment with a reason.
+
 **Protip:** `npm run lint -- --quiet` (or `npx eslint --quiet ...`) will suppress warnings so that you can focus on fixing errors.
 
 #### Markdownlint
