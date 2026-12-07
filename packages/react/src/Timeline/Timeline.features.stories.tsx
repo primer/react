@@ -1,6 +1,5 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
-import {FeatureFlags} from '../FeatureFlags'
 import Timeline from './Timeline'
 import {
   CheckIcon,
@@ -29,7 +28,7 @@ import BranchName from '../BranchName'
 import Octicon from '../Octicon'
 import classes from './Timeline.features.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Features',
   component: Timeline,
   subcomponents: {
@@ -40,9 +39,9 @@ export default {
     'Timeline.Break': Timeline.Break,
     'Timeline.Actions': Timeline.Actions,
   },
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
-export const ClipSidebar = () => (
+export const ClipSidebar = meta.story(() => (
   <Timeline clipSidebar>
     <Timeline.Item>
       <Timeline.Badge>
@@ -57,9 +56,9 @@ export const ClipSidebar = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const ClipSidebarStart = () => (
+export const ClipSidebarStart = meta.story(() => (
   <Timeline clipSidebar="start">
     <Timeline.Item>
       <Timeline.Badge>
@@ -74,9 +73,9 @@ export const ClipSidebarStart = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const ClipSidebarEnd = () => (
+export const ClipSidebarEnd = meta.story(() => (
   <Timeline clipSidebar="end">
     <Timeline.Item>
       <Timeline.Badge>
@@ -91,9 +90,9 @@ export const ClipSidebarEnd = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const CondensedItems = () => (
+export const CondensedItems = meta.story(() => (
   <Timeline>
     <Timeline.Item condensed>
       <Timeline.Badge>
@@ -121,9 +120,9 @@ export const CondensedItems = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const TimelineBreak = () => (
+export const TimelineBreak = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge variant="done">
@@ -139,9 +138,9 @@ export const TimelineBreak = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const BadgeVariants = () => (
+export const BadgeVariants = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge variant="accent">
@@ -198,9 +197,9 @@ export const BadgeVariants = () => (
       <Timeline.Body>Sponsors</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const WithInlineLinks = () => (
+export const WithInlineLinks = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge>
@@ -214,9 +213,9 @@ export const WithInlineLinks = () => (
       </Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const WithActions = () => (
+export const WithActions = meta.story(() => (
   // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
   <div
     className={classes.RealisticTimeline}
@@ -342,9 +341,9 @@ export const WithActions = () => (
       </Timeline.Item>
     </Timeline>
   </div>
-)
+))
 
-export const WithAvatar = () => (
+export const WithAvatar = meta.story(() => (
   // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
   <div
     className={`${classes.RealisticTimeline} ${classes.AvatarGutter}`}
@@ -373,30 +372,28 @@ export const WithAvatar = () => (
       </Timeline.Item>
     </Timeline>
   </div>
-)
+))
 
-export const WithListSemantics = () => (
-  <FeatureFlags flags={{primer_react_timeline_list_semantics: true}}>
-    <Timeline>
-      <Timeline.Item>
-        <Timeline.Badge>
-          <GitCommitIcon aria-label="Commit" />
-        </Timeline.Badge>
-        <Timeline.Body>Opted in: Timeline renders as an ordered list with list items.</Timeline.Body>
-      </Timeline.Item>
-      <Timeline.Item>
-        <Timeline.Badge>
-          <GitCommitIcon aria-label="Commit" />
-        </Timeline.Badge>
-        <Timeline.Body>Each Timeline.Item renders as a li.</Timeline.Body>
-      </Timeline.Item>
-      <Timeline.Break />
-      <Timeline.Item>
-        <Timeline.Badge>
-          <GitCommitIcon aria-label="Commit" />
-        </Timeline.Badge>
-        <Timeline.Body>Timeline.Break renders as a presentational li.</Timeline.Body>
-      </Timeline.Item>
-    </Timeline>
-  </FeatureFlags>
-)
+export const WithListSemantics = meta.story(() => (
+  <Timeline>
+    <Timeline.Item>
+      <Timeline.Badge>
+        <GitCommitIcon aria-label="Commit" />
+      </Timeline.Badge>
+      <Timeline.Body>Timeline renders as an ordered list with list items.</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Item>
+      <Timeline.Badge>
+        <GitCommitIcon aria-label="Commit" />
+      </Timeline.Badge>
+      <Timeline.Body>Each Timeline.Item renders as a li.</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Break />
+    <Timeline.Item>
+      <Timeline.Badge>
+        <GitCommitIcon aria-label="Commit" />
+      </Timeline.Badge>
+      <Timeline.Body>Timeline.Break renders as a presentational li.</Timeline.Body>
+    </Timeline.Item>
+  </Timeline>
+))

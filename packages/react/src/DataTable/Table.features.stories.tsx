@@ -1,11 +1,11 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {useId, useState} from 'react'
 import {Table, type DataTableRowId} from '../DataTable'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/Table/Features',
   component: Table,
-} satisfies Meta<typeof Table>
+})
 
 const groups = [
   {
@@ -23,7 +23,7 @@ const groups = [
   },
 ]
 
-export const WithGroups = () => {
+export const WithGroups = meta.story(() => {
   const id = useId()
   const titleId = `${id}-title`
   const nameColumnId = `${id}-name`
@@ -60,9 +60,48 @@ export const WithGroups = () => {
       </Table>
     </Table.Container>
   )
-}
+})
 
-export const WithRowSelection = () => {
+export const WithCollapsibleGroups = meta.story(() => {
+  const id = useId()
+  return (
+    <Table.Container>
+      <Table.Title as="h2" id={`${id}-title`}>
+        Collapsible repository groups
+      </Table.Title>
+      <Table aria-labelledby={`${id}-title`} gridTemplateColumns="minmax(0, 1fr) auto">
+        <Table.Head>
+          <Table.Row>
+            <Table.Header id={`${id}-name`}>Name</Table.Header>
+            <Table.Header id={`${id}-visibility`}>Visibility</Table.Header>
+          </Table.Row>
+        </Table.Head>
+        {groups.map(group => (
+          <Table.Group
+            key={group.id}
+            id={group.id}
+            label={group.label}
+            rowCount={group.rows.length}
+            colSpan={2}
+            collapsible
+            defaultExpanded={group.id === 'public'}
+          >
+            {group.rows.map(repo => (
+              <Table.Row key={repo.id}>
+                <Table.Cell id={`${id}-row-${repo.id}`} scope="row" headers={`${id}-name`}>
+                  {repo.name}
+                </Table.Cell>
+                <Table.Cell headers={`${id}-row-${repo.id} ${id}-visibility`}>{repo.visibility}</Table.Cell>
+              </Table.Row>
+            ))}
+          </Table.Group>
+        ))}
+      </Table>
+    </Table.Container>
+  )
+})
+
+export const WithRowSelection = meta.story(() => {
   const id = useId()
   const titleId = `${id}-title`
   const selectionColumnId = `${id}-selection`
@@ -135,4 +174,4 @@ export const WithRowSelection = () => {
       </Table>
     </Table.Container>
   )
-}
+})

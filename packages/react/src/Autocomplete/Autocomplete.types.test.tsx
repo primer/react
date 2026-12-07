@@ -21,3 +21,23 @@ export function itemWithIconElements() {
     </>
   )
 }
+
+export function overlayAcceptsDeprecatedOverlayProps() {
+  return (
+    <Autocomplete>
+      <Autocomplete.Overlay overlayProps={{width: 'large', maxHeight: 'small'}}>
+        <Autocomplete.Menu aria-labelledby="autocompleteLabel" selectedItemIds={[]} items={[]} />
+      </Autocomplete.Overlay>
+    </Autocomplete>
+  )
+}
+
+export function overlayAcceptsOverlayPropsDirectly() {
+  return (
+    <Autocomplete>
+      <Autocomplete.Overlay width="large" maxHeight="small">
+        <Autocomplete.Menu aria-labelledby="autocompleteLabel" selectedItemIds={[]} items={[]} />
+      </Autocomplete.Overlay>
+    </Autocomplete>
+  )
+}

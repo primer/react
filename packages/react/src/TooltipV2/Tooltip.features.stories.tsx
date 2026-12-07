@@ -1,3 +1,5 @@
+import preview from '../../.storybook/preview'
+import {useState} from 'react'
 import {IconButton, Button} from '../Button'
 import Link from '../Link'
 import {ActionMenu} from '../ActionMenu'
@@ -16,20 +18,20 @@ import {
 } from '@primer/octicons-react'
 import classes from './Tooltip.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/TooltipV2/Features',
   component: Tooltip,
-}
+})
 
-export const AnchorHasMargin = () => (
+export const AnchorHasMargin = meta.story(() => (
   <div className={classes.PaddedContainer}>
     <Tooltip text="Tooltip is still centered">
       <Button className={classes.MarginLeftButton}>Button has 16px margin Left</Button>
     </Tooltip>
   </div>
-)
+))
 
-export const LabelType = () => (
+export const LabelType = meta.story(() => (
   <div>
     <Tooltip text="Contribution Documentation for 'Primer React'" type="label">
       <Link href="https://github.com/primer/react/contributor-docs/CONTRIBUTING.md" className={classes.LabelLink}>
@@ -37,37 +39,37 @@ export const LabelType = () => (
       </Link>
     </Tooltip>
   </div>
-)
+))
 
 // As a supplementary description for a button
-export const DescriptionType = () => (
+export const DescriptionType = meta.story(() => (
   <div className={classes.PaddedContainer}>
     <Tooltip text="Supplementary text" direction="n">
       <Button>Save</Button>
     </Tooltip>
   </div>
-)
+))
 
 // As a supplementary description for a button
-export const DescriptionTypeWithExternalDescription = () => (
+export const DescriptionTypeWithExternalDescription = meta.story(() => (
   <div className={classes.PaddedContainer}>
     <Tooltip text="Supplementary text" direction="n">
       <Button aria-describedby="external-description">Save</Button>
     </Tooltip>
     <VisuallyHidden id="external-description">External description</VisuallyHidden>
   </div>
-)
+))
 
 // As a supplementary description for an IconButton
-export const IconButtonWithDescription = () => (
+export const IconButtonWithDescription = meta.story(() => (
   <div className={classes.PaddedContainer}>
     <Tooltip text="Supplementary text for icon button" direction="e">
       <IconButton icon={SearchIcon} aria-label="Search" />
     </Tooltip>
   </div>
-)
+))
 
-export const AllDirections = () => (
+export const AllDirections = meta.story(() => (
   <div className={classes.AllDirectionsRow}>
     <Tooltip direction="n" text="Supplementary text">
       <Button>North</Button>
@@ -94,9 +96,9 @@ export const AllDirections = () => (
       <Button>Southwest</Button>
     </Tooltip>
   </div>
-)
+))
 
-export const MultilineText = () => (
+export const MultilineText = meta.story(() => (
   <div>
     <Tooltip
       direction="e"
@@ -105,9 +107,9 @@ export const MultilineText = () => (
       <Button>Multiline East</Button>
     </Tooltip>
   </div>
-)
+))
 
-export const CalculatedDirection = () => (
+export const CalculatedDirection = meta.story(() => (
   <div className={classes.AllDirectionsRow}>
     <Tooltip direction="w" text="But appears in the east direction due to not having enough space in the west">
       <Button>West</Button>
@@ -117,9 +119,9 @@ export const CalculatedDirection = () => (
       <Button>North</Button>
     </Tooltip>
   </div>
-)
+))
 
-export const OnActionMenuAnchor = () => (
+export const OnActionMenuAnchor = meta.story(() => (
   <div className={classes.ActionMenuRow}>
     <ActionMenu>
       <ActionMenu.Anchor>
@@ -195,9 +197,9 @@ export const OnActionMenuAnchor = () => (
       </ActionMenu.Overlay>
     </ActionMenu>
   </div>
-)
+))
 
-export const KeybindingHint = () => (
+export const KeybindingHint = meta.story(() => (
   <div className={classes.KeybindingHintContainer}>
     <Tooltip text="Learn more" keybindingHint="Shift+?" type="label">
       <Link href="#">
@@ -205,20 +207,32 @@ export const KeybindingHint = () => (
       </Link>
     </Tooltip>
   </div>
-)
+))
 
-export const WithMediumDelay = () => (
+export const WithMediumDelay = meta.story(() => (
   <div className={classes.PaddedContainer}>
     <Tooltip text="Tooltip is delayed by 400ms" delay="medium">
       <Button>With delay</Button>
     </Tooltip>
   </div>
-)
+))
 
-export const WithLongDelay = () => (
+export const WithLongDelay = meta.story(() => (
   <div className={classes.PaddedContainer}>
     <Tooltip text="Tooltip is delayed by 1200ms" delay="long">
       <IconButton icon={HeartIcon} variant="invisible" aria-label="Favorite" />
     </Tooltip>
   </div>
-)
+))
+
+// An empty `text` turns the tooltip off without unmounting the trigger, so the trigger keeps focus
+export const ConditionalText = meta.story(() => {
+  const [showTooltip, setShowTooltip] = useState(true)
+  return (
+    <div className={classes.PaddedContainer}>
+      <Tooltip text={showTooltip ? 'Press to turn this tooltip off' : ''}>
+        <Button onClick={() => setShowTooltip(!showTooltip)}>Toggle tooltip</Button>
+      </Tooltip>
+    </div>
+  )
+})

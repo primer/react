@@ -1,5 +1,8 @@
-import type {Meta} from '@storybook/react-vite'
-import {KebabHorizontalIcon, RepoIcon, RepoForkedIcon, StarIcon} from '@primer/octicons-react'
+import preview from '../../.storybook/preview'
+import type {ReactNode} from 'react'
+import {useState} from 'react'
+import {expect, userEvent, within} from 'storybook/test'
+import {KebabHorizontalIcon, PinIcon, RepoIcon, RepoForkedIcon, StarIcon} from '@primer/octicons-react'
 import {ActionList} from '../ActionList'
 import {ActionMenu} from '../ActionMenu'
 import {Button, IconButton} from '../Button'
@@ -7,7 +10,7 @@ import {VisuallyHidden} from '../VisuallyHidden'
 import {Card} from './index'
 import classes from './Card.stories.module.css'
 
-const meta = {
+const meta = preview.type<{args: {children?: ReactNode}}>().meta({
   title: 'Experimental/Components/Card/Features',
   component: Card,
   decorators: [
@@ -17,11 +20,140 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Card>
+})
 
-export default meta
+export const WithLink = meta.type<{args: {children?: ReactNode; fullCardHitArea: boolean}}>().story({
+  render: ({fullCardHitArea}) => (
+    <Card shadow={false} padding="regular">
+      <Card.Icon icon={RepoIcon} />
+      <Card.Heading>
+        <Card.Link href="#primer-react" fullCardHitArea={fullCardHitArea}>
+          primer/react
+        </Card.Link>
+      </Card.Heading>
+      <Card.Description>
+        Use fullCardHitArea to make the entire card a link. The Star action remains separate.
+      </Card.Description>
+      <Card.Metadata>
+        <Button leadingVisual={StarIcon} size="small">
+          Star <VisuallyHidden>primer/react</VisuallyHidden>
+        </Button>
+      </Card.Metadata>
+      <Card.Action>
+        <IconButton icon={KebabHorizontalIcon} aria-label="More options for primer/react" variant="invisible" />
+      </Card.Action>
+    </Card>
+  ),
+  args: {fullCardHitArea: true, children: null},
+})
 
-export const WithImage = () => {
+export const WithButton = meta.type<{args: {children?: ReactNode; fullCardHitArea: boolean}}>().story({
+  render: ({fullCardHitArea}) => {
+    const [opened, setOpened] = useState(false)
+    return (
+      <div className={classes.CardList}>
+        <Card layout="compact" padding="regular" shadow={false}>
+          <Card.Icon icon={RepoIcon} />
+          <Card.Heading>
+            <Card.Button onClick={() => setOpened(true)} fullCardHitArea={fullCardHitArea}>
+              Open repository details
+            </Card.Button>
+          </Card.Heading>
+          <Card.Description>Use a button for an action that does not navigate to another page.</Card.Description>
+        </Card>
+        <Card>
+          <Card.Heading>
+            <Card.Button disabled fullCardHitArea={fullCardHitArea}>
+              Repository details unavailable
+            </Card.Button>
+          </Card.Heading>
+          <Card.Description>A disabled primary action cannot be activated.</Card.Description>
+        </Card>
+        {opened && (
+          <section aria-label="Repository details">
+            <h3>primer/react</h3>
+            <p>{"React components for GitHub's Primer Design System."}</p>
+            <Button onClick={() => setOpened(false)}>Close repository details</Button>
+          </section>
+        )}
+      </div>
+    )
+  },
+  args: {fullCardHitArea: true, children: null},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', {name: 'Open repository details'}))
+    await expect(canvas.getByRole('region', {name: 'Repository details'})).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', {name: 'Close repository details'}))
+    await expect(canvas.queryByRole('region', {name: 'Repository details'})).not.toBeInTheDocument()
+  },
+})
+
+export const CustomContent = meta.story({
+  render: () => {
+    const [pinned, setPinned] = useState<string[]>([])
+    return (
+      <div className={classes.EqualHeightGrid}>
+        {['primer/react', 'primer/primitives-with-a-long-unbroken-repository-name'].map((name, index) => (
+          <Card key={name} padding="regular" borderRadius="medium" shadow={false}>
+            <div className={classes.ComposedBody}>
+              <div className={classes.ComposedHeader}>
+                <Card.Heading className={classes.ComposedHeading}>
+                  <Card.Link href={`#${name}`} fullCardHitArea>
+                    {name}
+                  </Card.Link>
+                </Card.Heading>
+                <IconButton
+                  icon={PinIcon}
+                  variant="invisible"
+                  size="small"
+                  aria-label={`Pin ${name}`}
+                  aria-pressed={pinned.includes(name)}
+                  onClick={() =>
+                    setPinned(value => (value.includes(name) ? value.filter(item => item !== name) : [...value, name]))
+                  }
+                />
+              </div>
+              <Card.Description>
+                {index === 0
+                  ? 'React components.'
+                  : 'Design tokens for color, spacing, typography, and motion, shared across GitHub interfaces.'}
+              </Card.Description>
+              <div className={classes.ComposedFooter}>
+                <Button size="small" leadingVisual={StarIcon}>
+                  Star <VisuallyHidden>{name}</VisuallyHidden>
+                </Button>
+                <ActionMenu>
+                  <ActionMenu.Anchor>
+                    <IconButton
+                      icon={KebabHorizontalIcon}
+                      variant="invisible"
+                      size="small"
+                      aria-label={`More options for ${name}`}
+                    />
+                  </ActionMenu.Anchor>
+                  <ActionMenu.Overlay>
+                    <ActionList>
+                      <ActionList.LinkItem href={`#settings-${name}`}>Repository settings</ActionList.LinkItem>
+                    </ActionList>
+                  </ActionMenu.Overlay>
+                </ActionMenu>
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    )
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement)
+    const pin = canvas.getByRole('button', {name: 'Pin primer/react'})
+    await userEvent.click(pin)
+    await expect(pin).toHaveAttribute('aria-pressed', 'true')
+  },
+})
+
+export const WithImage = meta.story(() => {
   return (
     <Card>
       <Card.Image src="https://github.com/octocat.png" alt="Octocat" />
@@ -29,9 +161,9 @@ export const WithImage = () => {
       <Card.Description>This card uses an edge-to-edge image instead of an icon.</Card.Description>
     </Card>
   )
-}
+})
 
-export const Compact = () => {
+export const Compact = meta.story(() => {
   return (
     <Card layout="compact">
       <Card.Icon icon={RepoIcon} />
@@ -45,9 +177,9 @@ export const Compact = () => {
       </Card.Metadata>
     </Card>
   )
-}
+})
 
-export const WithMetadata = () => {
+export const WithMetadata = meta.story(() => {
   return (
     <Card>
       <Card.Icon icon={RepoIcon} />
@@ -61,9 +193,9 @@ export const WithMetadata = () => {
       </Card.Metadata>
     </Card>
   )
-}
+})
 
-export const WithMenu = () => {
+export const WithMenu = meta.story(() => {
   return (
     <Card>
       <Card.Icon icon={RepoIcon} />
@@ -87,23 +219,9 @@ export const WithMenu = () => {
       </Card.Action>
     </Card>
   )
-}
+})
 
-export const CustomContent = () => (
-  <Card>
-    <div className={classes.CustomContentLayout}>
-      <h3>Custom Content Card</h3>
-      <p>This card uses arbitrary custom content instead of the built-in subcomponents.</p>
-      <ul>
-        <li>Item one</li>
-        <li>Item two</li>
-        <li>Item three</li>
-      </ul>
-    </div>
-  </Card>
-)
-
-export const StandaloneSection = () => (
+export const StandaloneSection = meta.story(() => (
   <Card as="section">
     <Card.Icon icon={RepoIcon} />
     <Card.Heading>primer/react</Card.Heading>
@@ -113,9 +231,9 @@ export const StandaloneSection = () => (
       }
     </Card.Description>
   </Card>
-)
+))
 
-export const InList = () => (
+export const InList = meta.story(() => (
   <ul className={classes.CardList} aria-label="Repositories">
     <li>
       <Card>
@@ -148,7 +266,7 @@ export const InList = () => (
       </Card>
     </li>
   </ul>
-)
+))
 
 /**
  * When several Cards share the same interactive controls (for example "Star"
@@ -157,7 +275,7 @@ export const InList = () => (
  * another's. This story uses `VisuallyHidden` to append the repo name to
  * each button's accessible name — a common pattern across GitHub.
  */
-export const InteractiveContent = () => {
+export const InteractiveContent = meta.story(() => {
   const repos = [{name: 'primer/react'}, {name: 'primer/css'}, {name: 'primer/octicons'}]
 
   return (
@@ -180,4 +298,4 @@ export const InteractiveContent = () => {
       ))}
     </ul>
   )
-}
+})

@@ -2,7 +2,13 @@ import type React from 'react'
 import type {FCWithSlotMarker} from '../utils/types'
 
 export type SegmentedControlDividerProps = {
+  /**
+   * Class name(s) for custom styling.
+   */
   className?: string
+  /**
+   * Inline styles applied to the divider element.
+   */
   style?: React.CSSProperties
 }
 

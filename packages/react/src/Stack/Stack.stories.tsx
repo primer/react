@@ -1,18 +1,14 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {Stack} from '../Stack'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import type {InputType} from 'storybook/internal/csf'
 
-type Story = StoryObj<typeof Stack>
-
-const meta: Meta<typeof Stack> = {
+const meta = preview.meta({
   title: 'Components/Stack',
   component: Stack,
-}
+})
 
-export default meta
-
-export const Default: Story = {
+export const Default = meta.story({
   render: () => (
     <Stack>
       <div
@@ -44,9 +40,9 @@ export const Default: Story = {
       </div>
     </Stack>
   ),
-}
+})
 
-export const Playground: Story = {
+export const Playground = meta.story({
   argTypes: {
     gap: {
       control: {
@@ -129,7 +125,7 @@ export const Playground: Story = {
       },
       type: {
         name: 'enum',
-        value: ['wrap', 'nowrap'],
+        value: ['wrap', 'nowrap', 'balance'],
       },
       table: {
         category: 'Properties',
@@ -219,7 +215,7 @@ export const Playground: Story = {
       },
       type: {
         name: 'enum',
-        value: ['wrap', 'nowrap'],
+        value: ['wrap', 'nowrap', 'balance'],
       },
       table: {
         category: 'Narrow properties',
@@ -309,7 +305,7 @@ export const Playground: Story = {
       },
       type: {
         name: 'enum',
-        value: ['wrap', 'nowrap'],
+        value: ['wrap', 'nowrap', 'balance'],
       },
       table: {
         category: 'Regular properties',
@@ -399,7 +395,7 @@ export const Playground: Story = {
       },
       type: {
         name: 'enum',
-        value: ['wrap', 'nowrap'],
+        value: ['wrap', 'nowrap', 'balance'],
       },
       table: {
         category: 'Wide properties',
@@ -467,7 +463,7 @@ export const Playground: Story = {
       </Stack>
     )
   },
-}
+})
 
 function createArgMetaData(category: string): InputType {
   return {
@@ -483,7 +479,7 @@ function createArgMetaData(category: string): InputType {
   }
 }
 
-export const StackItemPlayground: Story = {
+export const StackItemPlayground = meta.story({
   args: {
     grow: true,
     growNarrow: true,
@@ -556,7 +552,7 @@ export const StackItemPlayground: Story = {
       </Stack>
     )
   },
-}
+})
 
 const types = ['narrow', 'regular', 'wide'] as const
 

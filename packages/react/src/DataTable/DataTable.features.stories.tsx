@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import {
   BookIcon,
   DownloadIcon,
@@ -8,7 +9,7 @@ import {
   TrashIcon,
 } from '@primer/octicons-react'
 import {action} from 'storybook/actions'
-import type {Meta} from '@storybook/react-vite'
+import {expect, userEvent, within} from 'storybook/test'
 import React from 'react'
 import {ActionList} from '../ActionList'
 import {ActionMenu} from '../ActionMenu'
@@ -31,10 +32,10 @@ function DataTableStoryComponent(props: DataTableProps<UniqueRow>) {
   return <DataTable {...props} />
 }
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/DataTable/Features',
   component: DataTableStoryComponent,
-} as Meta<typeof DataTableStoryComponent>
+})
 
 const now = Date.now()
 const Second = 1000
@@ -142,7 +143,7 @@ function uppercase(input: string): string {
   return input[0].toUpperCase() + input.slice(1)
 }
 
-export const WithTitle = () => (
+export const WithTitle = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -200,9 +201,9 @@ export const WithTitle = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithTitleAndSubtitle = () => (
+export const WithTitleAndSubtitle = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -263,9 +264,9 @@ export const WithTitleAndSubtitle = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithSorting = () => {
+export const WithSorting = meta.story(() => {
   const rows = Array.from(data).sort((a, b) => {
     return b.updatedAt - a.updatedAt
   })
@@ -335,9 +336,9 @@ export const WithSorting = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithCustomSorting = () => {
+export const WithCustomSorting = meta.story(() => {
   const rows = Array.from(data).sort((a, b) => {
     return b.updatedAt - a.updatedAt
   })
@@ -416,9 +417,9 @@ export const WithCustomSorting = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithAction = () => (
+export const WithAction = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -483,9 +484,9 @@ export const WithAction = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithActionOnly = () => (
+export const WithActionOnly = meta.story(() => (
   <>
     <Heading as="h2" id="table-title">
       Repositories
@@ -547,9 +548,9 @@ export const WithActionOnly = () => (
       />
     </Table.Container>
   </>
-)
+))
 
-export const WithActions = () => (
+export const WithActions = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -615,9 +616,9 @@ export const WithActions = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithActionsOnly = () => (
+export const WithActionsOnly = meta.story(() => (
   <>
     <Heading as="h2" id="table-title">
       Repositories
@@ -680,9 +681,9 @@ export const WithActionsOnly = () => (
       />
     </Table.Container>
   </>
-)
+))
 
-export const WithRowAction = () => (
+export const WithRowAction = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -760,9 +761,9 @@ export const WithRowAction = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithRowActions = () => (
+export const WithRowActions = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -851,9 +852,9 @@ export const WithRowActions = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithRowActionMenu = () => (
+export const WithRowActionMenu = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -947,9 +948,9 @@ export const WithRowActionMenu = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const MixedColumnWidths = () => (
+export const MixedColumnWidths = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -1013,9 +1014,9 @@ export const MixedColumnWidths = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithCustomHeading = () => (
+export const WithCustomHeading = meta.story(() => (
   <>
     <Heading as="h2" id="repositories">
       Security coverage
@@ -1079,9 +1080,9 @@ export const WithCustomHeading = () => (
       />
     </Table.Container>
   </>
-)
+))
 
-export const WithNoContent = () => {
+export const WithNoContent = meta.story(() => {
   const exampleEmptyData: Array<Repo> = []
   return exampleEmptyData.length === 0 ? (
     <Blankslate border>
@@ -1155,9 +1156,9 @@ export const WithNoContent = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithOverflow = () => (
+export const WithOverflow = meta.story(() => (
   <div className={classes.WithOverflowWrapper}>
     <Table.Container>
       <Table.Title as="h2" id="repositories">
@@ -1220,7 +1221,7 @@ export const WithOverflow = () => (
       />
     </Table.Container>
   </div>
-)
+))
 
 const columnHelper = createColumnHelper<Repo>()
 const columns = [
@@ -1271,7 +1272,7 @@ const columns = [
   }),
 ]
 
-export const WithLoading = () => {
+export const WithLoading = meta.story(() => {
   const [loading] = React.useState(true)
   return (
     <Table.Container>
@@ -1298,9 +1299,9 @@ export const WithLoading = () => {
       )}
     </Table.Container>
   )
-}
+})
 
-export const WithPlaceholderCells = () => (
+export const WithPlaceholderCells = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -1365,9 +1366,9 @@ export const WithPlaceholderCells = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const WithRightAlignedColumns = () => {
+export const WithRightAlignedColumns = meta.story(() => {
   const rows = Array.from(data).sort((a, b) => {
     return b.updatedAt - a.updatedAt
   })
@@ -1447,9 +1448,9 @@ export const WithRightAlignedColumns = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithSortEvents = () => (
+export const WithSortEvents = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -1510,9 +1511,9 @@ export const WithSortEvents = () => (
       initialSortDirection="DESC"
     />
   </Table.Container>
-)
+))
 
-export const WithPagination = () => {
+export const WithPagination = meta.story(() => {
   const pageSize = 10
   const [pageIndex, setPageIndex] = React.useState(0)
   const start = pageIndex * pageSize
@@ -1589,9 +1590,9 @@ export const WithPagination = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithPaginationUsingDefaultPageIndex = () => {
+export const WithPaginationUsingDefaultPageIndex = meta.story(() => {
   const pageSize = 10
   const [pageIndex, setPageIndex] = React.useState(0)
   const start = pageIndex * pageSize
@@ -1669,9 +1670,9 @@ export const WithPaginationUsingDefaultPageIndex = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithNetworkError = () => {
+export const WithNetworkError = meta.story(() => {
   const pageSize = 10
   const [pageIndex, setPageIndex] = React.useState(0)
   const {error, loading, data} = useFlakeyQuery({
@@ -1721,7 +1722,7 @@ export const WithNetworkError = () => {
       />
     </Table.Container>
   )
-}
+})
 
 const repoGroups: Array<DataTableRowGroup<Repo>> = [
   {
@@ -1750,7 +1751,7 @@ const groupedColumns = [
   }),
 ]
 
-export const WithRowSelection = () => {
+export const WithRowSelection = meta.story(() => {
   const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<DataTableRowId>>(() => new Set([2]))
 
   return (
@@ -1770,43 +1771,114 @@ export const WithRowSelection = () => {
       />
     </Table.Container>
   )
-}
+})
+
+export const WithBulkActions = meta.story(() => {
+  const repositories = [
+    {id: 1, name: 'primer/react', visibility: 'Public'},
+    {id: 2, name: 'primer/css', visibility: 'Public'},
+    {id: 3, name: 'github/github', visibility: 'Internal'},
+  ]
+  const titleId = React.useId()
+  const [rows, setRows] = React.useState(repositories)
+  const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<DataTableRowId>>(() => new Set([1]))
+  const resetButtonRef = React.useRef<HTMLButtonElement>(null)
+
+  return (
+    <Table.Container>
+      <Table.Title id={titleId}>Repositories</Table.Title>
+      <Table.Actions>
+        <Button
+          ref={resetButtonRef}
+          onClick={() => {
+            setRows(repositories)
+            setSelectedRows(new Set())
+          }}
+        >
+          Reset repositories
+        </Button>
+      </Table.Actions>
+      <DataTable
+        aria-labelledby={titleId}
+        data={[
+          ...rows.filter(row => row.visibility === 'Internal'),
+          {groupId: 'public', label: 'Public', rows: rows.filter(row => row.visibility === 'Public')},
+        ]}
+        columns={[
+          {header: 'Repository', field: 'name', rowHeader: true, sortBy: 'alphanumeric'},
+          {header: 'Visibility', field: 'visibility'},
+        ]}
+        rowSelection
+        selectedRows={selectedRows}
+        onSelectionChange={({selectedRows: next}) => setSelectedRows(next)}
+        bulkActionsReturnFocusRef={rows.length === 0 ? resetButtonRef : undefined}
+        collapsibleGroups
+        renderBulkActions={({selectedRows: effectiveIds, clearSelection}) => (
+          <>
+            <Button
+              size="small"
+              onClick={() => {
+                setRows(current =>
+                  current.map(row => (effectiveIds.has(row.id) ? {...row, visibility: 'Internal'} : row)),
+                )
+                clearSelection()
+              }}
+            >
+              Make internal
+            </Button>
+            <Button
+              size="small"
+              variant="danger"
+              onClick={() => {
+                setRows(current => current.filter(row => !effectiveIds.has(row.id)))
+                clearSelection()
+              }}
+            >
+              Delete selected
+            </Button>
+          </>
+        )}
+      />
+    </Table.Container>
+  )
+})
 
 const repoGroupsWithDisabledRow = repoGroups.map(group => ({
   ...group,
   rows: group.rows.map(repo => (repo.id === 1 ? {...repo, name: `${repo.name} (not selectable)`} : repo)),
 }))
 
-export const WithGroupedRowSelection = () => {
-  const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<DataTableRowId>>(() => new Set())
+export const WithGroupedRowSelection = meta.story({
+  render: () => {
+    const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<DataTableRowId>>(() => new Set())
 
-  return (
-    <Table.Container>
-      <Table.Title as="h2" id="selectable-repositories-by-visibility">
-        Selectable repositories by visibility
-      </Table.Title>
-      <DataTable
-        aria-labelledby="selectable-repositories-by-visibility"
-        data={repoGroupsWithDisabledRow}
-        columns={groupedColumns}
-        rowSelection
-        selectedRows={selectedRows}
-        isRowSelectable={repo => repo.id !== 1}
-        onSelectionChange={({selectedRows: nextSelectedRows}) => {
-          setSelectedRows(nextSelectedRows)
-        }}
-      />
-    </Table.Container>
-  )
-}
-
-WithGroupedRowSelection.parameters = {
-  docs: {
-    description: {
-      story: '`codeql-dca-worker` is not selectable and is excluded from select-all.',
+    return (
+      <Table.Container>
+        <Table.Title as="h2" id="selectable-repositories-by-visibility">
+          Selectable repositories by visibility
+        </Table.Title>
+        <DataTable
+          aria-labelledby="selectable-repositories-by-visibility"
+          data={repoGroupsWithDisabledRow}
+          columns={groupedColumns}
+          rowSelection
+          selectedRows={selectedRows}
+          isRowSelectable={repo => repo.id !== 1}
+          onSelectionChange={({selectedRows: nextSelectedRows}) => {
+            setSelectedRows(nextSelectedRows)
+          }}
+        />
+      </Table.Container>
+    )
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: '`codeql-dca-worker` is not selectable and is excluded from select-all.',
+      },
     },
   },
-}
+})
 
 const sortableGroupedColumns = [
   columnHelper.column({
@@ -1819,7 +1891,56 @@ const sortableGroupedColumns = [
   groupedColumns[1],
 ]
 
-export const WithStandaloneAndGroupedRowSelection = () => {
+export const WithCollapsibleGroups = meta.story({
+  render: () => {
+    const titleId = React.useId()
+    const [expandedGroups, setExpandedGroups] = React.useState<ReadonlySet<DataTableRowId>>(() => new Set(['public']))
+    return (
+      <Table.Container>
+        <Table.Title as="h2" id={titleId}>
+          Repositories
+        </Table.Title>
+        <Table.Actions>
+          <Button onClick={() => setExpandedGroups(new Set())}>Collapse all groups</Button>
+          <Button onClick={() => setExpandedGroups(new Set(['public']))}>Expand all groups</Button>
+        </Table.Actions>
+        <DataTable
+          aria-labelledby={titleId}
+          data={[
+            {id: 'github', name: 'github/github', visibility: 'Internal'},
+            {
+              groupId: 'public',
+              label: 'Public',
+              rows: [
+                {id: 'react', name: 'primer/react', visibility: 'Public'},
+                {id: 'css', name: 'primer/css', visibility: 'Public'},
+              ],
+            },
+          ]}
+          columns={[
+            {header: 'Repository', field: 'name', rowHeader: true},
+            {header: 'Visibility', field: 'visibility'},
+          ]}
+          collapsibleGroups
+          expandedGroups={expandedGroups}
+          onExpandedGroupsChange={({expandedGroups}) => setExpandedGroups(expandedGroups)}
+          rowSelection
+          defaultSelectedRows={new Set(['react'])}
+        />
+      </Table.Container>
+    )
+  },
+  play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+    const canvas = within(canvasElement)
+    const publicGroup = canvas.getByRole('button', {name: 'Public'})
+    await userEvent.click(publicGroup)
+    await expect(publicGroup).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.keyboard('{Enter}')
+    await expect(publicGroup).toHaveAttribute('aria-expanded', 'true')
+  },
+})
+
+export const WithStandaloneAndGroupedRowSelection = meta.story(() => {
   const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<DataTableRowId>>(() => new Set())
 
   return (
@@ -1839,9 +1960,9 @@ export const WithStandaloneAndGroupedRowSelection = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithSortableGroups = () => (
+export const WithSortableGroups = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="sortable-repositories-by-visibility">
       Sortable repositories by visibility
@@ -1852,7 +1973,7 @@ export const WithSortableGroups = () => (
       columns={sortableGroupedColumns}
     />
   </Table.Container>
-)
+))
 
 interface PaginatedRepository {
   id: number
@@ -1894,7 +2015,7 @@ function getPageData(source: DataTableData<PaginatedRepository>, pageRows: Reado
   })
 }
 
-export const WithGroups = () => {
+export const WithGroups = meta.story(() => {
   const titleId = React.useId()
   const [pageIndex, setPageIndex] = React.useState(0)
   const pageSize = 10
@@ -1923,9 +2044,9 @@ export const WithGroups = () => {
       />
     </Table.Container>
   )
-}
+})
 
-export const WithPaginatedRowSelection = () => {
+export const WithPaginatedRowSelection = meta.story(() => {
   const titleId = React.useId()
   const [pageIndex, setPageIndex] = React.useState(0)
   const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<DataTableRowId>>(() => new Set())
@@ -1962,4 +2083,4 @@ export const WithPaginatedRowSelection = () => {
       />
     </Table.Container>
   )
-}
+})

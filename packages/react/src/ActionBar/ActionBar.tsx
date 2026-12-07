@@ -82,15 +82,25 @@ export type ActionBarProps = {
   className?: string
 
   /**
-   * Horizontal gap scale between items (mirrors Stack gap scale)
+   * Horizontal gap scale between items. Mirrors the Stack gap scale, restricted to `none` or `condensed`.
    * @default 'condensed'
    */
   gap?: GapScale
 } & A11yProps
 
-export type ActionBarIconButtonProps = {disabled?: boolean} & IconButtonProps
+export type ActionBarIconButtonProps = {
+  /**
+   * Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied.
+   */
+  disabled?: boolean
+} & IconButtonProps
 
-export type ActionBarButtonProps = {disabled?: boolean} & ButtonProps
+export type ActionBarButtonProps = {
+  /**
+   * Provides a disabled state for the button. The button will remain focusable, and have `aria-disabled` applied.
+   */
+  disabled?: boolean
+} & ButtonProps
 
 export type ActionBarMenuItemProps =
   | ({
@@ -135,6 +145,7 @@ export type ActionBarMenuProps = {
   'aria-label': string
   /** Icon for the menu button */
   icon: ActionBarIconButtonProps['icon']
+  /** Array of menu items to render in the menu. Each item can be an action, group, or divider. */
   items: ActionBarMenuItemProps[]
   /**
    * Icon displayed when the menu item is overflowing.

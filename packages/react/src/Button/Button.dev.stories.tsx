@@ -1,13 +1,14 @@
+import preview from '../../.storybook/preview'
 import {SearchIcon, TriangleDownIcon, EyeIcon, HeartFillIcon} from '@primer/octicons-react'
 import {useState} from 'react'
 import {Button, IconButton} from '.'
 import {Stack} from '../Stack'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Button/Dev',
-}
+})
 
-export const InvisibleVariants = () => {
+export const InvisibleVariants = meta.story(() => {
   const count = 4
   return (
     <div style={{display: 'flex', flexDirection: 'row', gap: '1rem'}}>
@@ -30,9 +31,9 @@ export const InvisibleVariants = () => {
       <IconButton icon={TriangleDownIcon} variant="invisible" aria-label="Invisible" />
     </div>
   )
-}
+})
 
-export const DisabledButtonVariants = () => {
+export const DisabledButtonVariants = meta.story(() => {
   return (
     <Stack direction="horizontal">
       <Stack align="start">
@@ -85,9 +86,9 @@ export const DisabledButtonVariants = () => {
       </Stack>
     </Stack>
   )
-}
+})
 
-export const LoadingAnnouncement = () => {
+export const LoadingAnnouncement = meta.story(() => {
   const [isLoading, setIsLoading] = useState(false)
 
   return (
@@ -106,9 +107,9 @@ export const LoadingAnnouncement = () => {
       </Stack>
     </Stack>
   )
-}
+})
 
-export const LinkVariantWithUnderlinePreference = () => {
+export const LinkVariantWithUnderlinePreference = meta.story(() => {
   return (
     <Stack gap="spacious">
       <Stack gap="condensed" align="start" data-a11y-link-underlines="true">
@@ -135,4 +136,4 @@ export const LinkVariantWithUnderlinePreference = () => {
       </Stack>
     </Stack>
   )
-}
+})

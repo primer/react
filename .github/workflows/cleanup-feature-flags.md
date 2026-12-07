@@ -27,7 +27,7 @@ tools:
 
 steps:
   - name: Set up Node.js
-    uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+    uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
     with:
       node-version-file: .nvmrc
 
@@ -62,14 +62,13 @@ merge a pull request, or change rollout behavior.
 
 ## Determine which flags are unused
 
-1. Read `.github/skills/feature-flags/SKILL.md`, the repository contribution
+1. Read `.agent/skills/feature-flags/SKILL.md`, the repository contribution
    instructions, and `packages/react/src/FeatureFlags/DefaultFeatureFlags.ts`.
    Also inventory flag-specific registrations in `packages/*/.storybook/`,
    including `featureFlagEnvList`, defaults, toolbar options, and decorators.
    Storybook-only leftovers are candidates even if absent from the defaults.
 2. For each candidate, search tracked source across **all** library workspaces,
-   not just `packages/react/src`. In particular, `packages/styled-react/src`
-   consumes flags exported by `@primer/react/experimental`. Exclude generated
+   not just `packages/react/src`. Exclude generated
    bundles and distinguish runtime code from stories, tests, fixtures, docs,
    comments, and registration/configuration entries.
 3. Trace indirect references as well as literal `useFeatureFlag('name')` calls:
@@ -102,7 +101,7 @@ merge a pull request, or change rollout behavior.
   do not delete tests or snapshots merely to get a passing run. Remove a
   now-empty provider wrapper or unused import only when directly caused by
   this cleanup. Do not modify unrelated files, dependencies, or workflow files.
-- Follow `.github/skills/changesets/SKILL.md`: include a terse patch changeset
+- Follow `.agent/skills/changesets/SKILL.md`: include a terse patch changeset
   for `@primer/react` when changing its published default flag registry.
   Do not add a changeset for Storybook/test-only cleanup; request the
   `skip changeset` label in the PR description in that case.
