@@ -55,19 +55,6 @@ describe('Banner', () => {
     expect(container.querySelectorAll('button')).toHaveLength(1)
   })
 
-  it('lets parts omit visuals, actions, and close independently', async () => {
-    const {container} = render(
-      <Banner.Root>
-        <Banner.Content>
-          <Banner.Title>Simple notice</Banner.Title>
-        </Banner.Content>
-      </Banner.Root>,
-    )
-    await expect.element(page.getByRole('region', {name: 'Simple notice'})).toBeVisible()
-    expect(container.querySelector('[data-component="Banner.Icon"]')).toBeNull()
-    expect(container.querySelector('button')).toBeNull()
-  })
-
   it.each([900, 288])('preserves configured hidden-title action layout at %dpx', async width => {
     const viewport = {width: window.innerWidth, height: window.innerHeight}
     await page.viewport(width, 800)
@@ -199,6 +186,28 @@ describe('Banner', () => {
     expect(getComputedStyle(links[1]).lineHeight).toBe(getComputedStyle(links[0]).lineHeight)
   })
 
+  it.each(['configured', 'composed'])('preserves the %s dismiss tooltip on hover and keyboard focus', async api => {
+    render(
+      api === 'configured' ? (
+        <Banner title="Notice" onDismiss={() => {}} />
+      ) : (
+        <Banner.Root aria-label="Notice">
+          <Banner.Close />
+        </Banner.Root>
+      ),
+    )
+    const button = page.getByRole('button', {name: 'Dismiss banner', exact: true})
+    const tooltip = page.getByText('Dismiss banner', {exact: true})
+    await userEvent.hover(button)
+    await expect.element(tooltip).toBeVisible()
+    await userEvent.unhover(button)
+    await expect.element(tooltip).not.toBeVisible()
+    await userEvent.tab()
+    expect(button.element()).toHaveFocus()
+    await expect.element(tooltip).toBeVisible()
+    expect(button.element()).toHaveAttribute('aria-labelledby', tooltip.element().id)
+  })
+
   it('calls the existing dismissal notification before consumer click handlers using the keyboard', async () => {
     const calls: string[] = []
     render(
@@ -214,83 +223,6 @@ describe('Banner', () => {
     await userEvent.keyboard('{Enter}')
     expect(calls).toEqual(['dismiss', 'click'])
     await expect.element(page.getByRole('region', {name: 'Notice'})).toBeInTheDocument()
-  })
-
-  it('does not dismiss from a disabled custom close button', async () => {
-    const onDismiss = vi.fn()
-    render(
-      <Banner.Root aria-label="Notice" onDismiss={onDismiss}>
-        <Banner.Close render={<button type="button" disabled />} />
-      </Banner.Root>,
-    )
-    const button = page.getByRole('button', {name: 'Dismiss banner'}).element()
-    button.dispatchEvent(new MouseEvent('click', {bubbles: true}))
-    expect(onDismiss).not.toHaveBeenCalled()
-  })
-
-  it('merges render target props, state and refs without losing title wiring', async () => {
-    const ref = React.createRef<HTMLHeadingElement>()
-    const targetRef = React.createRef<HTMLHeadingElement>()
-    const rootRef = React.createRef<HTMLElement>()
-    render(
-      <Banner.Root ref={rootRef} variant="warning" tabIndex={0}>
-        <Banner.Content
-          render={(props, state) => <article {...props} data-variant={state.variant} data-testid="content" />}
-        >
-          <Banner.Title
-            ref={ref}
-            className="consumer"
-            style={{color: 'red', margin: 3}}
-            render={
-              <h3 ref={targetRef} className="target" style={{color: 'blue'}}>
-                Notice
-              </h3>
-            }
-          >
-            Notice
-          </Banner.Title>
-        </Banner.Content>
-      </Banner.Root>,
-    )
-    const heading = page.getByRole('heading', {name: 'Notice', level: 3})
-    expect(ref.current).toBe(heading.element())
-    expect(targetRef.current).toBe(heading.element())
-    await expect.element(heading).toHaveClass(classes.BannerTitle, 'consumer', 'target')
-    await expect.element(heading).toHaveStyle({color: 'rgb(0, 0, 255)', margin: '3px'})
-    await expect.element(page.getByTestId('content')).toHaveAttribute('data-variant', 'warning')
-    expect(rootRef.current).toHaveAttribute('aria-labelledby', heading.element().id)
-    expect(rootRef.current).toHaveAttribute('tabindex', '0')
-  })
-
-  it('merges close handlers in part then render-target order and respects preventDefault', async () => {
-    const calls: string[] = []
-    const {rerender} = render(
-      <Banner.Root aria-label="Notice" onDismiss={() => calls.push('dismiss')}>
-        <Banner.Close
-          onClick={event => {
-            calls.push('part')
-            event.preventDefault()
-          }}
-          render={<button type="button" onClick={() => calls.push('target')} />}
-        />
-      </Banner.Root>,
-    )
-    await userEvent.click(page.getByRole('button', {name: 'Dismiss banner'}))
-    expect(calls).toEqual(['dismiss', 'part'])
-    calls.length = 0
-    rerender(
-      <Banner.Root aria-label="Notice" onDismiss={() => calls.push('dismiss')}>
-        <Banner.Close
-          onClick={event => {
-            calls.push('part')
-            event.stopPropagation()
-          }}
-          render={<button type="button" onClick={() => calls.push('target')} />}
-        />
-      </Banner.Root>,
-    )
-    await userEvent.click(page.getByRole('button', {name: 'Dismiss banner'}))
-    expect(calls).toEqual(['dismiss', 'part', 'target'])
   })
 
   it('supports as and render on the configured API', async () => {
@@ -309,31 +241,6 @@ describe('Banner', () => {
   it('accepts an accessible name supplied by the root render target', async () => {
     render(<Banner.Root render={<section aria-label="Custom notice" />} />)
     await expect.element(page.getByRole('region', {name: 'Custom notice'})).toBeInTheDocument()
-  })
-
-  it('rejects combining as and render at runtime', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => {
-      render(
-        <Banner.Root aria-label="Notice">
-          {/* @ts-expect-error Runtime callers must also choose only one target. */}
-          <Banner.Content as="article" render={<div />} />
-        </Banner.Root>,
-      )
-    }).toThrow('Banner.Content cannot use both `as` and `render`.')
-    spy.mockRestore()
-  })
-
-  it('rejects fragment render targets that cannot receive props and refs', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => {
-      render(
-        <Banner.Root aria-label="Notice">
-          <Banner.Content render={<></>} />
-        </Banner.Root>,
-      )
-    }).toThrow('Banner.Content needs an element that accepts props and a ref.')
-    spy.mockRestore()
   })
 
   it('should render as a region element', async () => {

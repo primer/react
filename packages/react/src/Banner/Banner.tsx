@@ -17,7 +17,7 @@ import classes from './Banner.module.css'
 
 export type BannerVariant = 'critical' | 'info' | 'success' | 'upsell' | 'warning'
 
-type BannerOwnProps = {
+type BannerOwnProps = Partial<Omit<BannerState, 'hasActions'>> & {
   /**
    * Provide an optional label to override the default name for the Banner
    * landmark region
@@ -35,14 +35,6 @@ type BannerOwnProps = {
    * supplemental information about the Banner
    */
   description?: React.ReactNode
-
-  /**
-   * Whether to hide the title visually. The title is still used as the
-   * accessible name.
-   *
-   * @default false
-   */
-  hideTitle?: boolean
 
   /**
    * Provide a custom icon for the Banner. This is only available when `variant` is `info` or `upsell`
@@ -77,36 +69,6 @@ type BannerOwnProps = {
    * required unless `Banner.Title` is used as a child.
    */
   title?: React.ReactNode
-
-  /**
-   * Specify the type of the Banner
-   *
-   * @default 'info'
-   */
-  variant?: BannerVariant
-
-  /**
-   * Specify the layout of the Banner. Compact layout will reduce the padding.
-   *
-   * @default 'default'
-   */
-  layout?: 'default' | 'compact'
-
-  /**
-   * Override the responsive layout of the action buttons. 'inline' layout will
-   * display the buttons inline with the title and description, while 'stacked'
-   * layout will always render the buttons in a new row.
-   *
-   * @default 'default'
-   */
-  actionsLayout?: 'inline' | 'stacked' | 'default'
-
-  /**
-   * Full width banner specifically for use within confined spaces, such as dialogs, tables, cards, or boxes where available space is limited.
-   *
-   * @default false
-   */
-  flush?: boolean
 }
 
 export type BannerProps = BannerOwnProps & Omit<React.ComponentPropsWithoutRef<'section'>, keyof BannerOwnProps>
