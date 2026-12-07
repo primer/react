@@ -1,6 +1,7 @@
 import type React from 'react'
 import type {TooltipDirection} from '../TooltipV2'
 import type {IconProps} from '@primer/octicons-react'
+import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
 
 export type VariantType = 'default' | 'primary' | 'invisible' | 'danger' | 'link'
 
@@ -174,15 +175,9 @@ export type IconButtonProps = ButtonA11yProps & {
   keybindingHint?: string | string[]
 } & Omit<ButtonBaseProps, 'aria-label' | 'aria-labelledby'>
 
-// adopted from React.AnchorHTMLAttributes
-export type LinkButtonProps = {
-  download?: string
+export type LinkButtonProps = AnchorSpecificAttributes & {
+  /**
+   * The URL that the link button navigates to.
+   */
   href?: string
-  hrefLang?: string
-  media?: string
-  ping?: string
-  rel?: string
-  target?: string
-  type?: string
-  referrerPolicy?: React.AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy']
 }

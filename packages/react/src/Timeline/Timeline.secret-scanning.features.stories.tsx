@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Timeline from './Timeline'
 import {
@@ -96,7 +96,7 @@ import {EventSubRow, MutedTime, RealisticTimeline, UserActor, VariantSection} fr
 const SIX7_AVATAR = 'https://avatars.githubusercontent.com/u/4548309?v=4'
 const HUBOT_AVATAR = 'https://avatars.githubusercontent.com/u/480938?v=4'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Events/Secret Scanning',
   component: Timeline,
   subcomponents: {
@@ -107,7 +107,7 @@ export default {
     'Timeline.Break': Timeline.Break,
     'Timeline.Actions': Timeline.Actions,
   },
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
 /**
  * The Created event group — `SecretScanTimeline.eventCreated` (audit § 1).
@@ -121,7 +121,7 @@ export default {
  * Single variant — the live `Creation` case has exactly one rendering (no
  * source / from-PR / from-push branches like Dependabot's Opened).
  */
-export const EventCreated = () => (
+export const EventCreated = meta.story(() => (
   <RealisticTimeline>
     {/* Created — GitHub system actor, ShieldIcon on success (green) */}
     <VariantSection label="Created">
@@ -139,7 +139,7 @@ export const EventCreated = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The Resolution event group — `SecretScanTimeline.eventResolution` (audit § 2).
@@ -160,7 +160,7 @@ export const EventCreated = () => (
  * `(comment)` sub-row from `resolution.comment` — demonstrated on the revoked
  * variant. Actor is always the user.
  */
-export const EventResolution = () => (
+export const EventResolution = meta.story(() => (
   <RealisticTimeline>
     {/* Closed as revoked — the only reason with the purple `done` / ShieldCheck
         badge. Shown WITH an optional resolution-comment sub-row. */}
@@ -310,7 +310,7 @@ export const EventResolution = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The Push-protection / bypass event group —
@@ -322,7 +322,7 @@ export const EventResolution = () => (
  * badge; only the icon + copy differ. The two delegated variants render only
  * for repos with delegated bypass enabled (backend-gated org feature).
  */
-export const EventBypass = () => (
+export const EventBypass = meta.story(() => (
   <RealisticTimeline>
     {/* Bypassed — AlertIcon, default (gray) badge */}
     <VariantSection label="Bypassed push protection">
@@ -373,7 +373,7 @@ export const EventBypass = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The Validity-change event group — `SecretScanTimeline.eventValidity`
@@ -387,7 +387,7 @@ export const EventBypass = () => (
  * …") or MANUAL (`event.actor` present -> user actor + "set validity to …") is
  * decided purely by `!event.actor`. Both forms are shown per bucket.
  */
-export const EventValidityChange = () => (
+export const EventValidityChange = meta.story(() => (
   <RealisticTimeline>
     {/* Active — automated (GitHub), AlertIcon on danger (red) */}
     <VariantSection label="Validity: active (automated)">
@@ -485,7 +485,7 @@ export const EventValidityChange = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The Report event group — `SecretScanTimeline.eventReport` (audit § 5).
@@ -495,7 +495,7 @@ export const EventValidityChange = () => (
  * The case does NOT pass `isGitHubActor`, so the actor is the USER (not the
  * GitHub system actor) — confirmed against the live switch.
  */
-export const EventReport = () => (
+export const EventReport = meta.story(() => (
   <RealisticTimeline>
     {/* Reported — ShieldCheckIcon, default (gray) badge, user actor */}
     <VariantSection label="Reported">
@@ -513,7 +513,7 @@ export const EventReport = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The Metadata event group — added upstream AFTER the original audit.
@@ -529,7 +529,7 @@ export const EventReport = () => (
  * were added to the live `switch` later, so they are built here to keep the
  * story set in sync with `AlertTimeline.tsx`.
  */
-export const EventMetadata = () => (
+export const EventMetadata = meta.story(() => (
   <RealisticTimeline>
     {/* Metadata created — GitHub system actor, FileAddedIcon, default (gray) badge */}
     <VariantSection label="Extended metadata found">
@@ -563,7 +563,7 @@ export const EventMetadata = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The delegated-closure (dismissal) event group —
@@ -588,7 +588,7 @@ export const EventMetadata = () => (
  * variants are shown below. The optional `(comment)` sub-row carries the
  * requester comment (Opened) or reviewer comment (Approved / Denied).
  */
-export const EventClosureRequest = () => (
+export const EventClosureRequest = meta.story(() => (
   <RealisticTimeline>
     {/* Requested — with the reviewer-facing "Review request" primary button and
         a requester comment sub-row. The `[ as {reason}]` clause is the
@@ -691,7 +691,7 @@ export const EventClosureRequest = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The Assignment event group — `SecretScanTimeline.eventAssignments`
@@ -704,7 +704,7 @@ export const EventClosureRequest = () => (
  * derived from which of `assigned_user` / `unassigned_user` is present and
  * whether the actor equals the (un)assignee (self vs other).
  */
-export const EventAssignment = () => (
+export const EventAssignment = meta.story(() => (
   <RealisticTimeline>
     {/* Self-assigned — actor === assignee */}
     <VariantSection label="Self-assigned">
@@ -789,4 +789,4 @@ export const EventAssignment = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))

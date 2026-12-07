@@ -1,13 +1,13 @@
+import preview from '../../.storybook/preview'
 import Link from '.'
-import type {Meta} from '@storybook/react-vite'
 import type {ComponentProps} from '../utils/types'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Link>}>().meta({
   title: 'Components/Link/Dev',
   component: Link,
-} as Meta<ComponentProps<typeof Link>>
+})
 
-export const Inline = () => (
+export const Inline = meta.story(() => (
   <div>
     <div style={{display: 'flex', flexDirection: 'column'}} data-a11y-link-underlines="true">
       [data-a11y-link-underlines=true] (inline links have underline)
@@ -39,4 +39,4 @@ export const Inline = () => (
       </Link>
     </div>
   </div>
-)
+))

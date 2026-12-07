@@ -1,16 +1,16 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Pagination from './Pagination'
 import {StressTest} from '../utils/StressTest'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Pagination>}>().meta({
   title: 'StressTests/Components/Pagination',
   component: Pagination,
-} as Meta<ComponentProps<typeof Pagination>>
+})
 
 const totalIterations = 500
 
-export const PageUpdate = () => {
+export const PageUpdate = meta.story(() => {
   return (
     <StressTest
       componentName="Pagination"
@@ -22,4 +22,4 @@ export const PageUpdate = () => {
       )}
     />
   )
-}
+})

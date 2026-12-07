@@ -1,18 +1,16 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Link from '../Link'
 import {Banner} from '../Banner'
 import {PageLayout} from '../PageLayout'
 import {action} from 'storybook/actions'
 import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
 
-const meta = {
+const meta = preview.meta({
   title: 'Components/Banner',
   component: Banner,
-} satisfies Meta<typeof Banner>
+})
 
-export default meta
-
-export const Default = () => {
+export const Default = meta.story(() => {
   return (
     <Banner
       onDismiss={action('onDismiss')}
@@ -30,14 +28,14 @@ export const Default = () => {
       secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
     />
   )
-}
+})
 
 const iconMap = {
   GitPullRequestIcon: <GitPullRequestIcon />,
   CopilotIcon: <CopilotIcon />,
 }
 
-export const Playground: StoryObj<typeof Banner> = {
+export const Playground = meta.story({
   render: ({onDismiss, primaryAction, secondaryAction, leadingVisual, ...rest}) => {
     // Map the string selection to the actual icon component
     const leadingVisualElement = leadingVisual && iconMap[leadingVisual as keyof typeof iconMap]
@@ -107,4 +105,4 @@ export const Playground: StoryObj<typeof Banner> = {
       options: ['critical', 'info', 'success', 'upsell', 'warning'],
     },
   },
-}
+})

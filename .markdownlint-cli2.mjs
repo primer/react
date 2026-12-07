@@ -1,4 +1,4 @@
-import githubMarkdownOpinions, {init} from '@github/markdownlint-github'
+import {init} from '@github/markdownlint-github'
 
 // Rules we want to turn on but currently have too many violations
 const rulesToEnforce = {

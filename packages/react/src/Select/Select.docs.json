@@ -86,19 +86,11 @@
           "name": "value",
           "derive": true
         }
-      ],
-      "passthrough": {
-        "element": "option",
-        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/option#attributes"
-      }
+      ]
     },
     {
       "name": "Select.OptGroup",
-      "props": [],
-      "passthrough": {
-        "element": "optgroup",
-        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/optgroup#attributes"
-      }
+      "props": []
     }
   ]
 }

@@ -179,11 +179,7 @@
           "name": "ref",
           "type": "React.RefObject<HTMLButtonElement>"
         }
-      ],
-      "passthrough": {
-        "element": "button",
-        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes"
-      }
+      ]
     }
   ]
 }

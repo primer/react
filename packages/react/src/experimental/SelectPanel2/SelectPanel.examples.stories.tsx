@@ -1,3 +1,4 @@
+import preview from '../../../.storybook/preview'
 import React from 'react'
 import {SelectPanel} from './SelectPanel'
 import {ActionList} from '../../ActionList'
@@ -26,14 +27,14 @@ import data from './mock-story-data'
 import sharedClasses from './SelectPanel2.stories.module.css'
 import classes from './SelectPanel.examples.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/SelectPanel/Examples',
   component: SelectPanel,
-}
+})
 
 const getCircle = (color: string) => <div className={sharedClasses.Circle} style={{backgroundColor: `#${color}`}} />
 
-export const Minimal = () => {
+export const Minimal = meta.story(() => {
   const initialSelectedLabels = data.issue.labelIds // mock initial state: has selected labels
   const [selectedLabelIds, setSelectedLabelIds] = React.useState<string[]>(initialSelectedLabels)
 
@@ -87,9 +88,9 @@ export const Minimal = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const WithGroups = () => {
+export const WithGroups = meta.story(() => {
   /* Selection */
   const initialAssigneeIds = data.issue.assigneeIds // mock initial state
   const [selectedAssigneeIds, setSelectedAssigneeIds] = React.useState<string[]>(initialAssigneeIds)
@@ -213,9 +214,9 @@ export const WithGroups = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const AsyncWithSuspendedList = () => {
+export const AsyncWithSuspendedList = meta.story(() => {
   const [query, setQuery] = React.useState('')
 
   const onSearchInputChange: React.ChangeEventHandler<HTMLInputElement> = event => {
@@ -250,7 +251,7 @@ export const AsyncWithSuspendedList = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
 const SuspendedActionList: React.FC<{query: string}> = ({query}) => {
   const fetchedData: typeof data = use(getData({key: 'suspended-action-list'}))
@@ -359,7 +360,7 @@ const SearchableUserList: React.FC<{
   `data` is already pre-fetched with the issue
   `users` are fetched async on search
 */
-export const AsyncSearchWithUseTransition = () => {
+export const AsyncSearchWithUseTransition = meta.story(() => {
   const [isPending, startTransition] = React.useTransition()
 
   const [query, setQuery] = React.useState('')
@@ -406,9 +407,9 @@ export const AsyncSearchWithUseTransition = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const OpenFromMenu = () => {
+export const OpenFromMenu = meta.story(() => {
   /* Open state */
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [selectPanelOpen, setSelectPanelOpen] = React.useState(false)
@@ -505,9 +506,9 @@ export const OpenFromMenu = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const WithFilterButtons = () => {
+export const WithFilterButtons = meta.story(() => {
   const [selectedFilter, setSelectedFilter] = React.useState<'branches' | 'tags'>('branches')
 
   /* Selection */
@@ -551,7 +552,7 @@ export const WithFilterButtons = () => {
 
   React.useEffect(
     function updateSearchResults() {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-derived-state
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-derived-state
       setSearchResults(query, selectedFilter)
     },
     [query, selectedFilter],
@@ -631,9 +632,9 @@ export const WithFilterButtons = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const ShortSelectPanel = () => {
+export const ShortSelectPanel = meta.story(() => {
   const initialChannels = {GitHub: false, Email: false}
   const [channels, setChannels] = React.useState(initialChannels)
   const [onlyFailures, setOnlyFailures] = React.useState(false)
@@ -690,9 +691,9 @@ export const ShortSelectPanel = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const InsideSidebar = () => {
+export const InsideSidebar = meta.story(() => {
   const [selectedTag, setSelectedTag] = React.useState<string>()
   const [sidebarOpen, setSidebarOpen] = React.useState(false)
 
@@ -731,9 +732,9 @@ export const InsideSidebar = () => {
       )}
     </>
   )
-}
+})
 
-export const NestedSelection = () => {
+export const NestedSelection = meta.story(() => {
   const [panelToShow, setPanelToShow] = React.useState<null | 'repos' | 'pull_requests'>(null)
 
   const anchorRef = React.useRef<HTMLButtonElement>(null)
@@ -861,9 +862,9 @@ export const NestedSelection = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const WithinForm = () => {
+export const WithinForm = meta.story(() => {
   const [selectedTag, setSelectedTag] = React.useState<string>()
 
   const onSubmit = () => {
@@ -892,9 +893,9 @@ export const WithinForm = () => {
       </FormControl>
     </>
   )
-}
+})
 
-export const CreateNewRow = () => {
+export const CreateNewRow = meta.story(() => {
   const initialSelectedLabels = data.issue.labelIds // mock initial state: has selected labels
   const [selectedLabelIds, setSelectedLabelIds] = React.useState<string[]>(initialSelectedLabels)
 
@@ -1046,7 +1047,7 @@ export const CreateNewRow = () => {
       )}
     </>
   )
-}
+})
 
 const CreateNewLabelDialog = ({
   initialValue,
