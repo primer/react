@@ -37,7 +37,7 @@ export const ComposedWithoutVisual = meta.story({
           <Banner.Description>Choose the next step when you are ready.</Banner.Description>
         </Banner.Content>
         <Banner.Actions>
-          <Banner.PrimaryAction as="a" href="#setup">
+          <Banner.PrimaryAction as="a" onClick={action('Primary')} href="#setup">
             Continue setup
           </Banner.PrimaryAction>
         </Banner.Actions>
@@ -81,12 +81,12 @@ export const ComposedHiddenTitleAndActions = meta.story({
         </Banner.Content>
         <Banner.Actions
           primaryAction={
-            <Banner.PrimaryAction as="a" href="#settings">
+            <Banner.PrimaryAction as="a" onClick={action('Primary')} href="#settings">
               Open settings
             </Banner.PrimaryAction>
           }
           secondaryAction={
-            <Banner.SecondaryAction as="a" href="#later">
+            <Banner.SecondaryAction as="a" onClick={action('Secondary')} href="#later">
               Remind me later
             </Banner.SecondaryAction>
           }
@@ -109,7 +109,7 @@ export const Critical = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -127,7 +127,7 @@ export const Info = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -146,7 +146,7 @@ export const Success = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -165,7 +165,7 @@ export const Upsell = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -184,7 +184,7 @@ export const Warning = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -203,7 +203,7 @@ export const Dismiss = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -221,15 +221,15 @@ export const DismissWithActions = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
         </>
       }
       onDismiss={action('onDismiss')}
-      primaryAction={<Banner.PrimaryAction>Button</Banner.PrimaryAction>}
-      secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
+      primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Button</Banner.PrimaryAction>}
+      secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Button</Banner.SecondaryAction>}
     />
   )
 })
@@ -242,7 +242,7 @@ export const WithHiddenTitle = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -261,15 +261,15 @@ export const WithHiddenTitleAndActions = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
         </>
       }
       variant="warning"
-      primaryAction={<Banner.PrimaryAction>Button</Banner.PrimaryAction>}
-      secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
+      primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Button</Banner.PrimaryAction>}
+      secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Button</Banner.SecondaryAction>}
     />
   )
 })
@@ -282,7 +282,7 @@ export const DismissibleWithHiddenTitleAndActions = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -290,8 +290,8 @@ export const DismissibleWithHiddenTitleAndActions = meta.story(() => {
       }
       onDismiss={action('onDismiss')}
       variant="warning"
-      primaryAction={<Banner.PrimaryAction>Button</Banner.PrimaryAction>}
-      secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
+      primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Button</Banner.PrimaryAction>}
+      secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Button</Banner.SecondaryAction>}
     />
   )
 })
@@ -304,7 +304,7 @@ export const DismissibleWithHiddenTitleAndSecondaryAction = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
@@ -312,7 +312,11 @@ export const DismissibleWithHiddenTitleAndSecondaryAction = meta.story(() => {
       }
       onDismiss={action('onDismiss')}
       variant="warning"
-      secondaryAction={<Banner.SecondaryAction leadingVisual={GitPullRequestIcon}>Button</Banner.SecondaryAction>}
+      secondaryAction={
+        <Banner.SecondaryAction onClick={action('Secondary')} leadingVisual={GitPullRequestIcon}>
+          Button
+        </Banner.SecondaryAction>
+      }
     />
   )
 })
@@ -324,14 +328,14 @@ export const WithActions = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
         </>
       }
-      primaryAction={<Banner.PrimaryAction>Button</Banner.PrimaryAction>}
-      secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
+      primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Button</Banner.PrimaryAction>}
+      secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Button</Banner.SecondaryAction>}
       variant="warning"
     />
   )
@@ -350,7 +354,7 @@ export const CustomIcon = meta.story(() => {
 })
 
 export const FlushInsideDialog = meta.story(() => {
-  const onDialogClose = React.useCallback(() => {}, [])
+  const onDialogClose = React.useCallback((gesture: 'close-button' | 'escape') => action('onClose')(gesture), [])
 
   return (
     <Dialog

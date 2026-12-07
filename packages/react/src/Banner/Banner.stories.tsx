@@ -19,14 +19,14 @@ export const Default = meta.story(() => {
       description={
         <>
           GitHub users are{' '}
-          <Link inline href="#">
+          <Link inline href="#" onClick={action('Link')}>
             now required
           </Link>{' '}
           to enable two-factor authentication as an additional security measure.
         </>
       }
-      primaryAction={<Banner.PrimaryAction>Button</Banner.PrimaryAction>}
-      secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
+      primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Button</Banner.PrimaryAction>}
+      secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Button</Banner.SecondaryAction>}
     />
   )
 })
@@ -43,8 +43,8 @@ export const DefaultWithParts = meta.story({
           <Banner.Description>Protect your account with an additional security measure.</Banner.Description>
         </Banner.Content>
         <Banner.Actions>
-          <Banner.SecondaryAction>Remind me later</Banner.SecondaryAction>
-          <Banner.PrimaryAction>Enable now</Banner.PrimaryAction>
+          <Banner.SecondaryAction onClick={action('Secondary')}>Remind me later</Banner.SecondaryAction>
+          <Banner.PrimaryAction onClick={action('Primary')}>Enable now</Banner.PrimaryAction>
         </Banner.Actions>
       </Banner.Container>
       <Banner.Close />
@@ -72,9 +72,15 @@ export const Playground = meta.story({
           <Banner
             aria-label="Pane level banner"
             onDismiss={onDismiss ? action('onDismiss') : undefined}
-            primaryAction={primaryAction ? <Banner.PrimaryAction>{primaryAction}</Banner.PrimaryAction> : null}
+            primaryAction={
+              primaryAction ? (
+                <Banner.PrimaryAction onClick={action('Primary')}>{primaryAction}</Banner.PrimaryAction>
+              ) : null
+            }
             secondaryAction={
-              secondaryAction ? <Banner.SecondaryAction>{secondaryAction}</Banner.SecondaryAction> : null
+              secondaryAction ? (
+                <Banner.SecondaryAction onClick={action('Secondary')}>{secondaryAction}</Banner.SecondaryAction>
+              ) : null
             }
             leadingVisual={leadingVisualElement}
             {...rest}
@@ -85,9 +91,15 @@ export const Playground = meta.story({
           <Banner
             aria-label="Content level banner"
             onDismiss={onDismiss ? action('onDismiss') : undefined}
-            primaryAction={primaryAction ? <Banner.PrimaryAction>{primaryAction}</Banner.PrimaryAction> : null}
+            primaryAction={
+              primaryAction ? (
+                <Banner.PrimaryAction onClick={action('Primary')}>{primaryAction}</Banner.PrimaryAction>
+              ) : null
+            }
             secondaryAction={
-              secondaryAction ? <Banner.SecondaryAction>{secondaryAction}</Banner.SecondaryAction> : null
+              secondaryAction ? (
+                <Banner.SecondaryAction onClick={action('Secondary')}>{secondaryAction}</Banner.SecondaryAction>
+              ) : null
             }
             leadingVisual={leadingVisualElement}
             {...rest}
