@@ -153,7 +153,7 @@ type RenderOptions<Props, State> =
     }
 ```
 
-`Props` includes the part's ref, and `State` describes its current state. The full component types also need to preserve the props and ref type of the element chosen with `as` or `render`.
+`Props` includes the part's ref, and `State` describes its current state. The full component types also need to preserve the props and ref type of the element chosen with `as` or `render`. JSX can erase the target type of a supplied `render` element, so put target-specific refs and handlers on that element.
 
 ### Prop merging and refs (ADR-025)
 
@@ -253,9 +253,11 @@ function closeAndReturnFocus() {
   badgeRef.current?.focus()
 }
 
-;<Tooltip ref={badgeRef} text={finding.shortExplanation} _privateDisableTooltip={open}>
-  <IconButton icon={riskIcons[finding.riskLevel]} aria-label={`${finding.title}: ${finding.riskLevel} risk`} />
-</Tooltip>
+const trigger = (
+  <Tooltip ref={badgeRef} text={finding.shortExplanation} _privateDisableTooltip={open}>
+    <IconButton icon={riskIcons[finding.riskLevel]} aria-label={`${finding.title}: ${finding.riskLevel} risk`} />
+  </Tooltip>
+)
 ```
 
 The popup code, omitted here, also adds an Escape listener and moves focus into the details.

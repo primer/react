@@ -479,9 +479,12 @@
 
   ```tsx
   import {FeatureFlags} from '@primer/react/experimental'
-  ;<FeatureFlags flags={{primer_react_timeline_list_semantics: true}}>
-    <Timeline>…</Timeline>
-  </FeatureFlags>
+
+  const timeline = (
+    <FeatureFlags flags={{primer_react_timeline_list_semantics: true}}>
+      <Timeline>…</Timeline>
+    </FeatureFlags>
+  )
   ```
 
 ## 38.27.0

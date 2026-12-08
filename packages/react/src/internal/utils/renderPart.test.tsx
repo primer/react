@@ -2,7 +2,13 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, it} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
-import {useRenderPart, validateRenderProp, type PartRenderProp} from './renderPart'
+import {
+  getElementRef,
+  getRenderElementProps,
+  useRenderPart,
+  validateRenderProp,
+  type PartRenderProp,
+} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
@@ -31,7 +37,22 @@ const Part = React.forwardRef<HTMLButtonElement, PartProps>(function Part(
   })
 })
 
+const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  function CustomButton(props, ref) {
+    return <button data-component="CustomButton" {...props} ref={ref} type="button" />
+  },
+)
+
 describe('useRenderPart', () => {
+  it('extracts element props without a ref and ignores render functions', () => {
+    const ref = React.createRef<HTMLButtonElement>()
+    const element = <button className="target" ref={ref} type="button" />
+    const renderFunction = () => <button type="button" />
+
+    expect(getRenderElementProps(element)).toEqual({className: 'target', type: 'button'})
+    expect(getRenderElementProps(renderFunction)).toBeUndefined()
+  })
+
   it('merges element props, handlers and refs in component, consumer and target order', async () => {
     const calls: string[] = []
     const partRef = React.createRef<HTMLButtonElement>()
@@ -87,6 +108,32 @@ describe('useRenderPart', () => {
     await expect.element(button).toHaveAttribute('data-active', 'true')
     await expect.element(button).toHaveAttribute('data-component', 'TestPart')
     expect(ref.current).toBe(button.element())
+  })
+
+  it('preserves the selector of custom targets used with as or render', async () => {
+    const {rerender} = render(
+      <Part as={CustomButton} className="consumer">
+        Continue
+      </Part>,
+    )
+    const button = page.getByRole('button', {name: 'Continue'})
+    await expect.element(button).toHaveAttribute('data-component', 'CustomButton')
+    await expect.element(button).toHaveClass('consumer')
+
+    rerender(<Part className="consumer" render={<CustomButton>Continue</CustomButton>} />)
+    await expect.element(button).toHaveAttribute('data-component', 'CustomButton')
+    await expect.element(button).toHaveClass('consumer')
+  })
+
+  it('rejects legacy string refs on render elements with a useful error', () => {
+    // React 18 accepts string refs even though React 19's types do not.
+    const legacyProps: React.ButtonHTMLAttributes<HTMLButtonElement> = Object.assign(
+      {type: 'button' as const},
+      {ref: 'legacy'},
+    )
+    expect(() => getElementRef(<button {...legacyProps} type="button" />)).toThrow(
+      'String refs are not supported on `render` elements. Use an object or callback ref instead.',
+    )
   })
 
   it('applies forced props after consumer props while retaining the merged ref', async () => {

@@ -1,41 +1,41 @@
 import React from 'react'
 import {expectTypeOf} from 'vitest'
+import {PlusIcon} from '@primer/octicons-react'
+import {IconButton} from '../../Button'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
 
 declare const Part: PolymorphicRenderComponent<'button', object, RenderProps, State>
+declare const DefaultPart: PolymorphicRenderComponent<'button'>
+declare const PartWithoutRef: PolymorphicRenderComponent<
+  'button',
+  object,
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  State
+>
+declare const PartWithBroadRenderRef: PolymorphicRenderComponent<
+  'button',
+  object,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & {ref?: React.RefCallback<HTMLElement>},
+  State
+>
+declare const PartWithChildren: PolymorphicRenderComponent<'button', {children?: React.ReactNode}>
+declare const PartWithDefaultedComponent: PolymorphicRenderComponent<typeof DefaultedLabel>
+declare const dynamicElement: 'a' | 'button'
+declare const dynamicComponent: 'button' | typeof Link
+declare const dynamicReservedComponent: 'button' | typeof RequiresRender
+declare const dynamicLabelComponent: typeof RequiredLabel | typeof OptionalLabel
+declare const dynamicChildrenComponent: typeof RequiredChildren | typeof OptionalChildren
+declare const broadElement: React.ElementType
 
 const buttonRef = React.createRef<HTMLButtonElement>()
 const anchorRef = React.createRef<HTMLAnchorElement>()
-
-;<Part
-  ref={buttonRef}
-  onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLButtonElement>()}
-/>
-;<Part
-  as="a"
-  href="/details"
-  ref={anchorRef}
-  onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLAnchorElement>()}
-/>
-;<Part
-  render={(props, state) => {
-    expectTypeOf(props).toEqualTypeOf<RenderProps>()
-    expectTypeOf(state).toEqualTypeOf<State>()
-    return <button {...props} type="button" />
-  }}
-  ref={buttonRef}
-/>
-;<Part render={<button type="button">Continue</button>} ref={buttonRef} />
-;<Part
-  render={
-    <a ref={anchorRef} href="/details">
-      Details
-    </a>
-  }
-/>
+const elementRef = React.createRef<HTMLElement>()
+const buttonOnlyClick: React.MouseEventHandler<HTMLButtonElement> = event => event.currentTarget.checkValidity()
+const dynamicClick: React.MouseEventHandler<HTMLAnchorElement | HTMLButtonElement> = event =>
+  event.currentTarget.focus()
 
 const Link = React.forwardRef<HTMLAnchorElement, {to: string} & React.ComponentPropsWithoutRef<'a'>>(
   ({to, children, ...props}, ref) => (
@@ -45,13 +45,9 @@ const Link = React.forwardRef<HTMLAnchorElement, {to: string} & React.ComponentP
   ),
 )
 
-;<Part as={Link} to="/details" ref={anchorRef} />
-
 function WrappedPart(props: PolymorphicRenderProps<'button', object, RenderProps, State, 'a'>) {
   return <Part {...props} />
 }
-
-;<WrappedPart as="a" href="/details" ref={anchorRef} />
 
 function WrappedGenericPart<As extends React.ElementType = 'button'>(
   props: PolymorphicRenderProps<'button', object, RenderProps, State, As>,
@@ -59,15 +55,196 @@ function WrappedGenericPart<As extends React.ElementType = 'button'>(
   return <Part {...props} />
 }
 
-;<WrappedGenericPart as="a" href="/details" ref={anchorRef} />
+function RequiresRender({label, render}: {label: string; render: () => React.ReactNode}) {
+  return (
+    <>
+      {label}
+      {render()}
+    </>
+  )
+}
 
-// @ts-expect-error The default button requires a button ref.
-;<Part ref={anchorRef} />
-// @ts-expect-error The default button does not accept anchor attributes.
-;<Part href="/details" />
-// @ts-expect-error The selected anchor requires an anchor ref.
-;<Part as="a" ref={buttonRef} />
-// @ts-expect-error The selected component requires its own props.
-;<Part as={Link} />
-// @ts-expect-error as and render are mutually exclusive.
-;<Part as="a" render={<button type="button" />} />
+function RequiresAs({as, href}: {as: 'a'; href: string}) {
+  return <a href={href}>{as}</a>
+}
+
+function OptionalRender({label, render}: {label: string; render?: () => React.ReactNode}) {
+  return (
+    <>
+      {label}
+      {render?.()}
+    </>
+  )
+}
+
+const DefaultedRender = Object.assign(
+  React.forwardRef<HTMLButtonElement, {render: () => React.ReactNode}>(({render}, ref) => (
+    <button ref={ref} type="button">
+      {render()}
+    </button>
+  )),
+  {defaultProps: {render: () => 'Details'}},
+)
+
+const DefaultedLabel = Object.assign(
+  React.forwardRef<HTMLButtonElement, {label: string}>(({label}, ref) => (
+    <button ref={ref} type="button">
+      {label}
+    </button>
+  )),
+  {defaultProps: {label: 'Details'}},
+)
+
+function RequiredChildren({children}: {children: string}) {
+  return <span>{children.toUpperCase()}</span>
+}
+
+function OptionalChildren({children}: {children?: string}) {
+  return <span>{children}</span>
+}
+
+function RequiredLabel({label}: {label: string}) {
+  return <span>{label}</span>
+}
+
+function OptionalLabel({label}: {label?: string}) {
+  return <span>{label}</span>
+}
+
+const cases = [
+  () => (
+    <Part
+      ref={buttonRef}
+      onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLButtonElement>()}
+    />
+  ),
+  () => (
+    <Part
+      as="a"
+      href="/details"
+      ref={anchorRef}
+      onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLAnchorElement>()}
+    />
+  ),
+  () => (
+    <Part
+      render={(props, state) => {
+        expectTypeOf(props).toEqualTypeOf<RenderProps>()
+        expectTypeOf(state).toEqualTypeOf<State>()
+        return <button {...props} type="button" />
+      }}
+      ref={buttonRef}
+    />
+  ),
+  () => <Part render={<button type="button">Continue</button>} ref={buttonRef} />,
+  () => (
+    <Part
+      render={
+        <a ref={anchorRef} href="/details">
+          Details
+        </a>
+      }
+    />
+  ),
+  () => <Part as={Link} to="/details" ref={anchorRef} />,
+  () => <WrappedPart as="a" href="/details" ref={anchorRef} />,
+  () => <WrappedGenericPart as="a" href="/details" ref={anchorRef} />,
+  () => <WrappedGenericPart ref={buttonRef} />,
+  // @ts-expect-error The default button requires a button ref.
+  () => <Part ref={anchorRef} />,
+  // @ts-expect-error The default button does not accept anchor attributes.
+  () => <Part href="/details" />,
+  // @ts-expect-error The selected button does not accept anchor attributes.
+  () => <Part as="button" href="/details" />,
+  // @ts-expect-error The selected anchor requires an anchor ref.
+  () => <Part as="a" ref={buttonRef} />,
+  // @ts-expect-error The selected component requires its own props.
+  () => <Part as={Link} />,
+  // @ts-expect-error as and render are mutually exclusive.
+  () => <Part as="a" render={<button type="button" />} />,
+  () => (
+    <DefaultPart
+      render={props => {
+        expectTypeOf(props.ref).toEqualTypeOf<React.Ref<HTMLButtonElement> | undefined>()
+        return <button {...props} type="button" />
+      }}
+    />
+  ),
+  // @ts-expect-error The default button's ref does not accept an anchor ref.
+  () => <DefaultPart render={<button type="button" />} ref={anchorRef} />,
+  () => (
+    <PartWithoutRef
+      render={props => {
+        expectTypeOf(props.ref).toEqualTypeOf<React.RefAttributes<HTMLButtonElement>['ref']>()
+        return <button {...props} type="button" />
+      }}
+    />
+  ),
+  // @ts-expect-error The default button's ref does not accept an anchor ref.
+  () => <PartWithoutRef render={<button type="button" />} ref={anchorRef} />,
+  // @ts-expect-error A broad callback ref does not change the default button's ref type.
+  () => <PartWithBroadRenderRef render={props => <button {...props} type="button" />} ref={anchorRef} />,
+  () => (
+    <PartWithBroadRenderRef
+      ref={elementRef}
+      render={props => {
+        expectTypeOf(props.ref).toEqualTypeOf<React.RefCallback<HTMLElement> | undefined>()
+        return <button {...props} type="button" />
+      }}
+    />
+  ),
+  () => <PartWithDefaultedComponent />,
+  () => <PartWithDefaultedComponent render={<DefaultedLabel />} />,
+  () => (
+    <PartWithDefaultedComponent
+      render={props => {
+        expectTypeOf(props.label).toEqualTypeOf<string | undefined>()
+        return <button type="button">{props.label ?? 'Fallback'}</button>
+      }}
+    />
+  ),
+  () => <PartWithChildren as={RequiredChildren}>Details</PartWithChildren>,
+  // @ts-expect-error The selected component requires children.
+  () => <PartWithChildren as={RequiredChildren} />,
+  // @ts-expect-error The selected component requires string children.
+  () => <PartWithChildren as={RequiredChildren}>{42}</PartWithChildren>,
+  () => <PartWithChildren as={dynamicChildrenComponent}>Details</PartWithChildren>,
+  // @ts-expect-error One possible component requires string children.
+  () => <PartWithChildren as={dynamicChildrenComponent} />,
+  // @ts-expect-error A fully widened target must be narrowed before relying on button-specific props.
+  () => <Part as={broadElement} onClick={event => event.currentTarget.checkValidity()} />,
+  // @ts-expect-error A fully widened target must be narrowed.
+  () => <Part as={broadElement} className="shared" />,
+  // @ts-expect-error A target requiring render cannot receive it through as.
+  () => <Part as={RequiresRender} label="Details" />,
+  // @ts-expect-error A target requiring as cannot receive it through as.
+  () => <Part as={RequiresAs} href="/details" />,
+  () => <Part as={OptionalRender} label="Details" />,
+  () => <DefaultedRender />,
+  () => <Part as={DefaultedRender} />,
+  () => <Part as={IconButton} icon={PlusIcon} aria-label="Continue" />,
+  // @ts-expect-error IconButton requires an accessible label.
+  () => <Part as={IconButton} icon={PlusIcon} />,
+  // @ts-expect-error IconButton defaults to a button, not an anchor.
+  () => <Part as={IconButton} icon={PlusIcon} aria-label="Continue" href="/details" />,
+  () => <Part as={dynamicElement} className="shared" />,
+  () => <Part as={dynamicElement} onClick={dynamicClick} />,
+  () => <Part as={dynamicElement} onClick={event => event.currentTarget.focus()} />,
+  // @ts-expect-error href is not valid for every possible selected element.
+  () => <Part as={dynamicElement} href="/details" />,
+  // @ts-expect-error The selected element may be an anchor.
+  () => <Part as={dynamicElement} ref={buttonRef} />,
+  // @ts-expect-error The selected element may be an anchor.
+  () => <Part as={dynamicElement} onClick={buttonOnlyClick} />,
+  // @ts-expect-error The selected element may be an anchor.
+  () => <Part as={dynamicElement} onClick={event => event.currentTarget.checkValidity()} />,
+  // @ts-expect-error The selected element may be a button.
+  () => <Part as={dynamicElement} onClick={event => event.currentTarget.href.toUpperCase()} />,
+  // @ts-expect-error The selected component may require a destination.
+  () => <Part as={dynamicComponent} />,
+  // @ts-expect-error A selected component requires a reserved prop.
+  () => <Part as={dynamicReservedComponent} />,
+  () => <Part as={dynamicLabelComponent} label="Details" />,
+  // @ts-expect-error One possible component requires a label.
+  () => <Part as={dynamicLabelComponent} />,
+]
