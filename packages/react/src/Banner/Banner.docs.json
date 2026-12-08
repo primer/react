@@ -47,7 +47,7 @@
     {
       "name": "Banner.Title",
       "props": [
-        {"name": "as", "derive": true},
+        {"name": "as", "derive": true, "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'"},
         {"name": "render", "derive": true}
       ]
     },
