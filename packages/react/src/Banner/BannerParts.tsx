@@ -53,7 +53,9 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
   const titleId = useId()
   const internalRef = React.useRef<HTMLElement>(null)
   const state = {variant, layout, actionsLayout, flush, hideTitle, hasActions}
-  const renderAttributes = getRenderElementProps<React.AriaAttributes>(render)
+  const renderAttributes = getRenderElementProps<React.AriaAttributes>(
+    typeof render === 'function' ? undefined : render,
+  )
 
   useDevOnlyEffect(() => {
     const root = internalRef.current
@@ -192,7 +194,8 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
 ) {
   const {state, onDismiss} = useBannerContext()
   const labelledBy =
-    props['aria-labelledby'] ?? getRenderElementProps<React.AriaAttributes>(render)?.['aria-labelledby']
+    props['aria-labelledby'] ??
+    getRenderElementProps<React.AriaAttributes>(typeof render === 'function' ? undefined : render)?.['aria-labelledby']
   return useRenderPart<BannerCloseRenderProps, BannerState>({
     partName: 'Banner.Close',
     defaultElement: IconButton,
