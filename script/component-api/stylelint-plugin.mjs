@@ -5,7 +5,6 @@ const messages = stylelint.utils.ruleMessages(ruleName, {
   missing: 'Wrap component styles in `@layer primer.components.<Name>`',
 })
 
-// STYLE-01: a CSS Module declares `@layer primer.components.*`.
 const rule = enabled => (root, result) => {
   if (!enabled) return
   let found = false

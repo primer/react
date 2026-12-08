@@ -89,7 +89,6 @@ test('lists documented, non-deprecated components that have their own directory'
   assert.equal(directories.Tooltip, 'packages/react/src/TooltipV2')
   assert.equal(directories.Tabs, 'packages/react/src/experimental/Tabs')
 
-  // A PR head that adds a component is read from its own checkout.
   const head = mkdtempSync(path.join(tmpdir(), 'component-api-head-'))
   try {
     mkdirSync(path.join(head, 'packages/react/src/NewThing'), {recursive: true})

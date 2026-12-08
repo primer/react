@@ -45,7 +45,7 @@ network:
 
 engine:
   id: copilot
-  # Grade serially: sub-agents used 1,518 of 1,620 credits on Dec 5.
+  # Grade one component at a time, without sub-agents.
   args: ['--excluded-tools', 'task']
 
 imports:

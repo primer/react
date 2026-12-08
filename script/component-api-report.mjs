@@ -196,7 +196,7 @@ export async function verifyCitations(report, repoRoot, readText = file => readF
       }
       const count = lineCounts.get(file)
       assert(count !== null, `${finding.id} cites a missing file: ${citation.path}`)
-      // A directory citation, for example under STRUCTURE-01, has no lines to check.
+      // A directory citation has no lines to check.
       if (count === 'directory') continue
       const lines = citedLines(citation.line)
       assert(lines, `${finding.id} cites a line that is not a number or range: ${citation.line}`)

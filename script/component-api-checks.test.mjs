@@ -149,7 +149,6 @@ test('allows slot lookups and flags direct child mapping and disables for review
   assert.equal(disabled.verdict, 'UNRESOLVED')
   assert.match(disabled.evidence, /Disabled: .*Widget\.tsx:2 \(@eslint-react\/no-children-map\)/)
 
-  // A hit recorded in eslint-suppressions.json is a known violation, not a disable.
   write('Widget/Widget.tsx', 'const items = React.Children.map(children, child => child)\n')
   writeFileSync(
     path.join(repoRoot, 'eslint-suppressions.json'),
@@ -321,7 +320,6 @@ test('maps harness results to check rows', async () => {
   assert.match(unobserved.reason, /Primer attaches no handler/)
   assert.equal((await rows('Widget', report()))['API-01'].verdict, 'NOT MEASURED')
 
-  // ACCESS-01 is never N/A. A closed overlay shows no role, so the check is not measured.
   const access = verdict => [{component: 'Widget', part: 'Widget', results: [result('ACCESS-01', verdict)]}]
   const closed = (await rows('Widget', report(access('not observed'))))['ACCESS-01']
   assert.equal(closed.verdict, 'NOT MEASURED')

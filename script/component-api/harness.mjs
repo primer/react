@@ -1,4 +1,3 @@
-// Merge harness results (component-api-merge.test.tsx) as check rows.
 import {documents, list, ownParts, row} from './rows.mjs'
 
 export const harnessFile = 'packages/react/src/__tests__/component-api-merge.test.tsx'
@@ -30,7 +29,6 @@ function describe(results) {
   )
 }
 
-// One audit row from the harness results for every part.
 function harnessRow(id, results) {
   const result = {id}
   const by = verdict => results.filter(entry => entry.verdict === verdict)
@@ -64,7 +62,6 @@ function harnessRow(id, results) {
           ? 'No part exposes a role the harness can see, for example a closed overlay. A reviewer checks the open state'
           : 'No part shows which handler ran first',
     }
-  // ACCESS-01 is never N/A: the harness only shows that it could not check a part.
   if (passed.length === 0 && missing.length === 0 && id === 'ACCESS-01')
     return {...result, verdict: 'NOT MEASURED', evidence, reason: 'No part renders an element the harness can check'}
   if (passed.length === 0 && missing.length === 0)

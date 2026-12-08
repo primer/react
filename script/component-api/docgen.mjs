@@ -1,4 +1,3 @@
-// doc-gen source: parts and props for every docs.json, and repository-wide summaries from them.
 import path from 'node:path'
 import {readFileSync} from 'node:fs'
 import {docsFiles} from './structure.mjs'
@@ -34,7 +33,7 @@ const plainProps = props =>
     .map(({name, type, required, defaultValue, description}) => ({name, type, required, defaultValue, description}))
 
 // A difference is `inherited` when docs.json omits a prop that another documented component
-// declares and this component forwards untouched. See the rubric's check script section.
+// declares and this component forwards untouched.
 const differences = (entry, summary, isInherited) =>
   Object.values(summary)
     .map(result => {

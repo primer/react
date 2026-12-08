@@ -164,7 +164,7 @@ function lintRow(check, files, messages, repoRoot) {
   return row(check.id, check.none.verdict, `${check.none.evidence}${extra}`, check.none.reason)
 }
 
-// One row per lint-backed check. `files` holds the component's source, test and CSS files.
+// `files` holds the component's source, test and CSS files.
 export async function runLint(repoRoot, files) {
   const messages = [
     ...(await eslintMessages(repoRoot, files.source, rulesFor('source'))),

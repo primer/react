@@ -270,7 +270,6 @@ async function readPullRequest(api, number, repository) {
   return {number: pr.number, sha: pr.head.sha, files}
 }
 
-// Components documented at another commit, such as a PR head that adds one.
 async function listComponentsAt(sha) {
   git(['fetch', '--no-tags', '--depth=1', 'origin', sha])
   const directory = await mkdtemp(path.join(os.tmpdir(), 'component-api-source-'))
@@ -525,7 +524,6 @@ async function commandSummarize(values, env) {
   }
 }
 
-// Writes the agent's component list, audited SHA and each component's previous audit.
 export async function commandPrepare(values) {
   const {run, batch, entries} = await readJson(path.join(values.plan, 'plan.json'))
   assert(batch.length >= 1 && batch.length <= maxBatchSize, `Expected 1 to ${maxBatchSize} components`)
