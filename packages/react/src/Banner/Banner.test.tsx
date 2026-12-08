@@ -128,8 +128,7 @@ describe('Banner', () => {
           </Banner.Root>
         </>,
       )
-      const configured = container.querySelector<HTMLElement>('[data-component="Banner"]')!
-      const composed = container.querySelector<HTMLElement>('[data-component="Banner.Root"]')!
+      const [configured, composed] = Array.from(container.querySelectorAll<HTMLElement>('[data-component="Banner"]'))
       expect(composed).toHaveAccessibleName('Account notice')
       expect(composed.getBoundingClientRect().height).toBe(configured.getBoundingClientRect().height)
       for (const selector of ['Banner.Description', 'Banner.PrimaryAction', 'Banner.SecondaryAction']) {
