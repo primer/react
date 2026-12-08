@@ -1,7 +1,6 @@
 import React from 'react'
 import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {reactMajorVersion} from '../../utils/environment'
-import {invariant} from '../../utils/invariant'
 import {mergeProps} from '../../utils/mergeProps'
 import type {DistributiveOmit} from '../../utils/modern-polymorphic'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../../utils/polymorphic'
@@ -14,6 +13,8 @@ export type TargetComponentProps<As extends React.ElementType> =
 export type PartRenderProp<RenderProps, State> =
   | React.ReactElement
   | ((props: RenderProps, state: State) => React.ReactElement)
+
+type RefElement<Props> = Props extends React.RefAttributes<infer Element> ? Element : HTMLElement
 
 export type PartAsProps<
   DefaultElement extends React.ElementType,
@@ -39,10 +40,10 @@ export type PartRenderElementProps<
   As extends React.ElementType = DefaultElement,
 > = OwnProps &
   DistributiveOmit<React.ComponentPropsWithoutRef<DefaultElement>, keyof OwnProps | 'as' | 'render'> &
-  React.RefAttributes<HTMLElement> & {
+  React.RefAttributes<RefElement<RenderProps>> & {
     as?: As & never
     /**
-     * Replace the default element with a custom element or render function receiving merged props and state. Cannot be combined with `as`.
+     * Replace the default element with a custom element or render function receiving merged props and state. The part ref keeps the part's documented element type; set a differently typed target ref on the supplied element. Cannot be combined with `as`.
      */
     render: PartRenderProp<RenderProps, State>
   }
@@ -77,22 +78,37 @@ export function getElementRef<T extends Element = HTMLElement>(element: React.Re
 }
 
 export function getRenderElementProps<Props extends object = React.HTMLAttributes<HTMLElement>>(
-  render: unknown,
+  render: React.ReactElement<Props> | undefined,
 ): Omit<Props, 'ref'> | undefined {
-  if (!React.isValidElement<Props & {ref?: unknown}>(render)) {
+  if (!render) {
     return undefined
   }
   const props = {...render.props}
-  delete props.ref
+  delete (props as Props & {ref?: unknown}).ref
   return props
 }
 
 export function validateRenderProp(partName: string, asProp: unknown, render: unknown): void {
-  invariant(!(asProp !== undefined && render !== undefined), `${partName} cannot use both \`as\` and \`render\`.`)
-  invariant(
-    asProp !== React.Fragment && !(React.isValidElement(render) && render.type === React.Fragment),
-    `${partName} needs an element that accepts props and a ref.`,
-  )
+  if (asProp !== undefined && render !== undefined) {
+    throw new Error(`${partName} cannot use both \`as\` and \`render\`.`)
+  }
+
+  if (asProp === React.Fragment) {
+    throw new Error(`${partName} needs an element that accepts props and a ref.`)
+  }
+
+  if (render !== undefined && typeof render !== 'function') {
+    // This is the explicit render target, not child-type recognition.
+    // eslint-disable-next-line primer-local/element-type-check
+    if (!React.isValidElement(render)) {
+      throw new Error(`${partName} \`render\` must be a React element or a render function.`)
+    }
+
+    // eslint-disable-next-line primer-local/element-type-check
+    if (render.type === React.Fragment) {
+      throw new Error(`${partName} needs an element that accepts props and a ref.`)
+    }
+  }
 }
 
 export interface UseRenderPartOptions<
@@ -132,15 +148,13 @@ export function useRenderPart<
 }: UseRenderPartOptions<RenderProps, State, Element>): React.ReactElement {
   validateRenderProp(partName, asProp, render)
 
-  const renderElement = React.isValidElement<React.HTMLAttributes<HTMLElement>>(render) ? render : undefined
+  const renderElement = typeof render === 'function' ? undefined : render
   const renderElementRef = renderElement ? getElementRef<Element>(renderElement) : undefined
   const mergedRef = useMergedRefs(internalRef, useMergedRefs(ref, renderElementRef))
 
   const Component: React.ElementType = asProp ?? defaultElement
-  const isNative = renderElement ? typeof renderElement.type === 'string' : !render && typeof Component === 'string'
   const selectorValue = dataComponent === undefined ? partName : dataComponent
-  const basePrimerProps =
-    isNative && selectorValue !== null ? {'data-component': selectorValue, ...primerProps} : primerProps
+  const basePrimerProps = selectorValue !== null ? {'data-component': selectorValue, ...primerProps} : primerProps
 
   const renderElementProps = getRenderElementProps(renderElement)
   const mergedProps = mergeProps(mergeProps(basePrimerProps, consumerProps), renderElementProps ?? {})
@@ -150,5 +164,11 @@ export function useRenderPart<
     return render(elementProps, state)
   }
 
-  return renderElement ? React.cloneElement(renderElement, elementProps) : React.createElement(Component, elementProps)
+  if (renderElement) {
+    // Cloning the explicit render target is required to merge the part's props and refs onto it.
+    // eslint-disable-next-line @eslint-react/no-clone-element
+    return React.cloneElement(renderElement, elementProps)
+  }
+
+  return React.createElement(Component, elementProps)
 }

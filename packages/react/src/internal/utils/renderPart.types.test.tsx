@@ -26,6 +26,15 @@ const anchorRef = React.createRef<HTMLAnchorElement>()
     expectTypeOf(state).toEqualTypeOf<State>()
     return <button {...props} type="button" />
   }}
+  ref={buttonRef}
+/>
+;<Part render={<button type="button">Continue</button>} ref={buttonRef} />
+;<Part
+  render={
+    <a ref={anchorRef} href="/details">
+      Details
+    </a>
+  }
 />
 
 const Link = React.forwardRef<HTMLAnchorElement, {to: string} & React.ComponentPropsWithoutRef<'a'>>(

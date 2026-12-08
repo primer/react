@@ -69,7 +69,7 @@ describe('useRenderPart', () => {
     expect(calls).toEqual(['primer', 'consumer', 'target'])
   })
 
-  it('passes merged props, state and ref to consumer-owned render callbacks without adding an identifier', async () => {
+  it('passes merged props, state, ref and the part identifier to consumer-owned render callbacks', async () => {
     const ref = React.createRef<HTMLButtonElement>()
     render(
       <Part
@@ -85,7 +85,7 @@ describe('useRenderPart', () => {
     const button = page.getByRole('button', {name: 'Continue'})
     await expect.element(button).toHaveClass('consumer')
     await expect.element(button).toHaveAttribute('data-active', 'true')
-    await expect.element(button).not.toHaveAttribute('data-component')
+    await expect.element(button).toHaveAttribute('data-component', 'TestPart')
     expect(ref.current).toBe(button.element())
   })
 
@@ -102,7 +102,7 @@ describe('useRenderPart', () => {
     expect(ref.current).toBe(button.element())
   })
 
-  it('rejects conflicting targets and fragments during development', () => {
+  it('rejects conflicting targets and fragments', () => {
     expect(() => validateRenderProp('TestPart', 'a', <button type="button" />)).toThrow(
       'TestPart cannot use both `as` and `render`.',
     )
@@ -111,6 +111,15 @@ describe('useRenderPart', () => {
     )
     expect(() => validateRenderProp('TestPart', undefined, <></>)).toThrow(
       'TestPart needs an element that accepts props and a ref.',
+    )
+  })
+
+  it('rejects invalid render values at runtime', () => {
+    expect(() => validateRenderProp('TestPart', undefined, 'button')).toThrow(
+      'TestPart `render` must be a React element or a render function.',
+    )
+    expect(() => validateRenderProp('TestPart', undefined, null)).toThrow(
+      'TestPart `render` must be a React element or a render function.',
     )
   })
 })
