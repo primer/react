@@ -150,18 +150,40 @@ export function getElementRef<T extends Element = HTMLElement>(element: React.Re
   return ref
 }
 
+function supportsDeferredFlightElements(): boolean {
+  return reactMajorVersion >= 19 || isExperimentalReactVersion
+}
+
+function isDeferredFlightElement(value: unknown): boolean {
+  return (
+    supportsDeferredFlightElements() &&
+    typeof value === 'object' &&
+    value !== null &&
+    '$$typeof' in value &&
+    value.$$typeof === Symbol.for('react.lazy')
+  )
+}
+
+function isFragmentTarget(target: unknown): boolean {
+  // eslint-disable-next-line primer-local/element-type-check
+  return target === React.Fragment || (React.isValidElement(target) && target.type === React.Fragment)
+}
+
+function canSetDataComponent(
+  renderElement: React.ReactElement | undefined,
+  hasRenderCallback: boolean,
+  Component: React.ElementType,
+): boolean {
+  if (renderElement) return typeof renderElement.type === 'string'
+  return hasRenderCallback || typeof Component === 'string'
+}
+
 function resolveRenderProp<RenderProps, State>(
   render: PartRenderProp<RenderProps, State> | undefined,
 ): PartRenderProp<RenderProps, State> | undefined
 function resolveRenderProp(render: unknown): unknown
 function resolveRenderProp(render: unknown): unknown {
-  if (
-    (reactMajorVersion < 19 && !isExperimentalReactVersion) ||
-    typeof render !== 'object' ||
-    render === null ||
-    !('$$typeof' in render) ||
-    render.$$typeof !== Symbol.for('react.lazy')
-  ) {
+  if (!isDeferredFlightElement(render)) {
     return render
   }
 
@@ -195,22 +217,16 @@ export function validateRenderProp(partName: string, asProp: unknown, render: un
     throw new Error(`${partName} cannot use both \`as\` and \`render\`.`)
   }
 
-  if (asProp === React.Fragment) {
-    throw new Error(`${partName} needs an element that accepts props and a ref.`)
+  const resolvedRender = resolveRenderProp(render)
+  const isRenderElement = resolvedRender !== undefined && typeof resolvedRender !== 'function'
+  // This is the explicit render target, not child-type recognition.
+  // eslint-disable-next-line primer-local/element-type-check
+  if (isRenderElement && !React.isValidElement(resolvedRender)) {
+    throw new Error(`${partName} \`render\` must be a React element or a render function.`)
   }
 
-  const resolvedRender = resolveRenderProp(render)
-  if (resolvedRender !== undefined && typeof resolvedRender !== 'function') {
-    // This is the explicit render target, not child-type recognition.
-    // eslint-disable-next-line primer-local/element-type-check
-    if (!React.isValidElement(resolvedRender)) {
-      throw new Error(`${partName} \`render\` must be a React element or a render function.`)
-    }
-
-    // eslint-disable-next-line primer-local/element-type-check
-    if (resolvedRender.type === React.Fragment) {
-      throw new Error(`${partName} needs an element that accepts props and a ref.`)
-    }
+  if (isFragmentTarget(asProp) || isFragmentTarget(resolvedRender)) {
+    throw new Error(`${partName} needs an element that accepts props and a ref.`)
   }
 }
 
@@ -258,9 +274,7 @@ export function useRenderPart<
 
   const Component: React.ElementType = asProp ?? defaultElement
   const selectorValue = dataComponent === undefined ? partName : dataComponent
-  const canSetSelector = renderElement
-    ? typeof renderElement.type === 'string'
-    : typeof resolvedRender === 'function' || typeof Component === 'string'
+  const canSetSelector = canSetDataComponent(renderElement, typeof resolvedRender === 'function', Component)
   const basePrimerProps =
     canSetSelector && selectorValue !== null ? {'data-component': selectorValue, ...primerProps} : primerProps
 
