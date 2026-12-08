@@ -2,13 +2,11 @@ import {clsx} from 'clsx'
 import {useMergedRefs} from '../hooks'
 import React, {
   useContext,
-  useEffect,
   useRef,
   type ChangeEventHandler,
   type InputHTMLAttributes,
   type ReactElement,
 } from 'react'
-import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import {CheckboxGroupContext} from '../CheckboxGroup/CheckboxGroupContext'
 import classes from './Checkbox.module.css'
@@ -73,7 +71,15 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): ReactElement<any> => {
     const checkboxRef = useRef<HTMLInputElement>(null)
-    const mergedRef = useMergedRefs(checkboxRef, ref)
+    const setIndeterminate = React.useCallback(
+      (node: HTMLInputElement | null) => {
+        if (node) {
+          node.indeterminate = indeterminate || false
+        }
+      },
+      [indeterminate, checked],
+    )
+    const mergedRef = useMergedRefs(checkboxRef, setIndeterminate)
     const checkboxGroupContext = useContext(CheckboxGroupContext)
     const handleOnChange: ChangeEventHandler<HTMLInputElement> = e => {
       checkboxGroupContext.onChange && checkboxGroupContext.onChange(e)
@@ -97,26 +103,9 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       value,
       name: value,
       ...rest,
+      'aria-checked': indeterminate ? ('mixed' as const) : undefined,
     }
 
-    useLayoutEffect(() => {
-      if (checkboxRef.current) {
-        checkboxRef.current.indeterminate = indeterminate || false
-      }
-    }, [indeterminate, checked])
-
-    useEffect(() => {
-      const {current: checkbox} = checkboxRef
-      if (!checkbox) {
-        return
-      }
-
-      if (indeterminate) {
-        checkbox.setAttribute('aria-checked', 'mixed')
-      } else {
-        checkbox.setAttribute('aria-checked', checkbox.checked ? 'true' : 'false')
-      }
-    })
     return (
       <input
         {...inputProps}
