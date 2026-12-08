@@ -56,13 +56,25 @@ describe('Checkbox', () => {
 
   it('renders an indeterminate prop correctly', async () => {
     const handleChange = vi.fn()
-    render(<Checkbox indeterminate checked onChange={handleChange} />)
+    const {rerender} = render(<Checkbox indeterminate checked onChange={handleChange} />)
 
     const checkbox = page.getByRole('checkbox')
 
     await expect.element(checkbox).toBePartiallyChecked()
+    await expect.element(checkbox).toHaveAttribute('aria-checked', 'mixed')
     expect(checkbox.element()).toHaveProperty('checked', false)
     expect(checkbox.element()).toHaveProperty('indeterminate', true)
+
+    rerender(<Checkbox indeterminate checked={false} onChange={handleChange} />)
+
+    await expect.element(checkbox).toBePartiallyChecked()
+    expect(checkbox.element()).toHaveProperty('indeterminate', true)
+
+    rerender(<Checkbox checked={false} onChange={handleChange} />)
+
+    await expect.element(checkbox).not.toBePartiallyChecked()
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
+    expect(checkbox.element()).toHaveProperty('indeterminate', false)
   })
 
   it('renders an inactive checkbox state correctly', async () => {
@@ -95,17 +107,17 @@ describe('Checkbox', () => {
     await expect.element(checkbox).not.toBeChecked()
   })
 
-  it('renders an aria-checked attribute correctly', async () => {
+  it('only sets aria-checked for the indeterminate state', async () => {
     const handleChange = vi.fn()
     const {rerender} = render(<Checkbox checked={false} onChange={handleChange} />)
 
     const checkbox = page.getByRole('checkbox')
 
-    await expect.element(checkbox).toHaveAttribute('aria-checked', 'false')
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
 
     rerender(<Checkbox checked={true} onChange={handleChange} />)
 
-    await expect.element(checkbox).toHaveAttribute('aria-checked', 'true')
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
 
     rerender(<Checkbox indeterminate checked onChange={handleChange} />)
 
