@@ -73,7 +73,7 @@ function MyFancyBox({children}) {
 }
 
 // usage
-const example = <MyFancyBox>I have a blue border!</MyFancyBox>
+;<MyFancyBox>I have a blue border!</MyFancyBox>
 ```
 
 I call this "first class" because the JSX children that are defined between your component's opening and closing tags are wrapped up into a special prop called `children`. It is the component's responsibility to render those children in the appropriate spot.
@@ -119,7 +119,7 @@ function WordWrap({text, charactersPerLine}) {
 }
 
 // usage
-const example = <WordWrap text="the quick brown fox jumps over the lazy dog" charactersPerLine={5} />
+;<WordWrap text="the quick brown fox jumps over the lazy dog" charactersPerLine={5} />
 ```
 
 For further customization, one could imagine an optional `renderLine` prop that is used to give consumers control over the way a single line is rendered (see the section "Customization of content passed as data" below).
@@ -148,7 +148,7 @@ function MyFancyBox({contents}) {
 }
 
 // usage
-const example = <MyFancyBox contents="I have a blue border!" />
+;<MyFancyBox contents="I have a blue border!" />
 ```
 
 This example is so esoteric that I think it's obvious which is superior. The original has a less-complex implementation and a clearer API (in the second, just looking at the usage example, there is no way to know that contents can also accept a React element or a function callback).
@@ -184,7 +184,7 @@ function WordWrap({children, charactersPerLine}) {
 }
 
 // usage
-const example = <WordWrap charactersPerLine={5}>the quick brown fox jumps over the lazy dog</WordWrap>
+;<WordWrap charactersPerLine={5}>the quick brown fox jumps over the lazy dog</WordWrap>
 ```
 
 Let's get the obvious out of the way: the component implementation is more complex. Instead of receiving the raw text as a prop, the component has to iterate through its children, figure out which ones are text nodes, and build up the string.
