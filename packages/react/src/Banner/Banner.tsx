@@ -152,7 +152,13 @@ export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(func
 
 type HeadingElement = 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
-type BannerTitleOwnProps = object
+type BannerTitleOwnProps = {
+  /**
+   * The heading element to render the title as.
+   * @default 'h2'
+   */
+  as?: HeadingElement
+}
 
 export type BannerTitleProps<As extends HeadingElement = 'h2'> = PolymorphicRenderProps<
   'h2',
@@ -275,8 +281,9 @@ export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(func
   })
 }) as PolymorphicRenderComponent<'div', BannerActionsOwnProps, BannerRenderProps, BannerState>
 
-type BannerActionOwnProps = Omit<ButtonProps, keyof React.ComponentPropsWithRef<'button'> | 'variant' | 'as'>
-export type BannerActionRenderProps = BannerRenderProps & React.ButtonHTMLAttributes<HTMLElement>
+type BannerActionOwnProps = Omit<ButtonProps, keyof React.ComponentPropsWithRef<'button'> | 'variant'> &
+  Pick<ButtonProps, 'disabled'>
+export type BannerActionRenderProps = React.ButtonHTMLAttributes<HTMLElement> & React.RefAttributes<HTMLButtonElement>
 export type BannerPrimaryActionProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
   'button',
   BannerActionOwnProps,

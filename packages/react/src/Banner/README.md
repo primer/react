@@ -8,11 +8,14 @@ Import `Banner` from `@primer/react`. Provide a title and description, and use `
 
 ```tsx
 import {Banner} from '@primer/react'
-;<Banner
-  title="Protect your account"
-  description="Enable two-factor authentication to add another layer of security."
-  variant="warning"
-/>
+
+export default () => (
+  <Banner
+    title="Protect your account"
+    description="Enable two-factor authentication to add another layer of security."
+    variant="warning"
+  />
+)
 ```
 
 ### Hide or customize the visual
