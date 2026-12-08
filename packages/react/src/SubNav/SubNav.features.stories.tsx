@@ -22,7 +22,7 @@ export const Selected = meta.story(() => (
   </SubNav>
 ))
 
-export const AlignRight = () => (
+export const AlignRight = meta.story(() => (
   <SubNav aria-label="Main" align="right">
     <SubNav.Links>
       <SubNav.Link href="#home" selected>
@@ -32,9 +32,9 @@ export const AlignRight = () => (
       <SubNav.Link href="#support">Support</SubNav.Link>
     </SubNav.Links>
   </SubNav>
-)
+))
 
-export const Full = () => (
+export const Full = meta.story(() => (
   <SubNav aria-label="Main" full>
     <SubNav.Links>
       <SubNav.Link href="#home" selected>
@@ -44,4 +44,4 @@ export const Full = () => (
       <SubNav.Link href="#support">Support</SubNav.Link>
     </SubNav.Links>
   </SubNav>
-)
+))
