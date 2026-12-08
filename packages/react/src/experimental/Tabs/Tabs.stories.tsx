@@ -1,15 +1,13 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../../.storybook/preview'
 import React from 'react'
 import {Tabs, TabList, Tab, TabPanel} from './Tabs'
 
-const meta = {
+const meta = preview.meta({
   title: 'Experimental/Components/Tabs',
   component: Tabs,
-} satisfies Meta<typeof Tabs>
+})
 
-export default meta
-
-export const Default = () => {
+export const Default = meta.story(() => {
   return (
     <Tabs defaultValue="one">
       <TabList aria-label="Tabs">
@@ -22,4 +20,4 @@ export const Default = () => {
       <TabPanel value="three">Panel three</TabPanel>
     </Tabs>
   )
-}
+})

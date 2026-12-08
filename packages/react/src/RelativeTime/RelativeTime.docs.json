@@ -22,21 +22,23 @@
     {
       "name": "datetime",
       "type": "string",
-      "defaultValue": "",
-      "required": true,
       "description": "An ISO8601 time representing the time"
     },
     {
       "name": "date",
-      "type": "string",
-      "defaultValue": "",
+      "type": "Date | null",
       "description": "Instead of passing the `datetime`, it is possible to pass a full `Date` object into the `date` prop"
     },
     {
       "name": "format",
-      "type": "'auto' | 'micro' | 'elapsed'",
+      "type": "'auto' | 'micro' | 'elapsed' | 'relative' | 'duration' | 'datetime'",
       "defaultValue": "'auto'",
       "description": "The format with which to display the time"
+    },
+    {
+      "name": "formatStyle",
+      "type": "'long' | 'short' | 'narrow'",
+      "description": "The width of the units used in the formatted time. Defaults to `'narrow'` for the `elapsed` and `micro` formats, `'short'` for `datetime`, and `'long'` otherwise."
     },
     {
       "name": "tense",
@@ -46,9 +48,9 @@
     },
     {
       "name": "precision",
-      "type": "'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'",
+      "type": "'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond'",
       "defaultValue": "'second'",
-      "description": "The precision to use when displaying an elapsed time"
+      "description": "The precision to use when displaying an elapsed time. Defaults to `'minute'` for the `micro` format."
     },
     {
       "name": "threshold",
@@ -60,88 +62,69 @@
       "name": "prefix",
       "type": "string",
       "defaultValue": "'on'",
-      "description": "The prefix to use when displaying a localised (non relative) date"
+      "description": "The prefix to use when displaying a localised (non relative) date. Defaults to an empty string for the `datetime` format."
     },
     {
       "name": "second",
       "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
       "description": "The format with which to render seconds"
     },
     {
       "name": "minute",
       "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
       "description": "The format with which to render minutes"
     },
     {
       "name": "hour",
       "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
       "description": "The format with which to render hours"
     },
     {
       "name": "weekday",
       "type": "'short' | 'long' | 'narrow'",
-      "defaultValue": "",
       "description": "The format with which to render weekdays"
     },
     {
       "name": "day",
       "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
+      "defaultValue": "'numeric'",
       "description": "The format with which to render days"
     },
     {
       "name": "month",
       "type": "'numeric' | '2-digit' | 'short' | 'long' | 'narrow'",
-      "defaultValue": "'numeric'",
-      "description": "The format with which to render months"
+      "defaultValue": "'short'",
+      "description": "The format with which to render months. Defaults to the `formatStyle` for the `datetime` format."
     },
     {
       "name": "year",
       "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
-      "description": "The format with which to render years"
+      "description": "The format with which to render years. Defaults to `'numeric'` when the date is not in the current year."
     },
     {
       "name": "timeZoneName",
       "type": "'long' | 'short' | 'shortOffset' | 'longOffset' | 'shortGeneric' | 'longGeneric'",
-      "defaultValue": "",
       "description": "The format with which to render the time zone"
-    },
-    {
-      "name": "formatStyle",
-      "type": "'long' | 'short' | 'narrow'",
-      "defaultValue": "",
-      "description": "The style with which to render the formatted value. Defaults depend on `format`"
     },
     {
       "name": "timeZone",
       "type": "string",
-      "defaultValue": "",
       "description": "The IANA time zone used to format the date. Defaults to the nearest ancestor's `time-zone` attribute"
-    },
-    {
-      "name": "ref",
-      "type": "React.RefObject<RelativeTimeElement>"
     },
     {
       "name": "noTitle",
       "type": "boolean",
-      "defaultValue": "",
+      "defaultValue": "false",
       "description": "Removes the `title` attribute provided on the element by default"
     },
     {
       "name": "onRelativeTimeUpdated",
-      "type": "null | (event: RelativeTimeUpdatedEvent) => void",
-      "description": "",
-      "defaultValue": ""
+      "type": "((event: RelativeTimeUpdatedEvent) => void) | null",
+      "description": "Called when the displayed text of the element changes"
     },
     {
-      "name": "as",
-      "type": "React.ElementType",
-      "defaultValue": "\"relative-time\""
+      "name": "ref",
+      "type": "React.Ref<RelativeTimeElement>"
     }
   ],
   "subcomponents": []

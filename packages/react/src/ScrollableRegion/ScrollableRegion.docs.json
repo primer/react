@@ -1,0 +1,28 @@
+{
+  "id": "scrollable_region",
+  "name": "ScrollableRegion",
+  "status": "draft",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/experimental",
+  "props": [
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "Labels the region when it overflows. Provide either `aria-label` or `aria-labelledby`."
+    },
+    {
+      "name": "aria-labelledby",
+      "type": "string",
+      "description": "Id of the element that labels the region when it overflows. Provide either `aria-label` or `aria-labelledby`."
+    },
+    {
+      "name": "children",
+      "type": "React.ReactNode"
+    },
+    {
+      "name": "className",
+      "type": "string"
+    }
+  ]
+}

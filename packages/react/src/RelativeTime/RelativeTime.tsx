@@ -53,80 +53,89 @@ function toISOString(date: Date | null | undefined): string | undefined {
   return date.toISOString()
 }
 
-const RelativeTime = React.forwardRef<RelativeTimeElement, RelativeTimeProps>(
-  function RelativeTime(allProps, forwardedRef) {
-    const {
-      date: dateProp,
-      datetime,
-      children,
-      className,
-      noTitle,
-      second,
-      minute,
-      hour,
-      weekday,
-      day,
-      month,
-      year,
-      timeZoneName,
+const RelativeTime: React.ForwardRefExoticComponent<
+  React.PropsWithoutRef<RelativeTimeProps> & React.RefAttributes<RelativeTimeElement>
+> = React.forwardRef<RelativeTimeElement, RelativeTimeProps>(function RelativeTime(allProps, forwardedRef) {
+  const {
+    date: dateProp,
+    datetime,
+    children,
+    className,
+    noTitle,
+    second,
+    minute,
+    hour,
+    weekday,
+    day,
+    month,
+    year,
+    timeZoneName,
+    prefix,
+    threshold,
+    tense,
+    precision,
+    format,
+    formatStyle,
+    timeZone,
+    onRelativeTimeUpdated,
+    ...props
+  } = allProps
+  const elementRef = useRef<RelativeTimeElement>(null)
+  const ref = useMergedRefs(forwardedRef, elementRef)
+
+  // `onRelativeTimeUpdated` is a property-only callback on the element, so it is applied on the client.
+  useEffect(() => {
+    const element = elementRef.current
+    if (!element) return
+    element.onRelativeTimeUpdated = onRelativeTimeUpdated ?? null
+    return () => {
+      element.onRelativeTimeUpdated = null
+    }
+  }, [onRelativeTimeUpdated])
+
+  const date = datetime ? new Date(datetime) : dateProp
+  const optionalFormatValues = {
+    second,
+    minute,
+    hour,
+    weekday,
+    day,
+    month,
+    year,
+    timeZoneName,
+  }
+  const optionalFormatAttributes: Record<string, string> = {}
+  for (const prop of optionalFormatProps) {
+    // An explicitly provided empty (or `undefined`) value omits the field from the element's output, so it is
+    // rendered as an empty attribute rather than dropped.
+    if (prop in allProps) optionalFormatAttributes[toAttributeName(prop)] = optionalFormatValues[prop] || ''
+  }
+
+  // Values are rendered as attributes (rather than set as element properties in an effect) so that they are
+  // included in server-rendered markup and the element can format the date before hydration.
+  return React.createElement(
+    'relative-time',
+    {
+      // The element manages its own attributes (e.g. `title`), which it may update before hydration.
+      suppressHydrationWarning: true,
+      ...props,
+      [classNameProp]: className,
+      ref,
+      datetime: datetime || toISOString(date),
+      ...optionalFormatAttributes,
       prefix,
       threshold,
       tense,
       precision,
       format,
-      formatStyle,
-      timeZone,
-      onRelativeTimeUpdated,
-      ...props
-    } = allProps
-    const elementRef = useRef<RelativeTimeElement>(null)
-    const ref = useMergedRefs(forwardedRef, elementRef)
-
-    // `onRelativeTimeUpdated` is a property-only callback on the element, so it is applied on the client.
-    useEffect(() => {
-      const element = elementRef.current
-      if (!element) return
-      element.onRelativeTimeUpdated = onRelativeTimeUpdated ?? null
-      return () => {
-        element.onRelativeTimeUpdated = null
-      }
-    }, [onRelativeTimeUpdated])
-
-    const date = datetime ? new Date(datetime) : dateProp
-    const optionalFormatValues = {second, minute, hour, weekday, day, month, year, timeZoneName}
-    const optionalFormatAttributes: Record<string, string> = {}
-    for (const prop of optionalFormatProps) {
-      // An explicitly provided empty (or `undefined`) value omits the field from the element's output, so it is
-      // rendered as an empty attribute rather than dropped.
-      if (prop in allProps) optionalFormatAttributes[toAttributeName(prop)] = optionalFormatValues[prop] || ''
-    }
-
-    // Values are rendered as attributes (rather than set as element properties in an effect) so that they are
-    // included in server-rendered markup and the element can format the date before hydration.
-    return React.createElement(
-      'relative-time',
-      {
-        // The element manages its own attributes (e.g. `title`), which it may update before hydration.
-        suppressHydrationWarning: true,
-        ...props,
-        [classNameProp]: className,
-        ref,
-        datetime: datetime || toISOString(date),
-        ...optionalFormatAttributes,
-        prefix,
-        threshold,
-        tense,
-        precision,
-        format,
-        'format-style': formatStyle,
-        'time-zone': timeZone,
-        'no-title': noTitle ? '' : undefined,
-        'data-component': 'RelativeTime',
-      },
-      children || date?.toLocaleDateString('en', localeOptions) || '',
-    )
-  },
-)
+      'format-style': formatStyle,
+      'time-zone': timeZone,
+      'no-title': noTitle ? '' : undefined,
+      'data-component': 'RelativeTime',
+    },
+    children || date?.toLocaleDateString('en', localeOptions) || '',
+  )
+})
 
 RelativeTime.displayName = 'RelativeTime'
 

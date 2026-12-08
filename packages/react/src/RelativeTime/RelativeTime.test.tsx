@@ -14,6 +14,13 @@ describe('RelativeTime', () => {
     expect(container.firstChild?.nodeName.toLowerCase()).toEqual('relative-time')
   })
 
+  it('forwards its ref to the <relative-time> element', () => {
+    const ref = createRef<RelativeTimeElement>()
+    const {container} = render(<RelativeTime ref={ref} />)
+
+    expect(ref.current).toBe(container.firstChild)
+  })
+
   it('renders data-component attribute', () => {
     const date = new Date('2024-03-07T12:22:48.123Z')
     const {container} = render(<RelativeTime date={date} />)
