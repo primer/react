@@ -1,47 +1,8 @@
 import type {IconProps} from '@primer/octicons-react'
 import {createDescendantRegistry} from '../utils/descendant-registry'
+import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
 
-// adopted from React.AnchorHTMLAttributes
-type LinkProps = {
-  /**
-   * Passed to the link's `download` attribute.
-   */
-  download?: string
-  /**
-   * The URL that the item navigates to. Native anchor items default to `href="#"`. When a custom component is supplied with `as`, no default `href` is added; provide the navigation props required by that component, such as `to` for React Router.
-   */
-  href?: string
-  /**
-   * Passed to the link's `hreflang` attribute.
-   */
-  hrefLang?: string
-  /**
-   * Passed to the link's `media` attribute.
-   */
-  media?: string
-  /**
-   * Passed to the link's `ping` attribute.
-   */
-  ping?: string
-  /**
-   * Passed to the link's `rel` attribute.
-   */
-  rel?: string
-  /**
-   * Passed to the link's `target` attribute.
-   */
-  target?: string
-  /**
-   * Passed to the link's `type` attribute.
-   */
-  type?: string
-  /**
-   * Passed to the link's `referrerpolicy` attribute.
-   */
-  referrerPolicy?: React.AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy']
-}
-
-export type UnderlineNavItemProps = {
+export type UnderlineNavItemOwnProps = {
   /**
    * Primary content for the item.
    */
@@ -58,6 +19,11 @@ export type UnderlineNavItemProps = {
    * @default false
    */
   'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
+
+  /**
+   * The URL that the item navigates to. Native anchor items default to `href="#"`. When a custom component is supplied with `as`, no default `href` is added; provide the navigation props required by that component, such as `to` for React Router.
+   */
+  href?: string
 
   /**
    * The leading icon comes before item label.
@@ -83,7 +49,10 @@ export type UnderlineNavItemProps = {
    * The number to display in the counter label.
    */
   counter?: number | string
-} & LinkProps
+} & AnchorSpecificAttributes
+
+export type UnderlineNavItemProps = UnderlineNavItemOwnProps &
+  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof UnderlineNavItemOwnProps>
 
 /** Registry of currently-overflowing underline items. If an item is not overflowing, its value will be `null`. */
 export const UnderlineNavItemsRegistry = createDescendantRegistry<UnderlineNavItemProps | null>()

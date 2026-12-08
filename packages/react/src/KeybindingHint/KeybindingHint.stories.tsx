@@ -1,9 +1,9 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {KeybindingHint} from './KeybindingHint'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/KeybindingHint',
   component: KeybindingHint,
-} satisfies Meta<typeof KeybindingHint>
+})
 
-export const Default = {args: {keys: 'Mod+Shift+K'}}
+export const Default = meta.story({args: {keys: 'Mod+Shift+K'}})

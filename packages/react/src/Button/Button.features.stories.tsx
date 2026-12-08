@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import {
   EyeIcon,
   TriangleDownIcon,
@@ -16,23 +17,23 @@ import {Tooltip} from '../TooltipV2/Tooltip'
 import {KeybindingHint} from '../KeybindingHint'
 import VisuallyHidden from '../_VisuallyHidden'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Button/Features',
-}
+})
 
-export const Primary = () => <Button variant="primary">Primary</Button>
+export const Primary = meta.story(() => <Button variant="primary">Primary</Button>)
 
-export const Danger = () => <Button variant="danger">Danger</Button>
+export const Danger = meta.story(() => <Button variant="danger">Danger</Button>)
 
-export const Invisible = () => <Button variant="invisible">Invisible</Button>
+export const Invisible = meta.story(() => <Button variant="invisible">Invisible</Button>)
 
-export const Link = () => <Button variant="link">Button that looks like a link</Button>
+export const Link = meta.story(() => <Button variant="link">Button that looks like a link</Button>)
 
-export const LeadingVisual = () => <Button leadingVisual={HeartIcon}>Leading visual</Button>
+export const LeadingVisual = meta.story(() => <Button leadingVisual={HeartIcon}>Leading visual</Button>)
 
-export const TrailingVisual = () => <Button trailingVisual={EyeIcon}>Trailing visual</Button>
+export const TrailingVisual = meta.story(() => <Button trailingVisual={EyeIcon}>Trailing visual</Button>)
 
-export const NotificationIndicator = () => (
+export const NotificationIndicator = meta.story(() => (
   <Stack gap="spacious">
     <Stack gap="condensed">
       <div>
@@ -60,7 +61,7 @@ export const NotificationIndicator = () => (
       </Stack>
     </Stack>
   </Stack>
-)
+))
 
 const AccessibilityNote = () => {
   {
@@ -86,7 +87,7 @@ const AccessibilityNote = () => {
     )
   }
 }
-export const TrailingCounter = () => {
+export const TrailingCounter = meta.story(() => {
   const [count, setCount] = useState(0)
   const onClick = () => {
     setCount(count + 1)
@@ -101,15 +102,17 @@ export const TrailingCounter = () => {
       <p>In this example, a live region has been implemented to communicate the change.</p>
     </>
   )
-}
+})
 
-export const TrailingCounterWithNoText = () => <Button aria-label="Comments" leadingVisual={CommentIcon} count={3} />
+export const TrailingCounterWithNoText = meta.story(() => (
+  <Button aria-label="Comments" leadingVisual={CommentIcon} count={3} />
+))
 
-export const TrailingCounterWithHumanFormat = () => (
+export const TrailingCounterWithHumanFormat = meta.story(() => (
   <Button aria-label="Comments" leadingVisual={CommentIcon} count="3.2k" />
-)
+))
 
-export const TrailingCounterAllVariants = () => {
+export const TrailingCounterAllVariants = meta.story(() => {
   const [count, setCount] = useState(0)
   const onClick = () => {
     setCount(count + 1)
@@ -147,13 +150,13 @@ export const TrailingCounterAllVariants = () => {
       <p>In these examples, a live region has been implemented to communicate the change.</p>
     </>
   )
-}
+})
 
-export const TrailingAction = () => <Button trailingAction={TriangleDownIcon}>Trailing action</Button>
+export const TrailingAction = meta.story(() => <Button trailingAction={TriangleDownIcon}>Trailing action</Button>)
 
-export const Block = () => <Button block>Default</Button>
+export const Block = meta.story(() => <Button block>Default</Button>)
 
-export const Disabled = () => (
+export const Disabled = meta.story(() => (
   <div style={{display: 'flex', flexDirection: 'row', gap: '1rem'}}>
     <Button disabled>Default</Button>
     <Button variant="primary" disabled>
@@ -166,9 +169,9 @@ export const Disabled = () => (
       Invisible
     </Button>
   </div>
-)
+))
 
-export const Inactive = () => (
+export const Inactive = meta.story(() => (
   <div style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: '1rem'}}>
     <VisuallyHidden id="inactive-state">Inactive</VisuallyHidden>
     <Button inactive aria-describedby="inactive-state">
@@ -184,70 +187,74 @@ export const Inactive = () => (
       Invisible
     </Button>
   </div>
-)
+))
 
-export const Small = () => <Button size="small">Default</Button>
+export const Small = meta.story(() => <Button size="small">Default</Button>)
 
-export const Medium = () => <Button size="medium">Default</Button>
+export const Medium = meta.story(() => <Button size="medium">Default</Button>)
 
-export const Large = () => <Button size="large">Default</Button>
+export const Large = meta.story(() => <Button size="large">Default</Button>)
 
-export const Loading = () => (
-  <div style={{display: 'flex', flexDirection: 'row', gap: '1rem'}}>
-    <Button loading>Default</Button>
-    <Button variant="primary" loading>
-      Primary
-    </Button>
-    <Button variant="danger" loading>
-      Danger
-    </Button>
-    <Button variant="invisible" loading>
-      Invisible
-    </Button>
-  </div>
-)
-Loading.parameters = {
-  docs: {
-    description: {
-      story:
-        'When `loading` is set, the button automatically renders a visually hidden live region that announces "Loading" to screen readers. Because this announcement is built in, do not add your own separate `aria-live` loading message for the button — doing so would cause a duplicate announcement.',
+export const Loading = meta.story({
+  render: () => (
+    <div style={{display: 'flex', flexDirection: 'row', gap: '1rem'}}>
+      <Button loading>Default</Button>
+      <Button variant="primary" loading>
+        Primary
+      </Button>
+      <Button variant="danger" loading>
+        Danger
+      </Button>
+      <Button variant="invisible" loading>
+        Invisible
+      </Button>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'When `loading` is set, the button automatically renders a visually hidden live region that announces "Loading" to screen readers. Because this announcement is built in, do not add your own separate `aria-live` loading message for the button — doing so would cause a duplicate announcement.',
+      },
     },
   },
-}
+})
 
-export const LoadingCustomAnnouncement = () => (
-  <Button loading loadingAnnouncement="This is a custom loading announcement">
-    Default
-  </Button>
-)
-LoadingCustomAnnouncement.parameters = {
-  docs: {
-    description: {
-      story:
-        'Use the `loadingAnnouncement` prop to customize the text announced to screen readers when the button enters its loading state. This replaces the default "Loading" announcement.',
+export const LoadingCustomAnnouncement = meta.story({
+  render: () => (
+    <Button loading loadingAnnouncement="This is a custom loading announcement">
+      Default
+    </Button>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Use the `loadingAnnouncement` prop to customize the text announced to screen readers when the button enters its loading state. This replaces the default "Loading" announcement.',
+      },
     },
   },
-}
+})
 
-export const LoadingWithLeadingVisual = () => (
+export const LoadingWithLeadingVisual = meta.story(() => (
   <Button loading leadingVisual={DownloadIcon}>
     Export
   </Button>
-)
+))
 
-export const LoadingWithTrailingVisual = () => (
+export const LoadingWithTrailingVisual = meta.story(() => (
   <Button loading trailingVisual={DownloadIcon}>
     Export
   </Button>
-)
+))
 
-export const LoadingWithTrailingAction = () => (
+export const LoadingWithTrailingAction = meta.story(() => (
   <Button loading trailingAction={TriangleDownIcon}>
     Export dropdown
   </Button>
-)
+))
 
-export const LoadingTrigger = () => {
+export const LoadingTrigger = meta.story(() => {
   const [isLoading, setIsLoading] = useState(false)
 
   const handleClick = () => {
@@ -259,9 +266,9 @@ export const LoadingTrigger = () => {
       Export
     </Button>
   )
-}
+})
 
-export const LabelWrap = () => {
+export const LabelWrap = meta.story(() => {
   return (
     <Stack style={{width: '200px'}}>
       <Button labelWrap>This button label will wrap if the label is too long</Button>
@@ -276,15 +283,15 @@ export const LabelWrap = () => {
       </Button>
     </Stack>
   )
-}
+})
 
-export const InactiveButtonWithTooltip = () => (
+export const InactiveButtonWithTooltip = meta.story(() => (
   <Tooltip text="Action unavailable: an error occurred while loading repository permissions" direction="n">
     <Button inactive>Review changes</Button>
   </Tooltip>
-)
+))
 
-export const ExpandedButton = () => (
+export const ExpandedButton = meta.story(() => (
   <Stack align="start">
     <Button aria-expanded trailingAction={TriangleDownIcon}>
       Review changes
@@ -299,11 +306,13 @@ export const ExpandedButton = () => (
       Review changes
     </Button>
   </Stack>
-)
+))
 
-export const KeybindingHintBasic = () => <Button trailingVisual={() => <KeybindingHint keys="Mod+S" />}>Save</Button>
+export const KeybindingHintBasic = meta.story(() => (
+  <Button trailingVisual={() => <KeybindingHint keys="Mod+S" />}>Save</Button>
+))
 
-export const KeybindingHintAllVariants = () => (
+export const KeybindingHintAllVariants = meta.story(() => (
   <Stack>
     <Stack gap="normal" wrap="wrap" direction="horizontal">
       <Button trailingVisual={() => <KeybindingHint keys="Mod+S" />}>Default</Button>
@@ -348,9 +357,9 @@ export const KeybindingHintAllVariants = () => (
       </Button>
     </Stack>
   </Stack>
-)
+))
 
-export const KeybindingHintAllSizes = () => (
+export const KeybindingHintAllSizes = meta.story(() => (
   <Stack gap="normal" wrap="wrap" direction="horizontal">
     <Button size="small" trailingVisual={() => <KeybindingHint keys="Mod+S" size="small" />}>
       Save
@@ -362,21 +371,21 @@ export const KeybindingHintAllSizes = () => (
       Save
     </Button>
   </Stack>
-)
+))
 
-export const KeybindingHintWithLeadingVisual = () => (
+export const KeybindingHintWithLeadingVisual = meta.story(() => (
   <Button leadingVisual={DownloadIcon} trailingVisual={() => <KeybindingHint keys="Mod+D" />}>
     Download
   </Button>
-)
+))
 
-export const KeybindingHintSequence = () => (
+export const KeybindingHintSequence = meta.story(() => (
   <Button variant="primary" trailingVisual={() => <KeybindingHint keys="G N" variant="onEmphasis" />}>
     Go to notifications
   </Button>
-)
+))
 
-export const KeybindingHintSeparateHints = () => (
+export const KeybindingHintSeparateHints = meta.story(() => (
   <Button
     trailingVisual={() => (
       <span>
@@ -387,23 +396,24 @@ export const KeybindingHintSeparateHints = () => (
   >
     Go to notifications
   </Button>
-)
-export const KeybindingHintLink = () => (
+))
+
+export const KeybindingHintLink = meta.story(() => (
   <Button variant="link" trailingVisual={() => <KeybindingHint keys="G" />}>
     Go to notifications
   </Button>
-)
+))
 
-export const KeybindingHintIconOnlyCounter = () => (
+export const KeybindingHintIconOnlyCounter = meta.story(() => (
   <Button
     aria-label="Notifications"
     leadingVisual={InboxIcon}
     count={3}
     trailingVisual={() => <KeybindingHint keys="G" />}
   />
-)
+))
 
-export const KeybindingHintWithLoading = () => {
+export const KeybindingHintWithLoading = meta.story(() => {
   const [isLoading, setIsLoading] = useState(false)
 
   const handleClick = () => {
@@ -423,4 +433,4 @@ export const KeybindingHintWithLoading = () => {
       Submit
     </Button>
   )
-}
+})

@@ -1,4 +1,4 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React from 'react'
 import {Placeholder} from '../Placeholder'
 import {PageLayout} from './PageLayout'
@@ -6,7 +6,7 @@ import {usePaneWidth, updateAriaValues} from './usePaneWidth'
 import {DragHandle} from './DragHandle'
 import classes from './PageLayout.dev.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/PageLayout/Dev',
   parameters: {
     layout: 'fullscreen',
@@ -341,87 +341,89 @@ const meta: Meta = {
       table: {category: 'Footer props'},
     },
   },
-}
+})
 
-export const Default: StoryFn = args => (
-  <PageLayout
-    containerWidth={args.containerWidth}
-    padding={args.padding}
-    rowGap={args.rowGap}
-    columnGap={args.columnGap}
-    className={classes.DebugPageLayout}
-  >
-    <PageLayout.Header
-      padding={args['Header.padding']}
-      className={classes.SuccessColor}
-      divider={{
-        narrow: args['Header.divider.narrow'],
-        regular: args['Header.divider.regular'],
-        wide: args['Header.divider.wide'],
-      }}
-      hidden={{
-        narrow: args['Header.hidden.narrow'],
-        regular: args['Header.hidden.regular'],
-        wide: args['Header.hidden.wide'],
-      }}
+export const Default = meta.story({
+  render: args => (
+    <PageLayout
+      containerWidth={args.containerWidth}
+      padding={args.padding}
+      rowGap={args.rowGap}
+      columnGap={args.columnGap}
+      className={classes.DebugPageLayout}
     >
-      <Placeholder height={args['Header placeholder height']} label="Header" />
-    </PageLayout.Header>
-    <PageLayout.Content
-      className={classes.SuccessColor}
-      width={args['Content.width']}
-      padding={args['Content.padding']}
-      hidden={{
-        narrow: args['Content.hidden.narrow'],
-        regular: args['Content.hidden.regular'],
-        wide: args['Content.hidden.wide'],
-      }}
-    >
-      <Placeholder height={args['Content placeholder height']} label="Content" />
-    </PageLayout.Content>
-    <PageLayout.Pane
-      className={classes.SuccessColor}
-      position={{
-        narrow: args['Pane.position.narrow'],
-        regular: args['Pane.position.regular'],
-        wide: args['Pane.position.wide'],
-      }}
-      width={args['Pane.width']}
-      minWidth={args['Pane.minWidth']}
-      sticky={args['Pane.sticky']}
-      resizable={args['Pane.resizable']}
-      padding={args['Pane.padding']}
-      divider={{
-        narrow: args['Pane.divider.narrow'],
-        regular: args['Pane.divider.regular'],
-        wide: args['Pane.divider.wide'],
-      }}
-      hidden={{
-        narrow: args['Pane.hidden.narrow'],
-        regular: args['Pane.hidden.regular'],
-        wide: args['Pane.hidden.wide'],
-      }}
-    >
-      <Placeholder height={args['Pane placeholder height']} label="Pane" />
-    </PageLayout.Pane>
-    <PageLayout.Footer
-      className={classes.SuccessColor}
-      padding={args['Footer.padding']}
-      divider={{
-        narrow: args['Footer.divider.narrow'],
-        regular: args['Footer.divider.regular'],
-        wide: args['Footer.divider.wide'],
-      }}
-      hidden={{
-        narrow: args['Footer.hidden.narrow'],
-        regular: args['Footer.hidden.regular'],
-        wide: args['Footer.hidden.wide'],
-      }}
-    >
-      <Placeholder height={args['Footer placeholder height']} label="Footer" />
-    </PageLayout.Footer>
-  </PageLayout>
-)
+      <PageLayout.Header
+        padding={args['Header.padding']}
+        className={classes.SuccessColor}
+        divider={{
+          narrow: args['Header.divider.narrow'],
+          regular: args['Header.divider.regular'],
+          wide: args['Header.divider.wide'],
+        }}
+        hidden={{
+          narrow: args['Header.hidden.narrow'],
+          regular: args['Header.hidden.regular'],
+          wide: args['Header.hidden.wide'],
+        }}
+      >
+        <Placeholder height={args['Header placeholder height']} label="Header" />
+      </PageLayout.Header>
+      <PageLayout.Content
+        className={classes.SuccessColor}
+        width={args['Content.width']}
+        padding={args['Content.padding']}
+        hidden={{
+          narrow: args['Content.hidden.narrow'],
+          regular: args['Content.hidden.regular'],
+          wide: args['Content.hidden.wide'],
+        }}
+      >
+        <Placeholder height={args['Content placeholder height']} label="Content" />
+      </PageLayout.Content>
+      <PageLayout.Pane
+        className={classes.SuccessColor}
+        position={{
+          narrow: args['Pane.position.narrow'],
+          regular: args['Pane.position.regular'],
+          wide: args['Pane.position.wide'],
+        }}
+        width={args['Pane.width']}
+        minWidth={args['Pane.minWidth']}
+        sticky={args['Pane.sticky']}
+        resizable={args['Pane.resizable']}
+        padding={args['Pane.padding']}
+        divider={{
+          narrow: args['Pane.divider.narrow'],
+          regular: args['Pane.divider.regular'],
+          wide: args['Pane.divider.wide'],
+        }}
+        hidden={{
+          narrow: args['Pane.hidden.narrow'],
+          regular: args['Pane.hidden.regular'],
+          wide: args['Pane.hidden.wide'],
+        }}
+      >
+        <Placeholder height={args['Pane placeholder height']} label="Pane" />
+      </PageLayout.Pane>
+      <PageLayout.Footer
+        className={classes.SuccessColor}
+        padding={args['Footer.padding']}
+        divider={{
+          narrow: args['Footer.divider.narrow'],
+          regular: args['Footer.divider.regular'],
+          wide: args['Footer.divider.wide'],
+        }}
+        hidden={{
+          narrow: args['Footer.hidden.narrow'],
+          regular: args['Footer.hidden.regular'],
+          wide: args['Footer.hidden.wide'],
+        }}
+      >
+        <Placeholder height={args['Footer placeholder height']} label="Footer" />
+      </PageLayout.Footer>
+    </PageLayout>
+  ),
+})
 
 const formatValueText = (n: number) => `Panel width ${n} pixels`
 
@@ -519,6 +521,4 @@ function StandaloneResizablePanel() {
   )
 }
 
-export const StandaloneResize: StoryFn = () => <StandaloneResizablePanel />
-
-export default meta
+export const StandaloneResize = meta.story(() => <StandaloneResizablePanel />)

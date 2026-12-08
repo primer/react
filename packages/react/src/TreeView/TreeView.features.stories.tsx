@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import {
   DiffAddedIcon,
   DiffModifiedIcon,
@@ -6,17 +7,30 @@ import {
   FileIcon,
   KebabHorizontalIcon,
 } from '@primer/octicons-react'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import React from 'react'
 import {Button, IconButton} from '../Button'
 import Octicon from '../Octicon'
 import type {SubTreeState} from './TreeView'
 import {TreeView} from './TreeView'
+import type {ComponentProps} from '../utils/types'
 import classes from './TreeView.features.stories.module.css'
 
-const meta: Meta = {
+type TreeViewFeatureArgs = {
+  responseTime: number
+  count?: number
+}
+
+const meta = preview.type<{args: ComponentProps<typeof TreeView> & TreeViewFeatureArgs}>().meta({
   title: 'Components/TreeView/Features',
   component: TreeView,
+  args: {
+    children: null,
+  },
+  argTypes: {
+    children: {
+      control: false,
+    },
+  },
   decorators: [
     Story => {
       return (
@@ -27,9 +41,9 @@ const meta: Meta = {
       )
     },
   ],
-}
+})
 
-export const Files: StoryFn = () => (
+export const Files = meta.story(() => (
   <nav aria-label="Files">
     <TreeView aria-label="Files" truncate={false}>
       <TreeView.Item id="src" defaultExpanded>
@@ -104,9 +118,9 @@ export const Files: StoryFn = () => (
       </TreeView.Item>
     </TreeView>
   </nav>
-)
+))
 
-export const FilesChanged: StoryFn = () => {
+export const FilesChanged = meta.story(() => {
   return (
     <nav aria-label="Files">
       <TreeView aria-label="Files" truncate={false}>
@@ -191,7 +205,7 @@ export const FilesChanged: StoryFn = () => {
       </TreeView>
     </nav>
   )
-}
+})
 
 type TreeItem = {
   data: {
@@ -270,7 +284,7 @@ const initialTree: TreeItem[] = Array.from({length: 5}).map((_, i) => ({
   })),
 }))
 
-export const Controlled: StoryFn = () => {
+export const Controlled = meta.story(() => {
   const [currentPath, setCurrentPath] = React.useState<string[]>(['src', 'Avatar.tsx'])
   const [tree, setTree] = React.useState<TreeItem[]>(initialTree)
 
@@ -296,7 +310,7 @@ export const Controlled: StoryFn = () => {
       </nav>
     </div>
   )
-}
+})
 
 function TreeItem({
   item,
@@ -342,85 +356,186 @@ async function loadItems(responseTime: number) {
   return ['Avatar.tsx', 'Button.tsx', 'Checkbox.tsx']
 }
 
-export const AsyncSuccess: StoryFn = args => {
-  const [isLoading, setIsLoading] = React.useState(false)
-  const [asyncItems, setAsyncItems] = React.useState<string[]>([])
+export const AsyncSuccess = meta.story({
+  render: args => {
+    const [isLoading, setIsLoading] = React.useState(false)
+    const [asyncItems, setAsyncItems] = React.useState<string[]>([])
 
-  let state: SubTreeState = 'initial'
+    let state: SubTreeState = 'initial'
 
-  if (isLoading) {
-    state = 'loading'
-  } else if (asyncItems.length > 0) {
-    state = 'done'
-  }
+    if (isLoading) {
+      state = 'loading'
+    } else if (asyncItems.length > 0) {
+      state = 'done'
+    }
 
-  return (
-    <nav aria-label="Files">
-      <TreeView aria-label="Files">
-        <TreeView.Item id="file-1">
-          <TreeView.LeadingVisual>
-            <FileIcon />
-          </TreeView.LeadingVisual>
-          Some file
-        </TreeView.Item>
-        <TreeView.Item
-          id="async-directory"
-          onExpandedChange={async isExpanded => {
-            if (asyncItems.length === 0 && isExpanded) {
-              setIsLoading(true)
+    return (
+      <nav aria-label="Files">
+        <TreeView aria-label="Files">
+          <TreeView.Item id="file-1">
+            <TreeView.LeadingVisual>
+              <FileIcon />
+            </TreeView.LeadingVisual>
+            Some file
+          </TreeView.Item>
+          <TreeView.Item
+            id="async-directory"
+            onExpandedChange={async isExpanded => {
+              if (asyncItems.length === 0 && isExpanded) {
+                setIsLoading(true)
 
-              // Load items
-              const items = await loadItems(args.responseTime)
+                // Load items
+                const items = await loadItems(args.responseTime)
 
-              setIsLoading(false)
-              setAsyncItems(items)
-            }
-          }}
-        >
-          <TreeView.LeadingVisual>
-            <TreeView.DirectoryIcon />
-          </TreeView.LeadingVisual>
-          Directory with async items
-          <TreeView.SubTree state={state}>
-            {asyncItems.map(item => (
-              <TreeView.Item id={`item-${item}`} key={item}>
-                <TreeView.LeadingVisual>
-                  <FileIcon />
-                </TreeView.LeadingVisual>
-                {item}
-              </TreeView.Item>
-            ))}
-          </TreeView.SubTree>
-        </TreeView.Item>
-        <TreeView.Item id="another-file">
-          <TreeView.LeadingVisual>
-            <FileIcon />
-          </TreeView.LeadingVisual>
-          Another file
-        </TreeView.Item>
-      </TreeView>
-    </nav>
-  )
+                setIsLoading(false)
+                setAsyncItems(items)
+              }
+            }}
+          >
+            <TreeView.LeadingVisual>
+              <TreeView.DirectoryIcon />
+            </TreeView.LeadingVisual>
+            Directory with async items
+            <TreeView.SubTree state={state}>
+              {asyncItems.map(item => (
+                <TreeView.Item id={`item-${item}`} key={item}>
+                  <TreeView.LeadingVisual>
+                    <FileIcon />
+                  </TreeView.LeadingVisual>
+                  {item}
+                </TreeView.Item>
+              ))}
+            </TreeView.SubTree>
+          </TreeView.Item>
+          <TreeView.Item id="another-file">
+            <TreeView.LeadingVisual>
+              <FileIcon />
+            </TreeView.LeadingVisual>
+            Another file
+          </TreeView.Item>
+        </TreeView>
+      </nav>
+    )
+  },
+  args: {
+    responseTime: 4000,
+    children: null,
+  },
+})
+
+export const AsyncWithCount = meta.story({
+  render: args => {
+    const [isLoading, setIsLoading] = React.useState(false)
+    const [asyncItems, setAsyncItems] = React.useState<string[]>([])
+
+    let state: SubTreeState = 'initial'
+
+    if (isLoading) {
+      state = 'loading'
+    } else if (asyncItems.length > 0) {
+      state = 'done'
+    }
+
+    return (
+      <nav aria-label="Files">
+        <TreeView aria-label="Files">
+          <TreeView.Item id="some-file">
+            <TreeView.LeadingVisual>
+              <FileIcon />
+            </TreeView.LeadingVisual>
+            Some file
+          </TreeView.Item>
+          <TreeView.Item
+            id="async-directory"
+            onExpandedChange={async isExpanded => {
+              if (asyncItems.length === 0 && isExpanded) {
+                setIsLoading(true)
+
+                // Load items
+                const items = await loadItems(args.responseTime)
+
+                setIsLoading(false)
+                setAsyncItems(items)
+              }
+            }}
+          >
+            <TreeView.LeadingVisual>
+              <TreeView.DirectoryIcon />
+            </TreeView.LeadingVisual>
+            Directory with async items
+            <TreeView.SubTree state={state} count={args.count}>
+              {asyncItems.map(item => (
+                <TreeView.Item key={item} id={`item-${item}`}>
+                  <TreeView.LeadingVisual>
+                    <FileIcon />
+                  </TreeView.LeadingVisual>
+                  {item}
+                </TreeView.Item>
+              ))}
+            </TreeView.SubTree>
+          </TreeView.Item>
+          <TreeView.Item id="another-file">
+            <TreeView.LeadingVisual>
+              <FileIcon />
+            </TreeView.LeadingVisual>
+            Another file
+          </TreeView.Item>
+        </TreeView>
+      </nav>
+    )
+  },
+  args: {
+    responseTime: 2000,
+    count: 3,
+    children: null,
+  },
+  argTypes: {
+    count: {
+      type: 'number',
+    },
+  },
+  name: 'Async with count (skeleton nodes)',
+})
+
+async function alwaysFails(responseTime: number) {
+  await wait(responseTime)
+  throw new Error('Failed to load items')
+  return []
 }
 
-AsyncSuccess.args = {
-  responseTime: 4000,
-}
+export const AsyncError = meta.story({
+  render: args => {
+    const [isLoading, setIsLoading] = React.useState(false)
+    const [asyncItems, setAsyncItems] = React.useState<string[]>([])
+    const [error, setError] = React.useState<Error | null>(null)
 
-export const AsyncWithCount: StoryFn = args => {
-  const [isLoading, setIsLoading] = React.useState(false)
-  const [asyncItems, setAsyncItems] = React.useState<string[]>([])
+    let state: SubTreeState = 'initial'
 
-  let state: SubTreeState = 'initial'
+    if (isLoading) {
+      state = 'loading'
+    } else if (error) {
+      state = 'error'
+    } else if (asyncItems.length > 0) {
+      state = 'done'
+    }
 
-  if (isLoading) {
-    state = 'loading'
-  } else if (asyncItems.length > 0) {
-    state = 'done'
-  }
+    async function loadItems() {
+      if (asyncItems.length === 0) {
+        setIsLoading(true)
 
-  return (
-    <nav aria-label="Files">
+        try {
+          // Try to load items
+          const items = await alwaysFails(args.responseTime)
+          setAsyncItems(items)
+        } catch (error) {
+          setError(error as Error)
+        } finally {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    return (
       <TreeView aria-label="Files">
         <TreeView.Item id="some-file">
           <TreeView.LeadingVisual>
@@ -430,15 +545,9 @@ export const AsyncWithCount: StoryFn = args => {
         </TreeView.Item>
         <TreeView.Item
           id="async-directory"
-          onExpandedChange={async isExpanded => {
-            if (asyncItems.length === 0 && isExpanded) {
-              setIsLoading(true)
-
-              // Load items
-              const items = await loadItems(args.responseTime)
-
-              setIsLoading(false)
-              setAsyncItems(items)
+          onExpandedChange={isExpanded => {
+            if (isExpanded) {
+              loadItems()
             }
           }}
         >
@@ -446,7 +555,20 @@ export const AsyncWithCount: StoryFn = args => {
             <TreeView.DirectoryIcon />
           </TreeView.LeadingVisual>
           Directory with async items
-          <TreeView.SubTree state={state} count={args.count}>
+          <TreeView.SubTree state={state}>
+            {error ? (
+              <TreeView.ErrorDialog
+                onRetry={() => {
+                  setError(null)
+                  loadItems()
+                }}
+                onDismiss={() => {
+                  setError(null)
+                }}
+              >
+                {error.message}
+              </TreeView.ErrorDialog>
+            ) : null}
             {asyncItems.map(item => (
               <TreeView.Item key={item} id={`item-${item}`}>
                 <TreeView.LeadingVisual>
@@ -464,119 +586,15 @@ export const AsyncWithCount: StoryFn = args => {
           Another file
         </TreeView.Item>
       </TreeView>
-    </nav>
-  )
-}
-
-AsyncWithCount.args = {
-  responseTime: 2000,
-  count: 3,
-}
-
-AsyncWithCount.argTypes = {
-  count: {
-    type: 'number',
+    )
   },
-}
+  args: {
+    responseTime: 2000,
+    children: null,
+  },
+})
 
-AsyncWithCount.storyName = 'Async with count (skeleton nodes)'
-
-async function alwaysFails(responseTime: number) {
-  await wait(responseTime)
-  throw new Error('Failed to load items')
-  return []
-}
-
-export const AsyncError: StoryFn = args => {
-  const [isLoading, setIsLoading] = React.useState(false)
-  const [asyncItems, setAsyncItems] = React.useState<string[]>([])
-  const [error, setError] = React.useState<Error | null>(null)
-
-  let state: SubTreeState = 'initial'
-
-  if (isLoading) {
-    state = 'loading'
-  } else if (error) {
-    state = 'error'
-  } else if (asyncItems.length > 0) {
-    state = 'done'
-  }
-
-  async function loadItems() {
-    if (asyncItems.length === 0) {
-      setIsLoading(true)
-
-      try {
-        // Try to load items
-        const items = await alwaysFails(args.responseTime)
-        setAsyncItems(items)
-      } catch (error) {
-        setError(error as Error)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-  }
-
-  return (
-    <TreeView aria-label="Files">
-      <TreeView.Item id="some-file">
-        <TreeView.LeadingVisual>
-          <FileIcon />
-        </TreeView.LeadingVisual>
-        Some file
-      </TreeView.Item>
-      <TreeView.Item
-        id="async-directory"
-        onExpandedChange={isExpanded => {
-          if (isExpanded) {
-            loadItems()
-          }
-        }}
-      >
-        <TreeView.LeadingVisual>
-          <TreeView.DirectoryIcon />
-        </TreeView.LeadingVisual>
-        Directory with async items
-        <TreeView.SubTree state={state}>
-          {error ? (
-            <TreeView.ErrorDialog
-              onRetry={() => {
-                setError(null)
-                loadItems()
-              }}
-              onDismiss={() => {
-                setError(null)
-              }}
-            >
-              {error.message}
-            </TreeView.ErrorDialog>
-          ) : null}
-          {asyncItems.map(item => (
-            <TreeView.Item key={item} id={`item-${item}`}>
-              <TreeView.LeadingVisual>
-                <FileIcon />
-              </TreeView.LeadingVisual>
-              {item}
-            </TreeView.Item>
-          ))}
-        </TreeView.SubTree>
-      </TreeView.Item>
-      <TreeView.Item id="another-file">
-        <TreeView.LeadingVisual>
-          <FileIcon />
-        </TreeView.LeadingVisual>
-        Another file
-      </TreeView.Item>
-    </TreeView>
-  )
-}
-
-AsyncError.args = {
-  responseTime: 2000,
-}
-
-export const EmptyDirectories: StoryFn = () => {
+export const EmptyDirectories = meta.story(() => {
   const [state, setState] = React.useState<SubTreeState>('initial')
   const timeoutId = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -618,9 +636,9 @@ export const EmptyDirectories: StoryFn = () => {
       </TreeView.Item>
     </TreeView>
   )
-}
+})
 
-export const NestedTrees: StoryFn = () => {
+export const NestedTrees = meta.story(() => {
   const [isLoading, setIsLoading] = React.useState(false)
   const [asyncItems, setAsyncItems] = React.useState<string[]>([])
 
@@ -696,9 +714,9 @@ export const NestedTrees: StoryFn = () => {
       </TreeView>
     </nav>
   )
-}
+})
 
-export const NestedScrollContainer: StoryFn = () => {
+export const NestedScrollContainer = meta.story(() => {
   return (
     <div className={classes.ScrollContainer}>
       <TreeView aria-label="Files">
@@ -728,9 +746,9 @@ export const NestedScrollContainer: StoryFn = () => {
       </TreeView>
     </div>
   )
-}
+})
 
-export const StressTest: StoryFn = () => {
+export const StressTest = meta.story(() => {
   return (
     <TreeView aria-label="Files">
       {Array.from({length: 1000}).map((_, i) => (
@@ -753,9 +771,9 @@ export const StressTest: StoryFn = () => {
       ))}
     </TreeView>
   )
-}
+})
 
-export const ContainIntrinsicSize: StoryFn = () => {
+export const ContainIntrinsicSize = meta.story(() => {
   return (
     <TreeView aria-label="Files">
       {Array.from({length: 10}).map((_, i) => (
@@ -778,11 +796,11 @@ export const ContainIntrinsicSize: StoryFn = () => {
       ))}
     </TreeView>
   )
-}
+})
 
 // `containIntrinsicSize` sets `content-visibility: auto` on the row container, which implies
 // `contain: paint`. The current-item indicator must paint inside the row's box or it gets clipped.
-export const CurrentItemWithContainIntrinsicSize: StoryFn = () => {
+export const CurrentItemWithContainIntrinsicSize = meta.story(() => {
   return (
     <TreeView aria-label="Files">
       <TreeView.Item id="file-1" containIntrinsicSize="2rem">
@@ -805,9 +823,9 @@ export const CurrentItemWithContainIntrinsicSize: StoryFn = () => {
       </TreeView.Item>
     </TreeView>
   )
-}
+})
 
-export const InitialFocus: StoryFn = () => (
+export const InitialFocus = meta.story(() => (
   <div>
     <Button>Focusable element before TreeView</Button>
     <TreeView aria-label="Test tree" truncate={false}>
@@ -926,9 +944,9 @@ export const InitialFocus: StoryFn = () => (
     </TreeView>
     <Button>Focusable element after TreeView</Button>
   </div>
-)
+))
 
-export const FocusManagement: StoryFn = () => (
+export const FocusManagement = meta.story(() => (
   <div>
     <Button>Focusable element before TreeView</Button>
     <TreeView aria-label="Test tree">
@@ -977,9 +995,9 @@ export const FocusManagement: StoryFn = () => (
     </TreeView>
     <Button>Focusable element after TreeView</Button>
   </div>
-)
+))
 
-export const WithoutIndentation: StoryFn = () => (
+export const WithoutIndentation = meta.story(() => (
   <nav aria-label="Files changed">
     <TreeView aria-label="Files changed" flat>
       <TreeView.Item id="src" defaultExpanded>
@@ -1019,9 +1037,9 @@ export const WithoutIndentation: StoryFn = () => (
       </TreeView.Item>
     </TreeView>
   </nav>
-)
+))
 
-export const MultilineItems: StoryFn = () => (
+export const MultilineItems = meta.story(() => (
   <nav aria-label="Files changed">
     <TreeView aria-label="Files changed" truncate={false}>
       <TreeView.Item id="src" defaultExpanded>
@@ -1099,7 +1117,7 @@ export const MultilineItems: StoryFn = () => (
       </TreeView.Item>
     </TreeView>
   </nav>
-)
+))
 
 const CustomRouterLink = React.forwardRef<
   HTMLAnchorElement,
@@ -1111,7 +1129,7 @@ const CustomRouterLink = React.forwardRef<
 ))
 CustomRouterLink.displayName = 'CustomRouterLink'
 
-export const AsProp: StoryFn = () => (
+export const AsProp = meta.story(() => (
   <nav aria-label="Docs">
     <TreeView aria-label="Docs">
       <TreeView.Item id="overview" as="a" href="#overview">
@@ -1142,6 +1160,4 @@ export const AsProp: StoryFn = () => (
       </TreeView.Item>
     </TreeView>
   </nav>
-)
-
-export default meta
+))

@@ -6,32 +6,24 @@ import {Item} from './Item'
 import type {ActionListItemProps} from './shared'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
-
-// adopted from React.AnchorHTMLAttributes
-type LinkProps = {
-  download?: string
-  href?: string
-  hrefLang?: string
-  media?: string
-  ping?: string
-  rel?: string
-  target?: string
-  type?: string
-  referrerPolicy?: React.AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy']
-  /**
-   * Class name applied to the item's root element.
-   */
-  className?: string
-}
+import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
 
 // LinkItem does not support selected, loading, variants, etc.
-export type ActionListLinkItemProps = Pick<
+type ActionListLinkItemOwnProps = Pick<
   ActionListItemProps,
   'active' | 'children' | 'inactiveText' | 'variant' | 'size'
 > &
-  LinkProps
+  AnchorSpecificAttributes & {
+    /**
+     * Class name applied to the item's root element.
+     */
+    className?: string
+  }
 
-type LinkItemProps<As extends React.ElementType = 'a'> = PolymorphicProps<As, 'a', ActionListLinkItemProps> & {
+export type ActionListLinkItemProps = ActionListLinkItemOwnProps &
+  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof ActionListLinkItemOwnProps>
+
+type LinkItemProps<As extends React.ElementType = 'a'> = PolymorphicProps<As, 'a', ActionListLinkItemOwnProps> & {
   _PrivateTooltipText?: string
 }
 

@@ -3,7 +3,7 @@ import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../uti
 import {UnderlineNavContext} from './UnderlineNavContext'
 import {UnderlineItem} from '../internal/components/UnderlineTabbedInterface'
 import classes from './UnderlineNavItem.module.css'
-import {type UnderlineNavItemProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
+import {type UnderlineNavItemOwnProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
 import {useIsClipped} from '../internal/hooks/useOverflowObserver'
 
 export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
@@ -66,6 +66,6 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
       </UnderlineItem>
     </li>
   )
-}) as PolymorphicForwardRefComponent<'a', UnderlineNavItemProps>
+}) as PolymorphicForwardRefComponent<'a', UnderlineNavItemOwnProps>
 
 UnderlineNavItem.displayName = 'UnderlineNavItem'

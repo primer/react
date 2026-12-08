@@ -1,14 +1,15 @@
+import preview from '../../.storybook/preview'
 import {MarkGithubIcon} from '@primer/octicons-react'
 import Avatar from '../Avatar'
 import FormControl from '../FormControl'
 import Radio from '.'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Radio/Features',
   component: Radio,
-}
+})
 
-export const WithLeadingVisual = () => {
+export const WithLeadingVisual = meta.story(() => {
   return (
     <form>
       <FormControl>
@@ -27,9 +28,9 @@ export const WithLeadingVisual = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const Disabled = () => {
+export const Disabled = meta.story(() => {
   return (
     <form>
       <FormControl disabled>
@@ -38,9 +39,9 @@ export const Disabled = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithCaption = () => {
+export const WithCaption = meta.story(() => {
   return (
     <form>
       <FormControl>
@@ -50,4 +51,4 @@ export const WithCaption = () => {
       </FormControl>
     </form>
   )
-}
+})

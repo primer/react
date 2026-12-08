@@ -1,13 +1,13 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../../.storybook/preview'
 import type {UnderlineNavProps} from './UnderlineNav'
 import UnderlineNav from './UnderlineNav'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/UnderlineNav',
   component: UnderlineNav,
-} as Meta<typeof UnderlineNav>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <UnderlineNav aria-label="Main">
     <UnderlineNav.Link href="#home" selected>
       Home
@@ -15,41 +15,41 @@ export const Default = () => (
     <UnderlineNav.Link href="#documentation">Documentation</UnderlineNav.Link>
     <UnderlineNav.Link href="#support">Support</UnderlineNav.Link>
   </UnderlineNav>
-)
+))
 
-export const Playground: StoryFn<typeof UnderlineNav> = (args: UnderlineNavProps) => (
-  <UnderlineNav {...args}>
-    <UnderlineNav.Link href="#home" selected>
-      Home
-    </UnderlineNav.Link>
-    <UnderlineNav.Link href="#documentation">Documentation</UnderlineNav.Link>
-    <UnderlineNav.Link href="#support">Support</UnderlineNav.Link>
-  </UnderlineNav>
-)
-
-Playground.args = {
-  actions: undefined,
-  align: 'right',
-  full: false,
-  label: 'Underline Nav Label',
-}
-
-Playground.argTypes = {
-  actions: {
-    controls: false,
-    table: {
-      disable: true,
+export const Playground = meta.story({
+  render: (args: UnderlineNavProps) => (
+    <UnderlineNav {...args}>
+      <UnderlineNav.Link href="#home" selected>
+        Home
+      </UnderlineNav.Link>
+      <UnderlineNav.Link href="#documentation">Documentation</UnderlineNav.Link>
+      <UnderlineNav.Link href="#support">Support</UnderlineNav.Link>
+    </UnderlineNav>
+  ),
+  args: {
+    actions: undefined,
+    align: 'right',
+    full: false,
+    label: 'Underline Nav Label',
+  },
+  argTypes: {
+    actions: {
+      controls: false,
+      table: {
+        disable: true,
+      },
+    },
+    align: {
+      type: 'string',
+    },
+    full: {
+      controls: {
+        type: 'boolean',
+      },
+    },
+    label: {
+      type: 'string',
     },
   },
-  align: {
-    type: 'string',
-  },
-  full: {
-    controls: {
-      type: 'boolean',
-    },
-  },
-  label: {
-    type: 'string',
-  },
-}
+})

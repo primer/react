@@ -68,6 +68,8 @@ export function Pagination({
   pageSize = 25,
   showPages = defaultShowPages,
   totalCount,
+  className,
+  ...rest
 }: PaginationProps) {
   const {
     pageIndex,
@@ -106,8 +108,9 @@ export function Pagination({
 
   return (
     <nav
+      {...rest}
       aria-label={label}
-      className={clsx('TablePagination', classes.TablePagination)}
+      className={clsx('TablePagination', classes.TablePagination, className)}
       id={id}
       data-component="Table.Pagination"
     >
