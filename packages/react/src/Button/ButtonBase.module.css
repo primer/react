@@ -172,12 +172,23 @@
     grid-area: text;
   }
 
-    & :where([data-component='trailingVisual']) {
+  & :where([data-component='trailingVisual']) {
     grid-area: trailingVisual;
   }
 
   /* stylelint-disable-next-line selector-max-compound-selectors -- Keep the offset scoped to the final chord in trailingVisual */
-  & :where(.ButtonContent:last-child) > :where([data-component='trailingVisual']) [data-kbd-chord]:last-child {
+  &
+    :where(
+      .ButtonContent:last-child
+        > [data-component='trailingVisual']
+        > [data-component='KeybindingHint']:last-child
+        > [data-kbd-chord]:last-child,
+      .ButtonContent:last-child
+        > [data-component='trailingVisual']
+        > :last-child
+        > [data-component='KeybindingHint']:last-child
+        > [data-kbd-chord]:last-child
+    ) {
     /* stylelint-disable-next-line primer/spacing -- Calculated offset preserves the original end padding */
     margin-inline-end: var(--kbdChord-marginInlineEnd);
   }
@@ -587,6 +598,8 @@
   /* Link variant */
 
   &:where([data-variant='link']) {
+    --kbdChord-marginInlineEnd: 0;
+
     display: inline-flex;
     min-width: fit-content;
     height: unset;
@@ -706,15 +719,21 @@
   /* Icon-only + Counter */
 
   &:where([data-icon-only-counter]) {
+    --kbdChord-marginInlineEnd: calc(var(--base-size-6) - var(--control-medium-paddingInline-condensed));
+
     /* stylelint-disable-next-line primer/spacing */
     padding-inline: var(--control-medium-paddingInline-condensed);
 
     &:where([data-size='small']) {
+      --kbdChord-marginInlineEnd: calc(var(--base-size-6) - var(--control-xsmall-paddingInline-condensed));
+
       /* stylelint-disable-next-line primer/spacing */
       padding-inline: var(--control-xsmall-paddingInline-condensed);
     }
 
     &:where([data-size='large']) {
+      --kbdChord-marginInlineEnd: calc(var(--base-size-8) - var(--control-large-paddingInline-normal));
+
       /* stylelint-disable-next-line primer/spacing */
       padding-inline: var(--control-large-paddingInline-normal);
     }

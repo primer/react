@@ -376,6 +376,33 @@ export const KeybindingHintSequence = () => (
   </Button>
 )
 
+export const KeybindingHintSeparateHints = () => (
+  <Button
+    trailingVisual={() => (
+      <span>
+        <KeybindingHint keys="G" />
+        <KeybindingHint keys="N" />
+      </span>
+    )}
+  >
+    Go to notifications
+  </Button>
+)
+export const KeybindingHintLink = () => (
+  <Button variant="link" trailingVisual={() => <KeybindingHint keys="G" />}>
+    Go to notifications
+  </Button>
+)
+
+export const KeybindingHintIconOnlyCounter = () => (
+  <Button
+    aria-label="Notifications"
+    leadingVisual={InboxIcon}
+    count={3}
+    trailingVisual={() => <KeybindingHint keys="G" />}
+  />
+)
+
 export const KeybindingHintWithLoading = () => {
   const [isLoading, setIsLoading] = useState(false)
 

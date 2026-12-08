@@ -175,7 +175,7 @@ test.describe('Button', () => {
     await expect(preferenceOffVisualLabel).toHaveCSS('text-decoration-line', 'none')
   })
 
-  test('only adjusts the last keybinding hint in a sequence', async ({page}) => {
+  test('only adjusts the last keybinding hint in a sequence @vrt', async ({page}) => {
     await visit(page, {
       id: 'components-button-features--keybinding-hint-sequence',
     })
@@ -185,6 +185,44 @@ test.describe('Button', () => {
     await expect(chords).toHaveCount(2)
     await expect(chords.first()).toHaveCSS('margin-inline-end', '0px')
     await expect(chords.last()).toHaveCSS('margin-inline-end', '-6px')
+  })
+
+  test('only offsets the final separately wrapped keybinding hint @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-separate-hints',
+    })
+
+    const chords = page.locator('[data-component="trailingVisual"] [data-kbd-chord]')
+
+    await expect(chords).toHaveCount(2)
+    await expect(chords.first()).toHaveCSS('margin-inline-end', '0px')
+    await expect(chords.last()).toHaveCSS('margin-inline-end', '-6px')
+  })
+
+  test('link variant does not offset its keybinding hint @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-link',
+    })
+
+    const button = page.locator('[data-component="Button"][data-variant="link"]')
+    const chord = button.locator('[data-kbd-chord]')
+
+    await expect(chord).toHaveCount(1)
+    await expect(chord).toHaveCSS('margin-inline-end', '0px')
+  })
+
+  test('uses condensed padding for icon-only counter hint @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-icon-only-counter',
+    })
+
+    const button = page.locator('[data-component="Button"][data-icon-only-counter="true"]')
+    const chord = button.locator('[data-kbd-chord]')
+
+    await expect(button).toHaveCount(1)
+    await expect(chord).toHaveCount(1)
+    await expect(button).toHaveCSS('padding-inline-end', '8px')
+    await expect(chord).toHaveCSS('margin-inline-end', '-2px')
   })
 
   for (const story of stories) {
