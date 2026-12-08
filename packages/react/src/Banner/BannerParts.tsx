@@ -69,6 +69,7 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
 
   const element = useRenderPart({
     partName: 'Banner.Root',
+    dataComponent: 'Banner',
     defaultElement: 'section',
     as,
     render,

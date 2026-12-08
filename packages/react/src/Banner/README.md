@@ -105,4 +105,4 @@ For TypeScript wrappers around `<Banner>` that accept `as` or `render`, use `Ban
 
 ## Styling
 
-`Banner.Root` exposes its state as `data-variant`, `data-layout`, `data-actions-layout`, `data-flush`, `data-dismissible`, `data-has-actions`, and `data-title-hidden`. Each part also has a `data-component` attribute, such as `data-component="Banner.Title"`. Layout classes and CSS variables are internal and may change.
+`Banner.Root` exposes its state as `data-variant`, `data-layout`, `data-actions-layout`, `data-flush`, `data-dismissible`, `data-has-actions`, and `data-title-hidden`. `Banner.Root` and `<Banner>` both render `data-component="Banner"`, so existing selectors keep working. Each other part has its own `data-component` attribute, such as `data-component="Banner.Title"`. Layout classes and CSS variables are internal and may change.
