@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-export const rubricVersion = '0.17.0'
+export const rubricVersion = '0.18.0'
 
 export const sections = {
   1: 'Parts and structure',
@@ -204,7 +204,7 @@ export const checks = {
     severity: 'NIT',
     title: 'Class names combine',
     intent: "Consumer classes add to Primer's styling.",
-    pass: "The rendered element keeps Primer's class and the consumer `className`. Order is not graded.",
+    pass: "The rendered element keeps Primer's class and the consumer `className`. A part with no Primer class of its own only needs to keep the consumer class. Order is not graded.",
     gap: "A consumer `className` replaces or drops Primer's class.",
     na: 'No rendered element.',
     sources: [
@@ -219,7 +219,7 @@ export const checks = {
     severity: 'FIX',
     title: 'Styles merge shallowly; other props let the consumer win',
     intent: 'Consumers can override inline styles and pass DOM attributes.',
-    pass: '`style` merges shallowly with the consumer winning. Other DOM props pass through and the consumer wins, even with `undefined`.',
+    pass: '`style` merges shallowly with the consumer winning. Other DOM props pass through and the consumer wins, even with `undefined`. ID-list attributes such as `aria-describedby` pass when the merged list keeps the consumer IDs.',
     gap: 'A consumer `style` or DOM attribute is dropped, or Primer silently wins.',
     na: 'No rendered element.',
     sources: [
@@ -357,7 +357,7 @@ export const checks = {
     intent: 'Primer keeps its accessibility defaults on the default path, including after an element swap.',
     pass: 'The harness finds a named element with the expected role in the rendered story, every ARIA ID reference resolves, each `as` swap keeps a named role, and a reviewer finds tests that cover keyboard and focus.',
     gap: 'A harness assertion fails, or a reviewer finds a required role, name, keyboard or focus behavior missing.',
-    na: 'Never. `NOT MEASURED` without a harness case.',
+    na: 'Never. `NOT MEASURED` without a harness case, or when the harness sees no role, such as a closed overlay.',
     judgment: [
       "Grade only what the evidence shows. The harness proves role, name and ID references on the rendered story and after each `as` swap. A reviewer reads the component's tests for keyboard and focus coverage. Without a harness case, report `NOT MEASURED` with the reason. Parts the graded story does not render stay `UNRESOLVED`.",
     ],
@@ -557,7 +557,7 @@ export const checks = {
     severity: 'NIT',
     title: 'Announcements use the shared live region',
     intent: "Announcements go through one shared mechanism so they don't collide or repeat.",
-    pass: 'Status and alert announcements use `AriaStatus`, `AriaAlert` or `announce()` from the shared live region. N/A when the component announces nothing.',
+    pass: 'Status and alert announcements use `AriaStatus`, `AriaAlert` or `announce()` from the shared live region. N/A when the component announces nothing. Comments are not checked.',
     gap: 'The component renders its own `aria-live`, `role="status"` or `role="alert"` region.',
     sources: [
       {
