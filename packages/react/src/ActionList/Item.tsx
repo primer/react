@@ -194,7 +194,10 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
 
   const composedClickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
-      clickHandler(event)
+      const target = event.target
+      const isTrailingActionClick =
+        target instanceof Element && target.closest('[data-component="ActionList.TrailingAction"]')
+      if (!isTrailingActionClick) clickHandler(event)
       onClickUser?.(event)
     },
     [clickHandler, onClickUser],

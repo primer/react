@@ -95,20 +95,40 @@ describe('ActionList.Item', () => {
   it.each([
     {name: 'listbox option', listRole: 'listbox', itemRole: 'option', queryRole: 'option'},
     {name: 'default button item', listRole: undefined, itemRole: undefined, queryRole: 'button'},
-  ])('should call onSelect and onClick once when a $name is clicked', async ({listRole, itemRole, queryRole}) => {
+  ] as const)(
+    'should call onSelect and onClick once when a $name is clicked',
+    async ({listRole, itemRole, queryRole}) => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn()
+      HTMLRender(
+        <ActionList role={listRole}>
+          <ActionList.Item role={itemRole} onSelect={onSelect} onClick={onClick}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      await userEvent.click(page.getByRole(queryRole, {name: 'Item', exact: true}))
+
+      expect(onSelect).toHaveBeenCalledTimes(1)
+      expect(onClick).toHaveBeenCalledTimes(1)
+    },
+  )
+  it('should not select a list item when its trailing action is clicked', async () => {
     const onSelect = vi.fn()
     const onClick = vi.fn()
     HTMLRender(
-      <ActionList role={listRole}>
-        <ActionList.Item role={itemRole} onSelect={onSelect} onClick={onClick}>
+      <ActionList role="list">
+        <ActionList.Item onSelect={onSelect} onClick={onClick}>
           Item
+          <ActionList.TrailingAction icon={BookIcon} label="Action" />
         </ActionList.Item>
       </ActionList>,
     )
 
-    await userEvent.click(page.getByRole(queryRole, {name: 'Item', exact: true}))
+    await userEvent.click(page.getByRole('button', {name: 'Action', exact: true}))
 
-    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).not.toHaveBeenCalled()
     expect(onClick).toHaveBeenCalledTimes(1)
   })
   it('should call onClick when onSelect prevents the default action', async () => {
