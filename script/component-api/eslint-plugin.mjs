@@ -1,4 +1,4 @@
-// Rules the component API grader enables for its own lint run (script/component-api/lint.mjs).
+// Evidence-only rules for the grader. The repo's component rules are in script/eslint-rules/.
 const selectorRule = (message, selectors) => ({
   meta: {type: 'suggestion', schema: [], messages: {found: message}},
   create: context =>
@@ -7,23 +7,8 @@ const selectorRule = (message, selectors) => ({
 
 const snapshotCall =
   "CallExpression[callee.property.name=/^toMatch(Inline)?Snapshot$/][callee.object.callee.name='expect']"
-// expect(container…), expect(baseElement…), expect(document.body…), expect(asFragment()) or expect(render(…))
-const renderTree = /^(?:container|baseElement|document\.body|asFragment\(\)|render\()/
 
 const rules = {
-  'element-type-check': selectorRule('Element type check couples a parent to its children', [
-    "BinaryExpression[operator='==='] > MemberExpression.left[property.name='type']",
-    "Identifier[name='isValidElement']",
-  ]),
-  'own-live-region': selectorRule('Use AriaStatus, AriaAlert or announce() instead of an own live region', [
-    "JSXAttribute[name.name='aria-live']",
-    "Literal[value='aria-live']",
-    "JSXAttribute[name.name='role'][value.value=/^(status|alert)$/]",
-    "JSXAttribute[name.name='role'] > JSXExpressionContainer > Literal[value=/^(status|alert)$/]",
-  ]),
-  'console-warning': selectorRule('Use warning() for development warnings', [
-    "CallExpression[callee.object.name='console'][callee.property.name=/^(warn|error)$/]",
-  ]),
   'responsive-value': selectorRule('Prefer getResponsiveAttributes() and CSS for responsive props', [
     "CallExpression[callee.name='useResponsiveValue']",
   ]),
@@ -33,15 +18,6 @@ const rules = {
     "CallExpression[callee.name='createComponent']",
     'JSXOpeningElement > JSXIdentifier.name[name=/^[a-z]+-[a-z-]+$/]',
   ]),
-  'render-tree-snapshot': {
-    meta: {type: 'suggestion', schema: [], messages: {found: 'Snapshot a single element, not the render tree'}},
-    create: context => ({
-      [snapshotCall]: node => {
-        const target = node.callee.object.arguments[0]
-        if (target && renderTree.test(context.sourceCode.getText(target))) context.report({node, messageId: 'found'})
-      },
-    }),
-  },
   'slot-lookup': selectorRule('Slot lookup', ['CallExpression[callee.name=/^(useSlots|isSlot)$/]']),
   'shared-live-region': selectorRule('Shared live region', [
     'JSXIdentifier[name=/^(AriaStatus|AriaAlert)$/]',

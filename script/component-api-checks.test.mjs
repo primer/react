@@ -148,6 +148,17 @@ test('allows slot lookups and flags direct child mapping and disables for review
   const disabled = (await rows('Widget'))['WRAPPER-SAFE']
   assert.equal(disabled.verdict, 'UNRESOLVED')
   assert.match(disabled.evidence, /Disabled: .*Widget\.tsx:2 \(@eslint-react\/no-children-map\)/)
+
+  // A hit recorded in eslint-suppressions.json is a known violation, not a disable.
+  write('Widget/Widget.tsx', 'const items = React.Children.map(children, child => child)\n')
+  writeFileSync(
+    path.join(repoRoot, 'eslint-suppressions.json'),
+    JSON.stringify({'packages/react/src/Widget/Widget.tsx': {'@eslint-react/no-children-map': {count: 1}}}),
+  )
+  const known = (await rows('Widget'))['WRAPPER-SAFE']
+  assert.equal(known.verdict, 'UNRESOLVED')
+  assert.match(known.evidence, /Widget\.tsx:1 \(@eslint-react\/no-children-map, suppressed\)/)
+  assert.doesNotMatch(known.evidence, /Disabled/)
 })
 
 test('reports structure, warnings and live regions', async () => {

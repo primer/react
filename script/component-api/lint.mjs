@@ -17,7 +17,7 @@ export const lintChecks = [
       '@eslint-react/no-children-only',
       '@eslint-react/no-children-to-array',
       '@eslint-react/no-clone-element',
-      'component-api/element-type-check',
+      'primer-local/element-type-check',
     ],
     found: {
       verdict: 'UNRESOLVED',
@@ -37,7 +37,7 @@ export const lintChecks = [
   {
     id: 'WARN-01',
     files: 'source',
-    rules: ['component-api/console-warning'],
+    rules: ['primer-local/console-warning'],
     found: {verdict: 'UNRESOLVED', label: 'console.warn or console.error calls', reason: review},
     pass: {rules: ['component-api/warning-call'], label: 'Warnings use warning()'},
     none: {verdict: 'N/A', evidence: 'No development warnings.', reason: 'The component emits no development warnings'},
@@ -53,7 +53,7 @@ export const lintChecks = [
   {
     id: 'LIVE-01',
     files: 'source',
-    rules: ['component-api/own-live-region'],
+    rules: ['primer-local/own-live-region'],
     found: {verdict: 'UNRESOLVED', label: 'Own live regions', reason: review},
     pass: {rules: ['component-api/shared-live-region'], label: 'Announcements use the shared live region'},
     none: {verdict: 'N/A', evidence: 'No announcements.', reason: 'The component announces nothing'},
@@ -61,7 +61,7 @@ export const lintChecks = [
   {
     id: 'SNAPSHOT-01',
     files: 'test',
-    rules: ['component-api/render-tree-snapshot'],
+    rules: ['primer-local/render-tree-snapshot'],
     found: {verdict: 'GAP', label: 'Render-tree snapshots'},
     pass: {rules: ['component-api/snapshot'], label: 'Snapshots target single elements'},
     none: {verdict: 'PASS', evidence: 'No snapshot assertions.'},
@@ -82,28 +82,39 @@ const rulesFor = kind =>
     .filter(check => check.files === kind)
     .flatMap(check => [...check.rules, ...(check.pass?.rules ?? []), ...(check.note?.rules ?? [])])
 
+// Component rules come from script/eslint-rules, with the scopes eslint.config.mjs gives them. Hits
+// recorded in eslint-suppressions.json are known violations; disable comments are reported apart.
 async function eslintMessages(repoRoot, files, rules) {
   if (files.length === 0) return []
-  const [{ESLint}, {default: tseslint}, {default: eslintReact}, {default: componentApi}] = await Promise.all([
-    import('eslint'),
-    import('typescript-eslint'),
-    import('@eslint-react/eslint-plugin'),
-    import('./eslint-plugin.mjs'),
-  ])
+  const [{ESLint}, {default: tseslint}, {default: eslintReact}, {default: primerLocal}, {default: componentApi}] =
+    await Promise.all([
+      import('eslint'),
+      import('typescript-eslint'),
+      import('@eslint-react/eslint-plugin'),
+      import('../eslint-rules/index.mjs'),
+      import('./eslint-plugin.mjs'),
+    ])
   const eslint = new ESLint({
     cwd: repoRoot,
     overrideConfigFile: true,
+    applySuppressions: true,
     overrideConfig: {
       files: ['**/*.{js,jsx,mjs,ts,tsx}'],
       languageOptions: {parser: tseslint.parser},
       linterOptions: {reportUnusedDisableDirectives: 'off'},
-      plugins: {'@eslint-react': eslintReact, 'component-api': componentApi},
-      rules: Object.fromEntries(rules.map(rule => [rule, 'warn'])),
+      plugins: {'@eslint-react': eslintReact, 'primer-local': primerLocal, 'component-api': componentApi},
+      rules: Object.fromEntries(rules.map(rule => [rule, 'error'])),
     },
   })
+  const suppression = message => message.suppressions?.find(item => item.kind)?.kind
   return (await eslint.lintFiles(files)).flatMap(result => [
     ...result.messages.map(message => ({...message, file: result.filePath})),
-    ...result.suppressedMessages.map(message => ({...message, file: result.filePath, suppressed: true})),
+    ...result.suppressedMessages.map(message => ({
+      ...message,
+      file: result.filePath,
+      known: suppression(message) === 'file',
+      disabled: suppression(message) !== 'file',
+    })),
   ])
 }
 
@@ -128,18 +139,18 @@ function lintRow(check, files, messages, repoRoot) {
   const mine = messages.filter(message => files.includes(message.file))
   if (mine.some(message => message.fatal))
     return row(check.id, 'NOT MEASURED', 'A file did not parse.', 'Lint could not read every file')
-  const at = (rules, {suppressed = false, withRule = false} = {}) => [
+  const at = (rules, {disabled = false, withRule = false} = {}) => [
     ...new Set(
       mine
-        .filter(message => rules.includes(message.ruleId) && Boolean(message.suppressed) === suppressed)
-        .map(
-          message =>
-            `${path.relative(repoRoot, message.file)}:${message.line}${withRule ? ` (${message.ruleId})` : ''}`,
-        ),
+        .filter(message => rules.includes(message.ruleId) && Boolean(message.disabled) === disabled)
+        .map(message => {
+          const tags = [withRule && message.ruleId, message.known && 'suppressed'].filter(Boolean)
+          return `${path.relative(repoRoot, message.file)}:${message.line}${tags.length ? ` (${tags.join(', ')})` : ''}`
+        }),
     ),
   ]
   const found = at(check.rules, {withRule: check.rules.length > 1})
-  const disabled = at(check.rules, {suppressed: true, withRule: true})
+  const disabled = at(check.rules, {disabled: true, withRule: true})
   const extra = [
     check.note && at(check.note.rules).length ? ` ${check.note.label}: ${list(at(check.note.rules), 4)}.` : '',
     disabled.length ? ` Disabled: ${list(disabled, 4)}.` : '',
