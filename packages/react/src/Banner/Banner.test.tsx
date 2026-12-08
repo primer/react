@@ -174,24 +174,24 @@ describe('Banner', () => {
     expect(heading.element().getBoundingClientRect().width).toBeGreaterThan(1)
   })
 
-  it('styles both configured responsive action groups without adding wrappers to authored children', () => {
+  it('marks configured action groups for styling without wrapping authored children', () => {
     const {container, rerender} = render(
       <Banner.Root aria-label="Account notice" hasActions>
         <Banner.Actions
-          actionGroupClassName="campaign-actions"
+          className="campaign-actions"
           primaryAction={<Banner.PrimaryAction>Continue</Banner.PrimaryAction>}
         />
       </Banner.Root>,
     )
-    expect(container.querySelectorAll('.campaign-actions')).toHaveLength(2)
+    expect(container.querySelectorAll('.campaign-actions [data-component="Banner.ActionGroup"]')).toHaveLength(2)
     rerender(
       <Banner.Root aria-label="Account notice" hasActions>
-        <Banner.Actions actionGroupClassName="campaign-actions">
+        <Banner.Actions className="campaign-actions">
           <Banner.PrimaryAction>Continue</Banner.PrimaryAction>
         </Banner.Actions>
       </Banner.Root>,
     )
-    expect(container.querySelector('.campaign-actions')).toBeNull()
+    expect(container.querySelector('[data-component="Banner.ActionGroup"]')).toBeNull()
     expect(container.querySelectorAll('button')).toHaveLength(1)
   })
 
