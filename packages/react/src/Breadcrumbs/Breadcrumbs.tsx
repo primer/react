@@ -119,7 +119,7 @@ function getCrumbWidth(li: HTMLElement, range: Range) {
   return range.getBoundingClientRect().width
 }
 
-type CrumbWidths = {plain?: number; menu?: number}
+type CrumbWidths = {plain?: number; menu?: number; stale?: boolean}
 
 const sameFit = (a: Fit, b: Fit) => a.extra === b.extra && a.rootCollapsed === b.rootCollapsed && a.narrow === b.narrow
 
@@ -245,7 +245,8 @@ function Breadcrumbs({className, children, style, overflow = 'wrap', variant = '
         if (key == null) continue
         const crumbWidth = getCrumbWidth(li, range)
         const layout = li.classList.contains(classes.ItemWrapper) ? 'plain' : 'menu'
-        widths.set(key, {...widths.get(key), [layout]: crumbWidth})
+        const prev = widths.get(key)
+        widths.set(key, prev && !prev.stale ? {...prev, [layout]: crumbWidth} : {[layout]: crumbWidth})
         if (li.nextElementSibling && !li.hasAttribute('data-collapsed')) {
           const separator = li.getBoundingClientRect().width - crumbWidth
           const kind = li.classList.contains(classes.ItemWrapper) ? 'plain' : 'collapsed'
@@ -262,8 +263,26 @@ function Breadcrumbs({className, children, style, overflow = 'wrap', variant = '
   // True while the nav had no width (e.g. `display: none`). Its crumbs can't be measured then,
   // so the previous widths and fit are kept and layout is measured again once it is shown.
   const hiddenRef = useRef(false)
+  // Drop opposite-layout widths on input changes while keeping them across fit-only renders.
+  const inputsRef = useRef({items, className, style, variant, collapsible})
 
   useIsomorphicLayoutEffect(() => {
+    const prev = inputsRef.current
+    if (
+      prev.items !== items ||
+      prev.className !== className ||
+      prev.style !== style ||
+      prev.variant !== variant ||
+      prev.collapsible !== collapsible
+    ) {
+      inputsRef.current = {items, className, style, variant, collapsible}
+      for (const width of widthsRef.current.values()) {
+        width.stale = true
+      }
+      if (prev.className !== className || prev.style !== style || prev.variant !== variant) {
+        separatorsRef.current = INITIAL_SEPARATORS
+      }
+    }
     const nav = navRef.current
     if (!collapsible || !nav) return
     // Hands layout over from the pre-hydration CSS rules. JS-owned: React never renders it.
@@ -271,7 +290,7 @@ function Breadcrumbs({className, children, style, overflow = 'wrap', variant = '
     const available = getContentWidth(nav)
     hiddenRef.current = available <= 0
     if (!hiddenRef.current) measure(nav, available)
-  }, [collapsible, fit, menuOpen, measure])
+  }, [collapsible, fit, menuOpen, measure, items, className, style, variant])
 
   // Container resizes reuse the cached widths; React only re-renders when the split changes.
   // The width is read from the element rather than the observer entry because the hook's
