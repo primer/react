@@ -1,0 +1,411 @@
+.Showcase {
+  min-height: 100dvh;
+  padding: var(--base-size-24);
+  color: var(--fgColor-default);
+  background: var(--bgColor-default);
+  font: var(--text-body-shorthand-medium);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.Controls {
+  display: grid;
+  max-width: 1600px;
+  margin-inline: auto;
+  margin-block-end: var(--base-size-24);
+  gap: var(--base-size-12);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.Toolbar,
+.Buttons,
+.Error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--base-size-12);
+}
+
+.Toolbar {
+  justify-content: space-between;
+}
+
+.Title {
+  margin: 0;
+  font: var(--text-title-shorthand-medium);
+}
+
+.Description {
+  margin: 0;
+  color: var(--fgColor-muted);
+  font: var(--text-body-shorthand-small);
+}
+
+.Scrubber {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--base-size-12);
+  font: var(--text-body-shorthand-small);
+
+  input {
+    min-width: 0;
+    flex: 1;
+    accent-color: var(--fgColor-accent);
+
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: var(--base-size-4);
+    }
+  }
+}
+
+.Time {
+  font-variant-numeric: tabular-nums;
+}
+
+.Stage {
+  display: grid;
+  place-items: center;
+}
+
+.Film {
+  position: relative;
+  width: 100%;
+  max-width: 1600px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--bgColor-muted);
+  container-type: inline-size;
+
+  &[data-covered='true'] .Surface {
+    visibility: hidden;
+  }
+}
+
+.Surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  width: var(--surface-width);
+  aspect-ratio: 1345 / 768;
+  border-radius: var(--borderRadius-medium);
+  outline: var(--borderWidth-thick) solid var(--fgColor-white);
+  opacity: var(--surface-opacity);
+  translate: var(--surface-x) var(--surface-y);
+  rotate: var(--surface-rotation);
+  pointer-events: none;
+  user-select: none;
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+}
+
+.Screenshot {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.SurfaceViewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.SurfaceSlide {
+  position: absolute;
+  inset: 0;
+  translate: var(--slide-x) 0;
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+}
+
+.Placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  padding: var(--base-size-8);
+  place-items: center;
+  border-radius: inherit;
+  color: var(--fgColor-white);
+  background: var(--bgColor-black);
+  font: var(--text-body-shorthand-small);
+  text-align: center;
+}
+
+.Caption {
+  position: absolute;
+  bottom: var(--base-size-8);
+  left: var(--base-size-8);
+  max-width: calc(100% - var(--base-size-16));
+  padding: var(--base-size-4) var(--base-size-12);
+  overflow: hidden;
+  color: var(--fgColor-white);
+  background: var(--bgColor-black);
+  font: var(--text-body-shorthand-small);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: var(--caption-opacity);
+}
+
+.Cursor {
+  position: absolute;
+  /* stylelint-disable primer/spacing -- Cursor coordinates are percentages of the film, not layout spacing. */
+  top: var(--cursor-y);
+  left: var(--cursor-x);
+  /* stylelint-enable primer/spacing */
+  width: clamp(var(--base-size-16), 2.4cqw, var(--base-size-32));
+  opacity: var(--cursor-opacity);
+  pointer-events: none;
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+
+  &::before {
+    position: absolute;
+    width: var(--base-size-40);
+    height: var(--base-size-40);
+    /* stylelint-disable-next-line primer/colors -- The scripted click ring matches the monochrome film artwork. */
+    border: var(--borderWidth-thick) solid var(--fgColor-white);
+    border-radius: var(--borderRadius-full);
+    opacity: var(--click-opacity);
+    translate: -50% -50%;
+    scale: var(--click-scale);
+    content: '';
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    fill: var(--fgColor-white);
+    stroke: var(--fgColor-black);
+    scale: var(--cursor-scale);
+    transform-origin: top left;
+  }
+}
+
+.Wipe {
+  position: absolute;
+  inset: 0;
+  background: var(--bgColor-white);
+  translate: var(--wipe-x) 0;
+  pointer-events: none;
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    width: var(--wipe-edge-width);
+    height: 100%;
+    background: var(--bgColor-white);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    content: '';
+  }
+
+  &::after {
+    left: calc(100% - var(--base-size-8));
+    background: var(--bgColor-white);
+  }
+
+  &[data-direction='exit'] {
+    /* stylelint-disable primer/spacing -- These coordinates follow the clock-driven wedge width, not layout spacing. */
+    &::before,
+    &::after {
+      left: calc(-1 * var(--wipe-edge-width));
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    }
+
+    &::after {
+      left: calc(-1 * var(--wipe-edge-width) + var(--base-size-8));
+    }
+    /* stylelint-enable primer/spacing */
+  }
+}
+
+.Logo {
+  position: absolute;
+  top: 50%;
+  /* stylelint-disable-next-line primer/spacing -- Travel is a percentage of the film, not layout spacing. */
+  left: var(--logo-x);
+  width: 20%;
+  max-width: 200px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  perspective: 800px;
+  pointer-events: none;
+  user-select: none;
+  /* Temporarily hide the logo and spin without removing their assets or timeline. */
+  visibility: hidden;
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+}
+
+.LogoSpin {
+  width: 100%;
+  height: 100%;
+  transform: rotateY(var(--logo-rotation));
+  transform-style: preserve-3d;
+}
+
+.LogoFace {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  /* stylelint-disable-next-line primer/colors -- Preserve the hidden logo's original frame for later restoration. */
+  border: var(--borderWidth-thick) solid var(--fgColor-white);
+  border-radius: var(--borderRadius-medium);
+  backface-visibility: hidden;
+
+  &[data-face='back'] {
+    transform: rotateY(180deg);
+  }
+}
+
+.Closing,
+.TitleTransition {
+  position: absolute;
+  display: grid;
+  inset: 0;
+  place-items: center;
+  pointer-events: none;
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+}
+
+.TitleTransition {
+  background: var(--bgColor-white);
+  opacity: var(--title-background-opacity);
+}
+
+.ClosingText,
+.LayoutTitle {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 0.25em;
+  color: var(--fgColor-default);
+  font: var(--text-display-shorthand);
+  white-space: nowrap;
+}
+
+.LayoutTitle {
+  opacity: var(--title-text-opacity);
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+}
+
+.TitleAccent {
+  color: var(--fgColor-accent);
+}
+
+.ClosingWords {
+  display: grid;
+  width: var(--closing-width, max-content);
+  overflow: hidden;
+  flex-shrink: 0;
+  color: var(--fgColor-accent);
+}
+
+.ClosingWord {
+  grid-area: 1 / 1;
+  width: max-content;
+  opacity: var(--word-opacity);
+  translate: 0 var(--word-y);
+
+  &[data-visible='false'] {
+    visibility: hidden;
+  }
+}
+
+@container (max-width: 32rem) {
+  .ClosingText,
+  .LayoutTitle {
+    font: var(--text-title-shorthand-medium);
+  }
+
+  /* stylelint-disable primer/typography -- Small recording canvases need proportionally scaled graphic labels. */
+  .Placeholder {
+    padding: var(--base-size-4);
+    font-size: var(--base-size-8);
+    line-height: 1.2;
+  }
+
+  .Caption {
+    bottom: var(--base-size-4);
+    left: var(--base-size-4);
+    max-width: calc(100% - var(--base-size-8));
+    padding: var(--base-size-2) var(--base-size-4);
+    font-size: var(--base-size-8);
+    line-height: 1.2;
+  }
+  /* stylelint-enable primer/typography */
+}
+
+.Countdown {
+  position: absolute;
+  display: grid;
+  inset: 0;
+  place-items: center;
+  color: var(--fgColor-default);
+  background: var(--bgColor-muted);
+  font: var(--text-display-shorthand);
+}
+
+.Showcase[data-recording='true'] {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  padding: 0;
+
+  .Stage {
+    height: 100dvh;
+  }
+
+  .Film {
+    width: min(100vw, calc(100dvh * 16 / 9));
+    max-width: none;
+  }
+}
+
+.Exit {
+  position: fixed;
+  right: var(--base-size-16);
+  bottom: var(--base-size-16);
+  opacity: 0;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &:focus-visible {
+    opacity: 1;
+  }
+}

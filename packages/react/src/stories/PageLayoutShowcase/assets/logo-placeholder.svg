@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <title>Synthetic logo placeholder</title>
+  <desc>A generic card retained for testing the temporarily hidden logo animation.</desc>
+  <rect width="200" height="200" rx="12" fill="#ffffff" />
+  <rect x="40" y="40" width="120" height="80" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="2" />
+  <text x="100" y="155" text-anchor="middle" fill="#59636e" font-family="sans-serif" font-size="18">Placeholder</text>
+</svg>
