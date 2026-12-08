@@ -51,7 +51,8 @@ test('score is PASS weight over PASS plus GAP weight, with N/A excluded', () => 
     {verdict: 'N/A', reason: 'No parts'},
   )
   const result = calculateAudit(audit)
-  const pass = 100 - checks[first].weight - checks[second].weight
+  const total = Object.values(checks).reduce((sum, check) => sum + check.weight, 0)
+  const pass = total - checks[first].weight - checks[second].weight
   assert.equal(result.score, Number(((100 * pass) / (pass + checks[first].weight)).toFixed(1)))
   assert.equal(result.grade, letterGrade(result.score))
   assert.equal(result.status, 'complete')
