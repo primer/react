@@ -67,7 +67,7 @@ Children of `Banner.Actions` render once, in the order you provide. To use the s
 />
 ```
 
-`actionGroupClassName` adds a class to both responsive action groups. It has no effect when you pass children.
+Each responsive group renders with `data-component="Banner.ActionGroup"`. To style the groups, pass `className` to `Banner.Actions` and target `[data-component='Banner.ActionGroup']` inside it. Children render without these groups.
 
 Parts can be wrapped in your own components and keep the order you provide. You can also continue using `Banner.Title`, `Banner.Description`, and the action components with the props-based `<Banner>` API.
 

@@ -113,8 +113,7 @@
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "primaryAction", "derive": true},
-        {"name": "secondaryAction", "derive": true},
-        {"name": "actionGroupClassName", "derive": true}
+        {"name": "secondaryAction", "derive": true}
       ]
     },
     {

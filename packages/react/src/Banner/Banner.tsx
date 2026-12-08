@@ -226,11 +226,6 @@ type BannerActionsOwnProps = {
    * Configured secondary action. Use children instead for authored order without responsive duplication.
    */
   secondaryAction?: React.ReactNode
-  /**
-   * Class name applied to both responsive groups when using configured actions.
-   * Not used when children provide the action layout.
-   */
-  actionGroupClassName?: string
 }
 
 export type BannerActionsProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
@@ -242,7 +237,7 @@ export type BannerActionsProps<As extends React.ElementType = 'div'> = Polymorph
 >
 
 export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(function BannerActions(
-  {as, render, className, children, primaryAction, secondaryAction, actionGroupClassName, ...props},
+  {as, render, className, children, primaryAction, secondaryAction, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
@@ -255,11 +250,19 @@ export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(func
       className: clsx(classes.BannerActions, className),
       children: children ?? (
         <>
-          <div className={clsx(classes.BannerActionsContainer, actionGroupClassName)} data-primary-action="trailing">
+          <div
+            className={classes.BannerActionsContainer}
+            data-component="Banner.ActionGroup"
+            data-primary-action="trailing"
+          >
             {secondaryAction ?? null}
             {primaryAction ?? null}
           </div>
-          <div className={clsx(classes.BannerActionsContainer, actionGroupClassName)} data-primary-action="leading">
+          <div
+            className={classes.BannerActionsContainer}
+            data-component="Banner.ActionGroup"
+            data-primary-action="leading"
+          >
             {primaryAction ?? null}
             {secondaryAction ?? null}
           </div>
