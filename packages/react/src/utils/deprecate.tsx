@@ -58,9 +58,9 @@ export class Deprecations {
       const msg = `WARNING! ${name} is deprecated and will be removed in version ${version}. ${message}`
       // eslint-disable-next-line no-console
       console.warn(msg)
-
-      this.get().deprecations.push({name, message, version})
     }
+
+    this.get().deprecations.push({name, message, version})
   }
 
   static getDeprecations() {
