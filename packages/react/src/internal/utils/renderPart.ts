@@ -31,7 +31,22 @@ type RequiredAs<DefaultElement extends React.ElementType, As extends React.Eleme
   ? unknown
   : React.ElementType extends As
     ? unknown
-    : {as: string | object}
+    : [DefaultAcceptsTarget<DefaultElement, As>] extends [true]
+      ? unknown
+      : {as: string | object}
+
+type AllKeys<T> = T extends unknown ? keyof T : never
+
+// The default can stand in for a target when the target adds no props, its props fit the default, and the default's ref fits refs typed for the target.
+type DefaultAcceptsTarget<DefaultElement extends React.ElementType, As extends React.ElementType> = As extends unknown
+  ? [Exclude<AllKeys<TargetComponentProps<As>>, keyof TargetComponentProps<DefaultElement>>] extends [never]
+    ? [TargetComponentProps<As>] extends [TargetComponentProps<DefaultElement>]
+      ? [React.ComponentRef<DefaultElement>] extends [React.ComponentRef<As>]
+        ? true
+        : false
+      : false
+    : false
+  : never
 
 type SupportedTargetProps<As extends React.ElementType> = Exclude<
   TargetComponentProps<As>,

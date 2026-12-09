@@ -70,6 +70,16 @@ declare const PartWithUnionRenderProps: PolymorphicRenderComponent<
   {kind: 'text'; text: string} | {kind: 'count'; count: number}
 >
 declare const PartWithChildren: PolymorphicRenderComponent<'button', {children?: React.ReactNode}>
+declare const HeadingPart: PolymorphicRenderComponent<'h2'>
+declare const optionalHeading: 'h2' | 'h3' | 'h4' | undefined
+declare const optionalAnchorOrButton: 'a' | 'button' | undefined
+declare const SpanPart: PolymorphicRenderComponent<'span'>
+declare const optionalAnchor: 'a' | undefined
+declare const optionalDiv: 'div' | undefined
+const divRef = React.createRef<HTMLDivElement>()
+declare const optionalUnionTarget:
+  | React.FC<({title: string; extra: number} | {title?: string}) & React.RefAttributes<HTMLButtonElement>>
+  | undefined
 declare const PartWithDefaultedComponent: PolymorphicRenderComponent<typeof DefaultedLabel>
 declare const dynamicElement: 'a' | 'button'
 declare const dynamicComponent: 'button' | typeof Link
@@ -218,6 +228,15 @@ const cases = [
   () => <WrappedPart href="/details" ref={anchorRef} />,
   // @ts-expect-error A non-default target needs a defined `as`.
   () => <WrappedPart as={undefined} href="/details" ref={anchorRef} />,
+  () => <HeadingPart as={optionalHeading}>Title</HeadingPart>,
+  // @ts-expect-error An optional target with different props still needs a defined `as`.
+  () => <Part as={optionalAnchorOrButton} href="/details" />,
+  // @ts-expect-error The default span does not accept anchor attributes.
+  () => <SpanPart as={optionalAnchor} href="/details" />,
+  // @ts-expect-error The default span does not fit a div ref.
+  () => <SpanPart as={optionalDiv} ref={divRef} />,
+  // @ts-expect-error The default button does not accept a prop from one branch of the target's props.
+  () => <DefaultPart as={optionalUnionTarget} title="Details" extra={1} />,
   // @ts-expect-error An explicit non-default target needs `as`.
   () => <WrappedGenericPart<'a'> href="/details" ref={anchorRef} />,
   () => (
