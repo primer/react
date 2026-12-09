@@ -53,7 +53,7 @@ describe.each([false, true])('configured SelectPanel rollback with adapter=%s', 
     }
   })
 
-  it('always uses the new message part for explicit composition', () => {
+  it('gates compound-message markup and announcements with the same flag', () => {
     render(
       withFlags(
         <SelectPanel.Message variant="empty" title="No matches" data-testid="message">
@@ -61,8 +61,16 @@ describe.each([false, true])('configured SelectPanel rollback with adapter=%s', 
         </SelectPanel.Message>,
       ),
     )
-    expect(page.getByTestId('message').element()).toHaveAttribute('data-size', 'full')
-    expect(getLiveRegion().getMessage('polite')).toContain('No matches')
+    const message = page.getByTestId('message').element()
+    const title = page.getByText('No matches', {exact: true}).element()
+    expect(title.parentElement === message).toBe(!composable)
+    if (composable) {
+      expect(message).toHaveAttribute('data-size', 'full')
+      expect(getLiveRegion().getMessage('polite')).toContain('No matches')
+    } else {
+      expect(message).not.toHaveAttribute('data-size')
+      expect(getLiveRegion().getMessage('polite')).toBe('')
+    }
   })
 
   it('preserves configured headings while gating message markup', async () => {
