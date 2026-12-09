@@ -422,7 +422,7 @@
 @media screen and (min-width: 768px) {
   .PageLayoutContent {
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(> .PaneWrapper:where([data-position], [data-position-regular], [data-position-wide])) {
+    &:has(> .PaneWrapper:where([data-position], [data-position-regular])) {
       .Content:where([data-width='medium']) {
         max-width: max(0px, min(768px, calc(100% - (100cqw - 100%))));
       }
@@ -466,6 +466,21 @@
 
 @media (--viewportRange-wide) {
   .PageLayoutContent {
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
+    &:has(> .PaneWrapper:where([data-position-wide])) {
+      .Content:where([data-width='medium']) {
+        max-width: max(0px, min(768px, calc(100% - (100cqw - 100%))));
+      }
+
+      .Content:where([data-width='large']) {
+        max-width: max(0px, min(1012px, calc(100% - (100cqw - 100%))));
+      }
+
+      .Content:where([data-width='xlarge']) {
+        max-width: max(0px, min(1280px, calc(100% - (100cqw - 100%))));
+      }
+    }
+
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
     &:has(
         > .PaneWrapper:where([data-is-hidden-wide='true'])[data-position],
