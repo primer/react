@@ -78,7 +78,7 @@ Parts can be wrapped in your own components and keep the order you provide. You 
 
 Pass `onDismiss` to `<Banner>` to show its dismiss button. When composing a banner, pass `onDismiss` to `Banner.Root` and include `Banner.Close`.
 
-`onDismiss` tells your application that the button was clicked. Remove the banner in your handler and move focus to an appropriate element if focus was inside the banner. `Banner.Close` provides the dismiss icon, accessible label, and tooltip.
+`onDismiss` tells your application that the button was clicked. Remove the banner in your handler and move focus to an appropriate element if focus was inside the banner. `Banner.Close` provides the dismiss icon, accessible label, and tooltip. A `render` target must be an interactive element; Banner skips the tooltip when the target sets its own `aria-label`, `aria-labelledby`, or `disabled`.
 
 See [DismissBanner](./Banner.examples.stories.tsx) for an example.
 

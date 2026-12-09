@@ -11,6 +11,7 @@ import {useMergedRefs} from '../hooks/useMergedRefs'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
 import {RenderPart} from '../internal/components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../internal/utils/renderPart'
+import {getRenderElementProps, resolveRenderProp} from '../internal/utils/renderPart'
 import classes from './Banner.module.css'
 
 export type {BannerState}
@@ -196,6 +197,29 @@ export const BannerContent = React.forwardRef<HTMLDivElement, BannerContentProps
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 export type BannerCloseRenderProps = BannerRenderProps & React.ButtonHTMLAttributes<HTMLElement>
+
+// Match IconButton: the label tooltip also names the control, so skip it when the target names or disables itself.
+function getCloseTooltipText(
+  nameProps: {'aria-label'?: string; 'aria-labelledby'?: string},
+  disabled: boolean | undefined,
+  render: unknown,
+) {
+  const resolved = resolveRenderProp(render)
+  const elementProps =
+    typeof resolved === 'function'
+      ? undefined
+      : (getRenderElementProps(resolved as React.ReactElement | undefined) as Record<string, unknown> | undefined)
+  if (
+    disabled ||
+    elementProps?.disabled ||
+    elementProps?.['aria-label'] !== undefined ||
+    elementProps?.['aria-labelledby'] !== undefined
+  ) {
+    return undefined
+  }
+  return nameProps['aria-label'] || undefined
+}
+
 export type BannerCloseProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
   'button',
   object,
@@ -218,9 +242,8 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
   const {tooltipId: tooltipIdV1} = React.useContext(TooltipContextV1)
 
   if (render !== undefined) {
-    // Match IconButton: the visible label tooltip also names the control.
     const tooltipText =
-      labelledBy || props.disabled || tooltipId || tooltipIdV1 ? undefined : nameProps['aria-label'] || undefined
+      tooltipId || tooltipIdV1 ? undefined : getCloseTooltipText(nameProps, props.disabled, render as unknown)
     const closePart = (
       <RenderPart
         type="button"

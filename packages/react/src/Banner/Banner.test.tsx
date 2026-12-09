@@ -259,6 +259,19 @@ describe('Banner', () => {
     },
   )
 
+  it('skips the Close tooltip when the render target names or disables itself', async () => {
+    render(
+      <Banner.Root aria-label="Notice">
+        <Banner.Close render={<button type="button" aria-label="Hide notice" />} />
+        <Banner.Close render={<button type="button" disabled />} />
+      </Banner.Root>,
+    )
+    const named = page.getByRole('button', {name: 'Hide notice', exact: true})
+    await expect.element(named).not.toHaveAttribute('aria-labelledby')
+    expect(page.getByRole('button', {name: 'Dismiss banner', exact: true}).element()).toBeDisabled()
+    expect(document.querySelector('[popover]')).toBeNull()
+  })
+
   it('calls the existing dismissal notification before consumer click handlers using the keyboard', async () => {
     const calls: string[] = []
     render(
