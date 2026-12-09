@@ -1,6 +1,6 @@
 import React from 'react'
 import {render} from '@testing-library/react'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, assert, describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import BaseStyles from '../../BaseStyles'
 import {ThemeProvider} from '../../ThemeProvider'
@@ -15,14 +15,10 @@ import * as exampleStories from '../SelectPanel.examples.stories'
 // eslint-disable-next-line import/no-namespace
 import * as devStories from '../SelectPanel.dev.stories'
 
-function isStory(value: unknown): value is React.ComponentType<Record<string, unknown>> {
-  return typeof value === 'function'
-}
-
-function isStoryObject(
+function isStoryInput(
   value: unknown,
 ): value is {render: React.ComponentType<Record<string, unknown>>; args?: Record<string, unknown>} {
-  return typeof value === 'object' && value !== null && 'render' in value && isStory(value.render)
+  return typeof value === 'object' && value !== null && 'render' in value && typeof value.render === 'function'
 }
 
 function fixture(children: React.ReactNode, adapter = true) {
@@ -54,16 +50,12 @@ const storyGroups = [
 describe.each([1280, 390])('configured native hosting at %ipx', width => {
   describe.each(storyGroups)('%s stories', (_group, stories) => {
     for (const [name, Story] of Object.entries(stories)) {
-      if (name === 'default') continue
       it(`opens and dismisses every configured panel in ${name}`, async () => {
         await page.viewport(width, 900)
-        const story = isStory(Story)
-          ? React.createElement(Story)
-          : isStoryObject(Story)
-            ? React.createElement(Story.render, Story.args)
-            : undefined
-        expect(story).toBeDefined()
-        const {container} = render(fixture(story))
+        // Render without preview decorators, which would reset the hosting flags.
+        const input = Story.input
+        assert(isStoryInput(input), `${name} must be a renderable configured story`)
+        const {container} = render(fixture(React.createElement(input.render, input.args)))
         const triggers = Array.from(
           container.querySelectorAll<HTMLButtonElement>(
             name === 'WithExternalAnchor' ? 'button' : 'button[aria-haspopup]',
@@ -110,7 +102,8 @@ function Picker(props: Pick<SelectPanelProps, 'height' | 'overlayProps' | 'cssAn
 }
 
 it('does not adopt configured native hosting when the adapter flag is off', async () => {
-  render(fixture(<defaultStories.Default />, false))
+  const Default = defaultStories.Default.input.render
+  render(fixture(<Default />, false))
   await userEvent.click(page.getByRole('button', {name: /bug/}))
   expect(document.querySelector('dialog')).toBeNull()
   await expect.element(page.getByTestId('filtered-action-list')).toHaveAttribute('data-component', 'FilteredActionList')
