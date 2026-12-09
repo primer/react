@@ -2,7 +2,10 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, it} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
-import {getElementRef, usePart, validateRenderProp, type PartDefaults, type PartRenderProp} from './renderPart'
+import {clsx} from 'clsx'
+import {RenderPart} from '../components/RenderPart'
+import {mergeProps} from '../../utils/mergeProps'
+import {getElementRef, validateRenderProp, type PartRenderProp} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
@@ -10,21 +13,32 @@ type State = {active: boolean}
 interface PartProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   as?: React.ElementType
   render?: PartRenderProp<RenderProps, State>
-  primerProps?: PartDefaults<RenderProps>
-  forcedProps?: Partial<RenderProps>
+  forcedValue?: string
+  onPartClick?: React.MouseEventHandler<HTMLButtonElement>
 }
 
 const Part = React.forwardRef<HTMLButtonElement, PartProps>(function Part(
-  {as, render, primerProps, forcedProps, ...props},
+  {as, render, className, onClick, onPartClick, forcedValue, ...props},
   ref,
 ) {
-  const part = usePart<RenderProps, State>('TestPart', {
-    defaultElement: 'button',
-    as,
-    render,
-    props,
-  })
-  return <part.Component {...part.getProps(primerProps, {active: true})} {...forcedProps} ref={ref} />
+  return (
+    <RenderPart
+      aria-labelledby="default-name"
+      style={{color: 'red', margin: 3}}
+      {...props}
+      partOptions={{
+        name: 'TestPart',
+        defaultElement: 'button',
+        as,
+        render,
+        state: {active: true},
+      }}
+      ref={ref}
+      className={clsx('primer', className)}
+      {...mergeProps({onClick: onPartClick}, {onClick})}
+      {...(forcedValue !== undefined && {'data-value': forcedValue})}
+    />
+  )
 })
 
 const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
@@ -33,20 +47,19 @@ const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttribu
   },
 )
 
-describe('usePart', () => {
-  it('passes incoming consumer and render element props to function defaults', async () => {
+describe('RenderPart', () => {
+  it('drops the default name the render element replaces', async () => {
     render(
       <Part
-        aria-label="Consumer"
-        primerProps={incoming => ({title: `${incoming['aria-label']} ${incoming.className}`})}
         render={
-          <button className="target" type="button">
+          <button aria-label="Target" type="button">
             Continue
           </button>
         }
       />,
     )
-    await expect.element(page.getByRole('button', {name: 'Consumer'})).toHaveAttribute('title', 'Consumer target')
+    const button = page.getByRole('button', {name: 'Target'})
+    await expect.element(button).not.toHaveAttribute('aria-labelledby')
   })
 
   it('keeps the rendered element mounted when an inline render function changes', async () => {
@@ -62,20 +75,16 @@ describe('usePart', () => {
     expect(page.getByRole('textbox').element()).toBe(input)
   })
 
-  it('merges element props, handlers and refs in component, consumer and target order', async () => {
+  it('merges consumer props with render element props, handlers and refs', async () => {
     const calls: string[] = []
     const partRef = React.createRef<HTMLButtonElement>()
     const targetRef = React.createRef<HTMLButtonElement>()
     render(
       <Part
         ref={partRef}
-        primerProps={{
-          className: 'primer',
-          style: {color: 'red', margin: 3},
-          onClick: () => calls.push('primer'),
-        }}
         className="consumer"
-        style={{color: 'green'}}
+        style={{color: 'green', margin: 3}}
+        onPartClick={() => calls.push('primer')}
         onClick={() => calls.push('consumer')}
         render={
           <button
@@ -148,14 +157,32 @@ describe('usePart', () => {
   it('applies forced props after consumer props while retaining the merged ref', async () => {
     const ref = React.createRef<HTMLButtonElement>()
     render(
-      <Part ref={ref} primerProps={{title: 'primer'}} title="consumer" forcedProps={{title: 'forced'}}>
+      <Part ref={ref} data-value="consumer" forcedValue="forced">
         Continue
       </Part>,
     )
     const button = page.getByRole('button', {name: 'Continue'})
-    await expect.element(button).toHaveAttribute('title', 'forced')
+    await expect.element(button).toHaveAttribute('data-value', 'forced')
     await expect.element(button).toHaveAttribute('data-component', 'TestPart')
     expect(ref.current).toBe(button.element())
+  })
+
+  it('forwards native props and applies render element props last', async () => {
+    render(
+      <Part
+        name="action"
+        forcedValue="part"
+        render={
+          <button type="button" data-value="target">
+            Continue
+          </button>
+        }
+      />,
+    )
+    const button = page.getByRole('button', {name: 'Continue'})
+    await expect.element(button).toHaveAttribute('name', 'action')
+    await expect.element(button).toHaveAttribute('data-value', 'target')
+    await expect.element(button).toHaveAttribute('data-component', 'TestPart')
   })
 
   it('rejects conflicting targets and fragments', () => {

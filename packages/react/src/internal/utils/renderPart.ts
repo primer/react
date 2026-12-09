@@ -1,7 +1,5 @@
 import React from 'react'
-import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {isExperimentalReactVersion, reactMajorVersion} from '../../utils/environment'
-import {mergeProps} from '../../utils/mergeProps'
 import type {DistributiveOmit} from '../../utils/modern-polymorphic'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../../utils/polymorphic'
 
@@ -183,7 +181,7 @@ function isFragmentTarget(target: unknown): boolean {
   return target === React.Fragment || (React.isValidElement(target) && target.type === React.Fragment)
 }
 
-function canSetDataComponent(
+export function canSetDataComponent(
   renderElement: React.ReactElement | undefined,
   hasRenderCallback: boolean,
   Component: React.ElementType,
@@ -192,11 +190,11 @@ function canSetDataComponent(
   return hasRenderCallback || typeof Component === 'string'
 }
 
-function resolveRenderProp<RenderProps, State>(
+export function resolveRenderProp<RenderProps, State>(
   render: PartRenderProp<RenderProps, State> | undefined,
 ): PartRenderProp<RenderProps, State> | undefined
-function resolveRenderProp(render: unknown): unknown
-function resolveRenderProp(render: unknown): unknown {
+export function resolveRenderProp(render: unknown): unknown
+export function resolveRenderProp(render: unknown): unknown {
   if (!isDeferredFlightElement(render)) {
     return render
   }
@@ -212,7 +210,7 @@ function resolveRenderProp(render: unknown): unknown {
   return count === 1 ? resolved : render
 }
 
-function getRenderElementProps(renderElement: React.ReactElement | undefined): object | undefined {
+export function getRenderElementProps(renderElement: React.ReactElement | undefined): object | undefined {
   if (!renderElement) return undefined
   // Copy before deleting so React 18's warning getter for `props.ref` is never read.
   const props: {ref?: unknown} = {...(renderElement.props as object)}
@@ -236,84 +234,4 @@ export function validateRenderProp(partName: string, asProp: unknown, render: un
   if (isFragmentTarget(asProp) || isFragmentTarget(resolvedRender)) {
     throw new Error(`${partName} needs an element that accepts props and a ref.`)
   }
-}
-
-const renderTargetKey = '__primerRenderTarget'
-
-type RenderTargetValue = {
-  render: ((props: object, state: unknown) => React.ReactElement) | React.ReactElement
-  state: unknown
-}
-
-// Module-level so `part.Component` keeps the same identity across renders.
-const RenderTarget = React.forwardRef<unknown, {[renderTargetKey]: RenderTargetValue}>(function RenderTarget(
-  {__primerRenderTarget: target, ...props},
-  ref,
-) {
-  const {render, state} = target
-  const renderElementRef = typeof render === 'function' ? undefined : getElementRef(render)
-  const mergedRef = useMergedRefs(ref, renderElementRef)
-  const elementProps = {...props, ref: mergedRef}
-  if (typeof render === 'function') {
-    return render(elementProps, state)
-  }
-  // Cloning the explicit render target is required to merge the part's props and refs onto it.
-  // eslint-disable-next-line @eslint-react/no-clone-element
-  return React.cloneElement(render, elementProps)
-})
-
-export type PartDefaults<Props> = Partial<Props> | ((incoming: Partial<Props>) => Partial<Props>)
-
-export interface UsePartOptions<Props extends object, State> {
-  /** Element rendered when neither `as` nor `render` is provided. */
-  defaultElement: React.ElementType
-  as?: React.ElementType
-  render?: PartRenderProp<Props, State>
-  /** The consumer's remaining props, without `as` and `render`. */
-  props: object
-  /** Selector applied to host elements and render functions. Defaults to the part name; `null` omits it. */
-  dataComponent?: string | null
-}
-
-export interface Part<Props extends object, State> {
-  /** The element to render: the `as` target, the default element, or a stable wrapper for `render`. */
-  Component: React.ElementType
-  hasRender: boolean
-  /**
-   * Merges the part's defaults with consumer and render element props, in that order.
-   * Pass a function to choose defaults from the incoming consumer and render element props.
-   * `state` is passed to a `render` function. Spread the result onto `Component` and pass the part's ref
-   * to `Component`; props placed after the spread cannot be overridden.
-   */
-  getProps: (defaults?: PartDefaults<Props>, state?: State) => Omit<Props, 'ref'>
-}
-
-export function usePart<Props extends object = React.HTMLAttributes<HTMLElement>, State = undefined>(
-  partName: string,
-  {defaultElement, as: asProp, render, props: consumerProps, dataComponent}: UsePartOptions<Props, State>,
-): Part<Props, State> {
-  validateRenderProp(partName, asProp, render)
-
-  const resolvedRender = resolveRenderProp(render)
-  const hasRenderCallback = typeof resolvedRender === 'function'
-  const renderElement = resolvedRender && !hasRenderCallback ? (resolvedRender as React.ReactElement) : undefined
-
-  const Component: React.ElementType = resolvedRender ? RenderTarget : (asProp ?? defaultElement)
-  const selectorValue = dataComponent === undefined ? partName : dataComponent
-  const selectorProps =
-    selectorValue !== null && canSetDataComponent(renderElement, hasRenderCallback, asProp ?? defaultElement)
-      ? {'data-component': selectorValue}
-      : undefined
-  const renderElementProps = getRenderElementProps(renderElement)
-
-  const getProps = (defaults: PartDefaults<Props> = {}, state?: State) => {
-    const incoming = mergeProps(consumerProps, renderElementProps ?? {}) as Partial<Props>
-    const resolvedDefaults = typeof defaults === 'function' ? defaults(incoming) : defaults
-    return {
-      ...mergeProps({...selectorProps, ...resolvedDefaults}, incoming),
-      ...(resolvedRender ? {[renderTargetKey]: {render: resolvedRender, state} as RenderTargetValue} : undefined),
-    } as unknown as Omit<Props, 'ref'>
-  }
-
-  return {Component, hasRender: resolvedRender !== undefined, getProps}
 }
