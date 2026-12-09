@@ -207,7 +207,7 @@
 }
 
 /* Preserve configured auto-placement when consumers override the grid. */
-.BannerConfigured > :is(.BannerIcon, .BannerContainer, .BannerDismiss) {
+.BannerAutoPlacement > :is(.BannerIcon, .BannerContainer, .BannerDismiss) {
   grid-area: auto;
 }
 
