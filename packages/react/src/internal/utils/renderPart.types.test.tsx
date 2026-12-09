@@ -2,6 +2,7 @@ import React from 'react'
 import {expectTypeOf} from 'vitest'
 import {PlusIcon} from '@primer/octicons-react'
 import {IconButton} from '../../Button'
+import type {IconButtonProps} from '../../Button'
 import {RenderPart} from '../components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from './renderPart'
 
@@ -10,6 +11,7 @@ type State = {active: boolean}
 
 const renderWithRequiredInputs = ({id}: {id: string}, {active}: State) => <div id={id} hidden={!active} />
 const renderWithOptionalValue = ({value}: {value?: string}) => <div>{value}</div>
+const renderIconButton = (props: IconButtonProps) => <IconButton {...props} />
 
 export const renderPartOptionCases = [
   () => (
@@ -32,6 +34,14 @@ export const renderPartOptionCases = [
     // @ts-expect-error A supplied value must match the callback's prop type.
     <RenderPart value={42} partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithOptionalValue}} />
   ),
+  () => (
+    <RenderPart
+      icon={PlusIcon}
+      aria-label="Close"
+      size="small"
+      partOptions={{name: 'TestPart', defaultElement: IconButton, render: renderIconButton}}
+    />
+  ),
 ]
 
 declare const Part: PolymorphicRenderComponent<'button', object, RenderProps, State>
@@ -53,6 +63,11 @@ declare const PartWithBroadRenderRef: PolymorphicRenderComponent<
   object,
   React.ButtonHTMLAttributes<HTMLButtonElement> & {ref?: React.RefCallback<HTMLElement>},
   State
+>
+declare const PartWithUnionRenderProps: PolymorphicRenderComponent<
+  'div',
+  object,
+  {kind: 'text'; text: string} | {kind: 'count'; count: number}
 >
 declare const PartWithChildren: PolymorphicRenderComponent<'button', {children?: React.ReactNode}>
 declare const PartWithDefaultedComponent: PolymorphicRenderComponent<typeof DefaultedLabel>
@@ -127,6 +142,10 @@ const DefaultedLabel = Object.assign(
   )),
   {defaultProps: {label: 'Details'}},
 )
+
+function DiscriminatedChildren(props: {kind: 'text'; children: string} | {kind: 'count'; children: number}) {
+  return <span>{props.children}</span>
+}
 
 function RequiredChildren({children}: {children: string}) {
   return <span>{children.toUpperCase()}</span>
@@ -256,6 +275,27 @@ const cases = [
   // @ts-expect-error The selected component requires string children.
   () => <PartWithChildren as={RequiredChildren}>{42}</PartWithChildren>,
   () => <PartWithChildren as={dynamicChildrenComponent}>Details</PartWithChildren>,
+  () => (
+    <PartWithChildren as={DiscriminatedChildren} kind="text">
+      Details
+    </PartWithChildren>
+  ),
+  () => (
+    <PartWithChildren as={DiscriminatedChildren} kind="count">
+      {42}
+    </PartWithChildren>
+  ),
+  () => (
+    // @ts-expect-error Count children must be numbers.
+    <PartWithChildren as={DiscriminatedChildren} kind="count">
+      Details
+    </PartWithChildren>
+  ),
+  () => (
+    <PartWithUnionRenderProps
+      render={props => (props.kind === 'text' ? <span>{props.text}</span> : <span>{props.count.toFixed()}</span>)}
+    />
+  ),
   // @ts-expect-error One possible component requires string children.
   () => <PartWithChildren as={dynamicChildrenComponent} />,
   // @ts-expect-error A fully widened target must be narrowed before relying on button-specific props.

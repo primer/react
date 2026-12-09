@@ -13,7 +13,13 @@ import {
 
 type DataAttributes = {[key: `data-${string}`]: unknown}
 
-export type RenderPartProps<RenderProps extends object, State> = Omit<React.AllHTMLAttributes<HTMLElement>, 'as'> &
+type KeysOfUnion<T> = T extends unknown ? keyof T : never
+
+// Render callback prop types take precedence over the HTML attribute fallback.
+export type RenderPartProps<RenderProps extends object, State> = Omit<
+  React.AllHTMLAttributes<HTMLElement>,
+  'as' | KeysOfUnion<RenderProps>
+> &
   DataAttributes & {
     partOptions: {
       /** Part name used in errors and as the default `data-component` value. */

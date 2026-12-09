@@ -16,13 +16,15 @@ export type PartRenderProp<RenderProps, State> =
   | ((props: RenderProps, state: State) => React.ReactElement)
 
 // Render functions receive the part's ref. Legacy string refs are excluded because the part always passes a merged ref.
-type PropsWithRef<Props, DefaultElement extends React.ElementType> = Omit<Props, 'ref'> & {
-  ref?: 'ref' extends keyof Props
-    ? Props extends {ref?: infer Ref}
-      ? Exclude<Ref, string | undefined>
-      : never
-    : React.Ref<React.ComponentRef<DefaultElement>>
-}
+type PropsWithRef<Props, DefaultElement extends React.ElementType> = Props extends unknown
+  ? Omit<Props, 'ref'> & {
+      ref?: 'ref' extends keyof Props
+        ? Props extends {ref?: infer Ref}
+          ? Exclude<Ref, string | undefined>
+          : never
+        : React.Ref<React.ComponentRef<DefaultElement>>
+    }
+  : never
 
 // Only targets compatible with the default element may omit `as`; otherwise the default element would render.
 type RequiredAs<DefaultElement extends React.ElementType, As extends React.ElementType> = [As] extends [DefaultElement]
@@ -57,6 +59,12 @@ type RequiredTargetOwnProps<Props, OwnProps, Shared = UnionToIntersection<Props>
   Extract<RequiredKeys<Props>, keyof OwnProps & keyof Shared>
 >
 
+// Each props branch of a single target keeps its own required own props, preserving discriminated unions.
+type SingleTargetProps<Props, OwnProps, RestoreRequired extends boolean> = Props extends unknown
+  ? Omit<Props, keyof OwnProps | 'as' | 'render'> &
+      (RestoreRequired extends true ? Pick<Props, Extract<RequiredKeys<Props>, keyof OwnProps>> : object)
+  : never
+
 // A union target needs props accepted by every possible element.
 type SharedTargetProps<
   Target extends React.ElementType,
@@ -78,10 +86,11 @@ type TargetProps<
     : React.ElementType extends As
       ? DefaultElement
       : As,
-> = (true extends IsUnion<Target>
-  ? SharedTargetProps<Target, OwnProps>
-  : DistributiveOmit<SupportedTargetProps<Target>, keyof OwnProps | 'as' | 'render'>) &
-  ([Target] extends [DefaultElement] ? object : RequiredTargetOwnProps<SupportedTargetProps<Target>, OwnProps>)
+> =
+  true extends IsUnion<Target>
+    ? SharedTargetProps<Target, OwnProps> &
+        ([Target] extends [DefaultElement] ? object : RequiredTargetOwnProps<SupportedTargetProps<Target>, OwnProps>)
+    : SingleTargetProps<SupportedTargetProps<Target>, OwnProps, [Target] extends [DefaultElement] ? false : true>
 
 export type PartAsProps<
   DefaultElement extends React.ElementType,
