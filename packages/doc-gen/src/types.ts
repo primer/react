@@ -1,6 +1,6 @@
 export interface DocsPropInfo {
   name: string
-  required: boolean
+  required?: boolean
   type?: string
   deprecated?: boolean
   description?: string
