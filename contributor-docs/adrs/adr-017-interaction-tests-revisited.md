@@ -2,15 +2,18 @@
 
 ## Status
 
-| Stage          | State                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| Status         | Accepted ✅                                                                                       |
-| Implementation | Adopted ✅ (remaining work in [github/primer#4891](https://github.com/github/primer/issues/4891)) |
+| Stage          | State       |
+| -------------- | ----------- |
+| Status         | Accepted ✅ |
+| Implementation | Adopted ✅  |
 
 ## Context
 
 > **Note**
 > This ADR supersedes [`ADR 008`](./adr-008-interaction-tests.md)
+
+> **Note**
+> Playwright is in use for visual regression and accessibility tests. Component interaction tests now use Vitest browser mode rather than Jest. The remaining migration tracker, [github/primer#4891](https://github.com/github/primer/issues/4891), was closed as not planned. See [Testing](../testing.md) for current guidance.
 
 We author tests using a combination of Jest and Playwright. Typically, Jest is
 used for unit and integration tests and Playwright is used for Visual Regression

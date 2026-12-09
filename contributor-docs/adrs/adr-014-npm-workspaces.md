@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage          | State                |
-| -------------- | -------------------- |
-| Status         | Accepted ✅          |
-| Implementation | Adoption awaiting ⏸️ |
+| Stage          | State       |
+| -------------- | ----------- |
+| Status         | Accepted ✅ |
+| Implementation | Adopted ✅  |
 
 ## Context
 
