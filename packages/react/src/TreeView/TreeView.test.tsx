@@ -656,7 +656,58 @@ describe('Level line visibility', () => {
     expect(document.activeElement).not.toBe(document.getElementById('child-2'))
     expect(document.querySelector('[role="tree"]')!.matches(':focus-within')).toBe(false)
 
+    await expect.poll(line).toBe(transparent)
+  })
+
+  it('hides level lines when a focused nested control is removed without unmounting its treeitem', async () => {
+    function Example() {
+      const [showControl, setShowControl] = React.useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setShowControl(false)}>
+            Remove control
+          </button>
+          <TreeView aria-label="Test tree">
+            <TreeView.Item id="parent" defaultExpanded>
+              Parent
+              <TreeView.SubTree>
+                <TreeView.Item id="child-1">
+                  Child 1
+                  {showControl && (
+                    <button id="nested-control" type="button">
+                      Edit
+                    </button>
+                  )}
+                </TreeView.Item>
+                <TreeView.Item id="child-2">Child 2</TreeView.Item>
+              </TreeView.SubTree>
+            </TreeView.Item>
+          </TreeView>
+        </>
+      )
+    }
+    render(<Example />)
+
+    const line = () => {
+      const el = document.querySelector('[role="tree"] .PRIVATE_TreeView-item-level-line')
+      if (!el) throw new Error('no level line')
+      return getComputedStyle(el).borderRightColor
+    }
+    const transparent = 'rgba(0, 0, 0, 0)'
+
+    expect(window.matchMedia('(hover: hover)').matches).toBe(true)
     expect(line()).toBe(transparent)
+
+    act(() => document.getElementById('nested-control')!.focus())
+    await expect.element(page.getByRole('button', {name: 'Edit'})).toHaveFocus()
+    expect(line()).not.toBe(transparent)
+
+    act(() => document.querySelector<HTMLButtonElement>('button')!.click())
+    expect(document.getElementById('nested-control')).toBeNull()
+    expect(document.querySelector('[role="tree"]')!.matches(':focus-within')).toBe(false)
+
+    await expect.poll(line).toBe(transparent)
+    expect(document.querySelector('[role="tree"]')).not.toHaveAttribute('data-focus-within')
   })
 })
 

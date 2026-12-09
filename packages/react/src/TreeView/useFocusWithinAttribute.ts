@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useCallback, useEffect} from 'react'
+import {useEffect} from 'react'
 
 /**
  * Mirrors `:focus-within` onto the tree root as `data-focus-within`.
@@ -9,35 +9,66 @@ import {useCallback, useEffect} from 'react'
  * attribute only changes when focus enters or leaves the tree. It is written to the DOM
  * directly so the tree doesn't re-render.
  *
- * Removing the focused element from the DOM doesn't dispatch `focusout` in every engine, so the
- * returned `resync` lets an unmounting item re-read `:focus-within`.
+ * Removing a focused element from the DOM doesn't dispatch `focusout` in every engine, so while
+ * focus is inside the tree we observe subtree removals (plus outside `focusin` on the document)
+ * to resync `:focus-within`.
  */
 export function useFocusWithinAttribute(containerRef: React.RefObject<HTMLElement | null>) {
-  const resync = useCallback(() => {
-    const root = containerRef.current
-    root?.toggleAttribute('data-focus-within', root.matches(':focus-within'))
-  }, [containerRef])
-
   useEffect(() => {
     const root = containerRef.current
     if (!root) return
 
-    const sync = (event?: FocusEvent) => {
-      const focused = event
-        ? event.type === 'focusin' || root.contains(event.relatedTarget as Node | null)
-        : root.matches(':focus-within')
-      root.toggleAttribute('data-focus-within', focused)
+    const container: HTMLElement = root
+    const ownerDocument = container.ownerDocument
+    const state = {isFocused: false}
+
+    const resync = () => {
+      apply(container.matches(':focus-within'))
     }
 
-    sync()
-    root.addEventListener('focusin', sync)
-    root.addEventListener('focusout', sync)
+    const observer = new MutationObserver(mutations => {
+      for (const mutation of mutations) {
+        if (mutation.removedNodes.length > 0) {
+          resync()
+          return
+        }
+      }
+    })
+
+    const onDocumentFocusIn = (event: FocusEvent) => {
+      if (!(event.target instanceof Node) || !container.contains(event.target)) {
+        resync()
+      }
+    }
+
+    function apply(focused: boolean) {
+      if (focused === state.isFocused) return
+      state.isFocused = focused
+      container.toggleAttribute('data-focus-within', focused)
+      if (focused) {
+        observer.observe(container, {childList: true, subtree: true})
+        ownerDocument.addEventListener('focusin', onDocumentFocusIn)
+      } else {
+        observer.disconnect()
+        ownerDocument.removeEventListener('focusin', onDocumentFocusIn)
+      }
+    }
+
+    const onFocusChange = (event: FocusEvent) => {
+      const focused =
+        event.type === 'focusin' || (event.relatedTarget instanceof Node && container.contains(event.relatedTarget))
+      apply(focused)
+    }
+
+    resync()
+    container.addEventListener('focusin', onFocusChange)
+    container.addEventListener('focusout', onFocusChange)
     return () => {
-      root.removeEventListener('focusin', sync)
-      root.removeEventListener('focusout', sync)
-      root.removeAttribute('data-focus-within')
+      container.removeEventListener('focusin', onFocusChange)
+      container.removeEventListener('focusout', onFocusChange)
+      observer.disconnect()
+      ownerDocument.removeEventListener('focusin', onDocumentFocusIn)
+      container.removeAttribute('data-focus-within')
     }
   }, [containerRef])
-
-  return resync
 }
