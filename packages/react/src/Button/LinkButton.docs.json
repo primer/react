@@ -75,8 +75,7 @@
     },
     {
       "name": "notificationIndicator",
-      "derive": true,
-      "type": "'button' | 'leadingVisual'"
+      "derive": true
     },
     {
       "name": "href",

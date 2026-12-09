@@ -24,6 +24,7 @@
     "build:hooks.json": "npm run build:hooks.json -w @primer/react",
     "lint": "eslint '**/*.{js,mjs,ts,tsx,md,mdx}' --max-warnings=0 --cache",
     "lint:storybook": "node script/lint-storybook.mts",
+    "lint:docs": "npm run build --workspace @primer/doc-gen && node script/lint-docs.mts",
     "lint:css": "stylelint --rd -q --cache '**/*.css'",
     "lint:css:fix": "npm run lint:css -- --fix",
     "lint:fix": "npm run lint -- --fix --prune-suppressions",
