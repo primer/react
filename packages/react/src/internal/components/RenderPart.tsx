@@ -11,6 +11,10 @@ import {
 } from '../utils/renderPart'
 
 type DataAttributes = {[key: `data-${string}`]: unknown}
+type RequiredRenderProps<Props> = Pick<
+  Props,
+  Exclude<{[Key in keyof Props]-?: object extends Pick<Props, Key> ? never : Key}[keyof Props], 'ref'>
+>
 
 export type RenderPartProps<RenderProps extends object, State> = Omit<React.AllHTMLAttributes<HTMLElement>, 'as'> &
   DataAttributes & {
@@ -21,24 +25,17 @@ export type RenderPartProps<RenderProps extends object, State> = Omit<React.AllH
       defaultElement: React.ElementType
       as?: React.ElementType
       render?: PartRenderProp<RenderProps, State>
-      /** Passed to a `render` function as its second argument. */
-      state?: State
       /** Selector applied to host elements and render functions. Defaults to `name`; `null` omits it. */
       dataComponent?: string | null
-    }
+    } & (undefined extends State ? {state?: State} : {state: State})
     ref?: React.Ref<unknown>
-  }
+  } & RequiredRenderProps<NoInfer<RenderProps>>
 
-// A render element's accessible name replaces the part's default name rather than combining with it.
+// An explicit aria-label replaces the part's aria-labelledby, which would otherwise take precedence.
 function withoutReplacedName(props: Record<string, unknown>, renderElementProps: Record<string, unknown>) {
   if (renderElementProps['aria-label'] !== undefined) {
     const rest = {...props}
     delete rest['aria-labelledby']
-    return rest
-  }
-  if (renderElementProps['aria-labelledby'] !== undefined) {
-    const rest = {...props}
-    delete rest['aria-label']
     return rest
   }
   return props

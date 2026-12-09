@@ -11,7 +11,7 @@ export function RenderPartFixture({
   render,
   className,
 }: {
-  render: PartRenderProp<RenderProps, object>
+  render: PartRenderProp<RenderProps, undefined>
   className?: string
 }) {
   return (

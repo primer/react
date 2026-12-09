@@ -2,10 +2,32 @@ import React from 'react'
 import {expectTypeOf} from 'vitest'
 import {PlusIcon} from '@primer/octicons-react'
 import {IconButton} from '../../Button'
+import {RenderPart} from '../components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
+
+const renderWithRequiredInputs = ({id}: {id: string}, {active}: State) => <div id={id} hidden={!active} />
+
+export const renderPartOptionCases = [
+  () => (
+    <RenderPart
+      id="test"
+      partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs, state: {active: true}}}
+    />
+  ),
+  // @ts-expect-error The callback requires an id.
+  () => (
+    <RenderPart
+      partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs, state: {active: true}}}
+    />
+  ),
+  // @ts-expect-error The callback requires state.
+  () => (
+    <RenderPart id="test" partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs}} />
+  ),
+]
 
 declare const Part: PolymorphicRenderComponent<'button', object, RenderProps, State>
 declare const DefaultPart: PolymorphicRenderComponent<'button'>

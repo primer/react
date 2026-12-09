@@ -62,6 +62,11 @@ describe('RenderPart', () => {
     await expect.element(button).not.toHaveAttribute('aria-labelledby')
   })
 
+  it('keeps the part label as a fallback for a render element’s unresolved label reference', async () => {
+    render(<Part aria-label="Fallback" render={<button type="button" aria-labelledby="missing-label" />} />)
+    await expect.element(page.getByRole('button', {name: 'Fallback'})).toBeInTheDocument()
+  })
+
   it('keeps the rendered element mounted when an inline render function changes', async () => {
     const renderPart = (label: string) => (
       <Part
