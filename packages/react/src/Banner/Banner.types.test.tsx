@@ -75,6 +75,10 @@ const cases = [
   ),
   () => <Banner.SecondaryAction as="a" href="/later" disabled={false} ref={anchorRef} />,
   () => <Banner.Close ref={buttonRef} />,
+  () => <Banner.Close as="a" href="#dismiss" ref={anchorRef} />,
+  () => <Banner.Content render={props => <div {...props} />} />,
+  () => <Banner.Title render={props => <h2 {...props}>Notice</h2>} />,
+  () => <Banner.Close render={props => <button type="button" {...props} />} />,
   () => (
     <Banner.Root
       render={(props, state) => {
