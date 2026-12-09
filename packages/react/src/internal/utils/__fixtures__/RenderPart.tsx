@@ -1,7 +1,7 @@
 'use client'
 
 import type React from 'react'
-import {getRenderElementProps, type PartRenderProp, useRenderPart} from '../renderPart'
+import {type PartRenderProp, usePart} from '../renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 
@@ -12,13 +12,18 @@ export function RenderPartFixture({
   render: PartRenderProp<RenderProps, object>
   className?: string
 }) {
-  const renderProps = getRenderElementProps<React.ButtonHTMLAttributes<HTMLButtonElement>>(render)
-  return useRenderPart({
-    partName: 'TestPart',
+  const part = usePart<RenderProps & {'data-render-class'?: string}, object, HTMLButtonElement>('TestPart', {
     defaultElement: 'button',
     render,
-    primerProps: {className: 'primer', ...{'data-render-class': renderProps?.className}},
-    consumerProps: {className},
+    props: {className},
     state: {},
   })
+  return (
+    <part.Component
+      {...part.getProps(incoming => ({
+        className: 'primer',
+        'data-render-class': incoming.className,
+      }))}
+    />
+  )
 }

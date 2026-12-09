@@ -20,7 +20,7 @@ it('merges props onto a render element passed from a Server Component', async ()
   const button = page.getByRole('button', {name: 'Continue'})
   await expect.element(button).toHaveClass('primer', 'consumer', 'target')
   await expect.element(button).toHaveAttribute('data-component', 'TestPart')
-  await expect.element(button).toHaveAttribute('data-render-class', 'target')
+  await expect.element(button).toHaveAttribute('data-render-class', 'consumer target')
 })
 
 it('merges props onto a deferred render element passed from a Server Component', async () => {
@@ -29,5 +29,5 @@ it('merges props onto a deferred render element passed from a Server Component',
   const button = page.getByRole('button', {name: 'Continue'})
   await expect.element(button).toHaveClass('primer', 'consumer', 'target')
   await expect.element(button).toHaveAttribute('data-component', 'TestPart')
-  await expect.element(button).toHaveAttribute('data-render-class', 'target')
+  await expect.element(button).toHaveAttribute('data-render-class', 'consumer target')
 })

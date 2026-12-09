@@ -2,13 +2,7 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, it} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
-import {
-  getElementRef,
-  getRenderElementProps,
-  useRenderPart,
-  validateRenderProp,
-  type PartRenderProp,
-} from './renderPart'
+import {getElementRef, usePart, validateRenderProp, type PartDefaults, type PartRenderProp} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
@@ -16,25 +10,23 @@ type State = {active: boolean}
 interface PartProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   as?: React.ElementType
   render?: PartRenderProp<RenderProps, State>
-  primerProps?: RenderProps
+  primerProps?: PartDefaults<RenderProps>
   forcedProps?: Partial<RenderProps>
 }
 
 const Part = React.forwardRef<HTMLButtonElement, PartProps>(function Part(
-  {as, render, primerProps = {}, forcedProps, ...consumerProps},
+  {as, render, primerProps, forcedProps, ...props},
   ref,
 ) {
-  return useRenderPart({
-    partName: 'TestPart',
+  const part = usePart<RenderProps, State, HTMLButtonElement>('TestPart', {
     defaultElement: 'button',
     as,
     render,
-    primerProps,
-    consumerProps,
-    forcedProps,
+    props,
     state: {active: true},
     ref,
   })
+  return <part.Component {...part.getProps(primerProps)} {...forcedProps} />
 })
 
 const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
@@ -43,14 +35,33 @@ const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttribu
   },
 )
 
-describe('useRenderPart', () => {
-  it('extracts element props without a ref and ignores render functions', () => {
-    const ref = React.createRef<HTMLButtonElement>()
-    const element = <button className="target" ref={ref} type="button" />
-    const renderFunction = () => <button type="button" />
+describe('usePart', () => {
+  it('passes incoming consumer and render element props to function defaults', async () => {
+    render(
+      <Part
+        aria-label="Consumer"
+        primerProps={incoming => ({title: `${incoming['aria-label']} ${incoming.className}`})}
+        render={
+          <button className="target" type="button">
+            Continue
+          </button>
+        }
+      />,
+    )
+    await expect.element(page.getByRole('button', {name: 'Consumer'})).toHaveAttribute('title', 'Consumer target')
+  })
 
-    expect(getRenderElementProps(element)).toEqual({className: 'target', type: 'button'})
-    expect(getRenderElementProps(renderFunction)).toBeUndefined()
+  it('keeps the rendered element mounted when an inline render function changes', async () => {
+    const renderPart = (label: string) => (
+      <Part
+        render={props => <input {...(props as React.InputHTMLAttributes<HTMLInputElement>)} aria-label={label} />}
+      />
+    )
+    const {rerender} = render(renderPart('First'))
+    const input = page.getByRole('textbox').element()
+    rerender(renderPart('Second'))
+    await expect.element(page.getByRole('textbox', {name: 'Second'})).toBeInTheDocument()
+    expect(page.getByRole('textbox').element()).toBe(input)
   })
 
   it('merges element props, handlers and refs in component, consumer and target order', async () => {

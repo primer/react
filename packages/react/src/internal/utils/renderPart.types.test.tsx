@@ -15,6 +15,12 @@ declare const PartWithoutRef: PolymorphicRenderComponent<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
   State
 >
+declare const PartWithoutRefKey: PolymorphicRenderComponent<
+  'button',
+  object,
+  React.ComponentPropsWithoutRef<'button'>,
+  State
+>
 declare const PartWithBroadRenderRef: PolymorphicRenderComponent<
   'button',
   object,
@@ -129,7 +135,7 @@ const cases = [
   () => (
     <Part
       render={(props, state) => {
-        expectTypeOf(props).toEqualTypeOf<RenderProps>()
+        expectTypeOf(props.ref).toEqualTypeOf<React.Ref<HTMLButtonElement> | undefined>()
         expectTypeOf(state).toEqualTypeOf<State>()
         return <button {...props} type="button" />
       }}
@@ -162,6 +168,20 @@ const cases = [
   () => <Part as={Link} />,
   // @ts-expect-error as and render are mutually exclusive.
   () => <Part as="a" render={<button type="button" />} />,
+  // @ts-expect-error A non-default target needs `as`; otherwise the default button renders.
+  () => <WrappedPart href="/details" ref={anchorRef} />,
+  // @ts-expect-error A non-default target needs a defined `as`.
+  () => <WrappedPart as={undefined} href="/details" ref={anchorRef} />,
+  // @ts-expect-error An explicit non-default target needs `as`.
+  () => <WrappedGenericPart<'a'> href="/details" ref={anchorRef} />,
+  () => (
+    <PartWithoutRefKey
+      render={props => {
+        expectTypeOf(props.ref).toEqualTypeOf<React.Ref<HTMLButtonElement> | undefined>()
+        return <button {...props} type="button" />
+      }}
+    />
+  ),
   () => (
     <DefaultPart
       render={props => {
@@ -175,7 +195,7 @@ const cases = [
   () => (
     <PartWithoutRef
       render={props => {
-        expectTypeOf(props.ref).toEqualTypeOf<React.RefAttributes<HTMLButtonElement>['ref']>()
+        expectTypeOf(props.ref).toEqualTypeOf<React.Ref<HTMLButtonElement> | undefined>()
         return <button {...props} type="button" />
       }}
     />
