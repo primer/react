@@ -109,7 +109,7 @@ const cases = [
   () => (
     <Banner.PrimaryAction
       render={({ref, ...props}) => {
-        expectTypeOf(ref).toEqualTypeOf<React.RefAttributes<HTMLButtonElement>['ref']>()
+        expectTypeOf(ref).toEqualTypeOf<React.Ref<HTMLButtonElement> | undefined>()
         return (
           <a {...props} href="/continue">
             Continue

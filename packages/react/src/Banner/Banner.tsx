@@ -4,7 +4,7 @@ import {Button, IconButton, type ButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
 import {VisuallyHidden} from '../VisuallyHidden'
 import {BannerContext} from '../internal/components/BannerContext'
-import {useRenderPart, type PolymorphicRenderComponent, type PolymorphicRenderProps} from '../internal/utils/renderPart'
+import {usePart, type PolymorphicRenderComponent, type PolymorphicRenderProps} from '../internal/utils/renderPart'
 import {
   BannerRootImpl,
   BannerVisual,
@@ -178,22 +178,24 @@ const defaultState: BannerState = {
 }
 
 export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(function BannerTitle(
-  {as, render, className, id, ...props},
+  {as, render, id, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  const titleId = id ?? context?.titleId
-
-  const element = useRenderPart({
-    partName: 'Banner.Title',
+  const part = usePart('Banner.Title', {
     defaultElement: 'h2',
     as,
     render,
-    primerProps: {id: titleId, className: clsx(classes.BannerTitle, className), 'data-banner-title': ''},
-    consumerProps: props,
+    props,
     state: context?.state ?? defaultState,
     ref,
   })
+  const element = (
+    <part.Component
+      {...part.getProps({id: id ?? context?.titleId, className: classes.BannerTitle})}
+      data-banner-title=""
+    />
+  )
 
   return context?.state.hideTitle ? <VisuallyHidden>{element}</VisuallyHidden> : element
 }) as PolymorphicRenderComponent<'h2', BannerTitleOwnProps, BannerRenderProps, BannerState, HeadingElement>
@@ -207,20 +209,19 @@ export type BannerDescriptionProps<As extends React.ElementType = 'div'> = Polym
 >
 
 export const BannerDescription = forwardRef<HTMLDivElement, BannerDescriptionProps>(function BannerDescription(
-  {as, render, className, ...props},
+  {as, render, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  return useRenderPart({
-    partName: 'Banner.Description',
+  const part = usePart('Banner.Description', {
     defaultElement: 'div',
     as,
     render,
-    primerProps: {className: clsx('BannerDescription', className)},
-    consumerProps: props,
+    props,
     state: context?.state ?? defaultState,
     ref,
   })
+  return <part.Component {...part.getProps({className: 'BannerDescription'})} />
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 type BannerActionsOwnProps = {
@@ -243,47 +244,50 @@ export type BannerActionsProps<As extends React.ElementType = 'div'> = Polymorph
 >
 
 export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(function BannerActions(
-  {as, render, className, children, primaryAction, secondaryAction, ...props},
+  {as, render, children, primaryAction, secondaryAction, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  return useRenderPart({
-    partName: 'Banner.Actions',
+  const part = usePart('Banner.Actions', {
     defaultElement: 'div',
     as,
     render,
-    primerProps: {
-      className: clsx(classes.BannerActions, className),
-      children: children ?? (
-        <>
-          <div
-            className={classes.BannerActionsContainer}
-            data-component="Banner.ActionGroup"
-            data-primary-action="trailing"
-          >
-            {secondaryAction ?? null}
-            {primaryAction ?? null}
-          </div>
-          <div
-            className={classes.BannerActionsContainer}
-            data-component="Banner.ActionGroup"
-            data-primary-action="leading"
-          >
-            {primaryAction ?? null}
-            {secondaryAction ?? null}
-          </div>
-        </>
-      ),
-    },
-    consumerProps: props,
+    props,
     state: context?.state ?? defaultState,
     ref,
   })
+  return (
+    <part.Component
+      {...part.getProps({
+        className: classes.BannerActions,
+        children: children ?? (
+          <>
+            <div
+              className={classes.BannerActionsContainer}
+              data-component="Banner.ActionGroup"
+              data-primary-action="trailing"
+            >
+              {secondaryAction ?? null}
+              {primaryAction ?? null}
+            </div>
+            <div
+              className={classes.BannerActionsContainer}
+              data-component="Banner.ActionGroup"
+              data-primary-action="leading"
+            >
+              {primaryAction ?? null}
+              {secondaryAction ?? null}
+            </div>
+          </>
+        ),
+      })}
+    />
+  )
 }) as PolymorphicRenderComponent<'div', BannerActionsOwnProps, BannerRenderProps, BannerState>
 
 type BannerActionOwnProps = Omit<ButtonProps, keyof React.ComponentPropsWithRef<'button'> | 'variant'> &
   Pick<ButtonProps, 'disabled'>
-export type BannerActionRenderProps = React.ButtonHTMLAttributes<HTMLElement> & React.RefAttributes<HTMLButtonElement>
+export type BannerActionRenderProps = React.ButtonHTMLAttributes<HTMLElement>
 export type BannerPrimaryActionProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
   'button',
   BannerActionOwnProps,
@@ -292,49 +296,45 @@ export type BannerPrimaryActionProps<As extends React.ElementType = 'button'> = 
   As
 >
 
-const BannerPrimaryAction = forwardRef<HTMLButtonElement, BannerPrimaryActionProps>(function BannerPrimaryAction(
-  {as, render, className, ...props},
+type BannerActionPartProps = BannerPrimaryActionProps & {
+  partName: 'Banner.PrimaryAction' | 'Banner.SecondaryAction'
+  variant: 'default' | 'invisible'
+}
+
+const BannerActionPart = forwardRef<HTMLButtonElement, BannerActionPartProps>(function BannerActionPart(
+  {partName, variant, as, render, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  return useRenderPart<BannerActionRenderProps, BannerState>({
-    partName: 'Banner.PrimaryAction',
+  const part = usePart<BannerActionRenderProps, BannerState, HTMLButtonElement>(partName, {
     defaultElement: Button,
-    as: render ? as : Button,
+    as,
     render,
-    primerProps: {
-      className: clsx('BannerPrimaryAction', className),
-      ...(!render ? {variant: 'default', as, 'data-component': 'Banner.PrimaryAction'} : {}),
-    },
-    consumerProps: props,
+    props,
     state: context?.state ?? defaultState,
     ref,
   })
-}) as PolymorphicRenderComponent<'button', BannerActionOwnProps, BannerActionRenderProps, BannerState>
+  const actionProps = part.getProps({className: 'BannerPrimaryAction'})
+
+  if (part.hasRender) return <part.Component {...actionProps} />
+  return <Button data-component={partName} {...actionProps} as={as ?? 'button'} variant={variant} />
+})
+
+const BannerPrimaryAction = forwardRef<HTMLButtonElement, BannerPrimaryActionProps>(
+  function BannerPrimaryAction(props, ref) {
+    return <BannerActionPart {...props} ref={ref} partName="Banner.PrimaryAction" variant="default" />
+  },
+) as PolymorphicRenderComponent<'button', BannerActionOwnProps, BannerActionRenderProps, BannerState>
 
 BannerPrimaryAction.displayName = 'BannerPrimaryAction'
 
 export type BannerSecondaryActionProps<As extends React.ElementType = 'button'> = BannerPrimaryActionProps<As>
 
-const BannerSecondaryAction = forwardRef<HTMLButtonElement, BannerSecondaryActionProps>(function BannerSecondaryAction(
-  {as, render, className, ...props},
-  ref,
-) {
-  const context = React.useContext(BannerContext)
-  return useRenderPart<BannerActionRenderProps, BannerState>({
-    partName: 'Banner.SecondaryAction',
-    defaultElement: Button,
-    as: render ? as : Button,
-    render,
-    primerProps: {
-      className: clsx('BannerPrimaryAction', className),
-      ...(!render ? {variant: 'invisible', as, 'data-component': 'Banner.SecondaryAction'} : {}),
-    },
-    consumerProps: props,
-    state: context?.state ?? defaultState,
-    ref,
-  })
-}) as PolymorphicRenderComponent<'button', BannerActionOwnProps, BannerActionRenderProps, BannerState>
+const BannerSecondaryAction = forwardRef<HTMLButtonElement, BannerSecondaryActionProps>(
+  function BannerSecondaryAction(props, ref) {
+    return <BannerActionPart {...props} ref={ref} partName="Banner.SecondaryAction" variant="invisible" />
+  },
+) as PolymorphicRenderComponent<'button', BannerActionOwnProps, BannerActionRenderProps, BannerState>
 
 BannerSecondaryAction.displayName = 'BannerSecondaryAction'
 

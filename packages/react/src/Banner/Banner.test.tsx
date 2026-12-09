@@ -285,6 +285,20 @@ describe('Banner', () => {
     )
   })
 
+  it('keeps the Close selector on a component render element', async () => {
+    const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+      (props, ref) => <button type="button" {...props} ref={ref} />,
+    )
+    render(
+      <Banner.Root aria-label="Notice">
+        <Banner.Close render={<CustomButton />} />
+      </Banner.Root>,
+    )
+    await expect
+      .element(page.getByRole('button', {name: 'Dismiss banner'}))
+      .toHaveAttribute('data-component', 'Banner.Close')
+  })
+
   it('supports as and render on the configured API', async () => {
     const ref = React.createRef<HTMLDivElement>()
     const {rerender} = render(<Banner as="div" role="region" ref={ref} title="Notice" />)
