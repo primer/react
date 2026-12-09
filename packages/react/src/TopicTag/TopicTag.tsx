@@ -19,7 +19,7 @@ type TopicTagProps<As extends ElementType> = {
 function TopicTag<As extends ElementType = 'a'>({as, children, className, ...rest}: TopicTagProps<As>) {
   const BaseComponent = as ?? 'a'
   return (
-    <BaseComponent {...rest} className={clsx(className, classes.TopicTag)}>
+    <BaseComponent {...rest} className={clsx(className, classes.TopicTag)} data-component="TopicTag">
       {children}
     </BaseComponent>
   )

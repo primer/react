@@ -18,5 +18,6 @@ describe('TopicTagGroup', () => {
     expect(topicTagGroup.element()).toBe(container.firstElementChild)
     await expect.element(topicTagGroup).toHaveAttribute('data-testid', 'test')
     await expect.element(topicTagGroup).toHaveAttribute('id', 'test-id')
+    await expect.element(topicTagGroup).toHaveAttribute('data-component', 'TopicTag.Group')
   })
 })
