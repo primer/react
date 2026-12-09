@@ -17,6 +17,7 @@ import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
 import FormControlValidation from './_FormControlValidation'
 import {FormControlContextProvider} from './_FormControlContextProvider'
+import {mergeDescriptionIds} from './_FormControlContext'
 import {warning} from '../utils/warning'
 import classes from './FormControl.module.css'
 import {isSlot} from '../utils/is-slot'
@@ -81,8 +82,8 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
     const choiceGroupContext = useContext(CheckboxOrRadioGroupContext)
     const disabled = choiceGroupContext.disabled || disabledProp
     const id = useId(idProp)
-    const validationMessageId = slots.validation ? `${id}-validationMessage` : undefined
-    const captionId = slots.caption ? `${id}-caption` : undefined
+    const validationMessageId = slots.validation ? slots.validation.props.id || `${id}-validationMessage` : undefined
+    const captionId = slots.caption ? (slots.caption.props.id ?? `${id}-caption`) : undefined
     const validationStatus = slots.validation?.props.variant
     const InputComponent = childrenWithoutSlots.find(child =>
       expectedInputComponents.some(
@@ -157,14 +158,14 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                   id: string
                   disabled: boolean
                   required: boolean
-                  ['aria-describedby']: string
+                  ['aria-describedby']?: string
                 }>,
                 {
                   id,
                   disabled,
                   // allow checkboxes to be required
                   required: required && !isRadioInput,
-                  ['aria-describedby']: captionId as string,
+                  ['aria-describedby']: mergeDescriptionIds(captionId, inputProps?.['aria-describedby']),
                 },
               )
             : null}
@@ -224,19 +225,18 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
           >
             {slots.label}
             {React.isValidElement(InputComponent) &&
-              React.cloneElement(
-                InputComponent,
-                Object.assign(
-                  {
-                    id,
-                    required,
-                    disabled,
-                    validationStatus,
-                    ['aria-describedby']: [validationMessageId, captionId].filter(Boolean).join(' '),
-                  },
-                  InputComponent.props,
+              React.cloneElement(InputComponent, {
+                id,
+                required,
+                disabled,
+                validationStatus,
+                ...InputComponent.props,
+                ['aria-describedby']: mergeDescriptionIds(
+                  validationMessageId,
+                  captionId,
+                  InputComponent.props['aria-describedby'],
                 ),
-              )}
+              })}
             {childrenWithoutSlots.filter(
               child =>
                 React.isValidElement(child) &&

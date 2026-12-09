@@ -1,9 +1,31 @@
 import type React from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, test} from 'vitest'
+import {page} from 'vitest/browser'
 import FormControl, {useFormControlForwardedProps} from '../../FormControl'
 
 describe('useFormControlForwardedProps', () => {
+  test('merges and deduplicates descriptions on a custom input', async () => {
+    function CustomInput(props: React.ComponentPropsWithoutRef<'input'>) {
+      return <input {...useFormControlForwardedProps(props)} />
+    }
+
+    render(
+      <>
+        <span id="extra-custom">Extra description</span>
+        <FormControl id="custom">
+          <FormControl.Label>Custom</FormControl.Label>
+          <CustomInput aria-describedby="extra-custom custom-caption extra-custom" />
+          <FormControl.Caption>Custom hint</FormControl.Caption>
+          <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+        </FormControl>
+      </>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Custom'}))
+      .toHaveAttribute('aria-describedby', 'custom-validationMessage custom-caption extra-custom')
+  })
+
   describe('when used outside FormControl', () => {
     test('returns empty object when no props object passed', () => {
       const calls: Array<ReturnType<typeof useFormControlForwardedProps>> = []

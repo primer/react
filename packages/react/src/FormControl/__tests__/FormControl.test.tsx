@@ -60,6 +60,68 @@ const WrappedValidationComponent: FCWithSlotMarker<object> = () => (
 WrappedValidationComponent.__SLOT__ = FormControl.Validation.__SLOT__
 
 describe('FormControl', () => {
+  it.each(['checkbox', 'radio'] as const)('merges and deduplicates descriptions for %s inputs', async type => {
+    render(
+      <>
+        <span id="extra-choice">Extra description</span>
+        <FormControl id="choice">
+          <FormControl.Label>Choice</FormControl.Label>
+          {type === 'checkbox' ? (
+            <Checkbox aria-describedby="extra-choice choice-caption extra-choice" />
+          ) : (
+            <Radio name="choice" value="choice" aria-describedby="extra-choice choice-caption extra-choice" />
+          )}
+          <FormControl.Caption>Choice hint</FormControl.Caption>
+        </FormControl>
+      </>,
+    )
+    await expect
+      .element(page.getByRole(type, {name: 'Choice'}))
+      .toHaveAttribute('aria-describedby', 'choice-caption extra-choice')
+  })
+
+  it('preserves a choice input description without a caption', async () => {
+    render(
+      <FormControl>
+        <FormControl.Label>Choice</FormControl.Label>
+        <Checkbox aria-describedby="external" />
+      </FormControl>,
+    )
+    await expect.element(page.getByRole('checkbox', {name: 'Choice'})).toHaveAttribute('aria-describedby', 'external')
+  })
+
+  it('merges descriptions for a horizontal text input', async () => {
+    render(
+      <FormControl id="horizontal" layout="horizontal">
+        <FormControl.Label>Horizontal</FormControl.Label>
+        <TextInput aria-describedby="external horizontal-caption external" />
+        <FormControl.Caption>Hint</FormControl.Caption>
+      </FormControl>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Horizontal'}))
+      .toHaveAttribute('aria-describedby', 'horizontal-caption external')
+  })
+
+  it('merges and deduplicates descriptions for vertical inputs', async () => {
+    render(
+      <>
+        <span id="extra-vertical">Extra description</span>
+        <FormControl id="vertical">
+          <FormControl.Label>Vertical</FormControl.Label>
+          <TextInput aria-describedby="extra-vertical custom-caption extra-vertical" />
+          <FormControl.Caption id="custom-caption">Vertical hint</FormControl.Caption>
+          <FormControl.Validation id="custom-validation" variant="error">
+            Invalid
+          </FormControl.Validation>
+        </FormControl>
+      </>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Vertical'}))
+      .toHaveAttribute('aria-describedby', 'custom-validation custom-caption extra-vertical')
+  })
+
   implementsClassName(
     props => (
       <FormControl {...props}>
