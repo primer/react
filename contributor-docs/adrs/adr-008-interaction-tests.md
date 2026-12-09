@@ -5,10 +5,11 @@
 
 ## Status
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | 🚧     |
+| Stage  | State                                                                |
+| ------ | -------------------------------------------------------------------- |
+| Status | Superseded by [ADR 017](./adr-017-interaction-tests-revisited.md) ⚠️ |
+
+This ADR was approved and partially adopted before ADR 017 replaced it.
 
 ## Context
 

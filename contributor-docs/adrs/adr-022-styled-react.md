@@ -9,6 +9,9 @@
 | Status         | Accepted ✅ <!-- Proposed ❓ OR Accepted ✅ OR Superseded by [LINK](https://) ⚠️ OR Deprecated ⛔ --> |
 | Implementation | Adopted ✅ <!-- Not planned ⛔ OR Adoption awaiting in [LINK](https://) ⏸️ OR Adopted ✅ -->          |
 
+> [!NOTE]
+> This was an interim compatibility step. `@primer/react` v38.0.0 removed `sx` and styled-components ([#7032](https://github.com/primer/react/pull/7032), [#7027](https://github.com/primer/react/pull/7027)), and [#8872](https://github.com/primer/react/pull/8872) removed the `@primer/styled-react` workspace from this repository. Previously published versions remain on npm. Do not add new components or dependencies on `@primer/styled-react`.
+
 ## Context
 
 <!-- Provide background information and the reasons for this decision. What are the business, technical, or other drivers that motivated this decision? -->

@@ -6,6 +6,9 @@
 | ------ | ---------------------------------------------------------------------------------------------------------- |
 | Status | Superseded by [CSS ADR](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-016-css.md) ⚠️ |
 
+> [!NOTE]
+> Since v38.0.0, `Box` and `sx` are removed from `@primer/react` ([#7015](https://github.com/primer/react/pull/7015), [#7032](https://github.com/primer/react/pull/7032)). For migration guidance, see [Migration away from `Box`](../migration-from-box.md).
+
 ## Context
 
 In Primer React and consuming applications, we use many different patterns for creating React components. Two common patterns are:

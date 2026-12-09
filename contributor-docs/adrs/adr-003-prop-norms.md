@@ -7,6 +7,9 @@
 | Approved | ✅     |
 | Adopted  | ✅     |
 
+> [!WARNING]
+> This ADR is partially superseded. The [`sx`](#-sx) and [Styled System props](#-styled-system-props) decisions are superseded by [ADR 016](./adr-016-css.md). `@primer/react` v38.0.0 removed `sx` ([#7032](https://github.com/primer/react/pull/7032)), `Box` ([#7015](https://github.com/primer/react/pull/7015)), and styled-components and styled-system ([#7027](https://github.com/primer/react/pull/7027)). Components accept `className` for style overrides; see [Authoring CSS](../authoring-css.md). The `ref`, `as`, DOM props, and `theme` decisions still apply.
+
 ## Context
 
 Our component prop APIs have, at times been a bit of a mess. We've seen:
@@ -20,6 +23,9 @@ This ADR aims to unify some of these conversations about prop APIs, codify our d
 ## Decision
 
 ### 🟢 `sx`
+
+> [!WARNING]
+> Superseded by [ADR 016](./adr-016-css.md). `sx` was removed in v38.0.0 ([#7032](https://github.com/primer/react/pull/7032)). Do not add `sx` to components; accept `className` instead.
 
 All components that ultimately render to the DOM should accept an `sx` prop.
 
@@ -47,6 +53,9 @@ See also: [Discussion on `as` props (internal)](https://github.com/github/primer
 All components that accept an `as` prop should accept props en masse for the element specified by the `as` prop (excluding props of the same name already used by the component). _Additionally_, some other elements that do _not_ accept an `as` prop should accept the props for their root HTML element when those props are fundamental to the component’s function (e.g., `<TextInput>` should accept DOM props for its underlying `<input>`).
 
 ### 🔴 Styled System props
+
+> [!WARNING]
+> Superseded by [ADR 016](./adr-016-css.md). `Box` and Styled System were removed in v38.0.0 ([#7015](https://github.com/primer/react/pull/7015), [#7027](https://github.com/primer/react/pull/7027)), so the utility-component exception no longer applies. No component accepts Styled System props.
 
 Components should not accept Styled System props (except our utility components: `Box` and `Text`)
 

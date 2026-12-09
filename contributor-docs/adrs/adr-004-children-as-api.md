@@ -7,6 +7,9 @@
 | Approved | ✅     |
 | Adopted  | 🚧     |
 
+> [!NOTE]
+> The decision still applies. Some examples use the `sx` prop, which v38.0.0 removed ([#7032](https://github.com/primer/react/pull/7032)). Read them as illustrations of composition, and use `className` with CSS Modules for style overrides; see [Authoring CSS](../authoring-css.md).
+
 <br/>
 
 _Note: Consumer is used multiple times on this page. It refers to the developers consuming the component API and not end users._

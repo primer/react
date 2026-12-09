@@ -108,6 +108,9 @@ There may be additional considerations of when to use ShadowDOM, when to use Dec
 
 ### Styling with `styled-components`
 
+> [!NOTE]
+> This section describes Primer React when this ADR was written. v38.0.0 removed styled-components, styled-system, and `sx` ([#7027](https://github.com/primer/react/pull/7027), [#7032](https://github.com/primer/react/pull/7032)); components are styled with CSS Modules per [ADR 016](./adr-016-css.md). `RelativeTime` no longer wraps the element with `styled(...)(sx)`. The custom element conclusions in this ADR are unaffected.
+
 Primer React currently uses a CSS-in-JS library called [`styled-components`](https://styled-components.com/). This library accumulates objects that map to CSS properties, and during runtime it will create a hash digest to use as the class name for the component, and inject the mapped CSS into a stylesheet on the page. This way, CSS lives in JavaScript object notation within the same file as the React Component itself. In addition to this, Primer React also uses [`styled-system`](https://styled-system.com/) which allows the use of style properties directly within a React Components props. Primer React uses the `sx` prop to allow for customisation of styles.
 
 ADR 002 describes complexity around styling Custom Elements with the styled-components library. It claimed that a custom element must use another wrapping element to apply styles.
