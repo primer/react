@@ -5,6 +5,7 @@ import {page, userEvent} from 'vitest/browser'
 import {Banner} from '../Banner'
 import {implementsClassName} from '../utils/testing'
 import classes from './Banner.module.css'
+import buttonClasses from '../Button/ButtonBase.module.css'
 
 describe('Banner', () => {
   implementsClassName(props => <Banner title="test" {...props} />, classes.Banner)
@@ -228,27 +229,31 @@ describe('Banner', () => {
     expect(getComputedStyle(links[1]).lineHeight).toBe(getComputedStyle(links[0]).lineHeight)
   })
 
-  it.each(['configured', 'composed'])('preserves the %s dismiss tooltip on hover and keyboard focus', async api => {
-    render(
-      api === 'configured' ? (
-        <Banner title="Notice" onDismiss={() => {}} />
-      ) : (
-        <Banner.Root aria-label="Notice">
-          <Banner.Close />
-        </Banner.Root>
-      ),
-    )
-    const button = page.getByRole('button', {name: 'Dismiss banner', exact: true})
-    const tooltip = page.getByText('Dismiss banner', {exact: true})
-    await userEvent.hover(button)
-    await expect.element(tooltip).toBeVisible()
-    await userEvent.unhover(button)
-    await expect.element(tooltip).not.toBeVisible()
-    await userEvent.tab()
-    expect(button.element()).toHaveFocus()
-    await expect.element(tooltip).toBeVisible()
-    expect(button.element()).toHaveAttribute('aria-labelledby', tooltip.element().id)
-  })
+  it.each(['configured', 'composed', 'as'])(
+    'preserves the %s dismiss tooltip on hover and keyboard focus',
+    async api => {
+      render(
+        api === 'configured' ? (
+          <Banner title="Notice" onDismiss={() => {}} />
+        ) : (
+          <Banner.Root aria-label="Notice">
+            <Banner.Close as={api === 'as' ? 'button' : undefined} />
+          </Banner.Root>
+        ),
+      )
+      const button = page.getByRole('button', {name: 'Dismiss banner', exact: true})
+      expect(button.element()).toHaveClass(buttonClasses.ButtonBase, buttonClasses.IconButton)
+      const tooltip = page.getByText('Dismiss banner', {exact: true})
+      await userEvent.hover(button)
+      await expect.element(tooltip).toBeVisible()
+      await userEvent.unhover(button)
+      await expect.element(tooltip).not.toBeVisible()
+      await userEvent.tab()
+      expect(button.element()).toHaveFocus()
+      await expect.element(tooltip).toBeVisible()
+      expect(button.element()).toHaveAttribute('aria-labelledby', tooltip.element().id)
+    },
+  )
 
   it('calls the existing dismissal notification before consumer click handlers using the keyboard', async () => {
     const calls: string[] = []

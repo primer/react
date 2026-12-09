@@ -2,7 +2,6 @@ import React from 'react'
 import {clsx} from 'clsx'
 import {AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, XIcon} from '@primer/octicons-react'
 import {IconButton} from '../Button/IconButton'
-import buttonClasses from '../Button/ButtonBase.module.css'
 import {useId} from '../hooks/useId'
 import {BannerContext, useBannerContext, type BannerState} from '../internal/components/BannerContext'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
@@ -16,7 +15,7 @@ import classes from './Banner.module.css'
 
 export type {BannerState}
 
-export type BannerRenderProps = React.HTMLAttributes<HTMLElement> & React.RefAttributes<HTMLElement>
+export type BannerRenderProps = React.HTMLAttributes<HTMLElement>
 
 type RootOwnProps = Partial<BannerState> & {
   /**
@@ -199,16 +198,16 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
   return useRenderPart<BannerCloseRenderProps, BannerState>({
     partName: 'Banner.Close',
     defaultElement: IconButton,
-    as,
+    as: render ? as : IconButton,
     render,
     primerProps: {
-      className: clsx(buttonClasses.IconButton, classes.BannerDismiss, className),
+      className: clsx(classes.BannerDismiss, className),
       'aria-label': labelledBy ? undefined : 'Dismiss banner',
       onClick: () => onDismiss?.(),
       type: 'button',
-      children: as || render ? <XIcon /> : undefined,
+      children: render ? <XIcon /> : undefined,
       ...{'data-component': 'Banner.Close'},
-      ...(!as && !render ? {icon: XIcon, variant: 'invisible'} : {}),
+      ...(!render ? {icon: XIcon, variant: 'invisible', as} : {}),
     },
     consumerProps: props,
     state,
