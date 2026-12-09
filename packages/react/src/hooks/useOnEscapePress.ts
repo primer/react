@@ -1,5 +1,5 @@
 import {useEffect, useCallback, useState} from 'react'
-import {useEffectCallback} from '../internal/hooks/useEffectCallback'
+import {useEffectCallback} from './useEffectCallback'
 
 /**
  * Calls all handlers in reverse order

@@ -6,7 +6,7 @@ import {Item} from './Item'
 import type {ActionListItemProps} from './shared'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
-import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
+import type {AnchorSpecificAttributes} from '../utils/types/AnchorAttributes'
 
 // LinkItem does not support selected, loading, variants, etc.
 type ActionListLinkItemOwnProps = Pick<

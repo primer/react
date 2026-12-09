@@ -11,7 +11,7 @@ import {getAccessibleKeybindingHintString, KeybindingHint, type KeybindingHintPr
 import {usePlatform} from '../KeybindingHint/platform'
 import VisuallyHidden from '../_VisuallyHidden'
 import useSafeTimeout from '../hooks/useSafeTimeout'
-import {useEffectCallback} from '../internal/hooks/useEffectCallback'
+import {useEffectCallback} from '../hooks/useEffectCallback'
 import type {SlotMarker} from '../utils/types'
 import {TooltipContext} from './TooltipContext'
 import {reactMajorVersion} from '../utils/environment'

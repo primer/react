@@ -1,7 +1,7 @@
 import {render} from '@testing-library/react'
 import {describe, expect, it} from 'vitest'
-import Caret from '../internal/components/Caret'
-import type {CaretProps} from '../internal/components/Caret'
+import Caret from '../Caret/Caret'
+import type {CaretProps} from '../Caret/Caret'
 
 describe('Caret', () => {
   it('renders <svg>', () => {

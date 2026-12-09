@@ -1,7 +1,7 @@
 import React from 'react'
 import {clsx} from 'clsx'
-import type {StyledWrapperProps} from '../internal/components/TextInputWrapper'
-import TextInputWrapper from '../internal/components/TextInputWrapper'
+import type {StyledWrapperProps} from '../TextInputWrapper/TextInputWrapper'
+import TextInputWrapper from '../TextInputWrapper/TextInputWrapper'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
 import classes from './Select.module.css'

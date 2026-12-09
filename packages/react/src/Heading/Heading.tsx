@@ -1,6 +1,6 @@
 import {clsx} from 'clsx'
 import React, {forwardRef} from 'react'
-import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useDevOnlyEffect} from '../hooks/useDevOnlyEffect'
 import {useMergedRefs} from '../hooks'
 import type {ComponentProps} from '../utils/types'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'

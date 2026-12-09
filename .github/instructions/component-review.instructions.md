@@ -29,11 +29,13 @@ do not report pre-existing migration debt.
 
 ## `component-review.internal-modules`
 
-- **Check:** New shared modules that are not public API live under
-  `packages/react/src/internal` and are not exported from public entrypoints.
+- **Check:** New shared modules that are not public API are not exported from
+  public entrypoints (`src/index.ts`, `experimental`, `deprecated`, `next`, or
+  `test-helpers`). Do not add them to `src/internal`; that folder was removed.
 - **Prefer:** Keep implementation details internal until a supported public API
-  is intentionally designed.
-- **Authority:** `contributor-docs/adrs/adr-015-internal-modules.md`
+  is intentionally designed. Colocate them with their component, or place
+  shared hooks in `src/hooks` and shared utilities in `src/utils`.
+- **Authority:** the `"exports"` field in `packages/react/package.json`
 
 ## `component-review.stable-identifiers` (advisory)
 

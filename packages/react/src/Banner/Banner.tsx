@@ -1,6 +1,6 @@
 import {clsx} from 'clsx'
 import React, {forwardRef} from 'react'
-import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useDevOnlyEffect} from '../hooks/useDevOnlyEffect'
 import {AlertIcon, InfoIcon, StopIcon, CheckCircleIcon, XIcon} from '@primer/octicons-react'
 import {Button, IconButton, type ButtonProps} from '../Button'
 import {VisuallyHidden} from '../VisuallyHidden'

@@ -1,6 +1,6 @@
 import type React from 'react'
 import {useFormControlContext} from './_FormControlContext'
-import {InputLabel} from '../internal/components/InputLabel'
+import {InputLabel} from '../InputLabel/InputLabel'
 import type {FCWithSlotMarker} from '../utils/types'
 
 export type Props = {
