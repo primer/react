@@ -3,6 +3,7 @@ import {Button} from '../../Button'
 import {useFeatureFlag} from '../../FeatureFlags'
 import {useMedia} from '../../hooks/useMedia'
 import {viewportRanges} from '../../hooks/useResponsiveValue'
+import {AriaStatus} from '../../live-region'
 import {SelectPanel, type SelectPanelRootProps, type SelectPanelValue} from '..'
 import {useSelectPanelContext} from '../SelectPanelContext'
 import {nativeSelectPanelCapabilities} from './NativeSelectPanelContext'
@@ -157,14 +158,14 @@ export function PlatformSelectPanelTestFixture({
       data-platform-mode={nativeDialog ? 'native-dialog' : 'standard-overlay'}
       data-platform-overlay={nativeDialog ? undefined : popover ? 'popover' : 'portal'}
     >
-      <p role="status">
+      <AriaStatus as="p" data-testid="platform-status">
         {!nativeDialogFlag
           ? 'Standard SelectPanel overlay (native dialog flag off).'
           : capabilities === 'unsupported'
             ? 'Native dialog unsupported; using the standard SelectPanel overlay.'
             : 'Native dialog with JavaScript controls.'}
         {!nativeDialog ? ` ${overlayStatus}` : null}
-      </p>
+      </AriaStatus>
       <SelectPanel.Root
         open={open}
         onOpenChange={onOpenChange}

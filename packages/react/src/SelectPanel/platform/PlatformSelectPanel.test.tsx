@@ -51,7 +51,7 @@ describe('SelectPanel story-local platform fixture', () => {
         <PlatformSelectPanel />
       </BaseStyles>,
     )
-    await expect.element(page.getByRole('status')).toHaveTextContent('native dialog flag off')
+    await expect.element(page.getByTestId('platform-status')).toHaveTextContent('native dialog flag off')
     await userEvent.click(trigger())
     await expect.element(page.getByRole('dialog', {name: 'Choose labels'})).toBeVisible()
     expect(
@@ -65,7 +65,7 @@ describe('SelectPanel story-local platform fixture', () => {
   it('renders the comparison CSS popover inline and preserves its browser target ID', async () => {
     await act(async () => page.viewport(1000, 800))
     const {container} = render(fixture({renderAs: 'popover'}, {nativeDialog: false, cssAnchorPositioning: true}))
-    await expect.element(page.getByRole('status')).toHaveTextContent('Native Popover API active')
+    await expect.element(page.getByTestId('platform-status')).toHaveTextContent('Native Popover API active')
     await userEvent.click(trigger())
     const dialog = page.getByRole('dialog', {name: 'Choose labels'})
     await expect.poll(() => dialog.element().matches(':popover-open')).toBe(true)
@@ -123,7 +123,7 @@ describe('SelectPanel story-local platform fixture', () => {
     await userEvent.click(trigger())
     await expect.element(search()).toHaveFocus()
     if (gesture === 'escape') await userEvent.keyboard('{Escape}')
-    else await userEvent.click(page.getByRole('status'), {force: true})
+    else await userEvent.click(page.getByTestId('platform-status'), {force: true})
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
     expect(onOpenChange).toHaveBeenLastCalledWith(false, gesture === 'escape' ? 'escape' : 'click-outside')
     await expect.element(trigger()).toHaveFocus()
@@ -146,7 +146,7 @@ describe('SelectPanel story-local platform fixture', () => {
   it('reports a portal fallback when popover is requested with the CSS anchor flag off', async () => {
     render(fixture({renderAs: 'popover'}, {nativeDialog: false}))
     await expect
-      .element(page.getByRole('status'))
+      .element(page.getByTestId('platform-status'))
       .toHaveTextContent('Popover requested, but CSS anchor positioning flag is off; using portal overlay.')
     await userEvent.click(trigger())
     await expect.element(page.getByRole('dialog', {name: 'Choose labels'})).not.toHaveAttribute('popover')
@@ -167,7 +167,7 @@ describe('SelectPanel story-local platform fixture', () => {
     )
     render(fixture({renderAs: 'popover'}, {nativeDialog: false, cssAnchorPositioning: true}))
     await expect
-      .element(page.getByRole('status'))
+      .element(page.getByTestId('platform-status'))
       .toHaveTextContent('Popover requested, but native CSS anchor positioning is unsupported; using portal overlay.')
     await userEvent.click(trigger())
     await expect.element(page.getByRole('dialog', {name: 'Choose labels'})).not.toHaveAttribute('popover')
@@ -182,7 +182,7 @@ describe('SelectPanel story-local platform fixture', () => {
     try {
       render(fixture({renderAs: 'popover'}, {nativeDialog: false, cssAnchorPositioning: true}))
       await expect
-        .element(page.getByRole('status'))
+        .element(page.getByTestId('platform-status'))
         .toHaveTextContent('Popover requested, but the narrow fullscreen presentation uses a portal overlay.')
       await userEvent.click(trigger())
       await expect.element(page.getByRole('dialog', {name: 'Choose labels'})).not.toHaveAttribute('popover')
@@ -317,7 +317,7 @@ describe('SelectPanel story-local platform fixture', () => {
   it('explicitly falls back to the existing overlay when dialog is unsupported', async () => {
     vi.stubGlobal('HTMLDialogElement', undefined)
     const {container} = render(fixture())
-    await expect.element(page.getByRole('status')).toHaveTextContent('Native dialog unsupported')
+    await expect.element(page.getByTestId('platform-status')).toHaveTextContent('Native dialog unsupported')
     await userEvent.click(trigger())
     await expect.element(page.getByRole('dialog', {name: 'Choose labels'})).toBeVisible()
     expect(container.querySelector('dialog')).toBeNull()
