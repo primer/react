@@ -1,10 +1,10 @@
+import preview from '../../.storybook/preview'
 import {DiffAddedIcon, DiffModifiedIcon, FileIcon} from '@primer/octicons-react'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import Octicon from '../Octicon'
 import {TreeView} from './TreeView'
 import classes from './TreeView.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/TreeView',
   component: TreeView,
   decorators: [
@@ -16,9 +16,9 @@ const meta: Meta = {
       )
     },
   ],
-}
+})
 
-export const Default: StoryFn = () => (
+export const Default = meta.story(() => (
   <nav aria-label="Files changed">
     <TreeView aria-label="Files changed">
       <TreeView.Item id="src" defaultExpanded>
@@ -58,6 +58,4 @@ export const Default: StoryFn = () => (
       </TreeView.Item>
     </TreeView>
   </nav>
-)
-
-export default meta
+))

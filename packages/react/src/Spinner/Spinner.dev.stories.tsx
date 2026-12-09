@@ -1,10 +1,10 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Spinner from './Spinner'
 import classes from './Spinner.dev.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Spinner/Dev',
   component: Spinner,
-} as Meta<typeof Spinner>
+})
 
-export const Default = () => <Spinner className={classes.SpinnerBorder} size="small" />
+export const Default = meta.story(() => <Spinner className={classes.SpinnerBorder} size="small" />)

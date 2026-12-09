@@ -1,12 +1,12 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Pagination from './Pagination'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Pagination>}>().meta({
   title: 'Components/Pagination/Dev',
   component: Pagination,
-} as Meta<ComponentProps<typeof Pagination>>
+})
 
-export const DevDefault = () => (
+export const DevDefault = meta.story(() => (
   <Pagination pageCount={15} currentPage={2} onPageChange={e => e.preventDefault()} showPages={{narrow: false}} />
-)
+))

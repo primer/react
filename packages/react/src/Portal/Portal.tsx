@@ -35,9 +35,7 @@ export interface PortalProps {
   onMount?: () => void
 
   /**
-   * Optional. Mount this portal at the container specified
-   * by this name. The container must be previously registered
-   * with `registerPortal`.
+   * Renders the portal children into the container registered with the given name (see `registerPortalRoot`). If omitted, children are rendered into the default portal root.
    */
   containerName?: string
 }

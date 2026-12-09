@@ -7,13 +7,25 @@ import classes from './Avatar.module.css'
 export const DEFAULT_AVATAR_SIZE = 20
 
 export type AvatarProps = {
-  /** Sets the width and height of the avatar. */
+  /**
+   * Sets the width and height of the avatar in pixels.
+   *
+   * @default 20
+   */
   size?: number | ResponsiveValue<number>
-  /** Sets the shape of the avatar to a square if true. If false, the avatar will be circular. */
+  /**
+   * Sets the shape of the avatar to a square if true. If false, the avatar will be circular.
+   *
+   * @default false
+   */
   square?: boolean
   /** URL of the avatar image. */
   src: string
-  /** Provide alt text when the Avatar is used without the user's name next to it. */
+  /**
+   * Provide alt text when the Avatar is used without the user's name next to it.
+   *
+   * @default ''
+   */
   alt?: string
   /** Additional class name. */
   className?: string

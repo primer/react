@@ -17,6 +17,7 @@ import {clsx} from 'clsx'
 export interface IssueLabelTokenProps extends TokenBaseProps {
   /**
    * The color that corresponds to the label
+   * @default '#999'
    */
   fillColor?: string
 }
