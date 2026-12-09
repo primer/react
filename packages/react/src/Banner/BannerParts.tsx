@@ -2,6 +2,9 @@ import React from 'react'
 import {clsx} from 'clsx'
 import {AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, XIcon} from '@primer/octicons-react'
 import {IconButton} from '../Button/IconButton'
+import {Tooltip} from '../TooltipV2/Tooltip'
+import {TooltipContext} from '../TooltipV2/TooltipContext'
+import {TooltipContext as TooltipContextV1} from '../Tooltip/TooltipContext'
 import {useId} from '../hooks/useId'
 import {BannerContext, useBannerContext, type BannerState} from '../internal/components/BannerContext'
 import {useMergedRefs} from '../hooks/useMergedRefs'
@@ -211,14 +214,19 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
     onClick?.(event)
   }
   const nameProps = labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': label ?? 'Dismiss banner'}
+  const {tooltipId} = React.useContext(TooltipContext)
+  const {tooltipId: tooltipIdV1} = React.useContext(TooltipContextV1)
 
   if (render !== undefined) {
-    return (
+    // Match IconButton: the visible label tooltip also names the control.
+    const tooltipText =
+      labelledBy || props.disabled || tooltipId || tooltipIdV1 ? undefined : nameProps['aria-label'] || undefined
+    const closePart = (
       <RenderPart
         type="button"
-        {...nameProps}
+        {...(tooltipText ? {} : nameProps)}
         {...props}
-        ref={ref}
+        ref={tooltipText ? undefined : ref}
         className={clsx(classes.BannerDismiss, className)}
         onClick={handleClick}
         data-component="Banner.Close"
@@ -232,6 +240,13 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
       >
         {children === undefined ? <XIcon /> : children}
       </RenderPart>
+    )
+    return tooltipText ? (
+      <Tooltip ref={ref} text={tooltipText} type="label">
+        {closePart}
+      </Tooltip>
+    ) : (
+      closePart
     )
   }
 

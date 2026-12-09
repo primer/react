@@ -229,7 +229,7 @@ describe('Banner', () => {
     expect(getComputedStyle(links[1]).lineHeight).toBe(getComputedStyle(links[0]).lineHeight)
   })
 
-  it.each(['configured', 'composed', 'as'])(
+  it.each(['configured', 'composed', 'as', 'render'])(
     'preserves the %s dismiss tooltip on hover and keyboard focus',
     async api => {
       render(
@@ -237,12 +237,16 @@ describe('Banner', () => {
           <Banner title="Notice" onDismiss={() => {}} />
         ) : (
           <Banner.Root aria-label="Notice">
-            <Banner.Close as={api === 'as' ? 'button' : undefined} />
+            {api === 'render' ? (
+              <Banner.Close render={<button type="button" />} />
+            ) : (
+              <Banner.Close as={api === 'as' ? 'button' : undefined} />
+            )}
           </Banner.Root>
         ),
       )
       const button = page.getByRole('button', {name: 'Dismiss banner', exact: true})
-      expect(button.element()).toHaveClass(buttonClasses.ButtonBase, buttonClasses.IconButton)
+      if (api !== 'render') expect(button.element()).toHaveClass(buttonClasses.ButtonBase, buttonClasses.IconButton)
       const tooltip = page.getByText('Dismiss banner', {exact: true})
       await userEvent.hover(button)
       await expect.element(tooltip).toBeVisible()
@@ -312,6 +316,23 @@ describe('Banner', () => {
     await expect.element(close).toHaveAttribute('name', 'dismiss')
     await expect.element(close).toHaveAttribute('data-component', 'Banner.Close')
     await expect.element(page.getByRole('button', {name: 'Primary'})).toHaveAttribute('name', 'primary')
+  })
+
+  it('does not submit a surrounding form from action render targets', async () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <Banner.Root aria-label="Notice">
+          {/* eslint-disable-next-line react/button-has-type -- Banner supplies the default type */}
+          <Banner.PrimaryAction render={props => <button {...props} />}>Primary</Banner.PrimaryAction>
+          {/* eslint-disable-next-line react/button-has-type -- Banner supplies the default type */}
+          <Banner.SecondaryAction render={<button />}>Secondary</Banner.SecondaryAction>
+        </Banner.Root>
+      </form>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Primary'}))
+    await userEvent.click(page.getByRole('button', {name: 'Secondary'}))
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('renders consumer children instead of the default icon in a Close render target', async () => {
