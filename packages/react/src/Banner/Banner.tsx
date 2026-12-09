@@ -312,6 +312,7 @@ const BannerActionPart = forwardRef<HTMLButtonElement, BannerActionPartProps>(fu
   if (render !== undefined) {
     return (
       <RenderPart
+        type="button"
         {...(props as React.HTMLAttributes<HTMLElement>)}
         ref={ref}
         className={clsx('BannerPrimaryAction', className)}
