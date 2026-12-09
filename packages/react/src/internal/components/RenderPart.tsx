@@ -1,6 +1,7 @@
 import React from 'react'
 import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {mergeProps} from '../../utils/mergeProps'
+import type {DistributiveOmit} from '../../utils/modern-polymorphic'
 import {
   canSetDataComponent,
   getElementRef,
@@ -11,10 +12,6 @@ import {
 } from '../utils/renderPart'
 
 type DataAttributes = {[key: `data-${string}`]: unknown}
-type RequiredRenderProps<Props> = Pick<
-  Props,
-  Exclude<{[Key in keyof Props]-?: object extends Pick<Props, Key> ? never : Key}[keyof Props], 'ref'>
->
 
 export type RenderPartProps<RenderProps extends object, State> = Omit<React.AllHTMLAttributes<HTMLElement>, 'as'> &
   DataAttributes & {
@@ -29,7 +26,7 @@ export type RenderPartProps<RenderProps extends object, State> = Omit<React.AllH
       dataComponent?: string | null
     } & (undefined extends State ? {state?: State} : {state: State})
     ref?: React.Ref<unknown>
-  } & RequiredRenderProps<NoInfer<RenderProps>>
+  } & DistributiveOmit<NoInfer<RenderProps>, 'ref'>
 
 // An explicit aria-label replaces the part's aria-labelledby, which would otherwise take precedence.
 function withoutReplacedName(props: Record<string, unknown>, renderElementProps: Record<string, unknown>) {

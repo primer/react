@@ -9,6 +9,7 @@ type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttr
 type State = {active: boolean}
 
 const renderWithRequiredInputs = ({id}: {id: string}, {active}: State) => <div id={id} hidden={!active} />
+const renderWithOptionalValue = ({value}: {value?: string}) => <div>{value}</div>
 
 export const renderPartOptionCases = [
   () => (
@@ -17,15 +18,19 @@ export const renderPartOptionCases = [
       partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs, state: {active: true}}}
     />
   ),
-  // @ts-expect-error The callback requires an id.
   () => (
+    // @ts-expect-error The callback requires an id.
     <RenderPart
       partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs, state: {active: true}}}
     />
   ),
-  // @ts-expect-error The callback requires state.
   () => (
+    // @ts-expect-error The callback requires state.
     <RenderPart id="test" partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs}} />
+  ),
+  () => (
+    // @ts-expect-error A supplied value must match the callback's prop type.
+    <RenderPart value={42} partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithOptionalValue}} />
   ),
 ]
 
