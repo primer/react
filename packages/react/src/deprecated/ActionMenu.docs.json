@@ -21,8 +21,7 @@
     },
     {
       "name": "items",
-      "derive": true,
-      "type": "ItemInput[]"
+      "derive": true
     },
     {
       "name": "role",
@@ -72,8 +71,7 @@
     },
     {
       "name": "onAction",
-      "derive": true,
-      "type": "(props: ItemProps, event?: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => void"
+      "derive": true
     },
     {
       "name": "open",
@@ -85,8 +83,7 @@
     },
     {
       "name": "overlayProps",
-      "derive": true,
-      "type": "Partial<OverlayProps>"
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -107,13 +104,11 @@
         },
         {
           "name": "leadingVisual",
-          "derive": true,
-          "type": "React.ElementType"
+          "derive": true
         },
         {
           "name": "trailingIcon",
-          "derive": true,
-          "type": "React.ElementType"
+          "derive": true
         },
         {
           "name": "trailingText",
@@ -121,8 +116,7 @@
         },
         {
           "name": "trailingVisual",
-          "derive": true,
-          "type": "React.ElementType | React.ReactNode"
+          "derive": true
         },
         {
           "name": "variant",
@@ -150,8 +144,7 @@
         },
         {
           "name": "onAction",
-          "derive": true,
-          "type": "(item: ItemProps, event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => void"
+          "derive": true
         },
         {
           "name": "id",
@@ -159,8 +152,7 @@
         },
         {
           "name": "children",
-          "derive": true,
-          "type": "React.ReactNode"
+          "derive": true
         },
         {
           "name": "role",
