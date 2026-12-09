@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-Development warnings: Keep development-only diagnostics out of production builds.
+Development diagnostics: Centralize guarded development-only errors.

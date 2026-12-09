@@ -83,9 +83,6 @@
     "@eslint-react/no-clone-element": {
       "count": 2
     },
-    "primer-local/console-warning": {
-      "count": 1
-    },
     "primer-local/element-type-check": {
       "count": 18
     }
@@ -170,11 +167,6 @@
   "packages/react/src/TextInputWithTokens/TextInputWithTokens.test.tsx": {
     "primer-local/render-tree-snapshot": {
       "count": 11
-    }
-  },
-  "packages/react/src/ThemeProvider.tsx": {
-    "primer-local/console-warning": {
-      "count": 1
     }
   },
   "packages/react/src/Timeline/__tests__/Timeline.test.tsx": {

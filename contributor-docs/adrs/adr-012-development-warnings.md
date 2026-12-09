@@ -34,8 +34,11 @@ function ExampleComponent() {
 }
 ```
 
-Under-the-hood, the `__DEV__` block will be compiled to a `NODE_ENV` check so
-that it is stripped when `NODE_ENV` is set to `'production'`.
+The intended package build replaces `__DEV__` with a `NODE_ENV` check so
+development-only code can be stripped when `NODE_ENV` is set to `'production'`.
+The current package build folds `__DEV__` as development, however, so published
+artifacts can still retain diagnostics; fixing that build issue is separate
+from this diagnostic cleanup.
 
 > **Note**
 > Do not conditionally call hooks within a `__DEV__` block. Call
@@ -50,8 +53,13 @@ warning(condition, 'This is the message that is logged when condition is truth-y
 ```
 
 This helper allows you to provide a `condition`. When the condition is truth-y
-it will emit the message provided. This helper is automatically wrapped in a
-`__DEV__` block and will be removed from production builds.
+it will emit the message provided. The helper is development-only in source,
+but the current package build does not reliably remove it from published
+artifacts.
+
+For development-only errors, use the `devError()` helper to preserve
+`console.error()` severity. Keep `__DEV__` guards around conditions or message
+construction when evaluating them has side effects or unnecessary cost.
 
 For more complex conditions, a contributor may combine `console.warn()` with
 `__DEV__` when `warning()` does not suffice.
@@ -60,3 +68,5 @@ For more complex conditions, a contributor may combine `console.warn()` with
 
 - Calls to `console.warn()` will be replaced by `warning()` or will be wrapped
   in a `__DEV__` block
+- Development-only calls to `console.error()` may use `devError()` while
+  retaining explicit guards for conditions and message construction
