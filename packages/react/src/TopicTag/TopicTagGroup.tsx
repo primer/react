@@ -6,7 +6,7 @@ type TopicTagGroupProps = React.HTMLAttributes<HTMLElement>
 
 function TopicTagGroup({children, className, ...rest}: TopicTagGroupProps) {
   return (
-    <div {...rest} className={clsx(className, classes.TopicTagGroup)} data-component="TopicTag.Group">
+    <div data-component="TopicTag.Group" {...rest} className={clsx(className, classes.TopicTagGroup)}>
       {children}
     </div>
   )

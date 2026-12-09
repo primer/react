@@ -20,4 +20,9 @@ describe('TopicTagGroup', () => {
     await expect.element(topicTagGroup).toHaveAttribute('id', 'test-id')
     await expect.element(topicTagGroup).toHaveAttribute('data-component', 'TopicTag.Group')
   })
+
+  test('preserves a consumer-provided data-component value', async () => {
+    render(<TopicTagGroup data-component="custom">test</TopicTagGroup>)
+    await expect.element(page.getByText('test', {exact: true})).toHaveAttribute('data-component', 'custom')
+  })
 })
