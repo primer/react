@@ -187,17 +187,17 @@ export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(func
     as,
     render,
     props,
-    state: context?.state ?? defaultState,
-    ref,
   })
+  const state = context?.state ?? defaultState
   const element = (
     <part.Component
-      {...part.getProps({id: id ?? context?.titleId, className: classes.BannerTitle})}
+      {...part.getProps({id: id ?? context?.titleId, className: classes.BannerTitle}, state)}
+      ref={ref}
       data-banner-title=""
     />
   )
 
-  return context?.state.hideTitle ? <VisuallyHidden>{element}</VisuallyHidden> : element
+  return state.hideTitle ? <VisuallyHidden>{element}</VisuallyHidden> : element
 }) as PolymorphicRenderComponent<'h2', BannerTitleOwnProps, BannerRenderProps, BannerState, HeadingElement>
 
 export type BannerDescriptionProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
@@ -218,10 +218,10 @@ export const BannerDescription = forwardRef<HTMLDivElement, BannerDescriptionPro
     as,
     render,
     props,
-    state: context?.state ?? defaultState,
-    ref,
   })
-  return <part.Component {...part.getProps({className: 'BannerDescription'})} />
+  return (
+    <part.Component {...part.getProps({className: 'BannerDescription'}, context?.state ?? defaultState)} ref={ref} />
+  )
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 type BannerActionsOwnProps = {
@@ -253,34 +253,36 @@ export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(func
     as,
     render,
     props,
-    state: context?.state ?? defaultState,
-    ref,
   })
   return (
     <part.Component
-      {...part.getProps({
-        className: classes.BannerActions,
-        children: children ?? (
-          <>
-            <div
-              className={classes.BannerActionsContainer}
-              data-component="Banner.ActionGroup"
-              data-primary-action="trailing"
-            >
-              {secondaryAction ?? null}
-              {primaryAction ?? null}
-            </div>
-            <div
-              className={classes.BannerActionsContainer}
-              data-component="Banner.ActionGroup"
-              data-primary-action="leading"
-            >
-              {primaryAction ?? null}
-              {secondaryAction ?? null}
-            </div>
-          </>
-        ),
-      })}
+      {...part.getProps(
+        {
+          className: classes.BannerActions,
+          children: children ?? (
+            <>
+              <div
+                className={classes.BannerActionsContainer}
+                data-component="Banner.ActionGroup"
+                data-primary-action="trailing"
+              >
+                {secondaryAction ?? null}
+                {primaryAction ?? null}
+              </div>
+              <div
+                className={classes.BannerActionsContainer}
+                data-component="Banner.ActionGroup"
+                data-primary-action="leading"
+              >
+                {primaryAction ?? null}
+                {secondaryAction ?? null}
+              </div>
+            </>
+          ),
+        },
+        context?.state ?? defaultState,
+      )}
+      ref={ref}
     />
   )
 }) as PolymorphicRenderComponent<'div', BannerActionsOwnProps, BannerRenderProps, BannerState>
@@ -306,18 +308,16 @@ const BannerActionPart = forwardRef<HTMLButtonElement, BannerActionPartProps>(fu
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  const part = usePart<BannerActionRenderProps, BannerState, HTMLButtonElement>(partName, {
+  const part = usePart<BannerActionRenderProps, BannerState>(partName, {
     defaultElement: Button,
     as,
     render,
     props,
-    state: context?.state ?? defaultState,
-    ref,
   })
-  const actionProps = part.getProps({className: 'BannerPrimaryAction'})
+  const actionProps = part.getProps({className: 'BannerPrimaryAction'}, context?.state ?? defaultState)
 
-  if (part.hasRender) return <part.Component {...actionProps} />
-  return <Button data-component={partName} {...actionProps} as={as ?? 'button'} variant={variant} />
+  if (part.hasRender) return <part.Component {...actionProps} ref={ref} />
+  return <Button data-component={partName} {...actionProps} ref={ref} as={as ?? 'button'} variant={variant} />
 })
 
 const BannerPrimaryAction = forwardRef<HTMLButtonElement, BannerPrimaryActionProps>(
