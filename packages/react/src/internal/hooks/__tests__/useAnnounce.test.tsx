@@ -1,4 +1,4 @@
-import {act, fireEvent, render} from '@testing-library/react'
+import {act, fireEvent, render, renderHook} from '@testing-library/react'
 import type React from 'react'
 import {useRef, useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
@@ -113,19 +113,11 @@ describe('useAnnounce', () => {
   })
 
   it('does not read rendered text for an empty element', () => {
-    let announce = () => {}
-
-    function Demo() {
-      const ref = useRef<HTMLDivElement>(null)
-      const controller = useAnnounce(ref)
-      announce = controller.announce
-      return <div ref={ref} />
-    }
-
-    render(<Demo />)
+    const ref = {current: document.createElement('div')}
+    const {result} = renderHook(() => useAnnounce(ref))
     const innerTextSpy = vi.spyOn(HTMLElement.prototype, 'innerText', 'get')
 
-    act(() => announce())
+    act(() => result.current.announce())
 
     expect(innerTextSpy).not.toHaveBeenCalled()
   })
