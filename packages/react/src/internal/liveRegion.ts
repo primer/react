@@ -42,6 +42,14 @@ function createEmptyAnnouncement(): Announcement {
   return Object.assign(Promise.resolve(), {cancel: () => {}})
 }
 
+function getLiveRegionProbe(): LiveRegionElement | null {
+  if (typeof document === 'undefined') {
+    return null
+  }
+
+  return document.createElement('live-region') as LiveRegionElement
+}
+
 export function getElementText(element: HTMLElement): string {
   if (element.hasAttribute('aria-label')) {
     return element.getAttribute('aria-label') ?? ''
@@ -52,8 +60,8 @@ export function getElementText(element: HTMLElement): string {
 }
 
 export function announce(message: string, options?: AnnounceOptions): Announcement {
-  const liveRegion = getLiveRegion(options?.from)
-  if (liveRegion && typeof liveRegion.announce !== 'function') {
+  const liveRegion = getLiveRegion(options?.from) ?? getLiveRegionProbe()
+  if (!liveRegion || typeof liveRegion.announce !== 'function') {
     return createEmptyAnnouncement()
   }
 
@@ -68,8 +76,12 @@ export function clearLiveRegion(from?: HTMLElement): void {
 }
 
 export function announceFromElement(element: HTMLElement, options?: AnnounceOptions): Announcement {
-  const liveRegion = getLiveRegion(options?.from)
-  if (liveRegion && typeof liveRegion.announceFromElement !== 'function') {
+  const liveRegion = getLiveRegion(options?.from) ?? getLiveRegionProbe()
+  if (!liveRegion) {
+    return createEmptyAnnouncement()
+  }
+
+  if (typeof liveRegion.announceFromElement !== 'function') {
     if (typeof liveRegion.announce !== 'function') {
       return createEmptyAnnouncement()
     }

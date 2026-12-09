@@ -3,8 +3,9 @@ import type React from 'react'
 import {useRef, useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
+import {LiveRegionElement} from '@primer/live-region-element'
 import {useAnnounce} from '../useAnnounce'
-import {clearLiveRegion} from '../../liveRegion'
+import {announce as announceLiveRegion, announceFromElement, clearLiveRegion} from '../../liveRegion'
 import {getLiveRegion} from '../../../live-region/__tests__/test-helpers'
 import {createRenderCounter} from '../../../utils/testing/profiler'
 
@@ -109,6 +110,24 @@ describe('useAnnounce', () => {
     await userEvent.click(saveButton)
     expect(liveRegion.getMessage('polite')).toBe('Saved')
     expect(announceSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not read rendered text for an empty element', () => {
+    let announce = () => {}
+
+    function Demo() {
+      const ref = useRef<HTMLDivElement>(null)
+      const controller = useAnnounce(ref)
+      announce = controller.announce
+      return <div ref={ref} />
+    }
+
+    render(<Demo />)
+    const innerTextSpy = vi.spyOn(HTMLElement.prototype, 'innerText', 'get')
+
+    act(() => announce())
+
+    expect(innerTextSpy).not.toHaveBeenCalled()
   })
 
   it('skips announcements when hidden by prop, display: none, or visibility: hidden', async () => {
@@ -383,6 +402,41 @@ describe('useAnnounce', () => {
     expect(announceSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('announces when rendered text changes without changing textContent', async () => {
+    const liveRegion = getLiveRegion()
+    const announceSpy = vi.spyOn(liveRegion, 'announce')
+
+    function Demo({showAdditionalText}: {showAdditionalText: boolean}) {
+      const ref = useRef<HTMLDivElement>(null)
+      const {announce} = useAnnounce(ref)
+      return (
+        <>
+          <div ref={ref} role="status">
+            Saved
+            <span style={{display: showAdditionalText ? 'inline' : 'none'}}> updated</span>
+          </div>
+          <button type="button" onClick={() => announce()}>
+            Announce
+          </button>
+        </>
+      )
+    }
+
+    const {rerender} = render(<Demo showAdditionalText={false} />)
+    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+    expect(liveRegion.getMessage('polite')).toBe('Saved')
+
+    rerender(<Demo showAdditionalText />)
+    const target = document.querySelector<HTMLElement>('[role="status"]')
+    expect(target?.textContent).toBe('Saved updated')
+    expect(target?.textContent).toBe('Saved updated')
+    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+
+    expect(announceSpy).toHaveBeenCalledTimes(2)
+    expect(announceSpy.mock.calls.at(-1)?.[0]).toBe('Saved updated')
+    await expect.poll(() => liveRegion.getMessage('polite')).toBe('Saved updated')
+  })
+
   it('does not throw when the existing live region has not been upgraded', async () => {
     const liveRegion = getLiveRegion()
     Object.defineProperties(liveRegion, {
@@ -407,6 +461,86 @@ describe('useAnnounce', () => {
     await userEvent.click(page.getByRole('button', {name: 'Announce'}))
 
     expect(liveRegion.getMessage('polite')).toBe('')
+  })
+
+  it('does not call announce on a newly created legacy live region that lacks the method', async () => {
+    const liveRegion = getLiveRegion()
+    const originalAnnounce = LiveRegionElement.prototype.announce
+    liveRegion.remove()
+    Object.defineProperty(LiveRegionElement.prototype, 'announce', {configurable: true, value: undefined})
+
+    try {
+      await announceLiveRegion('Saved')
+      expect(document.querySelector('live-region')).toBeNull()
+    } finally {
+      Object.defineProperty(LiveRegionElement.prototype, 'announce', {configurable: true, value: originalAnnounce})
+      document.body.appendChild(liveRegion)
+    }
+  })
+
+  it('falls back to announce for a newly created legacy live region without announceFromElement', async () => {
+    const liveRegion = getLiveRegion()
+    const originalAnnounceFromElement = LiveRegionElement.prototype.announceFromElement
+    const target = document.createElement('div')
+    target.textContent = 'Saved'
+    document.body.appendChild(target)
+    liveRegion.remove()
+    Object.defineProperty(LiveRegionElement.prototype, 'announceFromElement', {configurable: true, value: undefined})
+
+    try {
+      await announceFromElement(target)
+      expect(getLiveRegion().getMessage('polite')).toBe('Saved')
+    } finally {
+      Object.defineProperty(LiveRegionElement.prototype, 'announceFromElement', {
+        configurable: true,
+        value: originalAnnounceFromElement,
+      })
+      target.remove()
+    }
+  })
+
+  it('does not announce empty text through the element fallback', () => {
+    const liveRegion = getLiveRegion()
+    const announce = liveRegion.announce
+    Object.defineProperty(liveRegion, 'announceFromElement', {configurable: true, value: undefined})
+    const announceSpy = vi.spyOn(liveRegion, 'announce')
+    const target = document.createElement('div')
+    target.textContent = ' \n '
+
+    try {
+      announceFromElement(target)
+      expect(announceSpy).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(liveRegion, 'announce', {configurable: true, value: announce})
+    }
+  })
+
+  it('selects live regions within open dialogs and outside closed dialogs', async () => {
+    const bodyRegion = getLiveRegion()
+    const openDialog = document.createElement('dialog')
+    openDialog.open = true
+    const openRegion = document.createElement('live-region') as LiveRegionElement
+    const openTarget = document.createElement('div')
+    openDialog.append(openRegion, openTarget)
+    document.body.appendChild(openDialog)
+
+    const closedDialog = document.createElement('dialog')
+    const closedRegion = document.createElement('live-region') as LiveRegionElement
+    const closedTarget = document.createElement('div')
+    closedDialog.append(closedRegion, closedTarget)
+    document.body.appendChild(closedDialog)
+
+    try {
+      await announceLiveRegion('Open dialog', {from: openTarget})
+      await announceLiveRegion('Closed dialog', {from: closedTarget})
+
+      expect(openRegion.getMessage('polite')).toBe('Open dialog')
+      expect(bodyRegion.getMessage('polite')).toBe('Closed dialog')
+      expect(closedRegion.getMessage('polite')).toBe('')
+    } finally {
+      openDialog.remove()
+      closedDialog.remove()
+    }
   })
 
   it('does not throw when clearing an existing live region without a clear method', () => {

@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, type RefObject} from 'react'
 import {useEffectCallback} from './useEffectCallback'
 import {isVisible} from '../utils/isVisible'
-import {announce as liveRegionAnnounce, announceFromElement, getElementText} from '../liveRegion'
+import {announce as liveRegionAnnounce, getElementText} from '../liveRegion'
 
 export interface UseAnnounceOptions {
   /**
@@ -62,16 +62,20 @@ export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnno
       return
     }
 
-    // PERFORMANCE: Check text content before getComputedStyle to avoid forcing
-    // a style recalculation when there's nothing to announce. getComputedStyle
-    // triggers a synchronous reflow that can cost hundreds of milliseconds on
-    // large DOM trees (e.g. TreeView with 14K+ nodes).
-    const textContent = message === undefined ? getElementText(element).trim() : message.trim()
-    if (!textContent) {
+    // PERFORMANCE: Check text content before reading innerText or calling
+    // getComputedStyle when there's nothing to announce. Both can trigger
+    // synchronous layout work on large DOM trees (e.g. TreeView with 14K+ nodes).
+    const sourceText =
+      message === undefined
+        ? ((element.hasAttribute('aria-label') ? element.getAttribute('aria-label') : element.textContent)?.trim() ??
+          '')
+        : message.trim()
+    if (!sourceText) {
       return
     }
 
-    if (textContent === previousAnnouncementText.current) {
+    const textContent = message === undefined ? getElementText(element).trim() : sourceText
+    if (!textContent || textContent === previousAnnouncementText.current) {
       return
     }
 
@@ -91,10 +95,7 @@ export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnno
             delayMs,
           }
 
-    savedAnnouncement.current =
-      message === undefined
-        ? announceFromElement(element, announceOptions)
-        : liveRegionAnnounce(textContent, announceOptions)
+    savedAnnouncement.current = liveRegionAnnounce(textContent, announceOptions)
     previousAnnouncementText.current = textContent
   })
 
