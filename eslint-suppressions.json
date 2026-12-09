@@ -146,11 +146,6 @@
       "count": 1
     }
   },
-  "packages/react/src/Radio/Radio.tsx": {
-    "primer-local/console-warning": {
-      "count": 1
-    }
-  },
   "packages/react/src/SegmentedControl/SegmentedControl.tsx": {
     "@eslint-react/no-clone-element": {
       "count": 2
@@ -276,16 +271,8 @@
     "@eslint-react/no-children-to-array": {
       "count": 1
     },
-    "primer-local/console-warning": {
-      "count": 1
-    },
     "primer-local/element-type-check": {
       "count": 3
-    }
-  },
-  "packages/react/src/internal/components/TextInputInnerAction.tsx": {
-    "primer-local/console-warning": {
-      "count": 1
     }
   },
   "packages/react/src/utils/deprecate.tsx": {

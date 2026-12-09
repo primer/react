@@ -63,8 +63,10 @@ function applyColorScheme(
   }
 
   if (!theme.colorSchemes[colorScheme]) {
-    // eslint-disable-next-line no-console
-    console.error(`\`${colorScheme}\` scheme not defined in \`theme.colorSchemes\``)
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.error(`\`${colorScheme}\` scheme not defined in \`theme.colorSchemes\``)
+    }
     const defaultColorScheme = Object.keys(theme.colorSchemes)[0]
     return {
       resolvedTheme: deepmerge(theme, theme.colorSchemes[defaultColorScheme]),

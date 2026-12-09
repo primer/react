@@ -124,10 +124,12 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
     }
 
     if (!slots.label) {
-      // eslint-disable-next-line no-console
-      console.error(
-        `The input field with the id ${id} MUST have a FormControl.Label child.\n\nIf you want to hide the label, pass the 'visuallyHidden' prop to the FormControl.Label component.`,
-      )
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.error(
+          `The input field with the id ${id} MUST have a FormControl.Label child.\n\nIf you want to hide the label, pass the 'visuallyHidden' prop to the FormControl.Label component.`,
+        )
+      }
     }
 
     if (isChoiceInput) {
