@@ -106,6 +106,8 @@ jobs:
         run: npm run lint:css
       - name: Lint markdown
         run: npm run lint:md
+      - name: Lint component documentation
+        run: npm run lint:docs
       - name: Lint npm packages
         run: npx turbo run lint:npm
       - name: Check className test coverage
