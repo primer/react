@@ -38,10 +38,6 @@ function getLiveRegion(from?: HTMLElement): LiveRegionElement | null {
   )
 }
 
-function createEmptyAnnouncement(): Announcement {
-  return Object.assign(Promise.resolve(), {cancel: () => {}})
-}
-
 function getLiveRegionProbe(): LiveRegionElement | null {
   if (typeof document === 'undefined') {
     return null
@@ -59,10 +55,10 @@ export function getElementText(element: HTMLElement): string {
   return element.innerText || element.textContent || ''
 }
 
-export function announce(message: string, options?: AnnounceOptions): Announcement {
+export function announce(message: string, options?: AnnounceOptions): Announcement | null {
   const liveRegion = getLiveRegion(options?.from) ?? getLiveRegionProbe()
   if (!liveRegion || typeof liveRegion.announce !== 'function') {
-    return createEmptyAnnouncement()
+    return null
   }
 
   return announceMessage(message, options)
@@ -75,20 +71,20 @@ export function clearLiveRegion(from?: HTMLElement): void {
   }
 }
 
-export function announceFromElement(element: HTMLElement, options?: AnnounceOptions): Announcement {
+export function announceFromElement(element: HTMLElement, options?: AnnounceOptions): Announcement | null {
   const liveRegion = getLiveRegion(options?.from) ?? getLiveRegionProbe()
   if (!liveRegion) {
-    return createEmptyAnnouncement()
+    return null
   }
 
   if (typeof liveRegion.announceFromElement !== 'function') {
     if (typeof liveRegion.announce !== 'function') {
-      return createEmptyAnnouncement()
+      return null
     }
 
     const text = getElementText(element).trim()
 
-    return text ? announce(text, options) : createEmptyAnnouncement()
+    return text ? announce(text, options) : null
   }
 
   return announceElement(element, options)

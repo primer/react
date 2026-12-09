@@ -366,71 +366,29 @@ describe('useAnnounce', () => {
     expect(liveRegion.getMessage('polite')).toBe('Saved')
   })
 
-  it('deduplicates based on rendered element text', async () => {
-    const liveRegion = getLiveRegion()
-    const announceSpy = vi.spyOn(liveRegion, 'announce')
+  it('skips rendered-text extraction for repeated source text', () => {
+    const target = document.createElement('div')
+    target.textContent = 'Saved'
+    document.body.appendChild(target)
+    const {result} = renderHook(() => useAnnounce({current: target}))
+    const innerTextSpy = vi.spyOn(target, 'innerText', 'get')
 
-    function Demo({hiddenText}: {hiddenText: string}) {
-      const ref = useRef<HTMLDivElement>(null)
-      const {announce} = useAnnounce(ref)
-      return (
-        <>
-          <div ref={ref}>
-            Saved<span style={{display: 'none'}}>{hiddenText}</span>
-          </div>
-          <button type="button" onClick={() => announce()}>
-            Announce
-          </button>
-        </>
-      )
+    try {
+      act(() => result.current.announce())
+      const firstAnnouncementReadCount = innerTextSpy.mock.calls.length
+      expect(firstAnnouncementReadCount).toBeGreaterThan(0)
+      act(() => result.current.announce())
+
+      expect(innerTextSpy).toHaveBeenCalledTimes(firstAnnouncementReadCount)
+    } finally {
+      target.remove()
     }
-
-    const {rerender} = render(<Demo hiddenText="first" />)
-    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
-
-    rerender(<Demo hiddenText="second" />)
-    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
-
-    expect(announceSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('announces when rendered text changes without changing textContent', async () => {
-    const liveRegion = getLiveRegion()
-    const announceSpy = vi.spyOn(liveRegion, 'announce')
-
-    function Demo({showAdditionalText}: {showAdditionalText: boolean}) {
-      const ref = useRef<HTMLDivElement>(null)
-      const {announce} = useAnnounce(ref)
-      return (
-        <>
-          <div ref={ref} role="status">
-            Saved
-            <span style={{display: showAdditionalText ? 'inline' : 'none'}}> updated</span>
-          </div>
-          <button type="button" onClick={() => announce()}>
-            Announce
-          </button>
-        </>
-      )
-    }
-
-    const {rerender} = render(<Demo showAdditionalText={false} />)
-    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
-    expect(liveRegion.getMessage('polite')).toBe('Saved')
-
-    rerender(<Demo showAdditionalText />)
-    const target = document.querySelector<HTMLElement>('[role="status"]')
-    expect(target?.textContent).toBe('Saved updated')
-    expect(target?.textContent).toBe('Saved updated')
-    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
-
-    expect(announceSpy).toHaveBeenCalledTimes(2)
-    expect(announceSpy.mock.calls.at(-1)?.[0]).toBe('Saved updated')
-    await expect.poll(() => liveRegion.getMessage('polite')).toBe('Saved updated')
   })
 
   it('does not throw when the existing live region has not been upgraded', async () => {
     const liveRegion = getLiveRegion()
+    const originalAnnounce = liveRegion.announce
+    const originalAnnounceFromElement = liveRegion.announceFromElement
     Object.defineProperties(liveRegion, {
       announce: {configurable: true, value: undefined},
       announceFromElement: {configurable: true, value: undefined},
@@ -449,10 +407,23 @@ describe('useAnnounce', () => {
       )
     }
 
-    render(<Demo />)
-    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+    try {
+      render(<Demo />)
+      await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+      expect(liveRegion.getMessage('polite')).toBe('')
 
-    expect(liveRegion.getMessage('polite')).toBe('')
+      Object.defineProperties(liveRegion, {
+        announce: {configurable: true, value: originalAnnounce},
+        announceFromElement: {configurable: true, value: originalAnnounceFromElement},
+      })
+      await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+      expect(liveRegion.getMessage('polite')).toBe('Saved')
+    } finally {
+      Object.defineProperties(liveRegion, {
+        announce: {configurable: true, value: originalAnnounce},
+        announceFromElement: {configurable: true, value: originalAnnounceFromElement},
+      })
+    }
   })
 
   it('does not call announce on a newly created legacy live region that lacks the method', async () => {
@@ -462,7 +433,7 @@ describe('useAnnounce', () => {
     Object.defineProperty(LiveRegionElement.prototype, 'announce', {configurable: true, value: undefined})
 
     try {
-      await announceLiveRegion('Saved')
+      expect(await announceLiveRegion('Saved')).toBeNull()
       expect(document.querySelector('live-region')).toBeNull()
     } finally {
       Object.defineProperty(LiveRegionElement.prototype, 'announce', {configurable: true, value: originalAnnounce})
@@ -500,10 +471,36 @@ describe('useAnnounce', () => {
     target.textContent = ' \n '
 
     try {
-      announceFromElement(target)
+      expect(announceFromElement(target)).toBeNull()
       expect(announceSpy).not.toHaveBeenCalled()
     } finally {
       Object.defineProperty(liveRegion, 'announce', {configurable: true, value: announce})
+    }
+  })
+
+  it('uses the supplied live region and rendered text in the element fallback', async () => {
+    const liveRegion = getLiveRegion()
+    const originalAnnounceFromElement = liveRegion.announceFromElement
+    Object.defineProperty(liveRegion, 'announceFromElement', {configurable: true, value: undefined})
+    const target = document.createElement('div')
+    target.append('Saved')
+    const hiddenText = document.createElement('span')
+    hiddenText.textContent = ' hidden'
+    hiddenText.style.display = 'none'
+    target.appendChild(hiddenText)
+    document.body.appendChild(target)
+
+    try {
+      const announcement = announceFromElement(target, {from: liveRegion})
+      expect(announcement).not.toBeNull()
+      await announcement
+      expect(liveRegion.getMessage('polite')).toBe('Saved')
+    } finally {
+      Object.defineProperty(liveRegion, 'announceFromElement', {
+        configurable: true,
+        value: originalAnnounceFromElement,
+      })
+      target.remove()
     }
   })
 

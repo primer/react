@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, type RefObject} from 'react'
 import {useEffectCallback} from './useEffectCallback'
 import {isVisible} from '../utils/isVisible'
-import {announce as liveRegionAnnounce, getElementText} from '../liveRegion'
+import {announce as liveRegionAnnounce, announceFromElement} from '../liveRegion'
 
 export interface UseAnnounceOptions {
   /**
@@ -35,6 +35,11 @@ export interface AnnounceController {
   cancel: () => void
 }
 
+function getTextContent(element: HTMLElement): string {
+  const value = element.hasAttribute('aria-label') ? element.getAttribute('aria-label') : element.textContent
+  return value?.trim() ?? ''
+}
+
 export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnnounceOptions = {}): AnnounceController {
   const {hidden = false, delayMs, politeness = 'polite'} = options
   // Tracked in a ref rather than state because it is only used to dedupe
@@ -65,17 +70,12 @@ export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnno
     // PERFORMANCE: Check text content before reading innerText or calling
     // getComputedStyle when there's nothing to announce. Both can trigger
     // synchronous layout work on large DOM trees (e.g. TreeView with 14K+ nodes).
-    const sourceText =
-      message === undefined
-        ? ((element.hasAttribute('aria-label') ? element.getAttribute('aria-label') : element.textContent)?.trim() ??
-          '')
-        : message.trim()
-    if (!sourceText) {
+    const textContent = message === undefined ? getTextContent(element) : message.trim()
+    if (!textContent) {
       return
     }
 
-    const textContent = message === undefined ? getElementText(element).trim() : sourceText
-    if (!textContent || textContent === previousAnnouncementText.current) {
+    if (textContent === previousAnnouncementText.current) {
       return
     }
 
@@ -95,7 +95,15 @@ export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnno
             delayMs,
           }
 
-    savedAnnouncement.current = liveRegionAnnounce(textContent, announceOptions)
+    const announcement =
+      message === undefined
+        ? announceFromElement(element, announceOptions)
+        : liveRegionAnnounce(textContent, announceOptions)
+    if (announcement === null) {
+      return
+    }
+
+    savedAnnouncement.current = announcement
     previousAnnouncementText.current = textContent
   })
 
