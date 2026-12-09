@@ -107,6 +107,11 @@
       "description": "The format with which to render the time zone"
     },
     {
+      "name": "timeZone",
+      "type": "string",
+      "description": "The IANA time zone used to format the date. Defaults to the nearest ancestor's `time-zone` attribute"
+    },
+    {
       "name": "noTitle",
       "type": "boolean",
       "defaultValue": "false",

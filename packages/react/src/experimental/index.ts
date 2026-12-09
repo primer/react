@@ -109,6 +109,14 @@ export type {SkeletonAvatarProps} from '../SkeletonAvatar'
 export {FeatureFlags, DefaultFeatureFlags, useFeatureFlag} from '../FeatureFlags'
 export type {FeatureFlagsProps} from '../FeatureFlags'
 
+export {default as ExperimentalRelativeTime} from '../RelativeTime/ExperimentalRelativeTime'
+export type {
+  ExperimentalRelativeTimeProps,
+  ExperimentalRelativeTimeUpdatedEvent,
+} from '../RelativeTime/ExperimentalRelativeTime'
+export {RelativeTimeProvider} from '../RelativeTime/RelativeTimeProvider'
+export type {RelativeTimeProviderProps} from '../RelativeTime/RelativeTimeProvider'
+
 export {FilteredActionList, FilteredActionListLoadingTypes} from '../FilteredActionList'
 export type {FilteredActionListProps, FilteredActionListInputProps} from '../FilteredActionList'
 export {IssueLabel} from './IssueLabel'
