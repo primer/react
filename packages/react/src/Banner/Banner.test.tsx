@@ -299,6 +299,52 @@ describe('Banner', () => {
       .toHaveAttribute('data-component', 'Banner.Close')
   })
 
+  it('forwards native name props on Close and action render targets', async () => {
+    render(
+      <Banner.Root aria-label="Notice">
+        <Banner.Close name="dismiss" render={<button type="button" />} />
+        <Banner.PrimaryAction name="primary" render={<button type="button" />}>
+          Primary
+        </Banner.PrimaryAction>
+      </Banner.Root>,
+    )
+    const close = page.getByRole('button', {name: 'Dismiss banner'})
+    await expect.element(close).toHaveAttribute('name', 'dismiss')
+    await expect.element(close).toHaveAttribute('data-component', 'Banner.Close')
+    await expect.element(page.getByRole('button', {name: 'Primary'})).toHaveAttribute('name', 'primary')
+  })
+
+  it('renders consumer children instead of the default icon in a Close render target', async () => {
+    render(
+      <Banner.Root aria-label="Notice">
+        <Banner.Close render={<button type="button" />}>Hide</Banner.Close>
+      </Banner.Root>,
+    )
+    const close = page.getByRole('button', {name: 'Dismiss banner'})
+    await expect.element(close).toHaveTextContent('Hide')
+    expect(close.element().querySelector('svg')).toBeNull()
+  })
+
+  it('rejects an explicit null render on Close and action parts', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const invalid = null as unknown as React.ReactElement
+    expect(() =>
+      render(
+        <Banner.Root aria-label="Notice">
+          <Banner.Close render={invalid} />
+        </Banner.Root>,
+      ),
+    ).toThrow('Banner.Close `render` must be a React element or a render function.')
+    expect(() =>
+      render(
+        <Banner.Root aria-label="Notice">
+          <Banner.SecondaryAction render={invalid}>Secondary</Banner.SecondaryAction>
+        </Banner.Root>,
+      ),
+    ).toThrow('Banner.SecondaryAction `render` must be a React element or a render function.')
+    spy.mockRestore()
+  })
+
   it('supports as and render on the configured API', async () => {
     const ref = React.createRef<HTMLDivElement>()
     const {rerender} = render(<Banner as="div" role="region" ref={ref} title="Notice" />)
