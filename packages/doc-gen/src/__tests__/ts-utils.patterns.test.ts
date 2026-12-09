@@ -200,7 +200,7 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
   it('excludes private props and props declared by internal types, including through Pick', () => {
     const info = parseTypeInfo(FIXTURE_PATH, 'Visibility')
 
-    expect(Object.keys(info.props)).toEqual(['label', 'legacy'])
+    expect(Object.keys(info.props).sort()).toEqual(['label', 'legacy', 'publicLabel'])
     expect(info.props.legacy?.deprecated).toBe(true)
     expect(info.excludedProps).toEqual(
       expect.arrayContaining(['internalState', 'privateState', 'inheritedInternal', 'inheritedPrivate']),

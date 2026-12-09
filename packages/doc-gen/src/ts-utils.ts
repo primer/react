@@ -22,6 +22,7 @@ type Logger = signale.Signale<DefaultMethods>
 const {Signale} = signale
 
 export interface TSPropInfo extends DocsPropInfo {
+  required: boolean
   propSymbol: ts.Symbol
   source?: ts.SourceFile
 }
@@ -231,18 +232,29 @@ function getJSDocInfo(checker: ts.TypeChecker, prop: ts.Symbol, localDeclaration
   }
 }
 
-function isExcludedDeclaration(declaration: ts.Declaration): boolean {
-  for (let node: ts.Node = declaration; !ts.isSourceFile(node); node = node.parent) {
-    if (node !== declaration && !ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node)) {
-      continue
-    }
+function hasPrivacyTag(node: ts.Node): boolean {
+  return ts.getJSDocTags(node).some(tag => tag.tagName.text === 'internal' || tag.tagName.text === 'private')
+}
 
-    if (ts.getJSDocTags(node).some(tag => tag.tagName.text === 'internal' || tag.tagName.text === 'private')) {
-      return true
-    }
+function isExcludedDeclaration(declaration: ts.Declaration): boolean {
+  if (hasPrivacyTag(declaration)) {
+    return true
   }
 
-  return false
+  const container = declaration.parent
+  if (ts.isInterfaceDeclaration(container)) {
+    return hasPrivacyTag(container)
+  }
+  if (!ts.isTypeLiteralNode(container)) {
+    return false
+  }
+
+  let owner = container.parent
+  while (ts.isParenthesizedTypeNode(owner) || ts.isUnionTypeNode(owner) || ts.isIntersectionTypeNode(owner)) {
+    owner = owner.parent
+  }
+
+  return ts.isTypeAliasDeclaration(owner) && hasPrivacyTag(owner)
 }
 
 type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps' | 'excludedProps'>

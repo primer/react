@@ -10,6 +10,9 @@ type PrivateProps = {
   inheritedPrivate?: boolean
 }
 
+/** @internal */
+type Plumbing = {payload: {publicLabel?: string}}
+
 interface VisibilityProps extends React.HTMLAttributes<HTMLElement>, Pick<InternalProps, 'inheritedInternal'> {
   label: string
   /** @internal */
@@ -20,7 +23,7 @@ interface VisibilityProps extends React.HTMLAttributes<HTMLElement>, Pick<Intern
   legacy?: string
 }
 
-function Root(props: VisibilityProps & PrivateProps) {
+function Root(props: VisibilityProps & PrivateProps & Plumbing['payload']) {
   return <div>{props.label}</div>
 }
 

@@ -71,6 +71,19 @@ describe('lintDocs', () => {
     expect(lintDocs(authored, info)).not.toContainEqual(expect.objectContaining({rule: 'prefer-derived'}))
   })
 
+  it('treats omitted requiredness as optional in handwritten rows', () => {
+    const authored: AuthoredDocsFile = {
+      name: 'FunctionComponent',
+      props: [
+        {name: 'foo', type: 'string'},
+        {name: 'bar', type: 'number'},
+      ],
+    }
+
+    const findings = lintDocs(authored, info).filter(diagnostic => diagnostic.rule === 'prefer-derived')
+    expect(findings).toEqual([expect.objectContaining({prop: 'bar'})])
+  })
+
   it('reports individual redundant overrides but preserves intentional differences', () => {
     const authored = docs()
     authored.props[0] = {
@@ -110,6 +123,7 @@ describe('lintDocs', () => {
       props: [
         {name: 'label', derive: true, required: true},
         {name: 'legacy', derive: true, required: false},
+        {name: 'publicLabel', derive: true, required: false},
         {name: 'id', type: 'string', required: false},
       ],
     }
@@ -156,7 +170,22 @@ describe('lintDocs', () => {
   it('reports empty extraction as unresolved rather than claiming every row is stale', () => {
     expect(lintDocs(docs(), {...info, props: {}})).toEqual([
       expect.objectContaining({component: 'FunctionComponent', rule: 'unresolved-component'}),
+      ...['foo', 'bar', 'baz'].map(prop => expect.objectContaining({rule: 'unresolved-derived-prop', prop})),
     ])
+  })
+
+  it('reports new broken derivations in a table with a baselined component warning', () => {
+    const authored = docs()
+    authored.subcomponents = [{name: 'Helper props', props: [{name: 'value', required: false, type: 'string'}]}]
+    const keys = () =>
+      lintDocs(authored, info).map(diagnostic => getDocsDiagnosticKey('Component.docs.json', diagnostic))
+    const baseline = keys()
+    authored.subcomponents[0].props[0].derive = true
+
+    expect(compareDocsBaseline(keys(), baseline)).toEqual({
+      added: ['Component.docs.json:Helper props:value:unresolved-derived-prop:'],
+      stale: [],
+    })
   })
 })
 

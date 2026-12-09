@@ -50,6 +50,15 @@ function matchesField(field: keyof DocsPropInfo, authored: DocsPropInfo, derived
 
 const OVERRIDE_FIELDS = ['type', 'required', 'description', 'defaultValue', 'deprecated'] as const
 
+function unresolvedDerivedProp(component: string, prop: string): DocsDiagnostic {
+  return {
+    component,
+    prop,
+    rule: 'unresolved-derived-prop',
+    message: 'This derived prop could not be extracted. Fix the declaration or report an extractor bug.',
+  }
+}
+
 export function lintDocs(authored: AuthoredDocsFile, parsed: TSParsedComponentInfo): DocsDiagnostic[] {
   const diagnostics: DocsDiagnostic[] = []
   const documentedComponents = new Set<string>()
@@ -72,6 +81,11 @@ export function lintDocs(authored: AuthoredDocsFile, parsed: TSParsedComponentIn
         rule: 'unresolved-component',
         message: 'No TypeScript props could be resolved for this table. Check the component or helper-type mapping.',
       })
+      for (const prop of docs.props) {
+        if (prop.derive) {
+          diagnostics.push(unresolvedDerivedProp(docs.name, prop.name))
+        }
+      }
     } else {
       checkProps(docs, info)
     }
@@ -95,17 +109,21 @@ export function lintDocs(authored: AuthoredDocsFile, parsed: TSParsedComponentIn
           message: 'Remove this docs row: its TypeScript declaration is marked @internal or @private.',
         })
       } else if (!derived) {
-        if (prop.derive || !info.inheritedProps?.includes(prop.name)) {
+        if (prop.derive) {
+          diagnostics.push(unresolvedDerivedProp(docs.name, prop.name))
+        } else if (!info.inheritedProps?.includes(prop.name)) {
           diagnostics.push({
             ...location,
-            rule: prop.derive ? 'unresolved-derived-prop' : 'stale-prop',
-            message: prop.derive
-              ? 'This derived prop could not be extracted. Fix the declaration or report an extractor bug.'
-              : 'No matching TypeScript prop was found. Check for stale docs or an extractor gap.',
+            rule: 'stale-prop',
+            message: 'No matching TypeScript prop was found. Check for stale docs or an extractor gap.',
           })
         }
       } else if (!prop.derive) {
-        if (prop.type !== undefined && matchesField('type', prop, derived) && prop.required === derived.required) {
+        if (
+          prop.type !== undefined &&
+          matchesField('type', prop, derived) &&
+          (prop.required ?? false) === derived.required
+        ) {
           diagnostics.push({
             ...location,
             rule: 'prefer-derived',

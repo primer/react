@@ -63,10 +63,10 @@ npm run lint:docs
 
 CI checks all docs tables, including static subcomponents and sibling exports. New findings fail the command:
 
-- `prefer-derived`: a handwritten prop has the same extracted type and requiredness. Set `derive: true`, remove matching fields, and retain contextual descriptions/defaults.
+- `prefer-derived`: a handwritten prop has the same extracted type and requiredness. An omitted `required` counts as optional. Set `derive: true`, remove matching fields, and retain contextual descriptions/defaults.
 - `redundant-override`: an individual derived field already matches TypeScript. Remove only that field.
 - `missing-docs`: an extracted public prop has no docs row. Document it or mark the actual private declaration.
-- `stale-prop` / `unresolved-derived-prop`: a documented prop no longer resolves. Check for outdated docs or an extraction bug before removing it.
+- `stale-prop` / `unresolved-derived-prop`: a documented prop no longer resolves. Explicit derivation is checked per prop even if the whole table cannot be resolved. Check for outdated docs or an extraction bug before removing the row.
 - `excluded-prop`: an internal/private prop is still listed in docs.
 - `unresolved-component`: a table has no supported component/type mapping, or extraction yielded no props for a nonempty table.
 - `missing-component`: an extracted static subcomponent has no docs table.
