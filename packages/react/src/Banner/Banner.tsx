@@ -4,7 +4,8 @@ import {Button, IconButton, type ButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
 import {VisuallyHidden} from '../VisuallyHidden'
 import {BannerContext} from '../internal/components/BannerContext'
-import {usePart, type PolymorphicRenderComponent, type PolymorphicRenderProps} from '../internal/utils/renderPart'
+import {RenderPart} from '../internal/components/RenderPart'
+import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../internal/utils/renderPart'
 import {
   BannerRootImpl,
   BannerVisual,
@@ -178,22 +179,19 @@ const defaultState: BannerState = {
 }
 
 export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(function BannerTitle(
-  {as, render, id, ...props},
+  {as, render, id, className, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  const part = usePart('Banner.Title', {
-    defaultElement: 'h2',
-    as,
-    render,
-    props,
-  })
   const state = context?.state ?? defaultState
   const element = (
-    <part.Component
-      {...part.getProps({id: id ?? context?.titleId, className: classes.BannerTitle}, state)}
+    <RenderPart
+      id={id ?? context?.titleId}
+      {...props}
       ref={ref}
+      className={clsx(classes.BannerTitle, className)}
       data-banner-title=""
+      partOptions={{name: 'Banner.Title', defaultElement: 'h2', as, render, state}}
     />
   )
 
@@ -209,18 +207,23 @@ export type BannerDescriptionProps<As extends React.ElementType = 'div'> = Polym
 >
 
 export const BannerDescription = forwardRef<HTMLDivElement, BannerDescriptionProps>(function BannerDescription(
-  {as, render, ...props},
+  {as, render, className, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  const part = usePart('Banner.Description', {
-    defaultElement: 'div',
-    as,
-    render,
-    props,
-  })
   return (
-    <part.Component {...part.getProps({className: 'BannerDescription'}, context?.state ?? defaultState)} ref={ref} />
+    <RenderPart
+      {...props}
+      ref={ref}
+      className={clsx('BannerDescription', className)}
+      partOptions={{
+        name: 'Banner.Description',
+        defaultElement: 'div',
+        as,
+        render,
+        state: context?.state ?? defaultState,
+      }}
+    />
   )
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
@@ -244,46 +247,44 @@ export type BannerActionsProps<As extends React.ElementType = 'div'> = Polymorph
 >
 
 export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(function BannerActions(
-  {as, render, children, primaryAction, secondaryAction, ...props},
+  {as, render, className, children, primaryAction, secondaryAction, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  const part = usePart('Banner.Actions', {
-    defaultElement: 'div',
-    as,
-    render,
-    props,
-  })
   return (
-    <part.Component
-      {...part.getProps(
-        {
-          className: classes.BannerActions,
-          children: children ?? (
-            <>
-              <div
-                className={classes.BannerActionsContainer}
-                data-component="Banner.ActionGroup"
-                data-primary-action="trailing"
-              >
-                {secondaryAction ?? null}
-                {primaryAction ?? null}
-              </div>
-              <div
-                className={classes.BannerActionsContainer}
-                data-component="Banner.ActionGroup"
-                data-primary-action="leading"
-              >
-                {primaryAction ?? null}
-                {secondaryAction ?? null}
-              </div>
-            </>
-          ),
-        },
-        context?.state ?? defaultState,
-      )}
+    <RenderPart
+      {...props}
       ref={ref}
-    />
+      className={clsx(classes.BannerActions, className)}
+      partOptions={{
+        name: 'Banner.Actions',
+        defaultElement: 'div',
+        as,
+        render,
+        state: context?.state ?? defaultState,
+      }}
+    >
+      {children ?? (
+        <>
+          <div
+            className={classes.BannerActionsContainer}
+            data-component="Banner.ActionGroup"
+            data-primary-action="trailing"
+          >
+            {secondaryAction ?? null}
+            {primaryAction ?? null}
+          </div>
+          <div
+            className={classes.BannerActionsContainer}
+            data-component="Banner.ActionGroup"
+            data-primary-action="leading"
+          >
+            {primaryAction ?? null}
+            {secondaryAction ?? null}
+          </div>
+        </>
+      )}
+    </RenderPart>
   )
 }) as PolymorphicRenderComponent<'div', BannerActionsOwnProps, BannerRenderProps, BannerState>
 
@@ -304,20 +305,36 @@ type BannerActionPartProps = BannerPrimaryActionProps & {
 }
 
 const BannerActionPart = forwardRef<HTMLButtonElement, BannerActionPartProps>(function BannerActionPart(
-  {partName, variant, as, render, ...props},
+  {partName, variant, as, render, className, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
-  const part = usePart<BannerActionRenderProps, BannerState>(partName, {
-    defaultElement: Button,
-    as,
-    render,
-    props,
-  })
-  const actionProps = part.getProps({className: 'BannerPrimaryAction'}, context?.state ?? defaultState)
-
-  if (part.hasRender) return <part.Component {...actionProps} ref={ref} />
-  return <Button data-component={partName} {...actionProps} ref={ref} as={as ?? 'button'} variant={variant} />
+  if (render !== undefined) {
+    return (
+      <RenderPart
+        {...(props as React.HTMLAttributes<HTMLElement>)}
+        ref={ref}
+        className={clsx('BannerPrimaryAction', className)}
+        partOptions={{
+          name: partName,
+          defaultElement: 'button',
+          as,
+          render,
+          state: context?.state ?? defaultState,
+        }}
+      />
+    )
+  }
+  return (
+    <Button
+      data-component={partName}
+      {...props}
+      ref={ref}
+      as={as ?? 'button'}
+      className={clsx('BannerPrimaryAction', className)}
+      variant={variant}
+    />
+  )
 })
 
 const BannerPrimaryAction = forwardRef<HTMLButtonElement, BannerPrimaryActionProps>(

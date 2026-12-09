@@ -1,11 +1,13 @@
 import React from 'react'
+import {clsx} from 'clsx'
 import {AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, XIcon} from '@primer/octicons-react'
 import {IconButton} from '../Button/IconButton'
 import {useId} from '../hooks/useId'
 import {BannerContext, useBannerContext, type BannerState} from '../internal/components/BannerContext'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
-import {usePart, type PolymorphicRenderComponent, type PolymorphicRenderProps} from '../internal/utils/renderPart'
+import {RenderPart} from '../internal/components/RenderPart'
+import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../internal/utils/renderPart'
 import classes from './Banner.module.css'
 
 export type {BannerState}
@@ -39,6 +41,7 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
     onDismiss,
     'aria-label': label,
     'aria-labelledby': labelledBy,
+    className,
     ...props
   },
   forwardedRef,
@@ -67,34 +70,30 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
     }
   }, [label, labelledBy, titleId])
 
-  const part = usePart('Banner.Root', {
-    defaultElement: 'section',
-    dataComponent: 'Banner',
-    as,
-    render,
-    props,
-  })
-
   return (
     <BannerContext.Provider value={{titleId, state, onDismiss}}>
-      <part.Component
-        {...part.getProps(
-          incoming => ({
-            'aria-labelledby': labelledBy ?? (label || incoming['aria-label'] ? undefined : titleId),
-            'aria-label': labelledBy ? undefined : label,
-            className: classes.Banner,
-            tabIndex: -1,
-            'data-variant': variant,
-            'data-layout': layout,
-            'data-actions-layout': actionsLayout,
-            'data-flush': flush ? '' : undefined,
-            'data-dismissible': onDismiss ? '' : undefined,
-            'data-title-hidden': hideTitle ? '' : undefined,
-            'data-has-actions': hasActions ? '' : undefined,
-          }),
-          state,
-        )}
+      <RenderPart
+        aria-labelledby={labelledBy ?? (label ? undefined : titleId)}
+        aria-label={labelledBy ? undefined : label}
+        tabIndex={-1}
+        data-variant={variant}
+        data-layout={layout}
+        data-actions-layout={actionsLayout}
+        data-flush={flush ? '' : undefined}
+        data-dismissible={onDismiss ? '' : undefined}
+        data-title-hidden={hideTitle ? '' : undefined}
+        data-has-actions={hasActions ? '' : undefined}
+        {...props}
         ref={ref}
+        className={clsx(classes.Banner, className)}
+        partOptions={{
+          name: 'Banner.Root',
+          dataComponent: 'Banner',
+          defaultElement: 'section',
+          as,
+          render,
+          state,
+        }}
       />
     </BannerContext.Provider>
   )
@@ -128,57 +127,69 @@ const iconForVariant = {
 }
 
 export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(function BannerVisual(
-  {as, render, children, ...props},
+  {as, render, className, children, ...props},
   ref,
 ) {
   const {state} = useBannerContext()
-  const part = usePart('Banner.Visual', {
-    defaultElement: 'div',
-    as,
-    render,
-    props,
-  })
   return (
-    <part.Component
-      {...part.getProps(
-        {
-          className: classes.BannerIcon,
-          'aria-hidden': true,
-          children: children === undefined ? iconForVariant[state.variant] : children,
-        },
-        state,
-      )}
+    <RenderPart
+      aria-hidden
+      {...props}
       ref={ref}
-    />
+      className={clsx(classes.BannerIcon, className)}
+      partOptions={{
+        name: 'Banner.Visual',
+        defaultElement: 'div',
+        as,
+        render,
+        state,
+      }}
+    >
+      {children === undefined ? iconForVariant[state.variant] : children}
+    </RenderPart>
   )
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 export const BannerContainer = React.forwardRef<HTMLDivElement, BannerContainerProps>(function BannerContainer(
-  {as, render, ...props},
+  {as, render, className, ...props},
   ref,
 ) {
   const {state} = useBannerContext()
-  const part = usePart('Banner.Container', {
-    defaultElement: 'div',
-    as,
-    render,
-    props,
-  })
-  return <part.Component {...part.getProps({className: classes.BannerContainer}, state)} ref={ref} />
+  return (
+    <RenderPart
+      {...props}
+      ref={ref}
+      className={clsx(classes.BannerContainer, className)}
+      partOptions={{
+        name: 'Banner.Container',
+        defaultElement: 'div',
+        as,
+        render,
+        state,
+      }}
+    />
+  )
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 export const BannerContent = React.forwardRef<HTMLDivElement, BannerContentProps>(function BannerContent(
-  {as, render, ...props},
+  {as, render, className, ...props},
   ref,
 ) {
   const {state} = useBannerContext()
-  const part = usePart('Banner.Content', {
-    defaultElement: 'div',
-    as,
-    render,
-    props,
-  })
-  return <part.Component {...part.getProps({className: classes.BannerContent}, state)} ref={ref} />
+  return (
+    <RenderPart
+      {...props}
+      ref={ref}
+      className={clsx(classes.BannerContent, className)}
+      partOptions={{
+        name: 'Banner.Content',
+        defaultElement: 'div',
+        as,
+        render,
+        state,
+      }}
+    />
+  )
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 export type BannerCloseRenderProps = BannerRenderProps & React.ButtonHTMLAttributes<HTMLElement>
@@ -191,38 +202,52 @@ export type BannerCloseProps<As extends React.ElementType = 'button'> = Polymorp
 >
 
 export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>(function BannerClose(
-  {as, render, ...props},
+  {as, render, className, children, onClick, 'aria-label': label, 'aria-labelledby': labelledBy, ...props},
   ref,
 ) {
   const {state, onDismiss} = useBannerContext()
-  const part = usePart<BannerCloseRenderProps, BannerState>('Banner.Close', {
-    defaultElement: IconButton,
-    as,
-    render,
-    props,
-  })
-  const closeProps = part.getProps(
-    incoming => ({
-      className: classes.BannerDismiss,
-      'aria-label': incoming['aria-labelledby'] ? undefined : 'Dismiss banner',
-      onClick: () => onDismiss?.(),
-      type: 'button',
-      children: part.hasRender ? <XIcon /> : undefined,
-    }),
-    state,
-  )
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    onDismiss?.()
+    onClick?.(event)
+  }
+  const nameProps = labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': label ?? 'Dismiss banner'}
 
-  if (part.hasRender) return <part.Component data-component="Banner.Close" {...closeProps} ref={ref} />
-  // IconButton types its name as aria-label xor aria-labelledby. The defaults supply aria-label whenever aria-labelledby is absent.
-  const iconButtonProps = closeProps as Omit<typeof closeProps, 'aria-labelledby'> & {'aria-label': string}
+  if (render !== undefined) {
+    return (
+      <RenderPart
+        type="button"
+        {...nameProps}
+        {...props}
+        ref={ref}
+        className={clsx(classes.BannerDismiss, className)}
+        onClick={handleClick}
+        data-component="Banner.Close"
+        partOptions={{
+          name: 'Banner.Close',
+          defaultElement: 'button',
+          as,
+          render,
+          state,
+        }}
+      >
+        {children === undefined ? <XIcon /> : children}
+      </RenderPart>
+    )
+  }
+
   return (
     <IconButton
       data-component="Banner.Close"
-      {...iconButtonProps}
+      {...nameProps}
+      {...props}
       ref={ref}
       as={as ?? 'button'}
+      className={clsx(classes.BannerDismiss, className)}
+      onClick={handleClick}
       icon={XIcon}
       variant="invisible"
-    />
+    >
+      {children}
+    </IconButton>
   )
 }) as PolymorphicRenderComponent<'button', object, BannerCloseRenderProps, BannerState>
