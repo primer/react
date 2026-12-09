@@ -98,7 +98,7 @@ describe('optional native SelectPanel invokers', () => {
   it('falls back to JavaScript controls when commands are unsupported', async () => {
     vi.stubGlobal('CommandEvent', undefined)
     const {container} = render(fixture(<PlatformSelectPanelTestFixture />))
-    await expect.element(page.getByRole('status')).toHaveTextContent('Native command invokers unsupported')
+    await expect.element(page.getByTestId('platform-status')).toHaveTextContent('Native command invokers unsupported')
     const button = page.getByRole('button', {name: 'Labels', exact: true})
     expect(button.element()).not.toHaveAttribute('command')
     await userEvent.click(button)
