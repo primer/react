@@ -12,18 +12,20 @@ export function RenderPartFixture({
   render: PartRenderProp<RenderProps, object>
   className?: string
 }) {
-  const part = usePart<RenderProps & {'data-render-class'?: string}, object, HTMLButtonElement>('TestPart', {
+  const part = usePart<RenderProps & {'data-render-class'?: string}, object>('TestPart', {
     defaultElement: 'button',
     render,
     props: {className},
-    state: {},
   })
   return (
     <part.Component
-      {...part.getProps(incoming => ({
-        className: 'primer',
-        'data-render-class': incoming.className,
-      }))}
+      {...part.getProps(
+        incoming => ({
+          className: 'primer',
+          'data-render-class': incoming.className,
+        }),
+        {},
+      )}
     />
   )
 }

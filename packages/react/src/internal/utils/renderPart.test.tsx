@@ -18,15 +18,13 @@ const Part = React.forwardRef<HTMLButtonElement, PartProps>(function Part(
   {as, render, primerProps, forcedProps, ...props},
   ref,
 ) {
-  const part = usePart<RenderProps, State, HTMLButtonElement>('TestPart', {
+  const part = usePart<RenderProps, State>('TestPart', {
     defaultElement: 'button',
     as,
     render,
     props,
-    state: {active: true},
-    ref,
   })
-  return <part.Component {...part.getProps(primerProps)} {...forcedProps} />
+  return <part.Component {...part.getProps(primerProps, {active: true})} {...forcedProps} ref={ref} />
 })
 
 const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
