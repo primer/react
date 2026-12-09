@@ -46,6 +46,24 @@ describe('lintDocs', () => {
     expect(lintDocs(authored, dependency).some(diagnostic => diagnostic.rule === 'prefer-derived')).toBe(false)
   })
 
+  it('ignores formatting inside template substitutions but preserves the literal text', () => {
+    const parsed = {
+      ...info,
+      props: {...info.props, foo: {...info.props.foo!, type: '`start${string}a b`'}},
+    }
+    const authored = docs()
+    authored.props[0] = {name: 'foo', derive: true, required: true, type: '`start${ string }a  b`'}
+
+    expect(lintDocs(authored, parsed)).not.toContainEqual(
+      expect.objectContaining({rule: 'redundant-override', prop: 'foo', field: 'type'}),
+    )
+
+    authored.props[0].type = '`start${ string }a b`'
+    expect(lintDocs(authored, parsed)).toContainEqual(
+      expect.objectContaining({rule: 'redundant-override', prop: 'foo', field: 'type'}),
+    )
+  })
+
   it('does not enforce derivation for different types or requiredness', () => {
     const authored = docs()
     authored.props[0] = {name: 'foo', type: 'string | number', required: true}

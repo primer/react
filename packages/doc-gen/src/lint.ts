@@ -23,17 +23,27 @@ export interface DocsDiagnostic {
  * two assignable types can still document different APIs.
  */
 function typeTokens(type: string): string {
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, type)
+  // The parser recognizes the literal text after a template substitution.
+  const source = ts.createSourceFile('docs.ts', `type T = ${type}`, ts.ScriptTarget.Latest)
   const tokens: Array<[ts.SyntaxKind, string]> = []
-  for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
-    tokens.push([token, token === ts.SyntaxKind.StringLiteral ? scanner.getTokenValue() : scanner.getTokenText()])
+
+  function collectTokens(node: ts.Node) {
+    if (ts.isToken(node)) {
+      tokens.push([node.kind, ts.isStringLiteral(node) ? node.text : node.getText(source)])
+    } else if (!ts.isJSDoc(node)) {
+      for (const child of node.getChildren(source)) {
+        collectTokens(child)
+      }
+    }
   }
+
+  collectTokens(source)
   return JSON.stringify(tokens)
 }
 
 function matchesField(field: keyof DocsPropInfo, authored: DocsPropInfo, derived: DocsPropInfo): boolean {
   if (field === 'type' && authored.type !== undefined && derived.type !== undefined) {
-    return typeTokens(authored.type) === typeTokens(derived.type)
+    return authored.type === derived.type || typeTokens(authored.type) === typeTokens(derived.type)
   }
   return authored[field] === derived[field]
 }
