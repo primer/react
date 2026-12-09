@@ -259,6 +259,8 @@ const RenderTarget = React.forwardRef<unknown, {[renderTargetKey]: RenderTargetV
   return React.cloneElement(target.render, elementProps)
 })
 
+type PartProps<Props, Element> = Omit<Props, 'ref'> & {ref: React.Ref<Element>}
+
 export type PartDefaults<Props> = Partial<Props> | ((incoming: Partial<Props>) => Partial<Props>)
 
 export interface UsePartOptions<Props extends object, State, Element> {
@@ -283,7 +285,7 @@ export interface Part<Props extends object, Element> {
    * Pass a function to choose defaults from the incoming consumer and render element props.
    * Spread the result onto `Component`; props placed after the spread cannot be overridden.
    */
-  getProps: (defaults?: PartDefaults<Props>) => Props & React.RefAttributes<Element>
+  getProps: (defaults?: PartDefaults<Props>) => PartProps<Props, Element>
 }
 
 export function usePart<
@@ -328,7 +330,7 @@ export function usePart<
       ...mergeProps({...selectorProps, ...resolvedDefaults}, incoming),
       ...targetProps,
       ref: mergedRef,
-    } as unknown as Props & React.RefAttributes<Element>
+    } as unknown as PartProps<Props, Element>
   }
 
   return {Component, hasRender: resolvedRender !== undefined, getProps}
