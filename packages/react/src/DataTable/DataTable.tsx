@@ -1,4 +1,4 @@
-import {useId, useRef, type ReactElement, type ReactNode, type RefObject} from 'react'
+import {useEffect, useId, useRef, type ReactElement, type ReactNode, type RefObject} from 'react'
 import type {Column} from './column'
 import {useTable} from './useTable'
 import type {SortDirection} from './sorting'
@@ -17,13 +17,34 @@ import {
 } from './Table'
 import {TableGroup} from './TableGroup'
 import {TableBulkActions, type TableBulkActionsProps} from './TableBulkActions'
+import {TableSelectionAnnouncementContext} from './TableSelectionAnnouncementContext'
 import classes from './TableBulkActions.module.css'
 import VisuallyHidden from '../_VisuallyHidden'
+import {useAnnounce} from '../internal/hooks/useAnnounce'
 
 export interface DataTableBulkActionsContext {
   selectedRows: ReadonlySet<DataTableRowId>
   selectedCount: number
   clearSelection: () => void
+}
+
+export interface DataTableSelectionAnnouncementContext {
+  selectedCount: number
+  /**
+   * Whether the active bulk-action toolbar contains rendered content.
+   */
+  bulkActionsAvailable: boolean
+}
+
+function defaultSelectionAnnouncement({selectedCount, bulkActionsAvailable}: DataTableSelectionAnnouncementContext) {
+  const message =
+    selectedCount === 0 ? 'Selection cleared' : `${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`
+
+  if (bulkActionsAvailable && selectedCount > 0) {
+    return `${message}, additional bulk actions available`
+  }
+
+  return message
 }
 
 // ----------------------------------------------------------------------------
@@ -44,6 +65,8 @@ type DataTableBaseProps<Data extends UniqueRow> = {
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 
@@ -70,6 +93,8 @@ type DataTableBaseProps<Data extends UniqueRow> = {
    * When true, disables client-side sorting for all sortable columns in the
    * table. Use this when sorting is handled server-side. The `onToggleSort`
    * callback will still be fired when a sortable column header is clicked.
+   *
+   * @default false
    */
   externalSorting?: boolean
 
@@ -90,59 +115,98 @@ type DataTableBaseProps<Data extends UniqueRow> = {
   onToggleSort?: (columnId: ObjectPaths<Data> | string | number, direction: Exclude<SortDirection, 'NONE'>) => void
 
   /**
-   * Whether to render controls for selecting rows.
+   * Render row checkboxes and a select-all checkbox for the current page.
+   * Collapsible groups also get a checkbox for their selectable members.
+   *
+   * @default false
    */
   rowSelection?: boolean
 
   /**
-   * Controls the selected row IDs.
+   * Control selection using stable IDs from `getRowId`. Missing or
+   * non-selectable IDs stay stored but do not count as selected.
    */
   selectedRows?: ReadonlySet<DataTableRowId>
 
   /**
-   * Provides the initially selected row IDs for an uncontrolled table.
-   * Uncontrolled selection is intended for static, single-page data.
+   * Set the initial selection for an uncontrolled table. Uncontrolled
+   * selection is intended for static, single-page data.
    */
   defaultSelectedRows?: ReadonlySet<DataTableRowId>
 
   /**
-   * Handles changes to the selected row IDs.
+   * Receive a new selection set when a checkbox is toggled. Data changes alone
+   * do not trigger this callback.
    */
   onSelectionChange?: ({selectedRows}: {selectedRows: Set<DataTableRowId>}) => void
 
   /**
-   * Determines whether a row can be selected.
+   * Determine which rows can be selected and counted by select-all.
    */
   isRowSelectable?: (row: Data) => boolean
 
   /**
-   * Whether groups have disclosure controls. Groups are expanded by default.
+   * Localize the live announcement after the selected row count changes. Receives selectedCount and whether the active bulk-action toolbar contains rendered content.
+   */
+  getSelectionAnnouncement?: (context: DataTableSelectionAnnouncementContext) => string
+
+  /**
+   * Enable group disclosures. Collapsing only hides members; selection and
+   * select-all still include them.
+   *
+   * @default false
    */
   collapsibleGroups?: boolean
 
   /**
-   * Controls the expanded group IDs.
+   * Localize the description shared by each group checkbox and disclosure. The
+   * count includes all members, including non-selectable rows, and defaults to
+   * "1 row" or "N rows".
+   */
+  getGroupRowCountLabel?: (rowCount: number) => string
+
+  /**
+   * Control expanded groups by stable `groupId`. String and numeric IDs remain
+   * distinct.
    */
   expandedGroups?: ReadonlySet<DataTableRowId>
 
   /**
-   * Initially expanded group IDs. Defaults to all groups in the initial data.
+   * Initially expanded group IDs. Defaults to all groups in the initial data;
+   * groups introduced later start collapsed.
    */
   defaultExpandedGroups?: ReadonlySet<DataTableRowId>
 
   /**
-   * Handles requests to change the expanded group IDs.
+   * Receive a new expansion set on a disclosure request. Sorting and data
+   * replacement do not emit this callback or clear stored IDs.
    */
   onExpandedGroupsChange?: ({expandedGroups}: {expandedGroups: Set<DataTableRowId>}) => void
 
+  /**
+   * Render actions in place of the visible column labels when `rowSelection`
+   * is enabled and selectable rows are selected. The context excludes missing
+   * and non-selectable rows.
+   */
   renderBulkActions?: (context: DataTableBulkActionsContext) => ReactNode
+
+  /**
+   * Localize the bulk-action group name and visible selected count.
+   */
   bulkActionsProps?: Pick<TableBulkActionsProps, 'aria-label' | 'getSelectedCountLabel'>
+
+  /**
+   * Override where focus returns when a focused bulk action disappears.
+   * Defaults to the select-all checkbox, or the table when no selectable rows
+   * remain. Focus the consumer already moved is left alone.
+   */
   bulkActionsReturnFocusRef?: RefObject<HTMLElement | null>
 }
 
 export type DataTableProps<Data extends UniqueRow> = DataTableBaseProps<Data> & {
   /**
-   * Provide a collection of rows, row groups, or a mixture of both.
+   * Provide rows, row groups, or a mixture of both to render in the table, in
+   * display order.
    */
   data: DataTableData<Data>
 }
@@ -157,6 +221,10 @@ type DataFromInput<Input extends DataTableData<UniqueRow>> =
   IsAny<Input> extends true ? UniqueRow : DataFromItem<Input[number]>
 
 type InferredDataTableProps<Input extends DataTableData<UniqueRow>> = DataTableBaseProps<DataFromInput<Input>> & {
+  /**
+   * Provide rows, row groups, or a mixture of both to render in the table, in
+   * display order.
+   */
   data: Input & DataTableData<DataFromInput<Input>>
 }
 
@@ -181,7 +249,9 @@ function DataTableImplementation<Data extends UniqueRow>({
   defaultSelectedRows,
   onSelectionChange,
   isRowSelectable,
+  getSelectionAnnouncement = defaultSelectionAnnouncement,
   collapsibleGroups = false,
+  getGroupRowCountLabel,
   expandedGroups,
   defaultExpandedGroups,
   onExpandedGroupsChange,
@@ -191,6 +261,7 @@ function DataTableImplementation<Data extends UniqueRow>({
 }: DataTableProps<Data>) {
   const selectionCheckboxRef = useRef<HTMLInputElement>(null)
   const tableRef = useRef<HTMLTableElement>(null)
+  const bulkActionsRef = useRef<HTMLDivElement>(null)
   const bulkActionsId = useId()
   const table = useTable({
     data,
@@ -212,6 +283,13 @@ function DataTableImplementation<Data extends UniqueRow>({
   const {headers, bodies, actions, selection, gridTemplateColumns} = table
   const hasBulkActions = Boolean(rowSelection && renderBulkActions)
   const bulkActionsActive = hasBulkActions && selection.selectedCount > 0
+  const renderedBulkActions = bulkActionsActive
+    ? renderBulkActions?.({
+        selectedRows: new Set(selection.selectedRows),
+        selectedCount: selection.selectedCount,
+        clearSelection: actions.clearSelection,
+      })
+    : null
 
   const renderRow = (row: (typeof bodies)[number]['rows'][number]) => (
     <TableRow key={`${typeof row.selectionId}:${row.selectionId}`}>
@@ -240,6 +318,32 @@ function DataTableImplementation<Data extends UniqueRow>({
       ))}
     </TableRow>
   )
+
+  const selectedCountForAnnouncement = rowSelection ? selection.selectedCount : null
+  const previousSelectedCount = useRef(selectedCountForAnnouncement)
+  const {announce, cancel} = useAnnounce(tableRef, {delayMs: 150})
+  useEffect(() => {
+    const previous = previousSelectedCount.current
+    previousSelectedCount.current = selectedCountForAnnouncement
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Controlled selection changes also need announcements.
+    if (selectedCountForAnnouncement === null) {
+      cancel()
+      return
+    }
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Controlled selection changes also need announcements.
+    if (previous === null || previous === selectedCountForAnnouncement) {
+      return
+    }
+
+    // Read committed content: a React element may render no actions.
+    const actions = bulkActionsRef.current?.querySelector(`.${classes.Actions}`)
+    announce(
+      getSelectionAnnouncement({
+        selectedCount: selectedCountForAnnouncement,
+        bulkActionsAvailable: Boolean(actions && (actions.children.length > 0 || actions.textContent.trim())),
+      }),
+    )
+  }, [selectedCountForAnnouncement, getSelectionAnnouncement, announce, cancel])
 
   return (
     <Table
@@ -324,7 +428,7 @@ function DataTableImplementation<Data extends UniqueRow>({
           })}
         </TableRow>
         {hasBulkActions ? (
-          <TableRow className={classes.HeaderRow}>
+          <TableRow className={classes.HeaderRow} aria-hidden={!bulkActionsActive}>
             <VisuallyHidden
               as="td"
               isVisible={bulkActionsActive}
@@ -332,28 +436,25 @@ function DataTableImplementation<Data extends UniqueRow>({
               role="cell"
               className={bulkActionsActive ? classes.BulkActionsCell : undefined}
             >
-              <TableBulkActions
-                {...bulkActionsProps}
-                selectedCount={selection.selectedCount}
-                onFocusReturn={() => {
-                  const target = bulkActionsReturnFocusRef?.current
-                  if (target?.isConnected) {
-                    target.focus()
-                  } else if (selectionCheckboxRef.current && !selectionCheckboxRef.current.disabled) {
-                    selectionCheckboxRef.current.focus()
-                  } else {
-                    tableRef.current?.focus()
-                  }
-                }}
-              >
-                {bulkActionsActive
-                  ? renderBulkActions?.({
-                      selectedRows: new Set(selection.selectedRows),
-                      selectedCount: selection.selectedCount,
-                      clearSelection: actions.clearSelection,
-                    })
-                  : null}
-              </TableBulkActions>
+              <TableSelectionAnnouncementContext.Provider value={true}>
+                <TableBulkActions
+                  {...bulkActionsProps}
+                  ref={bulkActionsRef}
+                  selectedCount={selection.selectedCount}
+                  onFocusReturn={() => {
+                    const target = bulkActionsReturnFocusRef?.current
+                    if (target?.isConnected) {
+                      target.focus()
+                    } else if (selectionCheckboxRef.current && !selectionCheckboxRef.current.disabled) {
+                      selectionCheckboxRef.current.focus()
+                    } else {
+                      tableRef.current?.focus()
+                    }
+                  }}
+                >
+                  {renderedBulkActions}
+                </TableBulkActions>
+              </TableSelectionAnnouncementContext.Provider>
             </VisuallyHidden>
           </TableRow>
         ) : null}
@@ -365,6 +466,7 @@ function DataTableImplementation<Data extends UniqueRow>({
             id={body.id}
             label={body.label}
             rowCount={body.rows.length}
+            getRowCountLabel={getGroupRowCountLabel}
             colSpan={headers.length + (rowSelection ? 1 : 0)}
             aria-label={body['aria-label']}
             collapsible={collapsibleGroups}

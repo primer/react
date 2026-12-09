@@ -1,14 +1,12 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {ScrollableRegion} from '../ScrollableRegion'
 
-const meta = {
+const meta = preview.meta({
   title: 'Experimental/Components/ScrollableRegion',
   component: ScrollableRegion,
-} satisfies Meta<typeof ScrollableRegion>
+})
 
-export default meta
-
-export const Default = () => {
+export const Default = meta.story(() => {
   return (
     <ScrollableRegion aria-label="Example scrollable region">
       <p>Example content that triggers overflow.</p>
@@ -22,9 +20,9 @@ export const Default = () => {
       </p>
     </ScrollableRegion>
   )
-}
+})
 
-export const Playground: StoryObj<typeof ScrollableRegion> = {
+export const Playground = meta.story({
   render: args => {
     return (
       <ScrollableRegion {...args}>
@@ -54,4 +52,4 @@ export const Playground: StoryObj<typeof ScrollableRegion> = {
       control: 'text',
     },
   },
-}
+})

@@ -17,7 +17,7 @@ export type RadioProps = {
    */
   name?: string
   /**
-   * Apply inactive visual appearance to the radio button
+   * Modifies the native disabled state of the radio button
    */
   disabled?: boolean
   /**

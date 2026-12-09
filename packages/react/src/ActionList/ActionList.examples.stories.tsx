@@ -1,5 +1,5 @@
-import type {Meta} from '@storybook/react-vite'
-import React, {forwardRef, type JSX} from 'react'
+import preview from '../../.storybook/preview'
+import React, {forwardRef} from 'react'
 import {
   TypographyIcon,
   StarIcon,
@@ -24,7 +24,7 @@ import {ReactRouterLikeLink} from '../Pagination/mocks/ReactRouterLink'
 import {useRovingTabIndex} from '../TreeView/useRovingTabIndex'
 import classes from './ActionList.examples.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/ActionList/Examples',
   component: ActionList,
   parameters: {
@@ -32,8 +32,7 @@ const meta: Meta = {
       disable: true,
     },
   },
-}
-export default meta
+})
 
 const NextJSLikeLink = forwardRef(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -47,64 +46,66 @@ const NextJSLikeLink = forwardRef(
   },
 )
 
-export const ListLinkItem = () => (
-  <ActionList showDividers>
-    <ActionList.Item>
-      <ActionList.LeadingVisual>
-        <XIcon />
-      </ActionList.LeadingVisual>
-      not a link, just an Item for comparison
-    </ActionList.Item>
-    <ActionList.LinkItem href="https://github.com/primer" aria-keyshortcuts="g">
-      <ActionList.LeadingVisual>
-        <LinkIcon />
-      </ActionList.LeadingVisual>
-      ActionList.LinkItem
-    </ActionList.LinkItem>
-    <ActionList.LinkItem href="https://github.com/primer" target="_blank" rel="noopener noreferrer">
-      <ActionList.LeadingVisual>
-        <LinkIcon />
-      </ActionList.LeadingVisual>
-      ActionList.LinkItem with anchor attributes
-    </ActionList.LinkItem>
-    <ActionList.LinkItem as={ReactRouterLikeLink} to="?path=/story/components-actionlist--default">
-      <ActionList.LeadingVisual>
-        <LinkIcon />
-      </ActionList.LeadingVisual>
-      as ReactRouterLink
-    </ActionList.LinkItem>
-    <NextJSLikeLink href="?path=/story/components-actionlist--default">
-      <ActionList.LinkItem>
+export const ListLinkItem = meta.story({
+  render: () => (
+    <ActionList showDividers>
+      <ActionList.Item>
+        <ActionList.LeadingVisual>
+          <XIcon />
+        </ActionList.LeadingVisual>
+        not a link, just an Item for comparison
+      </ActionList.Item>
+      <ActionList.LinkItem href="https://github.com/primer" aria-keyshortcuts="g">
         <ActionList.LeadingVisual>
           <LinkIcon />
         </ActionList.LeadingVisual>
-        NextJS style Link
+        ActionList.LinkItem
       </ActionList.LinkItem>
-    </NextJSLikeLink>
-    <ActionList.LinkItem href="?path=/story/components-actionlist--default">
-      <ActionList.LeadingVisual>
-        <LinkIcon />
-      </ActionList.LeadingVisual>
-      With inline description
-      <ActionList.Description variant="inline">inline description</ActionList.Description>
-    </ActionList.LinkItem>
-    <ActionList.LinkItem href="?path=/story/components-actionlist--default">
-      <ActionList.LeadingVisual>
-        <LinkIcon />
-      </ActionList.LeadingVisual>
-      With block description
-      <ActionList.Description variant="block">Block description</ActionList.Description>
-    </ActionList.LinkItem>
-    <ActionList.LinkItem href="?path=/story/components-actionlist--default">
-      <ActionList.LeadingVisual>
-        <LinkIcon />
-      </ActionList.LeadingVisual>
-      Trailing visual
-      <ActionList.TrailingVisual>⌘ + L</ActionList.TrailingVisual>
-    </ActionList.LinkItem>
-  </ActionList>
-)
-ListLinkItem.storyName = 'Link Item'
+      <ActionList.LinkItem href="https://github.com/primer" target="_blank" rel="noopener noreferrer">
+        <ActionList.LeadingVisual>
+          <LinkIcon />
+        </ActionList.LeadingVisual>
+        ActionList.LinkItem with anchor attributes
+      </ActionList.LinkItem>
+      <ActionList.LinkItem as={ReactRouterLikeLink} to="?path=/story/components-actionlist--default">
+        <ActionList.LeadingVisual>
+          <LinkIcon />
+        </ActionList.LeadingVisual>
+        as ReactRouterLink
+      </ActionList.LinkItem>
+      <NextJSLikeLink href="?path=/story/components-actionlist--default">
+        <ActionList.LinkItem>
+          <ActionList.LeadingVisual>
+            <LinkIcon />
+          </ActionList.LeadingVisual>
+          NextJS style Link
+        </ActionList.LinkItem>
+      </NextJSLikeLink>
+      <ActionList.LinkItem href="?path=/story/components-actionlist--default">
+        <ActionList.LeadingVisual>
+          <LinkIcon />
+        </ActionList.LeadingVisual>
+        With inline description
+        <ActionList.Description variant="inline">inline description</ActionList.Description>
+      </ActionList.LinkItem>
+      <ActionList.LinkItem href="?path=/story/components-actionlist--default">
+        <ActionList.LeadingVisual>
+          <LinkIcon />
+        </ActionList.LeadingVisual>
+        With block description
+        <ActionList.Description variant="block">Block description</ActionList.Description>
+      </ActionList.LinkItem>
+      <ActionList.LinkItem href="?path=/story/components-actionlist--default">
+        <ActionList.LeadingVisual>
+          <LinkIcon />
+        </ActionList.LeadingVisual>
+        Trailing visual
+        <ActionList.TrailingVisual>⌘ + L</ActionList.TrailingVisual>
+      </ActionList.LinkItem>
+    </ActionList>
+  ),
+  name: 'Link Item',
+})
 
 const branches = [
   'main',
@@ -125,7 +126,7 @@ const filterSlowly = async (query: string) => {
   return await branches.filter(name => name.includes(query))
 }
 
-export function MixedSelection(): JSX.Element {
+export const MixedSelection = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState<number | null>(1)
   const listRef = React.useRef<HTMLUListElement>(null)
 
@@ -181,9 +182,9 @@ export function MixedSelection(): JSX.Element {
       </ActionList>
     </>
   )
-}
+})
 
-export function AsyncListWithSpinner(): JSX.Element {
+export const AsyncListWithSpinner = meta.story(() => {
   const [results, setResults] = React.useState(branches.slice(0, 6))
   const [loading, setLoading] = React.useState(false)
   const [selected, setSelected] = React.useState('main')
@@ -237,9 +238,9 @@ export function AsyncListWithSpinner(): JSX.Element {
       </ActionList>
     </>
   )
-}
+})
 
-export function AllCombinations(): JSX.Element {
+export const AllCombinations = meta.story(() => {
   return (
     <>
       <h1>All Possible Combinations</h1>
@@ -442,7 +443,7 @@ export function AllCombinations(): JSX.Element {
       </div>
     </>
   )
-}
+})
 
 const projects = [
   {name: 'Primer Backlog', scope: 'GitHub'},
@@ -451,7 +452,7 @@ const projects = [
   {name: 'Primer React', scope: 'github/primer'},
 ]
 
-export const CustomTreeRole = () => {
+export const CustomTreeRole = meta.story(() => {
   const [selectedIndices, setSelectedIndices] = React.useState<number[]>([0])
   const containerRef = React.useRef<HTMLUListElement>(null)
 
@@ -499,4 +500,4 @@ export const CustomTreeRole = () => {
       </ActionListContainerContext.Provider>
     </>
   )
-}
+})
