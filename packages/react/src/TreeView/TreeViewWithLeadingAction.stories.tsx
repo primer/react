@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import {GrabberIcon, IssueClosedIcon, IssueOpenedIcon} from '@primer/octicons-react'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import Link from '../Link'
 import {Banner} from '../Banner'
 import {IconButton} from '../Button'
@@ -7,7 +7,7 @@ import Octicon from '../Octicon'
 import {TreeView} from './TreeView'
 import classes from './TreeView.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Private/Components/TreeViewWithLeadingAction',
   component: TreeView,
   decorators: [
@@ -19,9 +19,9 @@ const meta: Meta = {
       )
     },
   ],
-}
+})
 
-export const LeadingAction: StoryFn = () => {
+export const LeadingAction = meta.story(() => {
   return (
     <div>
       <Banner
@@ -82,6 +82,4 @@ export const LeadingAction: StoryFn = () => {
       </TreeView>
     </div>
   )
-}
-
-export default meta
+})

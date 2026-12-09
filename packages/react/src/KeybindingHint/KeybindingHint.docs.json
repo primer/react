@@ -4,30 +4,27 @@
   "status": "draft",
   "a11yReviewed": "2025-01-08",
   "stories": [],
-  "importPath": "@primer/react",
+  "importPath": "@primer/react/experimental",
   "props": [
     {
       "name": "keys",
-      "type": "string",
-      "description": "The keys involved in this keybinding."
+      "derive": true
     },
     {
       "name": "format",
-      "type": "'condensed' | 'full'",
-      "defaultValue": "'condensed'",
-      "description": "Control the display format."
+      "derive": true
     },
     {
       "name": "variant",
-      "type": "'normal' | 'onEmphasis'",
-      "defaultValue": "'normal'",
-      "description": "Set to `onEmphasis` for display on 'emphasis' colors."
+      "derive": true
     },
     {
       "name": "size",
-      "type": "'small' | 'normal'",
-      "defaultValue": "'normal'",
-      "description": "Control the size of the hint."
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": []

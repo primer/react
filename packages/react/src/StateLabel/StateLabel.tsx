@@ -65,9 +65,20 @@ const labelMap: Record<
 }
 
 export type StateLabelProps = React.HTMLAttributes<HTMLSpanElement> & {
+  /**
+   * The size of the label.
+   *
+   * @default 'medium'
+   */
   size?: 'small' | 'medium'
-  /** @deprecated use size property with value 'small' or 'medium' instead */
+  /**
+   * Use `size` instead.
+   *
+   * @default 'normal'
+   * @deprecated use size property with value 'small' or 'medium' instead
+   */
   variant?: 'normal' | 'small' // kept for backwards compatibility
+  /** The status to display, which sets the label's icon, color and accessible label. */
   status: keyof typeof octiconMap
 }
 

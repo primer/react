@@ -51,15 +51,30 @@ const PageLayoutContext = React.createContext<{
 // PageLayout
 
 export type PageLayoutProps = {
-  /** The maximum width of the page container */
+  /**
+   * The maximum width of the page container.
+   * @default 'xlarge'
+   */
   containerWidth?: 'full' | 'medium' | 'large' | 'xlarge'
-  /** The spacing between the outer edges of the page container and the viewport */
+  /**
+   * The spacing between the outer edges of the page container and the viewport.
+   * @default 'normal'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The vertical spacing between the header, content, and footer.
+   * @default 'normal'
+   */
   rowGap?: keyof typeof SPACING_MAP
+  /**
+   * The horizontal spacing between the content and the pane or sidebar.
+   * @default 'normal'
+   */
   columnGap?: keyof typeof SPACING_MAP
 
   /** Private prop to allow SplitPageLayout to customize slot components */
   _slotsConfig?: Record<'header' | 'footer' | 'sidebar', React.ElementType>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
   'data-component'?: string
@@ -326,9 +341,19 @@ export type PageLayoutHeaderProps = {
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
 
+  /**
+   * The amount of padding inside the header.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The divider below the header. Accepts a responsive value, where `'filled'` is also available at the narrow breakpoint.
+   * @default 'none'
+   */
   divider?: 'none' | 'line' | ResponsiveValue<'none' | 'line', 'none' | 'line' | 'filled'>
   /**
+   * The divider below the header at narrow viewport widths. Use the `divider` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `divider` prop with a responsive value instead.
    *
    * Before:
@@ -343,7 +368,12 @@ export type PageLayoutHeaderProps = {
    * ```
    */
   dividerWhenNarrow?: 'inherit' | 'none' | 'line' | 'filled'
+  /**
+   * Whether the header is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
   'data-component'?: string
@@ -426,9 +456,22 @@ export type PageLayoutContentProps = {
    * An id to an element which uniquely labels the rendered main landmark
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
+  /**
+   * The maximum width of the content region.
+   * @default 'full'
+   */
   width?: 'full' | 'medium' | 'large' | 'xlarge'
+  /**
+   * The amount of padding inside the content.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * Whether the content is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
   'data-component'?: string
@@ -480,8 +523,14 @@ Content.displayName = 'PageLayout.Content'
 // PageLayout.Pane
 
 export type PageLayoutPaneBaseProps = {
+  /**
+   * Which side of the page the pane is on. Accepts a responsive value to change the side at different viewport widths.
+   * @default 'end'
+   */
   position?: 'start' | 'end' | ResponsiveValue<'start' | 'end'>
   /**
+   * Which side of the page the pane is on at narrow viewport widths. Use the `position` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `position` prop with a responsive value instead.
    *
    * Before:
@@ -496,20 +545,29 @@ export type PageLayoutPaneBaseProps = {
    * ```
    */
   positionWhenNarrow?: 'inherit' | 'start' | 'end'
+  /**
+   * Id of an element that labels the pane. Required if the pane overflows and doesn't have `aria-label`.
+   */
   'aria-labelledby'?: string
+  /**
+   * Label for the pane. Required if the pane overflows and doesn't have `aria-labelledby`.
+   */
   'aria-label'?: string
   /**
    * The width of the pane.
+   *
    * - Named sizes: `'small'` | `'medium'` | `'large'`
    * - Custom object: `{min: string, default: string, max: string}`
    *
    * When `resizable` is enabled, this defines the default width and constraints
    * (min/max bounds for dragging). Use `currentWidth` to control the displayed width.
+   * @default 'medium'
    */
   width?: PaneWidthValue
   /**
    * Minimum width of the pane in pixels. Only used with named `width` sizes.
    * Ignored when `width` is a custom object (use `width.min` instead).
+   * @default 256
    */
   minWidth?: number
   /**
@@ -518,9 +576,19 @@ export type PageLayoutPaneBaseProps = {
    * @default 'paneWidth'
    */
   widthStorageKey?: string
+  /**
+   * The amount of padding inside the pane.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The divider between the pane and the content. Accepts a responsive value, where `'filled'` is also available at the narrow breakpoint.
+   * @default 'none'
+   */
   divider?: 'none' | 'line' | ResponsiveValue<'none' | 'line', 'none' | 'line' | 'filled'>
   /**
+   * The divider between the pane and the content at narrow viewport widths. Use the `divider` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `divider` prop with a responsive value instead.
    *
    * Before:
@@ -535,8 +603,20 @@ export type PageLayoutPaneBaseProps = {
    * ```
    */
   dividerWhenNarrow?: 'inherit' | 'none' | 'line' | 'filled'
+  /**
+   * Whether the pane sticks to the top of the viewport while the content scrolls.
+   * @default false
+   */
   sticky?: boolean
+  /**
+   * Pushes a sticky pane down to make room for a sticky header. A number is treated as pixels; use a string to include a unit, such as `'5rem'`.
+   * @default 0
+   */
   offsetHeader?: string | number
+  /**
+   * Whether the pane is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
   /**
    * Enable resizable pane behavior.
@@ -546,9 +626,14 @@ export type PageLayoutPaneBaseProps = {
    * Note: With default localStorage persistence in SSR, the server-rendered
    * width may differ from the stored client width, causing a brief layout
    * shift on hydration. Use `onResizeEnd` with server-aware storage to avoid this.
+   * @default false
    */
   resizable?: boolean
+  /**
+   * Id for the pane element.
+   */
   id?: string
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
   'data-component'?: string
@@ -559,11 +644,11 @@ export type PageLayoutPaneProps = PageLayoutPaneBaseProps &
     | {
         /**
          * Callback fired when a resize operation ends (drag release or keyboard key up).
-         * When provided, this callback is used instead of localStorage persistence.
+         * When provided, this callback is used instead of localStorage persistence. Requires `currentWidth`.
          */
         onResizeEnd: (width: number) => void
         /**
-         * Current/controlled width value in pixels.
+         * Current/controlled width value in pixels. Required when `onResizeEnd` is provided.
          * When provided, this is used as the current pane width instead of internal state.
          * The `width` prop still defines the default used when resetting (e.g., double-click).
          * Pass `undefined` when the persisted value has not loaded yet (e.g., async fetch).
@@ -825,17 +910,17 @@ Pane.displayName = 'PageLayout.Pane'
 
 export type PageLayoutSidebarBaseProps = {
   /**
-   * A unique label for the sidebar region
+   * A unique label for the sidebar region.
    */
   'aria-label'?: React.AriaAttributes['aria-label']
 
   /**
-   * An id to an element which uniquely labels the sidebar region
+   * An id to an element which uniquely labels the sidebar region.
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
 
   /**
-   * Position of the sidebar relative to the page layout
+   * Position of the sidebar relative to the page layout. The sidebar spans the full height of the layout, adjacent to the header, content, and footer.
    * @default 'start'
    */
   position?: 'start' | 'end'
@@ -845,6 +930,7 @@ export type PageLayoutSidebarBaseProps = {
    *
    * When `resizable` is enabled, this defines the default width and constraints
    * (min/max bounds for dragging). Use `currentWidth` to control the displayed width.
+   * @default 'medium'
    */
   width?: PaneWidth | CustomWidthOptions
 
@@ -855,7 +941,7 @@ export type PageLayoutSidebarBaseProps = {
   minWidth?: number
 
   /**
-   * Whether the sidebar can be resized
+   * Whether the sidebar can be resized by the user. No persistence is applied by default; pass `widthStorageKey` to persist the width to localStorage, or use `onResizeEnd` with `currentWidth` for controlled persistence.
    * @default false
    */
   resizable?: boolean
@@ -868,12 +954,14 @@ export type PageLayoutSidebarBaseProps = {
   widthStorageKey?: string
 
   /**
-   * Padding inside the sidebar
+   * The amount of padding inside the sidebar.
+   * @default 'none'
    */
   padding?: keyof typeof SPACING_MAP
 
   /**
-   * Divider style between sidebar and content
+   * Divider style between the sidebar and the rest of the layout.
+   * @default 'none'
    */
   divider?: 'none' | 'line'
 
@@ -886,6 +974,7 @@ export type PageLayoutSidebarBaseProps = {
 
   /**
    * Controls sidebar behavior at narrow viewport widths (below 768px).
+   *
    * - `'default'`: the sidebar retains its normal inline layout.
    * - `'fullscreen'`: the sidebar expands to cover the full viewport like a dialog overlay.
    * @default 'default'
@@ -893,7 +982,8 @@ export type PageLayoutSidebarBaseProps = {
   responsiveVariant?: 'default' | 'fullscreen'
 
   /**
-   * Whether the sidebar is hidden
+   * Whether the sidebar is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
    */
   hidden?: boolean | ResponsiveValue<boolean>
 
@@ -902,6 +992,7 @@ export type PageLayoutSidebarBaseProps = {
    */
   id?: string
 
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
   'data-component'?: string
@@ -912,11 +1003,11 @@ export type PageLayoutSidebarProps = PageLayoutSidebarBaseProps &
     | {
         /**
          * Callback fired when a resize operation ends (drag release or keyboard key up).
-         * When provided, this callback is used instead of localStorage persistence.
+         * When provided, this callback is used instead of localStorage persistence. Requires `currentWidth`.
          */
         onResizeEnd: (width: number) => void
         /**
-         * Current/controlled width value in pixels.
+         * Current/controlled width value in pixels. Required when `onResizeEnd` is provided.
          * When provided, this is used as the current sidebar width instead of internal state.
          * The `width` prop still defines the default used when resetting (e.g., double-click).
          * Pass `undefined` when the persisted value has not loaded yet (e.g., async fetch).
@@ -1098,9 +1189,19 @@ export type PageLayoutFooterProps = {
    * An id to an element which uniquely labels the rendered contentinfo landmark
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
+  /**
+   * The amount of padding inside the footer.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The divider above the footer. Accepts a responsive value, where `'filled'` is also available at the narrow breakpoint.
+   * @default 'none'
+   */
   divider?: 'none' | 'line' | ResponsiveValue<'none' | 'line', 'none' | 'line' | 'filled'>
   /**
+   * The divider above the footer at narrow viewport widths. Use the `divider` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `divider` prop with a responsive value instead.
    *
    * Before:
@@ -1115,7 +1216,12 @@ export type PageLayoutFooterProps = {
    * ```
    */
   dividerWhenNarrow?: 'inherit' | 'none' | 'line' | 'filled'
+  /**
+   * Whether the footer is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
   'data-component'?: string

@@ -1,6 +1,6 @@
+import preview from '../../.storybook/preview'
 import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
 import {action} from 'storybook/actions'
-import type {Meta} from '@storybook/react-vite'
 import React from 'react'
 import {Banner} from '../Banner'
 import Link from '../Link'
@@ -8,14 +8,12 @@ import {Dialog} from '../Dialog'
 import {Stack} from '../Stack'
 import Heading from '../Heading'
 
-const meta = {
+const meta = preview.meta({
   title: 'Components/Banner/Features',
   component: Banner,
-} satisfies Meta<typeof Banner>
+})
 
-export default meta
-
-export const Critical = () => {
+export const Critical = meta.story(() => {
   return (
     <Banner
       title="Critical"
@@ -31,9 +29,9 @@ export const Critical = () => {
       variant="critical"
     />
   )
-}
+})
 
-export const Info = () => {
+export const Info = meta.story(() => {
   return (
     <Banner
       title="Info"
@@ -50,9 +48,9 @@ export const Info = () => {
       variant="info"
     ></Banner>
   )
-}
+})
 
-export const Success = () => {
+export const Success = meta.story(() => {
   return (
     <Banner
       title="Success"
@@ -69,9 +67,9 @@ export const Success = () => {
       variant="success"
     />
   )
-}
+})
 
-export const Upsell = () => {
+export const Upsell = meta.story(() => {
   return (
     <Banner
       title="Upsell"
@@ -88,9 +86,9 @@ export const Upsell = () => {
       variant="upsell"
     />
   )
-}
+})
 
-export const Warning = () => {
+export const Warning = meta.story(() => {
   return (
     <Banner
       title="Warning"
@@ -107,9 +105,9 @@ export const Warning = () => {
       variant="warning"
     />
   )
-}
+})
 
-export const Dismiss = () => {
+export const Dismiss = meta.story(() => {
   return (
     <Banner
       title="Notice"
@@ -125,9 +123,9 @@ export const Dismiss = () => {
       onDismiss={action('onDismiss')}
     />
   )
-}
+})
 
-export const DismissWithActions = () => {
+export const DismissWithActions = meta.story(() => {
   return (
     <Banner
       title="Notice"
@@ -145,9 +143,9 @@ export const DismissWithActions = () => {
       secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
     />
   )
-}
+})
 
-export const WithHiddenTitle = () => {
+export const WithHiddenTitle = meta.story(() => {
   return (
     <Banner
       title="Warning"
@@ -164,9 +162,9 @@ export const WithHiddenTitle = () => {
       variant="warning"
     />
   )
-}
+})
 
-export const WithHiddenTitleAndActions = () => {
+export const WithHiddenTitleAndActions = meta.story(() => {
   return (
     <Banner
       title="Warning"
@@ -185,9 +183,9 @@ export const WithHiddenTitleAndActions = () => {
       secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
     />
   )
-}
+})
 
-export const DismissibleWithHiddenTitleAndActions = () => {
+export const DismissibleWithHiddenTitleAndActions = meta.story(() => {
   return (
     <Banner
       title="Warning"
@@ -207,9 +205,9 @@ export const DismissibleWithHiddenTitleAndActions = () => {
       secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
     />
   )
-}
+})
 
-export const DismissibleWithHiddenTitleAndSecondaryAction = () => {
+export const DismissibleWithHiddenTitleAndSecondaryAction = meta.story(() => {
   return (
     <Banner
       title="Warning"
@@ -228,9 +226,9 @@ export const DismissibleWithHiddenTitleAndSecondaryAction = () => {
       secondaryAction={<Banner.SecondaryAction leadingVisual={GitPullRequestIcon}>Button</Banner.SecondaryAction>}
     />
   )
-}
+})
 
-export const WithActions = () => {
+export const WithActions = meta.story(() => {
   return (
     <Banner
       title="Warning"
@@ -248,9 +246,9 @@ export const WithActions = () => {
       variant="warning"
     />
   )
-}
+})
 
-export const CustomIcon = () => {
+export const CustomIcon = meta.story(() => {
   return (
     <Banner
       title="Upsell"
@@ -260,9 +258,9 @@ export const CustomIcon = () => {
       variant="upsell"
     />
   )
-}
+})
 
-export const FlushInsideDialog = () => {
+export const FlushInsideDialog = meta.story(() => {
   const onDialogClose = React.useCallback(() => {}, [])
 
   return (
@@ -286,9 +284,9 @@ export const FlushInsideDialog = () => {
       <div style={{padding: 'var(--base-size-16)'}}>rest of the dialog content goes here</div>
     </Dialog>
   )
-}
+})
 
-export const ActionsLayoutStacked = () => {
+export const ActionsLayoutStacked = meta.story(() => {
   return (
     <Stack gap="spacious">
       <Stack style={{maxWidth: '320px'}}>
@@ -350,9 +348,9 @@ export const ActionsLayoutStacked = () => {
       </Stack>
     </Stack>
   )
-}
+})
 
-export const ActionsLayoutInline = () => {
+export const ActionsLayoutInline = meta.story(() => {
   return (
     <Stack gap="spacious">
       <Stack style={{maxWidth: '320px'}}>
@@ -404,4 +402,29 @@ export const ActionsLayoutInline = () => {
       </Stack>
     </Stack>
   )
-}
+})
+
+export const WrappingActions = meta.story(() => {
+  return (
+    <Stack style={{maxWidth: '320px'}}>
+      <Banner
+        title="Short action labels"
+        description="Actions that fit stay on one row."
+        actionsLayout="stacked"
+        primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Upgrade</Banner.PrimaryAction>}
+        secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Compare plans</Banner.SecondaryAction>}
+      />
+      <Banner
+        title="Long action labels"
+        description="Actions that don't fit wrap onto the next row."
+        actionsLayout="stacked"
+        primaryAction={
+          <Banner.PrimaryAction onClick={action('Primary')}>Upgrade to GitHub Enterprise</Banner.PrimaryAction>
+        }
+        secondaryAction={
+          <Banner.SecondaryAction onClick={action('Secondary')}>Compare all available plans</Banner.SecondaryAction>
+        }
+      />
+    </Stack>
+  )
+})

@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {MarkGithubIcon} from '@primer/octicons-react'
 
 import Header from './Header'
@@ -6,12 +6,12 @@ import Avatar from '../Avatar'
 
 import classes from './Header.dev.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Header/Dev',
   component: Header,
-} as Meta<typeof Header>
+})
 
-export const WithCss = () => (
+export const WithCss = meta.story(() => (
   <Header className={classes.HeaderDev}>
     <Header.Item id="github">
       <Header.Link href="#" className={classes.HeaderDevLink}>
@@ -24,4 +24,4 @@ export const WithCss = () => (
       <Avatar src="https://github.com/octocat.png" size={20} square alt="@octocat" />
     </Header.Item>
   </Header>
-)
+))

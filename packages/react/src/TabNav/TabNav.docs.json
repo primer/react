@@ -25,21 +25,29 @@
       "props": [
         {
           "name": "as",
-          "type": "React.ElementType",
-          "defaultValue": "'a'"
+          "derive": true,
+          "type": "React.ElementType"
         },
         {
           "name": "href",
-          "type": "string"
+          "derive": true
         },
         {
           "name": "selected",
-          "type": "boolean"
+          "derive": true
         },
         {
           "name": "to",
-          "type": "string | Partial<Path>",
-          "description": "Used when the item is rendered using a component like React Router's `Link`. The path to navigate to."
+          "derive": true,
+          "type": "string | Partial<Path>"
+        },
+        {
+          "name": "className",
+          "derive": true
+        },
+        {
+          "name": "disabled",
+          "derive": true
         }
       ]
     }

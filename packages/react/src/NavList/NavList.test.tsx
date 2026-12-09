@@ -297,7 +297,7 @@ describe('NavList.Item with NavList.SubNav', () => {
     expect(page.getByRole('list', {name: 'Item 2'}).elements()).toHaveLength(0)
   })
 
-  it('prevents more than 4 levels of nested SubNavs', async () => {
+  it('logs guidance when SubNavs exceed 4 levels of nesting', async () => {
     const consoleSpy = vi
       .spyOn(console, 'error')
       // Suppress error message in test output
@@ -346,7 +346,9 @@ describe('NavList.Item with NavList.SubNav', () => {
     const item = page.getByRole('button', {name: 'Item 2'})
     await userEvent.click(item)
 
-    expect(consoleSpy).toHaveBeenCalled()
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'NavList.SubNav only supports four levels of nesting. Consider flattening your navigation hierarchy or rethinking your information architecture.',
+    )
   })
 
   it('is compatible with React-Router-like link components', () => {

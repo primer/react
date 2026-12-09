@@ -1,9 +1,9 @@
-import type {Meta} from '@storybook/react-vite'
-import React, {type JSX} from 'react'
+import preview from '../../.storybook/preview'
+import React from 'react'
 import {FilteredActionList} from '../FilteredActionList'
 import classes from './FilteredActionList.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/FilteredActionList',
   component: FilteredActionList,
   parameters: {
@@ -11,8 +11,7 @@ const meta: Meta = {
       disable: true,
     },
   },
-}
-export default meta
+})
 
 function getColorCircle(color: string) {
   return function () {
@@ -38,7 +37,7 @@ const items = [
   {leadingVisual: getColorCircle('#8dc6fc'), text: 'frontend', id: 7},
 ]
 
-export function Default(): JSX.Element {
+export const Default = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
 
@@ -54,4 +53,4 @@ export function Default(): JSX.Element {
       />
     </>
   )
-}
+})

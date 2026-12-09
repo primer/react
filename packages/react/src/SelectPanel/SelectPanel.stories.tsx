@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import {TriangleDownIcon} from '@primer/octicons-react'
-import type {Meta} from '@storybook/react-vite'
 import {useState} from 'react'
 
 import {Button} from '../Button'
@@ -8,12 +8,10 @@ import type {ItemInput} from '../SelectPanel'
 import FormControl from '../FormControl'
 import classes from './SelectPanel.stories.module.css'
 
-const meta: Meta<typeof SelectPanel> = {
+const meta = preview.meta({
   title: 'Components/SelectPanel',
   component: SelectPanel,
-} satisfies Meta<typeof SelectPanel>
-
-export default meta
+})
 
 function getColorCircle(color: string) {
   return function () {
@@ -57,7 +55,7 @@ const items: ItemInput[] = [
   {leadingVisual: getColorCircle('#8dc6fc'), text: 'frontend', id: 7},
 ]
 
-export const Default = () => {
+export const Default = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text?.toLowerCase().startsWith(filter.toLowerCase()))
@@ -95,4 +93,4 @@ export const Default = () => {
       />
     </FormControl>
   )
-}
+})

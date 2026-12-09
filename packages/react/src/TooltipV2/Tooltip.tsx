@@ -18,6 +18,11 @@ import {reactMajorVersion} from '../utils/environment'
 
 export type TooltipDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export type TooltipProps = React.PropsWithChildren<{
+  /**
+   * Sets where the tooltip renders in relation to the target.
+   *
+   * @default 's'
+   */
   direction?: TooltipDirection
   /**
    * The text to display in the tooltip. When this is empty or only whitespace and there is no `keybindingHint`, the tooltip
@@ -25,13 +30,20 @@ export type TooltipProps = React.PropsWithChildren<{
    * keeping the trigger mounted, so that it keeps focus.
    */
   text: string
+  /**
+   * The type of tooltip. `label` is used for labelling the element that triggers the tooltip. `description` is used for describing or adding supplementary information to the element that triggers the tooltip.
+   *
+   * @default 'description'
+   */
   type?: 'label' | 'description'
+  /**
+   * Optional keybinding hint to indicate the availability of a keyboard shortcut. Pass a string for a single shortcut or an array of strings to show multiple shortcuts joined with "or". Supported syntax is described in the docs for the `KeybindingHint` component.
+   */
   keybindingHint?: KeybindingHintProps['keys'] | Array<KeybindingHintProps['keys']>
   /**
-   * Delay in milliseconds before showing the tooltip
-   * @default short (50ms)
-   * medium (400ms)
-   * long (1200ms)
+   * Sets the delay before showing the tooltip. `short` is 50ms, `medium` is 400ms, and `long` is 1200ms.
+   *
+   * @default 'short'
    */
   delay?: 'short' | 'medium' | 'long'
   /**

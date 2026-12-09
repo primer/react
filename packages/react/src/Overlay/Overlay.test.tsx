@@ -228,7 +228,7 @@ describe('Overlay', () => {
     })
 
     const user = userEvent
-    render(<NestedOverlays />)
+    render(<NestedOverlays.Component />)
 
     // open first menu
     await user.click(page.getByLabelText('Add this repository to a list'))
@@ -265,7 +265,7 @@ describe('Overlay', () => {
     })
 
     const user = userEvent
-    render(<PositionedOverlays role="dialog" right />)
+    render(<PositionedOverlays.Component role="dialog" right="0" />)
 
     // open first menu
     await user.click(page.getByText('Open right overlay'))
@@ -291,7 +291,7 @@ describe('Overlay', () => {
     })
 
     const user = userEvent
-    render(<PositionedOverlays role="dialog" />)
+    render(<PositionedOverlays.Component role="dialog" />)
 
     // open first menu
     await user.click(page.getByText('Open left overlay'))
@@ -308,7 +308,7 @@ describe('Overlay', () => {
 
   it('memex repro: should only close the dropdown when escape is pressed', async () => {
     const user = userEvent
-    render(<MemexNestedOverlays />)
+    render(<MemexNestedOverlays.Component />)
 
     // open first menu
     await user.click(page.getByLabelText('Add custom iteration'))
@@ -327,7 +327,7 @@ describe('Overlay', () => {
 
   it('memex repro: should not close overlay when input has event.preventDefault', async () => {
     const user = userEvent
-    render(<MemexIssueOverlay />)
+    render(<MemexIssueOverlay.Component />)
 
     // clicking the title opens overlay
     await user.click(page.getByText('Implement draft issue editor'))
