@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status                                                                                |
-| -------- | ------------------------------------------------------------------------------------- |
-| Approved | :white_check_mark:                                                                    |
-| Adopted  | :white_check_mark: remaining work here - https://github.com/github/primer/issues/4891 |
+| Stage          | State                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| Status         | Accepted ✅                                                                                       |
+| Implementation | Adopted ✅ (remaining work in [github/primer#4891](https://github.com/github/primer/issues/4891)) |
 
 ## Context
 

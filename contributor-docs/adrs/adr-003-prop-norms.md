@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | ✅     |
+| Stage          | State       |
+| -------------- | ----------- |
+| Status         | Accepted ✅ |
+| Implementation | Adopted ✅  |
 
 > [!WARNING]
 > This ADR is partially superseded. The [`sx`](#-sx) and [Styled System props](#-styled-system-props) decisions are superseded by [ADR 016](./adr-016-css.md). `@primer/react` v38.0.0 removed `sx` ([#7032](https://github.com/primer/react/pull/7032)), `Box` ([#7015](https://github.com/primer/react/pull/7015)), and styled-components and styled-system ([#7027](https://github.com/primer/react/pull/7027)). Components accept `className` for style overrides; see [Authoring CSS](../authoring-css.md). The `ref`, `as`, DOM props, and `theme` decisions still apply.

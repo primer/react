@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status                                                              |
-| -------- | ------------------------------------------------------------------- |
-| Approved | ✅                                                                  |
-| Adopted  | 🚧, remaining work in: https://github.com/github/primer/issues/4892 |
+| Stage          | State                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| Status         | Accepted ✅                                                                                |
+| Implementation | Adoption awaiting in [github/primer#4892](https://github.com/github/primer/issues/4892) ⏸️ |
 
 ## Context
 
