@@ -29,11 +29,8 @@
     },
     {
       "name": "square",
-      "derive": true
-    },
-    {
-      "name": "src",
-      "derive": true
+      "type": "boolean",
+      "required": false
     },
     {
       "name": "className",
