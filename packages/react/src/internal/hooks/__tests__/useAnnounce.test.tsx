@@ -4,6 +4,7 @@ import {useRef, useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {useAnnounce} from '../useAnnounce'
+import {clearLiveRegion} from '../../liveRegion'
 import {getLiveRegion} from '../../../live-region/__tests__/test-helpers'
 import {createRenderCounter} from '../../../utils/testing/profiler'
 
@@ -327,5 +328,96 @@ describe('useAnnounce', () => {
     await userEvent.click(page.getByRole('button', {name: 'Read'}))
     await expect.poll(() => liveRegion.getMessage('polite')).toBe('Second label')
     expect(counter.updateCount).toBe(1)
+  })
+
+  it('announces element text when the existing live region does not support announceFromElement', async () => {
+    const liveRegion = getLiveRegion()
+    Object.defineProperty(liveRegion, 'announceFromElement', {configurable: true, value: undefined})
+
+    function Demo() {
+      const ref = useRef<HTMLDivElement>(null)
+      const {announce} = useAnnounce(ref)
+      return (
+        <>
+          <div ref={ref}>
+            Saved<span style={{display: 'none'}}> hidden</span>
+          </div>
+          <button type="button" onClick={() => announce()}>
+            Announce
+          </button>
+        </>
+      )
+    }
+
+    render(<Demo />)
+    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+
+    expect(liveRegion.getMessage('polite')).toBe('Saved')
+  })
+
+  it('deduplicates based on rendered element text', async () => {
+    const liveRegion = getLiveRegion()
+    const announceSpy = vi.spyOn(liveRegion, 'announce')
+
+    function Demo({hiddenText}: {hiddenText: string}) {
+      const ref = useRef<HTMLDivElement>(null)
+      const {announce} = useAnnounce(ref)
+      return (
+        <>
+          <div ref={ref}>
+            Saved<span style={{display: 'none'}}>{hiddenText}</span>
+          </div>
+          <button type="button" onClick={() => announce()}>
+            Announce
+          </button>
+        </>
+      )
+    }
+
+    const {rerender} = render(<Demo hiddenText="first" />)
+    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+
+    rerender(<Demo hiddenText="second" />)
+    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+
+    expect(announceSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not throw when the existing live region has not been upgraded', async () => {
+    const liveRegion = getLiveRegion()
+    Object.defineProperties(liveRegion, {
+      announce: {configurable: true, value: undefined},
+      announceFromElement: {configurable: true, value: undefined},
+    })
+
+    function Demo() {
+      const ref = useRef<HTMLDivElement>(null)
+      const {announce} = useAnnounce(ref)
+      return (
+        <>
+          <div ref={ref}>Saved</div>
+          <button type="button" onClick={() => announce()}>
+            Announce
+          </button>
+        </>
+      )
+    }
+
+    render(<Demo />)
+    await userEvent.click(page.getByRole('button', {name: 'Announce'}))
+
+    expect(liveRegion.getMessage('polite')).toBe('')
+  })
+
+  it('does not throw when clearing an existing live region without a clear method', () => {
+    const liveRegion = getLiveRegion()
+    const clear = liveRegion.clear
+    Object.defineProperty(liveRegion, 'clear', {configurable: true, value: undefined})
+
+    try {
+      expect(() => clearLiveRegion(liveRegion)).not.toThrow()
+    } finally {
+      Object.defineProperty(liveRegion, 'clear', {configurable: true, value: clear})
+    }
   })
 })

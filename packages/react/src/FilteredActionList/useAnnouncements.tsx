@@ -1,7 +1,7 @@
 // Announcements for FilteredActionList (and SelectPanel) based
 // on https://github.com/github/multi-select-user-testing
 
-import {announce as liveRegionAnnounce} from '@primer/live-region-element'
+import {announce as liveRegionAnnounce, clearLiveRegion} from '../internal/liveRegion'
 import {useCallback, useEffect, useRef} from 'react'
 import type {FilteredActionListProps} from './index'
 import type {ItemInput} from '../SelectPanel'
@@ -142,7 +142,7 @@ export const useAnnouncements = (
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Updates can come from props, independently of input events.
       if (!enabled) return
 
-      liveRegion?.clear() // clear previous announcements
+      clearLiveRegion(liveRegion ?? undefined)
 
       let frameId: number | undefined
       let timeoutId: number | undefined

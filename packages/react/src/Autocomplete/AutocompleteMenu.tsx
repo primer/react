@@ -1,6 +1,6 @@
 import React, {useContext, useEffect, useMemo, useRef, useState} from 'react'
 import {debounce} from '@github/mini-throttle'
-import {announce} from '@primer/live-region-element'
+import {announce} from '../internal/liveRegion'
 import {scrollIntoView} from '@primer/behaviors'
 import type {ScrollIntoViewOptions} from '@primer/behaviors'
 import type {ActionListItemProps} from '../ActionList'

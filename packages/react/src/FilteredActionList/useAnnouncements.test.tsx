@@ -1,11 +1,12 @@
 import {act, renderHook} from '@testing-library/react'
-import {announce} from '@primer/live-region-element'
+import {announce} from '../internal/liveRegion'
 import {StrictMode} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {useAnnouncements} from './useAnnouncements'
 
-vi.mock('@primer/live-region-element', () => ({
+vi.mock('../internal/liveRegion', () => ({
   announce: vi.fn(),
+  clearLiveRegion: vi.fn(),
 }))
 
 describe('useAnnouncements', () => {

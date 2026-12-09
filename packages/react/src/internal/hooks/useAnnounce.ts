@@ -1,7 +1,7 @@
-import {announce as liveRegionAnnounce, announceFromElement} from '@primer/live-region-element'
 import {useCallback, useEffect, useRef, type RefObject} from 'react'
 import {useEffectCallback} from './useEffectCallback'
 import {isVisible} from '../utils/isVisible'
+import {announce as liveRegionAnnounce, announceFromElement, getElementText} from '../liveRegion'
 
 export interface UseAnnounceOptions {
   /**
@@ -35,16 +35,6 @@ export interface AnnounceController {
   cancel: () => void
 }
 
-function getTextContent(element: HTMLElement): string {
-  let value = ''
-  if (element.hasAttribute('aria-label')) {
-    value = element.getAttribute('aria-label')!
-  } else if (element.textContent) {
-    value = element.textContent
-  }
-  return value ? value.trim() : ''
-}
-
 export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnnounceOptions = {}): AnnounceController {
   const {hidden = false, delayMs, politeness = 'polite'} = options
   // Tracked in a ref rather than state because it is only used to dedupe
@@ -76,7 +66,7 @@ export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnno
     // a style recalculation when there's nothing to announce. getComputedStyle
     // triggers a synchronous reflow that can cost hundreds of milliseconds on
     // large DOM trees (e.g. TreeView with 14K+ nodes).
-    const textContent = message === undefined ? getTextContent(element) : message.trim()
+    const textContent = message === undefined ? getElementText(element).trim() : message.trim()
     if (!textContent) {
       return
     }

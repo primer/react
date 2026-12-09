@@ -20,7 +20,7 @@ import useSafeTimeout from '../hooks/useSafeTimeout'
 import type {FilteredActionListLoadingType} from '../FilteredActionList/FilteredActionListLoaders'
 import {FilteredActionListLoadingTypes} from '../FilteredActionList/FilteredActionListLoaders'
 import {useFeatureFlag} from '../FeatureFlags'
-import {announce, announceFromElement} from '@primer/live-region-element'
+import {announce, announceFromElement, clearLiveRegion} from '../internal/liveRegion'
 import classes from './SelectPanel.module.css'
 import {clsx} from 'clsx'
 import {debounce} from '@github/mini-throttle'
@@ -54,7 +54,7 @@ const DefaultEmptyMessage = (
 async function announceText(text: string, delayMs = SHORT_DELAY_MS) {
   const liveRegion = document.querySelector('live-region')
 
-  liveRegion?.clear() // clear previous announcements
+  clearLiveRegion(liveRegion ?? undefined)
 
   await announce(text, {
     delayMs,
@@ -628,7 +628,7 @@ function Panel({
       if (!noticeRef.current) return
       const liveRegion = document.querySelector('live-region')
 
-      liveRegion?.clear()
+      clearLiveRegion(liveRegion ?? undefined)
 
       await announceFromElement(noticeRef.current, {
         from: liveRegion ? liveRegion : undefined,
