@@ -109,6 +109,27 @@ describe('RelativeTime', () => {
     expect(container.firstChild).toHaveAttribute('no-title')
   })
 
+  it('sets the hour cycle without replacing the element', async () => {
+    const props = {
+      datetime: '2026-11-03T15:04:00.000Z',
+      format: 'datetime',
+      lang: 'en-US',
+      'time-zone': 'UTC',
+      'hour-cycle': 'h12',
+      hour: 'numeric',
+      minute: '2-digit',
+    } as const
+    const {container, rerender} = render(<RelativeTime {...props} hourCycle="h23" />)
+    const element = container.querySelector('relative-time')
+    const displayedText = () => element?.shadowRoot?.textContent
+
+    await expect.poll(displayedText).toContain('15:04')
+
+    rerender(<RelativeTime {...props} />)
+    await expect.poll(displayedText).toContain('3:04 PM')
+    expect(container.firstChild).toBe(element)
+  })
+
   describe('compact absolute output', () => {
     const date = new Date('2026-11-03T15:04:00.000Z')
 
