@@ -1280,15 +1280,15 @@ describe('DataTable', () => {
           data={[
             {
               id: 1,
-              value: 1,
-            },
-            {
-              id: 2,
               value: 2,
             },
             {
-              id: 3,
+              id: 2,
               value: 3,
+            },
+            {
+              id: 3,
+              value: 1,
             },
           ]}
           columns={[
@@ -1310,8 +1310,10 @@ describe('DataTable', () => {
           .map(cell => cell.textContent)
       }
 
-      await userEvent.click(page.getByText('Value'))
       expect(customSortFn).toHaveBeenCalled()
+      expect(getRowOrder()).toEqual(['1', '2', '3'])
+
+      await userEvent.click(page.getByText('Value'))
       expect(getRowOrder()).toEqual(['3', '2', '1'])
     })
 
