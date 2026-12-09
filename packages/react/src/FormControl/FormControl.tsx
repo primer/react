@@ -165,7 +165,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                   disabled,
                   // allow checkboxes to be required
                   required: required && !isRadioInput,
-                  ['aria-describedby']: mergeDescriptionIds(captionId, inputProps?.['aria-describedby']),
+                  ['aria-describedby']: mergeDescriptionIds(inputProps?.['aria-describedby'], captionId),
                 },
               )
             : null}
@@ -232,9 +232,9 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                 validationStatus,
                 ...InputComponent.props,
                 ['aria-describedby']: mergeDescriptionIds(
+                  InputComponent.props['aria-describedby'],
                   validationMessageId,
                   captionId,
-                  InputComponent.props['aria-describedby'],
                 ),
               })}
             {childrenWithoutSlots.filter(

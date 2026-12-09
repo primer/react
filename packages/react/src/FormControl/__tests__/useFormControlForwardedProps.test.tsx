@@ -23,7 +23,7 @@ describe('useFormControlForwardedProps', () => {
     )
     await expect
       .element(page.getByRole('textbox', {name: 'Custom'}))
-      .toHaveAttribute('aria-describedby', 'custom-validationMessage custom-caption extra-custom')
+      .toHaveAttribute('aria-describedby', 'extra-custom custom-caption custom-validationMessage')
   })
 
   describe('when used outside FormControl', () => {

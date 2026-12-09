@@ -77,7 +77,7 @@ describe('FormControl', () => {
     )
     await expect
       .element(page.getByRole(type, {name: 'Choice'}))
-      .toHaveAttribute('aria-describedby', 'choice-caption extra-choice')
+      .toHaveAttribute('aria-describedby', 'extra-choice choice-caption')
   })
 
   it('preserves a choice input description without a caption', async () => {
@@ -100,26 +100,51 @@ describe('FormControl', () => {
     )
     await expect
       .element(page.getByRole('textbox', {name: 'Horizontal'}))
-      .toHaveAttribute('aria-describedby', 'horizontal-caption external')
+      .toHaveAttribute('aria-describedby', 'external horizontal-caption')
   })
 
   it('merges and deduplicates descriptions for vertical inputs', async () => {
     render(
-      <>
-        <span id="extra-vertical">Extra description</span>
-        <FormControl id="vertical">
-          <FormControl.Label>Vertical</FormControl.Label>
-          <TextInput aria-describedby="extra-vertical custom-caption extra-vertical" />
-          <FormControl.Caption id="custom-caption">Vertical hint</FormControl.Caption>
-          <FormControl.Validation id="custom-validation" variant="error">
-            Invalid
-          </FormControl.Validation>
-        </FormControl>
-      </>,
+      <FormControl id="vertical">
+        <FormControl.Label>Vertical</FormControl.Label>
+        <TextInput aria-describedby="name-validation-X name-caption-X" />
+        <FormControl.Caption id="name-caption-X">Vertical hint</FormControl.Caption>
+        <FormControl.Validation id="name-validation-X" variant="error">
+          Invalid
+        </FormControl.Validation>
+      </FormControl>,
     )
     await expect
       .element(page.getByRole('textbox', {name: 'Vertical'}))
-      .toHaveAttribute('aria-describedby', 'custom-validation custom-caption extra-vertical')
+      .toHaveAttribute('aria-describedby', 'name-validation-X name-caption-X')
+  })
+
+  it('preserves consumer description order ahead of generated descriptions', async () => {
+    render(
+      <FormControl id="ordered">
+        <FormControl.Label>Ordered</FormControl.Label>
+        <TextInput aria-describedby="ordered-caption ordered-validationMessage" />
+        <FormControl.Caption>Hint</FormControl.Caption>
+        <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+      </FormControl>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Ordered'}))
+      .toHaveAttribute('aria-describedby', 'ordered-caption ordered-validationMessage')
+  })
+
+  it('keeps generated validation and caption description order when the input has no descriptions', async () => {
+    render(
+      <FormControl id="generated">
+        <FormControl.Label>Generated</FormControl.Label>
+        <TextInput />
+        <FormControl.Caption>Hint</FormControl.Caption>
+        <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+      </FormControl>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Generated'}))
+      .toHaveAttribute('aria-describedby', 'generated-validationMessage generated-caption')
   })
 
   implementsClassName(

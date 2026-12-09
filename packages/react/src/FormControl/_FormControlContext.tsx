@@ -49,9 +49,9 @@ export function useFormControlForwardedProps<P>(externalProps: P): P & FormContr
     required: context.required,
     ...externalProps,
     ['aria-describedby']: mergeDescriptionIds(
+      (externalProps as FormControlForwardedProps | null | undefined)?.['aria-describedby'],
       context.validationMessageId,
       context.captionId,
-      (externalProps as FormControlForwardedProps | null | undefined)?.['aria-describedby'],
     ),
   }
 }
