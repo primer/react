@@ -8,7 +8,7 @@ Apply the [general coding guidelines](./general-coding.instructions.md) to all c
 
 ## General Conventions
 
-- After making a change to a file, use `npx eslint --fix` with a path to the file changed to make sure the code lints
+- Lint changed TypeScript files with `npx --no-install eslint --max-warnings=0 <changed-files>`. Use `--fix` on those files when needed.
 
 ## TypeScript Guidelines
 
@@ -28,12 +28,7 @@ Apply the [general coding guidelines](./general-coding.instructions.md) to all c
 
 ## Storybook Guidelines
 
-- Put the default component stories alongside the component (for most components this is `packages/react/src/[ComponentName]/[ComponentName].stories.tsx`)
-- Include `Default` and `Playground` stories in the default stories file when the component supports configurable controls
-- Use the `Components/[ComponentName]` Storybook title for the default stories file
-- Put feature-specific stories alongside the component (for most components this is `packages/react/src/[ComponentName]/[ComponentName].features.stories.tsx`)
-- Use the `Components/[ComponentName]/Features` Storybook title for feature stories
-- Put examples or scenario-based stories in separate files, such as `[ComponentName].examples.stories.tsx`, when they are distinct from core feature coverage
+For story files, follow the [Primer Storybook conventions](../../.agents/skills/storybook/SKILL.md#writing-stories).
 
 ## Behavior and regression tests
 

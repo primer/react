@@ -6,8 +6,7 @@ applyTo: '**'
 
 ## General Conventions
 
-- After making a change to a file, format the file using `npx prettier
---write` with a path to the file that has been changed
+- Format changed files with `npx --no-install prettier --write <changed-files>` before handoff.
 
 ## Naming Conventions
 

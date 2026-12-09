@@ -10,7 +10,7 @@ If the file ends with `*.module.css`, it is a CSS Module.
 
 ## General Conventions
 
-- After making a change to a file, use `npx stylelint -q --rd --fix` with a path to the file changed to make sure the code lints
+- Lint changed CSS files with `npx --no-install stylelint -q --rd <changed-files>`. Use `--fix` on those files when needed.
 
 ## `:has()` Selectors and Safari Performance
 

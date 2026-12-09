@@ -10,20 +10,17 @@ description: 'Use when running or previewing Primer React Storybook, using Story
 Use the Storybook skills installed in `.agents/skills` for component documentation, story authoring, and visual review. Storybook CLI documentation tools do not require a running dev server:
 
 ```sh
-npx storybook tools docs list
-npx storybook tools docs show --id <component-id>
+npx --no-install storybook tools docs list
+npx --no-install storybook tools docs show --id <component-id>
 ```
 
-Run commands from the workspace that owns the Storybook configuration, such as `packages/react` or `packages/styled-react`.
+Run these commands from `packages/react`, which owns the Storybook configuration.
 
 ## Preview stories
 
-Start the relevant Storybook when a browser preview is needed:
+When a browser preview is needed, run `npm run start:storybook` from the repository root (port 6006).
 
-- `packages/react`: `npm run start:storybook -w @primer/react` (port 6006)
-- `packages/styled-react`: `npm run storybook:dev -w @primer/styled-react` (port 6007)
-
-The root `npm start` command starts the React Storybook.
+Use the repository's unit, accessibility, and visual test workflows. Storybook's `tools test run` requires `@storybook/addon-vitest`, which is not configured in this repository.
 
 ## Writing stories
 
