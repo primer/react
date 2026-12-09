@@ -18,7 +18,7 @@ import classes from '../ActionList/ActionList.module.css'
 import navListClasses from './NavList.module.css'
 import {flushSync} from 'react-dom'
 import {useSlots} from '../hooks/useSlots'
-import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
+import {fixedForwardRef, type DistributiveOmit, type PolymorphicProps} from '../utils/modern-polymorphic'
 import HeadingComponent from '../Heading'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
@@ -468,7 +468,7 @@ const Group: React.FC<NavListGroupProps> = ({title, children, hideDivider, ...pr
 // ----------------------------------------------------------------------------
 // NavList.GroupExpand
 
-type GroupItemOwnProps = Omit<NavListItemOwnProps, 'children'> & {
+type GroupItemOwnProps = {
   text: string
   trailingVisual?: Icon | string
   leadingVisual?: Icon
@@ -477,7 +477,8 @@ type GroupItemOwnProps = Omit<NavListItemOwnProps, 'children'> & {
 }
 
 type GroupItemProps<As extends React.ElementType> = GroupItemOwnProps &
-  Omit<React.ComponentPropsWithRef<As>, 'as' | 'children' | keyof GroupItemOwnProps>
+  Omit<NavListItemOwnProps, 'children'> &
+  DistributiveOmit<React.ComponentPropsWithRef<As>, 'as' | 'children' | keyof GroupItemOwnProps>
 
 type GroupItem<As extends React.ElementType = 'a'> =
   | (GroupItemProps<'a'> & {as?: 'a'})

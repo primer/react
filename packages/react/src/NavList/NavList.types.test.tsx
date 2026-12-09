@@ -10,6 +10,18 @@ const RouterLink = React.forwardRef<
   </a>
 ))
 
+const UnionLink = (
+  props: ({kind: 'route'; to: string} | {kind: 'external'; url: string}) & {children?: React.ReactNode},
+) => <a href={props.kind === 'route' ? props.to : props.url}>{props.children}</a>
+
+const HrefLink = React.forwardRef<HTMLAnchorElement, {href: string; children?: React.ReactNode}>(
+  ({href, children}, ref) => (
+    <a href={href} ref={ref}>
+      {children}
+    </a>
+  ),
+)
+
 export function shouldAcceptDefaultGroupExpandItems() {
   return (
     <NavList.GroupExpand
@@ -123,6 +135,33 @@ export function shouldRejectIncorrectGroupExpandItemRef() {
       ]}
     />
   )
+}
+
+export function shouldKeepUnionPropsOfCustomGroupExpandItems() {
+  return (
+    <NavList.GroupExpand
+      items={[
+        {text: 'Route', as: UnionLink, kind: 'route', to: '/start'},
+        {text: 'External', as: UnionLink, kind: 'external', url: 'https://github.com'},
+      ]}
+    />
+  )
+}
+
+export function shouldRejectMismatchedUnionPropsOfCustomGroupExpandItems() {
+  const items = [{text: 'Route', as: UnionLink, kind: 'route' as const, url: 'https://github.com'}]
+  // @ts-expect-error UnionLink requires `to` when `kind` is 'route'
+  return <NavList.GroupExpand items={items} />
+}
+
+export function shouldRequireHrefForCustomGroupExpandItems() {
+  const items = [{text: 'Home', as: HrefLink}]
+  // @ts-expect-error HrefLink requires its `href` prop
+  return <NavList.GroupExpand items={items} />
+}
+
+export function shouldAcceptHrefForCustomGroupExpandItems() {
+  return <NavList.GroupExpand items={[{text: 'Home', as: HrefLink, href: '/'}]} />
 }
 
 export function shouldRejectButtonRefsForDefaultGroupExpandItems() {
