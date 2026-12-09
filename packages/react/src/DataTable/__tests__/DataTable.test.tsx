@@ -730,6 +730,155 @@ describe('DataTable', () => {
         expect(owners).toEqual(['first', 'second', 'third'])
       })
 
+      it('should prefer the column whose id matches `initialSortColumn` over a column with that field', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                name: 'a',
+                other: 'c',
+              },
+              {
+                id: 2,
+                name: 'b',
+                other: 'a',
+              },
+              {
+                id: 3,
+                name: 'c',
+                other: 'b',
+              },
+            ]}
+            columns={[
+              {
+                id: 'alias',
+                header: 'Alias',
+                field: 'name',
+                sortBy: true,
+              },
+              {
+                id: 'name',
+                header: 'Name',
+                field: 'other',
+                sortBy: true,
+              },
+            ]}
+            initialSortColumn="name"
+          />,
+        )
+
+        await expect.element(page.getByRole('columnheader', {name: 'Name'})).toHaveAttribute('aria-sort', 'ascending')
+        await expect.element(page.getByRole('columnheader', {name: 'Alias'})).not.toHaveAttribute('aria-sort')
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['b', 'a', 'c', 'b', 'a', 'c'])
+      })
+
+      it('should sort the rows on the first render with a custom sort function on a column without a field', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                value: 2,
+              },
+              {
+                id: 2,
+                value: 3,
+              },
+              {
+                id: 3,
+                value: 1,
+              },
+            ]}
+            columns={[
+              {
+                id: 'custom',
+                header: 'Value',
+                renderCell: row => row.value,
+                sortBy: (a, b) => a.value - b.value,
+              },
+            ]}
+            initialSortColumn="custom"
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['1', '2', '3'])
+      })
+
+      it('should sort rows with a missing nested value last on the first render', async () => {
+        type Repository = {
+          id: number
+          owner?: {
+            login: string
+          }
+        }
+        const columns: Array<Column<Repository>> = [
+          {
+            header: 'Owner',
+            field: 'owner.login',
+            renderCell: row => row.owner?.login ?? 'none',
+            sortBy: 'alphanumeric',
+          },
+        ]
+
+        render(
+          <DataTable
+            data={[{id: 1, owner: {login: 'zed'}}, {id: 2}, {id: 3, owner: {login: 'amy'}}]}
+            columns={columns}
+            initialSortColumn="owner.login"
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['amy', 'zed', 'none'])
+      })
+
+      it('should sort the rows on the first render by a numeric field', async () => {
+        type Pair = {
+          id: number
+          0: string
+        }
+        const columns: Array<Column<Pair>> = [
+          {
+            id: 'first',
+            header: 'First',
+            field: 0,
+            renderCell: row => row[0],
+            sortBy: 'alphanumeric',
+          },
+        ]
+
+        render(
+          <DataTable
+            data={[
+              {id: 1, 0: 'b'},
+              {id: 2, 0: 'c'},
+              {id: 3, 0: 'a'},
+            ]}
+            columns={columns}
+            initialSortColumn="first"
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['a', 'b', 'c'])
+      })
+
       it('should not set a default sort state if `initialSortDirection` is provided but no columns are sortable', async () => {
         const spy = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
         render(

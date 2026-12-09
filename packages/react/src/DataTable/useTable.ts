@@ -399,10 +399,6 @@ function getSortedRowOrder<Data extends UniqueRow>(
 
   const sortData = (rows: Array<Data>) => {
     return rows.slice().sort((a, b) => {
-      if (column.field === undefined) {
-        return 0
-      }
-
       // Custom sort functions operate on the row versus the field
       if (typeof column.sortBy === 'function') {
         if (state.direction === SortDirection.ASC) {
@@ -411,6 +407,10 @@ function getSortedRowOrder<Data extends UniqueRow>(
         }
         // @ts-ignore todo
         return sortMethod(b, a)
+      }
+
+      if (column.field === undefined) {
+        return 0
       }
 
       const valueA = get(a, column.field)
@@ -473,9 +473,10 @@ function getInitialSortState<Data extends UniqueRow>(
   initialSortDirection?: Exclude<SortDirection, 'NONE'>,
 ) {
   if (initialSortColumn !== undefined) {
-    const column = columns.find(column => {
-      return column.id === initialSortColumn || column.field === initialSortColumn
-    })
+    // A field may repeat the id of another column, so a matching id wins
+    const column =
+      columns.find(column => (column.id ?? column.field) === initialSortColumn) ??
+      columns.find(column => column.field === initialSortColumn)
 
     if (column === undefined) {
       if (__DEV__) {
@@ -590,15 +591,17 @@ export function getGridTemplateFromColumns<Data extends UniqueRow>(columns: Arra
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function get<ObjectType extends Record<string, any>, Path extends string>(
+function get<ObjectType extends Record<string, any>, Path extends string | number>(
   object: ObjectType,
   path: Path,
 ): ObjectPathValue<ObjectType, Path> {
-  return path.split('.').reduce<ObjectPathValue<ObjectType, Path>>((value, key) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (value as any)[key]
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  }, object as any)
+  return String(path)
+    .split('.')
+    .reduce<ObjectPathValue<ObjectType, Path>>((value, key) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (value as any)?.[key]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    }, object as any)
 }
 
 function isBlankValue(value: unknown): value is null | undefined | '' {
