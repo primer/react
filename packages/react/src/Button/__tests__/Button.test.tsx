@@ -266,6 +266,28 @@ describe('Button', () => {
     expect(position).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
+  it('stays focusable without submitting the form while loading', async () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    const renderForm = (loading: boolean) => (
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading={loading}>
+          Save
+        </Button>
+      </form>
+    )
+    const {rerender} = render(renderForm(true))
+
+    const button = page.getByRole('button', {name: 'Save'})
+    await userEvent.tab()
+    await expect.element(button).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    rerender(renderForm(false))
+    await userEvent.keyboard('{Enter}')
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
   it('should describe the button with a default loading announcement, and only when the button is in a loading state', async () => {
     const buttonId = 'loading-button'
 
