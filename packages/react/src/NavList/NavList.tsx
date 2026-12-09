@@ -143,29 +143,31 @@ Heading.__SLOT__ = Symbol('NavList.Heading')
 // ----------------------------------------------------------------------------
 // NavList.Item
 
+type NavListItemOwnProps = {
+  /** The item's content, including its label, visuals, `NavList.TrailingAction`, and an optional `NavList.SubNav`. */
+  children: React.ReactNode
+  /** The open state of the item when it is initially rendered if the item has a SubNav. */
+  defaultOpen?: boolean
+  /**
+   * The URL that the item navigates to. `href` is passed to the underlying `<a>` element. If `as` is specified, the component may need different props. If the item contains a sub-nav, the item is rendered as a `<button>` and `href` is ignored.
+   */
+  href?: string
+  /**
+   * Set `aria-current` to `"page"` to indicate that the item represents the current page. Set `aria-current` to `"location"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current).
+   *
+   * @default false
+   */
+  'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
+  /** Text to explain why this item is currently inactive and cannot be activated. */
+  inactiveText?: string
+  /** Text shown in a tooltip when the item is hovered or focused. */
+  tooltipText?: string
+}
+
 export type NavListItemProps<As extends React.ElementType = React.ElementType> = PolymorphicProps<
   As,
   'a',
-  {
-    /** The item's content, including its label, visuals, `NavList.TrailingAction`, and an optional `NavList.SubNav`. */
-    children: React.ReactNode
-    /** The open state of the item when it is initially rendered if the item has a SubNav. */
-    defaultOpen?: boolean
-    /**
-     * The URL that the item navigates to. `href` is passed to the underlying `<a>` element. If `as` is specified, the component may need different props. If the item contains a sub-nav, the item is rendered as a `<button>` and `href` is ignored.
-     */
-    href?: string
-    /**
-     * Set `aria-current` to `"page"` to indicate that the item represents the current page. Set `aria-current` to `"location"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current).
-     *
-     * @default false
-     */
-    'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
-    /** Text to explain why this item is currently inactive and cannot be activated. */
-    inactiveText?: string
-    /** Text shown in a tooltip when the item is hovered or focused. */
-    tooltipText?: string
-  }
+  NavListItemOwnProps
 >
 
 const ItemComponent = fixedForwardRef(
@@ -466,17 +468,12 @@ const Group: React.FC<NavListGroupProps> = ({title, children, hideDivider, ...pr
 // ----------------------------------------------------------------------------
 // NavList.GroupExpand
 
-type GroupItemOwnProps = {
+type GroupItemOwnProps = Omit<NavListItemOwnProps, 'children'> & {
   text: string
   trailingVisual?: Icon | string
   leadingVisual?: Icon
   trailingAction?: ActionListTrailingActionProps
   'data-expand-focus-target'?: string
-  defaultOpen?: NavListItemProps['defaultOpen']
-  href?: NavListItemProps['href']
-  'aria-current'?: NavListItemProps['aria-current']
-  inactiveText?: NavListItemProps['inactiveText']
-  tooltipText?: NavListItemProps['tooltipText']
 }
 
 type GroupItemProps<As extends React.ElementType> = GroupItemOwnProps &
