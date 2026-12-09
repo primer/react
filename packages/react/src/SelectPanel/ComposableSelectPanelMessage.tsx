@@ -4,6 +4,7 @@ import Octicon from '../Octicon'
 import Spinner from '../Spinner'
 import {AlertIcon, type IconProps} from '@primer/octicons-react'
 import {AriaStatus} from '../live-region'
+import {useFeatureFlag} from '../FeatureFlags'
 import classes from './SelectPanel.module.css'
 import {clsx} from 'clsx'
 
@@ -22,16 +23,30 @@ export const ComposableSelectPanelMessage = React.forwardRef<HTMLDivElement, Com
     {variant, title, size = 'full', children, className, icon: CustomIcon, action, hidden, ...props},
     ref,
   ) {
+    const composable = useFeatureFlag('primer_react_select_panel_composable_adapter')
     const IconComponent = CustomIcon ?? (variant !== 'empty' ? AlertIcon : undefined)
+    const content = (
+      <>
+        {(!composable || title) && (
+          <Text className={classes.MessageTitle} data-component="SelectPanel.MessageTitle">
+            {title}
+            {composable ? ' ' : null}
+          </Text>
+        )}
+        <Text className={classes.MessageBody} data-component="SelectPanel.MessageBody">
+          {children}
+        </Text>
+      </>
+    )
     return (
       <div
         {...props}
         ref={ref}
         hidden={hidden}
         className={clsx(classes.Message, className)}
-        data-size={size}
-        data-variant={variant}
-        data-has-icon={IconComponent ? '' : undefined}
+        data-size={composable ? size : undefined}
+        data-variant={composable ? variant : undefined}
+        data-has-icon={composable && IconComponent ? '' : undefined}
         data-component="SelectPanel.Message"
       >
         {IconComponent && (
@@ -42,21 +57,18 @@ export const ComposableSelectPanelMessage = React.forwardRef<HTMLDivElement, Com
             data-component="SelectPanel.MessageIcon"
           />
         )}
-        <AriaStatus
-          key={hidden ? 'hidden' : 'visible'}
-          announceOnShow
-          hidden={hidden}
-          className={classes.MessageContent}
-        >
-          {title && (
-            <Text className={classes.MessageTitle} data-component="SelectPanel.MessageTitle">
-              {title}{' '}
-            </Text>
-          )}
-          <Text className={classes.MessageBody} data-component="SelectPanel.MessageBody">
-            {children}
-          </Text>
-        </AriaStatus>
+        {composable ? (
+          <AriaStatus
+            key={hidden ? 'hidden' : 'visible'}
+            announceOnShow
+            hidden={hidden}
+            className={classes.MessageContent}
+          >
+            {content}
+          </AriaStatus>
+        ) : (
+          content
+        )}
         {action && (
           <div className={classes.MessageAction} data-component="SelectPanel.MessageAction">
             {action}

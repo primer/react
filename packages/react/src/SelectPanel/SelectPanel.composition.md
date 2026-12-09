@@ -46,6 +46,23 @@ Parts composed from another Primer component retain that component's identifier
 (Heading, ActionList, TextInput, IconButton). Owned wrappers carry SelectPanel
 identifiers; this avoids silently replacing another component's stable selector.
 
+`SelectPanel.Message` retains its existing markup and does not announce itself
+when `primer_react_select_panel_composable_adapter` is omitted or false. This
+includes keeping the title and body as direct children and retaining an empty
+title element. Enabling the flag opts into the content wrapper, automatic polite
+announcements, and the compact `size="inline"` layout. Import `FeatureFlags` from
+`@primer/react/experimental`:
+
+```tsx
+<FeatureFlags flags={{primer_react_select_panel_composable_adapter: true}}>
+  <SelectPanel.Message size="inline" variant="warning">
+    Some results could not be loaded.
+  </SelectPanel.Message>
+</FeatureFlags>
+```
+
+The other new composable parts do not require this flag. `SelectPanel.Loading`
+provides polite status announcements in both full and inline layouts.
+
 Configured message rendering and announcements stay on their legacy path until
-the default-off compatibility adapter is introduced. The new Message and Loading
-parts provide polite status announcements, including compact inline content.
+the compatibility adapter is introduced, using the same default-off flag.
