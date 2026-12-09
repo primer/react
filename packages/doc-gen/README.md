@@ -33,7 +33,9 @@ Derived types are printed as declared in the source (e.g. `typeof Group`, `React
 
 The description, `@default`, and `@deprecated` (which sets `deprecated: true`) come from the first local declaration with JSDoc, so docs from several declarations aren't joined. When no local declaration has JSDoc, TypeScript's docs for the prop are used, including docs inherited from a base type.
 
-Props that only come from third-party types such as `@types/react` are not derived, and their names are listed in `inheritedProps`. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
+Props declared by `@primer/behaviors` and `@github/relative-time-element` can also be derived, including accessor properties. Their type aliases are expanded unless exported from a public entry point of the component's package. Authored descriptions and defaults still override the dependency metadata.
+
+Props that only come from other third-party types such as `@types/react` are not derived, and their names are listed in `inheritedProps`. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
 
 #### Passthrough
 

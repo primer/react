@@ -10,6 +10,7 @@ import {
   getDefaultElement,
   getPublicSymbols,
   getPublicValueNames,
+  isDerivableSource,
   isThirdPartySource,
   printResolvedType,
   printTypeNode,
@@ -30,7 +31,7 @@ export interface TSParsedComponentInfo {
   componentPath: string
   componentName: string
   props: Record<string, TSPropInfo | undefined>
-  /** Props declared only by third-party types (e.g. `@types/react`), which aren't derived */
+  /** Props declared only by dependencies outside the derivation allowlist (e.g. `@types/react`) */
   inheritedProps?: string[]
   passthrough?: Passthrough
 
@@ -178,10 +179,15 @@ function getSubComponentsForSymbol(
  * Generic plumbing like a polymorphic `{as?: E}` yields to a concrete declaration of the same prop.
  */
 function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Declaration[]): string | undefined {
-  const concrete = declarations.filter(declaration => !declaresTypeParameter(context.checker, declaration))
+  // Accessors document the readable type, which can differ from the setter's accepted input.
+  const readable = declarations.filter(declaration => !ts.isSetAccessorDeclaration(declaration))
+  const concrete = readable.filter(declaration => !declaresTypeParameter(context.checker, declaration))
   const printed = new Set(
-    (concrete.length > 0 ? concrete : declarations).map(declaration =>
-      (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+    (concrete.length > 0 ? concrete : readable).map(declaration =>
+      (ts.isPropertySignature(declaration) ||
+        ts.isPropertyDeclaration(declaration) ||
+        ts.isGetAccessorDeclaration(declaration)) &&
+      declaration.type
         ? printTypeNode(context, declaration.type)
         : undefined,
     ),
@@ -253,9 +259,8 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
 
     for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
       const declarations = prop.getDeclarations() ?? []
-      // Props only declared by third-party types (e.g. `@types/react`) are skipped, but a prop that is
-      // re-declared locally (e.g. `React.HTMLProps<T> & {value: string}`) is kept via its local declaration.
-      const localDeclarations = declarations.filter(d => !isThirdPartySource(d.getSourceFile()))
+      // Include local declarations and allowlisted dependency APIs, while keeping native attributes excluded.
+      const localDeclarations = declarations.filter(d => isDerivableSource(d.getSourceFile()))
 
       if (declarations.length > 0 && localDeclarations.length === 0) {
         inheritedProps.add(prop.getName())
