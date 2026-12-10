@@ -1,6 +1,8 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
-import {render, renderHook} from '@testing-library/react'
+import {act, render, renderHook} from '@testing-library/react'
+import {hydrateRoot, type Root} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
 import {DataTable, Table} from '../../DataTable'
 import type {Column} from '../column'
 import {createColumnHelper} from '../column'
@@ -877,6 +879,62 @@ describe('DataTable', () => {
           .elements()
           .map(cell => cell.textContent)
         expect(rows).toEqual(['a', 'b', 'c'])
+      })
+
+      it('should hydrate server markup when the server collates text differently than the browser', async () => {
+        const table = (
+          <DataTable
+            data={[
+              {id: 1, name: 'b'},
+              {id: 2, name: 'c'},
+              {id: 3, name: 'a'},
+            ]}
+            columns={[
+              {
+                header: 'Name',
+                field: 'name',
+                sortBy: 'alphanumeric',
+              },
+            ]}
+            initialSortColumn="name"
+          />
+        )
+
+        // Node and the browser can ship different ICU data, so the server may
+        // order the same text the other way round
+        const localeCompare = String.prototype.localeCompare
+        const localeCompareSpy = vi.spyOn(String.prototype, 'localeCompare').mockImplementation(function (
+          this: string,
+          that: string,
+        ) {
+          return localeCompare.call(that, this)
+        })
+        const container = document.createElement('div')
+        try {
+          container.innerHTML = renderToString(table)
+        } finally {
+          localeCompareSpy.mockRestore()
+        }
+        document.body.appendChild(container)
+
+        const recoverableErrors: unknown[] = []
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        let root: Root | undefined
+        try {
+          await act(async () => {
+            root = hydrateRoot(container, table, {
+              onRecoverableError: error => recoverableErrors.push(error),
+            })
+          })
+
+          expect(recoverableErrors).toEqual([])
+          expect(consoleErrorSpy).not.toHaveBeenCalled()
+          expect(Array.from(container.querySelectorAll('tbody td'), cell => cell.textContent)).toEqual(['a', 'b', 'c'])
+        } finally {
+          consoleErrorSpy.mockRestore()
+          await act(async () => root?.unmount())
+          container.remove()
+        }
       })
 
       it('should not set a default sort state if `initialSortDirection` is provided but no columns are sortable', async () => {

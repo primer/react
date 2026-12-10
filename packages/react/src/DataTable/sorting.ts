@@ -45,10 +45,6 @@ export function datetime(a: Date | number, b: Date | number): number {
   return timeA > timeB ? 1 : timeA < timeB ? -1 : 0
 }
 
-// A fixed locale keeps the order the same on the server and in the browser, so
-// a table that is sorted on the first render hydrates without a mismatch
-const collator = new Intl.Collator('en')
-
 /**
  * Compare two numbers using alphanumeric, or natural order, sorting. This
  * sorting function breaks up the inputs into groups of text and numbers and
@@ -69,8 +65,8 @@ export function alphanumeric(inputA: string, inputB: string): number {
     if (a === b) {
       continue
     } else if (typeof a === 'string' && typeof b === 'string') {
-      // If both groups are strings, compare them in the fixed locale
-      return collator.compare(a, b)
+      // If both groups are strings, compare them using the current locale
+      return a.localeCompare(b)
     } else if (typeof a === 'number' && typeof b === 'number') {
       // If both groups are numbers, compare them numerically
       return a > b ? 1 : -1

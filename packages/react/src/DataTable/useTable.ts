@@ -4,6 +4,7 @@ import type {DataTableData, DataTableRowGroup, DataTableRowId, UniqueRow} from '
 import {DEFAULT_SORT_DIRECTION, SortDirection, transition, strategies} from './sorting'
 import type {ObjectPathValue} from './utils'
 import {useControllableState} from '../hooks/useControllableState'
+import {useIsClientRender} from '../internal/hooks/useIsClientRender'
 
 interface TableConfig<Data extends UniqueRow> {
   columns: Array<Column<Data>>
@@ -111,15 +112,17 @@ export function useTable<Data extends UniqueRow>({
   onExpandedGroupsChange,
 }: TableConfig<Data>): Table<Data> {
   const tableId = useId()
+  const isClientRender = useIsClientRender()
   const [sortByColumn, setSortByColumn] = useState<ColumnSortState>(() => {
     return getInitialSortState(columns, initialSortColumn, initialSortDirection)
   })
   const [rowOrder, setRowOrder] = useState<DataTableData<Data>>(() => {
-    if (externalSorting || sortByColumn === null) {
+    if (!isClientRender || externalSorting || sortByColumn === null) {
       return data
     }
     return getSortedRowOrder(data, columns, sortByColumn)
   })
+  const [prevIsClientRender, setPrevIsClientRender] = useState(isClientRender)
   const [prevData, setPrevData] = useState(data)
   const [prevColumns, setPrevColumns] = useState(columns)
   const [selectedRows, setSelectedRows] = useControllableState<ReadonlySet<DataTableRowId>>({
@@ -178,6 +181,13 @@ export function useTable<Data extends UniqueRow>({
       },
     }
   })
+
+  // The server and the browser may order text differently, so the rows keep the
+  // order of `data` until hydration is done and are sorted in the next render
+  if (isClientRender !== prevIsClientRender) {
+    setPrevIsClientRender(isClientRender)
+    updateRowOrder(rowOrder, sortByColumn)
+  }
 
   // Update the row order and apply the current sort column to the incoming data
   if (data !== prevData) {
