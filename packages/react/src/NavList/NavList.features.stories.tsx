@@ -63,7 +63,9 @@ export const WithSubItemsAndIcons = meta.story(() => (
           </NavList.LeadingVisual>
           Repository
           <NavList.SubNav>
-            <NavList.Item href="#">Code</NavList.Item>
+            <NavList.Item href="#" aria-current="page">
+              Code
+            </NavList.Item>
             <NavList.Item href="#">Issues</NavList.Item>
           </NavList.SubNav>
         </NavList.Item>
@@ -77,7 +79,7 @@ export const WithSubItemsAndIcons = meta.story(() => (
             <NavList.Item href="#">Contributors</NavList.Item>
           </NavList.SubNav>
         </NavList.Item>
-        <NavList.Item href="#" aria-current="page">
+        <NavList.Item href="#">
           <NavList.LeadingVisual>
             <PackageIcon />
           </NavList.LeadingVisual>
