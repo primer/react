@@ -426,15 +426,16 @@ describe('useAnnounce', () => {
     }
   })
 
-  it('does not throw when canceling a legacy announcement without a cancel method', () => {
+  it.each(['function', 'undefined'] as const)('handles a legacy announcement returning %s', legacyHandle => {
     const liveRegion = getLiveRegion()
     const originalAnnounce = liveRegion.announce
     const target = document.createElement('div')
     target.textContent = 'Saved'
     document.body.appendChild(target)
+    const cancel = vi.fn()
     Object.defineProperty(liveRegion, 'announce', {
       configurable: true,
-      value: () => Promise.resolve(),
+      value: () => (legacyHandle === 'function' ? cancel : undefined),
     })
 
     const {result, unmount} = renderHook(() => useAnnounce({current: target}))
@@ -442,6 +443,9 @@ describe('useAnnounce', () => {
     try {
       act(() => result.current.announce('Saved'))
       expect(() => unmount()).not.toThrow()
+      if (legacyHandle === 'function') {
+        expect(cancel).toHaveBeenCalledOnce()
+      }
     } finally {
       Object.defineProperty(liveRegion, 'announce', {configurable: true, value: originalAnnounce})
       target.remove()

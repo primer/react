@@ -12,11 +12,18 @@ async function waitForAnnouncement(value: unknown): Promise<void> {
 }
 
 function normalizeAnnouncement(value: unknown): Announcement {
-  const cancel = typeof value === 'object' && value !== null ? Reflect.get(value, 'cancel') : null
+  const cancel =
+    typeof value === 'function'
+      ? value
+      : typeof value === 'object' && value !== null
+        ? Reflect.get(value, 'cancel')
+        : null
+  const cancelThisArg = typeof value === 'object' && value !== null ? value : undefined
+
   return Object.assign(waitForAnnouncement(value), {
     cancel: () => {
       if (typeof cancel === 'function') {
-        Reflect.apply(cancel, value, [])
+        Reflect.apply(cancel, cancelThisArg, [])
       }
     },
   })
