@@ -69,6 +69,10 @@ declare const PartWithUnionRenderProps: PolymorphicRenderComponent<
   object,
   {kind: 'text'; text: string} | {kind: 'count'; count: number}
 >
+declare const PartWithUnionOwnPropsAndBroadRef: PolymorphicRenderComponent<
+  'div',
+  {kind: 'text'; text: string} | {kind: 'count'; count: number}
+>
 declare const PartWithChildren: PolymorphicRenderComponent<'button', {children?: React.ReactNode}>
 declare const HeadingPart: PolymorphicRenderComponent<'h2'>
 declare const optionalHeading: 'h2' | 'h3' | 'h4' | undefined
@@ -91,6 +95,7 @@ declare const broadElement: React.ElementType
 const buttonRef = React.createRef<HTMLButtonElement>()
 const anchorRef = React.createRef<HTMLAnchorElement>()
 const elementRef = React.createRef<HTMLElement>()
+const divElementRef = React.createRef<HTMLElement>()
 const buttonOnlyClick: React.MouseEventHandler<HTMLButtonElement> = event => event.currentTarget.checkValidity()
 const dynamicClick: React.MouseEventHandler<HTMLAnchorElement | HTMLButtonElement> = event =>
   event.currentTarget.focus()
@@ -315,6 +320,12 @@ const cases = [
       render={props => (props.kind === 'text' ? <span>{props.text}</span> : <span>{props.count.toFixed()}</span>)}
     />
   ),
+  () => <PartWithUnionOwnPropsAndBroadRef kind="text" text="Details" render={<div />} ref={divElementRef} />,
+  () => <PartWithUnionOwnPropsAndBroadRef kind="count" count={1} render={<div />} ref={divElementRef} />,
+  // @ts-expect-error The selected text branch requires text when using a broad object ref.
+  () => <PartWithUnionOwnPropsAndBroadRef kind="text" render={<div />} ref={divElementRef} />,
+  // @ts-expect-error The selected count branch requires count when using a broad object ref.
+  () => <PartWithUnionOwnPropsAndBroadRef kind="count" render={<div />} ref={divElementRef} />,
   // @ts-expect-error One possible component requires string children.
   () => <PartWithChildren as={dynamicChildrenComponent} />,
   // @ts-expect-error A fully widened target must be narrowed before relying on button-specific props.

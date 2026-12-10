@@ -167,7 +167,7 @@ export interface PolymorphicRenderComponent<
   ): React.ReactElement | null
   // An object ref to a supertype, such as HTMLElement, can safely receive the default element.
   <Ref extends React.RefObject<unknown>>(
-    props: Omit<PartRenderElementProps<DefaultElement, OwnProps, RenderProps, State>, 'ref'> & {
+    props: DistributiveOmit<PartRenderElementProps<DefaultElement, OwnProps, RenderProps, State>, 'ref'> & {
       ref: Ref & (React.ComponentRef<DefaultElement> extends NonNullable<NoInfer<Ref['current']>> ? unknown : never)
     },
   ): React.ReactElement | null
