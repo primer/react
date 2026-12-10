@@ -198,7 +198,7 @@ describe('Banner', () => {
   it('supports custom visuals for all variants in the parts API', async () => {
     render(
       <Banner.Root variant="critical">
-        <Banner.Visual>Custom visual</Banner.Visual>
+        <Banner.Visual aria-hidden={false}>Custom visual</Banner.Visual>
         <Banner.Content>
           <Banner.Title>Notice</Banner.Title>
         </Banner.Content>
