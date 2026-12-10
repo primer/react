@@ -23,3 +23,13 @@ what the task needs.
 
 Read `props.md` for the component API. For usage examples, open
 `examples/index.md` and follow only the links relevant to the task.
+
+## Upgrading
+
+Start with [Migrations](migration/README.md) when upgrading `@primer/react` or
+replacing deprecated APIs. The index lists the version, import path, and exports
+affected by each guide. Read only guides relevant to the versions and APIs in use.
+
+These docs describe the package version they ship with. Use the target release's
+docs when upgrading; an older installed copy cannot describe later migrations.
+The index is not exhaustive, so also check the changelog for the upgrade range.
