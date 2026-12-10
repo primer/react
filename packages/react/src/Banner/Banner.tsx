@@ -179,7 +179,7 @@ const defaultState: BannerState = {
 }
 
 export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(function BannerTitle(
-  {as, render, id, className, ...props},
+  {as: Component = 'h2', render, id, className, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
@@ -191,7 +191,7 @@ export const BannerTitle = forwardRef<HTMLHeadingElement, BannerTitleProps>(func
       ref={ref}
       className={clsx(classes.BannerTitle, className)}
       data-banner-title=""
-      partOptions={{name: 'Banner.Title', defaultElement: 'h2', as, render, state}}
+      partOptions={{name: 'Banner.Title', as: Component, render, state}}
     />
   )
 
@@ -207,7 +207,7 @@ export type BannerDescriptionProps<As extends React.ElementType = 'div'> = Polym
 >
 
 export const BannerDescription = forwardRef<HTMLDivElement, BannerDescriptionProps>(function BannerDescription(
-  {as, render, className, ...props},
+  {as: Component = 'div', render, className, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
@@ -218,7 +218,7 @@ export const BannerDescription = forwardRef<HTMLDivElement, BannerDescriptionPro
       className={clsx('BannerDescription', className)}
       partOptions={{
         name: 'Banner.Description',
-        as,
+        as: Component,
         render,
         state: context?.state ?? defaultState,
       }}
@@ -246,7 +246,7 @@ export type BannerActionsProps<As extends React.ElementType = 'div'> = Polymorph
 >
 
 export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(function BannerActions(
-  {as, render, className, children, primaryAction, secondaryAction, ...props},
+  {as: Component = 'div', render, className, children, primaryAction, secondaryAction, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
@@ -257,7 +257,7 @@ export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(func
       className={clsx(classes.BannerActions, className)}
       partOptions={{
         name: 'Banner.Actions',
-        as,
+        as: Component,
         render,
         state: context?.state ?? defaultState,
       }}
@@ -303,7 +303,7 @@ type BannerActionPartProps = BannerPrimaryActionProps & {
 }
 
 const BannerActionPart = forwardRef<HTMLButtonElement, BannerActionPartProps>(function BannerActionPart(
-  {partName, variant, as, render, className, ...props},
+  {partName, variant, as: Component = 'button', render, className, ...props},
   ref,
 ) {
   const context = React.useContext(BannerContext)
@@ -316,8 +316,7 @@ const BannerActionPart = forwardRef<HTMLButtonElement, BannerActionPartProps>(fu
         className={clsx('BannerPrimaryAction', className)}
         partOptions={{
           name: partName,
-          defaultElement: 'button',
-          as,
+          as: Component,
           render,
           state: context?.state ?? defaultState,
         }}
@@ -329,7 +328,7 @@ const BannerActionPart = forwardRef<HTMLButtonElement, BannerActionPartProps>(fu
       data-component={partName}
       {...props}
       ref={ref}
-      as={as ?? 'button'}
+      as={Component}
       className={clsx('BannerPrimaryAction', className)}
       variant={variant}
     />
