@@ -17,7 +17,6 @@ import {clsx} from 'clsx'
 import {fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import {TooltipContext} from '../TooltipV2/TooltipContext'
-import {useFeatureFlag} from '../FeatureFlags'
 
 type ActionListSubItemProps = {
   children?: React.ReactNode
@@ -87,6 +86,9 @@ const listRoleTypes = ['listbox', 'menu', 'list', 'tree']
 const isTrailingActionClick = (event: React.MouseEvent<HTMLElement>) =>
   event.target instanceof Element && event.target.closest('[data-component="ActionList.TrailingAction"]') !== null
 
+const hasPopup = (ariaHasPopup: React.AriaAttributes['aria-haspopup']) =>
+  ariaHasPopup !== undefined && ariaHasPopup !== false && ariaHasPopup !== 'false'
+
 const UnwrappedItem = <As extends React.ElementType = 'li'>(
   {
     variant = 'default',
@@ -96,6 +98,8 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     selected = undefined,
     active = false,
     onSelect: onSelectUser,
+    onClick: onClickUser,
+    closeOnSelect,
     id,
     role,
     loading,
@@ -187,36 +191,30 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   const listSemantics = (listRole && listRoleTypes.includes(listRole)) || inactive || listItemSemantics
   const buttonSemantics = !listSemantics && !_PrivateItemWrapper
 
+  // An item with aria-haspopup and onClick is an overlay anchor, such as SelectPanel's renderAnchor props.
+  // Closing the menu on select would unmount the anchor before its overlay opens.
+  const isOverlayAnchor = onClickUser !== undefined && hasPopup((props as React.AriaAttributes)['aria-haspopup'])
+  const itemAfterSelect = (closeOnSelect ?? !isOverlayAnchor) ? afterSelect : undefined
+
   const clickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
       if (disabled || inactive || loading) return
-      onSelect(event, afterSelect)
+      onSelect(event, itemAfterSelect)
     },
-    [onSelect, disabled, inactive, afterSelect, loading],
+    [onSelect, disabled, inactive, itemAfterSelect, loading],
   )
 
-  const composeClickHandlers = useFeatureFlag('primer_react_action_list_item_compose_on_click')
-  const onClickUser = props.onClick as React.MouseEventHandler<HTMLElement> | undefined
-
+  // The consumer onClick runs before selection and can call preventDefault() to skip it.
   const composedClickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
-      // Without onSelect, a consumer onClick replaces the internal click handling, so the item never
-      // runs afterSelect. Items that anchor a nested picker inside a menu rely on this.
-      if (onClickUser && !onSelectUser) {
-        onClickUser(event)
-        return
-      }
-      // The consumer onClick runs first and can call preventDefault() to skip selection.
-      // A callback passed as both onClick and onSelect runs once.
-      if (onClickUser && onClickUser !== onSelectUser) {
-        onClickUser(event)
-        if (event.defaultPrevented) return
-      }
-      if (isTrailingActionClick(event)) return
-      clickHandler(event)
+      if (disabled || inactive || loading) return
+      onClickUser?.(event)
+      if (event.defaultPrevented || isTrailingActionClick(event)) return
+      onSelect(event, itemAfterSelect)
     },
-    [clickHandler, onClickUser, onSelectUser],
+    [onClickUser, onSelect, disabled, inactive, itemAfterSelect, loading],
   )
+  const itemClickHandler = onClickUser ? composedClickHandler : clickHandler
 
   const keyPressHandler = React.useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -228,10 +226,10 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
           // so as to not disturb the functions that use that event after this
           event.defaultPrevented = false
         }
-        onSelect(event, afterSelect)
+        onSelect(event, itemAfterSelect)
       }
     },
-    [onSelect, disabled, loading, inactive, afterSelect],
+    [onSelect, disabled, loading, inactive, itemAfterSelect],
   )
 
   const itemId = useId(id)
@@ -303,20 +301,17 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     ],
   )
 
-  // With the flag off, a consumer onClick in props replaces the internal click handler.
-  const composedClickProps = composeClickHandlers ? {onClick: composedClickHandler} : undefined
-
   const containerProps = _PrivateItemWrapper
-    ? {role: itemRole ? 'none' : undefined, ...props}
+    ? {role: itemRole ? 'none' : undefined, ...props, onClick: onClickUser}
     : // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      (listSemantics && {...menuItemProps, ...props, ...composedClickProps, ref: forwardedRef}) || {}
+      (listSemantics && {...menuItemProps, ...props, onClick: itemClickHandler, ref: forwardedRef}) || {}
 
   const wrapperProps = _PrivateItemWrapper
     ? menuItemProps
     : !listSemantics && {
         ...menuItemProps,
         ...props,
-        ...composedClickProps,
+        onClick: itemClickHandler,
         ref: forwardedRef,
       }
 

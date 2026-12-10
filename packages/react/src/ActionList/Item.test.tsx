@@ -5,13 +5,9 @@ import React, {type JSX} from 'react'
 import {ActionList} from '.'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {ActionMenu} from '../ActionMenu'
-import {FeatureFlags} from '../FeatureFlags'
 import {BookIcon} from '@primer/octicons-react'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionList.module.css'
-
-const renderWithComposedClick = (ui: React.ReactElement) =>
-  HTMLRender(<FeatureFlags flags={{primer_react_action_list_item_compose_on_click: true}}>{ui}</FeatureFlags>)
 
 function SimpleActionList(): JSX.Element {
   return (
@@ -97,18 +93,39 @@ describe('ActionList.Item', () => {
     await expect.element(options[0]).toHaveAttribute('aria-selected', 'false')
     await expect.element(options[1]).toHaveAttribute('aria-selected', 'true')
   })
-  describe('with primer_react_action_list_item_compose_on_click', () => {
+  describe('onClick and onSelect', () => {
+    function MenuWithItem(props: React.ComponentProps<typeof ActionList.Item>) {
+      return (
+        <ActionMenu>
+          <ActionMenu.Button>Open menu</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList>
+              <ActionList.Item {...props}>Item</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      )
+    }
+
+    async function clickMenuItem() {
+      await userEvent.click(page.getByRole('button', {name: 'Open menu'}))
+      await userEvent.click(page.getByRole('menuitem', {name: 'Item', exact: true}))
+    }
+
     it.each([
       {name: 'listbox option', listRole: 'listbox', itemRole: 'option', queryRole: 'option'},
       {name: 'default button item', listRole: undefined, itemRole: undefined, queryRole: 'button'},
     ] as const)(
-      'should call onSelect and onClick once when a $name is clicked',
+      'should call onClick and then onSelect when a $name is clicked',
       async ({listRole, itemRole, queryRole}) => {
-        const onSelect = vi.fn()
-        const onClick = vi.fn()
-        renderWithComposedClick(
+        const calls: string[] = []
+        HTMLRender(
           <ActionList role={listRole}>
-            <ActionList.Item role={itemRole} onSelect={onSelect} onClick={onClick}>
+            <ActionList.Item
+              role={itemRole}
+              onClick={() => calls.push('onClick')}
+              onSelect={() => calls.push('onSelect')}
+            >
               Item
             </ActionList.Item>
           </ActionList>,
@@ -116,14 +133,29 @@ describe('ActionList.Item', () => {
 
         await userEvent.click(page.getByRole(queryRole, {name: 'Item', exact: true}))
 
-        expect(onSelect).toHaveBeenCalledTimes(1)
-        expect(onClick).toHaveBeenCalledTimes(1)
+        expect(calls).toEqual(['onClick', 'onSelect'])
       },
     )
+    it('should skip onSelect when onClick prevents the default action', async () => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn((event: React.MouseEvent<HTMLElement>) => event.preventDefault())
+      HTMLRender(
+        <ActionList role="listbox">
+          <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+      expect(onClick).toHaveBeenCalledTimes(1)
+      expect(onSelect).not.toHaveBeenCalled()
+    })
     it('should not select a list item when its trailing action is clicked', async () => {
       const onSelect = vi.fn()
       const onClick = vi.fn()
-      renderWithComposedClick(
+      HTMLRender(
         <ActionList role="list">
           <ActionList.Item onSelect={onSelect} onClick={onClick}>
             Item
@@ -137,32 +169,14 @@ describe('ActionList.Item', () => {
       expect(onSelect).not.toHaveBeenCalled()
       expect(onClick).toHaveBeenCalledTimes(1)
     })
-    it('should call onClick when onSelect prevents the default action', async () => {
-      const onSelect = vi.fn((event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) =>
-        event.preventDefault(),
-      )
-      const onClick = vi.fn()
-      renderWithComposedClick(
-        <ActionList role="listbox">
-          <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
-            Item
-          </ActionList.Item>
-        </ActionList>,
-      )
-
-      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
-
-      expect(onSelect).toHaveBeenCalledTimes(1)
-      expect(onClick).toHaveBeenCalledTimes(1)
-    })
     it.each([
       {name: 'disabled', props: {disabled: true}},
       {name: 'inactive', props: {inactiveText: 'Unavailable'}},
       {name: 'loading', props: {loading: true}},
-    ])('should preserve click handling without selecting a $name item', ({props}) => {
+    ])('should not call onClick or onSelect on a $name item', ({props}) => {
       const onSelect = vi.fn()
       const onClick = vi.fn()
-      renderWithComposedClick(
+      HTMLRender(
         <ActionList role="listbox">
           <ActionList.Item role="option" {...props} onSelect={onSelect} onClick={onClick}>
             Item
@@ -173,57 +187,46 @@ describe('ActionList.Item', () => {
       fireEvent.click(page.getByRole('option').element())
 
       expect(onSelect).not.toHaveBeenCalled()
-      expect(onClick).toHaveBeenCalledTimes(1)
+      expect(onClick).not.toHaveBeenCalled()
     })
-    it('should skip onSelect when onClick prevents the default action', async () => {
-      const onSelect = vi.fn()
-      const onClick = vi.fn((event: React.MouseEvent<HTMLElement>) => event.preventDefault())
-      renderWithComposedClick(
-        <ActionList role="listbox">
-          <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
-            Item
-          </ActionList.Item>
-        </ActionList>,
-      )
-
-      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
-
-      expect(onClick).toHaveBeenCalledTimes(1)
-      expect(onSelect).not.toHaveBeenCalled()
-    })
-    it('should call a callback passed as both onClick and onSelect once', async () => {
-      const onAction = vi.fn()
-      renderWithComposedClick(
-        <ActionList role="listbox">
-          <ActionList.Item role="option" onSelect={onAction} onClick={onAction}>
-            Item
-          </ActionList.Item>
-        </ActionList>,
-      )
-
-      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
-
-      expect(onAction).toHaveBeenCalledTimes(1)
-    })
-    it('should keep an enclosing menu open when an item has onClick without onSelect', async () => {
+    it('should close an enclosing menu when an item with onClick is clicked', async () => {
       const onClick = vi.fn()
-      renderWithComposedClick(
-        <ActionMenu>
-          <ActionMenu.Button>Open menu</ActionMenu.Button>
-          <ActionMenu.Overlay>
-            <ActionList>
-              {/* eslint-disable-next-line primer-react/prefer-action-list-item-onselect */}
-              <ActionList.Item onClick={onClick}>Item</ActionList.Item>
-            </ActionList>
-          </ActionMenu.Overlay>
-        </ActionMenu>,
-      )
+      HTMLRender(<MenuWithItem onClick={onClick} />)
 
-      await userEvent.click(page.getByRole('button', {name: 'Open menu'}))
-      await userEvent.click(page.getByRole('menuitem', {name: 'Item', exact: true}))
+      await clickMenuItem()
 
       expect(onClick).toHaveBeenCalledTimes(1)
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+    })
+    it('should keep an enclosing menu open when closeOnSelect is false', async () => {
+      const onSelect = vi.fn()
+      HTMLRender(<MenuWithItem onSelect={onSelect} closeOnSelect={false} />)
+
+      await clickMenuItem()
+
+      expect(onSelect).toHaveBeenCalledTimes(1)
       await expect.element(page.getByRole('menu')).toBeInTheDocument()
+    })
+    it.each([
+      {name: 'keeps the menu open', ariaHasPopup: 'dialog', menuOpen: true},
+      {name: 'closes the menu', ariaHasPopup: 'false', menuOpen: false},
+    ] as const)(
+      'should default closeOnSelect for an item with onClick and aria-haspopup="$ariaHasPopup" so it $name',
+      async ({ariaHasPopup, menuOpen}) => {
+        HTMLRender(<MenuWithItem onClick={vi.fn()} aria-haspopup={ariaHasPopup} />)
+
+        await clickMenuItem()
+
+        if (menuOpen) await expect.element(page.getByRole('menu')).toBeInTheDocument()
+        else await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+      },
+    )
+    it('should close an enclosing menu when an item has aria-haspopup and only onSelect', async () => {
+      HTMLRender(<MenuWithItem onSelect={vi.fn()} aria-haspopup="dialog" />)
+
+      await clickMenuItem()
+
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
     })
     it('should open an overlay anchored to an item whose onSelect prevents the default action', async () => {
       function AnchorItem() {
@@ -245,28 +248,12 @@ describe('ActionList.Item', () => {
           </ActionList>
         )
       }
-      renderWithComposedClick(<AnchorItem />)
+      HTMLRender(<AnchorItem />)
 
       await userEvent.click(page.getByRole('menuitem', {name: 'Select a repository'}))
 
       await expect.element(page.getByText('Picker')).toBeInTheDocument()
     })
-  })
-  it('should let onClick replace onSelect on click when primer_react_action_list_item_compose_on_click is off', async () => {
-    const onSelect = vi.fn()
-    const onClick = vi.fn()
-    HTMLRender(
-      <ActionList role="listbox">
-        <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
-          Item
-        </ActionList.Item>
-      </ActionList>,
-    )
-
-    await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
-
-    expect(onClick).toHaveBeenCalledTimes(1)
-    expect(onSelect).not.toHaveBeenCalled()
   })
   it('should skip onSelect on disabled items', async () => {
     HTMLRender(<SingleSelectListStory />)

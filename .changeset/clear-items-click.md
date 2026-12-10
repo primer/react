@@ -1,5 +1,5 @@
 ---
-'@primer/react': patch
+'@primer/react': minor
 ---
 
-ActionList.Item: Add the default-off `primer_react_action_list_item_compose_on_click` feature flag. When enabled, an item with both `onClick` and `onSelect` calls `onSelect` on click after `onClick`, unless `onClick` calls `event.preventDefault()`.
+ActionList.Item: Call both `onClick` and `onSelect` on click, and add `closeOnSelect` to keep an enclosing ActionMenu open. `onClick` runs first and can call `event.preventDefault()` to skip selection. Disabled, inactive and loading items no longer call `onClick`.
