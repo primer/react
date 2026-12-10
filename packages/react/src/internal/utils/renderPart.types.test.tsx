@@ -15,24 +15,19 @@ const renderIconButton = (props: IconButtonProps) => <IconButton {...props} />
 
 export const renderPartOptionCases = [
   () => (
-    <RenderPart
-      id="test"
-      partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs, state: {active: true}}}
-    />
+    <RenderPart id="test" partOptions={{name: 'TestPart', render: renderWithRequiredInputs, state: {active: true}}} />
   ),
   () => (
     // @ts-expect-error The callback requires an id.
-    <RenderPart
-      partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs, state: {active: true}}}
-    />
+    <RenderPart partOptions={{name: 'TestPart', render: renderWithRequiredInputs, state: {active: true}}} />
   ),
   () => (
     // @ts-expect-error The callback requires state.
-    <RenderPart id="test" partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithRequiredInputs}} />
+    <RenderPart id="test" partOptions={{name: 'TestPart', render: renderWithRequiredInputs}} />
   ),
   () => (
     // @ts-expect-error A supplied value must match the callback's prop type.
-    <RenderPart value={42} partOptions={{name: 'TestPart', defaultElement: 'div', render: renderWithOptionalValue}} />
+    <RenderPart value={42} partOptions={{name: 'TestPart', render: renderWithOptionalValue}} />
   ),
   () => (
     <RenderPart
