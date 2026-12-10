@@ -6,6 +6,12 @@ import classes from './UnderlineNavItem.module.css'
 import {type UnderlineNavItemOwnProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
 import {useIsClipped} from '../internal/hooks/useOverflowObserver'
 
+// Enter on a link or button, and Space on a button, also dispatch a click, which calls onSelect.
+function activatesWithClick(element: HTMLElement, key: string) {
+  if (element instanceof HTMLButtonElement) return key === 'Enter' || key === ' '
+  return key === 'Enter' && element instanceof HTMLAnchorElement && element.hasAttribute('href')
+}
+
 export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
   const {
     as: Component = 'a',
@@ -39,6 +45,7 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
         event.defaultPrevented ||
         event.isPropagationStopped() ||
         (event.key !== ' ' && event.key !== 'Enter') ||
+        activatesWithClick(event.currentTarget, event.key) ||
         typeof onSelect !== 'function'
       ) {
         return

@@ -160,10 +160,29 @@ describe('UnderlineNav', () => {
     await userEvent.tab() // tab into the story, this should focus on the first link
     await expect.element(item).toHaveFocus()
     await userEvent.keyboard('{Enter}')
-    // Enter keypress fires both click and keypress events
-    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onSelect).toHaveBeenCalledTimes(1)
     await userEvent.keyboard(' ') // space
-    expect(onSelect).toHaveBeenCalledTimes(3)
+    expect(onSelect).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('fires onSelect once for %s on a button item', async (_name, key) => {
+    const onSelect = vi.fn()
+    render(
+      <UnderlineNav aria-label="Test Navigation">
+        <UnderlineNav.Item as="button" onSelect={onSelect}>
+          Item 1
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+    page
+      .getByRole('button', {name: /\bItem 1$/})
+      .element()
+      .focus()
+    await userEvent.keyboard(key)
+    expect(onSelect).toHaveBeenCalledOnce()
   })
 
   it('respects counter prop', async () => {
