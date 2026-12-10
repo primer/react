@@ -19,6 +19,7 @@ import {
   gradeArtifactName,
   gradingInputId,
   planRun,
+  sourceDiff,
   touchedComponents,
 } from './component-api-health.mjs'
 
@@ -366,6 +367,31 @@ test('test files and action pins in shared inputs do not change their IDs', () =
     commit()
     assert.notEqual(ids()[0], before[0])
     assert.notEqual(ids()[1], before[1])
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test('prepare diffs a component against the SHA of its previous audit', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'component-api-diff-'))
+  const git = (...args) => spawnSync('git', args, {cwd: root, encoding: 'utf8'}).stdout.trim()
+  const commit = (file, text) => {
+    mkdirSync(path.join(root, path.dirname(file)), {recursive: true})
+    writeFileSync(path.join(root, file), text)
+    git('add', '-A')
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
+    return git('rev-parse', 'HEAD')
+  }
+  try {
+    git('init', '-q')
+    const from = commit('src/TopicTag/TopicTag.tsx', 'export const id = null\n')
+    commit('src/Other/Other.tsx', 'a\n')
+    const to = commit('src/TopicTag/TopicTag.tsx', 'export const id = "TopicTag"\n')
+    const diff = sourceDiff({from, to, directory: 'src/TopicTag', root})
+    assert.match(diff, /\+export const id = "TopicTag"/)
+    assert.doesNotMatch(diff, /Other/)
+    assert.equal(sourceDiff({from: to, to, directory: 'src/TopicTag', root}), null)
+    assert.match(sourceDiff({from: 'a'.repeat(40), to, directory: 'src/TopicTag', root}), /Re-check every row/)
   } finally {
     rmSync(root, {recursive: true, force: true})
   }

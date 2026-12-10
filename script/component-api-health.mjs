@@ -560,21 +560,41 @@ async function commandSummarize(values, env) {
   }
 }
 
+// The component's changes since its previous audit, so the grader can tell which verdicts to re-check.
+// The agent's checkout is shallow and its firewall blocks fetches, so this runs before the agent.
+export function sourceDiff({from, to, directory, root = repoRoot}) {
+  if (!from || from === to) return null
+  try {
+    for (const sha of [from, to]) {
+      try {
+        git(['cat-file', '-e', `${sha}^{commit}`], root)
+      } catch {
+        git(['fetch', '--no-tags', '--depth=1', 'origin', sha], root)
+      }
+    }
+    return git(['diff', '--no-color', from, to, '--', directory], root)
+  } catch {
+    return `Could not diff ${directory} between ${from} and ${to}. Re-check every row.`
+  }
+}
+
 export async function commandPrepare(values) {
   const {run, batch, entries} = await readJson(path.join(values.plan, 'plan.json'))
   assert(batch.length >= 1 && batch.length <= maxBatchSize, `Expected 1 to ${maxBatchSize} components`)
   await mkdir(values.out, {recursive: true})
+  const sourceSha = run.sourceSha ?? run.sha
   for (const name of batch) {
     componentSlug(name)
-    const previous = entries.find(entry => entry.name === name)?.previous
+    const base = name.replace(/\s+/g, '-')
+    const entry = entries.find(item => item.name === name)
+    const previous = entry?.previous
     const audit = previous && path.join(values.plan, previous.directory, 'audit.json')
-    if (audit && existsSync(audit))
-      await writeFile(path.join(values.out, `${name.replace(/\s+/g, '-')}.previous.json`), await readFile(audit))
+    if (!audit || !existsSync(audit)) continue
+    await writeFile(path.join(values.out, `${base}.previous.json`), await readFile(audit))
+    const diff = sourceDiff({from: previous.meta?.sourceSha, to: sourceSha, directory: entry.directory})
+    if (diff) await writeFile(path.join(values.out, `${base}.diff`), `${diff}\n`)
   }
-  await writeFile(
-    path.join(values.out, 'components.json'),
-    JSON.stringify({components: batch, sourceSha: run.sourceSha ?? run.sha}),
-  )
+  await writeFile(path.join(values.out, 'components.json'), JSON.stringify({components: batch, sourceSha}))
 }
 
 // PR runs grade the PR's component code with main's grader and harness.
