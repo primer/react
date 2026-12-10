@@ -12,13 +12,11 @@
     },
     {
       "name": "variant",
-      "derive": true,
-      "type": "'default' | 'primary' | 'invisible' | 'danger' | 'link'"
+      "derive": true
     },
     {
       "name": "size",
-      "derive": true,
-      "type": "'small' | 'medium' | 'large'"
+      "derive": true
     },
     {
       "name": "disabled",
@@ -46,8 +44,7 @@
     },
     {
       "name": "alignContent",
-      "derive": true,
-      "type": "'start' | 'center'"
+      "derive": true
     },
     {
       "name": "icon",
@@ -66,13 +63,11 @@
     },
     {
       "name": "trailingAction",
-      "derive": true,
-      "type": "React.ElementType | null"
+      "derive": true
     },
     {
       "name": "children",
-      "derive": true,
-      "type": "React.ReactNode"
+      "derive": true
     },
     {
       "name": "count",
@@ -80,8 +75,7 @@
     },
     {
       "name": "notificationIndicator",
-      "derive": true,
-      "type": "'button' | 'leadingVisual'"
+      "derive": true
     },
     {
       "name": "href",

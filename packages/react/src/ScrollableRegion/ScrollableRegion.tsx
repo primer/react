@@ -5,11 +5,13 @@ import classes from './ScrollableRegion.module.css'
 
 type Labelled =
   | {
+      /** Labels the region when it overflows. Provide either `aria-label` or `aria-labelledby`. */
       'aria-label': string
       'aria-labelledby'?: never
     }
   | {
       'aria-label'?: never
+      /** Id of the element that labels the region when it overflows. Provide either `aria-label` or `aria-labelledby`. */
       'aria-labelledby': string
     }
 
