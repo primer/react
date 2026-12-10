@@ -1,5 +1,5 @@
 import React from 'react'
-import type {BannerVariant} from '../../Banner/Banner'
+import type {BannerVariant} from './Banner'
 
 export interface BannerState {
   /**

@@ -3,7 +3,7 @@ import React, {forwardRef} from 'react'
 import {Button, IconButton, type ButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
 import {VisuallyHidden} from '../VisuallyHidden'
-import {BannerContext} from '../internal/components/BannerContext'
+import {BannerContext} from './BannerContext'
 import {RenderPart} from '../internal/components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../internal/utils/renderPart'
 import {
