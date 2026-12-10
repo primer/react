@@ -4,9 +4,17 @@ import React from 'react'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
 export type LabelProps = {
-  /** The color of the label */
+  /**
+   * The color of the label
+   *
+   * @default 'default'
+   */
   variant?: LabelColorOptions
-  /** How large the label is rendered */
+  /**
+   * How large the label is rendered
+   *
+   * @default 'small'
+   */
   size?: LabelSizeKeys
 }
 

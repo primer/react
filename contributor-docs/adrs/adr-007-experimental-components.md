@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status                                                                               |
-| -------- | ------------------------------------------------------------------------------------ |
-| Approved | ✅                                                                                   |
-| Adopted  | ❌ [Abandoned](https://github.com/github/primer/issues/2534#issuecomment-3227363552) |
+| Stage          | State                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| Status         | Accepted ✅                                                                                        |
+| Implementation | Not planned ⛔ ([abandoned](https://github.com/github/primer/issues/2534#issuecomment-3227363552)) |
 
 &nbsp;
 

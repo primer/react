@@ -1,20 +1,20 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Truncate from './Truncate'
 import Link from '../Link'
 import {ArrowLeftIcon, ArrowRightIcon} from '@primer/octicons-react'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Truncate/Features',
   component: Truncate,
-} as Meta<typeof Truncate>
+})
 
-export const Expandable = () => (
+export const Expandable = meta.story(() => (
   <Truncate title="Hover this example text" expandable>
     Hover this example text
   </Truncate>
-)
+))
 
-export const Inline = () => (
+export const Inline = meta.story(() => (
   <>
     <ArrowRightIcon />
     <Truncate title="Inline example text" inline>
@@ -22,15 +22,15 @@ export const Inline = () => (
     </Truncate>
     <ArrowLeftIcon />
   </>
-)
+))
 
-export const MaxWidth = () => (
+export const MaxWidth = meta.story(() => (
   <Truncate title="Some example text with a max width" maxWidth={200}>
     Some example text with a max width
   </Truncate>
-)
+))
 
-export const AsLink = () => {
+export const AsLink = meta.story(() => {
   const url = 'https://github.com/primer/react/blob/main/packages/react/src/Truncate/Truncate.tsx'
   return (
     <p>
@@ -41,4 +41,4 @@ export const AsLink = () => {
       (inline link inside text)
     </p>
   )
-}
+})

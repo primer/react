@@ -4,7 +4,9 @@ import classes from './ActionList.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 
 export type ActionListDividerProps = {
+  /** Class name applied to the divider. */
   className?: string
+  /** Inline styles applied to the divider. */
   style?: React.CSSProperties
 }
 

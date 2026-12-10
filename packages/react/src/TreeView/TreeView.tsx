@@ -90,12 +90,24 @@ const LoadingPlaceholderContext = React.createContext(false)
 // TreeView
 
 export type TreeViewProps = {
+  /** Defines a string value that labels the tree. */
   'aria-label'?: React.AriaAttributes['aria-label']
+  /** Identifies the element (or elements) that labels the tree. */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
   children: React.ReactNode
+  /**
+   * Prevents the tree from indenting items. This should only be used when the tree is used to display a flat list of items.
+   */
   flat?: boolean
+  /**
+   * Whether to truncate node text.
+   *
+   * @default true
+   */
   truncate?: boolean
+  /** Class name(s) used to customize styles. */
   className?: string
+  /** Inline styles applied to the tree element. */
   style?: React.CSSProperties
 }
 
@@ -226,15 +238,38 @@ Root.displayName = 'TreeView'
 type TreeViewItemBaseProps = {
   'aria-label'?: React.AriaAttributes['aria-label']
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
+  /** A unique identifier for the item. */
   id: string
   children: React.ReactNode
+  /**
+   * The size of this item's contents. Passing this will set `content-visibility: auto` on the content container, delaying rendering until the item is in the viewport.
+   */
   containIntrinsicSize?: string
+  /**
+   * Indicates whether the item is the current item. No more than one item should be current at once. The path to the current item will be expanded by default.
+   *
+   * @default false
+   */
   current?: boolean
+  /**
+   * The expanded state of the item when it is initially rendered. Use when you do not need to control the state.
+   */
   defaultExpanded?: boolean
+  /**
+   * The controlled expanded state of item. Must be used in conjunction with `onExpandedChange`.
+   */
   expanded?: boolean | null
+  /** Event handler called when the expanded state of the item changes. */
   onExpandedChange?: (expanded: boolean) => void
+  /**
+   * Event handler called when the item is clicked or activated with `Enter` or `Space`. When provided, it replaces the default behavior of toggling the item's expanded state.
+   */
   onSelect?: (event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) => void
+  /** Class name(s) used to customize styles. */
   className?: string
+  /**
+   * An array of secondary actions to render as a trailing action. Each action should have a `label`, `icon`, and `onClick` handler.
+   */
   secondaryActions?: TreeViewSecondaryActions[]
 }
 
@@ -251,7 +286,14 @@ export type TreeViewItemProps<As extends React.ElementType = 'li'> = Distributiv
   React.ComponentPropsWithoutRef<React.ElementType extends As ? 'li' : As>,
   'as' | 'onSelect'
 > &
-  TreeViewItemBaseProps & {as?: As}
+  TreeViewItemBaseProps & {
+    /**
+     * The element type to render the tree item as. When set to a different element type or component, the polymorphic element is rendered with `role="treeitem"` and is wrapped in an `li` element with `role="none"` so the markup remains valid inside a `ul` with `role="tree"`.
+     *
+     * @default 'li'
+     */
+    as?: As
+  }
 
 const ItemImpl = fixedForwardRef(
   <As extends React.ElementType = 'li'>(
@@ -544,11 +586,17 @@ export type SubTreeState = 'initial' | 'loading' | 'done' | 'error'
 
 export type TreeViewSubTreeProps = {
   children?: React.ReactNode
+  /**
+   * Specify a state if items in the subtree are loaded asynchronously. In the `'initial'` state, items are neither loaded nor loading. In the `'loading'` state, items are loading and the subtree renders a loading indicator. In the `'done'` state, items are loaded, and screen readers announce when a subtree enters it. The `'error'` state means an error occurred while loading items.
+   */
   state?: SubTreeState
   /**
-   * Display a skeleton loading state with the specified count of items
+   * The number of items expected to be in the subtree. When in the loading state, the subtree renders a skeleton loading placeholder with the specified count of items.
    */
   count?: number
+  /**
+   * An accessible name for the subtree. It is recommended that you provide a short version of the parent list item's name as the name of the subtree.
+   */
   'aria-label'?: string
 }
 
@@ -559,7 +607,7 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
   const loadingItemRef = React.useRef<HTMLElement>(null)
   const ref = React.useRef<HTMLElement>(null)
   const [loadingFocused, setLoadingFocused] = React.useState(false)
-  const previousState = usePreviousValue(state)
+  const previousStateRef = React.useRef(state)
   const {safeSetTimeout} = useSafeTimeout()
 
   React.useEffect(() => {
@@ -578,11 +626,17 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
 
   // Handle transition from loading to done state
   React.useEffect(() => {
+    const previousState = previousStateRef.current
+    previousStateRef.current = state
     const isDoneLoading = previousState === 'loading' && state === 'done'
-    if (!isDoneLoading && state !== 'loading') return
+    if (!isDoneLoading && state !== 'loading') {
+      return
+    }
 
     const parentElement = document.getElementById(itemId)
-    if (!parentElement) return
+    if (!parentElement) {
+      return
+    }
 
     if (isDoneLoading) {
       // Announce update to screen readers
@@ -617,7 +671,7 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
       const parentName = getAccessibleName(parentElement)
       announceUpdate(`${parentName} content loading`)
     }
-  }, [loadingFocused, previousState, state, itemId, announceUpdate, ref, safeSetTimeout])
+  }, [loadingFocused, state, itemId, announceUpdate, ref, safeSetTimeout])
 
   // Track focus on the loading indicator
   React.useEffect(() => {
@@ -674,17 +728,6 @@ const SubTree: FCWithSlotMarker<TreeViewSubTreeProps> = ({count, state, children
 
 SubTree.displayName = 'TreeView.SubTree'
 SubTree.__SLOT__ = Symbol('TreeView.SubTree')
-
-function usePreviousValue<T>(value: T): T {
-  const ref = React.useRef(value)
-
-  React.useEffect(() => {
-    ref.current = value
-  }, [value])
-
-  // eslint-disable-next-line react-hooks/refs
-  return ref.current
-}
 
 const SkeletonItem = () => {
   return (
@@ -763,9 +806,9 @@ function useSubTree(children: React.ReactNode) {
 // TreeView.LeadingVisual and TreeView.TrailingVisual
 
 export type TreeViewVisualProps = {
+  /** Content to render. Pass a function to render different content depending on whether the item is expanded. */
   children: React.ReactNode | ((props: {isExpanded: boolean}) => React.ReactNode)
-  // Provide an accessible name for the visual. This should provide information
-  // about what the visual indicates or represents
+  /** An accessible name describing what the visual indicates or represents. Not needed for decorative visuals. */
   label?: string
 }
 
@@ -990,9 +1033,17 @@ const DirectoryIcon = () => {
 // TreeView.ErrorDialog
 
 export type TreeViewErrorDialogProps = {
+  /** The content of the dialog. This is usually a message explaining the error. */
   children: React.ReactNode
+  /**
+   * The title of the dialog. This is usually a short description of the error.
+   *
+   * @default 'Error'
+   */
   title?: string
+  /** Event handler called when the user clicks the retry button. */
   onRetry?: () => void
+  /** Event handler called when the dialog is dismissed. */
   onDismiss?: () => void
 }
 

@@ -1,9 +1,10 @@
+import preview from '../../.storybook/preview'
 import {BookIcon} from '@primer/octicons-react'
 import React from 'react'
 import {Blankslate} from '../Blankslate'
 import {ConfirmationDialog} from '../ConfirmationDialog/ConfirmationDialog'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/Blankslate/Features',
   component: Blankslate,
   subcomponents: {
@@ -13,9 +14,9 @@ export default {
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
     'Blankslate.SecondaryAction': Blankslate.SecondaryAction,
   },
-}
+})
 
-export const WithVisual = () => (
+export const WithVisual = meta.story(() => (
   <Blankslate>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -23,9 +24,9 @@ export const WithVisual = () => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
   </Blankslate>
-)
+))
 
-export const WithPrimaryActionAsLink = () => (
+export const WithPrimaryActionAsLink = meta.story(() => (
   <Blankslate>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -34,9 +35,9 @@ export const WithPrimaryActionAsLink = () => (
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
     <Blankslate.PrimaryAction href="#">Primary action</Blankslate.PrimaryAction>
   </Blankslate>
-)
+))
 
-export const WithPrimaryActionAsButton = () => {
+export const WithPrimaryActionAsButton = meta.story(() => {
   const [isOpen, setIsOpen] = React.useState(false)
   const onDialogClose = React.useCallback(() => setIsOpen(false), [])
 
@@ -63,9 +64,9 @@ export const WithPrimaryActionAsButton = () => {
       ) : null}
     </>
   )
-}
+})
 
-export const WithSecondaryAction = () => (
+export const WithSecondaryAction = meta.story(() => (
   <Blankslate>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -74,9 +75,9 @@ export const WithSecondaryAction = () => (
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
     <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
   </Blankslate>
-)
+))
 
-export const WithBorder = () => (
+export const WithBorder = meta.story(() => (
   <Blankslate border>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -84,9 +85,9 @@ export const WithBorder = () => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
   </Blankslate>
-)
+))
 
-export const Narrow = () => (
+export const Narrow = meta.story(() => (
   <Blankslate border narrow>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -94,9 +95,9 @@ export const Narrow = () => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
   </Blankslate>
-)
+))
 
-export const Spacious = () => (
+export const Spacious = meta.story(() => (
   <Blankslate spacious>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -104,9 +105,9 @@ export const Spacious = () => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
   </Blankslate>
-)
+))
 
-export const SizeSmall = () => (
+export const SizeSmall = meta.story(() => (
   <Blankslate border size="small">
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -116,9 +117,9 @@ export const SizeSmall = () => (
     <Blankslate.PrimaryAction href="#">Primary action</Blankslate.PrimaryAction>
     <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
   </Blankslate>
-)
+))
 
-export const SizeLarge = () => (
+export const SizeLarge = meta.story(() => (
   <Blankslate size="large">
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -128,4 +129,4 @@ export const SizeLarge = () => (
     <Blankslate.PrimaryAction href="#">Primary action</Blankslate.PrimaryAction>
     <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
   </Blankslate>
-)
+))

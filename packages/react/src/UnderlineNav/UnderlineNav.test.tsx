@@ -249,6 +249,40 @@ describe('UnderlineNav', () => {
     expect(item.element().className).toContain('UnderlineItem')
   })
 
+  it('renders anchor attributes', async () => {
+    render(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item href="/docs" download="file.txt" hrefLang="en" referrerPolicy="no-referrer" title="Docs">
+          Docs
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+    const link = page.getByRole('link', {name: /\bDocs$/})
+    await expect.element(link).toHaveAttribute('download', 'file.txt')
+    await expect.element(link).toHaveAttribute('hreflang', 'en')
+    await expect.element(link).toHaveAttribute('referrerpolicy', 'no-referrer')
+    await expect.element(link).toHaveAttribute('title', 'Docs')
+  })
+
+  it('passes anchor attributes to overflow menu items', async () => {
+    render(
+      <div style={{width: 160}}>
+        <UnderlineNav aria-label="Repository">
+          {Array.from({length: 8}, (_, i) => (
+            <UnderlineNav.Item key={i} href={`/item-${i}`} hrefLang="en" target="_blank">
+              {`Item number ${i}`}
+            </UnderlineNav.Item>
+          ))}
+        </UnderlineNav>
+      </div>,
+    )
+    await userEvent.click(page.getByRole('button', {name: /more/i}))
+    const menuItem = page.getByRole('menu').getByRole('menuitem', {name: 'Item number 7'})
+    await expect.element(menuItem).toHaveAttribute('href', '/item-7')
+    await expect.element(menuItem).toHaveAttribute('hreflang', 'en')
+    await expect.element(menuItem).toHaveAttribute('target', '_blank')
+  })
+
   it('supports the deprecated `icon` prop', async () => {
     render(
       <UnderlineNav aria-label="Test">

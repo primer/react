@@ -1,11 +1,11 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {Stack} from '../Stack'
 import {ShieldLockIcon} from '@primer/octicons-react'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Stack/Features',
   component: Stack,
-} as Meta<typeof Stack>
+})
 
 const Placeholder = ({label}: {label: string}) => (
   <div
@@ -21,7 +21,7 @@ const Placeholder = ({label}: {label: string}) => (
   </div>
 )
 
-export const GapScale = () => (
+export const GapScale = meta.story(() => (
   <Stack gap="spacious">
     {(['none', 'tight', 'condensed', 'cozy', 'normal', 'spacious'] as const).map(gap => (
       <Stack key={gap}>
@@ -36,9 +36,9 @@ export const GapScale = () => (
       </Stack>
     ))}
   </Stack>
-)
+))
 
-export const DirectionalPadding = () => (
+export const DirectionalPadding = meta.story(() => (
   <Stack gap="normal">
     <Stack padding="normal" style={{backgroundColor: 'var(--bgColor-muted)'}}>
       <Placeholder label='padding="normal" (all sides)' />
@@ -50,9 +50,9 @@ export const DirectionalPadding = () => (
       <Placeholder label='paddingBlock="condensed" paddingInline="spacious"' />
     </Stack>
   </Stack>
-)
+))
 
-export const PaddingScale = () => (
+export const PaddingScale = meta.story(() => (
   <Stack gap="spacious">
     {(['none', 'tight', 'condensed', 'cozy', 'normal', 'spacious'] as const).map(padding => (
       <Stack key={padding}>
@@ -65,9 +65,9 @@ export const PaddingScale = () => (
       </Stack>
     ))}
   </Stack>
-)
+))
 
-export const ShrinkingStackItems = () => (
+export const ShrinkingStackItems = meta.story(() => (
   <div style={{maxWidth: '200px', padding: 'var(--base-size-8)'}}>
     <Stack direction="horizontal" gap="condensed">
       <Stack.Item shrink={false}>
@@ -82,4 +82,4 @@ export const ShrinkingStackItems = () => (
       <Stack.Item>This stack item does not have the icon set to prevent shrinking</Stack.Item>
     </Stack>
   </div>
-)
+))

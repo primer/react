@@ -2,7 +2,7 @@ import {page, userEvent} from 'vitest/browser'
 import {render} from '@testing-library/react'
 import {afterEach, beforeEach, describe, it, expect, vi} from 'vitest'
 import type React from 'react'
-import {useCallback, useRef, useState} from 'react'
+import {createRef, useCallback, useRef, useState} from 'react'
 
 import {ActionMenu} from '../deprecated/ActionMenu'
 import BaseStyles from '../BaseStyles'
@@ -134,6 +134,20 @@ describe('ConfirmationDialog', () => {
 
   afterEach(() => {
     globalThis.ResizeObserver = originalResizeObserver
+  })
+
+  it('forwards its ref to the alert dialog', () => {
+    const ref = createRef<HTMLDivElement>()
+    const {unmount} = render(
+      <BaseStyles>
+        <ConfirmationDialog ref={ref} title="Confirm" onClose={() => {}}>
+          Test content
+        </ConfirmationDialog>
+      </BaseStyles>,
+    )
+    expect(ref.current).toBe(page.getByRole('alertdialog').element())
+    unmount()
+    expect(ref.current).toBeNull()
   })
 
   it('renders data-component attribute', async () => {

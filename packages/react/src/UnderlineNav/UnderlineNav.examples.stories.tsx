@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
 import {
   CodeIcon,
@@ -19,7 +20,6 @@ import {
   ThreeBarsIcon,
   PeopleIcon,
 } from '@primer/octicons-react'
-import type {Meta} from '@storybook/react-vite'
 import {UnderlineNav} from './index'
 import Avatar from '../Avatar'
 import {Button} from '../Button'
@@ -30,11 +30,11 @@ import StateLabel from '../StateLabel'
 import BranchName from '../BranchName'
 import classes from './UnderlineNav.examples.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/UnderlineNav/Examples',
-} as Meta
+})
 
-export const PullRequestPage = () => {
+export const PullRequestPage = meta.story(() => {
   return (
     <div className={classes.PullRequestNavContainer}>
       <div>
@@ -68,7 +68,7 @@ export const PullRequestPage = () => {
       </UnderlineNav>
     </div>
   )
-}
+})
 
 const items: {navigation: string; icon: React.ReactElement; counter?: number | string; href?: string}[] = [
   {navigation: 'Code', icon: <CodeIcon />, href: '#code'},
@@ -82,7 +82,7 @@ const items: {navigation: string; icon: React.ReactElement; counter?: number | s
   {navigation: 'Security', icon: <ShieldLockIcon />, href: '#security'},
 ]
 
-export const ReposPage = () => {
+export const ReposPage = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState<number | null>(1)
 
   return (
@@ -104,7 +104,7 @@ export const ReposPage = () => {
       ))}
     </UnderlineNav>
   )
-}
+})
 
 const profileItems: {navigation: string; icon: React.ReactElement; counter?: number | string; href?: string}[] = [
   {navigation: 'Overview', icon: <BookIcon />, href: '#overview'},
@@ -115,7 +115,7 @@ const profileItems: {navigation: string; icon: React.ReactElement; counter?: num
   {navigation: 'Activity', icon: <ThreeBarsIcon />, counter: 67, href: '#activity'},
 ]
 
-export const ProfilePage = () => {
+export const ProfilePage = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState<number | null>(1)
   return (
     <div>
@@ -173,4 +173,4 @@ export const ProfilePage = () => {
       </div>
     </div>
   )
-}
+})

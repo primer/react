@@ -1,11 +1,12 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {SegmentedControl} from '.'
 import SegmentedControlIconButton from './SegmentedControlIconButton'
 import SegmentedControlButton from './SegmentedControlButton'
 import {EyeIcon, FileCodeIcon, PeopleIcon, PlusIcon} from '@primer/octicons-react'
+import type {ComponentProps} from '../utils/types'
 
 type ResponsiveVariantOptions = 'dropdown' | 'hideLabels' | 'default' | 'subtle'
-type Args = {
+type Args = Omit<ComponentProps<typeof SegmentedControl>, 'variant' | 'fullWidth'> & {
   size?: 'small' | 'medium'
   variant: 'default' | 'subtle'
   variantAtNarrow: ResponsiveVariantOptions
@@ -39,7 +40,7 @@ const parseFullWidthFromArgs = ({fullWidth, fullWidthAtNarrow, fullWidthAtRegula
         wide: fullWidthAtWide,
       }
 
-export default {
+const meta = preview.type<{args: Args}>().meta({
   title: 'Components/SegmentedControl',
   component: SegmentedControl,
   subcomponents: {SegmentedControlButton, SegmentedControlIconButton},
@@ -126,33 +127,35 @@ export default {
       name: 'action',
     },
   },
-} as Meta<typeof SegmentedControl>
+})
 
-export const Playground: StoryFn<Args> = args => (
-  <SegmentedControl
-    aria-label="File view"
-    fullWidth={parseFullWidthFromArgs(args)}
-    variant={parseVariantFromArgs(args)}
-    size={args.size}
-  >
-    <SegmentedControl.Button defaultSelected aria-label={'Preview'} leadingVisual={EyeIcon}>
-      Preview
-    </SegmentedControl.Button>
-    {args.showDivider && <SegmentedControl.Divider />}
-    <SegmentedControl.Button aria-label={'Raw'} leadingVisual={FileCodeIcon}>
-      Raw
-    </SegmentedControl.Button>
-    <SegmentedControl.Button aria-label={'Blame'} leadingVisual={PeopleIcon}>
-      Blame
-    </SegmentedControl.Button>
-    {args.showAction && <SegmentedControl.Action label="Add view" icon={PlusIcon} onClick={() => undefined} />}
-  </SegmentedControl>
-)
+export const Playground = meta.story({
+  render: args => (
+    <SegmentedControl
+      aria-label="File view"
+      fullWidth={parseFullWidthFromArgs(args)}
+      variant={parseVariantFromArgs(args)}
+      size={args.size}
+    >
+      <SegmentedControl.Button defaultSelected aria-label={'Preview'} leadingVisual={EyeIcon}>
+        Preview
+      </SegmentedControl.Button>
+      {args.showDivider && <SegmentedControl.Divider />}
+      <SegmentedControl.Button aria-label={'Raw'} leadingVisual={FileCodeIcon}>
+        Raw
+      </SegmentedControl.Button>
+      <SegmentedControl.Button aria-label={'Blame'} leadingVisual={PeopleIcon}>
+        Blame
+      </SegmentedControl.Button>
+      {args.showAction && <SegmentedControl.Action label="Add view" icon={PlusIcon} onClick={() => undefined} />}
+    </SegmentedControl>
+  ),
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <SegmentedControl aria-label="File view">
     <SegmentedControl.Button defaultSelected>Preview</SegmentedControl.Button>
     <SegmentedControl.Button>Raw</SegmentedControl.Button>
     <SegmentedControl.Button>Blame</SegmentedControl.Button>
   </SegmentedControl>
-)
+))
