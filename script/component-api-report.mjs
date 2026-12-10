@@ -134,6 +134,7 @@ function citationLink(citation, {repoUrl, sourceSha}) {
   // Plain relative paths only.
   if (!/^[\w./@+-]+$/.test(filePath) || filePath.split('/').includes('..')) return label
   const lines = citedLines(line)
+  if (!lines) return `[${label}](${repoUrl}/tree/${sourceSha}/${filePath})`
   const plain = /\.mdx?$/.test(filePath) && lines ? '?plain=1' : ''
   const anchor = lines ? `#L${lines[0]}${lines[1] !== lines[0] ? `-L${lines[1]}` : ''}` : ''
   return `[${label}](${repoUrl}/blob/${sourceSha}/${filePath}${plain}${anchor})`
@@ -185,16 +186,18 @@ export async function verifyCitations(report, repoRoot, readText = file => readF
       const file = path.resolve(root, citation.path)
       assert(file.startsWith(`${root}${path.sep}`), `${finding.id} cites a path outside the repository`)
       if (!lineCounts.has(file)) {
-        let text
+        let count = null
         try {
-          text = await readText(file)
-        } catch {
-          text = null
+          count = (await readText(file)).split('\n').length
+        } catch (error) {
+          if (error?.code === 'EISDIR') count = 'directory'
         }
-        lineCounts.set(file, text === null ? null : text.split('\n').length)
+        lineCounts.set(file, count)
       }
       const count = lineCounts.get(file)
       assert(count !== null, `${finding.id} cites a missing file: ${citation.path}`)
+      // A directory citation has no lines to check.
+      if (count === 'directory') continue
       const lines = citedLines(citation.line)
       assert(lines, `${finding.id} cites a line that is not a number or range: ${citation.line}`)
       assert(
@@ -205,18 +208,44 @@ export async function verifyCitations(report, repoRoot, readText = file => readF
   }
 }
 
-// Compares an audit with a rerun of the check script. Only definite script results are compared.
-export function crossCheckDeterministic(report, deterministic) {
-  const rows = new Map(report.audit.checks.map(row => [row.id, row]))
-  const mismatches = []
+// Replaces audit rows that disagree with a definite check script result, then regrades. A script
+// GAP the agent missed gets a finding that cites the component directory.
+export function applyDeterministic(report, deterministic) {
+  const audit = structuredClone(report.audit)
+  const corrected = []
   for (const expected of deterministic.checks ?? []) {
     if (expected.verdict === 'NOT MEASURED' || expected.verdict === 'UNRESOLVED') continue
-    const actual = rows.get(expected.id)
-    if (actual && actual.verdict !== expected.verdict) {
-      mismatches.push(`${expected.id} is ${actual.verdict} in the audit and ${expected.verdict} in the check script`)
+    const index = audit.checks.findIndex(row => row.id === expected.id)
+    const actual = audit.checks[index]
+    if (!actual || actual.verdict === expected.verdict) continue
+    corrected.push(`${expected.id} ${actual.verdict} → ${expected.verdict}`)
+    const row = {id: expected.id, verdict: expected.verdict, evidence: expected.evidence}
+    if (expected.reason) row.reason = expected.reason
+    if (expected.verdict === 'GAP') {
+      const check = checks[expected.id]
+      row.findingId = `script-${expected.id}`
+      audit.findings.push({
+        id: row.findingId,
+        checkId: expected.id,
+        severity: check.severity,
+        classification: 'ADR GAP',
+        title: check.title,
+        reachableUseCase: check.intent,
+        observedGap: expected.evidence,
+        additiveFix: check.pass,
+        citations: [{path: deterministic.directory, line: '1', sha: audit.sourceSha}],
+      })
     }
+    audit.checks[index] = row
   }
-  assert(mismatches.length === 0, `${report.audit.component}: ${mismatches.join('; ')}`)
+  // A finding keeps an owning GAP row, or is dropped when none points at it.
+  audit.findings = audit.findings.filter(finding => {
+    const owner = audit.checks.find(row => row.verdict === 'GAP' && row.findingId === finding.id)
+    if (owner) finding.checkId = owner.id
+    return Boolean(owner)
+  })
+  if (corrected.length === 0) return report
+  return {...loadReport(JSON.stringify(audit)), corrected}
 }
 
 // The lists people act on: scored findings to fix (by severity), candidate findings, and checks that
@@ -360,8 +389,14 @@ export function renderSummary({entries, results, run, errors = [], naming}) {
   const lines = [
     '# Component API health',
     '',
+    ...(run.pr
+      ? [`${link(`PR #${run.pr}`, `${run.repoUrl}/pull/${run.pr}`)} compared with the latest grades from \`main\`.`, '']
+      : []),
     `[Rubric](${links.rubric}) ${rubricVersion} at ${shortSha(run.sha)} · [ADR-026](${links.adr}) · Graded: ${graded.length} · Unchanged: ${count('unchanged')} · Queued: ${count('queued')}${failed.length > 0 ? ` · Failed: ${failed.length}` : ''}`,
     '',
+    ...(graded.length < count('grade')
+      ? [`> [!WARNING]`, `> Recorded ${graded.length} of ${count('grade')} planned grades.`, '']
+      : []),
     ...(naming ? [namingLine(naming), ''] : []),
     ...(count('unchanged') > 0
       ? [
@@ -382,6 +417,8 @@ export function renderSummary({entries, results, run, errors = [], naming}) {
     if (result?.meta) {
       meta = result.meta
       change = changeText(result.change)
+      if (result.change.checks?.length) change += ` · Checks: ${proseText(result.change.checks.join(', '))}`
+      if (result.corrected?.length) change += ` · Script verdicts applied: ${proseText(result.corrected.join(', '))}`
       artifact = link('this run', result.artifactUrl)
     } else if (result?.error) {
       change = `Not graded, kept last result: ${proseText(result.error)}`
