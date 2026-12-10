@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process'
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -17,6 +17,7 @@ import {
   findPreviousArtifacts,
   listComponents,
   gradeArtifactName,
+  gradingInputs,
   gradingInputId,
   planRun,
   sourceDiff,
@@ -322,6 +323,20 @@ test('prepare writes the component list, audited source SHA and previous audits'
       sourceSha: sha,
     })
     assert.equal(readFileSync(path.join(out, 'Button.previous.json'), 'utf8'), '{"checks":[]}')
+
+    // A grading input changed, so no diff narrows the re-check.
+    const inputs = value => Object.fromEntries(gradingInputs.map(input => [input, value]))
+    const changed = [
+      {
+        name: 'Button',
+        directory: 'packages/react/src/Button',
+        inputs: inputs('new'),
+        previous: {directory: 'previous/button', meta: {sourceSha: 'b'.repeat(40), inputs: inputs('old')}},
+      },
+    ]
+    writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries: changed, batch: ['Button']}))
+    await commandPrepare({plan: dir, out})
+    assert.ok(!existsSync(path.join(out, 'Button.diff')))
 
     // PR runs audit the PR head; rubric links keep the grader's run.sha.
     const prSha = 'a'.repeat(40)

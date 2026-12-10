@@ -578,6 +578,8 @@ export function sourceDiff({from, to, directory, root = repoRoot}) {
   }
 }
 
+const sameInputs = (a, b) => Boolean(a && b) && gradingInputs.every(input => a[input] === b[input])
+
 export async function commandPrepare(values) {
   const {run, batch, entries} = await readJson(path.join(values.plan, 'plan.json'))
   assert(batch.length >= 1 && batch.length <= maxBatchSize, `Expected 1 to ${maxBatchSize} components`)
@@ -591,6 +593,8 @@ export async function commandPrepare(values) {
     const audit = previous && path.join(values.plan, previous.directory, 'audit.json')
     if (!audit || !existsSync(audit)) continue
     await writeFile(path.join(values.out, `${base}.previous.json`), await readFile(audit))
+    // Without a diff the grader re-checks every row, so a rubric or grader change regrades in full.
+    if (!sameInputs(previous.meta?.inputs, entry.inputs)) continue
     const diff = sourceDiff({from: previous.meta?.sourceSha, to: sourceSha, directory: entry.directory})
     if (diff) await writeFile(path.join(values.out, `${base}.diff`), `${diff}\n`)
   }

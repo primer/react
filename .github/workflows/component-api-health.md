@@ -293,15 +293,15 @@ max-ai-credits: 3K
 
 Files are in `/tmp/gh-aw/agent/component-api-grades/`. `NAME` is the component name with spaces replaced by hyphens.
 
-| File                 | Contents                                                     |
-| :------------------- | :----------------------------------------------------------- |
-| `components.json`    | `components` to grade, in order, and the audited `sourceSha` |
-| `catalog.md`         | Every check with its pass, gap and N/A criteria              |
-| `NAME.checks.json`   | Results of rubric procedure step 2, already run              |
-| `NAME.previous.json` | The last audit from `main`, when there is one                |
-| `NAME.diff`          | The component's changes since that audit, when it has any    |
-| `docgen.json`        | Parts and props of every component                           |
+| File                 | Contents                                                         |
+| :------------------- | :--------------------------------------------------------------- |
+| `components.json`    | `components` to grade, in order, and the audited `sourceSha`     |
+| `catalog.md`         | Every check with its pass, gap and N/A criteria                  |
+| `NAME.checks.json`   | Results of rubric procedure step 2, already run                  |
+| `NAME.previous.json` | The last audit from `main`, when there is one                    |
+| `NAME.diff`          | The component's changes since that audit, when only they changed |
+| `docgen.json`        | Parts and props of every component                               |
 
-Grade the components one at a time, in order. Use `sourceSha` as the audited SHA. If `NAME.previous.json` exists, treat its verdicts as hints. Re-check every row whose evidence or citations touch a file in `NAME.diff`, at `sourceSha`, before you keep its verdict. Carry other rows forward. Never copy the previous audit file or only change its SHAs. Run tests from the repository root, and don't build while tests run.
+Grade the components one at a time, in order. Use `sourceSha` as the audited SHA. Treat the verdicts in `NAME.previous.json` as hints. If `NAME.diff` exists, re-check every row whose evidence or citations touch a file in it, at `sourceSha`, and carry the other rows forward. Without `NAME.diff`, re-check every row. Never copy the previous audit file or only change its SHAs. Run tests from the repository root, and don't build while tests run.
 
 Write `NAME.audit.json`, or `NAME.skipped.md` with one sentence saying why. Then call `record_component_api_grades` once with the names you wrote audits for, or `noop` with a one-line reason if there are none.
