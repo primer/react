@@ -7,6 +7,21 @@ import {
 type AnnounceOptions = Parameters<typeof announceMessage>[1]
 type Announcement = ReturnType<typeof announceMessage>
 
+async function waitForAnnouncement(value: unknown): Promise<void> {
+  await value
+}
+
+function normalizeAnnouncement(value: unknown): Announcement {
+  const cancel = typeof value === 'object' && value !== null ? Reflect.get(value, 'cancel') : null
+  return Object.assign(waitForAnnouncement(value), {
+    cancel: () => {
+      if (typeof cancel === 'function') {
+        Reflect.apply(cancel, value, [])
+      }
+    },
+  })
+}
+
 function getLiveRegion(from?: HTMLElement): LiveRegionElement | null {
   if (typeof document === 'undefined') {
     return null
@@ -61,7 +76,7 @@ export function announce(message: string, options?: AnnounceOptions): Announceme
     return null
   }
 
-  return announceMessage(message, options)
+  return normalizeAnnouncement(announceMessage(message, options))
 }
 
 export function clearLiveRegion(from?: HTMLElement): void {
@@ -87,5 +102,5 @@ export function announceFromElement(element: HTMLElement, options?: AnnounceOpti
     return text ? announce(text, options) : null
   }
 
-  return announceElement(element, options)
+  return normalizeAnnouncement(announceElement(element, options))
 }

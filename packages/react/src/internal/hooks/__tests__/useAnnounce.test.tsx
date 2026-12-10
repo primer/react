@@ -426,6 +426,28 @@ describe('useAnnounce', () => {
     }
   })
 
+  it('does not throw when canceling a legacy announcement without a cancel method', () => {
+    const liveRegion = getLiveRegion()
+    const originalAnnounce = liveRegion.announce
+    const target = document.createElement('div')
+    target.textContent = 'Saved'
+    document.body.appendChild(target)
+    Object.defineProperty(liveRegion, 'announce', {
+      configurable: true,
+      value: () => Promise.resolve(),
+    })
+
+    const {result, unmount} = renderHook(() => useAnnounce({current: target}))
+
+    try {
+      act(() => result.current.announce('Saved'))
+      expect(() => unmount()).not.toThrow()
+    } finally {
+      Object.defineProperty(liveRegion, 'announce', {configurable: true, value: originalAnnounce})
+      target.remove()
+    }
+  })
+
   it('does not call announce on a newly created legacy live region that lacks the method', async () => {
     const liveRegion = getLiveRegion()
     const originalAnnounce = LiveRegionElement.prototype.announce
