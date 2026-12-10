@@ -34,7 +34,7 @@ export type BannerRootProps<As extends React.ElementType = 'section'> = Polymorp
 
 export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(function BannerRoot(
   {
-    as,
+    as: Component = 'section',
     render,
     variant = 'info',
     layout = 'default',
@@ -93,8 +93,7 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
         partOptions={{
           name: 'Banner.Root',
           dataComponent: 'Banner',
-          defaultElement: 'section',
-          as,
+          as: Component,
           render,
           state,
         }}
@@ -131,7 +130,7 @@ const iconForVariant = {
 }
 
 export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(function BannerVisual(
-  {as, render, className, children, ...props},
+  {as: Component = 'div', render, className, children, ...props},
   ref,
 ) {
   const {state} = useBannerContext()
@@ -143,7 +142,7 @@ export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(
       className={clsx(classes.BannerIcon, className)}
       partOptions={{
         name: 'Banner.Visual',
-        as,
+        as: Component,
         render,
         state,
       }}
@@ -154,7 +153,7 @@ export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 export const BannerContainer = React.forwardRef<HTMLDivElement, BannerContainerProps>(function BannerContainer(
-  {as, render, className, ...props},
+  {as: Component = 'div', render, className, ...props},
   ref,
 ) {
   const {state} = useBannerContext()
@@ -165,7 +164,7 @@ export const BannerContainer = React.forwardRef<HTMLDivElement, BannerContainerP
       className={clsx(classes.BannerContainer, className)}
       partOptions={{
         name: 'Banner.Container',
-        as,
+        as: Component,
         render,
         state,
       }}
@@ -174,7 +173,7 @@ export const BannerContainer = React.forwardRef<HTMLDivElement, BannerContainerP
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 export const BannerContent = React.forwardRef<HTMLDivElement, BannerContentProps>(function BannerContent(
-  {as, render, className, ...props},
+  {as: Component = 'div', render, className, ...props},
   ref,
 ) {
   const {state} = useBannerContext()
@@ -185,7 +184,7 @@ export const BannerContent = React.forwardRef<HTMLDivElement, BannerContentProps
       className={clsx(classes.BannerContent, className)}
       partOptions={{
         name: 'Banner.Content',
-        as,
+        as: Component,
         render,
         state,
       }}
@@ -226,7 +225,16 @@ export type BannerCloseProps<As extends React.ElementType = 'button'> = Polymorp
 >
 
 export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>(function BannerClose(
-  {as, render, className, children, onClick, 'aria-label': label, 'aria-labelledby': labelledBy, ...props},
+  {
+    as: Component = 'button',
+    render,
+    className,
+    children,
+    onClick,
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    ...props
+  },
   ref,
 ) {
   const {state, onDismiss} = useBannerContext()
@@ -252,8 +260,7 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
         data-component="Banner.Close"
         partOptions={{
           name: 'Banner.Close',
-          defaultElement: 'button',
-          as,
+          as: Component,
           render,
           state,
         }}
@@ -276,7 +283,7 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
       {...nameProps}
       {...props}
       ref={ref}
-      as={as ?? 'button'}
+      as={Component}
       className={clsx(classes.BannerDismiss, className)}
       onClick={handleClick}
       icon={XIcon}
