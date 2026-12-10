@@ -17,6 +17,7 @@ import {clsx} from 'clsx'
 import {fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import {TooltipContext} from '../TooltipV2/TooltipContext'
+import {useFeatureFlag} from '../FeatureFlags'
 
 type ActionListSubItemProps = {
   children?: React.ReactNode
@@ -95,7 +96,6 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     selected = undefined,
     active = false,
     onSelect: onSelectUser,
-    onClick: onClickUser,
     id,
     role,
     loading,
@@ -194,6 +194,9 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     },
     [onSelect, disabled, inactive, afterSelect, loading],
   )
+
+  const composeClickHandlers = useFeatureFlag('primer_react_action_list_item_compose_on_click')
+  const onClickUser = props.onClick as React.MouseEventHandler<HTMLElement> | undefined
 
   const composedClickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
@@ -300,17 +303,20 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     ],
   )
 
+  // With the flag off, a consumer onClick in props replaces the internal click handler.
+  const composedClickProps = composeClickHandlers ? {onClick: composedClickHandler} : undefined
+
   const containerProps = _PrivateItemWrapper
-    ? {role: itemRole ? 'none' : undefined, ...props, onClick: onClickUser}
+    ? {role: itemRole ? 'none' : undefined, ...props}
     : // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      (listSemantics && {...menuItemProps, ...props, onClick: composedClickHandler, ref: forwardedRef}) || {}
+      (listSemantics && {...menuItemProps, ...props, ...composedClickProps, ref: forwardedRef}) || {}
 
   const wrapperProps = _PrivateItemWrapper
     ? menuItemProps
     : !listSemantics && {
         ...menuItemProps,
         ...props,
-        onClick: composedClickHandler,
+        ...composedClickProps,
         ref: forwardedRef,
       }
 
