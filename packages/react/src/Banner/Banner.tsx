@@ -218,7 +218,6 @@ export const BannerDescription = forwardRef<HTMLDivElement, BannerDescriptionPro
       className={clsx('BannerDescription', className)}
       partOptions={{
         name: 'Banner.Description',
-        defaultElement: 'div',
         as,
         render,
         state: context?.state ?? defaultState,
@@ -258,7 +257,6 @@ export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(func
       className={clsx(classes.BannerActions, className)}
       partOptions={{
         name: 'Banner.Actions',
-        defaultElement: 'div',
         as,
         render,
         state: context?.state ?? defaultState,
