@@ -26,6 +26,52 @@ describe('SelectPanel status parts', () => {
     getLiveRegion().remove()
   })
 
+  it('keeps configured messages on the non-announcing legacy path even when the flag is enabled', async () => {
+    const onAction = vi.fn()
+    const message = (title: string, body: string) => (
+      <LegacySelectPanelMessage
+        variant="error"
+        title={title}
+        icon={SearchIcon}
+        className="configured-message"
+        action={
+          <button type="button" onClick={onAction}>
+            Retry
+          </button>
+        }
+      >
+        {body}
+      </LegacySelectPanelMessage>
+    )
+    const {container, rerender} = render(message('', 'Try again.'))
+    const root = container.querySelector('[data-component="SelectPanel.Message"]')
+    expect(root).toHaveClass('configured-message')
+    expect(root).not.toHaveAttribute('data-size')
+    expect(root).not.toHaveAttribute('data-variant')
+    expect(root).not.toHaveAttribute('data-has-icon')
+    expect(Array.from(root?.children ?? [], child => child.getAttribute('data-component'))).toEqual([
+      'SelectPanel.MessageIcon',
+      'SelectPanel.MessageTitle',
+      'SelectPanel.MessageBody',
+      'SelectPanel.MessageAction',
+    ])
+    expect(root?.querySelector('[data-component="SelectPanel.MessageTitle"]')).toBeEmptyDOMElement()
+    expect(root?.querySelector('.octicon-search')).not.toBeNull()
+    expect(getLiveRegion().getMessage('polite')).toBe('')
+    await userEvent.click(page.getByRole('button', {name: 'Retry', exact: true}))
+    expect(onAction).toHaveBeenCalledOnce()
+
+    rerender(message('Search unavailable', 'Try another query.'))
+    expect(root?.querySelector(':scope > [data-component="SelectPanel.MessageTitle"]')).toHaveTextContent(
+      'Search unavailable',
+    )
+    expect(root?.querySelector(':scope > [data-component="SelectPanel.MessageBody"]')).toHaveTextContent(
+      'Try another query.',
+    )
+    expect(getLiveRegion().getMessage('polite')).toBe('')
+    expect(getLiveRegion().getMessage('assertive')).toBe('')
+  })
+
   describe.each([undefined, false])('with the message flag set to %s', enabled => {
     const renderLegacy = (ui: React.ReactNode) =>
       rtlRender(ui, {

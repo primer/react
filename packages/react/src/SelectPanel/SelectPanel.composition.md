@@ -66,3 +66,7 @@ provides polite status announcements in both full and inline layouts.
 
 Configured message rendering and announcements stay on their legacy path until
 the compatibility adapter is introduced, using the same default-off flag.
+Both message APIs share a private renderer in `SelectPanelMessage.tsx`. The
+configured wrapper always selects legacy rendering, even when the flag is enabled,
+so `FilteredActionList` remains its sole message-announcement owner.
+`SelectPanelLoading.tsx` contains the separate loading part.

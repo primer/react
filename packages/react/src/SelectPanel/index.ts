@@ -10,7 +10,8 @@ export type {
 } from './SelectPanelParts'
 export type {SelectPanelOverlayProps} from './SelectPanelOverlay'
 export type {SelectPanelCloseButtonProps} from './SelectPanelCloseButton'
-export type {ComposableSelectPanelMessageProps, SelectPanelLoadingProps} from './ComposableSelectPanelMessage'
+export type {ComposableSelectPanelMessageProps} from './SelectPanelMessage'
+export type {SelectPanelLoadingProps} from './SelectPanelLoading'
 export type {SelectPanelValue, SelectPanelDismissReason, SelectPanelOpenChangeReason} from './useSelectPanel'
 
 export type {ItemProps, ItemInput, GroupedListProps, ListPropsBase} from '../FilteredActionList'

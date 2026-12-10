@@ -9,7 +9,7 @@ import Heading from '../Heading'
 import type {OverlayProps} from '../Overlay'
 import type {TextInputProps} from '../TextInput'
 import type {ItemProps, ItemInput} from './'
-import {SelectPanelMessage} from './SelectPanelMessage'
+import {ComposableSelectPanelMessage, SelectPanelMessage} from './SelectPanelMessage'
 
 import {Button, IconButton, LinkButton} from '../Button'
 import {useProvidedRefOrCreate} from '../hooks'
@@ -51,7 +51,7 @@ import {
   SelectPanelFooter,
 } from './SelectPanelParts'
 import {SelectPanelCloseButton} from './SelectPanelCloseButton'
-import {ComposableSelectPanelMessage, SelectPanelLoading} from './ComposableSelectPanelMessage'
+import {SelectPanelLoading} from './SelectPanelLoading'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
