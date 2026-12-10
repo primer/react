@@ -1,6 +1,6 @@
 export interface DocsPropInfo {
   name: string
-  required: boolean
+  required?: boolean
   type?: string
   deprecated?: boolean
   description?: string
@@ -10,11 +10,13 @@ export interface DocsPropInfo {
 export interface DocsFile {
   name: string
   props: DocsPropInfo[]
+  passthrough?: {element: string; url: string}
   subcomponents?: Array<DocsFile>
 }
 
 export interface AuthoredDocsFile extends DocsFile {
   props: AuthoredDocsPropInfo[]
+  subcomponents?: AuthoredDocsFile[]
 }
 
 export interface AuthoredDocsPropInfo extends DocsPropInfo {

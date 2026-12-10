@@ -18,7 +18,11 @@ export type SegmentedControlButtonProps = {
   /** The leading visual comes before item label */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   leadingVisual?: React.FunctionComponent<React.PropsWithChildren<IconProps>> | React.ReactElement<any>
-  /** @deprecated Use `leadingVisual` instead. The leading icon comes before item label */
+  /**
+   * The leading icon comes before item label
+   *
+   * @deprecated Use `leadingVisual` instead.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   leadingIcon?: React.FunctionComponent<React.PropsWithChildren<IconProps>> | React.ReactElement<any>
   /** Applies `aria-disabled` to the button. This will disable certain functionality, such as `onClick` events. */

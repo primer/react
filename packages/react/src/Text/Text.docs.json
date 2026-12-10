@@ -54,20 +54,24 @@
   "props": [
     {
       "name": "as",
-      "defaultValue": "'span'",
-      "type": "React.ElementType"
+      "derive": true,
+      "defaultValue": "'span'"
     },
     {
       "name": "size",
-      "type": "'large' | 'medium' | 'small'"
+      "derive": true
     },
     {
       "name": "weight",
-      "type": "'light' | 'normal' | 'medium' | 'semibold'"
+      "derive": true
     },
     {
       "name": "whiteSpace",
-      "type": "'pre' | 'normal' | 'nowrap' | 'pre-wrap' | 'pre-line'"
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": []

@@ -1,35 +1,36 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import TabNav from './TabNav'
 import type {ComponentProps} from '../utils/types'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof TabNav>}>().meta({
   title: 'Deprecated/Components/TabNav',
   component: TabNav,
   subcomponents: {
     'TabNav.Link': TabNav.Link,
   },
-} as Meta<ComponentProps<typeof TabNav>>
+})
 
-export const Playground: StoryFn<ComponentProps<typeof TabNav>> = args => (
-  <TabNav {...args}>
-    <TabNav.Link href="#" selected>
-      Home
-    </TabNav.Link>
-    <TabNav.Link href="#">Documentation</TabNav.Link>
-    <TabNav.Link href="#">Support</TabNav.Link>
-  </TabNav>
-)
-
-Playground.args = {
-  'aria-label': 'Navigation',
-}
-Playground.argTypes = {
-  'aria-label': {
-    type: 'string',
+export const Playground = meta.story({
+  render: args => (
+    <TabNav {...args}>
+      <TabNav.Link href="#" selected>
+        Home
+      </TabNav.Link>
+      <TabNav.Link href="#">Documentation</TabNav.Link>
+      <TabNav.Link href="#">Support</TabNav.Link>
+    </TabNav>
+  ),
+  args: {
+    'aria-label': 'Navigation',
   },
-}
+  argTypes: {
+    'aria-label': {
+      type: 'string',
+    },
+  },
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <TabNav aria-label="Main">
     <TabNav.Link href="#" selected>
       Home
@@ -37,4 +38,4 @@ export const Default = () => (
     <TabNav.Link href="#">Documentation</TabNav.Link>
     <TabNav.Link href="#">Support</TabNav.Link>
   </TabNav>
-)
+))

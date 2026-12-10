@@ -1,7 +1,7 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import FormControl, {useFormControlForwardedProps} from '.'
 
-export default {
+const meta = preview.type<{args: ArgTypes}>().meta({
   title: 'Hooks/useFormControlForwardedProps',
   argTypes: {
     disabled: {
@@ -24,14 +24,14 @@ export default {
       options: ['text', 'number', 'password', 'email', 'search', 'tel', 'url'],
     },
   },
-} as Meta
+})
 
 interface ArgTypes {
-  disabled: boolean
-  required: boolean
-  label: string
-  caption: string
-  type: string
+  disabled?: boolean
+  required?: boolean
+  label?: string
+  caption?: string
+  type?: string
 }
 
 /** A custom input that is not a Primer `TextInput` but still supports autowiring with `FormControl`. */
@@ -40,16 +40,18 @@ const CustomInput = (externalProps: {type: string}) => {
   return <input {...props} />
 }
 
-export const AutowiredCustomInput = ({
-  label = 'Custom input',
-  caption = 'This is not a Primer input, but it still has `aria-describedby` and similar attributes applied automatically',
-  required = false,
-  disabled = false,
-  type = 'text',
-}: ArgTypes) => (
-  <FormControl disabled={disabled} required={required}>
-    <FormControl.Label>{label}</FormControl.Label>
-    <CustomInput type={type} />
-    {caption && <FormControl.Caption>{caption}</FormControl.Caption>}
-  </FormControl>
-)
+export const AutowiredCustomInput = meta.story({
+  render: ({
+    label = 'Custom input',
+    caption = 'This is not a Primer input, but it still has `aria-describedby` and similar attributes applied automatically',
+    required = false,
+    disabled = false,
+    type = 'text',
+  }: ArgTypes) => (
+    <FormControl disabled={disabled} required={required}>
+      <FormControl.Label>{label}</FormControl.Label>
+      <CustomInput type={type} />
+      {caption && <FormControl.Caption>{caption}</FormControl.Caption>}
+    </FormControl>
+  ),
+})

@@ -1,23 +1,23 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {ProgressBar} from '.'
 import {Stack} from '../Stack'
 import {DotFillIcon} from '@primer/octicons-react'
 
-export default {
+const meta = preview.meta({
   title: 'Components/ProgressBar/Examples',
   component: ProgressBar,
-} as Meta<typeof ProgressBar>
+})
 
-export const WithVisibleTextValue = () => {
+export const WithVisibleTextValue = meta.story(() => {
   return (
     <>
       <ProgressBar progress={50} aria-label="Loading example" />
       <p style={{color: 'var(--fgColor-muted)', font: 'var(--text-body-shorthand-medium)'}}>50% completed</p>
     </>
   )
-}
+})
 
-export const MultipleSegments = () => {
+export const MultipleSegments = meta.story(() => {
   return (
     <>
       <ProgressBar>
@@ -53,4 +53,4 @@ export const MultipleSegments = () => {
       </Stack>
     </>
   )
-}
+})

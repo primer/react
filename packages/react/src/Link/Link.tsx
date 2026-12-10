@@ -8,10 +8,23 @@ import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphi
 
 type StyledLinkProps<As extends React.ElementType = 'a'> = {
   as?: As
-  /** @deprecated use CSS modules to style hover color */
+  /**
+   * Has no effect. Use CSS modules to style the hover color instead.
+   *
+   * @deprecated use CSS modules to style hover color
+   */
   hoverColor?: string
+  /**
+   * Uses a less prominent shade for Link color, and the default link shade on hover.
+   *
+   * @default false
+   */
   muted?: boolean
-  // Link inside a text block
+  /**
+   * Set to true for links adjacent to text, underlining them for clear visibility and improved accessibility.
+   *
+   * @default false
+   */
   inline?: boolean
 }
 
