@@ -522,8 +522,19 @@
     .PageLayoutContent {
       .ContentWrapper {
         .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
-          max-width: 100%;
           left: 0;
+        }
+
+        .Content:where([data-width='medium']) {
+          max-width: 768px;
+        }
+
+        .Content:where([data-width='large']) {
+          max-width: 1012px;
+        }
+
+        .Content:where([data-width='xlarge']) {
+          max-width: 1280px;
         }
       }
     }

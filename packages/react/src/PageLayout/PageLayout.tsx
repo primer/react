@@ -733,8 +733,8 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
       })
 
     React.useEffect(() => {
-      const wrapper = contentWrapperRef.current?.closest<HTMLElement>(`.${classes.PageLayoutWrapper}`)
       const pane = paneRef.current
+      const wrapper = pane?.closest<HTMLElement>(`.${classes.PageLayoutWrapper}`)
       const paneWrapper = pane?.parentElement
       const layoutRoot = wrapper?.parentElement
       if (!wrapper || !paneWrapper || !layoutRoot) return
@@ -748,7 +748,9 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
         const centeredContentWidth = availableWidth - 2 * paneOccupiedWidth
         const sidebarWidth = sidebarRef.current?.getBoundingClientRect().width ?? 0
         const shouldUseFallback =
-          centeredContentWidth <= 0 || (sidebarWidth > 0 && centeredContentWidth < paneOccupiedWidth)
+          centeredContentWidth <= 0 ||
+          centeredContentWidth < minPaneWidth ||
+          (sidebarWidth > 0 && centeredContentWidth < paneOccupiedWidth)
 
         if (shouldUseFallback) {
           wrapper.setAttribute('data-content-centering-fallback', 'true')
@@ -761,13 +763,13 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
       observer.observe(wrapper)
       observer.observe(paneWrapper)
       observer.observe(pane)
-      let observedSidebar: HTMLElement | null = null
+      const observed: {sidebar: HTMLElement | null} = {sidebar: null}
       const observeSidebar = () => {
         const sidebar = sidebarRef.current
-        if (observedSidebar !== sidebar) {
-          if (observedSidebar) observer.unobserve(observedSidebar)
+        if (observed.sidebar !== sidebar) {
+          if (observed.sidebar) observer.unobserve(observed.sidebar)
           if (sidebar) observer.observe(sidebar)
-          observedSidebar = sidebar
+          observed.sidebar = sidebar
         }
         updateCenteringFallback()
       }
@@ -784,7 +786,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
         wideViewportQuery.removeEventListener('change', updateCenteringFallback)
         wrapper.removeAttribute('data-content-centering-fallback')
       }
-    }, [columnGap, contentWrapperRef, paneRef, sidebarRef])
+    }, [columnGap, minPaneWidth, paneRef, sidebarRef])
 
     const mergedPaneRef = useMergedRefs(forwardRef, paneRef)
 
