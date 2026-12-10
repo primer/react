@@ -302,6 +302,6 @@ Files are in `/tmp/gh-aw/agent/component-api-grades/`. `NAME` is the component n
 | `NAME.diff`          | The component's changes since that audit, when only they changed |
 | `docgen.json`        | Parts and props of every component                               |
 
-Grade the components one at a time, in order. Use `sourceSha` as the audited SHA. Treat the verdicts in `NAME.previous.json` as hints. If `NAME.diff` exists, re-check every row whose evidence or citations touch a file in it, at `sourceSha`, and carry the other rows forward. Without `NAME.diff`, re-check every row. Never copy the previous audit file or only change its SHAs. Run tests from the repository root, and don't build while tests run.
+Grade the components one at a time, in order. Use `sourceSha` as the audited SHA. Treat the verdicts in `NAME.previous.json` as hints. If `NAME.diff` exists, carry a row forward only when nothing in the diff could change its verdict, and re-check the rest at `sourceSha`. Without `NAME.diff`, re-check every row. Never copy the previous audit file or only change its SHAs. Run tests from the repository root, and don't build while tests run.
 
 Write `NAME.audit.json`, or `NAME.skipped.md` with one sentence saying why. Then call `record_component_api_grades` once with the names you wrote audits for, or `noop` with a one-line reason if there are none.

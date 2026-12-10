@@ -73,14 +73,15 @@ export async function listComponents(root = repoRoot) {
 
 // Tests, fixtures and action pins in a shared input can't change a grade.
 const ignoredInputFile = file => /(^|\/)(__tests__|__fixtures__|fixtures)\/|\.test\.[cm]?[jt]sx?$/.test(file)
-const actionPin = /^\s*(-\s+)?uses:\s/
+// `uses: actions/setup-node@<sha> # v7` keeps `uses: actions/setup-node`.
+const actionPin = /^(\s*(?:-\s+)?uses:\s*[^@\s]+)@.*$/
 
 function hashText(text) {
   return createHash('sha1').update(text).digest('hex')
 }
 
 // A shared grading input as one ID: the Git object ID of a file, or a hash of a directory's files
-// without tests. The workflow's ID leaves out its action pins.
+// without tests. The workflow's ID leaves out the refs its actions are pinned to.
 export function gradingInputId(input, root = repoRoot, revision = 'HEAD') {
   const id = gitObject(input, root, revision)
   if (!id) return null
@@ -89,7 +90,7 @@ export function gradingInputId(input, root = repoRoot, revision = 'HEAD') {
     return hashText(
       text
         .split('\n')
-        .filter(line => !actionPin.test(line))
+        .map(line => line.replace(actionPin, '$1'))
         .join('\n'),
     )
   }

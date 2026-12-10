@@ -382,6 +382,11 @@ test('test files and action pins in shared inputs do not change their IDs', () =
     commit()
     assert.notEqual(ids()[0], before[0])
     assert.notEqual(ids()[1], before[1])
+
+    const body = ids()[1]
+    write(workflow, '---\nsteps:\n  - uses: actions/cache@bbb\n---\nGrade carefully.\n')
+    commit()
+    assert.notEqual(ids()[1], body)
   } finally {
     rmSync(root, {recursive: true, force: true})
   }
