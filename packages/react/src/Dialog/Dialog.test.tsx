@@ -66,6 +66,95 @@ describe('Dialog', () => {
     await expect.element(page.getByRole('dialog')).toHaveAttribute('data-component', 'ConfirmationDialog')
   })
 
+  it('forwards consumer data-*, aria-* and id props to the dialog element (#8952)', async () => {
+    render(
+      <Dialog
+        onClose={() => {}}
+        id="settings-dialog"
+        data-testid="settings-dialog"
+        data-foo="bar"
+        aria-describedby="settings-help"
+        aria-label="Settings"
+      >
+        Content
+      </Dialog>,
+    )
+    const dialog = page.getByRole('dialog').element()
+    expect(dialog).toHaveAttribute('id', 'settings-dialog')
+    expect(dialog).toHaveAttribute('data-testid', 'settings-dialog')
+    expect(dialog).toHaveAttribute('data-foo', 'bar')
+    // aria-describedby is Dialog-owned (wired to the subtitle id) and wins over the consumer value.
+    expect(dialog.getAttribute('aria-describedby')).not.toBe('settings-help')
+    expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
+    expect(dialog).toHaveAttribute('aria-label', 'Settings')
+  })
+
+  it('keeps Dialog-owned role and aria-labelledby over consumer values (#8952)', async () => {
+    render(
+      <Dialog onClose={() => {}} title="Settings" aria-labelledby="consumer-label">
+        Content
+      </Dialog>,
+    )
+    const dialog = page.getByRole('dialog').element()
+    expect(dialog.getAttribute('role')).toBe('dialog')
+    expect(dialog.getAttribute('aria-labelledby')).not.toBe('consumer-label')
+    expect(dialog.getAttribute('aria-labelledby')).toBeTruthy()
+    // The owned aria-labelledby still points at the rendered title.
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')).toHaveTextContent('Settings')
+  })
+
+  it('forwards Dialog.CloseButton props to the rendered IconButton (#8952)', async () => {
+    const onClose = vi.fn()
+    render(
+      <Dialog
+        onClose={() => {}}
+        renderHeader={() => (
+          <Dialog.Header>
+            <Dialog.CloseButton
+              onClose={onClose}
+              data-testid="close-settings"
+              data-foo="close"
+              id="close-button"
+              description="Close settings dialog"
+            />
+          </Dialog.Header>
+        )}
+      >
+        Content
+      </Dialog>,
+    )
+    const closeButton = page.getByTestId('close-settings').element()
+    expect(closeButton).toHaveAttribute('data-foo', 'close')
+    expect(closeButton).toHaveAttribute('id', 'close-button')
+    expect(closeButton).toHaveAttribute('data-component', 'Dialog.CloseButton')
+    await userEvent.click(closeButton)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('Dialog.Buttons renders a fragment with no wrapper element (#8952)', () => {
+    render(
+      <Dialog
+        onClose={() => {}}
+        renderFooter={() => (
+          <Dialog.Footer>
+            <Dialog.Buttons buttons={[{buttonType: 'primary', content: 'OK', id: 'footer-ok-button'}]} />
+          </Dialog.Footer>
+        )}
+      >
+        Content
+      </Dialog>,
+    )
+    const dialog = page.getByRole('dialog').element()
+    // Each button forwards its own props...
+    expect(dialog.querySelector('#footer-ok-button')).toBeInTheDocument()
+    // ...and Buttons adds no wrapper element of its own: the OK button is a
+    // direct child of Dialog.Footer.
+    const footer = dialog.querySelector('[data-component="Dialog.Footer"]')
+    expect(footer).toBeInTheDocument()
+    expect(footer?.contains(dialog.querySelector('#footer-ok-button'))).toBe(true)
+    expect(dialog.querySelector('#footer-ok-button')?.parentElement).toBe(footer)
+  })
+
   it('renders data-component hooks for Dialog subcomponents', () => {
     render(
       <Dialog

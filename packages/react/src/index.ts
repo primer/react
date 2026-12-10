@@ -113,7 +113,15 @@ export type {CounterLabelProps} from './CounterLabel'
 export {default as Details} from './Details'
 export type {DetailsProps} from './Details'
 export {Dialog} from './Dialog'
-export type {DialogProps, DialogHeaderProps, DialogButtonProps, DialogWidth, DialogHeight} from './Dialog'
+export type {
+  DialogProps,
+  DialogHeaderProps,
+  DialogButtonProps,
+  DialogButtonsProps,
+  DialogCloseButtonProps,
+  DialogWidth,
+  DialogHeight,
+} from './Dialog'
 export type {ConfirmationDialogProps} from './ConfirmationDialog/ConfirmationDialog'
 export {ConfirmationDialog} from './ConfirmationDialog/ConfirmationDialog'
 export {default as Flash} from './Flash'

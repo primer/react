@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState, type CSSProperties, type SyntheticEvent} from 'react'
-import type {ButtonProps} from '../Button'
+import type {ButtonProps, IconButtonProps} from '../Button'
 import {Button, IconButton} from '../Button'
 import {useMergedRefs, useOnEscapePress} from '../hooks'
 import {useFocusTrap} from '../hooks/useFocusTrap'
@@ -58,7 +58,26 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
 /**
  * Props to customize the rendering of the Dialog.
  */
-export interface DialogProps {
+export interface DialogProps
+  extends Omit<
+    React.HTMLAttributes<HTMLDivElement>,
+    | 'title'
+    | 'onClose'
+    | 'role'
+    | 'className'
+    | 'style'
+    | 'aria-labelledby'
+    | 'aria-describedby'
+    | 'aria-modal'
+    | 'data-component'
+    | 'data-width'
+    | 'data-height'
+    | 'data-has-footer'
+    | 'data-footer-button-layout'
+    | 'data-position-regular'
+    | 'data-position-narrow'
+    | 'data-align'
+  > {
   'data-component'?: string
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
@@ -174,11 +193,13 @@ export interface DialogProps {
   initialFocusRef?: React.RefObject<HTMLElement | null>
 
   /**
-   * Additional class names to apply to the dialog
+   * Additional class names to apply to the dialog. Combined with Dialog's
+   * own class; consumer classes do not replace it.
    */
   className?: string
   /**
-   * Additional styles to apply to the dialog
+   * Additional styles to apply to the dialog. Merged under Dialog-owned
+   * positioning custom properties other than `--dialog-width`.
    */
   style?: React.CSSProperties
 }
@@ -303,6 +324,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     initialFocusRef,
     className,
     style,
+    ...rest
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
@@ -424,6 +446,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
         >
           <div
             ref={mergedDialogRef}
+            {...rest}
             role={role}
             aria-labelledby={dialogLabelId}
             aria-describedby={dialogDescriptionId}
@@ -497,14 +520,22 @@ const Footer = React.forwardRef<HTMLDivElement, StyledFooterProps>(function Foot
 }) as PolymorphicForwardRefComponent<'div', StyledFooterProps>
 Footer.displayName = 'Dialog.Footer'
 
-const Buttons: React.FC<
-  React.PropsWithChildren<{
-    /**
-     * The buttons to render in the Dialog footer.
-     */
-    buttons: DialogButtonProps[]
-  }>
-> = ({buttons}) => {
+/**
+ * Props for `Dialog.Buttons`.
+ *
+ * `Buttons` renders a fragment, not a wrapper element, so it cannot accept
+ * or forward HTML attributes, handlers, or a ref to a DOM node. Put those
+ * props on `Dialog.Footer` (or below) instead. Each entry in `buttons`
+ * forwards its own Button props to the rendered `Button`.
+ */
+export type DialogButtonsProps = {
+  /**
+   * The buttons to render in the Dialog footer.
+   */
+  buttons: DialogButtonProps[]
+}
+
+const Buttons: React.FC<React.PropsWithChildren<DialogButtonsProps>> = ({buttons}) => {
   const providedButtonRef = buttons.find(button => button.autoFocus)?.ref
   const autoFocusRef = useRef<HTMLButtonElement>(null)
   const mergedRef = useMergedRefs(autoFocusRef, providedButtonRef)
@@ -541,19 +572,33 @@ const Buttons: React.FC<
   )
 }
 
-const CloseButton: React.FC<
-  React.PropsWithChildren<{
-    /**
-     * Callback for closing the Dialog
-     */
-    onClose: () => void
+/**
+ * Props for `Dialog.CloseButton`.
+ *
+ * Forwards `IconButton` props to the rendered close button, except:
+ * - `icon` is fixed to the close (X) icon,
+ * - `aria-label` is fixed to "Close" and `aria-labelledby` is not
+ *   accepted (consumers use `description` for a more specific
+ *   tooltip/accessible description),
+ * - `onClick` is derived from `onClose`,
+ * - `variant` is fixed to "invisible" unless overridden below (it is
+ *   applied before the forwarded props in the implementation),
+ * - `onKeyDown` is forwarded to the rendered `IconButton` as-is; the
+ *   default header supplies its own Escape-handles-close handler there.
+ */
+export type DialogCloseButtonProps = Omit<IconButtonProps, 'icon' | 'aria-label' | 'aria-labelledby' | 'onClick'> & {
+  /**
+   * Callback for closing the Dialog
+   */
+  onClose: () => void
 
-    /**
-     * Handle key presses on the close button.
-     */
-    onKeyDown?: React.KeyboardEventHandler
-  }>
-> = ({onClose, onKeyDown}) => {
+  /**
+   * Handle key presses on the close button.
+   */
+  onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>
+}
+
+const CloseButton: React.FC<React.PropsWithChildren<DialogCloseButtonProps>> = ({onClose, onKeyDown, ...rest}) => {
   return (
     <IconButton
       icon={XIcon}
@@ -562,6 +607,7 @@ const CloseButton: React.FC<
       onKeyDown={onKeyDown}
       variant="invisible"
       data-component="Dialog.CloseButton"
+      {...rest}
     />
   )
 }
