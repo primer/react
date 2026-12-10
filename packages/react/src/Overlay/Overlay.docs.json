@@ -70,8 +70,7 @@
     },
     {
       "name": "anchorSide",
-      "derive": true,
-      "type": "'inside-top' | 'inside-bottom' | 'inside-left' | 'inside-right' | 'inside-center' | 'outside-top' | 'outside-bottom' | 'outside-left' | 'outside-right'"
+      "derive": true
     },
     {
       "name": "top",

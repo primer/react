@@ -78,12 +78,12 @@
         },
         {
           "name": "align",
-          "type": "'start' | 'center' | 'end'",
+          "derive": true,
           "defaultValue": "'start'"
         },
         {
           "name": "side",
-          "type": "'inside-top' | 'inside-bottom' | 'inside-left' | 'inside-right' | 'inside-center' | 'outside-top' | 'outside-bottom' | 'outside-left' | 'outside-right'",
+          "derive": true,
           "defaultValue": "'outside-bottom'",
           "description": "Controls which side of the anchor the menu will appear. Submenus default to `'outside-right'`."
         },

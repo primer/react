@@ -333,9 +333,10 @@ const SubNav = React.forwardRef<HTMLUListElement, NavListSubNavProps>(({children
   }
 
   if (depth > 3) {
-    // TODO: write a more informative error message that directs people to rethink their IA
     // eslint-disable-next-line no-console
-    console.error('NavList.SubNav only supports four levels of nesting')
+    console.error(
+      'NavList.SubNav only supports four levels of nesting. Consider flattening your navigation hierarchy or rethinking your information architecture.',
+    )
     return null
   }
 

@@ -2,35 +2,37 @@
 
 ## Status
 
-| Stage    | Status                                                                                |
-| -------- | ------------------------------------------------------------------------------------- |
-| Approved | :white_check_mark:                                                                    |
-| Adopted  | :white_check_mark: remaining work here - https://github.com/github/primer/issues/4891 |
+| Stage          | State       |
+| -------------- | ----------- |
+| Status         | Accepted ✅ |
+| Implementation | Adopted ✅  |
 
 ## Context
 
 > **Note**
 > This ADR supersedes [`ADR 008`](./adr-008-interaction-tests.md)
 
-We author tests using a combination of Jest and Playwright. Typically, Jest is
-used for unit and integration tests and Playwright is used for Visual Regression
-Tests against our Storybook.
+> **Note**
+> The Playwright-for-component-interactions approach documented below was adopted at the time, but is no longer current. Component interaction tests now use Vitest browser mode; Playwright remains in use for visual regression tests and automated accessibility checks. The older tracker, [github/primer#4891](https://github.com/github/primer/issues/4891), was closed as not planned after the approach changed. See [Testing](../testing.md) for current guidance.
 
-In `ADR 008`, we proposed using Storybook's [`play`
-functions](https://storybook.js.org/docs/react/writing-stories/play-function) as
-the recommended way to author tests that require tests based on user
-interactions. In this ADR, we would like to revisit this decision.
+At the time of this ADR, tests used a combination of Jest and Playwright. Jest
+was typically used for unit and integration tests, and Playwright for visual
+regression tests against Storybook.
+
+[`ADR 008`](./adr-008-interaction-tests.md) proposed Storybook's [`play`
+functions](https://storybook.js.org/docs/react/writing-stories/play-function)
+for tests based on user interactions. This ADR revisited that decision.
 
 ## Decision
 
-For tests involving interaction, use Playwright to visit a storybook story and
-interact with the component directly. This will allow for easy integration with
-Visual Regression Testing and our automated accessibility testing (through axe).
-In order to perform interactions, use [actions from
-Playwright](https://playwright.dev/docs/input).
+At the time, the decision was to use Playwright to visit a Storybook story and
+interact with the component directly. This allowed integration with visual
+regression testing and automated accessibility testing (through axe). The
+decision recommended using [Playwright actions](https://playwright.dev/docs/input)
+for those interactions.
 
 ### Impact
 
-The impact of this decision is minimal as we only have one example of
-interaction stories, `UnderlineNav.interactions.stories.tsx`, and it has
-corresponding tests in Playwright.
+The impact of this decision was minimal at the time: there was one example of
+interaction stories, `UnderlineNav.interactions.stories.tsx`, with corresponding
+Playwright tests.

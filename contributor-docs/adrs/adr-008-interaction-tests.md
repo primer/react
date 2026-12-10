@@ -5,10 +5,11 @@
 
 ## Status
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | 🚧     |
+| Stage  | State                                                                |
+| ------ | -------------------------------------------------------------------- |
+| Status | Superseded by [ADR 017](./adr-017-interaction-tests-revisited.md) ⚠️ |
+
+This ADR was approved and partially adopted before ADR 017 replaced it.
 
 ## Context
 
@@ -31,8 +32,10 @@ After some peer recommendations, we found Storybook play functions to be a good 
 
 ## Decisions
 
-Going forward, we can use [storybook's play functions](https://storybook.js.org/docs/react/writing-stories/play-function) to write interaction tests for our components. Here's a document that describes [how to add and run these tests](../storybook-tests.md).
-Guidelines to make this easier -
+> **Note**
+> This decision was superseded by [ADR 017](./adr-017-interaction-tests-revisited.md). The guidance below describes the historical Storybook `play` function approach; for current interaction testing, see the [replacement guidance in Testing](../testing.md#interaction-tests).
+
+At the time, this ADR recommended using [Storybook's play functions](https://storybook.js.org/docs/react/writing-stories/play-function) to write interaction tests for our components. The historical approach used these guidelines:
 
 1. Create a new storybook file for your components and call them "interactions". Inside these files, we can import the stories from "examples" or "fixtures" and tack on play functions to them. This will create duplicate stories but with the added benefit of the tests appearing in the interactions add-on tab. This tab will let you step through your tests step by step, increasing visibility and debuggability.
 

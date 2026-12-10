@@ -22,7 +22,7 @@ This will display a table summary of all props found in `.docs.json` and ensure 
 
 #### Deriving Props from TS
 
-In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. A subcomponent named after another export from the same entry file (e.g. `Table` or `Table.Head` documented in `DataTable.docs.json`) maps to that export and its static properties. Any property marked as _derived_ that are not found within the TS source will throw an error.
+In order to derive a prop for a component from it's TS source, use the `"derive": true` flag within the given property. The `name` is the only other required property in order to map the appropriate property. This works for root `props` and for `subcomponents[].props`, where the subcomponent `name` (e.g. `ActionList.Item`) maps to the matching static property on the exported component. A subcomponent named after another export from the same entry file (e.g. `Table` or `Table.Head` documented in `DataTable.docs.json`) maps to that export and its static properties. The incremental lint check below reports derived props that cannot be extracted, including rows with handwritten fallback metadata.
 
 Derived types are printed as declared in the source (e.g. `typeof Group`, `React.ReactNode`), with these rules:
 
@@ -33,7 +33,49 @@ Derived types are printed as declared in the source (e.g. `typeof Group`, `React
 
 The description, `@default`, and `@deprecated` (which sets `deprecated: true`) come from the first local declaration with JSDoc, so docs from several declarations aren't joined. When no local declaration has JSDoc, TypeScript's docs for the prop are used, including docs inherited from a base type.
 
-Props that only come from third-party types such as `@types/react` are not derived, and their names are listed in `inheritedProps`. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
+Props declared by `@primer/behaviors` and `@github/relative-time-element` can also be derived, including accessor properties. Their type aliases are expanded unless exported from a public entry point of the component's package. Authored descriptions and defaults still override the dependency metadata.
+
+Props that only come from other third-party types such as `@types/react` are not derived, and their names are listed in `inheritedProps`. A prop that is re-declared locally on top of them (e.g. `React.HTMLProps<HTMLOptionElement> & {value: string}`) is derived from its local declaration.
+
+#### Intentional omissions
+
+Mark a prop declaration with `@internal` or `@private` when it is implementation plumbing and should not be documented:
+
+```tsx
+interface Props {
+  label: string
+  /** @internal */
+  internalState?: boolean
+}
+```
+
+The tags also apply to all properties declared directly within a tagged interface or type alias. Tags on the original declarations survive inheritance and `Pick`/`Omit`. Tag the original property or declaring type, not a wrapper alias around another type.
+
+Excluded props are absent from extracted `props` and listed separately in `excludedProps`. They are also omitted from generated docs, even if a handwritten or derived docs row still exists. Lint reports that stale row for removal. `@deprecated` remains public and is not an omission tag. Do not mark public props internal just to satisfy lint.
+
+#### Incremental lint
+
+Run from the repository root:
+
+```bash
+npm run lint:docs
+```
+
+CI checks all docs tables, including static subcomponents and sibling exports. New findings fail the command:
+
+- `prefer-derived`: a handwritten prop has the same extracted type and requiredness. An omitted `required` counts as optional. Set `derive: true`, remove matching fields, and retain contextual descriptions/defaults.
+- `redundant-override`: an individual derived field already matches TypeScript. Remove only that field.
+- `missing-docs`: an extracted public prop has no docs row. Document it or mark the actual private declaration.
+- `stale-prop` / `unresolved-derived-prop`: a documented prop no longer resolves. Explicit derivation is checked per prop even if the whole table cannot be resolved. Check for outdated docs or an extraction bug before removing the row.
+- `excluded-prop`: an internal/private prop is still listed in docs.
+- `unresolved-component`: a table has no supported component/type mapping, or extraction yielded no props for a nonempty table.
+- `missing-component`: an extracted static subcomponent has no docs table.
+
+Type matching ignores whitespace, comments, and string-literal quote style. It does not use fuzzy similarity, assignability, alias equivalence, or reordered unions. A different authored type or requiredness remains permitted. React/DOM and other unallowlisted dependency props do not trigger missing-docs or prefer-derived checks; contextual metadata overrides remain supported.
+
+Existing findings are recorded individually in `script/docgen-baseline.json`, so fixing one component is not a prerequisite for unrelated changes. View that backlog with `npm run lint:docs -- --report`. Resolved exceptions must be removed with `npm run lint:docs -- --prune-baseline`; this only removes entries and still fails on new findings.
+
+`npm run lint:docs -- --update-baseline` explicitly replaces the baseline with current findings. Use it only when intentionally accepting reviewed extraction gaps, not as the routine fix for a failing check. The initial backlog includes inherited wrapper APIs, generic/overloaded component extraction gaps, helper-type tables, and wildcard documentation such as `data-*`.
 
 #### Passthrough
 

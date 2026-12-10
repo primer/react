@@ -2,12 +2,11 @@
 
 ## Status
 
-Superseded by [ADR 010](./adr-010-drafts-are-experimental.md)
+| Stage  | State                                                            |
+| ------ | ---------------------------------------------------------------- |
+| Status | Superseded by [ADR 010](./adr-010-drafts-are-experimental.md) ⚠️ |
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | ✅     |
+This ADR was approved and adopted before ADR 010 replaced it.
 
 ## Context
 
