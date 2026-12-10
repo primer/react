@@ -26,6 +26,7 @@
     {"id": "components-banner-examples--with-announcement"}
   ],
   "props": [
+    {"name": "ref", "derive": true},
     {"name": "as", "derive": true},
     {"name": "render", "derive": true},
     {"name": "aria-label", "derive": true},
@@ -47,6 +48,7 @@
     {
       "name": "Banner.Title",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true, "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'"},
         {"name": "render", "derive": true}
       ]
@@ -54,6 +56,7 @@
     {
       "name": "Banner.Description",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -61,6 +64,7 @@
     {
       "name": "Banner.PrimaryAction",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -68,6 +72,7 @@
     {
       "name": "Banner.SecondaryAction",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -75,6 +80,7 @@
     {
       "name": "Banner.Root",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "variant", "derive": true},
@@ -89,6 +95,7 @@
     {
       "name": "Banner.Visual",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -96,6 +103,7 @@
     {
       "name": "Banner.Container",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -103,6 +111,7 @@
     {
       "name": "Banner.Content",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -110,6 +119,7 @@
     {
       "name": "Banner.Actions",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "primaryAction", "derive": true},
@@ -119,6 +129,7 @@
     {
       "name": "Banner.Close",
       "props": [
+        {"name": "ref", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
