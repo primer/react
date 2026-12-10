@@ -477,7 +477,6 @@ export type PageLayoutContentProps = {
   'data-component'?: string
 }
 
-// TODO: Account for pane width when centering content
 const Content: FCWithSlotMarker<React.PropsWithChildren<PageLayoutContentProps>> = ({
   as = 'main',
   'aria-label': label,
@@ -707,7 +706,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
     const position = isResponsiveValue(positionProp) ? 'end' : positionProp
     const dividerVariant = isResponsiveValue(dividerProp) ? 'none' : dividerProp
 
-    const {rowGap, columnGap, paneRef, contentWrapperRef, sidebarRef} = React.useContext(PageLayoutContext)
+    const {rowGap, columnGap, paneRef, contentWrapperRef} = React.useContext(PageLayoutContext)
 
     // Ref to the drag handle for updating ARIA attributes
     const handleRef = React.useRef<HTMLDivElement>(null)
@@ -731,62 +730,6 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
         onResizeEnd,
         currentWidth: controlledWidth,
       })
-
-    React.useEffect(() => {
-      const pane = paneRef.current
-      const wrapper = pane?.closest<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      const paneWrapper = pane?.parentElement
-      const layoutRoot = wrapper?.parentElement
-      if (!wrapper || !paneWrapper || !layoutRoot) return
-
-      const updateCenteringFallback = () => {
-        const paneWrapperStyle = getComputedStyle(paneWrapper)
-        const paneGap = parseFloat(paneWrapperStyle.marginLeft) + parseFloat(paneWrapperStyle.marginRight)
-        const availableWidth = wrapper.getBoundingClientRect().width
-        const paneWidth = pane.getBoundingClientRect().width
-        const paneOccupiedWidth = paneWidth + paneGap
-        const centeredContentWidth = availableWidth - 2 * paneOccupiedWidth
-        const sidebarWidth = sidebarRef.current?.getBoundingClientRect().width ?? 0
-        const shouldUseFallback =
-          centeredContentWidth <= 0 ||
-          centeredContentWidth < minPaneWidth ||
-          (sidebarWidth > 0 && centeredContentWidth < paneOccupiedWidth)
-
-        if (shouldUseFallback) {
-          wrapper.setAttribute('data-content-centering-fallback', 'true')
-        } else {
-          wrapper.removeAttribute('data-content-centering-fallback')
-        }
-      }
-
-      const observer = new ResizeObserver(updateCenteringFallback)
-      observer.observe(wrapper)
-      observer.observe(paneWrapper)
-      observer.observe(pane)
-      const observed: {sidebar: HTMLElement | null} = {sidebar: null}
-      const observeSidebar = () => {
-        const sidebar = sidebarRef.current
-        if (observed.sidebar !== sidebar) {
-          if (observed.sidebar) observer.unobserve(observed.sidebar)
-          if (sidebar) observer.observe(sidebar)
-          observed.sidebar = sidebar
-        }
-        updateCenteringFallback()
-      }
-      const mutationObserver = new MutationObserver(observeSidebar)
-      mutationObserver.observe(layoutRoot, {childList: true})
-      observeSidebar()
-      const wideViewportQuery = window.matchMedia('(min-width: 1012px)')
-      wideViewportQuery.addEventListener('change', updateCenteringFallback)
-      updateCenteringFallback()
-
-      return () => {
-        observer.disconnect()
-        mutationObserver.disconnect()
-        wideViewportQuery.removeEventListener('change', updateCenteringFallback)
-        wrapper.removeAttribute('data-content-centering-fallback')
-      }
-    }, [columnGap, minPaneWidth, paneRef, sidebarRef])
 
     const mergedPaneRef = useMergedRefs(forwardRef, paneRef)
 

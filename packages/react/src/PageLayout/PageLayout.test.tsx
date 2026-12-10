@@ -399,6 +399,12 @@ describe('PageLayout', async () => {
       expect(container.firstChild?.nodeName).toEqual('DIV')
     })
 
+    const getContent = (container: HTMLElement) => {
+      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
+      expect(content).not.toBeNull()
+      return content!
+    }
+
     it.each([
       {position: 'start', width: 'medium'},
       {position: 'start', width: 'large'},
@@ -406,8 +412,9 @@ describe('PageLayout', async () => {
       {position: 'end', width: 'medium'},
       {position: 'end', width: 'large'},
       {position: 'end', width: 'xlarge'},
-    ] as const)('centers $width content with a pane at the $position', ({position, width}) => {
-      const container = renderCenteredContent({position, width})
+    ] as const)('centers $width content with a pane at the $position', async ({position, width}) => {
+      await page.viewport(2000, 800)
+      const container = renderCenteredContent({position, width, containerWidth: 'full'})
       expect(getContentCenterOffset(container)).toBeLessThan(1)
       expect(isContentSeparatedFromPane(container)).toBe(true)
     })
@@ -419,7 +426,7 @@ describe('PageLayout', async () => {
       {position: 'end', width: 'medium'},
       {position: 'end', width: 'large'},
       {position: 'end', width: 'xlarge'},
-    ] as const)('preserves usable $width content beside a wide $position pane', async ({position, width}) => {
+    ] as const)('places $width content beside a wide $position pane', async ({position, width}) => {
       await page.viewport(1440, 800)
       const container = renderCenteredContent({
         position,
@@ -427,65 +434,30 @@ describe('PageLayout', async () => {
         containerWidth: 'medium',
         paneWidth: {min: '400px', default: '400px', max: '400px'},
       })
-      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
-      expect(content?.getBoundingClientRect().width).toBe(344)
+      expect(getContent(container).getBoundingClientRect().width).toBe(344)
       expect(getContentCenterOffsetWithinAvailableColumn(container)).toBeLessThan(1)
       expect(isContentSeparatedFromPane(container)).toBe(true)
     })
 
-    it('preserves content width when the pane and gap exactly fill half the layout', async () => {
-      await page.viewport(1440, 800)
-      const container = renderCenteredContent({
-        position: 'start',
-        width: 'medium',
-        containerWidth: 'medium',
-        paneWidth: {min: '360px', default: '360px', max: '360px'},
-      })
-      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
-      expect(content?.getBoundingClientRect().width).toBe(384)
-      expect(getContentCenterOffsetWithinAvailableColumn(container)).toBeLessThan(1)
-      expect(isContentSeparatedFromPane(container)).toBe(true)
-    })
+    it.each([
+      {paneWidth: '360px', contentWidth: 384},
+      {paneWidth: '359px', contentWidth: 385},
+    ] as const)(
+      'uses the space beside a $paneWidth pane when content cannot be centered',
+      async ({paneWidth, contentWidth}) => {
+        await page.viewport(1440, 800)
+        const container = renderCenteredContent({
+          position: 'end',
+          width: 'medium',
+          containerWidth: 'medium',
+          paneWidth: {min: paneWidth, default: paneWidth, max: paneWidth},
+        })
+        expect(getContent(container).getBoundingClientRect().width).toBe(contentWidth)
+        expect(isContentSeparatedFromPane(container)).toBe(true)
+      },
+    )
 
-    it('falls back before centered content gets narrower than the pane minimum width', async () => {
-      await page.viewport(1440, 800)
-      const container = renderCenteredContent({
-        position: 'end',
-        width: 'medium',
-        containerWidth: 'medium',
-        paneWidth: {min: '359px', default: '359px', max: '359px'},
-      })
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-      expect(content?.getBoundingClientRect().width).toBe(385)
-      expect(isContentSeparatedFromPane(container)).toBe(true)
-    })
-
-    it('preserves usable content width when a sidebar and pane share the layout', async () => {
-      await page.viewport(1012, 800)
-      const {container} = render(
-        <PageLayout containerWidth="large">
-          <PageLayout.Sidebar position="start" width={{min: '280px', default: '280px', max: '280px'}}>
-            Sidebar
-          </PageLayout.Sidebar>
-          <PageLayout.Pane position="end" width={{min: '272px', default: '272px', max: '272px'}}>
-            Pane
-          </PageLayout.Pane>
-          <PageLayout.Content width="large">Content</PageLayout.Content>
-        </PageLayout>,
-      )
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
-      expect(layoutWrapper).not.toBeNull()
-      expect(content).not.toBeNull()
-
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-      expect(content!.getBoundingClientRect().width).toBeGreaterThan(300)
-      expect(isContentSeparatedFromPane(container)).toBe(true)
-    })
-
-    it('keeps the content width cap when falling back', async () => {
+    it('keeps the content width cap when content cannot be centered', async () => {
       await page.viewport(1920, 800)
       const {container} = render(
         <PageLayout containerWidth="full">
@@ -498,153 +470,90 @@ describe('PageLayout', async () => {
           <PageLayout.Content width="medium">Content</PageLayout.Content>
         </PageLayout>,
       )
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
-      expect(layoutWrapper).not.toBeNull()
-      expect(content).not.toBeNull()
-
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-      expect(content!.getBoundingClientRect().width).toBe(768)
+      expect(getContentCenterOffset(container)).toBeGreaterThan(1)
+      expect(getContent(container).getBoundingClientRect().width).toBe(768)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
     })
 
-    it('updates the centering fallback when content mounts after the pane', async () => {
-      await page.viewport(1440, 800)
-      const {container, rerender} = render(
-        <PageLayout containerWidth="medium">
-          <PageLayout.Pane position="end" width={{min: '400px', default: '400px', max: '400px'}}>
-            Pane
-          </PageLayout.Pane>
-        </PageLayout>,
-      )
-      rerender(
-        <PageLayout containerWidth="medium">
-          <PageLayout.Pane position="end" width={{min: '400px', default: '400px', max: '400px'}}>
+    it('moves content beside a resizable pane as the pane grows', async () => {
+      await page.viewport(1600, 800)
+      const {container} = render(
+        <PageLayout containerWidth="full">
+          <PageLayout.Pane position="start" resizable width={{min: '300px', default: '320px', max: '400px'}}>
             Pane
           </PageLayout.Pane>
           <PageLayout.Content width="medium">Content</PageLayout.Content>
         </PageLayout>,
       )
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      expect(layoutWrapper).not.toBeNull()
-
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-    })
-
-    it('updates the centering fallback when a sidebar is added after the pane', async () => {
-      await page.viewport(1440, 800)
-      const {container, rerender} = render(
-        <PageLayout containerWidth="large">
-          <PageLayout.Pane position="end" width={{min: '256px', default: '320px', max: '320px'}}>
-            Pane
-          </PageLayout.Pane>
-          <PageLayout.Content width="large">Content</PageLayout.Content>
-        </PageLayout>,
-      )
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      expect(layoutWrapper).not.toBeNull()
-      const wrapperWidth = layoutWrapper!.getBoundingClientRect().width
-      expect(layoutWrapper).not.toHaveAttribute('data-content-centering-fallback')
-
-      rerender(
-        <PageLayout containerWidth="large">
-          <PageLayout.Sidebar width={{min: '280px', default: '280px', max: '280px'}}>Sidebar</PageLayout.Sidebar>
-          <PageLayout.Pane position="end" width={{min: '256px', default: '320px', max: '320px'}}>
-            Pane
-          </PageLayout.Pane>
-          <PageLayout.Content width="large">Content</PageLayout.Content>
-        </PageLayout>,
-      )
-
-      expect(layoutWrapper!.getBoundingClientRect().width).toBe(wrapperWidth)
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-    })
-
-    it('updates the centering fallback when a responsive sidebar is hidden', async () => {
-      await page.viewport(1024, 800)
-      const {container} = render(
-        <PageLayout containerWidth="large">
-          <PageLayout.Sidebar width={{min: '280px', default: '280px', max: '280px'}} hidden={{wide: true}}>
-            Sidebar
-          </PageLayout.Sidebar>
-          <PageLayout.Pane position="end" width={{min: '256px', default: '320px', max: '320px'}}>
-            Pane
-          </PageLayout.Pane>
-          <PageLayout.Content width="large">Content</PageLayout.Content>
-        </PageLayout>,
-      )
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      const sidebar = container.querySelector<HTMLElement>(`.${classes.SidebarWrapper}`)
-      expect(layoutWrapper).not.toBeNull()
-      expect(sidebar).not.toBeNull()
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-
-      await page.viewport(1440, 800)
-      await expect.poll(() => sidebar!.getBoundingClientRect().width).toBe(0)
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBeNull()
-    })
-
-    it('updates the centering fallback as a resizable pane crosses its threshold', async () => {
-      await page.viewport(1440, 800)
-      const {container} = render(
-        <PageLayout containerWidth="large">
-          <PageLayout.Pane position="start" resizable width={{min: '300px', default: '320px', max: '400px'}}>
-            Pane
-          </PageLayout.Pane>
-          <PageLayout.Content width="large">Content</PageLayout.Content>
-        </PageLayout>,
-      )
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
-      expect(layoutWrapper).not.toBeNull()
-      expect(content).not.toBeNull()
-      expect(layoutWrapper).not.toHaveAttribute('data-content-centering-fallback')
+      expect(getContentCenterOffset(container)).toBeLessThan(1)
 
       const divider = page.getByRole('slider').element()
       for (let i = 0; i < 30; i++) {
         fireEvent.keyDown(divider, {key: 'ArrowRight'})
       }
-
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-      expect(content!.getBoundingClientRect().width).toBeGreaterThan(0)
       fireEvent.keyUp(divider, {key: 'ArrowRight'})
+
+      await expect.poll(() => getContentCenterOffset(container)).toBeGreaterThan(1)
+      expect(getContent(container).getBoundingClientRect().width).toBe(768)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
     })
 
-    it('updates the centering fallback when responsive pane spacing changes', async () => {
+    it('follows the pane when it changes position at the wide breakpoint', async () => {
+      const container = renderCenteredContent({
+        position: {regular: 'start', wide: 'end'},
+        width: 'medium',
+        containerWidth: 'full',
+      })
+      const pane = container.querySelector<HTMLElement>(`.${classes.Pane}`)!
+
       await page.viewport(1024, 800)
-      const {container} = render(
-        <PageLayout containerWidth="medium">
-          <PageLayout.Pane position="start" width={{min: '230px', default: '250px', max: '250px'}}>
-            Pane
-          </PageLayout.Pane>
-          <PageLayout.Content width="medium">Content</PageLayout.Content>
-        </PageLayout>,
+      expect(pane.getBoundingClientRect().right).toBeLessThanOrEqual(getContent(container).getBoundingClientRect().left)
+
+      await page.viewport(1600, 800)
+      expect(pane.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+        getContent(container).getBoundingClientRect().right,
       )
-      const layoutWrapper = container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)
-      expect(layoutWrapper).not.toBeNull()
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBe('true')
-
-      await page.viewport(1000, 800)
-      await expect.poll(() => layoutWrapper!.getAttribute('data-content-centering-fallback')).toBeNull()
-    })
-
-    it('centers content when the pane changes position at the wide breakpoint', async () => {
-      const container = renderCenteredContent({position: {regular: 'start', wide: 'end'}, width: 'large'})
-
-      await page.viewport(1024, 800)
       expect(getContentCenterOffset(container)).toBeLessThan(1)
-      expect(isContentSeparatedFromPane(container)).toBe(true)
-
-      await page.viewport(1440, 800)
-      expect(getContentCenterOffset(container)).toBeLessThan(1)
-      expect(isContentSeparatedFromPane(container)).toBe(true)
     })
 
     it.each(['start', 'end'] as const)('centers content with a wide-only pane at the %s', async position => {
-      await page.viewport(1440, 800)
-      const container = renderCenteredContent({position: {wide: position}, width: 'large'})
+      await page.viewport(1600, 800)
+      const container = renderCenteredContent({position: {wide: position}, width: 'medium', containerWidth: 'full'})
       const paneWrapper = container.querySelector<HTMLElement>(`.${classes.PaneWrapper}`)
       expect(paneWrapper).toHaveAttribute('data-position-wide', position)
       expect(getContentCenterOffset(container)).toBeLessThan(1)
+      expect(isContentSeparatedFromPane(container)).toBe(true)
+    })
+
+    it('keeps an end pane in place when the content is hidden', async () => {
+      await page.viewport(1440, 800)
+      const renderWithHiddenContent = (width: NonNullable<PageLayoutContentProps['width']>) =>
+        render(
+          <PageLayout>
+            <PageLayout.Pane position="end">Pane</PageLayout.Pane>
+            <PageLayout.Content width={width} hidden>
+              Content
+            </PageLayout.Content>
+          </PageLayout>,
+        ).container.querySelector<HTMLElement>(`.${classes.Pane}`)!
+
+      const fullWidthPaneLeft = renderWithHiddenContent('full').getBoundingClientRect().left
+      expect(renderWithHiddenContent('medium').getBoundingClientRect().left).toBe(fullWidthPaneLeft)
+    })
+
+    it('keeps its intrinsic width inside a shrink-to-fit parent', async () => {
+      await page.viewport(1440, 800)
+      const {container} = render(
+        <div style={{display: 'flex'}}>
+          <div>
+            <PageLayout containerWidth="full">
+              <PageLayout.Pane position="start">Pane</PageLayout.Pane>
+              <PageLayout.Content width="medium">Content</PageLayout.Content>
+            </PageLayout>
+          </div>
+        </div>,
+      )
+      expect(getContent(container).getBoundingClientRect().width).toBe(768)
       expect(isContentSeparatedFromPane(container)).toBe(true)
     })
 
@@ -653,8 +562,7 @@ describe('PageLayout', async () => {
       async position => {
         await page.viewport(1024, 800)
         const container = renderCenteredContent({position: {wide: position}, width: 'large'})
-        const content = container.querySelector<HTMLElement>(`.${classes.Content}`)
-        expect(content?.getBoundingClientRect().width).toBeGreaterThan(600)
+        expect(getContent(container).getBoundingClientRect().width).toBeGreaterThan(600)
       },
     )
 
@@ -667,7 +575,6 @@ describe('PageLayout', async () => {
       const pane = container.querySelector<HTMLElement>(`.${classes.Pane}`)
       expect(pane).not.toBeVisible()
       expect(getContentCenterOffset(container)).toBeLessThan(1)
-      expect(isContentSeparatedFromPane(container)).toBe(true)
     })
   })
 

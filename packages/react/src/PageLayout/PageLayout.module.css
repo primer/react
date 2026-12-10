@@ -70,7 +70,6 @@
 }
 
 .PageLayoutWrapper {
-  container-type: inline-size;
   display: flex;
   margin-right: auto;
   margin-left: auto;
@@ -105,6 +104,47 @@
   @media (--viewportRange-narrow) {
     flex-direction: column;
   }
+
+  /*
+    Center width-constrained content on the whole layout when a pane is beside it.
+    The pane sits in an outer 1fr column whose minimum is the pane's own width, so
+    content moves next to the pane when there isn't room to center it.
+  */
+  /* stylelint-disable selector-pseudo-class-disallowed-list, selector-max-compound-selectors -- direct children only, so nested layouts don't match */
+  @media screen and (min-width: 768px) {
+    &:has(> .PaneWrapper):has(> .ContentWrapper > .Content:where([data-width='medium'])) {
+      --content-max-width: 768px;
+    }
+
+    &:has(> .PaneWrapper):has(> .ContentWrapper > .Content:where([data-width='large'])) {
+      --content-max-width: 1012px;
+    }
+
+    &:has(> .PaneWrapper):has(> .ContentWrapper > .Content:where([data-width='xlarge'])) {
+      --content-max-width: 1280px;
+    }
+
+    &:where(
+        :has(> .PaneWrapper):has(
+            > .ContentWrapper > .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge'])
+          )
+      ) {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, var(--content-max-width)) 1fr;
+    }
+
+    /* Keep the flex layout when the content region is hidden */
+    &:where(:has(> .ContentWrapper:where([data-is-hidden='true'], [data-is-hidden-regular='true']))) {
+      display: flex;
+    }
+  }
+
+  @media (--viewportRange-wide) {
+    &:where(:has(> .ContentWrapper:where([data-is-hidden-wide='true']))) {
+      display: flex;
+    }
+  }
+  /* stylelint-enable selector-pseudo-class-disallowed-list, selector-max-compound-selectors */
 }
 
 .HorizontalDivider {
@@ -359,6 +399,8 @@
   min-width: 1px;
   flex-direction: column;
   order: var(--region-order-content);
+  grid-row: 1;
+  grid-column: 2;
 
   /* Set flex-basis to 0% to allow flex-grow to control the width of the content region.
       Without this, the content region could wrap onto a different line
@@ -416,128 +458,6 @@
 
   &:where([data-width='xlarge']) {
     max-width: 1280px;
-  }
-}
-
-@media screen and (min-width: 768px) {
-  .PageLayoutContent {
-    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(> .PaneWrapper:where([data-position], [data-position-regular])) {
-      .Content:where([data-width='medium']) {
-        max-width: max(0px, min(768px, calc(100% - (100cqw - 100%))));
-      }
-
-      .Content:where([data-width='large']) {
-        max-width: max(0px, min(1012px, calc(100% - (100cqw - 100%))));
-      }
-
-      .Content:where([data-width='xlarge']) {
-        max-width: max(0px, min(1280px, calc(100% - (100cqw - 100%))));
-      }
-    }
-
-    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(
-        > .PaneWrapper:where(:not([data-is-hidden='true']):not([data-is-hidden-regular='true']))[data-position='start'],
-        > .PaneWrapper:where(
-            :not([data-is-hidden='true']):not([data-is-hidden-regular='true'])
-          )[data-position-regular='start']
-      ) {
-      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
-        position: relative;
-        left: calc((100% - 100cqw) / 2);
-      }
-    }
-
-    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(
-        > .PaneWrapper:where(:not([data-is-hidden='true']):not([data-is-hidden-regular='true']))[data-position='end'],
-        > .PaneWrapper:where(
-            :not([data-is-hidden='true']):not([data-is-hidden-regular='true'])
-          )[data-position-regular='end']
-      ) {
-      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
-        position: relative;
-        left: calc((100cqw - 100%) / 2);
-      }
-    }
-  }
-}
-
-@media (--viewportRange-wide) {
-  .PageLayoutContent {
-    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(> .PaneWrapper:where([data-position-wide])) {
-      .Content:where([data-width='medium']) {
-        max-width: max(0px, min(768px, calc(100% - (100cqw - 100%))));
-      }
-
-      .Content:where([data-width='large']) {
-        max-width: max(0px, min(1012px, calc(100% - (100cqw - 100%))));
-      }
-
-      .Content:where([data-width='xlarge']) {
-        max-width: max(0px, min(1280px, calc(100% - (100cqw - 100%))));
-      }
-    }
-
-    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(
-        > .PaneWrapper:where([data-is-hidden-wide='true'])[data-position],
-        > .PaneWrapper:where([data-is-hidden-wide='true'])[data-position-regular]
-      ) {
-      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
-        left: 0;
-      }
-    }
-
-    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(
-        > .PaneWrapper:where(
-            :not([data-is-hidden='true']):not([data-is-hidden-regular='true']):not([data-is-hidden-wide='true'])
-          )[data-position-wide='start']
-      ) {
-      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
-        position: relative;
-        left: calc((100% - 100cqw) / 2);
-      }
-    }
-
-    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to PageLayoutContent to avoid broad matching */
-    &:has(
-        > .PaneWrapper:where(
-            :not([data-is-hidden='true']):not([data-is-hidden-regular='true']):not([data-is-hidden-wide='true'])
-          )[data-position-wide='end']
-      ) {
-      .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
-        position: relative;
-        left: calc((100cqw - 100%) / 2);
-      }
-    }
-  }
-}
-
-@media screen and (min-width: 768px) {
-  .PageLayoutWrapper:where([data-content-centering-fallback='true']) {
-    .PageLayoutContent {
-      .ContentWrapper {
-        .Content:where([data-width='medium'], [data-width='large'], [data-width='xlarge']) {
-          left: 0;
-        }
-
-        .Content:where([data-width='medium']) {
-          max-width: 768px;
-        }
-
-        .Content:where([data-width='large']) {
-          max-width: 1012px;
-        }
-
-        .Content:where([data-width='xlarge']) {
-          max-width: 1280px;
-        }
-      }
-    }
   }
 }
 
@@ -611,6 +531,9 @@
       margin-left: var(--spacing-column);
       flex-direction: row-reverse;
       order: var(--region-order-pane-end);
+      grid-row: 1;
+      grid-column: 3;
+      justify-self: end;
     }
 
     &:where([data-position='start']) {
@@ -618,6 +541,9 @@
       margin-right: var(--spacing-column);
       flex-direction: row;
       order: var(--region-order-pane-start);
+      grid-row: 1;
+      grid-column: 1;
+      justify-self: start;
     }
 
     &:where([data-position-regular='end']) {
@@ -625,6 +551,9 @@
       margin-left: var(--spacing-column);
       flex-direction: row-reverse;
       order: var(--region-order-pane-end);
+      grid-row: 1;
+      grid-column: 3;
+      justify-self: end;
     }
 
     &:where([data-position-regular='start']) {
@@ -632,6 +561,9 @@
       margin-right: var(--spacing-column);
       flex-direction: row;
       order: var(--region-order-pane-start);
+      grid-row: 1;
+      grid-column: 1;
+      justify-self: start;
     }
   }
 
@@ -645,6 +577,9 @@
       margin-left: var(--spacing-column);
       flex-direction: row-reverse;
       order: var(--region-order-pane-end);
+      grid-row: 1;
+      grid-column: 3;
+      justify-self: end;
     }
 
     &:where([data-position-wide='start']) {
@@ -652,6 +587,9 @@
       margin-right: var(--spacing-column);
       flex-direction: row;
       order: var(--region-order-pane-start);
+      grid-row: 1;
+      grid-column: 1;
+      justify-self: start;
     }
   }
 }
