@@ -24,8 +24,8 @@ export type RenderPartProps<RenderProps extends object, State> = Omit<
     partOptions: {
       /** Part name used in errors and as the default `data-component` value. */
       name: string
-      /** Element rendered when neither `as` nor `render` is provided. */
-      defaultElement: React.ElementType
+      /** Element rendered when neither `as` nor `render` is provided. Defaults to `'div'`. */
+      defaultElement?: React.ElementType
       as?: React.ElementType
       render?: PartRenderProp<RenderProps, State>
       /** Selector applied to host elements and render functions. Defaults to `name`; `null` omits it. */
@@ -56,7 +56,7 @@ function getSelectorProps(
 }
 
 const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, unknown>, 'ref'>>(function RenderPart(
-  {partOptions: {name, defaultElement, as: asProp, render, state, dataComponent}, ...props},
+  {partOptions: {name, defaultElement = 'div', as: asProp, render, state, dataComponent}, ...props},
   ref,
 ) {
   validateRenderProp(name, asProp, render)

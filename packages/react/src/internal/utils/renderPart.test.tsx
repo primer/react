@@ -48,6 +48,11 @@ const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttribu
 )
 
 describe('RenderPart', () => {
+  it('renders a div when no default element is given', () => {
+    const {container} = render(<RenderPart partOptions={{name: 'TestPart'}} />)
+    expect(container.firstElementChild?.tagName).toBe('DIV')
+  })
+
   it('drops the default name the render element replaces', async () => {
     render(
       <Part
