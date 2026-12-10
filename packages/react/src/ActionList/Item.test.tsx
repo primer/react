@@ -4,6 +4,7 @@ import {render as HTMLRender, fireEvent, act} from '@testing-library/react'
 import React, {type JSX} from 'react'
 import {ActionList} from '.'
 import {AnchoredOverlay} from '../AnchoredOverlay'
+import {ActionMenu} from '../ActionMenu'
 import {BookIcon} from '@primer/octicons-react'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionList.module.css'
@@ -168,6 +169,82 @@ describe('ActionList.Item', () => {
 
     expect(onSelect).not.toHaveBeenCalled()
     expect(onClick).toHaveBeenCalledTimes(1)
+  })
+  it('should skip onSelect when onClick prevents the default action', async () => {
+    const onSelect = vi.fn()
+    const onClick = vi.fn((event: React.MouseEvent<HTMLElement>) => event.preventDefault())
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
+          Item
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+  it('should call a callback passed as both onClick and onSelect once', async () => {
+    const onAction = vi.fn()
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Item role="option" onSelect={onAction} onClick={onAction}>
+          Item
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+    expect(onAction).toHaveBeenCalledTimes(1)
+  })
+  it('should keep an enclosing menu open when an item has onClick without onSelect', async () => {
+    const onClick = vi.fn()
+    HTMLRender(
+      <ActionMenu>
+        <ActionMenu.Button>Open menu</ActionMenu.Button>
+        <ActionMenu.Overlay>
+          <ActionList>
+            {/* eslint-disable-next-line primer-react/prefer-action-list-item-onselect */}
+            <ActionList.Item onClick={onClick}>Item</ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Open menu'}))
+    await userEvent.click(page.getByRole('menuitem', {name: 'Item', exact: true}))
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await expect.element(page.getByRole('menu')).toBeInTheDocument()
+  })
+  it('should open an overlay anchored to an item whose onSelect prevents the default action', async () => {
+    function AnchorItem() {
+      const [open, setOpen] = React.useState(false)
+      return (
+        <ActionList role="menu">
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAnchor={anchorProps => (
+              <ActionList.Item {...anchorProps} role="menuitem" onSelect={event => event.preventDefault()}>
+                Select a repository
+              </ActionList.Item>
+            )}
+          >
+            <div>Picker</div>
+          </AnchoredOverlay>
+        </ActionList>
+      )
+    }
+    HTMLRender(<AnchorItem />)
+
+    await userEvent.click(page.getByRole('menuitem', {name: 'Select a repository'}))
+
+    await expect.element(page.getByText('Picker')).toBeInTheDocument()
   })
   it('should skip onSelect on disabled items', async () => {
     HTMLRender(<SingleSelectListStory />)

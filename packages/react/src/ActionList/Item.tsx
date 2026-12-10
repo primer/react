@@ -83,6 +83,9 @@ const slotsConfig = {...baseSlots, description: Description}
 const selectableRoles = ['menuitemradio', 'menuitemcheckbox', 'option', 'treeitem']
 const listRoleTypes = ['listbox', 'menu', 'list', 'tree']
 
+const isTrailingActionClick = (event: React.MouseEvent<HTMLElement>) =>
+  event.target instanceof Element && event.target.closest('[data-component="ActionList.TrailingAction"]') !== null
+
 const UnwrappedItem = <As extends React.ElementType = 'li'>(
   {
     variant = 'default',
@@ -194,13 +197,22 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
 
   const composedClickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
-      const target = event.target
-      const isTrailingActionClick =
-        target instanceof Element && target.closest('[data-component="ActionList.TrailingAction"]')
-      if (!isTrailingActionClick) clickHandler(event)
-      onClickUser?.(event)
+      // Without onSelect, a consumer onClick replaces the internal click handling, so the item never
+      // runs afterSelect. Items that anchor a nested picker inside a menu rely on this.
+      if (onClickUser && !onSelectUser) {
+        onClickUser(event)
+        return
+      }
+      // The consumer onClick runs first and can call preventDefault() to skip selection.
+      // A callback passed as both onClick and onSelect runs once.
+      if (onClickUser && onClickUser !== onSelectUser) {
+        onClickUser(event)
+        if (event.defaultPrevented) return
+      }
+      if (isTrailingActionClick(event)) return
+      clickHandler(event)
     },
-    [clickHandler, onClickUser],
+    [clickHandler, onClickUser, onSelectUser],
   )
 
   const keyPressHandler = React.useCallback(
