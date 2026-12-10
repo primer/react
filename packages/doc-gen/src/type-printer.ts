@@ -22,6 +22,20 @@ export function isThirdPartySource(sourceFile: ts.SourceFile): boolean {
   return sourceFile.fileName.includes('/node_modules/')
 }
 
+export function isDerivableSource(sourceFile: ts.SourceFile): boolean {
+  if (!isThirdPartySource(sourceFile)) {
+    return true
+  }
+
+  const packagePath = sourceFile.fileName.slice(
+    sourceFile.fileName.lastIndexOf('/node_modules/') + '/node_modules/'.length,
+  )
+
+  return ['@primer/behaviors/', '@github/relative-time-element/'].some(packageName =>
+    packagePath.startsWith(packageName),
+  )
+}
+
 /**
  * Print a type through the checker, without truncation
  */
@@ -116,7 +130,7 @@ function expandInternalAlias(
 }
 
 /**
- * A type alias declared in local source that isn't exported from a public entry point
+ * A type alias from a derivable source that isn't exported from a public entry point
  */
 function isInternalAlias(context: TypePrinterContext, symbol: ts.Symbol | undefined): boolean {
   const aliasDeclaration = symbol?.declarations?.find(ts.isTypeAliasDeclaration)
@@ -126,7 +140,7 @@ function isInternalAlias(context: TypePrinterContext, symbol: ts.Symbol | undefi
       aliasDeclaration &&
       context.publicSymbols &&
       !context.publicSymbols.has(symbol) &&
-      !isThirdPartySource(aliasDeclaration.getSourceFile()),
+      isDerivableSource(aliasDeclaration.getSourceFile()),
   )
 }
 

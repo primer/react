@@ -227,13 +227,13 @@
     },
     {
       "name": "align",
-      "type": "'start' | 'center' | 'end'",
+      "derive": true,
       "defaultValue": "'start'",
       "description": "Determines the alignment of the panel relative to the anchor. `start` aligns the left edge of the panel with the left edge of the anchor."
     },
     {
       "name": "displayInViewport",
-      "type": "boolean",
+      "derive": true,
       "defaultValue": "false",
       "description": "If true, the panel will attempt to fit entirely into the visible viewport, without having to scroll."
     },

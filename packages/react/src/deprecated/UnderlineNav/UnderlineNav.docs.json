@@ -8,18 +8,15 @@
   "props": [
     {
       "name": "actions",
-      "type": "React.ReactNode",
-      "description": "Place another element, such as a button, to the opposite side of the navigation items."
+      "derive": true
     },
     {
       "name": "align",
-      "type": "'right'",
-      "description": "Use `right` to have navigation items aligned right."
+      "derive": true
     },
     {
       "name": "full",
-      "type": "boolean",
-      "description": "Used to make navigation fill the width of the container."
+      "derive": true
     },
     {
       "name": "aria-label",
@@ -32,17 +29,12 @@
       "name": "UnderlineNav.Link",
       "props": [
         {
-          "name": "as",
-          "type": "React.ElementType",
-          "defaultValue": "'a'"
-        },
-        {
           "name": "href",
           "type": "string"
         },
         {
           "name": "selected",
-          "type": "boolean"
+          "derive": true
         }
       ]
     }

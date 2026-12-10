@@ -1,7 +1,7 @@
 {
   "name": "@primer/react",
   "type": "module",
-  "version": "38.48.0",
+  "version": "38.49.0",
   "description": "An implementation of GitHub's Primer Design System using React",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -76,7 +76,7 @@
   },
   "dependencies": {
     "@github/mini-throttle": "^2.1.1",
-    "@github/relative-time-element": "^5.0.0",
+    "@github/relative-time-element": "^5.5.0",
     "@lit-labs/react": "1.2.1",
     "@oddbird/popover-polyfill": "^0.7.3",
     "@primer/behaviors": "^1.10.3",
