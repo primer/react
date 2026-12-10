@@ -17,6 +17,7 @@ import {
   findPreviousArtifacts,
   listComponents,
   gradeArtifactName,
+  gradingInputId,
   planRun,
   touchedComponents,
 } from './component-api-health.mjs'
@@ -331,5 +332,41 @@ test('prepare writes the component list, audited source SHA and previous audits'
     assert.equal(JSON.parse(readFileSync(path.join(out, 'components.json'), 'utf8')).sourceSha, prSha)
   } finally {
     rmSync(dir, {recursive: true, force: true})
+  }
+})
+
+test('test files and action pins in shared inputs do not change their IDs', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'component-api-inputs-'))
+  const git = (...args) => spawnSync('git', args, {cwd: root, encoding: 'utf8'})
+  const write = (file, text) => {
+    mkdirSync(path.join(root, path.dirname(file)), {recursive: true})
+    writeFileSync(path.join(root, file), text)
+  }
+  const commit = () => {
+    git('add', '-A')
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
+  }
+  const ids = () => [gradingInputId('packages/doc-gen/src', root), gradingInputId(workflow, root)]
+  const workflow = '.github/workflows/component-api-health.md'
+  try {
+    git('init', '-q')
+    write('packages/doc-gen/src/index.ts', 'export {}')
+    write('packages/doc-gen/src/__tests__/index.test.ts', 'a')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@aaa\n---\nGrade.\n')
+    commit()
+    const before = ids()
+
+    write('packages/doc-gen/src/__tests__/index.test.ts', 'b')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@bbb\n---\nGrade.\n')
+    commit()
+    assert.deepEqual(ids(), before)
+
+    write('packages/doc-gen/src/index.ts', 'export const a = 1')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@bbb\n---\nGrade carefully.\n')
+    commit()
+    assert.notEqual(ids()[0], before[0])
+    assert.notEqual(ids()[1], before[1])
+  } finally {
+    rmSync(root, {recursive: true, force: true})
   }
 })

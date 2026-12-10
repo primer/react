@@ -158,9 +158,10 @@ steps:
       harness=()
       if [ -s "$dir/harness.json" ]; then harness=(--harness "$dir/harness.json"); fi
       node script/component-api-checks.mjs doc-gen > "$dir/docgen.json"
+      node script/component-api-checks.mjs type-check > "$dir/type-check.json"
       node -e 'for (const name of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).components) console.log(name)' "$dir/components.json" |
         while IFS= read -r name; do
-          node script/component-api-checks.mjs "$name" --type-check --doc-gen "$dir/docgen.json" "${harness[@]}" > "$dir/${name// /-}.checks.json"
+          node script/component-api-checks.mjs "$name" --type-check-result "$dir/type-check.json" --doc-gen "$dir/docgen.json" "${harness[@]}" > "$dir/${name// /-}.checks.json"
         done
   - name: Write the check catalog
     run: node script/component-api-checks.mjs catalog > /tmp/gh-aw/agent/component-api-grades/catalog.md

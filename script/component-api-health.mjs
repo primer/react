@@ -71,9 +71,45 @@ export async function listComponents(root = repoRoot) {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-// What a grade depends on: the component's directory and the shared grading inputs, as Git object IDs.
+// Tests, fixtures and action pins in a shared input can't change a grade.
+const ignoredInputFile = file => /(^|\/)(__tests__|__fixtures__|fixtures)\/|\.test\.[cm]?[jt]sx?$/.test(file)
+const actionPin = /^\s*(-\s+)?uses:\s/
+
+function hashText(text) {
+  return createHash('sha1').update(text).digest('hex')
+}
+
+// A shared grading input as one ID: the Git object ID of a file, or a hash of a directory's files
+// without tests. The workflow's ID leaves out its action pins.
+export function gradingInputId(input, root = repoRoot, revision = 'HEAD') {
+  const id = gitObject(input, root, revision)
+  if (!id) return null
+  if (input.endsWith('.md') && input.startsWith('.github/workflows/')) {
+    const text = git(['cat-file', 'blob', id], root)
+    return hashText(
+      text
+        .split('\n')
+        .filter(line => !actionPin.test(line))
+        .join('\n'),
+    )
+  }
+  if (git(['cat-file', '-t', id], root) !== 'tree') return id
+  const files = git(['ls-tree', '-r', revision, '--', input], root)
+    .split('\n')
+    .filter(line => line && !ignoredInputFile(line.slice(line.indexOf('\t') + 1)))
+  return hashText(files.join('\n'))
+}
+
+const inputIds = new Map()
+function gradingInputIds(root) {
+  if (!inputIds.has(root))
+    inputIds.set(root, Object.fromEntries(gradingInputs.map(input => [input, gradingInputId(input, root)])))
+  return inputIds.get(root)
+}
+
+// What a grade depends on: the component's directory and the shared grading inputs.
 export function fingerprintComponent(component, root = repoRoot, sourceRevision = 'HEAD') {
-  const inputs = Object.fromEntries(gradingInputs.map(input => [input, gitObject(input, root)]))
+  const inputs = gradingInputIds(root)
   const source = gitObject(component.directory, root, sourceRevision)
   const fingerprint = createHash('sha256').update(JSON.stringify({source, inputs})).digest('hex')
   return {fingerprint, source, inputs}
