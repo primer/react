@@ -53,42 +53,6 @@ export const WithSubItems = meta.story(() => (
   </PageLayout>
 ))
 
-export const WithSubItemsAndIcons = meta.story(() => (
-  <PageLayout>
-    <PageLayout.Pane position="start">
-      <NavList>
-        <NavList.Item defaultOpen>
-          <NavList.LeadingVisual>
-            <RepoIcon />
-          </NavList.LeadingVisual>
-          Repository
-          <NavList.SubNav>
-            <NavList.Item href="#">Code</NavList.Item>
-            <NavList.Item href="#">Issues</NavList.Item>
-          </NavList.SubNav>
-        </NavList.Item>
-        <NavList.Item defaultOpen>
-          <NavList.LeadingVisual>
-            <PeopleIcon />
-          </NavList.LeadingVisual>
-          Community
-          <NavList.SubNav>
-            <NavList.Item href="#">Discussions</NavList.Item>
-            <NavList.Item href="#">Contributors</NavList.Item>
-          </NavList.SubNav>
-        </NavList.Item>
-        <NavList.Item href="#" aria-current="page">
-          <NavList.LeadingVisual>
-            <PackageIcon />
-          </NavList.LeadingVisual>
-          Packages
-        </NavList.Item>
-      </NavList>
-    </PageLayout.Pane>
-    <PageLayout.Content></PageLayout.Content>
-  </PageLayout>
-))
-
 export const WithNestedSubItems = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
