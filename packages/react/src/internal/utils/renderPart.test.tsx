@@ -18,7 +18,7 @@ interface PartProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const Part = React.forwardRef<HTMLButtonElement, PartProps>(function Part(
-  {as, render, className, onClick, onPartClick, forcedValue, ...props},
+  {as = 'button', render, className, onClick, onPartClick, forcedValue, ...props},
   ref,
 ) {
   return (
@@ -28,7 +28,6 @@ const Part = React.forwardRef<HTMLButtonElement, PartProps>(function Part(
       {...props}
       partOptions={{
         name: 'TestPart',
-        defaultElement: 'button',
         as,
         render,
         state: {active: true},
@@ -48,7 +47,13 @@ const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttribu
 )
 
 describe('RenderPart', () => {
-  it('renders a div when no default element is given', () => {
+  it('renders render over as', async () => {
+    render(<Part as="a" render={<button type="button">Target</button>} />)
+    await expect.element(page.getByRole('button', {name: 'Target'})).toBeVisible()
+    expect(document.querySelector('a')).toBeNull()
+  })
+
+  it('renders a div when no element is given', () => {
     const {container} = render(<RenderPart partOptions={{name: 'TestPart'}} />)
     expect(container.firstElementChild?.tagName).toBe('DIV')
   })
@@ -195,10 +200,7 @@ describe('RenderPart', () => {
     await expect.element(button).toHaveAttribute('data-component', 'TestPart')
   })
 
-  it('rejects conflicting targets and fragments', () => {
-    expect(() => validateRenderProp('TestPart', 'a', <button type="button" />)).toThrow(
-      'TestPart cannot use both `as` and `render`.',
-    )
+  it('rejects fragments', () => {
     expect(() => validateRenderProp('TestPart', React.Fragment, undefined)).toThrow(
       'TestPart needs an element that accepts props and a ref.',
     )

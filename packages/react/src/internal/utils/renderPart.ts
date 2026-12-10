@@ -243,10 +243,6 @@ export function getRenderElementProps(renderElement: React.ReactElement | undefi
 }
 
 export function validateRenderProp(partName: string, asProp: unknown, render: unknown): void {
-  if (asProp !== undefined && render !== undefined) {
-    throw new Error(`${partName} cannot use both \`as\` and \`render\`.`)
-  }
-
   const resolvedRender = resolveRenderProp(render)
   const isRenderElement = resolvedRender !== undefined && typeof resolvedRender !== 'function'
   // This is the explicit render target, not child-type recognition.

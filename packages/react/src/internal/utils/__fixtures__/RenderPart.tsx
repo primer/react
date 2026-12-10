@@ -14,10 +14,5 @@ export function RenderPartFixture({
   render: PartRenderProp<RenderProps, undefined>
   className?: string
 }) {
-  return (
-    <RenderPart
-      partOptions={{name: 'TestPart', defaultElement: 'button', render}}
-      className={clsx('primer', className)}
-    />
-  )
+  return <RenderPart partOptions={{name: 'TestPart', as: 'button', render}} className={clsx('primer', className)} />
 }

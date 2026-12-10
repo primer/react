@@ -24,9 +24,9 @@ export type RenderPartProps<RenderProps extends object, State> = Omit<
     partOptions: {
       /** Part name used in errors and as the default `data-component` value. */
       name: string
-      /** Element rendered when neither `as` nor `render` is provided. Defaults to `'div'`. */
-      defaultElement?: React.ElementType
+      /** Element rendered when `render` is not provided. Parts pass their own default here. Defaults to `'div'`. */
       as?: React.ElementType
+      /** Replaces the `as` element when provided. */
       render?: PartRenderProp<RenderProps, State>
       /** Selector applied to host elements and render functions. Defaults to `name`; `null` omits it. */
       dataComponent?: string | null
@@ -56,15 +56,14 @@ function getSelectorProps(
 }
 
 const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, unknown>, 'ref'>>(function RenderPart(
-  {partOptions: {name, defaultElement = 'div', as: asProp, render, state, dataComponent}, ...props},
+  {partOptions: {name, as: Component = 'div', render, state, dataComponent}, ...props},
   ref,
 ) {
-  validateRenderProp(name, asProp, render)
+  validateRenderProp(name, Component, render)
 
   const resolvedRender = resolveRenderProp(render)
   const renderCallback = typeof resolvedRender === 'function' ? resolvedRender : undefined
   const renderElement = resolvedRender && !renderCallback ? (resolvedRender as React.ReactElement) : undefined
-  const Component = asProp ?? defaultElement
 
   const mergedRef = useMergedRefs(ref, renderElement ? getElementRef(renderElement) : undefined)
   const renderElementProps = (getRenderElementProps(renderElement) ?? {}) as Record<string, unknown>
@@ -87,7 +86,7 @@ const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, un
 })
 
 /**
- * Renders a part's `as` target, `render` target or default element. Keep internal part metadata in
+ * Renders a part's `render` target, or its `as` element when `render` is not provided. Keep internal part metadata in
  * `partOptions`, after any spread of consumer props. Props on a `render` element are merged last
  * with `mergeProps`, and the part's ref is merged with the element's ref.
  */

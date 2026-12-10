@@ -34,7 +34,7 @@ export const renderPartOptionCases = [
       icon={PlusIcon}
       aria-label="Close"
       size="small"
-      partOptions={{name: 'TestPart', defaultElement: IconButton, render: renderIconButton}}
+      partOptions={{name: 'TestPart', as: IconButton, render: renderIconButton}}
     />
   ),
 ]
