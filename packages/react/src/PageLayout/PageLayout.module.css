@@ -533,7 +533,6 @@
       order: var(--region-order-pane-end);
       grid-row: 1;
       grid-column: 3;
-      justify-self: end;
     }
 
     &:where([data-position='start']) {
@@ -543,7 +542,6 @@
       order: var(--region-order-pane-start);
       grid-row: 1;
       grid-column: 1;
-      justify-self: start;
     }
 
     &:where([data-position-regular='end']) {
@@ -553,7 +551,6 @@
       order: var(--region-order-pane-end);
       grid-row: 1;
       grid-column: 3;
-      justify-self: end;
     }
 
     &:where([data-position-regular='start']) {
@@ -563,7 +560,6 @@
       order: var(--region-order-pane-start);
       grid-row: 1;
       grid-column: 1;
-      justify-self: start;
     }
   }
 
@@ -579,7 +575,6 @@
       order: var(--region-order-pane-end);
       grid-row: 1;
       grid-column: 3;
-      justify-self: end;
     }
 
     &:where([data-position-wide='start']) {
@@ -589,7 +584,6 @@
       order: var(--region-order-pane-start);
       grid-row: 1;
       grid-column: 1;
-      justify-self: start;
     }
   }
 }
