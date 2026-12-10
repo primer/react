@@ -18,29 +18,37 @@ Patterns: [modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
 [listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) and
 [combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
-| Requirement                                       | Presentational parts                          | Consumer                                                          |
-| ------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- |
-| Dialog role, modal state, backdrop and focus trap | Overlay via AnchoredOverlay                   | Provide an accessible name                                        |
-| Title and description references                  | Registered parts via internal context         | Use Title or aria-label; omit Description for complex content     |
-| Heading structure                                 | Title defaults to h1 in Overlay, h2 otherwise | Choose `as` for the surrounding document                          |
-| Focus entry and restoration                       | SearchInput initially, trigger on close       | Supply initialFocusRef for complex content or destructive actions |
-| Close and Escape                                  | CloseButton and Overlay                       | Render a visible CloseButton                                      |
-| Listbox and option roles, selection state         | List, Item and internal state hook            | Use stable string/number values; label a standalone List          |
-| Arrow navigation and disabled item skipping       | Internal useListboxFocus                      | Do not nest arrow-key controls in options                         |
-| Active descendant or roving focus                 | Root focusStrategy                            | Use one SearchInput and List per Root                             |
-| Styling and focus indicators                      | Existing Primer primitives and tokens         | Preserve contrast in custom content                               |
-| Query filtering                                   | SearchInput publishes query changes           | Filter rendered children; do not imply filtering if none occurs   |
+| Requirement                                       | Presentational parts                            | Consumer                                                          |
+| ------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------- |
+| Dialog role, modal state, backdrop and focus trap | Overlay via AnchoredOverlay                     | Provide an accessible name                                        |
+| Title and description references                  | Registered parts via internal context           | Use Title or aria-label; omit Description for complex content     |
+| Heading structure                                 | Title defaults to h1 in Overlay, h2 otherwise   | Choose `as` for the surrounding document                          |
+| Focus entry and restoration                       | SearchInput initially, trigger on close         | Supply initialFocusRef for complex content or destructive actions |
+| Close and Escape                                  | CloseButton and Overlay                         | Render a visible CloseButton                                      |
+| Listbox and option roles, selection state         | List, Item and internal state hook              | Use stable string/number values; label a standalone List          |
+| Arrow navigation and disabled item skipping       | Shared focusZone behavior                       | Do not nest arrow-key controls in options                         |
+| Active descendant focus                           | SearchInput, or List when no input is available | Use one SearchInput and List per Root                             |
+| Styling and focus indicators                      | Existing Primer primitives and tokens           | Preserve contrast in custom content                               |
+| Query filtering                                   | SearchInput publishes query changes             | Filter rendered children; do not imply filtering if none occurs   |
 
 Optional APG choices are deliberate: selection does not follow focus; multiple
 selection uses modifier-free toggling. Home/End and PageUp/PageDown are supported
-for roving options; Home/End keep native input editing in active-descendant mode.
-Type-ahead is not added to the roving collection: use SearchInput for filtering.
+on the focused listbox; Home/End keep native editing when the input has focus.
+Type-ahead is not added to the collection: use SearchInput for filtering.
 Shift range selection, Ctrl+A/select-all and contiguous range shortcuts are not
 provided by this compositional core. No region landmarks are added per group.
 `aria-describedby` is opt-in through Description. `aria-label` is supported when
 there is no visible title. A custom initial focus target is opt-in through the
 existing overlay focus settings. Dialog is the only panel role; alertdialog is
 not a selection-panel variant.
+
+Composition uses `aria-activedescendant` exclusively. With an available
+SearchInput, DOM focus stays in the input while arrows navigate options. Without
+one, the List is the tab stop and retains DOM focus, including when empty.
+Enter activates the active option; Space also activates it when the listbox,
+not the input, has focus. Removing an option updates the active descendant without
+moving DOM focus. A disabled, hidden, or inert input yields control to the List.
+The configured SelectPanel and its private focus-management override are unchanged.
 
 Parts composed from another Primer component retain that component's identifier
 (Heading, ActionList, TextInput, IconButton). Owned wrappers carry SelectPanel

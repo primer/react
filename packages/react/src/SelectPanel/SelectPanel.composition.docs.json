@@ -24,12 +24,6 @@
     },
     {"name": "selectionMode", "type": "'single' | 'multiple'", "defaultValue": "'single'"},
     {
-      "name": "focusStrategy",
-      "type": "'active-descendant' | 'roving'",
-      "defaultValue": "'active-descendant'",
-      "description": "Active descendant keeps input focus; roving moves DOM focus between options."
-    },
-    {
       "name": "filterValue",
       "type": "string",
       "description": "Controlled query. Consumers filter their composed children."

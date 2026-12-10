@@ -1,205 +1,120 @@
 import type React from 'react'
 import {useRef} from 'react'
-import {scrollIntoView} from '@primer/behaviors'
-import {iterateFocusableElements} from '@primer/behaviors/utils'
+import {focusZone, FocusKeys, scrollIntoView, type FocusZoneController} from '@primer/behaviors'
 import useLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
 
 interface ListboxFocusOptions {
   container: HTMLElement | null
   input: HTMLInputElement | null
-  fallbackFocusRef: React.RefObject<HTMLElement | null>
-  scrollContainerRef: React.RefObject<HTMLElement | null>
+  controllerRef: React.RefObject<HTMLElement | null>
 }
 
 export function isListboxInputAvailable(input: HTMLInputElement | null): input is HTMLInputElement {
   return Boolean(input && !input.disabled && !input.closest('[hidden], [inert]'))
 }
 
-export function getListboxOptions(container: HTMLElement) {
-  return Array.from(iterateFocusableElements(container)).filter(
-    element =>
-      element.getAttribute('role') === 'option' &&
-      element.getAttribute('aria-disabled') !== 'true' &&
-      element.closest('[role="listbox"]') === container &&
-      !element.closest('[hidden], [inert]'),
+function isOption(element: HTMLElement, container: HTMLElement) {
+  return (
+    element.getAttribute('role') === 'option' &&
+    element.getAttribute('aria-disabled') !== 'true' &&
+    element.closest('[role="listbox"]') === container &&
+    !element.closest('[hidden], [inert]')
   )
 }
 
-export function activateDescendant(event: React.KeyboardEvent, element: HTMLElement | undefined) {
-  if (event.key !== 'Enter' || !element) return
-  event.preventDefault()
-  event.nativeEvent.stopImmediatePropagation()
-  element.dispatchEvent(new KeyboardEvent(event.type, event.nativeEvent))
-}
-
-export function useListboxFocus({container, input, fallbackFocusRef, scrollContainerRef}: ListboxFocusOptions) {
-  const activeOption = useRef<HTMLElement>()
-  const activation = useRef<'activated-directly' | 'activated-indirectly'>('activated-indirectly')
+export function useListboxFocus({container, input, controllerRef}: ListboxFocusOptions) {
+  const zoneRef = useRef<FocusZoneController>()
+  const hadFocus = useRef(false)
 
   useLayoutEffect(() => {
     if (!container) return
     const document = container.ownerDocument
-    const originalTabIndices = new Map<HTMLElement, string | null>()
-    const focusState = {within: container.contains(document.activeElement)}
-
-    const synchronize = () => {
-      const controller = isListboxInputAvailable(input) ? input : null
-      const options = getListboxOptions(container)
-      const focused = document.activeElement
-      const previous = activeOption.current
-      activeOption.current =
-        options.find(option => option === focused) ??
-        (previous && options.includes(previous) ? previous : options.at(0))
-
-      for (const option of container.querySelectorAll<HTMLElement>('[role="option"]')) {
-        if (option.closest('[role="listbox"]') !== container) continue
-        if (!originalTabIndices.has(option)) originalTabIndices.set(option, option.getAttribute('tabindex'))
-        const tabIndex = !controller && option === activeOption.current ? 0 : -1
-        if (option.tabIndex !== tabIndex) option.tabIndex = tabIndex
-        if (controller && focused === controller && option === activeOption.current) {
-          option.setAttribute('data-is-active-descendant', activation.current)
-        } else {
-          option.removeAttribute('data-is-active-descendant')
-        }
-      }
-
-      for (const option of originalTabIndices.keys()) {
-        if (!container.contains(option)) originalTabIndices.delete(option)
-      }
-      if (controller && focused === controller && activeOption.current) {
-        controller.setAttribute('aria-activedescendant', activeOption.current.id)
-      } else {
-        input?.removeAttribute('aria-activedescendant')
-      }
-
-      if (
-        focusState.within &&
-        previous &&
-        !options.includes(previous) &&
-        (focused === document.body || container.contains(focused))
-      ) {
-        const next = controller ?? activeOption.current ?? fallbackFocusRef.current
-        next?.focus()
-      }
+    const originalTabIndex = container.getAttribute('tabindex')
+    const synchronizeController = () => {
+      const controller = isListboxInputAvailable(input) ? input : container
+      if (zoneRef.current && controllerRef.current === controller) return
+      zoneRef.current?.abort()
+      controllerRef.current = controller
+      container.setAttribute('tabindex', controller === container ? '0' : '-1')
+      zoneRef.current = focusZone(container, {
+        activeDescendantControl: controller,
+        bindKeys: FocusKeys.ArrowVertical | FocusKeys.HomeAndEnd | FocusKeys.PageUpDown,
+        focusOutBehavior: 'wrap',
+        preventScroll: true,
+        keyboardEventHandling: 'manual',
+        observedAttributes: ['aria-disabled', 'inert'],
+        focusableElementFilter: element => isOption(element, container),
+        onActiveDescendantChanged: (option, _previous, directlyActivated) => {
+          if (option && directlyActivated) {
+            scrollIntoView(option, container, {startMargin: 0, endMargin: 8})
+          }
+        },
+      })
+      if (hadFocus.current) controller.focus({preventScroll: true})
     }
-
-    const handleFocus = (event: FocusEvent) => {
-      focusState.within = event.target instanceof Node && container.contains(event.target)
-      synchronize()
+    const onFocus = () => {
+      hadFocus.current = document.activeElement === controllerRef.current
     }
-
-    const handleBlur = (event: FocusEvent) => {
-      if (event.relatedTarget instanceof Node) {
-        focusState.within = container.contains(event.relatedTarget)
+    const onBlur = (event: FocusEvent) => {
+      if (event.target !== controllerRef.current) return
+      if (event.relatedTarget) {
+        hadFocus.current = event.relatedTarget === controllerRef.current
       } else {
-        const target = event.target
-        // Removing a focused option fires blur before the browser detaches it.
+        const previous = controllerRef.current
         queueMicrotask(() => {
-          if (target instanceof HTMLElement && getListboxOptions(container).includes(target)) {
-            focusState.within = false
+          if (
+            previous?.isConnected &&
+            previous === controllerRef.current &&
+            (previous === container || isListboxInputAvailable(input)) &&
+            document.activeElement !== previous
+          ) {
+            hadFocus.current = false
           }
         })
       }
     }
-
-    const handlePointer = (event: MouseEvent) => {
-      if (!isListboxInputAvailable(input) || !(event.target instanceof Element)) return
-      const option = event.target.closest<HTMLElement>('[role="option"]')
-      if (option && getListboxOptions(container).includes(option)) {
-        activeOption.current = option
-        activation.current = 'activated-indirectly'
-        synchronize()
-      }
+    const observer = new MutationObserver(synchronizeController)
+    for (let element: HTMLElement | null = input; element; element = element.parentElement) {
+      observer.observe(element, {attributes: true, attributeFilter: ['disabled', 'hidden', 'inert']})
     }
-
-    const observer = new MutationObserver(synchronize)
-    observer.observe(container, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['aria-disabled', 'disabled', 'hidden', 'inert'],
-    })
-
-    if (input) observer.observe(input, {attributes: true, attributeFilter: ['disabled', 'hidden', 'inert']})
-
-    document.addEventListener('focusin', handleFocus, true)
-    input?.addEventListener('blur', synchronize)
-    container.addEventListener('focusout', handleBlur)
-    container.addEventListener('mousemove', handlePointer)
-    container.addEventListener('mousedown', handlePointer)
-    synchronize()
+    document.addEventListener('focusin', onFocus)
+    document.addEventListener('focusout', onBlur)
+    synchronizeController()
+    hadFocus.current = document.activeElement === controllerRef.current
 
     return () => {
       observer.disconnect()
-      document.removeEventListener('focusin', handleFocus, true)
-      input?.removeEventListener('blur', synchronize)
-      container.removeEventListener('focusout', handleBlur)
-      container.removeEventListener('mousemove', handlePointer)
-      container.removeEventListener('mousedown', handlePointer)
-      input?.removeAttribute('aria-activedescendant')
-      activeOption.current = undefined
-      for (const [option, tabIndex] of originalTabIndices) {
-        option.removeAttribute('data-is-active-descendant')
-        if (tabIndex === null) option.removeAttribute('tabindex')
-        else option.setAttribute('tabindex', tabIndex)
-      }
+      document.removeEventListener('focusin', onFocus)
+      document.removeEventListener('focusout', onBlur)
+      zoneRef.current?.abort()
+      zoneRef.current = undefined
+      controllerRef.current = null
+      if (originalTabIndex === null) container.removeAttribute('tabindex')
+      else container.setAttribute('tabindex', originalTabIndex)
     }
-  }, [container, input, fallbackFocusRef])
+  }, [container, input, controllerRef])
 
   return (event: React.KeyboardEvent<HTMLElement>) => {
-    if (!container || event.defaultPrevented || event.nativeEvent.isComposing) return
-    const options = getListboxOptions(container)
-    const fromInput = isListboxInputAvailable(input) && event.target === input
-    if (fromInput) {
-      const active =
-        activeOption.current && options.includes(activeOption.current) ? activeOption.current : options.at(0)
-      if (event.key === 'Enter') {
-        event.preventDefault()
-        if (active) active.dispatchEvent(new KeyboardEvent(event.type, event.nativeEvent))
-        return
-      }
+    const controller = controllerRef.current
+    if (
+      !container ||
+      !controller ||
+      event.target !== controller ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing
+    ) {
+      return
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return
-    const current = fromInput ? activeOption.current : event.target
-    const index = options.findIndex(option => option === current)
-
-    if (!fromInput && index === -1) return
-    let next: HTMLElement | undefined
-    switch (event.key) {
-      case 'ArrowUp':
-        next = options.at(index - 1) ?? options.at(-1)
-        break
-      case 'ArrowDown':
-        next = options.at(index + 1) ?? options.at(0)
-        break
-      case 'Home':
-      case 'PageUp':
-        if (fromInput && event.key === 'Home') return
-        next = options.at(0)
-        break
-      case 'End':
-      case 'PageDown':
-        if (fromInput && event.key === 'End') return
-        next = options.at(-1)
-        break
-      default:
-        return
-    }
-    event.preventDefault()
-
-    if (fromInput) {
-      activeOption.current?.removeAttribute('data-is-active-descendant')
-      activeOption.current = next
-      activation.current = 'activated-directly'
-      if (next) {
-        input.setAttribute('aria-activedescendant', next.id)
-        next.setAttribute('data-is-active-descendant', 'activated-directly')
+    if (event.key === 'Enter' || (event.key === ' ' && controller === container)) {
+      event.preventDefault()
+      const id = controller.getAttribute('aria-activedescendant')
+      const option = id ? container.ownerDocument.getElementById(id) : null
+      if (!event.repeat && option && isOption(option, container)) {
+        option.dispatchEvent(new KeyboardEvent(event.type, event.nativeEvent))
       }
-    } else {
-      next?.focus({preventScroll: true})
+      return
     }
-    if (next && scrollContainerRef.current) {
-      scrollIntoView(next, scrollContainerRef.current, {startMargin: 0, endMargin: 8})
-    }
+    zoneRef.current?.handleKeyDown(event.nativeEvent)
   }
 }

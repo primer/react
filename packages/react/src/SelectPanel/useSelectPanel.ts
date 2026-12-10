@@ -2,6 +2,7 @@ import React from 'react'
 import {useControllableState} from '../hooks/useControllableState'
 import {useId} from '../hooks/useId'
 import {invariant} from '../utils/invariant'
+import {isListboxInputAvailable} from '../internal/hooks/useListboxFocus'
 
 export type SelectPanelValue = string | number
 export type SelectPanelDismissReason = 'anchor-click' | 'click-outside' | 'escape' | 'close' | 'back'
@@ -26,7 +27,6 @@ export interface SelectPanelStateOptions<T = SelectPanelValue> {
   onDismiss?: (reason: SelectPanelDismissReason) => void
   selectionMode?: 'single' | 'multiple'
   closeOnSelect?: boolean
-  focusStrategy?: 'active-descendant' | 'roving'
   filterValue?: string
   defaultFilterValue?: string
   onFilterChange?: (value: string, event: React.ChangeEvent<HTMLInputElement> | null) => void
@@ -58,7 +58,6 @@ export function useSelectPanel<T = SelectPanelValue>({
   onDismiss,
   selectionMode = 'single',
   closeOnSelect = false,
-  focusStrategy = 'active-descendant',
   filterValue: controlledFilterValue,
   defaultFilterValue = '',
   onFilterChange,
@@ -84,6 +83,7 @@ export function useSelectPanel<T = SelectPanelValue>({
   })
   const anchorRef = React.useRef<HTMLElement | null>(null)
   const inputRef = React.useRef<HTMLInputElement | null>(null)
+  const focusControllerRef = React.useRef<HTMLElement | null>(null)
   const [inputElement, setInputElement] = React.useState<HTMLInputElement | null>(null)
   const collectionKeyDownRef = React.useRef<React.KeyboardEventHandler<HTMLElement>>()
   const setCollectionKeyDown = React.useCallback((handler?: React.KeyboardEventHandler<HTMLElement>) => {
@@ -157,6 +157,7 @@ export function useSelectPanel<T = SelectPanelValue>({
       'Render only one SelectPanel.SearchInput per SelectPanel.Root.',
     )
     inputRef.current = element
+    focusControllerRef.current = isListboxInputAvailable(element) ? element : collectionRef.current
     setInputElement(element)
   }, [])
   const setCollectionElement = React.useCallback((element: HTMLElement | null) => {
@@ -165,6 +166,7 @@ export function useSelectPanel<T = SelectPanelValue>({
       'Render only one SelectPanel.List per SelectPanel.Root.',
     )
     collectionRef.current = element
+    focusControllerRef.current = isListboxInputAvailable(inputRef.current) ? inputRef.current : element
     updateCollectionElement(element)
   }, [])
   const isSelected = React.useCallback(
@@ -188,10 +190,10 @@ export function useSelectPanel<T = SelectPanelValue>({
     setFilterValue,
     anchorRef,
     inputRef,
+    focusControllerRef,
     inputElement,
     collectionKeyDownRef,
     setCollectionKeyDown,
-    focusStrategy,
     registerInput,
     collectionElement,
     setCollectionElement,
