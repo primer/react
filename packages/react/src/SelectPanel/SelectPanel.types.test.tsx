@@ -69,3 +69,8 @@ export function rejectsRecordValues() {
   // @ts-expect-error Composition uses stable values, not configured records.
   return <SelectPanel.Root selected={[{id: 1}]} />
 }
+
+export function rejectsFocusStrategy() {
+  // @ts-expect-error Composition always uses active-descendant focus.
+  return <SelectPanel.Root focusStrategy="roving" />
+}

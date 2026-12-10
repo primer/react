@@ -63,7 +63,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   const ref = useMergedRefs(overlayRef, overlayProps?.ref ?? null)
   const panelId = overlayProps?.id ?? `${state.id}-panel`
   const {setPanelId, dismiss, requestOpenChange} = state
-  const parentInputRef = parent?.inputRef
+  const parentInputRef = parent?.focusControllerRef
   const parentAnchorRef = parent?.anchorRef
   const responsiveVariant = {
     regular: variant?.regular ?? 'anchored',
@@ -155,7 +155,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
         }}
         focusZoneSettings={{disabled: true}}
         focusTrapSettings={{
-          initialFocusRef: state.inputRef,
+          initialFocusRef: state.focusControllerRef,
           ...(positionedByViewport ? {disabled: !state.open} : {}),
           ...focusTrapSettings,
         }}
@@ -165,7 +165,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
           'aria-modal': true,
           'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
           'aria-describedby': state.describedBy,
-          initialFocusRef: state.inputRef,
+          initialFocusRef: state.focusControllerRef,
           ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
           ...overlayProps,
           ...{'data-variant': currentVariant},

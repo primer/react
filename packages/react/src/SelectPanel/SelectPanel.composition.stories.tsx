@@ -46,13 +46,12 @@ export const CustomLayout: Story = {
   },
 }
 
-export const RovingFocus: Story = {
+export const WithoutSearch: Story = {
   render: () => (
-    <SelectPanel.Root focusStrategy="roving">
+    <SelectPanel.Root>
       <SelectPanel.Trigger>Choose a color</SelectPanel.Trigger>
       <SelectPanel.Overlay overlayProps={{'aria-label': 'Colors'}}>
         <SelectPanel.CloseButton />
-        <SelectPanel.SearchInput aria-label="Filter colors" />
         <SelectPanel.List aria-label="Colors">
           <SelectPanel.Item value="red">Red</SelectPanel.Item>
           <SelectPanel.Item value="blue">Blue</SelectPanel.Item>

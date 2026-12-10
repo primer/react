@@ -8,7 +8,7 @@ import {useFormControlForwardedProps} from '../FormControl/_FormControlContext'
 import Heading from '../Heading'
 import TextInput, {type TextInputProps} from '../TextInput'
 import {useMergedRefs} from '../hooks/useMergedRefs'
-import {getListboxOptions, isListboxInputAvailable, useListboxFocus} from '../internal/hooks/useListboxFocus'
+import {useListboxFocus} from '../internal/hooks/useListboxFocus'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {
   ParentPanelContext,
@@ -175,7 +175,6 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
   ) {
     const state = useSelectPanelContext()
     const ref = useMergedRefs(forwardedRef, state.registerInput)
-    const activeDescendant = state.focusStrategy === 'active-descendant'
     return (
       <TextInput
         block
@@ -187,9 +186,9 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
         ref={ref}
         className={clsx(classes.TextInput, classes.SearchInput, className)}
         aria-controls={state.collectionElement?.id}
-        {...(activeDescendant
-          ? {role: 'combobox', 'aria-expanded': Boolean(state.collectionElement), 'aria-autocomplete': 'list' as const}
-          : {})}
+        role="combobox"
+        aria-expanded={Boolean(state.collectionElement)}
+        aria-autocomplete="list"
         value={state.filterValue}
         onChange={event => {
           onChange?.(event)
@@ -198,20 +197,8 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
         onKeyDown={event => {
           onKeyDown?.(event)
           if (event.defaultPrevented || event.nativeEvent.isComposing) return
-          if (activeDescendant) {
-            state.collectionKeyDownRef.current?.(event)
-            if (event.key === 'Enter') event.preventDefault()
-            return
-          }
-          if (event.key === 'ArrowDown' && !event.altKey && !event.ctrlKey && !event.metaKey) {
-            const first = state.collectionElement && getListboxOptions(state.collectionElement)[0]
-            if (first) {
-              event.preventDefault()
-              first.focus()
-            }
-          } else if (event.key === 'Enter') {
-            event.preventDefault()
-          }
+          state.collectionKeyDownRef.current?.(event)
+          if (event.key === 'Enter') event.preventDefault()
         }}
       />
     )
@@ -221,15 +208,12 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
 export const SelectPanelList = React.forwardRef<HTMLUListElement, React.ComponentPropsWithoutRef<'ul'>>(
   function SelectPanelList({className, ...props}, forwardedRef) {
     const state = useSelectPanelContext()
-    const scrollRef = React.useRef<HTMLUListElement>(null)
     const {setCollectionKeyDown} = state
-    const ref = useMergedRefs(forwardedRef, useMergedRefs(scrollRef, state.setCollectionElement))
-    const input = state.focusStrategy === 'active-descendant' ? state.inputElement : null
+    const ref = useMergedRefs(forwardedRef, state.setCollectionElement)
     const onNavigationKeyDown = useListboxFocus({
       container: state.collectionElement,
-      input,
-      scrollContainerRef: scrollRef,
-      fallbackFocusRef: state.inputRef,
+      input: state.inputElement,
+      controllerRef: state.focusControllerRef,
     })
     useLayoutEffect(() => {
       setCollectionKeyDown(onNavigationKeyDown)
@@ -243,6 +227,7 @@ export const SelectPanelList = React.forwardRef<HTMLUListElement, React.Componen
         ref={ref}
         id={props.id ?? state.listId}
         role="listbox"
+        tabIndex={0}
         disableFocusZone
         selectionVariant={state.selectionMode}
         aria-multiselectable={state.selectionMode === 'multiple' ? true : undefined}
@@ -250,13 +235,14 @@ export const SelectPanelList = React.forwardRef<HTMLUListElement, React.Componen
         className={clsx(classes.List, className)}
         onMouseDown={event => {
           props.onMouseDown?.(event)
-          if (isListboxInputAvailable(input) && !event.defaultPrevented && event.target instanceof Element) {
-            const option = event.target.closest('[role="option"]')
-            if (option?.closest('[role="listbox"]') === event.currentTarget) {
-              event.preventDefault()
-              input.focus()
-            }
+          if (event.defaultPrevented || !(event.target instanceof Element)) return
+          const option = event.target.closest<HTMLElement>('[role="option"]')
+          if (option?.closest('[role="listbox"]') !== event.currentTarget) return
+          event.preventDefault()
+          if (option.getAttribute('aria-disabled') !== 'true' && !option.closest('[hidden], [inert]')) {
+            option.focus({preventScroll: true})
           }
+          state.focusControllerRef.current?.focus({preventScroll: true})
         }}
         onKeyDown={event => {
           props.onKeyDown?.(event)
