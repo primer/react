@@ -143,7 +143,6 @@ export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(
       className={clsx(classes.BannerIcon, className)}
       partOptions={{
         name: 'Banner.Visual',
-        defaultElement: 'div',
         as,
         render,
         state,
@@ -166,7 +165,6 @@ export const BannerContainer = React.forwardRef<HTMLDivElement, BannerContainerP
       className={clsx(classes.BannerContainer, className)}
       partOptions={{
         name: 'Banner.Container',
-        defaultElement: 'div',
         as,
         render,
         state,
@@ -187,7 +185,6 @@ export const BannerContent = React.forwardRef<HTMLDivElement, BannerContentProps
       className={clsx(classes.BannerContent, className)}
       partOptions={{
         name: 'Banner.Content',
-        defaultElement: 'div',
         as,
         render,
         state,
