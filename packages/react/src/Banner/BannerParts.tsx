@@ -137,8 +137,8 @@ export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(
   const {state} = useBannerContext()
   return (
     <RenderPart
-      aria-hidden
       {...props}
+      aria-hidden="true"
       ref={ref}
       className={clsx(classes.BannerIcon, className)}
       partOptions={{
