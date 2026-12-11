@@ -58,9 +58,19 @@ export function shouldInferButtonEventTypesFromAs() {
 
 const CustomLink = React.forwardRef<
   HTMLAnchorElement,
-  {to: string; style?: (state: {isActive: boolean}) => React.CSSProperties; children?: React.ReactNode}
->(({to, style, children}, ref) => (
-  <a href={to} style={style?.({isActive: false})} ref={ref}>
+  {
+    to: string
+    style?: (state: {isActive: boolean}) => React.CSSProperties
+    className?: string | ((state: {isActive: boolean}) => string | undefined)
+    children?: React.ReactNode
+  }
+>(({to, style, className, children}, ref) => (
+  <a
+    href={to}
+    style={style?.({isActive: false})}
+    className={typeof className === 'function' ? className({isActive: false}) : className}
+    ref={ref}
+  >
     {children}
   </a>
 ))
@@ -76,6 +86,27 @@ export function shouldKeepOverlappingPropTypesFromCustomAs() {
 export function shouldRequireCustomAsProps() {
   // @ts-expect-error the custom component requires to
   return <UnderlineNav.Item as={CustomLink}>Code</UnderlineNav.Item>
+}
+
+export function shouldInferClassNameCallbackStateFromCustomAs() {
+  return (
+    <UnderlineNav.Item
+      as={CustomLink}
+      to="/code"
+      ref={React.createRef<HTMLAnchorElement>()}
+      className={({isActive}) => {
+        type State = Expect<Equal<typeof isActive, boolean>>
+        return isActive ? 'active' : undefined
+      }}
+    >
+      Code
+    </UnderlineNav.Item>
+  )
+}
+
+export function shouldRejectClassNameCallbacksForNativeElements() {
+  // @ts-expect-error native anchors accept string class names
+  return <UnderlineNav.Item className={() => 'active'}>Code</UnderlineNav.Item>
 }
 
 export function shouldTypeRefsFromAs() {

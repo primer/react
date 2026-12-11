@@ -74,8 +74,12 @@ export type UnderlineItemProps<As extends React.ElementType> = {
 export const UnderlineItem = React.forwardRef((props, ref) => {
   const {as: Component = 'a', children, counter, icon: Icon, loadingCounters, className, ...rest} = props
   const textContent = getTextContent(children)
+  const mergedClassName =
+    typeof className === 'function'
+      ? (...args: unknown[]) => clsx(classes.UnderlineItem, className(...args))
+      : clsx(classes.UnderlineItem, className)
   return (
-    <Component {...rest} ref={ref} className={clsx(classes.UnderlineItem, className)}>
+    <Component {...rest} ref={ref} className={mergedClassName}>
       {Icon && <span data-component="icon">{isElement(Icon) ? Icon : <Icon />}</span>}
       {children && (
         <span data-component="text" data-content={textContent || undefined}>
