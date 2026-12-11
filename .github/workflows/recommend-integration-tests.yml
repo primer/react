@@ -2,6 +2,10 @@ name: Recommend integration tests
 on:
   pull_request:
 
+concurrency:
+  group: recommend-integration-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   recommend:
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
@@ -54,19 +58,38 @@ jobs:
             const integrationLabels = labels.filter(label => label.name.startsWith('integration-tests'))
             const hasPassingLabel = integrationLabels.find(label => label.name === INTEGRATION_LABEL_NAMES.passing)
 
+            let body
             if (integrationLabels.length === 0) {
               // recommend integration tests
-              await github.rest.issues.addLabels({...issue, labels: [INTEGRATION_LABEL_NAMES.recommended]})
-              await github.rest.issues.createComment({
-                ...issue,
-                body: '<!-- recommend-integration-tests.yml -->\n\n # ⚠️ Action required \n\n :wave: Hi, this pull request contains changes to the source code that github/github-ui depends on. If you are GitHub staff, test these changes with github/github-ui using the [integration workflow](https://github.com/github/github-ui/actions/workflows/primer-npm-packages-integration.yml). Check the [integration testing docs](https://gh.io/testing_primer_at_dotcom) for step-by-step instructions. Or, apply the `integration-tests: skipped manually` label to skip these checks.'
-              })
+              body = '<!-- recommend-integration-tests.yml -->\n\n # ⚠️ Action required \n\n :wave: Hi, this pull request contains changes to the source code that github/github-ui depends on. If you are GitHub staff, test these changes with github/github-ui using the [integration workflow](https://github.com/github/github-ui/actions/workflows/primer-npm-packages-integration.yml). Check the [integration testing docs](https://gh.io/testing_primer_at_dotcom) for step-by-step instructions. Or, apply the `integration-tests: skipped manually` label to skip these checks.'
             } else if (hasPassingLabel) {
               // recommend running integration tests again as there are new commits that might change the status
               // note: we don't remove 'integration-tests: passing' label because this is only a suggestion/nudge
-              await github.rest.issues.addLabels({...issue, labels: [INTEGRATION_LABEL_NAMES.recommended]})
-              await github.rest.issues.createComment({
-                ...issue,
-                body: '<!-- recommend-integration-tests.yml -->\n\n # ⚠️ Action required \n\n :wave: Hi, there are new commits since the last successful integration test. If you are GitHub staff, test these changes with github/github-ui using the [integration workflow](https://github.com/github/github-ui/actions/workflows/primer-npm-packages-integration.yml). Check the [integration testing docs](https://gh.io/testing_primer_at_dotcom) for step-by-step instructions. Or, apply the `integration-tests: skipped manually` label to skip these checks.'
-              })
+              body = '<!-- recommend-integration-tests.yml -->\n\n # ⚠️ Action required \n\n :wave: Hi, there are new commits since the last successful integration test. If you are GitHub staff, test these changes with github/github-ui using the [integration workflow](https://github.com/github/github-ui/actions/workflows/primer-npm-packages-integration.yml). Check the [integration testing docs](https://gh.io/testing_primer_at_dotcom) for step-by-step instructions. Or, apply the `integration-tests: skipped manually` label to skip these checks.'
             }
+
+            if (!body) return
+
+            const comments = await github.paginate(github.rest.issues.listComments, {...issue, per_page: 100})
+            const reminders = comments.filter(comment =>
+              comment.user?.login === 'github-actions[bot]' &&
+              comment.body?.startsWith('<!-- recommend-integration-tests.yml -->')
+            )
+            const latestReminder = reminders.pop()
+
+            if (latestReminder) {
+              if (latestReminder.body !== body) {
+                await github.rest.issues.updateComment({
+                  ...context.repo,
+                  comment_id: latestReminder.id,
+                  body
+                })
+              }
+              for (const reminder of reminders) {
+                await github.rest.issues.deleteComment({...context.repo, comment_id: reminder.id})
+              }
+            } else {
+              await github.rest.issues.createComment({...issue, body})
+            }
+
+            await github.rest.issues.addLabels({...issue, labels: [INTEGRATION_LABEL_NAMES.recommended]})
