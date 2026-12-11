@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {afterEach, beforeEach, test} from 'node:test'
 import {docsMismatches, positionalCallbacks, runChecks} from './component-api-checks.mjs'
 
@@ -386,5 +388,31 @@ test('lists state callbacks whose first argument is not one object', () => {
   assert.deepEqual(
     found.map(item => `${item.part}.${item.prop}`),
     ['Menu.Input.onValueChange', 'Menu.Item.onExpandedChange', 'Menu.onOpenChange'],
+  )
+})
+
+test('reuses a shared TYPE-01 row from --type-check-result', () => {
+  const typeRow = {id: 'TYPE-01', verdict: 'GAP', evidence: 'tsc failed: src/Button/Button.tsx(1,1): error'}
+  writeFileSync(path.join(repoRoot, 'type-check.json'), JSON.stringify(typeRow))
+  writeFileSync(path.join(repoRoot, 'docgen.json'), JSON.stringify(noDocGen))
+  const script = fileURLToPath(new URL('./component-api-checks.mjs', import.meta.url))
+  const {stdout, status} = spawnSync(
+    process.execPath,
+    [
+      script,
+      '--type-check-result',
+      path.join(repoRoot, 'type-check.json'),
+      'Button',
+      '--doc-gen',
+      path.join(repoRoot, 'docgen.json'),
+    ],
+    {encoding: 'utf8'},
+  )
+  assert.equal(status, 0)
+  const result = JSON.parse(stdout)
+  assert.equal(result.component, 'Button')
+  assert.deepEqual(
+    result.checks.find(row => row.id === 'TYPE-01'),
+    typeRow,
   )
 })

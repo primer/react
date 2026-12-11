@@ -71,9 +71,46 @@ export async function listComponents(root = repoRoot) {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-// What a grade depends on: the component's directory and the shared grading inputs, as Git object IDs.
+// Tests, fixtures and action pins in a shared input can't change a grade.
+const ignoredInputFile = file => /(^|\/)(__tests__|__fixtures__|fixtures)\/|\.test\.[cm]?[jt]sx?$/.test(file)
+// `uses: actions/setup-node@<sha> # v7` keeps `uses: actions/setup-node`.
+const actionPin = /^(\s*(?:-\s+)?uses:\s*[^@\s]+)@.*$/
+
+function hashText(text) {
+  return createHash('sha1').update(text).digest('hex')
+}
+
+// A shared grading input as one ID: the Git object ID of a file, or a hash of a directory's files
+// without tests. The workflow's ID leaves out the refs its actions are pinned to.
+export function gradingInputId(input, root = repoRoot, revision = 'HEAD') {
+  const id = gitObject(input, root, revision)
+  if (!id) return null
+  if (input.endsWith('.md') && input.startsWith('.github/workflows/')) {
+    const text = git(['cat-file', 'blob', id], root)
+    return hashText(
+      text
+        .split('\n')
+        .map(line => line.replace(actionPin, '$1'))
+        .join('\n'),
+    )
+  }
+  if (git(['cat-file', '-t', id], root) !== 'tree') return id
+  const files = git(['ls-tree', '-r', revision, '--', input], root)
+    .split('\n')
+    .filter(line => line && !ignoredInputFile(line.slice(line.indexOf('\t') + 1)))
+  return hashText(files.join('\n'))
+}
+
+const inputIds = new Map()
+function gradingInputIds(root) {
+  if (!inputIds.has(root))
+    inputIds.set(root, Object.fromEntries(gradingInputs.map(input => [input, gradingInputId(input, root)])))
+  return inputIds.get(root)
+}
+
+// What a grade depends on: the component's directory and the shared grading inputs.
 export function fingerprintComponent(component, root = repoRoot, sourceRevision = 'HEAD') {
-  const inputs = Object.fromEntries(gradingInputs.map(input => [input, gitObject(input, root)]))
+  const inputs = gradingInputIds(root)
   const source = gitObject(component.directory, root, sourceRevision)
   const fingerprint = createHash('sha256').update(JSON.stringify({source, inputs})).digest('hex')
   return {fingerprint, source, inputs}
@@ -524,21 +561,45 @@ async function commandSummarize(values, env) {
   }
 }
 
+// The component's changes since its previous audit, so the grader can tell which verdicts to re-check.
+// The agent's checkout is shallow and its firewall blocks fetches, so this runs before the agent.
+export function sourceDiff({from, to, directory, root = repoRoot}) {
+  if (!from || from === to) return null
+  try {
+    for (const sha of [from, to]) {
+      try {
+        git(['cat-file', '-e', `${sha}^{commit}`], root)
+      } catch {
+        git(['fetch', '--no-tags', '--depth=1', 'origin', sha], root)
+      }
+    }
+    return git(['diff', '--no-color', from, to, '--', directory], root)
+  } catch {
+    return `Could not diff ${directory} between ${from} and ${to}. Re-check every row.`
+  }
+}
+
+const sameInputs = (a, b) => Boolean(a && b) && gradingInputs.every(input => a[input] === b[input])
+
 export async function commandPrepare(values) {
   const {run, batch, entries} = await readJson(path.join(values.plan, 'plan.json'))
   assert(batch.length >= 1 && batch.length <= maxBatchSize, `Expected 1 to ${maxBatchSize} components`)
   await mkdir(values.out, {recursive: true})
+  const sourceSha = run.sourceSha ?? run.sha
   for (const name of batch) {
     componentSlug(name)
-    const previous = entries.find(entry => entry.name === name)?.previous
+    const base = name.replace(/\s+/g, '-')
+    const entry = entries.find(item => item.name === name)
+    const previous = entry?.previous
     const audit = previous && path.join(values.plan, previous.directory, 'audit.json')
-    if (audit && existsSync(audit))
-      await writeFile(path.join(values.out, `${name.replace(/\s+/g, '-')}.previous.json`), await readFile(audit))
+    if (!audit || !existsSync(audit)) continue
+    await writeFile(path.join(values.out, `${base}.previous.json`), await readFile(audit))
+    // Without a diff the grader re-checks every row, so a rubric or grader change regrades in full.
+    if (!sameInputs(previous.meta?.inputs, entry.inputs)) continue
+    const diff = sourceDiff({from: previous.meta?.sourceSha, to: sourceSha, directory: entry.directory})
+    if (diff) await writeFile(path.join(values.out, `${base}.diff`), `${diff}\n`)
   }
-  await writeFile(
-    path.join(values.out, 'components.json'),
-    JSON.stringify({components: batch, sourceSha: run.sourceSha ?? run.sha}),
-  )
+  await writeFile(path.join(values.out, 'components.json'), JSON.stringify({components: batch, sourceSha}))
 }
 
 // PR runs grade the PR's component code with main's grader and harness.

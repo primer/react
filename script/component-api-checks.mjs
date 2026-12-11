@@ -306,7 +306,7 @@ export async function runChecks({component, repoRoot, typeCheck = false, harness
     checkRender(entries),
     checkApiProps(entries),
     checkNamesDefaults(component, entries, others),
-    checkTypes({run: typeCheck, repoRoot}),
+    typeof typeCheck === 'object' ? typeCheck : checkTypes({run: typeCheck, repoRoot}),
     checkExports(component, docGen),
     checkStructure(srcRoot, componentDir, component),
   ]
@@ -328,16 +328,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const readJson = file => (file ? JSON.parse(readFileSync(file, 'utf8')) : undefined)
   const harnessReport = readJson(flag('--harness'))
   const component = args.find(
-    (arg, index) => !arg.startsWith('--') && !['--harness', '--doc-gen'].includes(args[index - 1]),
+    (arg, index) =>
+      !arg.startsWith('--') && !['--harness', '--doc-gen', '--type-check-result'].includes(args[index - 1]),
   )
   if (!component) {
     process.stderr.write(
-      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|docs-mismatches|positional-callbacks> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
+      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|docs-mismatches|positional-callbacks|type-check> [--type-check | --type-check-result <type-check.json>] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
     )
     process.exit(2)
   }
   if (component === 'catalog') {
     process.stdout.write(renderCatalog())
+    process.exit(0)
+  }
+  // TYPE-01 checks the whole package, so a batch runs it once and passes the row to each component.
+  if (component === 'type-check') {
+    process.stdout.write(`${JSON.stringify(checkTypes({run: true, repoRoot: repoRootDir}), null, 2)}\n`)
     process.exit(0)
   }
   const docGen = readJson(flag('--doc-gen')) ?? (await runDocGen(repoRootDir))
@@ -351,7 +357,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     : await runChecks({
         component,
         repoRoot: repoRootDir,
-        typeCheck: args.includes('--type-check'),
+        typeCheck: readJson(flag('--type-check-result')) ?? args.includes('--type-check'),
         harnessReport,
         docGen,
       })

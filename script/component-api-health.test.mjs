@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process'
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -17,7 +17,10 @@ import {
   findPreviousArtifacts,
   listComponents,
   gradeArtifactName,
+  gradingInputs,
+  gradingInputId,
   planRun,
+  sourceDiff,
   touchedComponents,
 } from './component-api-health.mjs'
 
@@ -321,6 +324,20 @@ test('prepare writes the component list, audited source SHA and previous audits'
     })
     assert.equal(readFileSync(path.join(out, 'Button.previous.json'), 'utf8'), '{"checks":[]}')
 
+    // A grading input changed, so no diff narrows the re-check.
+    const inputs = value => Object.fromEntries(gradingInputs.map(input => [input, value]))
+    const changed = [
+      {
+        name: 'Button',
+        directory: 'packages/react/src/Button',
+        inputs: inputs('new'),
+        previous: {directory: 'previous/button', meta: {sourceSha: 'b'.repeat(40), inputs: inputs('old')}},
+      },
+    ]
+    writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries: changed, batch: ['Button']}))
+    await commandPrepare({plan: dir, out})
+    assert.ok(!existsSync(path.join(out, 'Button.diff')))
+
     // PR runs audit the PR head; rubric links keep the grader's run.sha.
     const prSha = 'a'.repeat(40)
     writeFileSync(
@@ -331,5 +348,71 @@ test('prepare writes the component list, audited source SHA and previous audits'
     assert.equal(JSON.parse(readFileSync(path.join(out, 'components.json'), 'utf8')).sourceSha, prSha)
   } finally {
     rmSync(dir, {recursive: true, force: true})
+  }
+})
+
+test('test files and action pins in shared inputs do not change their IDs', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'component-api-inputs-'))
+  const git = (...args) => spawnSync('git', args, {cwd: root, encoding: 'utf8'})
+  const write = (file, text) => {
+    mkdirSync(path.join(root, path.dirname(file)), {recursive: true})
+    writeFileSync(path.join(root, file), text)
+  }
+  const commit = () => {
+    git('add', '-A')
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
+  }
+  const ids = () => [gradingInputId('packages/doc-gen/src', root), gradingInputId(workflow, root)]
+  const workflow = '.github/workflows/component-api-health.md'
+  try {
+    git('init', '-q')
+    write('packages/doc-gen/src/index.ts', 'export {}')
+    write('packages/doc-gen/src/__tests__/index.test.ts', 'a')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@aaa\n---\nGrade.\n')
+    commit()
+    const before = ids()
+
+    write('packages/doc-gen/src/__tests__/index.test.ts', 'b')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@bbb\n---\nGrade.\n')
+    commit()
+    assert.deepEqual(ids(), before)
+
+    write('packages/doc-gen/src/index.ts', 'export const a = 1')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@bbb\n---\nGrade carefully.\n')
+    commit()
+    assert.notEqual(ids()[0], before[0])
+    assert.notEqual(ids()[1], before[1])
+
+    const body = ids()[1]
+    write(workflow, '---\nsteps:\n  - uses: actions/cache@bbb\n---\nGrade carefully.\n')
+    commit()
+    assert.notEqual(ids()[1], body)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test('prepare diffs a component against the SHA of its previous audit', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'component-api-diff-'))
+  const git = (...args) => spawnSync('git', args, {cwd: root, encoding: 'utf8'}).stdout.trim()
+  const commit = (file, text) => {
+    mkdirSync(path.join(root, path.dirname(file)), {recursive: true})
+    writeFileSync(path.join(root, file), text)
+    git('add', '-A')
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
+    return git('rev-parse', 'HEAD')
+  }
+  try {
+    git('init', '-q')
+    const from = commit('src/TopicTag/TopicTag.tsx', 'export const id = null\n')
+    commit('src/Other/Other.tsx', 'a\n')
+    const to = commit('src/TopicTag/TopicTag.tsx', 'export const id = "TopicTag"\n')
+    const diff = sourceDiff({from, to, directory: 'src/TopicTag', root})
+    assert.match(diff, /\+export const id = "TopicTag"/)
+    assert.doesNotMatch(diff, /Other/)
+    assert.equal(sourceDiff({from: to, to, directory: 'src/TopicTag', root}), null)
+    assert.match(sourceDiff({from: 'a'.repeat(40), to, directory: 'src/TopicTag', root}), /Re-check every row/)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
   }
 })
