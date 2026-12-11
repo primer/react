@@ -1,9 +1,17 @@
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {Banner} from '../Banner'
+import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName} from '../utils/testing'
 import classes from './Banner.module.css'
+
+const environment = vi.hoisted(() => ({developmentBuild: true}))
+
+vi.mock(import('../utils/environment'), async importOriginal => ({
+  ...(await importOriginal()),
+  isDevelopmentBuild: () => environment.developmentBuild,
+}))
 
 describe('Banner', () => {
   implementsClassName(props => <Banner title="test" {...props} />, classes.Banner)
@@ -149,6 +157,32 @@ describe('Banner', () => {
       render(<Banner />)
     }).toThrowErrorMatchingSnapshot()
     spy.mockRestore()
+  })
+
+  describe('in a production build', () => {
+    afterEach(() => {
+      environment.developmentBuild = true
+    })
+
+    it('does not throw if no title is provided', () => {
+      environment.developmentBuild = false
+      expect(() => {
+        render(<Banner />)
+      }).not.toThrow()
+    })
+
+    it('throws if no title is provided and primer_react_strict_mode is on', () => {
+      environment.developmentBuild = false
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      expect(() => {
+        render(
+          <FeatureFlags flags={{primer_react_strict_mode: true}}>
+            <Banner />
+          </FeatureFlags>,
+        )
+      }).toThrow('Expected a title to be provided')
+      spy.mockRestore()
+    })
   })
 
   it('should rendering a description with the `description` prop', async () => {

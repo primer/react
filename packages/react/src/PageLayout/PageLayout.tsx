@@ -6,7 +6,7 @@ import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import {useSlots} from '../hooks/useSlots'
 import {useOverflow} from '../hooks/useOverflow'
-import {warning} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
 import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes'
 
 import classes from './PageLayout.module.css'
@@ -737,6 +737,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
     const hasOverflow = useOverflow(paneRef)
 
     const paneId = useId(id)
+    const warning = useWarning()
 
     const labelProp: {'aria-labelledby'?: string; 'aria-label'?: string} = {}
     if (hasOverflow) {
@@ -1075,6 +1076,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLay
     const hasOverflow = useOverflow(sidebarRef)
 
     const sidebarId = useId(id)
+    const warning = useWarning()
 
     const labelProp: {'aria-labelledby'?: string; 'aria-label'?: string} = {}
     if (hasOverflow) {

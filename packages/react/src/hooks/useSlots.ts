@@ -1,5 +1,6 @@
 import React from 'react'
-import {warning} from '../utils/warning'
+import {useDevMode} from '../internal/hooks/useDevMode'
+import {useWarning} from '../internal/hooks/useWarning'
 import {isSlot} from '../utils/is-slot'
 import type {SlotMarker} from '../utils/types'
 
@@ -23,8 +24,8 @@ import type {SlotMarker} from '../utils/types'
  * calls this 101 times per render).
  *
  * Once all slots are filled, remaining children skip matching entirely in
- * production (single integer comparison). In dev, we still scan for duplicates
- * to emit a warning.
+ * production (single integer comparison). In dev mode, we still scan for
+ * duplicates to emit a warning.
  *
  *   Flow per child:
  *
@@ -97,6 +98,8 @@ export function useSlots<Config extends SlotConfig>(
   const keys = Object.keys(config) as Array<keyof Config>
   const values = Object.values(config)
   const totalSlots = keys.length
+  const devMode = useDevMode()
+  const warning = useWarning()
 
   // Initialize all slot keys to undefined so callers can check `slots.x === undefined`
   const slots: Partial<SlotElements<Config>> = {} as Partial<SlotElements<Config>>
@@ -115,7 +118,7 @@ export function useSlots<Config extends SlotConfig>(
 
     // Short-circuit: all slots filled, no more matching needed
     if (slotsFound === totalSlots) {
-      if (__DEV__ && warnIfDuplicate(child, keys, values, totalSlots)) {
+      if (devMode && warnIfDuplicate(warning, child, keys, values, totalSlots)) {
         return
       }
       rest.push(child)
@@ -126,8 +129,8 @@ export function useSlots<Config extends SlotConfig>(
     const matchedIndex = findMatchingSlot(child, values, totalSlots)
 
     if (matchedIndex === -1) {
-      if (__DEV__) {
-        warnIfDisplayNameMatchesWithoutMarker(child, keys, values, totalSlots)
+      if (devMode) {
+        warnIfDisplayNameMatchesWithoutMarker(warning, child, keys, values, totalSlots)
       }
       rest.push(child)
       return
@@ -137,9 +140,7 @@ export function useSlots<Config extends SlotConfig>(
 
     // Duplicate: slot already filled by an earlier child
     if (slots[slotKey] !== undefined) {
-      if (__DEV__) {
-        warning(true, `Found duplicate "${String(slotKey)}" slot. Only the first will be rendered.`)
-      }
+      warning(true, `Found duplicate "${String(slotKey)}" slot. Only the first will be rendered.`)
       return
     }
 
@@ -167,12 +168,15 @@ function findMatchingSlot(
   return -1
 }
 
+type Warning = ReturnType<typeof useWarning>
+
 /**
  * Dev-only: check if a child duplicates an already-filled slot.
  * Returns true (and warns) if a duplicate is found, false otherwise.
  * Used in the short-circuit path where all slots are already filled.
  */
 function warnIfDuplicate(
+  warning: Warning,
   child: React.ReactElement,
   keys: Array<string | number | symbol>,
   values: Array<ComponentMatcher | ComponentAndPropsMatcher>,
@@ -193,6 +197,7 @@ function warnIfDuplicate(
  * footgun where a wrapper around a slot component forgets to copy the marker.
  */
 function warnIfDisplayNameMatchesWithoutMarker(
+  warning: Warning,
   child: React.ReactElement,
   keys: Array<string | number | symbol>,
   values: Array<ComponentMatcher | ComponentAndPropsMatcher>,

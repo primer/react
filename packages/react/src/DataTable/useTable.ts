@@ -4,6 +4,7 @@ import type {DataTableData, DataTableRowGroup, DataTableRowId, UniqueRow} from '
 import {DEFAULT_SORT_DIRECTION, SortDirection, transition, strategies} from './sorting'
 import type {ObjectPathValue} from './utils'
 import {useControllableState} from '../hooks/useControllableState'
+import {useDevMode} from '../internal/hooks/useDevMode'
 
 interface TableConfig<Data extends UniqueRow> {
   columns: Array<Column<Data>>
@@ -111,11 +112,12 @@ export function useTable<Data extends UniqueRow>({
   onExpandedGroupsChange,
 }: TableConfig<Data>): Table<Data> {
   const tableId = useId()
+  const devMode = useDevMode()
   const [rowOrder, setRowOrder] = useState<DataTableData<Data>>(data)
   const [prevData, setPrevData] = useState(data)
   const [prevColumns, setPrevColumns] = useState(columns)
   const [sortByColumn, setSortByColumn] = useState<ColumnSortState>(() => {
-    return getInitialSortState(columns, initialSortColumn, initialSortDirection)
+    return getInitialSortState(columns, devMode, initialSortColumn, initialSortDirection)
   })
   const [selectedRows, setSelectedRows] = useControllableState<ReadonlySet<DataTableRowId>>({
     name: 'DataTable selectedRows',
@@ -464,6 +466,7 @@ function isDataTableRowGroup<Data extends UniqueRow>(
 
 function getInitialSortState<Data extends UniqueRow>(
   columns: Array<Column<Data>>,
+  devMode: boolean,
   initialSortColumn?: string | number,
   initialSortDirection?: Exclude<SortDirection, 'NONE'>,
 ) {
@@ -473,7 +476,7 @@ function getInitialSortState<Data extends UniqueRow>(
     })
 
     if (column === undefined) {
-      if (__DEV__) {
+      if (devMode) {
         // eslint-disable-next-line no-console
         console.warn(
           `Warning: Unable to find a column with id or field set to: ${initialSortColumn}. Please provide a value to \`initialSortColumn\` which corresponds to a \`id\` or \`field\` value in a column.`,
@@ -483,7 +486,7 @@ function getInitialSortState<Data extends UniqueRow>(
     }
 
     if (column.sortBy === false || column.sortBy === undefined) {
-      if (__DEV__) {
+      if (devMode) {
         // eslint-disable-next-line no-console
         console.warn(
           `Warning: The column specified by initialSortColumn={${initialSortColumn}} is not sortable. Please set \`sortBy\` to true or provide a sort strategy.`,
@@ -504,7 +507,7 @@ function getInitialSortState<Data extends UniqueRow>(
     })
 
     if (!column) {
-      if (__DEV__) {
+      if (devMode) {
         // eslint-disable-next-line no-console
         console.warn(
           `Warning: An initialSortDirection value was provided but no columns are sortable. Please set \`sortBy\` to true or provide a sort strategy to a column.`,
@@ -515,7 +518,7 @@ function getInitialSortState<Data extends UniqueRow>(
 
     const id = column.id ?? column.field
     if (id === undefined) {
-      if (__DEV__) {
+      if (devMode) {
         // eslint-disable-next-line no-console
         console.warn(
           `Warning: Unable to find an \`id\` or \`field\` for the column: ${column}. Please set one of these properties on the column.`,

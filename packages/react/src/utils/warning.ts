@@ -7,13 +7,6 @@ const warn = __DEV__
     }
   : emptyFunction
 
-function devError(message: string) {
-  if (__DEV__) {
-    // eslint-disable-next-line no-console, primer-local/console-warning
-    console.error(message)
-  }
-}
-
 // Inspired by warning by fbjs
 // @see https://github.com/facebook/fbjs/blob/main/packages/fbjs/src/__forks__/warning.js
 const warning = __DEV__
@@ -29,4 +22,4 @@ const warning = __DEV__
     }
   : emptyFunction
 
-export {devError, warn, warning}
+export {warn, warning}

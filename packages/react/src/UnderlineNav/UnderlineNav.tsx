@@ -1,19 +1,18 @@
 import type {RefObject} from 'react'
 import type React from 'react'
-import {forwardRef, useMemo, useRef, useState} from 'react'
+import {forwardRef, useEffect, useMemo, useRef, useState} from 'react'
 import VisuallyHidden from '../_VisuallyHidden'
 import {ActionList} from '../ActionList'
 import {ActionMenu} from '../ActionMenu'
 import CounterLabel from '../CounterLabel'
 import {LoadingCounter, UnderlineItemList, UnderlineWrapper} from '../internal/components/UnderlineTabbedInterface'
 import {OverflowObserverProvider} from '../internal/components/OverflowObserverProvider'
-import {invariant} from '../utils/invariant'
+import {useInvariant} from '../internal/hooks/useInvariant'
 import classes from './UnderlineNav.module.css'
 import {UnderlineNavContext} from './UnderlineNavContext'
 import {UnderlineNavItemsRegistry, type UnderlineNavItemProps} from './UnderlineNavItemsRegistry'
 import {SkeletonText} from '../SkeletonText'
 import {clsx} from 'clsx'
-import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
 import {getValidChildren, isCurrent} from './utils'
 
 export type UnderlineNavProps = {
@@ -88,12 +87,13 @@ export const UnderlineNav = forwardRef(
 
     const validChildren = getValidChildren(children)
 
-    useDevOnlyEffect(() => {
+    const invariant = useInvariant()
+    useEffect(() => {
       // Address illegal state where there are multiple items that have `aria-current='page'` attribute
       const activeElements = validChildren.filter(child => isCurrent(child.props))
       invariant(activeElements.length <= 1, 'Only one current element is allowed')
       invariant(ariaLabel, 'Use the `aria-label` prop to provide an accessible label for assistive technology')
-    }, [validChildren, ariaLabel])
+    }, [validChildren, ariaLabel, invariant])
 
     const contextValue = useMemo(
       () => ({

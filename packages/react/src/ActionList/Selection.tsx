@@ -6,12 +6,13 @@ import {type ActionListProps, type ActionListItemProps, ListContext} from './sha
 import {VisualContainer} from './Visuals'
 import classes from './ActionList.module.css'
 import Radio from '../Radio'
-import {warning} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
 
 type SelectionProps = Pick<ActionListItemProps, 'selected' | 'className'>
 export const Selection: React.FC<React.PropsWithChildren<SelectionProps>> = ({selected, className}) => {
   const {selectionVariant: listSelectionVariant, role: listRole} = React.useContext(ListContext)
   const {selectionVariant: groupSelectionVariant} = React.useContext(GroupContext)
+  const warning = useWarning()
 
   /** selectionVariant in Group can override the selectionVariant in List root */
   /** fallback to selectionVariant from container menu if any (ActionMenu, SelectPanel ) */

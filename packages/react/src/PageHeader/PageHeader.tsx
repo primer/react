@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react'
+import React, {useRef} from 'react'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import Heading from '../Heading'
@@ -10,7 +10,8 @@ import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes
 
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 import {areAllValuesTheSame, haveRegularAndWideSameValue} from '../utils/getBreakpointDeclarations'
-import {warning} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
+import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
 import {useMergedRefs} from '../hooks'
 import type {AriaRole, FCWithSlotMarker} from '../utils/types'
 import {mergeProps} from '../utils/mergeProps'
@@ -129,10 +130,9 @@ const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageHeader
       )
     }
 
-    useEffect(
+    const warning = useWarning()
+    useDevOnlyEffect(
       function validateInteractiveElementsInTitle() {
-        if (!__DEV__) return
-
         let hasContextArea = false
         let hasLeadingAction = false
 
@@ -169,7 +169,7 @@ const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageHeader
           'When PageHeader.ContextArea or PageHeader.LeadingAction is present, we recommended not to include any interactive items in the PageHeader.TitleArea to make sure the focus order is logical.',
         )
       },
-      [children],
+      [children, warning],
     )
 
     return (
@@ -467,6 +467,7 @@ const Navigation: React.FC<React.PropsWithChildren<NavigationProps>> = ({
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
 }) => {
+  const warning = useWarning()
   warning(
     BaseComponent === 'nav' && !ariaLabel && !ariaLabelledBy,
     'Use `aria-label` or `aria-labelledby` prop to provide an accessible label to the `nav` landmark for assistive technology',

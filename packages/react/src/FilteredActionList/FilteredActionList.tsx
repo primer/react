@@ -7,6 +7,7 @@ import {ActionList} from '../ActionList'
 import type {FilteredActionListProps, ItemInput} from './types'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {useId} from '../hooks/useId'
+import {useDevMode} from '../internal/hooks/useDevMode'
 import {useProvidedStateOrCreate} from '../hooks/useProvidedStateOrCreate'
 import useScrollFlash from '../hooks/useScrollFlash'
 import {VisuallyHidden} from '../VisuallyHidden'
@@ -56,7 +57,8 @@ export function FilteredActionList({
   virtualized = false,
   ...listProps
 }: FilteredActionListProps): JSX.Element {
-  if (__DEV__) {
+  const devMode = useDevMode()
+  if (devMode) {
     if (virtualized && groupMetadata?.length) {
       // eslint-disable-next-line no-console
       console.warn(

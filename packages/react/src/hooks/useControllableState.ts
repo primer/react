@@ -1,5 +1,5 @@
 import React from 'react'
-import {warning} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
 
 type ControllableStateOptions<T> = {
   /**
@@ -42,6 +42,7 @@ export function useControllableState<T>({
   const [state, internalSetState] = React.useState(value ?? defaultValue)
   const [controlled] = React.useState(value !== undefined)
   const stableOnChange = React.useRef(onChange)
+  const warning = useWarning()
 
   React.useEffect(() => {
     stableOnChange.current = onChange
@@ -96,7 +97,7 @@ export function useControllableState<T>({
         name,
       )
     }
-  }, [name, value, controlled])
+  }, [name, value, controlled, warning])
 
   if (controlled === true) {
     return [value as T, setState]
