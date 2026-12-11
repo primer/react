@@ -19,7 +19,8 @@ describe('ActionList.Description', () => {
     const description = page.getByText('Item 1 description', {exact: true})
     expect(description.element().tagName).toBe('SPAN')
     await expect.element(description).toHaveStyle('flex-basis: auto')
-    await expect.element(description).not.toHaveStyle('overflow: ellipsis')
+    await expect.element(description).not.toHaveStyle('overflow: hidden')
+    await expect.element(description).not.toHaveStyle('text-overflow: ellipsis')
     await expect.element(description).not.toHaveStyle('white-space: nowrap')
   })
   it('should render the description as `Truncate` when truncate is true', async () => {
@@ -40,6 +41,9 @@ describe('ActionList.Description', () => {
     await expect.element(description).toHaveStyle('text-overflow: ellipsis')
     await expect.element(description).toHaveStyle('overflow: hidden')
     await expect.element(description).toHaveStyle('white-space: nowrap')
+    const label = description.element().parentElement?.querySelector(`.${classes.ItemLabel}`)
+    expect(label).toHaveStyle('flex-shrink: 1')
+    expect(label).toHaveStyle('max-width: none')
   })
   it('should render the description in a new line when variant is block', () => {
     HTMLRender(
