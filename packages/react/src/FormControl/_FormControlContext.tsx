@@ -6,6 +6,7 @@ export interface FormControlContext extends Pick<FormControlProps, 'disabled' | 
   captionId?: string
   validationMessageId?: string
   validationStatus?: FormValidationStatus
+
   /**
    * Determines whether the label is referenced by a form control.
    * This is used to determine whether the `htmlFor` attribute should be set on the label.
@@ -31,7 +32,7 @@ export function mergeDescribedBy(...ids: Array<string | undefined>): string | un
 }
 
 /**
- * Make any component compatible with `FormControl`'s automatic wiring up of accessibility attributes
+ * Make any component compatible with `FormControl`'s automatic wiring up of accessibility attributes & validation by
  * reading the props from this hook and merging them with the passed-in props. If used outside of `FormControl`, this
  * hook has no effect.
  *
