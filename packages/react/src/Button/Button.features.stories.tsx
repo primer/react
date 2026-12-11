@@ -385,6 +385,34 @@ export const KeybindingHintSequence = meta.story(() => (
   </Button>
 ))
 
+export const KeybindingHintSeparateHints = meta.story(() => (
+  <Button
+    trailingVisual={() => (
+      <span>
+        <KeybindingHint keys="G" />
+        <KeybindingHint keys="N" />
+      </span>
+    )}
+  >
+    Go to notifications
+  </Button>
+))
+
+export const KeybindingHintLink = meta.story(() => (
+  <Button variant="link" trailingVisual={() => <KeybindingHint keys="G" />}>
+    Go to notifications
+  </Button>
+))
+
+export const KeybindingHintIconOnlyCounter = meta.story(() => (
+  <Button
+    aria-label="Notifications"
+    leadingVisual={InboxIcon}
+    count={3}
+    trailingVisual={() => <KeybindingHint keys="G" />}
+  />
+))
+
 export const KeybindingHintWithLoading = meta.story(() => {
   const [isLoading, setIsLoading] = useState(false)
 
