@@ -56,8 +56,8 @@ export function useAnchoredPosition(
   const enabled = settings?.enabled ?? true
   const savedOnPositionChange = React.useRef(settings?.onPositionChange)
   const [position, setPosition] = React.useState<AnchorPosition | undefined>(undefined)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [_, setPrevHeight] = React.useState<number | undefined>(undefined)
+  const positionRef = React.useRef<AnchorPosition | undefined>(undefined)
+  const prevHeightRef = React.useRef<number | undefined>(undefined)
 
   const topPositionChanged = (prevPosition: AnchorPosition | undefined, newPosition: AnchorPosition) => {
     return (
@@ -69,21 +69,19 @@ export function useAnchoredPosition(
   }
 
   const updateElementHeight = () => {
-    let heightUpdated = false
-    setPrevHeight(prevHeight => {
-      // if the element is trying to shrink in height, restore to old height to prevent it from jumping
-      if (prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
-        requestAnimationFrame(() => {
-          const element = floatingElementRef.current
-          if (element && 'style' in element && element.style instanceof CSSStyleDeclaration) {
-            element.style.height = `${prevHeight}px`
-          }
-        })
-        heightUpdated = true
-      }
-      return prevHeight
-    })
-    return heightUpdated
+    const prevHeight = prevHeightRef.current
+    // if the element is trying to shrink in height, restore to old height to prevent it from jumping
+    if (prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
+      requestAnimationFrame(() => {
+        const element = floatingElementRef.current
+        if (element && 'style' in element && element.style instanceof CSSStyleDeclaration) {
+          element.style.height = `${prevHeight}px`
+        }
+      })
+      return true
+    }
+
+    return false
   }
 
   const updatePosition = React.useCallback(
@@ -91,28 +89,29 @@ export function useAnchoredPosition(
       if (!enabled) return
       if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
         const newPosition = getAnchoredPosition(floatingElementRef.current, anchorElementRef.current, settings)
-        setPosition(prev => {
-          if (settings?.pinPosition && topPositionChanged(prev, newPosition)) {
-            const anchorTop = anchorElementRef.current?.getBoundingClientRect().top ?? 0
-            const elementStillFitsOnTop = anchorTop > (floatingElementRef.current?.clientHeight ?? 0)
+        const prevPosition = positionRef.current
+        if (settings?.pinPosition && topPositionChanged(prevPosition, newPosition)) {
+          const anchorTop = anchorElementRef.current.getBoundingClientRect().top
+          const elementStillFitsOnTop = anchorTop > floatingElementRef.current.clientHeight
 
-            if (elementStillFitsOnTop && updateElementHeight()) {
-              return prev
-            }
+          if (elementStillFitsOnTop && updateElementHeight()) {
+            return
           }
+        }
 
-          if (prev && prev.anchorSide === newPosition.anchorSide) {
-            // if the position hasn't changed, don't update
-            savedOnPositionChange.current?.(newPosition)
-          }
+        if (prevPosition && prevPosition.anchorSide === newPosition.anchorSide) {
+          // if the position hasn't changed, don't update
+          savedOnPositionChange.current?.(newPosition)
+        }
 
-          return newPosition
-        })
+        positionRef.current = newPosition
+        setPosition(newPosition)
       } else {
+        positionRef.current = undefined
         setPosition(undefined)
         savedOnPositionChange.current?.(undefined)
       }
-      setPrevHeight(floatingElementRef.current?.clientHeight)
+      prevHeightRef.current = floatingElementRef.current?.clientHeight
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
     [floatingElementRef, anchorElementRef, enabled, ...dependencies],

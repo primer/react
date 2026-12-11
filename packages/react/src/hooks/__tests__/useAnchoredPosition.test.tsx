@@ -1,8 +1,24 @@
-import {render, waitFor, act} from '@testing-library/react'
+import {render, waitFor, act, fireEvent} from '@testing-library/react'
 import {it, expect, vi, describe} from 'vitest'
 import {page} from 'vitest/browser'
 import React from 'react'
+import {getAnchoredPosition} from '@primer/behaviors'
+import type {AnchorPosition, PositionSettings} from '@primer/behaviors'
 import {useAnchoredPosition} from '../../hooks/useAnchoredPosition'
+
+type GetAnchoredPosition = (
+  floatingElement: Element,
+  anchorElement: DOMRect | Element,
+  settings?: Partial<PositionSettings>,
+) => AnchorPosition
+
+vi.mock('@primer/behaviors', async () => {
+  const actual = await vi.importActual<{getAnchoredPosition: GetAnchoredPosition}>('@primer/behaviors')
+  return {
+    ...actual,
+    getAnchoredPosition: vi.fn(actual.getAnchoredPosition),
+  }
+})
 
 const Component = ({callback}: {callback: (hookReturnValue: ReturnType<typeof useAnchoredPosition>) => void}) => {
   const floatingElementRef = React.useRef<HTMLDivElement>(null)
@@ -76,6 +92,87 @@ it('should defer initial updatePosition to useEffect when overlay is closed on m
     expect(onPositionChange).toHaveBeenCalledWith(undefined)
   })
 })
+
+it.each([
+  {shouldUnmountFloatingElement: true, floatingElementState: 'unmounted'},
+  {shouldUnmountFloatingElement: false, floatingElementState: 'mounted'},
+])(
+  'restores pinned height when the floating element is $floatingElementState before the animation frame',
+  async ({shouldUnmountFloatingElement}) => {
+    const frameCallbacks: FrameRequestCallback[] = []
+    let position = {top: 100, left: 0, anchorSide: 'outside-top' as const, anchorAlign: 'start' as const}
+    let currentHeight = 100
+    const getAnchoredPositionMock = vi
+      .mocked(getAnchoredPosition)
+      .mockReset()
+      .mockImplementation(() => position)
+    const actualGetAnchoredPosition = (
+      await vi.importActual<{getAnchoredPosition: GetAnchoredPosition}>('@primer/behaviors')
+    ).getAnchoredPosition
+
+    const PositionComponent = ({showFloatingElement}: {showFloatingElement: boolean}) => {
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      useAnchoredPosition({floatingElementRef, anchorElementRef, pinPosition: true, side: 'outside-top'})
+
+      return (
+        <div>
+          {showFloatingElement && <div data-testid="floating" ref={floatingElementRef} style={{height: '100px'}} />}
+          <div data-testid="anchor" ref={anchorElementRef} />
+        </div>
+      )
+    }
+
+    const {rerender} = render(<PositionComponent showFloatingElement />)
+    const floatingElement = page.getByTestId('floating').element() as HTMLDivElement
+    const anchorElement = page.getByTestId('anchor').element()
+    Object.defineProperty(floatingElement, 'clientHeight', {configurable: true, get: () => currentHeight})
+    vi.spyOn(anchorElement, 'getBoundingClientRect').mockReturnValue({
+      top: 300,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      x: 0,
+      y: 300,
+      toJSON: () => ({}),
+    })
+
+    const requestAnimationFrameSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      frameCallbacks.push(callback)
+      return frameCallbacks.length
+    })
+
+    try {
+      currentHeight = 50
+      position = {top: 120, left: 0, anchorSide: 'outside-top', anchorAlign: 'start'}
+      fireEvent.scroll(window)
+      expect(frameCallbacks).toHaveLength(1)
+
+      act(() => {
+        frameCallbacks.shift()?.(0)
+      })
+
+      expect(frameCallbacks).toHaveLength(1)
+
+      if (shouldUnmountFloatingElement) rerender(<PositionComponent showFloatingElement={false} />)
+
+      act(() => {
+        frameCallbacks.shift()?.(0)
+      })
+
+      if (shouldUnmountFloatingElement) {
+        expect(floatingElement).not.toBeInTheDocument()
+      } else {
+        expect(floatingElement.style.height).toBe('100px')
+      }
+    } finally {
+      requestAnimationFrameSpy.mockRestore()
+      getAnchoredPositionMock.mockReset().mockImplementation(actualGetAnchoredPosition)
+    }
+  },
+)
 
 describe('scroll recalculation', () => {
   it('should recalculate position when window scrolls', async () => {

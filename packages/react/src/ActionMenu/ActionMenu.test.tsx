@@ -1,6 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi, beforeEach} from 'vitest'
-import {render as HTMLRender, waitFor, act, within} from '@testing-library/react'
+import {render as HTMLRender, waitFor, act, within, fireEvent} from '@testing-library/react'
 import rtlUserEvent from '@testing-library/user-event'
 import type React from 'react'
 import {useRef, useState} from 'react'
@@ -520,6 +520,35 @@ describe('ActionMenu', () => {
     await userEvent.keyboard('{ArrowUp}')
 
     await expect.element(page.getByRole('menuitem').last()).toHaveFocus()
+  })
+
+  it('keeps focus on the trigger when ArrowUp is pressed in an empty click-opened menu', async () => {
+    HTMLRender(
+      <BaseStyles>
+        <ActionMenu>
+          <ActionMenu.Button>Toggle Empty Menu</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList />
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      </BaseStyles>,
+    )
+
+    const button = page.getByRole('button', {name: 'Toggle Empty Menu'})
+    await userEvent.click(button)
+    await expect.element(page.getByRole('menu')).toBeInTheDocument()
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.keyDown(button.element(), {key: 'ArrowUp', code: 'ArrowUp'})
+      act(() => {
+        vi.runOnlyPendingTimers()
+      })
+
+      expect(button.element()).toHaveFocus()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('should close the menu if Tab is pressed and move to next element', async () => {

@@ -1,4 +1,4 @@
-import {render, fireEvent} from '@testing-library/react'
+import {render, fireEvent, act} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
 import React from 'react'
@@ -62,6 +62,41 @@ describe('useMenuInitialFocus', () => {
     await userEvent.keyboard('{ArrowUp}')
 
     await expect.element(page.getByRole('button', {name: 'third focusable element'})).toHaveFocus()
+  })
+
+  it('keeps focus on the trigger when ArrowUp opens an empty menu', () => {
+    vi.useFakeTimers()
+    try {
+      const EmptyMenu = () => {
+        const containerRef = React.useRef<HTMLDivElement>(null)
+        const anchorRef = React.useRef<HTMLButtonElement>(null)
+        useMenuInitialFocus(true, containerRef, anchorRef)
+
+        return (
+          <>
+            <button ref={anchorRef} type="button">
+              open empty menu
+            </button>
+            <div ref={containerRef} />
+          </>
+        )
+      }
+
+      render(<EmptyMenu />)
+      const trigger = page.getByRole('button', {name: 'open empty menu'})
+      act(() => {
+        trigger.element().focus()
+      })
+      fireEvent.keyDown(trigger.element(), {key: 'ArrowUp', code: 'ArrowUp'})
+
+      act(() => {
+        vi.runOnlyPendingTimers()
+      })
+
+      expect(trigger.element()).toHaveFocus()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('should focus neither when a different letter is pressed', async () => {
