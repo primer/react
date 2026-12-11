@@ -55,6 +55,7 @@ type StyledTextInputBaseWrapperProps = {
   style?: React.CSSProperties
   onClick?: React.MouseEventHandler
   children?: React.ReactNode
+  /** @internal */
   renderWrapper?: (props: React.ComponentPropsWithRef<'span'>) => React.ReactElement
   /**
    * Sets the width of the input.

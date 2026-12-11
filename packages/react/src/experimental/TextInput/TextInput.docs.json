@@ -10,6 +10,22 @@
     {"id": "experimental-components-textinput-features--find-bar"}
   ],
   "props": [
+    {
+      "name": "as",
+      "derive": true,
+      "description": "Keeps the configured input's legacy element substitution contract. Use Input.render for custom editors."
+    },
+    {"name": "block", "derive": true},
+    {"name": "contrast", "derive": true},
+    {"name": "data-component", "derive": true},
+    {"name": "icon", "derive": true},
+    {"name": "loaderPosition", "derive": true},
+    {"name": "loaderText", "derive": true},
+    {"name": "maxWidth", "derive": true},
+    {"name": "minWidth", "derive": true},
+    {"name": "monospace", "derive": true},
+    {"name": "variant", "derive": true},
+    {"name": "width", "derive": true},
     {"name": "size", "derive": true},
     {"name": "disabled", "derive": true},
     {"name": "validationStatus", "derive": true},
@@ -23,6 +39,12 @@
     {
       "name": "TextInput.Root",
       "props": [
+        {"name": "block", "derive": true},
+        {"name": "contrast", "derive": true},
+        {"name": "maxWidth", "derive": true},
+        {"name": "minWidth", "derive": true},
+        {"name": "monospace", "derive": true},
+        {"name": "width", "derive": true},
         {"name": "size", "derive": true},
         {"name": "validationStatus", "derive": true},
         {"name": "disabled", "derive": true},
@@ -36,6 +58,7 @@
     {
       "name": "TextInput.InputGroup",
       "props": [
+        {"name": "ref", "derive": true, "description": "Ref to the bordered group element."},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -43,6 +66,7 @@
     {
       "name": "TextInput.Input",
       "props": [
+        {"name": "ref", "derive": true, "description": "Ref to the focusable input or editor content node."},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -50,6 +74,7 @@
     {
       "name": "TextInput.LeadingVisual",
       "props": [
+        {"name": "ref", "derive": true, "description": "Ref to the leading visual element."},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -57,6 +82,7 @@
     {
       "name": "TextInput.TrailingVisual",
       "props": [
+        {"name": "ref", "derive": true, "description": "Ref to the trailing visual element."},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
@@ -64,6 +90,9 @@
     {
       "name": "TextInput.TrailingAction",
       "props": [
+        {"name": "ref", "derive": true, "description": "Ref to the action's button or substituted element."},
+        {"name": "tooltipDirection", "derive": true},
+        {"name": "variant", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "aria-label", "derive": true},
@@ -73,6 +102,9 @@
     {
       "name": "TextInput.Action",
       "props": [
+        {"name": "ref", "derive": true, "description": "Ref to the action's button or substituted element."},
+        {"name": "tooltipDirection", "derive": true},
+        {"name": "variant", "derive": true},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "aria-label", "derive": true},
@@ -82,6 +114,7 @@
     {
       "name": "TextInput.CharacterCounter",
       "props": [
+        {"name": "ref", "derive": true, "description": "Ref to the visible character count element."},
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]
