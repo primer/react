@@ -1,6 +1,6 @@
 import type React from 'react'
 import {useEffect, useRef, type ElementRef} from 'react'
-import {useEffectOnce} from '../internal/hooks/useEffectOnce'
+import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 import {useAnnounce} from '../internal/hooks/useAnnounce'
 import type {PolymorphicProps} from '../utils/modern-polymorphic'
 
@@ -51,19 +51,21 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
     ...rest
   } = props
   const ref = useRef<ElementRef<'div'>>(null)
-  const {announce} = useAnnounce(ref, {
+  const {announce, cancel} = useAnnounce(ref, {
     delayMs,
     hidden,
     politeness,
   })
 
-  // Announce the initial message, this is wrapped in `useEffectOnce` so that it
-  // does not announce twice in StrictMode
-  useEffectOnce(() => {
+  const announceOnMount = useEffectCallback(() => {
     if (announceOnShow) {
       announce()
     }
   })
+
+  useEffect(() => {
+    announceOnMount()
+  }, [announceOnMount])
 
   useEffect(() => {
     const {current: container} = ref
@@ -86,6 +88,8 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
       observer.disconnect()
     }
   }, [announce])
+
+  useEffect(() => cancel, [cancel])
 
   return (
     <BaseComponent {...rest} ref={ref}>
