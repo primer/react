@@ -301,13 +301,14 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     ...focusTrapSettings,
   })
 
-  const popoverId = useId()
+  const generatedId = useId()
+  const popoverId = overlayProps?.id ?? generatedId
   const popoverTargetProps = shouldRenderAsPopover
     ? reactMajorVersion >= 19
       ? {popoverTarget: popoverId}
       : {popovertarget: popoverId}
     : {}
-  const id = popoverId.replaceAll(':', '_') // popoverId can contain colons which are invalid in CSS custom property names, so we replace them with underscores
+  const id = generatedId.replaceAll(':', '_') // generated IDs can contain colons, which are invalid in CSS custom property names
   const anchorName = `--anchored-overlay-anchor-${id}`
 
   // Manage `anchor-name` on the anchor independently of `open`/`width` so a

@@ -9,7 +9,7 @@ import Heading from '../Heading'
 import type {OverlayProps} from '../Overlay'
 import type {TextInputProps} from '../TextInput'
 import type {ItemProps, ItemInput} from './'
-import {SelectPanelMessage} from './SelectPanelMessage'
+import {ComposableSelectPanelMessage, SelectPanelMessage} from './SelectPanelMessage'
 
 import {Button, IconButton, LinkButton} from '../Button'
 import {useProvidedRefOrCreate} from '../hooks'
@@ -36,6 +36,22 @@ import {
   doesItemsIncludeItem,
   getSelectedItems,
 } from '../internal/selectPanelSelection'
+import {
+  SelectPanelRoot,
+  SelectPanelTrigger,
+  SelectPanelOverlay,
+  SelectPanelContent,
+  SelectPanelHeader,
+  SelectPanelTitle,
+  SelectPanelDescription,
+  SelectPanelSearchInput,
+  SelectPanelList,
+  SelectPanelItem,
+  SelectPanelGroup,
+  SelectPanelFooter,
+} from './SelectPanelParts'
+import {SelectPanelCloseButton} from './SelectPanelCloseButton'
+import {SelectPanelLoading} from './SelectPanelLoading'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -1174,5 +1190,19 @@ export const SelectPanel = Object.assign(Panel, {
   __SLOT__: Symbol('SelectPanel'),
   SecondaryActionButton: SecondaryButton,
   SecondaryActionLink: SecondaryLink,
-  Message: SelectPanelMessage,
+  Root: SelectPanelRoot,
+  Trigger: SelectPanelTrigger,
+  Overlay: SelectPanelOverlay,
+  Content: SelectPanelContent,
+  Header: SelectPanelHeader,
+  Title: SelectPanelTitle,
+  Description: SelectPanelDescription,
+  SearchInput: SelectPanelSearchInput,
+  List: SelectPanelList,
+  Item: SelectPanelItem,
+  Group: SelectPanelGroup,
+  Footer: SelectPanelFooter,
+  CloseButton: SelectPanelCloseButton,
+  Loading: SelectPanelLoading,
+  Message: ComposableSelectPanelMessage,
 })

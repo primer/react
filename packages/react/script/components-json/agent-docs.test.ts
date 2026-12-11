@@ -104,6 +104,25 @@ describe('agent-docs', () => {
     expect(paths).toEqual(['docs/components/Example', 'docs/next/components/Example', 'docs/drafts/components/Example'])
   })
 
+  it('builds documentation for compound component names', () => {
+    const files = buildDocs([
+      {
+        name: 'SelectPanel.Root',
+        importPath: '@primer/react',
+        props: [],
+      },
+    ])
+
+    expect(files.get('docs/components/SelectPanel.Root/props.md')).toContain('# SelectPanel.Root props')
+  })
+
+  it.each(['Example..Item', 'Example.', '.Example', 'Example/Item', 'Example\\Item'])(
+    'rejects unsafe compound component name %s',
+    name => {
+      expect(() => parseComponentDocs({name, importPath: '@primer/react', props: []})).toThrow('Unsafe component name')
+    },
+  )
+
   it('rejects unsafe names, unknown import paths, and unsafe passthrough URLs', () => {
     expect(() => {
       return parseComponentDocs({
