@@ -36,9 +36,6 @@ const Label = React.forwardRef(function Label(
   {as: Component = 'span', size = 'small', variant = 'default', className, ...rest},
   ref,
 ) {
-  // Default to `type="button"` so a `<button>` label doesn't submit an enclosing form.
-  // `Component` is only ever 'span' or 'button' at runtime; the cast below is purely to
-  // perform this internal comparison without altering the component's public prop types.
   const isButton = (Component as unknown as string) === 'button'
   return (
     <Component
