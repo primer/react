@@ -238,6 +238,14 @@ describe('compareProps', () => {
 })
 
 describe('processDocsFile', () => {
+  it('omits private authored props even when no props are derived', () => {
+    const docs = processDocsFile(path.join(import.meta.dirname, 'fixtures', 'Visibility.docs.json'))
+
+    expect(docs.props).toEqual([{name: 'label', type: 'string', required: true}])
+    expect(docs.subcomponents?.[0].props).toEqual([{name: 'visible', type: 'string', required: false}])
+    expect(docs.passthrough).toBeUndefined()
+  })
+
   it('derives root and subcomponent props from TypeScript', () => {
     const docs = processDocsFile(path.join(import.meta.dirname, 'fixtures', 'NestedComponent.docs.json'))
 
