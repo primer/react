@@ -33,6 +33,12 @@
   margin: var(--base-size-8);
 }
 
+.OpeningMotionTrigger {
+  position: fixed;
+  bottom: var(--base-size-16);
+  left: 50%;
+}
+
 .Overlay {
   min-width: 320px;
 }

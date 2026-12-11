@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useCallback, useEffect, useState, type JSX} from 'react'
+import {useCallback, useEffect, useRef, useState, type JSX} from 'react'
 import type {OverlayProps} from '../Overlay'
 import Overlay from '../Overlay'
 import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
@@ -8,7 +8,7 @@ import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate, useRenderForcingRef} from '../hooks'
 import {useId} from '../hooks/useId'
-import type {AnchorPosition, PositionSettings} from '@primer/behaviors'
+import type {AnchorPosition, AnchorSide, PositionSettings} from '@primer/behaviors'
 import {type ResponsiveValue} from '../hooks/useResponsiveValue'
 import {IconButton, type IconButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
@@ -17,6 +17,7 @@ import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
 import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
+import {animateOverlay} from '../internal/animateOverlay'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
@@ -217,6 +218,8 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   }
   const [overlayRef, updateOverlayRef] = useRenderForcingRef<HTMLDivElement>()
   const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null)
+  const openingHandledFor = useRef<HTMLElement | null>(null)
+  const visibility = overlayProps?.visibility ?? 'visible'
   const mergedOverlayRef = useMergedRefs(updateOverlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
   const anchorId = useId(externalAnchorId)
 
@@ -325,12 +328,16 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   }, [cssAnchorPositioning, anchorElement, anchorName])
 
   useEffect(() => {
+    if (!open || visibility === 'hidden') {
+      openingHandledFor.current = null
+    }
     if (!cssAnchorPositioning || !anchorElement) return
 
     const currentOverlay = overlayRef.current
     const resolvedAnchorName = anchorElement.style.getPropertyValue('anchor-name') || anchorName
 
     let pendingPositionFrame: number | null = null
+    let slideAnimation: Animation | undefined
     if (open && currentOverlay) {
       currentOverlay.style.setProperty('position-anchor', resolvedAnchorName)
 
@@ -349,6 +356,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       // does not force a synchronous layout.
       pendingPositionFrame = requestAnimationFrame(() => {
         pendingPositionFrame = null
+        currentOverlay.style.removeProperty('--anchored-overlay-top-override')
         const fallbackWidth = width ? parseInt(widthMap[width]) : parseInt(widthMap.small)
         const result = getDefaultPosition(anchorElement, currentOverlay, fallbackWidth)
 
@@ -369,6 +377,20 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         } else {
           currentOverlay.style.removeProperty('--anchored-overlay-top-override')
         }
+
+        if (
+          openingHandledFor.current !== currentOverlay &&
+          getComputedStyle(currentOverlay).visibility === 'visible'
+        ) {
+          // Repositioning must not replay an opening, even when its motion was skipped.
+          openingHandledFor.current = currentOverlay
+          // Measure after all placement writes (including CSS fallback flips), before applying a transform.
+          const anchorSide = getResolvedAnchorSide(
+            anchorElement.getBoundingClientRect(),
+            currentOverlay.getBoundingClientRect(),
+          )
+          slideAnimation = animateOverlay(currentOverlay, anchorSide)
+        }
       })
 
       // Only call showPopover when shouldRenderAsPopover is enabled
@@ -385,6 +407,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
 
     return () => {
       if (pendingPositionFrame !== null) cancelAnimationFrame(pendingPositionFrame)
+      slideAnimation?.cancel()
       // The overlay may no longer be in the DOM at this point, so we need to check for its presence before trying to update it.
       if (currentOverlay) {
         currentOverlay.style.removeProperty('position-anchor')
@@ -397,6 +420,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     cssAnchorPositioning,
     shouldRenderAsPopover,
     open,
+    visibility,
     anchorElement,
     overlayElement,
     id,
@@ -474,6 +498,19 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       ) : null}
     </>
   )
+}
+
+function getResolvedAnchorSide(anchor: DOMRect, overlay: DOMRect): AnchorSide | undefined {
+  if (!anchor.width || !anchor.height || !overlay.width || !overlay.height) return
+
+  const vertical =
+    overlay.top >= anchor.bottom ? 'outside-bottom' : overlay.bottom <= anchor.top ? 'outside-top' : undefined
+  const horizontal =
+    overlay.left >= anchor.right ? 'outside-right' : overlay.right <= anchor.left ? 'outside-left' : undefined
+
+  // Fullscreen/overlapping surfaces and diagonally separated rectangles have no unambiguous anchor side.
+  if (vertical && horizontal) return
+  return vertical ?? horizontal
 }
 
 function getDefaultPosition(
