@@ -271,6 +271,7 @@ type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps' | 'exc
 
 function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): ParsedProps {
   const props: Record<string, TSPropInfo> = {}
+  let requiredProps: Set<string> | undefined
   const inheritedProps = new Set<string>()
   const excludedProps = new Set<string>()
   const checker = program.getTypeChecker()
@@ -296,7 +297,19 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
 
     const propTypesType = checker.getTypeOfSymbolAtLocation(params[0], componentNode)
 
-    for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
+    const signatureProps = checker.getApparentType(propTypesType).getApparentProperties()
+    const requiredInSignature = new Set(
+      signatureProps.filter(prop => !(prop.flags & ts.SymbolFlags.Optional)).map(prop => prop.getName()),
+    )
+    if (requiredProps) {
+      for (const name of requiredProps) {
+        if (!requiredInSignature.has(name)) requiredProps.delete(name)
+      }
+    } else {
+      requiredProps = requiredInSignature
+    }
+
+    for (const prop of signatureProps) {
       const declarations = prop.getDeclarations() ?? []
       if (excludedProps.has(prop.getName()) || declarations.some(isExcludedDeclaration)) {
         excludedProps.add(prop.getName())
@@ -327,13 +340,11 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
       jsDocInfo.defaultValue ??=
         localDeclarations.length === 1 ? getDefaultElement(checker, localDeclarations[0], resolvedType) : undefined
 
-      const previousProp = props[prop.getName()]
       if (
         Object.prototype.hasOwnProperty.call(props, prop.getName()) &&
         (typeString === 'never' || typeString === 'undefined')
       ) {
         // Exclusive overloads must not erase a prop accepted by another signature.
-        previousProp.required &&= isRequired
         continue
       }
 
@@ -341,12 +352,16 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
         name: prop.getName(),
         type: typeString,
         propSymbol: prop,
-        required: isRequired,
+        required: false,
         source: propSource,
         ...jsDocInfo,
         ...(deprecated && {deprecated: true}),
       }
     }
+  }
+
+  for (const name of requiredProps ?? []) {
+    if (Object.prototype.hasOwnProperty.call(props, name)) props[name].required = true
   }
 
   return {

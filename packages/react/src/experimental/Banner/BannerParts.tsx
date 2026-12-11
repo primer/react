@@ -214,10 +214,11 @@ function getCloseTooltipText(
   render: unknown,
 ) {
   const resolved = resolveRenderProp(render)
-  const elementProps =
-    typeof resolved === 'function'
-      ? undefined
-      : (getRenderElementProps(resolved as React.ReactElement | undefined) as Record<string, unknown> | undefined)
+  // Only native render elements expose the trigger's final props here.
+  // eslint-disable-next-line primer-local/element-type-check
+  if (!React.isValidElement(resolved) || typeof resolved.type !== 'string') return undefined
+
+  const elementProps = getRenderElementProps(resolved) as Record<string, unknown> | undefined
   if (
     disabled ||
     elementProps?.disabled ||
@@ -260,8 +261,7 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
   const {tooltipId: tooltipIdV1} = React.useContext(TooltipContextV1)
 
   if (render !== undefined) {
-    const tooltipText =
-      tooltipId || tooltipIdV1 ? undefined : getCloseTooltipText(nameProps, props.disabled, render as unknown)
+    const tooltipText = tooltipId || tooltipIdV1 ? undefined : getCloseTooltipText(nameProps, props.disabled, render)
     const closePart = (
       <RenderPart
         type="button"
@@ -291,6 +291,7 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
   }
 
   return (
+    // eslint-disable-next-line primer-react/a11y-remove-disable-tooltip -- Custom triggers own their accessible name and tooltip.
     <IconButton
       data-component="Banner.Close"
       {...nameProps}
@@ -301,6 +302,7 @@ export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>
       onClick={handleClick}
       icon={XIcon}
       variant="invisible"
+      unsafeDisableTooltip={typeof Component !== 'string'}
     >
       {children}
     </IconButton>
