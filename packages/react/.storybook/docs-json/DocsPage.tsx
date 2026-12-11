@@ -1,6 +1,6 @@
 import React from 'react'
 import {Controls, Description, Primary, Source, Stories, Title, useOf} from '@storybook/addon-docs/blocks'
-import {findDocs} from './preview'
+import {findDocs, findDocsForStory} from './preview'
 
 function componentImport(name: string, importPath: string) {
   return `import {${name.split('.')[0]}} from '${importPath}'`
@@ -11,7 +11,7 @@ function componentImport(name: string, importPath: string) {
  */
 export function DocsPage() {
   const {preparedMeta} = useOf('meta', ['meta'])
-  const docs = findDocs(preparedMeta.component)
+  const docs = findDocs(preparedMeta.component) ?? findDocsForStory(preparedMeta.id)
 
   return (
     <>

@@ -1,9 +1,10 @@
 import docsJson from 'virtual:primer-docs-json'
 import {parameters as reactParameters} from '@storybook/react/entry-preview-argtypes'
 import type {StrictArgTypes} from 'storybook/internal/types'
-import {createDocsLookup, toArgTypes, type DocsEntry} from './arg-types'
+import {createDocsLookup, createDocsStoryLookup, toArgTypes, type DocsEntry} from './arg-types'
 
 export const findDocs = createDocsLookup(docsJson as DocsEntry[])
+export const findDocsForStory = createDocsStoryLookup(docsJson as DocsEntry[])
 
 const extractDocgenArgTypes = reactParameters.docs.extractArgTypes
 

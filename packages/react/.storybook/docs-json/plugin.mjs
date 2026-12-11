@@ -7,6 +7,15 @@ import glob from 'fast-glob'
 const VIRTUAL_MODULE_ID = 'virtual:primer-docs-json'
 const RESOLVED_ID = `\0${VIRTUAL_MODULE_ID}`
 
+/** @returns {import('vite').Plugin} */
+export function stubPrimerDocsJson() {
+  return {
+    name: 'stub-primer-docs-json',
+    resolveId: id => (id === VIRTUAL_MODULE_ID ? RESOLVED_ID : null),
+    load: id => (id === RESOLVED_ID ? 'export default []' : null),
+  }
+}
+
 /**
  * @typedef {{name: string, props: Array<Record<string, unknown>>, subcomponents?: DocsEntry[]}} DocsEntry
  * @typedef {Record<string, {hash: string, docs: DocsEntry}>} Cache
@@ -41,6 +50,7 @@ export function primerDocsJson({root}) {
   /** @param {string} file */
   const key = file => path.relative(root, file)
   const findDocsFiles = () => glob.sync('src/**/*.docs.json', {cwd: root, absolute: true}).sort()
+  const sourceRoot = path.join(root, 'src')
 
   /**
    * @param {'info' | 'warn'} level
@@ -103,7 +113,7 @@ export function primerDocsJson({root}) {
       activeWorker = worker
       /** @param {WorkerResult[]} [results] */
       const done = results => {
-        activeWorker = undefined
+        if (activeWorker === worker) activeWorker = undefined
         resolve(results)
       }
       worker.once('message', (/** @type {{results?: WorkerResult[], error?: string}} */ message) => {
@@ -134,6 +144,14 @@ export function primerDocsJson({root}) {
     },
     configureServer(devServer) {
       server = devServer
+      devServer.watcher.add(sourceRoot)
+      devServer.watcher.on('all', (event, file) => {
+        if (!refreshStarted || !['add', 'change', 'unlink'].includes(event)) return
+        if (!file.startsWith(`${sourceRoot}${path.sep}`) || !/\.tsx?$/.test(file)) return
+        if (/\.(stories|test|figma)\.tsx?$/.test(file)) return
+        // A prop type can be imported from another component, so refresh the batch in the background.
+        void derive(findDocsFiles())
+      })
     },
     resolveId: {
       filter: {id: new RegExp(`^${VIRTUAL_MODULE_ID}$`)},

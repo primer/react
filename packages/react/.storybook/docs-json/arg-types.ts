@@ -15,6 +15,7 @@ export type DocsEntry = {
   importPath?: string
   a11yReviewed?: string
   props: DocsProp[]
+  stories?: Array<{id: string}>
   subcomponents?: DocsEntry[]
 }
 
@@ -54,7 +55,7 @@ function getTypeAndControl(type: string | undefined): {
     }
   }
 
-  return trimmed ? {type: {name: 'other', value: trimmed}} : {}
+  return {}
 }
 
 export function toArgTypes(docs: DocsEntry): StrictArgTypes {
@@ -81,6 +82,19 @@ export function toArgTypes(docs: DocsEntry): StrictArgTypes {
 }
 
 type Component = object
+
+export function createDocsStoryLookup(entries: DocsEntry[]) {
+  const byGroup = new Map<string, DocsEntry | null>()
+  for (const entry of entries) {
+    for (const {id} of entry.stories ?? []) {
+      const group = id.split('--')[0]
+      if (entry.importPath === '@primer/react/deprecated' && !group.startsWith('deprecated-')) continue
+      const previous = byGroup.get(group)
+      byGroup.set(group, previous === undefined || previous === entry ? entry : null)
+    }
+  }
+  return (id: string | undefined) => (id ? (byGroup.get(id.split('--')[0]) ?? undefined) : undefined)
+}
 
 /**
  * Finds the docs.json entry for a component by its `displayName` or function name. Matching a compound component
@@ -119,9 +133,15 @@ export function createDocsLookup(entries: DocsEntry[]) {
     const known = byComponent.get(component)
     if (known) return known
 
-    const {displayName, name} = component as {displayName?: string; name?: string}
-    const docs = (displayName && byName.get(displayName)) || (name && byName.get(name)) || undefined
+    const {displayName, name, render} = component as {
+      displayName?: string
+      name?: string
+      render?: {displayName?: string; name?: string}
+    }
+    const docs = [displayName, name, render?.displayName, render?.name]
+      .map(candidate => (candidate ? byName.get(candidate) : undefined))
+      .find(candidate => candidate !== undefined)
     if (docs) register(component, docs)
-    return docs
+    return docs ?? undefined
   }
 }

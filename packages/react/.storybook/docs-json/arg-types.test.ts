@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vitest'
-import {createDocsLookup, parseStringLiteralUnion, toArgTypes} from './arg-types'
+import {createDocsLookup, createDocsStoryLookup, parseStringLiteralUnion, toArgTypes} from './arg-types'
 
 describe('parseStringLiteralUnion', () => {
   test('returns the values of a string literal union', () => {
@@ -28,13 +28,22 @@ describe('toArgTypes', () => {
     expect(argTypes.block).toMatchObject({control: {type: 'boolean'}, table: {defaultValue: {summary: 'false'}}})
     expect(argTypes.size).toMatchObject({control: {type: 'radio'}, options: ['small', 'medium', 'large']})
     expect(argTypes.role.control).toEqual({type: 'select'})
-    expect(argTypes.leadingVisual).toMatchObject({type: {name: 'other', required: true}})
+    expect(argTypes.leadingVisual.table?.type?.summary).toBe('React.ElementType')
+    expect(argTypes.leadingVisual.type).toBeUndefined()
     expect(argTypes.leadingVisual.control).toBeUndefined()
     expect(argTypes.old.description).toBe('**Deprecated.** Use new.')
   })
 })
 
 describe('createDocsLookup', () => {
+  test('finds forwardRef components by the render function name', () => {
+    const Table = {render: function Table() {}}
+    const table = {name: 'Table', props: []}
+    const findDocs = createDocsLookup([{name: 'DataTable', props: [], subcomponents: [table]}])
+
+    expect(findDocs(Table)).toBe(table)
+  })
+
   test('finds components by displayName and registers compound members', () => {
     const Item = () => null
     const List = Object.assign(() => null, {displayName: 'ActionList', Item})
@@ -60,5 +69,22 @@ describe('createDocsLookup', () => {
     ])
 
     expect(findDocs(Dialog)).toBeUndefined()
+  })
+})
+
+describe('createDocsStoryLookup', () => {
+  test('distinguishes components that share a name by story group', () => {
+    const current = {name: 'Dialog', props: [], stories: [{id: 'components-dialog--default'}]}
+    const deprecated = {
+      name: 'Dialog',
+      importPath: '@primer/react/deprecated',
+      props: [],
+      stories: [{id: 'components-dialog--default'}, {id: 'deprecated-components-dialog--default'}],
+    }
+    const findDocs = createDocsStoryLookup([current, deprecated])
+
+    expect(findDocs('components-dialog--docs')).toBe(current)
+    expect(findDocs('deprecated-components-dialog')).toBe(deprecated)
+    expect(findDocs('components-other')).toBeUndefined()
   })
 })
