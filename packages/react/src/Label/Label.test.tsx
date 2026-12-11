@@ -112,6 +112,12 @@ describe('Label', () => {
       await expect.element(page.getByText('icon')).toBeInTheDocument()
     })
 
+    it('renders a falsy number like 0 as the trailing action', async () => {
+      render(<Label trailingAction={0}>Default</Label>)
+
+      await expect.element(page.getByText('0')).toBeInTheDocument()
+    })
+
     it('renders the trailing action inside a data-component="trailingAction" wrapper', async () => {
       render(<Label trailingAction={<svg data-testid="trailing-action" aria-hidden="true" />}>Default</Label>)
 
