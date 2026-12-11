@@ -184,6 +184,18 @@ describe('TextInput', () => {
     await expect.element(page.getByRole('button', {name: 'Icon label'})).toBeInTheDocument()
   })
 
+  it('warns when an icon action has no accessible label', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    render(<TextInput.Action icon={SearchIcon} />)
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'Warning:',
+      'Use the `aria-label` prop to provide an accessible label for assistive technology',
+    )
+    consoleSpy.mockRestore()
+  })
+
   it('focuses the text input if you do not click the input element', async () => {
     const {container} = render(
       <>
