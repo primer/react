@@ -48,6 +48,19 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     expect(info.subComponents?.SubComponent2.props.baz).toMatchObject({name: 'baz', type: 'number', required: true})
   })
 
+  it('extracts props for a standalone compound part without the parent props', () => {
+    const info = parseTypeInfo(FIXTURE_PATH, 'NestedComponent.SubComponent')
+    expect(info.componentName).toBe('NestedComponent.SubComponent')
+    expect(info.props.foo).toMatchObject({name: 'foo', type: 'string', required: true})
+    expect(info.props).not.toHaveProperty('bar')
+  })
+
+  it('rejects a nonexistent compound part', () => {
+    expect(() => parseTypeInfo(FIXTURE_PATH, 'NestedComponent.Missing')).toThrow(
+      'Component NestedComponent.Missing not found',
+    )
+  })
+
   describe('prop types', () => {
     const info = parseTypeInfo(FIXTURE_PATH, 'DeclaredTypes')
     const typeOf = (name: string) => info.props[name]?.type

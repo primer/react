@@ -286,11 +286,184 @@
           "name": "action",
           "derive": true
         },
+        {"name": "size", "derive": true, "description": "Layout used when composable message behavior is enabled."},
         {
           "name": "className",
-          "derive": true
+          "type": "string",
+          "description": "Class name applied to the message container."
         }
       ]
+    },
+    {
+      "name": "SelectPanel.Root",
+      "props": [
+        {"name": "children", "derive": true},
+        {"name": "id", "derive": true},
+        {"name": "open", "derive": true},
+        {"name": "defaultOpen", "derive": true},
+        {"name": "selected", "derive": true, "type": "SelectPanelValue[]"},
+        {"name": "defaultSelected", "derive": true, "type": "SelectPanelValue[]"},
+        {"name": "selectionMode", "derive": true},
+        {"name": "closeOnSelect", "derive": true},
+        {"name": "focusStrategy", "derive": true},
+        {"name": "filterValue", "derive": true},
+        {"name": "defaultFilterValue", "derive": true},
+        {"name": "onFilterChange", "derive": true},
+        {"name": "onSelectedChange", "derive": true, "type": "(selected: SelectPanelValue[]) => void"},
+        {"name": "onOpenChange", "derive": true},
+        {
+          "name": "onSubmit",
+          "derive": true,
+          "type": "(selected: SelectPanelValue[]) => void",
+          "description": "Reserved for submit actions. The current SelectPanel parts do not invoke this callback."
+        },
+        {
+          "name": "onCancel",
+          "derive": true,
+          "description": "Reserved for cancel actions. The current SelectPanel parts do not invoke this callback."
+        },
+        {"name": "onDismiss", "derive": true}
+      ]
+    },
+    {
+      "name": "SelectPanel.Trigger",
+      "props": [
+        {"name": "render", "derive": true, "description": "Render a custom trigger using the supplied button props."},
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "trailingVisual", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "children", "derive": true},
+        {"name": "count", "derive": true},
+        {"name": "notificationIndicator", "derive": true}
+      ]
+    },
+    {
+      "name": "SelectPanel.Overlay",
+      "props": [
+        {"name": "variant", "derive": true},
+        {"name": "children", "derive": true},
+        {"name": "side", "derive": true},
+        {"name": "align", "derive": true},
+        {"name": "anchorOffset", "derive": true},
+        {"name": "alignmentOffset", "derive": true},
+        {"name": "displayInViewport", "derive": true},
+        {"name": "width", "derive": true},
+        {"name": "height", "derive": true},
+        {"name": "anchorId", "derive": true},
+        {"name": "overlayProps", "derive": true},
+        {"name": "focusTrapSettings", "derive": true},
+        {"name": "className", "derive": true},
+        {"name": "preventOverflow", "derive": true},
+        {"name": "pinPosition", "derive": true},
+        {"name": "onPositionChange", "derive": true},
+        {"name": "displayCloseButton", "derive": true},
+        {"name": "closeButtonProps", "derive": true},
+        {"name": "renderAs", "derive": true},
+        {"name": "cssAnchorPositioningSettings", "derive": true},
+        {"name": "renderAnchor", "derive": true},
+        {"name": "anchorRef", "derive": true},
+        {"name": "onOpen", "derive": true},
+        {"name": "onClose", "derive": true}
+      ]
+    },
+    {"name": "SelectPanel.Content", "props": []},
+    {"name": "SelectPanel.Header", "props": []},
+    {
+      "name": "SelectPanel.Title",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "variant", "derive": true}
+      ]
+    },
+    {"name": "SelectPanel.Description", "props": []},
+    {
+      "name": "SelectPanel.SearchInput",
+      "props": [
+        {"name": "block", "derive": true},
+        {"name": "contrast", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "monospace", "derive": true},
+        {"name": "validationStatus", "derive": true},
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "width", "derive": true},
+        {"name": "minWidth", "derive": true},
+        {"name": "maxWidth", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loaderPosition", "derive": true},
+        {"name": "loaderText", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "trailingVisual", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "characterLimit", "derive": true},
+        {"name": "data-component", "derive": true}
+      ]
+    },
+    {"name": "SelectPanel.List", "props": []},
+    {
+      "name": "SelectPanel.Item",
+      "props": [
+        {"name": "value", "derive": true, "description": "Value that identifies this option in the selection."},
+        {"name": "children", "derive": true},
+        {"name": "className", "derive": true},
+        {"name": "id", "derive": true},
+        {"name": "role", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "onSelect", "derive": true},
+        {"name": "active", "derive": true},
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "inactiveText", "derive": true},
+        {"name": "loading", "derive": true}
+      ]
+    },
+    {
+      "name": "SelectPanel.Group",
+      "props": [
+        {"name": "label", "derive": true},
+        {"name": "title", "derive": true},
+        {"name": "variant", "derive": true},
+        {"name": "auxiliaryText", "derive": true},
+        {"name": "selectionVariant", "derive": true}
+      ]
+    },
+    {"name": "SelectPanel.Footer", "props": []},
+    {
+      "name": "SelectPanel.CloseButton",
+      "props": [
+        {"name": "aria-label", "derive": true},
+        {"name": "aria-labelledby", "derive": true},
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {"name": "unsafeDisableTooltip", "derive": true},
+        {"name": "description", "derive": true},
+        {"name": "tooltipDirection", "derive": true},
+        {"name": "keyshortcuts", "derive": true},
+        {"name": "keybindingHint", "derive": true}
+      ]
+    },
+    {
+      "name": "SelectPanel.Loading",
+      "props": [{"name": "size", "derive": true, "defaultValue": "'full'"}]
     }
   ]
 }
