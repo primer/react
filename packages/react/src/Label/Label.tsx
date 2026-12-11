@@ -32,7 +32,12 @@ export type LabelColorOptions =
 
 type LabelSizeKeys = 'small' | 'large'
 
-const Label = React.forwardRef(function Label(
+type InternalLabelProps = LabelProps &
+  React.HTMLAttributes<HTMLSpanElement | HTMLButtonElement> & {
+    as?: 'span' | 'button'
+  }
+
+const Label = React.forwardRef<HTMLSpanElement | HTMLButtonElement, InternalLabelProps>(function Label(
   {as: Component = 'span', size = 'small', variant = 'default', className, ...rest},
   ref,
 ) {
@@ -41,8 +46,14 @@ const Label = React.forwardRef(function Label(
       className={clsx(className, classes.Label)}
       data-size={size}
       data-variant={variant}
-      ref={ref}
-      {...rest}
+      // TypeScript cannot resolve polymorphic ref types at compile time.
+      // This assertion is safe because the ref will match the actual rendered element.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ref={ref as any}
+      {...(Component === 'button'
+        ? // Default to `type="button"` so a `<button>` label doesn't submit an enclosing form; `rest.type` can still override it.
+          ({type: 'button', ...rest} as React.ButtonHTMLAttributes<HTMLButtonElement>)
+        : (rest as React.HTMLAttributes<HTMLSpanElement>))}
       data-component="Label"
     />
   )
