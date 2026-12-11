@@ -59,6 +59,7 @@ for (const flag of featureFlagEnvList) {
 }
 
 export default definePreview({
+  tags: ['autodocs'],
   globalTypes: {
     colorScheme: {
       name: 'Theme',

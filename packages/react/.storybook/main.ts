@@ -19,6 +19,7 @@ type StorySortOrder = Array<StorySortOrderEntry>
 interface StorySortEntry {
   title: string
   name: string
+  type: 'docs' | 'story'
 }
 
 export default defineMain({
@@ -28,8 +29,21 @@ export default defineMain({
       : // Don't include dev stories in production
         ['../src/**/*.mdx', '../src/**/!(*.dev).stories.@(js|jsx|ts|tsx)'],
 
+  // eslint-disable-next-line camelcase -- Storybook's indexer preset name
+  experimental_indexers: indexers =>
+    indexers?.map(indexer => ({
+      ...indexer,
+      async createIndex(fileName, options) {
+        const entries = await indexer.createIndex(fileName, options)
+        // Generate one Docs entry from the main story file. Split story files can opt in via their own tags.
+        const isMainStory = /^(?:[A-Z]|use[A-Z])[^.]*(?:\.[A-Z][^.]*)*\.stories\.[jt]sx?$/.test(path.basename(fileName))
+        return isMainStory ? entries : entries.map(entry => ({...entry, tags: ['!autodocs', ...(entry.tags ?? [])]}))
+      },
+    })),
+
   storySorts: [
     (a: StorySortEntry, b: StorySortEntry) => {
+      const docsEntry = Symbol('docs')
       const defaultOrder: StorySortOrder = [
         [
           // Match on any story that leads with "Components"
@@ -137,9 +151,18 @@ export default defineMain({
        * The order will be relative at each level and is resolved based on the
        * current order and values of the stories
        */
-      function compare(a: Array<string>, b: Array<string>, level = 0, order: StorySortOrder = defaultOrder): number {
+      function compare(
+        a: ReturnType<typeof getHierarchy>,
+        b: ReturnType<typeof getHierarchy>,
+        level = 0,
+        order: StorySortOrder = defaultOrder,
+      ): number {
         const valueA = a[level]
         const valueB = b[level]
+
+        if (valueA === docsEntry || valueB === docsEntry) {
+          return Number(valueB === docsEntry) - Number(valueA === docsEntry)
+        }
 
         // If the stories match at the same point in the hierarchy, we'll want
         // to compare them using a relative ordering for the scheme
@@ -192,13 +215,11 @@ export default defineMain({
         return positionA - positionB
       }
 
-      function getHierarchy(story: StorySortEntry) {
-        const hierarchy = story.title.split('/')
-        hierarchy.push(story.name)
-        return hierarchy
+      function getHierarchy(story: StorySortEntry): Array<string | typeof docsEntry> {
+        return [...story.title.split('/'), story.type === 'docs' ? docsEntry : story.name]
       }
 
-      return compare(getHierarchy(a), getHierarchy(b))
+      return compare(getHierarchy(a), getHierarchy(b)) || a.name.localeCompare(b.name)
     },
   ],
 

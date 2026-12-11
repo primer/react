@@ -5,6 +5,7 @@ import {Table, type DataTableRowId} from '../DataTable'
 const meta = preview.meta({
   title: 'Experimental/Components/Table/Features',
   component: Table,
+  tags: ['autodocs'],
 })
 
 const groups = [
