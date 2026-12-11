@@ -7,6 +7,9 @@ import {renderToString} from 'react-dom/server'
 import Portal from '../Portal'
 import Breadcrumbs from '../Breadcrumbs'
 import {Dialog} from '../Dialog/Dialog'
+import TextInput from '../TextInput/TextInputRollout'
+import {FeatureFlags} from '../FeatureFlags'
+import {SearchIcon, XIcon} from '@primer/octicons-react'
 
 describe('server rendering', () => {
   it('has no DOM available', () => {
@@ -51,5 +54,40 @@ describe('server rendering', () => {
 
   it('renders Dialog without reading the focused element', () => {
     expect(() => renderToString(<Dialog onClose={() => {}}>content</Dialog>)).not.toThrow()
+  })
+
+  it('renders configured TextInput markup identically with the parts flag', () => {
+    // Generated IDs depend on tree depth, so number them by first appearance to keep references comparable.
+    const numberIds = (html: string) => {
+      const ids = new Map<string, number>()
+      return html.replace(/:R\w*:/g, id => {
+        if (!ids.has(id)) ids.set(id, ids.size)
+        return `:id${ids.get(id)}:`
+      })
+    }
+    const render = (flag: boolean) =>
+      numberIds(
+        renderToString(
+          <FeatureFlags flags={{primer_react_text_input_parts: flag}}>
+            <TextInput type="text" aria-label="Search" placeholder="Search" autoFocus defaultValue="a" />
+            <TextInput aria-label="Name" id="name" required disabled />
+            <TextInput
+              id="query"
+              aria-label="Query"
+              leadingVisual={SearchIcon}
+              trailingAction={<TextInput.Action icon={XIcon} aria-label="Clear" />}
+              validationStatus="error"
+              characterLimit={10}
+              loading
+              size="small"
+              contrast
+              monospace
+              block
+              className="custom"
+            />
+          </FeatureFlags>,
+        ),
+      )
+    expect(render(true)).toEqual(render(false))
   })
 })
