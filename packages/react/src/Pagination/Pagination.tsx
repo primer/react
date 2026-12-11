@@ -1,10 +1,18 @@
 import React from 'react'
-import {ChevronLeftIcon, ChevronRightIcon} from '@primer/octicons-react'
-import {buildComponentData, buildPaginationModel, type PageDataProps} from './model'
+import {buildComponentData, buildPaginationModel, defaultHrefBuilder, type PageDataProps} from './model'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {viewportRanges} from '../hooks/useResponsiveValue'
 import {clsx} from 'clsx'
 import classes from './Pagination.module.css'
+import {
+  PageLabel,
+  PaginationEllipsis,
+  PaginationNext,
+  PaginationPage,
+  PaginationPages,
+  PaginationPrevious,
+  PaginationRoot,
+} from './PaginationParts'
 
 const getViewportRangesToHidePages = (showPages: PaginationProps['showPages']) => {
   if (showPages && typeof showPages !== 'boolean') {
@@ -44,19 +52,6 @@ type UsePaginationPagesParameters = {
   renderPage?: (props: PageProps) => React.ReactNode
 }
 
-type PageLabelProps = {
-  children: React.ReactNode
-  direction?: PageProps['key']
-}
-
-const PageLabel = ({children, direction}: PageLabelProps) => (
-  <>
-    {direction === 'page-prev' ? <ChevronLeftIcon data-component="Pagination.PreviousPageIcon" /> : null}
-    {children}
-    {direction === 'page-next' ? <ChevronRightIcon data-component="Pagination.NextPageIcon" /> : null}
-  </>
-)
-
 function usePaginationPages({
   pageCount,
   currentPage,
@@ -79,7 +74,11 @@ function usePaginationPages({
       if (renderPage && props.as !== 'span') {
         return renderPage({
           key,
-          children: <PageLabel direction={key}>{content}</PageLabel>,
+          children: (
+            <PageLabel direction={key} configured>
+              {content}
+            </PageLabel>
+          ),
           number: page.num,
           className: classes.Page,
           'data-component': 'Pagination.Page',
@@ -98,7 +97,9 @@ function usePaginationPages({
       return (
         // @ts-ignore giving me grief about children and "as" props
         <Component key={key} className={clsx(classes.Page)} data-component={dataComponentAttribute} {...props}>
-          <PageLabel direction={key}>{content}</PageLabel>
+          <PageLabel direction={key} configured>
+            {content}
+          </PageLabel>
         </Component>
       )
     })
@@ -177,10 +178,15 @@ function Pagination({
   )
 }
 
-function defaultHrefBuilder(pageNum: number) {
-  return `#${pageNum}`
-}
-
 function noop() {}
 
-export default Pagination
+const PaginationWithParts = Object.assign(Pagination, {
+  Root: PaginationRoot,
+  Previous: PaginationPrevious,
+  Next: PaginationNext,
+  Pages: PaginationPages,
+  Page: PaginationPage,
+  Ellipsis: PaginationEllipsis,
+})
+
+export default PaginationWithParts
