@@ -1,0 +1,5 @@
+.Editor {
+  min-width: 0;
+  background-color: var(--bgColor-default);
+  flex: 1;
+}

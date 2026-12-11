@@ -1,0 +1,39 @@
+.InputGroup {
+  position: relative;
+  box-shadow: none;
+
+  &::after {
+    position: absolute;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: var(--shadow-inset);
+    content: '';
+    inset: 0;
+  }
+
+  &:where([data-disabled])::after {
+    box-shadow: none;
+  }
+
+  &:where([data-no-leading-visual]) .Input {
+    padding-inline-start: var(--base-size-8);
+  }
+
+  &:where([data-no-trailing-visual][data-no-trailing-action]) .Input {
+    padding-inline-end: var(--base-size-8);
+  }
+
+  &:where([data-no-leading-visual][data-no-trailing-visual][data-no-trailing-action]) .Input {
+    padding-inline: var(--base-size-12);
+  }
+}
+
+.Input {
+  min-width: 0;
+  min-height: var(--base-size-20);
+}
+
+.Action:where([data-icon-only='true']) {
+  width: var(--inner-action-size);
+  height: var(--inner-action-size);
+}

@@ -113,12 +113,12 @@ describe.each(components)('%s', (_component, stories) => {
           expect(getDefaultStorySource(source)).not.toMatch(/\bargTypes\s*:/)
         })
 
-        test('only exports Default and Playground stories', () => {
+        test('only exports Default, DefaultWithParts and Playground stories', () => {
           const storyExports = [...source.matchAll(/export const (\w+)(?:\s*:\s*[^=\n]+)?\s*=/g)].map(
             ([, name]) => name,
           )
           for (const name of storyExports) {
-            expect(/^Default$|^(.*)Playground$|^default$/.test(name)).toBe(true)
+            expect(/^Default$|^DefaultWithParts$|^(.*)Playground$|^default$/.test(name)).toBe(true)
           }
         })
       }

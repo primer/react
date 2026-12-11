@@ -33,7 +33,8 @@
   }
 
   &:where([data-trailing-action][data-focused]),
-  &:where([data-no-trailing-action]:focus-within) {
+  &:where([data-no-trailing-action]:not([data-composed]):focus-within),
+  &:where([data-composed][data-focused]) {
     border-color: var(--borderColor-accent-emphasis);
     outline: var(--borderWidth-thick) solid var(--borderColor-accent-emphasis);
     outline-offset: -1px;
@@ -70,7 +71,8 @@
     border-color: var(--borderColor-danger-emphasis);
 
     &:where([data-trailing-action][data-focused]),
-    &:where([data-no-trailing-action]):focus-within {
+    &:where([data-no-trailing-action]:not([data-composed])):focus-within,
+    &:where([data-composed][data-focused]) {
       border-color: var(--control-borderColor-danger);
       outline: 2px solid var(--control-borderColor-danger);
       outline-offset: -1px;

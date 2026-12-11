@@ -1,0 +1,90 @@
+{
+  "id": "experimental_text_input",
+  "name": "TextInput",
+  "status": "alpha",
+  "a11yReviewed": false,
+  "importPath": "@primer/react/experimental",
+  "stories": [
+    {"id": "experimental-components-textinput--default"},
+    {"id": "experimental-components-textinput-features--custom-editor"},
+    {"id": "experimental-components-textinput-features--find-bar"}
+  ],
+  "props": [
+    {"name": "size", "derive": true},
+    {"name": "disabled", "derive": true},
+    {"name": "validationStatus", "derive": true},
+    {"name": "characterLimit", "derive": true},
+    {"name": "loading", "derive": true},
+    {"name": "leadingVisual", "derive": true},
+    {"name": "trailingVisual", "derive": true},
+    {"name": "trailingAction", "derive": true}
+  ],
+  "subcomponents": [
+    {
+      "name": "TextInput.Root",
+      "props": [
+        {"name": "size", "derive": true},
+        {"name": "validationStatus", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loaderPosition", "derive": true},
+        {"name": "loaderText", "derive": true},
+        {"name": "characterLimit", "derive": true},
+        {"name": "children", "derive": true}
+      ]
+    },
+    {
+      "name": "TextInput.InputGroup",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "TextInput.Input",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "TextInput.LeadingVisual",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "TextInput.TrailingVisual",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "TextInput.TrailingAction",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "aria-label", "derive": true},
+        {"name": "icon", "derive": true}
+      ]
+    },
+    {
+      "name": "TextInput.Action",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "aria-label", "derive": true},
+        {"name": "icon", "derive": true}
+      ]
+    },
+    {
+      "name": "TextInput.CharacterCounter",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    }
+  ]
+}

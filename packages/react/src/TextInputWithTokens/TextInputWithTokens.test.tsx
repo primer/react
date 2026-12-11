@@ -10,6 +10,7 @@ import TextInputWithTokens from '../TextInputWithTokens'
 import {MarkGithubIcon} from '@primer/octicons-react'
 import {implementsClassName} from '../utils/testing'
 import classes from './TextInputWithTokens.module.css'
+import {FeatureFlags} from '../experimental'
 
 const mockTokens = [
   {text: 'zero', id: 0},
@@ -63,17 +64,19 @@ describe('TextInputWithTokens', () => {
     expect(render(<TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} />)).toMatchSnapshot()
   })
 
-  it('announces selected token values when used as a combobox', () => {
+  it.each([false, true])('announces selected values with TextInput parts flag %s', enabled => {
     const onRemoveMock = vi.fn()
     render(
-      <LabelledTextInputWithTokens
-        role="combobox"
-        tokens={[
-          {text: 'css', id: 'css'},
-          {text: 'react', id: 'react'},
-        ]}
-        onTokenRemove={onRemoveMock}
-      />,
+      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
+        <LabelledTextInputWithTokens
+          role="combobox"
+          tokens={[
+            {text: 'css', id: 'css'},
+            {text: 'react', id: 'react'},
+          ]}
+          onTokenRemove={onRemoveMock}
+        />
+      </FeatureFlags>,
     )
 
     const combobox = page.getByRole('combobox', {name: 'Tokens'})
