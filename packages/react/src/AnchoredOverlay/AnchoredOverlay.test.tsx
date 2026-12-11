@@ -1,11 +1,11 @@
 import {page, userEvent} from 'vitest/browser'
 import {createRef, useCallback, useRef, useState} from 'react'
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
 import BaseStyles from '../BaseStyles'
-import type {AnchorPosition} from '@primer/behaviors'
+import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {implementsClassName} from '../utils/testing'
 import {createRenderCounter} from '../utils/testing/profiler'
 import {FeatureFlags} from '../FeatureFlags'
@@ -14,6 +14,7 @@ import {registerPortalRoot} from '../Portal'
 import overlayClasses from '../Overlay/Overlay.module.css'
 import anchoredOverlayClasses from './AnchoredOverlay.module.css'
 import type {OverlayProps} from '../Overlay'
+import type {AnchoredOverlayProps} from './AnchoredOverlay'
 
 type TestComponentSettings = {
   initiallyOpen?: boolean
@@ -79,6 +80,182 @@ const AnchoredOverlayTestComponent = ({
 
   return content
 }
+
+describe('AnchoredOverlay opening motion', () => {
+  let viewport: {width: number; height: number}
+
+  beforeEach(async () => {
+    viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(1000, 800)
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await page.viewport(viewport.width, viewport.height)
+  })
+
+  const placements = [
+    {side: 'outside-bottom', start: 'translate(0px, -8px)', flippedStart: 'translate(0px, 8px)', edge: {bottom: 16}},
+    {side: 'outside-top', start: 'translate(0px, 8px)', flippedStart: 'translate(0px, -8px)', edge: {top: 16}},
+    {side: 'outside-left', start: 'translate(8px, 0px)', flippedStart: 'translate(-8px, 0px)', edge: {left: 16}},
+    {side: 'outside-right', start: 'translate(-8px, 0px)', flippedStart: 'translate(8px, 0px)', edge: {right: 16}},
+  ] satisfies {
+    side: AnchorSide
+    start: string
+    flippedStart: string
+    edge: React.CSSProperties
+  }[]
+
+  function renderOverlay({
+    side = 'outside-bottom',
+    atEdge = false,
+    native = true,
+    ...props
+  }: Partial<Pick<AnchoredOverlayProps, 'side' | 'renderAs' | 'variant' | 'overlayProps'>> & {
+    atEdge?: boolean
+    native?: boolean
+    renderAnchor?: NonNullable<AnchoredOverlayProps['renderAnchor']>
+  } = {}) {
+    const edge = placements.find(placement => placement.side === side)?.edge
+    const vertical = side.endsWith('top') || side.endsWith('bottom')
+    return render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open
+            side={side}
+            width="small"
+            height="xsmall"
+            renderAnchor={anchorProps => (
+              <Button
+                {...anchorProps}
+                style={{
+                  position: 'fixed',
+                  ...(atEdge ? (vertical ? {left: 400, ...edge} : {top: 300, ...edge}) : {left: 400, top: 300}),
+                }}
+              >
+                Motion anchor
+              </Button>
+            )}
+            overlayProps={{role: 'dialog', 'aria-label': 'Motion overlay'}}
+            {...props}
+          >
+            <button type="button">Overlay content</button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>,
+    )
+  }
+
+  describe.each(['portal', 'popover'] as const)('%s', renderAs => {
+    it.each(placements)('slides toward its resolved $side placement', async ({side, start}) => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      renderOverlay({side, renderAs})
+
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      expect(animate).toHaveBeenCalledWith(
+        {transform: [start, 'translate(0, 0)']},
+        {duration: 200, easing: 'cubic-bezier(0.33, 1, 0.68, 1)'},
+      )
+      expect(page.getByRole('dialog', {name: 'Motion overlay'}).element()).toHaveAttribute(
+        'data-anchor-position',
+        'true',
+      )
+    })
+
+    it.each(placements)('follows the browser flip rather than the requested $side', async ({side, flippedStart}) => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      renderOverlay({side, atEdge: true, renderAs})
+
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      expect(animate.mock.calls[0][0]).toEqual({transform: [flippedStart, 'translate(0, 0)']})
+      animate.mock.results[0].value.finish()
+
+      const overlay = page.getByRole('dialog', {name: 'Motion overlay'}).element()
+      const anchor = page.getByRole('button', {name: 'Motion anchor'}).element().getBoundingClientRect()
+      const rect = overlay.getBoundingClientRect()
+      expect(overlay).toHaveAttribute('data-side', side)
+      if (side === 'outside-bottom') expect(rect.bottom).toBeLessThanOrEqual(anchor.top)
+      if (side === 'outside-top') expect(rect.top).toBeGreaterThanOrEqual(anchor.bottom)
+      if (side === 'outside-left') expect(rect.left).toBeGreaterThanOrEqual(anchor.right)
+      if (side === 'outside-right') expect(rect.right).toBeLessThanOrEqual(anchor.left)
+      if (renderAs === 'popover') expect(overlay.matches(':popover-open')).toBe(true)
+    })
+  })
+
+  it('keeps the legacy opening slide when native positioning is disabled', async () => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({native: false})
+    await expect.poll(() => animate.mock.calls.length).toBeGreaterThan(0)
+    expect(animate.mock.lastCall?.[0]).toEqual({transform: ['translate(0px, -8px)', 'translate(0, 0)']})
+  })
+
+  it.each([true, false])('does not slide with reduced motion (native=%s)', async native => {
+    const matchMedia = window.matchMedia.bind(window)
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => {
+      const result = matchMedia(query)
+      if (query === '(prefers-reduced-motion: reduce)') {
+        Object.defineProperty(result, 'matches', {value: true})
+      }
+      return result
+    })
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({native})
+    await expect.element(page.getByRole('dialog', {name: 'Motion overlay'})).toBeVisible()
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it('does not slide a fullscreen overlay on a narrow viewport', async () => {
+    await page.viewport(375, 667)
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({
+      variant: {regular: 'anchored', narrow: 'fullscreen'},
+      renderAnchor: anchorProps => <Button {...anchorProps}>Motion anchor</Button>,
+    })
+    const overlay = page.getByRole('dialog', {name: 'Motion overlay'})
+    await expect.element(overlay).toBeVisible()
+    await new Promise(requestAnimationFrame)
+    const rect = overlay.element().getBoundingClientRect()
+    expect(rect.width).toBe(375)
+    expect(rect.height).toBe(667)
+    expect(rect.top).toBe(0)
+    expect(rect.left).toBe(0)
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {top: 290, left: 390},
+    {top: 500, left: 700},
+  ])('does not slide an ambiguously placed overlay (%j)', async style => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({
+      overlayProps: {role: 'dialog', 'aria-label': 'Motion overlay', style},
+    })
+    await expect.element(page.getByRole('dialog', {name: 'Motion overlay'})).toBeVisible()
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it('cancels the opening slide when the overlay unmounts', async () => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    const {unmount} = renderOverlay()
+    await expect.poll(() => animate.mock.calls.length).toBe(1)
+    const animation: Animation = animate.mock.results[0].value
+    animation.pause()
+    animation.currentTime = 0
+    const cancel = vi.spyOn(animation, 'cancel')
+    unmount()
+    expect(cancel).toHaveBeenCalled()
+  })
+
+  it('does not slide a hidden overlay', async () => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({overlayProps: {visibility: 'hidden'}})
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+  })
+})
 
 describe.each([true, false])(
   'AnchoredOverlay (primer_react_css_anchor_positioning=%s)',
