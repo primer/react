@@ -35,13 +35,15 @@
     },
     {
       "id": "components-tooltipv2-features--conditional-text"
+    },
+    {
+      "id": "components-tooltipv2-features--parts-composition"
     }
   ],
   "props": [
     {
       "name": "direction",
-      "derive": true,
-      "type": "'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'"
+      "derive": true
     },
     {
       "name": "text",
@@ -60,5 +62,89 @@
       "derive": true
     }
   ],
-  "subcomponents": []
+  "subcomponents": [
+    {
+      "name": "Tooltip.Root",
+      "props": [
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "type",
+          "derive": true
+        },
+        {
+          "name": "id",
+          "derive": true
+        },
+        {
+          "name": "delay",
+          "derive": true
+        },
+        {
+          "name": "disabled",
+          "derive": true
+        },
+        {
+          "name": "open",
+          "derive": true
+        },
+        {
+          "name": "defaultOpen",
+          "derive": true
+        },
+        {
+          "name": "onOpenChange",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Tooltip.Trigger",
+      "props": [
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Tooltip.Popup",
+      "props": [
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        },
+        {
+          "name": "id",
+          "derive": true
+        },
+        {
+          "name": "direction",
+          "derive": true
+        },
+        {
+          "name": "keybindingHint",
+          "derive": true
+        }
+      ]
+    }
+  ]
 }
