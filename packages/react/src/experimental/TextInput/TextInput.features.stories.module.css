@@ -3,3 +3,9 @@
   background-color: var(--bgColor-default);
   flex: 1;
 }
+
+.EditorContent {
+  min-height: var(--base-size-20);
+  padding-inline: var(--base-size-12);
+  outline: 0;
+}

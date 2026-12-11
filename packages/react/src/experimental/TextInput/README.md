@@ -45,7 +45,7 @@ An editor with a non-DOM ref needs an adapter. Use the render-function form to a
 
 ```tsx
 <TextInput.Input
-  render={({ref, type, disabled, ...props}, state) => (
+  render={({ref, type, className, disabled, ...props}, state) => (
     <Editor
       readOnly={disabled}
       contentAttributes={props}
@@ -57,7 +57,7 @@ An editor with a non-DOM ref needs an adapter. Use the render-function form to a
 />
 ```
 
-`Editor` in this example is an adapter that maps `contentAttributes` onto its inner contenteditable node, including its event handlers. The `CustomEditor` story includes a working stand-in with that ref shape. Forwarding the editor's outer container or its imperative editor handle prevents group click-to-focus from reaching the control. A contenteditable does not implement native `disabled`; the adapter must set the editor read-only. Keep its accessible name, textbox semantics and keyboard behavior.
+`Editor` in this example is an adapter that maps `contentAttributes` onto its inner contenteditable node, including its event handlers. Don't forward `type` or `className` to the editor. `className` carries the native input's styles, including up to 12px of inline padding, which would add to the editor's own content padding. The editor supplies its own padding and removes its focus outline, because InputGroup draws the focus ring. The `CustomEditor` story includes a working stand-in with that ref shape. Forwarding the editor's outer container or its imperative editor handle prevents group click-to-focus from reaching the control. A contenteditable does not implement native `disabled`; the adapter must set the editor read-only. Keep its accessible name, textbox semantics and keyboard behavior.
 
 The focus ring follows focus inside `Input`, including a contenteditable render target. Moving focus to a trailing action removes the input ring. InputGroup paints its inset shadow above the editor surface, so custom editors can keep their own background.
 

@@ -161,6 +161,16 @@ export type TextInputInputGroupProps<As extends React.ElementType = 'span'> = Po
   As
 >
 
+const interactiveSelector = 'button, a, input, textarea, select, [contenteditable], [tabindex]'
+
+// Clicks on other controls in the group, such as an editor's search field, and in portaled content keep their focus.
+function clickedOtherControl(event: React.MouseEvent<HTMLElement>, input: HTMLElement | null) {
+  const group = event.currentTarget
+  if (!(event.target instanceof Node) || !group.contains(event.target)) return true
+  const control = event.target instanceof Element ? event.target.closest(interactiveSelector) : null
+  return control !== null && control !== input && group.contains(control)
+}
+
 export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputInputGroupProps>(
   function TextInputInputGroup({as: Component = 'span', render, className, children, ...props}, ref) {
     const context = useTextInputContext()
@@ -199,7 +209,7 @@ export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputIn
                 'data-composed': configured ? undefined : true,
                 onClick: (event: React.MouseEvent<HTMLElement>) => {
                   const input = context.inputRef.current
-                  if (!configured && event.target instanceof Element && event.target.closest('button, a')) return
+                  if (!configured && clickedOtherControl(event, input)) return
                   const type = input?.getAttribute('type')
                   if (event.target !== input || !['date', 'time', 'datetime-local'].includes(type ?? '')) input?.focus()
                 },
@@ -212,7 +222,8 @@ export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputIn
               as: Component,
               render,
               state,
-              dataComponent: configured ? 'TextInput' : undefined,
+              // The configured wrapper props already carry `data-component` in the legacy attribute order.
+              dataComponent: configured ? null : undefined,
             }}
           />
         )}
@@ -301,43 +312,69 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
       ...visualIds,
       configured && state.loading && context.loadingId,
     ) || undefined
+  const inputProps = mergeProps(
+    {
+      ...context.inputProps,
+      'aria-labelledby': needsLabel && !hasLabel ? context.labelId : undefined,
+      required: configured ? undefined : context.inputProps.required,
+      disabled: state.disabled,
+      type: 'text',
+      'aria-required': context.inputProps.required,
+      'aria-invalid': state.validationStatus === 'error' ? 'true' : undefined,
+      onFocus: () => context.setFocused(true),
+      onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) context.setFocused(false)
+      },
+      onInput: (event: React.FormEvent<HTMLElement>) => {
+        if (options.characterLimit && context.inputProps.value === undefined) {
+          const target = event.currentTarget
+          context.setLength('value' in target ? String(target.value).length : target.textContent.length)
+        }
+      },
+    },
+    props,
+  )
+  const inputClassName = clsx(className, inputClasses.Input, !configured && classes.Input)
   return (
     <RenderPart
-      {...mergeProps(
-        {
-          ...context.inputProps,
-          'aria-labelledby': needsLabel && !hasLabel ? context.labelId : undefined,
-          required: configured ? undefined : context.inputProps.required,
-          disabled: state.disabled,
-          type: 'text',
-          'aria-required': context.inputProps.required,
-          'aria-invalid': state.validationStatus === 'error' ? 'true' : undefined,
-          onFocus: () => context.setFocused(true),
-          onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) context.setFocused(false)
-          },
-          onInput: (event: React.FormEvent<HTMLElement>) => {
-            if (options.characterLimit && context.inputProps.value === undefined) {
-              const target = event.currentTarget
-              context.setLength('value' in target ? String(target.value).length : target.textContent.length)
-            }
-          },
-        },
-        props,
-      )}
+      {...(configured
+        ? inLegacyInputOrder(inputProps, props, description, inputClassName)
+        : {...inputProps, className: inputClassName, 'aria-describedby': description})}
       ref={ref}
-      className={clsx(className, inputClasses.Input, !configured && classes.Input)}
-      aria-describedby={description}
       partOptions={{
         name: 'TextInput.Input',
         as: Component,
         render,
         state,
-        dataComponent: configured ? 'input' : undefined,
+        dataComponent: configured ? null : undefined,
       }}
     />
   )
 }) as PolymorphicRenderComponent<'input', object, TextInputInputRenderProps, TextInputState>
+
+const legacyLeadingInputKeys = ['disabled', 'type', 'aria-required', 'aria-invalid', 'value', 'defaultValue']
+const legacyTrailingInputKeys = ['aria-describedby', 'data-component', 'className']
+
+// Matches the stable TextInput's attribute order (fixed props, then the consumer's props in their order) so its
+// server markup is byte-identical.
+function inLegacyInputOrder<P extends object>(
+  merged: P,
+  consumerProps: object,
+  describedBy: string | undefined,
+  className: string,
+): P {
+  const source = merged as Record<string, unknown>
+  const ordered: Record<string, unknown> = {}
+  for (const key of [...legacyLeadingInputKeys, ...Object.keys(consumerProps), ...Object.keys(source)]) {
+    if (!(key in ordered) && !legacyTrailingInputKeys.includes(key)) ordered[key] = source[key]
+  }
+  return {
+    ...ordered,
+    'aria-describedby': describedBy,
+    'data-component': source['data-component'] ?? 'input',
+    className,
+  } as P
+}
 
 export type TextInputVisualProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
   'span',
@@ -509,6 +546,12 @@ export const TextInputCharacterCounter = React.forwardRef<HTMLSpanElement, TextI
     const {options, state, counter} = context
     useRegistration('counter', context.counterMessageId, Boolean(options.characterLimit))
     if (!options.characterLimit) return null
+    const counterClassName = clsx(
+      counterClasses.CharacterCounter,
+      state.isOverLimit && counterClasses['CharacterCounter--error'],
+      className,
+      textClasses.Text,
+    )
     return (
       <>
         <AriaStatus
@@ -522,18 +565,23 @@ export const TextInputCharacterCounter = React.forwardRef<HTMLSpanElement, TextI
           You can enter up to {options.characterLimit} {options.characterLimit === 1 ? 'character' : 'characters'}
         </VisuallyHidden>
         <RenderPart
+          {...(context.configured
+            ? {className: counterClassName, 'data-component': 'TextInput.CharacterCounter', 'data-size': 'small'}
+            : undefined)}
           aria-hidden="true"
           id={context.counterId}
           data-size="small"
           {...props}
-          className={clsx(
-            counterClasses.CharacterCounter,
-            state.isOverLimit && counterClasses['CharacterCounter--error'],
-            className,
-            textClasses.Text,
-          )}
+          className={counterClassName}
           ref={ref}
-          partOptions={{name: 'TextInput.CharacterCounter', as: Component, render, state}}
+          partOptions={{
+            name: 'TextInput.CharacterCounter',
+            as: Component,
+            render,
+            state,
+            // Configured counters set `data-component` first to match the stable TextInput's attribute order.
+            dataComponent: context.configured ? null : undefined,
+          }}
         >
           {state.isOverLimit && <AlertFillIcon size={16} />}
           {counter?.message}
