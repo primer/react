@@ -1,6 +1,7 @@
 import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Label from './Label'
+import {TriangleDownIcon} from '@primer/octicons-react'
 
 const meta = preview.type<{args: ComponentProps<typeof Label>}>().meta({
   title: 'Components/Label/Features',
@@ -31,6 +32,12 @@ export const SizeSmall = meta.story(() => <Label size="small">Default</Label>)
 
 export const AsButton = meta.story(() => (
   <Label as="button" onClick={() => alert('Clicked!')}>
+    Clickable
+  </Label>
+))
+
+export const TrailingAction = meta.story(() => (
+  <Label as="button" trailingAction={TriangleDownIcon} onClick={() => alert('Clicked!')}>
     Clickable
   </Label>
 ))
