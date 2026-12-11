@@ -79,7 +79,7 @@
     "@github/relative-time-element": "^5.5.0",
     "@lit-labs/react": "1.2.1",
     "@oddbird/popover-polyfill": "^0.7.3",
-    "@primer/behaviors": "^1.10.3",
+    "@primer/behaviors": "0.0.0-20261210202222",
     "@primer/live-region-element": "^0.8.1",
     "@primer/octicons-react": "^19.28.1",
     "@primer/primitives": "10.x || 11.x",
