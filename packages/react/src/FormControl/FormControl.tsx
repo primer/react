@@ -17,7 +17,7 @@ import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
 import FormControlValidation from './_FormControlValidation'
 import {FormControlContextProvider} from './_FormControlContextProvider'
-import {devError} from '../utils/warning'
+import {useDevMode} from '../internal/hooks/useDevMode'
 import {useWarning} from '../internal/hooks/useWarning'
 import classes from './FormControl.module.css'
 import {isSlot} from '../utils/is-slot'
@@ -82,6 +82,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
     const choiceGroupContext = useContext(CheckboxOrRadioGroupContext)
     const disabled = choiceGroupContext.disabled || disabledProp
     const id = useId(idProp)
+    const devMode = useDevMode()
     const warning = useWarning()
     const validationMessageId = slots.validation ? `${id}-validationMessage` : undefined
     const captionId = slots.caption ? `${id}-caption` : undefined
@@ -125,8 +126,9 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
       )
     }
 
-    if (__DEV__ && !slots.label) {
-      devError(
+    if (devMode && !slots.label) {
+      // eslint-disable-next-line no-console, primer-local/console-warning
+      console.error(
         `The input field with the id ${id} MUST have a FormControl.Label child.\n\nIf you want to hide the label, pass the 'visuallyHidden' prop to the FormControl.Label component.`,
       )
     }

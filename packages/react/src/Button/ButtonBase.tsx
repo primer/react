@@ -12,6 +12,7 @@ import {clsx} from 'clsx'
 import classes from './ButtonBase.module.css'
 import {isElement, isValidElementType} from 'react-is'
 import {useFeatureFlag} from '../FeatureFlags'
+import {useDevMode} from '../internal/hooks/useDevMode'
 
 const BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG = 'primer_react_button_loading_disabled_styles'
 
@@ -68,6 +69,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
   const innerRef = React.useRef<HTMLButtonElement>(null)
   const mergedRef = useMergedRefs(forwardedRef, innerRef)
   const loadingDisabledStylesEnabled = useFeatureFlag(BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG)
+  const devMode = useDevMode()
 
   const uuid = useId(id)
   const loadingAnnouncementID = `${uuid}-loading-announcement`
@@ -75,7 +77,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
   // Only include the loading aria-describedby if there is a loading state
   const ariaDescribedByIds = loading ? [loadingAnnouncementID, ariaDescribedBy] : [ariaDescribedBy]
 
-  if (__DEV__) {
+  if (devMode) {
     if (notificationIndicator === 'leadingVisual' && !LeadingVisual) {
       // eslint-disable-next-line no-console
       console.warn('Button: `notificationIndicator="leadingVisual"` requires a `leadingVisual` prop.')
