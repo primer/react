@@ -88,6 +88,25 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(info.subComponents?.ConditionalPolymorphic.props.as?.defaultValue).toBe('"section"')
     })
 
+    it('keeps accepted props when another overload forbids them', () => {
+      const props = info.subComponents?.Overloaded.props
+      expect(props?.as).toMatchObject({type: 'React.ElementType', required: false})
+      expect(props?.render).toMatchObject({type: 'React.ReactElement', required: false})
+    })
+
+    it('requires a prop only when every overload requires it', () => {
+      const props = info.subComponents?.OptionalOverload.props
+      expect(props?.label).toMatchObject({type: 'string', required: false})
+      expect(props?.title).toMatchObject({type: 'string', required: true})
+    })
+
+    it('ignores never constraints from mutually exclusive union branches', () => {
+      expect(info.subComponents?.ExclusivePolymorphic.props.as).toMatchObject({
+        type: 'React.ElementType',
+        required: false,
+      })
+    })
+
     it('marks props with a `@deprecated` tag', () => {
       expect(info.props.legacyVariant?.deprecated).toBe(true)
       expect(info.props.variant).not.toHaveProperty('deprecated')

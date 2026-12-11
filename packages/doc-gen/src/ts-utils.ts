@@ -179,14 +179,24 @@ function getSubComponentsForSymbol(
 /**
  * Print a prop's declared type (see `printTypeNode`). A prop declared several times (e.g. in each variant of a
  * union) only has a declared type when every declaration prints the same; otherwise this returns `undefined`.
+ * Branches forbidding a prop yield to declarations that accept it.
  * Generic plumbing like a polymorphic `{as?: E}` yields to a concrete declaration of the same prop.
  */
 function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Declaration[]): string | undefined {
   // Accessors document the readable type, which can differ from the setter's accepted input.
   const readable = declarations.filter(declaration => !ts.isSetAccessorDeclaration(declaration))
-  const concrete = readable.filter(declaration => !declaresTypeParameter(context.checker, declaration))
+  const allowed = readable.filter(
+    declaration =>
+      !(
+        (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) &&
+        declaration.type &&
+        context.checker.getTypeFromTypeNode(declaration.type).flags & ts.TypeFlags.Never
+      ),
+  )
+  const relevant = allowed.length > 0 ? allowed : readable
+  const concrete = relevant.filter(declaration => !declaresTypeParameter(context.checker, declaration))
   const printed = new Set(
-    (concrete.length > 0 ? concrete : readable).map(declaration =>
+    (concrete.length > 0 ? concrete : relevant).map(declaration =>
       (ts.isPropertySignature(declaration) ||
         ts.isPropertyDeclaration(declaration) ||
         ts.isGetAccessorDeclaration(declaration)) &&
@@ -261,6 +271,7 @@ type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps' | 'exc
 
 function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): ParsedProps {
   const props: Record<string, TSPropInfo> = {}
+  let requiredProps: Set<string> | undefined
   const inheritedProps = new Set<string>()
   const excludedProps = new Set<string>()
   const checker = program.getTypeChecker()
@@ -286,7 +297,19 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
 
     const propTypesType = checker.getTypeOfSymbolAtLocation(params[0], componentNode)
 
-    for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
+    const signatureProps = checker.getApparentType(propTypesType).getApparentProperties()
+    const requiredInSignature = new Set(
+      signatureProps.filter(prop => !(prop.flags & ts.SymbolFlags.Optional)).map(prop => prop.getName()),
+    )
+    if (requiredProps) {
+      for (const name of requiredProps) {
+        if (!requiredInSignature.has(name)) requiredProps.delete(name)
+      }
+    } else {
+      requiredProps = requiredInSignature
+    }
+
+    for (const prop of signatureProps) {
       const declarations = prop.getDeclarations() ?? []
       if (excludedProps.has(prop.getName()) || declarations.some(isExcludedDeclaration)) {
         excludedProps.add(prop.getName())
@@ -317,16 +340,28 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
       jsDocInfo.defaultValue ??=
         localDeclarations.length === 1 ? getDefaultElement(checker, localDeclarations[0], resolvedType) : undefined
 
+      if (
+        Object.prototype.hasOwnProperty.call(props, prop.getName()) &&
+        (typeString === 'never' || typeString === 'undefined')
+      ) {
+        // Exclusive overloads must not erase a prop accepted by another signature.
+        continue
+      }
+
       props[prop.getName()] = {
         name: prop.getName(),
         type: typeString,
         propSymbol: prop,
-        required: isRequired,
+        required: false,
         source: propSource,
         ...jsDocInfo,
         ...(deprecated && {deprecated: true}),
       }
     }
+  }
+
+  for (const name of requiredProps ?? []) {
+    if (Object.prototype.hasOwnProperty.call(props, name)) props[name].required = true
   }
 
   return {

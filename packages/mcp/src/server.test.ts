@@ -487,6 +487,7 @@ describe('MCP server', () => {
     expect(names.filter((name, index) => names.indexOf(name) !== index).sort()).toEqual([
       'ActionList',
       'ActionMenu',
+      'Banner',
       'Dialog',
       'SelectPanel',
       'ThemeProvider',
