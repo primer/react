@@ -85,6 +85,9 @@ export function alphanumeric(inputA: string, inputB: string): number {
 
   // If all else is equal, the string with the fewest number of "groups" is
   // ordered before the other string
+  if (groupsA.length === groupsB.length) {
+    return 0
+  }
   return groupsA.length > groupsB.length ? 1 : -1
 }
 
