@@ -359,9 +359,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
 
     return () => {
       dialogScrollDisabledCount--
-      // `document.body` can already be gone when the page tears down.
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      if (dialogScrollDisabledCount === 0 && document.body) {
+      if (dialogScrollDisabledCount === 0) {
         document.body.style.removeProperty('--prc-dialog-scrollgutter')
         document.body.removeAttribute('data-dialog-scroll-disabled')
       }

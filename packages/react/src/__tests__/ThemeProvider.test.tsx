@@ -109,31 +109,6 @@ it.todo('works in auto mode (dark)', async () => {
   matchMediaSpy.mockRestore()
 })
 
-it('subscribes with addListener when MediaQueryList has no addEventListener', () => {
-  const addListener = vi.fn()
-  const removeListener = vi.fn()
-  const matchMediaSpy = vi
-    .spyOn(window, 'matchMedia')
-    .mockImplementation(
-      query =>
-        ({matches: false, media: query, onchange: null, addListener, removeListener}) as unknown as MediaQueryList,
-    )
-
-  try {
-    const {unmount} = render(
-      <ThemeProvider colorMode="auto">
-        <span>Hello</span>
-      </ThemeProvider>,
-    )
-    expect(addListener).toHaveBeenCalled()
-
-    unmount()
-    expect(removeListener).toHaveBeenCalled()
-  } finally {
-    matchMediaSpy.mockRestore()
-  }
-})
-
 it('updates when colorMode prop changes', async () => {
   function App() {
     const [colorMode, setColorMode] = React.useState<'day' | 'night'>('day')

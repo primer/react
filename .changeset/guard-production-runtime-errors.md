@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-Fix runtime crashes in FeatureFlags, menu focus hooks, Tooltip, Dialog, useAnchoredPosition, useFocusTrap during server rendering, and ThemeProvider in older browsers. Menus opened by click no longer throw when the anchor is missing; they warn in development instead.
+Menu focus hooks, Tooltip, useAnchoredPosition, and useFocusTrap: Avoid errors when focus targets are missing, overlays are removed, or focus traps render on the server. Menus opened by click with a missing anchor warn in development.
