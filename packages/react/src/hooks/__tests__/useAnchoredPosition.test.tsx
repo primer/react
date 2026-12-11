@@ -145,6 +145,7 @@ it.each([
     })
 
     try {
+      floatingElement.style.height = '50px'
       currentHeight = 50
       position = {top: 120, left: 0, anchorSide: 'outside-top', anchorAlign: 'start'}
       fireEvent.scroll(window)
