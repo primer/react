@@ -1,16 +1,16 @@
-import preview from '../../.storybook/preview'
+import preview from '../../../.storybook/preview'
 import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
 import {action} from 'storybook/actions'
 import React from 'react'
-import {Banner} from '../Banner'
-import Link from '../Link'
-import {Dialog} from '../Dialog'
-import {Stack} from '../Stack'
-import Heading from '../Heading'
+import {Banner} from '..'
+import Link from '../../Link'
+import {Dialog} from '../../Dialog'
+import {Stack} from '../../Stack'
+import Heading from '../../Heading'
 import {expect, fn} from 'storybook/test'
 
 const meta = preview.meta({
-  title: 'Components/Banner/Features',
+  title: 'Experimental/Components/Banner/Features',
   component: Banner,
 })
 

@@ -1,5 +1,6 @@
 import React from 'react'
-import {Banner} from './index'
+import {Banner as StableBanner} from '../../index'
+import {Banner} from '..'
 import type {BannerProps, BannerPolymorphicProps, BannerTitleProps} from './Banner'
 import {expectTypeOf} from 'vitest'
 
@@ -7,6 +8,19 @@ const divRef = React.createRef<HTMLDivElement>()
 const buttonRef = React.createRef<HTMLButtonElement>()
 const anchorRef = React.createRef<HTMLAnchorElement>()
 const headingRef = React.createRef<HTMLHeadingElement>()
+
+const stableCases = [
+  () => <StableBanner title="Legacy notice" />,
+  () => <StableBanner.Title as="h3">Notice</StableBanner.Title>,
+  () => (
+    <StableBanner.PrimaryAction as="a" href="#settings" ref={anchorRef}>
+      Settings
+    </StableBanner.PrimaryAction>
+  ),
+  // @ts-expect-error Parts are only available from the experimental entry point
+  () => <StableBanner.Root />,
+]
+void stableCases
 
 interface BannerInput extends BannerProps {
   dismissible?: boolean

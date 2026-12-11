@@ -4,10 +4,24 @@ Use Banner to display an important message with optional actions and a dismiss b
 
 ## Usage
 
-Import `Banner` from `@primer/react`. Provide a title and description, and use `variant` to choose the message's appearance.
+Import the new Banner from `@primer/react/experimental`. This entry point always uses the new implementation, including its composable parts.
+
+The existing `@primer/react` import keeps the legacy implementation by default. Enable `primer_react_banner_parts` through `FeatureFlags` to switch that import and its existing subcomponents to the new implementation:
 
 ```tsx
 import {Banner} from '@primer/react'
+import {FeatureFlags} from '@primer/react/experimental'
+;<FeatureFlags flags={{primer_react_banner_parts: true}}>
+  <Banner title="Account notice" description="Review your account settings." />
+</FeatureFlags>
+```
+
+The stable import retains its existing props and subcomponents. New APIs such as `Banner.Root`, `as`, `render`, and React-node titles are available from the experimental import. Keep each Banner and its subcomponents from the same import.
+
+Provide a title and description, and use `variant` to choose the message's appearance.
+
+```tsx
+import {Banner} from '@primer/react/experimental'
 
 export default () => (
   <Banner
@@ -102,7 +116,7 @@ Use `as` to change a part's element, or `render` to supply your own element or c
 
 `Banner.PrimaryAction` and `Banner.SecondaryAction` use Button styling by default. Supplying `render` replaces that Button, including its styling and behavior.
 
-Render functions receive the part's props and the banner state: `variant`, `layout`, `actionsLayout`, `flush`, `hideTitle`, and `hasActions`. Forward the supplied props and ref to your element. See the [feature stories](./Banner.features.stories.tsx) for examples and [ADR-026](../../../../contributor-docs/adrs/adr-026-parts-based-composition.md#appendix-composition-contract) for prop-merging details.
+Render functions receive the part's props and the banner state: `variant`, `layout`, `actionsLayout`, `flush`, `hideTitle`, and `hasActions`. Forward the supplied props and ref to your element. See the [feature stories](./Banner.features.stories.tsx) for examples and [ADR-026](../../../../../contributor-docs/adrs/adr-026-parts-based-composition.md#appendix-composition-contract) for prop-merging details.
 
 For TypeScript wrappers around `<Banner>` that accept `as` or `render`, use `BannerPolymorphicProps<As>`. Wrappers around a part use that part's props type, such as `BannerRootProps<As>` or `BannerActionsProps<As>`.
 
