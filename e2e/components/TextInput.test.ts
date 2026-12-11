@@ -3,6 +3,49 @@ import {visit} from '../test-helpers/storybook'
 import {themes} from '../test-helpers/themes'
 
 test.describe('TextInput', () => {
+  test.describe('Parts rollout', () => {
+    test('keeps the inset shadow above an opaque custom editor @vrt', async ({page}) => {
+      await visit(page, {id: 'experimental-components-textinput-features--custom-editor'})
+      const input = page.getByRole('textbox')
+      await expect(input).toHaveText('path:src')
+      await page.getByText('Enter a valid search expression', {exact: true}).click()
+      const group = page.locator('[data-component="TextInput.InputGroup"]')
+      await expect(group).not.toHaveAttribute('data-focused')
+      const withShadow = await group.screenshot()
+      const withoutShadow = await group.screenshot({
+        style: '[data-component="TextInput.InputGroup"]::after { box-shadow: none; }',
+      })
+      expect(withShadow).not.toEqual(withoutShadow)
+    })
+
+    for (const id of [
+      'components-textinput--default',
+      'components-textinput-features--with-leading-visual',
+      'components-textinput-features--with-trailing-action',
+      'components-textinput-features--error',
+    ]) {
+      for (const colorScheme of ['light', 'dark']) {
+        test(`${id} stays identical in ${colorScheme} @vrt`, async ({page}) => {
+          await visit(page, {id, globals: {colorScheme, featureFlags: {primer_react_text_input_parts: false}}})
+          const before = await page.screenshot({animations: 'disabled', caret: 'hide'})
+          await visit(page, {id, globals: {colorScheme, featureFlags: {primer_react_text_input_parts: true}}})
+          expect(await page.screenshot({animations: 'disabled', caret: 'hide'})).toEqual(before)
+        })
+      }
+    }
+
+    for (const id of [
+      'experimental-components-textinput--default-with-parts',
+      'experimental-components-textinput-features--custom-editor',
+      'experimental-components-textinput-features--find-bar',
+    ]) {
+      test(`${id} accessibility @avt`, async ({page}) => {
+        await visit(page, {id})
+        await expect(page).toHaveNoViolations()
+      })
+    }
+  })
+
   test.describe('Default', () => {
     for (const theme of themes) {
       test.describe(theme, () => {

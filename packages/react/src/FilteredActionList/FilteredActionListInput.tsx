@@ -1,6 +1,6 @@
 import type React from 'react'
 import {clsx} from 'clsx'
-import TextInput from '../TextInput'
+import TextInput from '../TextInput/TextInputRollout'
 import type {TextInputProps} from '../TextInput'
 import classes from './FilteredActionList.module.css'
 
