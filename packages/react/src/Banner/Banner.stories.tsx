@@ -1,5 +1,4 @@
 import preview from '../../.storybook/preview'
-import {FeatureFlags} from '../FeatureFlags'
 import Link from '../Link'
 import {Banner} from '..'
 import {PageLayout} from '../PageLayout'
@@ -106,15 +105,4 @@ export const Playground = meta.story({
       options: ['critical', 'info', 'success', 'upsell', 'warning'],
     },
   },
-})
-
-export const WithPartsFlag = meta.story({
-  render: () => (
-    <FeatureFlags flags={{primer_react_banner_parts: true}}>
-      <Banner primaryAction={<Banner.PrimaryAction onClick={action('Continue')}>Continue</Banner.PrimaryAction>}>
-        <Banner.Title>Account notice</Banner.Title>
-        <Banner.Description>Review your account settings.</Banner.Description>
-      </Banner>
-    </FeatureFlags>
-  ),
 })
