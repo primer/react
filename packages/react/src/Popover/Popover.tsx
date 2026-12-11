@@ -24,7 +24,7 @@ type CaretPosition =
 
 type StyledPopoverProps = {
   /**
-   * Controls the position of the caret.
+   * Preserves content alignment for `top-left`, `bottom-left`, `top-right`, and `bottom-right`. No caret is rendered.
    *
    * @default 'top'
    */
