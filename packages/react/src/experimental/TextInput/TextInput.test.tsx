@@ -154,6 +154,25 @@ describe('experimental TextInput', () => {
     expect(input.element()).toHaveFocus()
   })
 
+  it('keeps focus on other fields inside the input group', async () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input
+            render={props => (
+              <div>
+                <div {...props} role="textbox" aria-label="Editor" contentEditable suppressContentEditableWarning />
+                <input aria-label="Find" />
+              </div>
+            )}
+          />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    await userEvent.click(page.getByRole('textbox', {name: 'Find'}))
+    await expect.element(page.getByRole('textbox', {name: 'Find'})).toHaveFocus()
+  })
+
   it.each([
     {partLabel: {'aria-label': 'Custom'}, targetLabel: {}},
     {partLabel: {'aria-labelledby': 'custom-label'}, targetLabel: {}},
