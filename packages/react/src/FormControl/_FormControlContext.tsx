@@ -42,6 +42,7 @@ export function mergeDescribedBy(...ids: Array<string | undefined>): string | un
 export function useFormControlForwardedProps<P>(externalProps: P): P & FormControlForwardedProps {
   const context = useContext(FormControlContext)
   if (!context) return externalProps as P & FormControlForwardedProps
+
   return {
     disabled: context.disabled,
     id: context.id,
