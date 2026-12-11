@@ -353,6 +353,24 @@ describe('Tooltip with empty text', () => {
     }
   })
 
+  it('does not open from a pending hover once the tooltip is disconnected', () => {
+    vi.useFakeTimers()
+    try {
+      const {container, getByRole} = HTMLRender(<TooltipComponent />)
+      const tooltip = getTooltipElement(container)
+
+      fireEvent.mouseOver(getByRole('button'))
+      container.remove()
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
+
+      expect(tooltip.matches(':popover-open')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps the trigger mounted and focused when the text is toggled', async () => {
     function ConditionalTooltip() {
       const [allowed, setAllowed] = useState(false)

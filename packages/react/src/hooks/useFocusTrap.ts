@@ -62,7 +62,7 @@ export function useFocusTrap(
   // If we are enabling a focus trap and haven't already stored the previously focused element
   // go ahead an do that so we can restore later when the trap is disabled.
   // eslint-disable-next-line react-hooks/refs
-  if (!previousFocusedElement.current && !disabled) {
+  if (!previousFocusedElement.current && !disabled && typeof document !== 'undefined') {
     previousFocusedElement.current = document.activeElement
   }
 
