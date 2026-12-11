@@ -26,6 +26,7 @@ export default defineConfig({
       'src/__tests__/ssr.test.tsx',
       'src/__tests__/storybook.test.tsx',
       'script/components-json/agent-docs.test.ts',
+      'script/rolldown-config.test.ts',
     ],
     environment: 'node',
     detectAsyncLeaks: true,
