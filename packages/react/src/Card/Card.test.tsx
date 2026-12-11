@@ -1,6 +1,7 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
+import {createRef} from 'react'
 import {Card} from '../Card'
 import {implementsClassName} from '../utils/testing'
 import classes from './Card.module.css'
@@ -8,6 +9,32 @@ import classes from './Card.module.css'
 const TestIcon = () => <svg data-testid="test-icon" aria-hidden="true" />
 
 describe('Card', () => {
+  it('forwards the image ref to the rendered image', () => {
+    const ref = createRef<HTMLImageElement>()
+    const {unmount} = render(
+      <Card>
+        <Card.Image ref={ref} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Example" />
+        <Card.Heading>Image card</Card.Heading>
+      </Card>,
+    )
+    expect(ref.current).toBe(page.getByRole('img', {name: 'Example'}).element())
+    unmount()
+    expect(ref.current).toBeNull()
+  })
+
+  it('forwards the icon ref to the rendered icon container', () => {
+    const ref = createRef<HTMLSpanElement>()
+    const {unmount} = render(
+      <Card>
+        <Card.Icon ref={ref} icon={TestIcon} aria-label="Example icon" />
+        <Card.Heading>Icon card</Card.Heading>
+      </Card>,
+    )
+    expect(ref.current).toBe(page.getByRole('img', {name: 'Example icon'}).element())
+    unmount()
+    expect(ref.current).toBeNull()
+  })
+
   describe.each(['link', 'button'] as const)('%s hit area', kind => {
     it.each([undefined, false, true])(
       'uses fullCardHitArea=%s without forwarding it to the DOM',

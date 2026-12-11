@@ -68,12 +68,12 @@ export type ActionListItemProps<As extends React.ElementType = 'li'> = ExcludeSe
   loading?: boolean
   /**
    * Private API for use internally only. Used by LinkItem to wrap contents in an anchor
-   * @private
+   * @internal
    */
   _PrivateItemWrapper?: React.FC<React.PropsWithChildren<MenuItemProps>>
   /**
    * Private API for use internally only. Adds a tooltip to the interactive item.
-   * @private
+   * @internal
    */
   _PrivateTooltipText?: string
   /**

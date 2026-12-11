@@ -1,0 +1,17 @@
+{
+  "name": "Visibility",
+  "props": [
+    {"name": "label", "type": "string", "required": true},
+    {"name": "internalState", "type": "boolean", "required": false},
+    {"name": "privateState", "type": "boolean", "required": false}
+  ],
+  "subcomponents": [
+    {
+      "name": "Visibility.Part",
+      "props": [
+        {"name": "visible", "type": "string", "required": false},
+        {"name": "hidden", "type": "boolean", "required": false}
+      ]
+    }
+  ]
+}
