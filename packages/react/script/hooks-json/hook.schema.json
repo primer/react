@@ -69,6 +69,10 @@
         "id": {
           "type": "string",
           "description": "The Storybook story ID (e.g. \"hooks-usecolorschemevar--default\")."
+        },
+        "code": {
+          "type": "string",
+          "description": "The source code of the story. This will be automatically populated during build time."
         }
       }
     }

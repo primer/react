@@ -1,5 +1,12 @@
 import {describe, expect, it} from 'vitest'
-import {buildDocs, componentDocsDir, parseComponentDocs, renderPropsDocs} from './agent-docs'
+import {
+  buildDocs,
+  componentDocsDir,
+  parseComponentDocs,
+  parseHookDocs,
+  renderHookApiDocs,
+  renderPropsDocs,
+} from './agent-docs'
 
 describe('agent-docs', () => {
   it('applies defaults for optional .docs.json fields', () => {
@@ -266,18 +273,20 @@ describe('agent-docs', () => {
     expect(files.has('docs/components/Zeta/examples/index.md')).toBe(false)
     expect(files.get('docs/index.md')).toBe(
       [
-        '# Component docs',
+        '# Primer React docs',
         '',
         'Links are relative to this file.',
         '',
-        '## `@primer/react`',
+        '## Components',
+        '',
+        '### `@primer/react`',
         '',
         '| Component | Topics |',
         '| --- | --- |',
         '| `Alpha` | [`props.md`](components/Alpha/props.md), [`examples/index.md`](components/Alpha/examples/index.md) |',
         '| `Zeta` | [`props.md`](components/Zeta/props.md) |',
         '',
-        '## `@primer/react/experimental`',
+        '### `@primer/react/experimental`',
         '',
         '| Component | Topics |',
         '| --- | --- |',
@@ -285,5 +294,157 @@ describe('agent-docs', () => {
         '',
       ].join('\n'),
     )
+  })
+
+  describe('hooks', () => {
+    it('renders parameters, return type, and related types', () => {
+      const markdown = renderHookApiDocs(
+        parseHookDocs({
+          name: 'useExample',
+          importPath: '@primer/react',
+          status: 'deprecated',
+          parameters: [
+            {
+              name: 'settings',
+              type: 'ExampleSettings',
+              required: true,
+              description: 'Configures the `example`',
+            },
+          ],
+          returns: {
+            type: 'string | null',
+            description: 'The current <value>',
+          },
+          relatedTypes: [
+            {
+              name: 'ExampleSettings',
+              properties: [
+                {
+                  name: 'size',
+                  type: "'small' | 'medium'",
+                  defaultValue: "'medium'",
+                },
+              ],
+            },
+          ],
+        }),
+      )
+
+      expect(markdown).toBe(
+        [
+          '# useExample',
+          '',
+          'Import `useExample` from `@primer/react`.',
+          '',
+          '**Deprecated.**',
+          '',
+          '## Parameters',
+          '',
+          '| Parameter | Type | Required | Default | Description |',
+          '| --- | --- | --- | --- | --- |',
+          '| `settings` | `ExampleSettings` | Yes |  | Configures the `example` |',
+          '',
+          '## Returns',
+          '',
+          '```ts',
+          'string | null',
+          '```',
+          '',
+          'The current &lt;value&gt;',
+          '',
+          '## Related types',
+          '',
+          '### `ExampleSettings`',
+          '',
+          '| Property | Type | Required | Default | Description |',
+          '| --- | --- | --- | --- | --- |',
+          "| `size` | `'small' \\| 'medium'` | No | `'medium'` |  |",
+          '',
+        ].join('\n'),
+      )
+    })
+
+    it('notes missing parameters and return values', () => {
+      const markdown = renderHookApiDocs(
+        parseHookDocs({
+          name: 'useExample',
+          importPath: '@primer/react',
+        }),
+      )
+
+      expect(markdown).toContain('## Parameters\n\nNo parameters are documented.\n')
+      expect(markdown).toContain('## Returns\n\nNo return value is documented.\n')
+      expect(markdown).not.toContain('## Related types')
+    })
+
+    it('rejects unsafe names and unknown import paths', () => {
+      expect(() => {
+        return parseHookDocs({
+          name: '../useExample',
+          importPath: '@primer/react',
+        })
+      }).toThrow('Unsafe hook name')
+      expect(() => {
+        return parseHookDocs({
+          name: 'useExample',
+          importPath: '@primer/react/unknown',
+        })
+      }).toThrow('Unsupported hook importPath')
+    })
+
+    it('writes hook docs and examples and lists hooks in the index', () => {
+      const files = buildDocs(
+        [
+          {
+            name: 'Example',
+            importPath: '@primer/react',
+            props: [],
+          },
+        ],
+        [
+          {
+            name: 'useExample',
+            importPath: '@primer/react',
+            stories: [
+              {
+                id: 'hooks-useexample--basic',
+                code: '() => <Example />',
+              },
+            ],
+          },
+          {
+            name: 'useOther',
+            importPath: '@primer/react/experimental',
+          },
+        ],
+      )
+
+      expect(files.get('docs/hooks/useExample/api.md')).toContain('# useExample')
+      expect(files.get('docs/hooks/useExample/examples/index.md')).toBe(
+        ['# useExample examples', '', '- [Basic](hooks-useexample--basic.md)', ''].join('\n'),
+      )
+      expect(files.get('docs/hooks/useExample/examples/hooks-useexample--basic.md')).toContain(
+        'Imports are omitted. Import `useExample` from `@primer/react`.',
+      )
+      expect(files.has('docs/experimental/hooks/useOther/api.md')).toBe(true)
+      expect(files.get('docs/index.md')).toContain(
+        [
+          '## Hooks',
+          '',
+          '### `@primer/react`',
+          '',
+          '| Hook | Topics |',
+          '| --- | --- |',
+          '| `useExample` | [`api.md`](hooks/useExample/api.md), [`examples/index.md`](hooks/useExample/examples/index.md) |',
+          '',
+          '### `@primer/react/experimental`',
+          '',
+          '| Hook | Topics |',
+          '| --- | --- |',
+          '| `useOther` | [`api.md`](experimental/hooks/useOther/api.md) |',
+          '',
+        ].join('\n'),
+      )
+    })
   })
 })
