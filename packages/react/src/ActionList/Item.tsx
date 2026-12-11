@@ -10,7 +10,7 @@ import {LeadingVisual, TrailingVisual, VisualOrIndicator} from './Visuals'
 import {ItemContext, ListContext} from './shared'
 import {TrailingAction} from './TrailingAction'
 import {ConditionalWrapper} from '../internal/components/ConditionalWrapper'
-import {invariant} from '../utils/invariant'
+import {useInvariant} from '../internal/hooks/useInvariant'
 import VisuallyHidden from '../_VisuallyHidden'
 import classes from './ActionList.module.css'
 import {clsx} from 'clsx'
@@ -121,6 +121,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
 
   const {role: listRole, selectionVariant: listSelectionVariant} = React.useContext(ListContext)
   const {selectionVariant: groupSelectionVariant} = React.useContext(GroupContext)
+  const invariant = useInvariant()
   const inactive = Boolean(inactiveText)
   // TODO change `menuContext` check to ```listRole !== undefined && ['menu', 'listbox'].includes(listRole)```
   // once we have a better way to handle existing usage in dotcom that incorrectly use ActionList.TrailingAction

@@ -1,7 +1,8 @@
 import React, {Children, useEffect, useState, useMemo, type ForwardRefExoticComponent, useRef} from 'react'
 import {useId, useOnEscapePress, useMergedRefs} from '../hooks'
-import {invariant} from '../utils/invariant'
-import {warning} from '../utils/warning'
+import {useInvariant} from '../internal/hooks/useInvariant'
+import {useWarning} from '../internal/hooks/useWarning'
+import {useStrictMode} from '../internal/hooks/useDevMode'
 import {getAnchoredPosition} from '@primer/behaviors'
 import type {AnchorSide, AnchorAlignment} from '@primer/behaviors'
 import {isSupported, apply} from '@oddbird/popover-polyfill/fn'
@@ -144,6 +145,9 @@ export const Tooltip: ForwardRefExoticComponent<
     forwardedRef,
   ) => {
     const tooltipId = useId(id)
+    const strictMode = useStrictMode()
+    const invariant = useInvariant()
+    const warning = useWarning()
     const child = Children.only(children)
     const isFragmentTrigger = React.isValidElement(child) && child.type === React.Fragment
     warning(
@@ -278,33 +282,35 @@ export const Tooltip: ForwardRefExoticComponent<
       /*
        * ACCESSIBILITY CHECKS
        */
-      // Has trigger element or any of its children interactive elements?
-      const isTriggerInteractive = isInteractive(trigger)
-      const triggerChildren = trigger.childNodes
-      // two levels deep
-      const hasInteractiveDescendant = Array.from(triggerChildren).some(child => {
-        return (
-          (child instanceof HTMLElement && isInteractive(child)) ||
-          Array.from(child.childNodes).some(
-            grandChild => grandChild instanceof HTMLElement && isInteractive(grandChild),
+      if (strictMode) {
+        // Has trigger element or any of its children interactive elements?
+        const isTriggerInteractive = isInteractive(trigger)
+        const triggerChildren = trigger.childNodes
+        // two levels deep
+        const hasInteractiveDescendant = Array.from(triggerChildren).some(child => {
+          return (
+            (child instanceof HTMLElement && isInteractive(child)) ||
+            Array.from(child.childNodes).some(
+              grandChild => grandChild instanceof HTMLElement && isInteractive(grandChild),
+            )
           )
+        })
+        invariant(
+          isTriggerInteractive || hasInteractiveDescendant,
+          'The `Tooltip` component expects a single React element that contains interactive content. Consider using a `<button>` or equivalent interactive element instead.',
         )
-      })
-      invariant(
-        isTriggerInteractive || hasInteractiveDescendant,
-        'The `Tooltip` component expects a single React element that contains interactive content. Consider using a `<button>` or equivalent interactive element instead.',
-      )
-      // If the tooltip is used for labelling the interactive element, the trigger element or any of its children should not have aria-label
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-      if (type === 'label') {
-        const hasAriaLabel = trigger.hasAttribute('aria-label')
-        const hasAriaLabelInChildren = Array.from(trigger.childNodes).some(
-          child => child instanceof HTMLElement && child.hasAttribute('aria-label'),
-        )
-        warning(
-          hasAriaLabel || hasAriaLabelInChildren,
-          'The label type `Tooltip` is going to be used here to label the trigger element. Please remove the aria-label from the trigger element.',
-        )
+        // If the tooltip is used for labelling the interactive element, the trigger element or any of its children should not have aria-label
+        // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+        if (type === 'label') {
+          const hasAriaLabel = trigger.hasAttribute('aria-label')
+          const hasAriaLabelInChildren = Array.from(trigger.childNodes).some(
+            child => child instanceof HTMLElement && child.hasAttribute('aria-label'),
+          )
+          warning(
+            hasAriaLabel || hasAriaLabelInChildren,
+            'The label type `Tooltip` is going to be used here to label the trigger element. Please remove the aria-label from the trigger element.',
+          )
+        }
       }
 
       // SSR safe polyfill apply
@@ -316,7 +322,7 @@ export const Tooltip: ForwardRefExoticComponent<
 
       const tooltip = tooltipElRef.current
       tooltip.setAttribute('popover', 'auto')
-    }, [tooltipElRef, direction, type])
+    }, [tooltipElRef, direction, type, strictMode, invariant, warning])
 
     useOnEscapePress(
       (event: KeyboardEvent) => {

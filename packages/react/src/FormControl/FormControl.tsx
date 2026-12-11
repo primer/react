@@ -17,7 +17,8 @@ import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
 import FormControlValidation from './_FormControlValidation'
 import {FormControlContextProvider} from './_FormControlContextProvider'
-import {devError, warning} from '../utils/warning'
+import {devError} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
 import classes from './FormControl.module.css'
 import {isSlot} from '../utils/is-slot'
 
@@ -81,6 +82,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
     const choiceGroupContext = useContext(CheckboxOrRadioGroupContext)
     const disabled = choiceGroupContext.disabled || disabledProp
     const id = useId(idProp)
+    const warning = useWarning()
     const validationMessageId = slots.validation ? `${id}-validationMessage` : undefined
     const captionId = slots.caption ? `${id}-caption` : undefined
     const validationStatus = slots.validation?.props.variant

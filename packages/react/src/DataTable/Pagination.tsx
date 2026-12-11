@@ -4,7 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {Button} from '../internal/components/ButtonReset'
 import {AriaStatus} from '../live-region'
 import {VisuallyHidden} from '../VisuallyHidden'
-import {warning} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {viewportRanges} from '../hooks/useResponsiveValue'
 import {buildPaginationModel} from '../Pagination/model'
@@ -333,6 +333,7 @@ function usePagination(config: PaginationConfig): PaginationResult {
   const {defaultPageIndex, onChange, pageSize, totalCount} = config
   const calculatedPageCount = Math.ceil(totalCount / pageSize)
   const pageCount = Number.isFinite(calculatedPageCount) ? calculatedPageCount : 0
+  const warning = useWarning()
   const validDefaultPageIndex =
     defaultPageIndex !== undefined &&
     defaultPageIndex >= 0 &&

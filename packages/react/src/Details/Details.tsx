@@ -1,5 +1,6 @@
-import React, {useEffect, type ComponentPropsWithoutRef, type ReactElement} from 'react'
-import {warning} from '../utils/warning'
+import React, {type ComponentPropsWithoutRef, type ReactElement} from 'react'
+import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useWarning} from '../internal/hooks/useWarning'
 import {clsx} from 'clsx'
 import classes from './Details.module.css'
 import {useMergedRefs} from '../hooks/useMergedRefs'
@@ -9,12 +10,9 @@ const Root = React.forwardRef<HTMLDetailsElement, DetailsProps>(
   ({className, children, 'data-component': dataComponent, ...rest}, forwardRef): ReactElement<any> => {
     const detailsRef = React.useRef<HTMLDetailsElement>(null)
     const ref = useMergedRefs(forwardRef, detailsRef)
+    const warning = useWarning()
 
-    useEffect(() => {
-      if (!__DEV__) {
-        return
-      }
-
+    useDevOnlyEffect(() => {
       const {current: details} = detailsRef
       if (!details) {
         return
@@ -24,7 +22,7 @@ const Root = React.forwardRef<HTMLDetailsElement, DetailsProps>(
         summary === null,
         'The <Details> component must have a <summary> child component. You can either use <Details.Summary> or a native <summary> element.',
       )
-    }, [])
+    }, [warning])
 
     return (
       <details

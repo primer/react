@@ -9,7 +9,7 @@ import VisuallyHidden from '../../../_VisuallyHidden'
 import {useSlots} from '../../../hooks/useSlots'
 import classes from './CheckboxOrRadioGroup.module.css'
 import {clsx} from 'clsx'
-import {warning} from '../../../utils/warning'
+import {useWarning} from '../../hooks/useWarning'
 
 export type CheckboxOrRadioGroupProps = {
   /** Class name for custom styling */
@@ -65,6 +65,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
   const validationMessageId = validationChild ? `${id}-validationMessage` : undefined
   const captionId = captionChild ? `${id}-caption` : undefined
   const requiredMessageId = required ? `${id}-requiredMessage` : undefined
+  const warning = useWarning()
 
   warning(
     !labelChild && !ariaLabelledby,
