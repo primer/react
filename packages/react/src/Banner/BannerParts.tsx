@@ -9,6 +9,7 @@ import {useId} from '../hooks/useId'
 import {BannerContext, useBannerContext, type BannerState} from './BannerContext'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {warning} from '../utils/warning'
 import {RenderPart} from '../internal/components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../internal/utils/renderPart'
 import {getRenderElementProps, resolveRenderProp} from '../internal/utils/renderPart'
@@ -67,11 +68,18 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
     const renderedLabel = root?.getAttribute('aria-label')
     const renderedLabelledBy = root?.getAttribute('aria-labelledby')
     const hasCustomName = renderedLabel || (renderedLabelledBy && renderedLabelledBy !== titleId)
-    if (!root?.querySelector('[data-banner-title]') && !hasCustomName && !label && !labelledBy) {
+    const title = root?.querySelector('[data-banner-title]')
+    if (!title && !hasCustomName && !label && !labelledBy) {
       throw new Error(
         'Expected a title to be provided to the <Banner> component with the `title` prop or through `<Banner.Title>` but no title was found',
       )
     }
+    const labelledByIds = renderedLabelledBy?.split(/\s+/) ?? []
+    warning(
+      title?.id && title.id !== titleId && !renderedLabel && !labelledByIds.includes(title.id),
+      'The id "%s" on <Banner.Title> is not referenced by the banner. Pass the same id to `aria-labelledby` on <Banner.Root> so the banner is named by its title.',
+      title?.id,
+    )
   }, [label, labelledBy, titleId])
 
   return (

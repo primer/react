@@ -174,6 +174,25 @@ describe('Banner', () => {
     expect(heading.element().getBoundingClientRect().width).toBeGreaterThan(1)
   })
 
+  it('warns when a custom Banner.Title id is not referenced by Banner.Root', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const {rerender} = render(
+      <Banner.Root aria-labelledby="custom-title">
+        <Banner.Title id="custom-title">Account notice</Banner.Title>
+      </Banner.Root>,
+    )
+    await expect.element(page.getByRole('region', {name: 'Account notice'})).toBeInTheDocument()
+    expect(warn).not.toHaveBeenCalled()
+
+    rerender(
+      <Banner.Root>
+        <Banner.Title id="other-title">Account notice</Banner.Title>
+      </Banner.Root>,
+    )
+    expect(warn).toHaveBeenCalledWith('Warning:', expect.stringContaining('The id "other-title" on <Banner.Title>'))
+    warn.mockRestore()
+  })
+
   it('marks configured action groups for styling without wrapping authored children', () => {
     const {container, rerender} = render(
       <Banner.Root aria-label="Account notice" hasActions>
