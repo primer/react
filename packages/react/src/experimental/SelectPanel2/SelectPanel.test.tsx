@@ -9,6 +9,7 @@ import type {SelectPanelProps} from './SelectPanel'
 import {SelectPanel} from './SelectPanel'
 import {implementsClassName} from '../../utils/testing'
 import classes from './SelectPanel.module.css'
+import {FeatureFlags} from '../index'
 
 const Fixture = ({onSubmit, onCancel}: Pick<SelectPanelProps, 'onSubmit' | 'onCancel'>) => {
   const initialSelectedLabels = data.issue.labelIds // mock initial state: has selected labels
@@ -77,6 +78,23 @@ describe('SelectPanel', () => {
   implementsClassName(SelectPanel, classes.Overlay)
   implementsClassName(SelectPanel.Header, classes.Header)
   implementsClassName(SelectPanel.SearchInput, classes.TextInput)
+  it.each([false, true])('search input preserves edits with TextInput parts flag %s', async enabled => {
+    const onChange = vi.fn()
+    render(
+      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
+        <SelectPanel open title="Select labels">
+          <SelectPanel.SearchInput onChange={onChange} />
+          <ActionList>
+            <ActionList.Item>Bug</ActionList.Item>
+          </ActionList>
+        </SelectPanel>
+      </FeatureFlags>,
+    )
+    const input = page.getByRole('textbox')
+    await userEvent.fill(input, 'bug')
+    await expect.element(input).toHaveValue('bug')
+    expect(onChange).toHaveBeenCalled()
+  })
   it('renders Button by default', async () => {
     render(<Fixture />)
 

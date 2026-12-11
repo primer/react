@@ -1,0 +1,327 @@
+import React from 'react'
+import {render, act} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
+import {page, userEvent} from 'vitest/browser'
+import {SearchIcon} from '@primer/octicons-react'
+import {TextInput as StableTextInput, FormControl} from '../../index'
+import {TextInput, FeatureFlags} from '../index'
+import LegacyTextInput, {type TextInputProps} from '../../TextInput/TextInput'
+import {implementsClassName} from '../../utils/testing'
+import {Tooltip} from '../../TooltipV2'
+
+function normalizedDOM(container: HTMLElement) {
+  const clone = container.cloneNode(true) as HTMLElement
+  for (const element of clone.querySelectorAll('*')) {
+    const attributes = Array.from(element.attributes).sort((a, b) => a.name.localeCompare(b.name))
+    for (const attribute of attributes) element.removeAttribute(attribute.name)
+    for (const attribute of attributes) element.setAttribute(attribute.name, attribute.value)
+  }
+  let html = clone.innerHTML.replace(/animation-delay: -?[\d.]+ms;/g, 'animation-delay: 0ms;')
+  for (const [index, element] of Array.from(container.querySelectorAll('[id]')).entries()) {
+    html = html.replaceAll(element.id, `generated-${index}`)
+  }
+  return html
+}
+
+describe('experimental TextInput', () => {
+  implementsClassName(TextInput, 'TextInput-wrapper')
+
+  it.each<TextInputProps>([
+    {},
+    {required: true, disabled: true, size: 'small', contrast: true, block: true, monospace: true},
+    {leadingVisual: <SearchIcon />, trailingVisual: 'Hint', loading: false},
+    {leadingVisual: 0, trailingVisual: false, loading: true, loaderPosition: 'leading'},
+    {loading: true, loaderText: 'Loading results', loaderPosition: 'trailing'},
+    {characterLimit: 3, defaultValue: 'long', validationStatus: 'success'},
+    {trailingAction: <LegacyTextInput.Action aria-label="Search" icon={SearchIcon} />},
+  ])('preserves configured DOM for %j', props => {
+    const legacy = render(<LegacyTextInput {...props} />)
+    const expected = normalizedDOM(legacy.container)
+    legacy.unmount()
+    const next = render(<TextInput {...props} />)
+    expect(normalizedDOM(next.container)).toBe(expected)
+  })
+
+  it.each([false, true])('supports the stable public entry with flag %s', async enabled => {
+    const ref = React.createRef<HTMLInputElement>()
+    const {container} = render(
+      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
+        <FormControl required>
+          <FormControl.Label>Search</FormControl.Label>
+          <StableTextInput ref={ref} characterLimit={3} />
+          <FormControl.Validation variant="error">Enter a shorter query</FormControl.Validation>
+        </FormControl>
+      </FeatureFlags>,
+    )
+    const input = page.getByRole('textbox', {name: 'Search', exact: false})
+    await expect.element(input).toHaveAttribute('aria-required', 'true')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    await expect.element(input).not.toHaveAttribute('aria-labelledby')
+    expect(document.querySelector('label')?.htmlFor).toBe(input.element().id)
+    expect(input.element()).toBe(ref.current)
+    await userEvent.fill(input, 'query')
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+      .toHaveTextContent('2 characters over')
+  })
+
+  it('connects wrapped parts to FormControl and removes unmounted descriptions', async () => {
+    function Visual() {
+      return <TextInput.TrailingVisual id="matches">3 matches</TextInput.TrailingVisual>
+    }
+    function Example({visual}: {visual: boolean}) {
+      return (
+        <FormControl required>
+          <FormControl.Label>Query</FormControl.Label>
+          <TextInput.Root aria-describedby="hint">
+            <TextInput.InputGroup>
+              <TextInput.Input aria-describedby="extra" />
+              {visual && <Visual />}
+            </TextInput.InputGroup>
+          </TextInput.Root>
+          <FormControl.Caption>Search all files</FormControl.Caption>
+          <FormControl.Validation variant="error">Try again</FormControl.Validation>
+        </FormControl>
+      )
+    }
+    const {rerender} = render(<Example visual />)
+    const input = page.getByRole('textbox', {name: 'Query', exact: false})
+    await expect.element(input).not.toHaveAttribute('aria-labelledby')
+    expect(document.querySelector('label')?.htmlFor).toBe(input.element().id)
+    await expect.element(input).toHaveAttribute('aria-required', 'true')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    await expect.poll(() => input.element().getAttribute('aria-describedby')).toContain('matches')
+    const ids = input.element().getAttribute('aria-describedby')!.split(' ')
+    expect(ids).toContain('extra')
+    expect(ids.map(id => document.getElementById(id)?.textContent).join(' ')).toContain('Try again')
+    rerender(<Example visual={false} />)
+    await expect.poll(() => input.element().getAttribute('aria-describedby')).not.toContain('matches')
+  })
+
+  it('tracks a custom editor through a non-DOM ref adapter', async () => {
+    type EditorHandle = {view: {contentDOM: HTMLDivElement}}
+    const Editor = React.forwardRef<EditorHandle, {contentAttributes: React.HTMLAttributes<HTMLDivElement>}>(
+      function Editor({contentAttributes}, ref) {
+        const contentRef = React.useRef<HTMLDivElement>(null)
+        React.useImperativeHandle(ref, () => ({view: {contentDOM: contentRef.current!}}))
+        return (
+          <div>
+            <div {...contentAttributes} ref={contentRef} contentEditable role="textbox" suppressContentEditableWarning>
+              Query
+            </div>
+          </div>
+        )
+      },
+    )
+    let editorElement: HTMLDivElement | null = null
+    const {container} = render(
+      <FormControl required>
+        <FormControl.Label>Editor</FormControl.Label>
+        <TextInput.Root validationStatus="error" aria-describedby="help">
+          <TextInput.InputGroup>
+            <TextInput.Input
+              render={({ref, type: _type, ...props}) => (
+                <Editor
+                  contentAttributes={props}
+                  ref={handle => {
+                    const element = handle?.view.contentDOM ?? null
+                    editorElement = element
+                    if (typeof ref === 'function') ref(element)
+                  }}
+                />
+              )}
+            />
+            <TextInput.TrailingAction aria-label="Search" icon={SearchIcon} />
+          </TextInput.InputGroup>
+          <p id="help">Enter a query</p>
+        </TextInput.Root>
+      </FormControl>,
+    )
+    const group = container.querySelector<HTMLElement>('[data-component="TextInput.InputGroup"]')!
+    const input = page.getByRole('textbox', {name: /Editor/})
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    await expect.element(input).toHaveAttribute('aria-describedby', 'help')
+    await expect.element(input).toHaveAttribute('aria-required', 'true')
+    await userEvent.click(input)
+    await expect.element(group).toHaveAttribute('data-focused', 'true')
+    expect(input.element()).toBe(editorElement)
+    await userEvent.tab()
+    await expect.element(page.getByRole('button', {name: 'Search'})).toHaveFocus()
+    await expect.element(group).not.toHaveAttribute('data-focused')
+    act(() => {
+      ;(group as HTMLElement).click()
+    })
+    expect(input.element()).toHaveFocus()
+  })
+
+  it('keeps focus on other fields inside the input group', async () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input
+            render={props => (
+              <div>
+                <div {...props} role="textbox" aria-label="Editor" contentEditable suppressContentEditableWarning />
+                <input aria-label="Find" />
+              </div>
+            )}
+          />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    await userEvent.click(page.getByRole('textbox', {name: 'Find'}))
+    await expect.element(page.getByRole('textbox', {name: 'Find'})).toHaveFocus()
+  })
+
+  it.each([
+    {partLabel: {'aria-label': 'Custom'}, targetLabel: {}},
+    {partLabel: {'aria-labelledby': 'custom-label'}, targetLabel: {}},
+    {partLabel: {}, targetLabel: {'aria-label': 'Custom'}},
+    {partLabel: {}, targetLabel: {'aria-labelledby': 'custom-label'}},
+  ] satisfies Array<{partLabel: React.AriaAttributes; targetLabel: React.AriaAttributes}>)(
+    'preserves consumer names for custom controls: %j',
+    async ({partLabel, targetLabel}) => {
+      render(
+        <FormControl>
+          <FormControl.Label>Form label</FormControl.Label>
+          <TextInput.Root>
+            <TextInput.InputGroup>
+              <TextInput.Input {...partLabel} render={<div role="textbox" {...targetLabel} />} />
+            </TextInput.InputGroup>
+          </TextInput.Root>
+          <span id="custom-label">Custom</span>
+        </FormControl>,
+      )
+      const input = page.getByRole('textbox', {name: 'Custom', exact: true})
+      await expect.element(input).toBeInTheDocument()
+      expect(input.element().getAttribute('aria-labelledby')).toBe(
+        partLabel['aria-labelledby'] ?? targetLabel['aria-labelledby'] ?? null,
+      )
+    },
+  )
+
+  it('does not add a FormControl label reference outside FormControl', async () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input render={<div role="textbox" aria-label="Editor" />} />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    await expect.element(page.getByRole('textbox', {name: 'Editor'})).not.toHaveAttribute('aria-labelledby')
+  })
+  it('preserves a Fragment-returning action target, tooltip, announcement and ref', async () => {
+    const ref = React.createRef<HTMLButtonElement>()
+    const CopyButton = React.forwardRef<HTMLButtonElement, React.ComponentPropsWithoutRef<'button'>>(
+      function CopyButton(props, forwardedRef) {
+        const [copied, setCopied] = React.useState(false)
+        return (
+          <>
+            <Tooltip text="Copy value">
+              <button type="button" {...props} ref={forwardedRef} onClick={() => setCopied(true)}>
+                Copy
+              </button>
+            </Tooltip>
+            <span role="status">{copied ? 'Copied' : ''}</span>
+          </>
+        )
+      },
+    )
+    const {container} = render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Value" />
+          <TextInput.TrailingAction ref={ref} aria-label="Copy value" render={<CopyButton aria-label="Copy" />} />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    const button = page.getByRole('button', {name: 'Copy', exact: true})
+    expect(button.element()).toBe(ref.current)
+    expect(container.querySelectorAll('button')).toHaveLength(1)
+    expect(container.querySelectorAll('[role="tooltip"]')).toHaveLength(1)
+    await userEvent.click(button)
+    await expect.element(page.getByRole('status')).toHaveTextContent('Copied')
+  })
+
+  it.each([
+    {owner: 'root', controlled: false},
+    {owner: 'root', controlled: true},
+    {owner: 'input', controlled: false},
+    {owner: 'input', controlled: true},
+  ])('counts initial and updated values on $owner (controlled: $controlled)', async ({owner, controlled}) => {
+    function Example({value}: {value: string}) {
+      const valueProps = controlled ? {value} : {defaultValue: value}
+      return (
+        <TextInput.Root characterLimit={3} {...(owner === 'root' ? valueProps : {})}>
+          <TextInput.InputGroup>
+            <TextInput.Input aria-label="Query" {...(owner === 'input' ? valueProps : {})} onChange={vi.fn()} />
+          </TextInput.InputGroup>
+          <TextInput.CharacterCounter />
+        </TextInput.Root>
+      )
+    }
+    const {container, rerender} = render(<Example value="query" />)
+    const counter = container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]')
+    const input = page.getByRole('textbox', {name: 'Query'})
+    await expect.element(counter).toHaveTextContent('2 characters over')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    rerender(<Example value="q" />)
+    await expect.element(input).toHaveValue(controlled ? 'q' : 'query')
+    await expect.element(counter).toHaveTextContent(controlled ? '2 characters remaining' : '2 characters over')
+  })
+
+  it('derives counter validation and describes only a mounted counter', async () => {
+    const {rerender, container} = render(
+      <TextInput.Root characterLimit={3}>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Query" />
+        </TextInput.InputGroup>
+        <TextInput.CharacterCounter />
+      </TextInput.Root>,
+    )
+    const input = page.getByRole('textbox', {name: 'Query'})
+    await userEvent.fill(input, 'query')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+      .toHaveTextContent('2 characters over')
+    rerender(
+      <TextInput.Root characterLimit={3}>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Query" />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    await expect.element(input).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('uses the render target when JavaScript callers supply both as and render', async () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          {/* @ts-expect-error JavaScript callers can supply both props */}
+          <TextInput.Input as="textarea" render={<input aria-label="Query" />} />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    expect(page.getByRole('textbox', {name: 'Query'}).element()).toBeInstanceOf(HTMLInputElement)
+  })
+
+  it('merges render target refs and handlers and shares the action alias', async () => {
+    const partRef = React.createRef<HTMLInputElement>()
+    const targetRef = React.createRef<HTMLInputElement>()
+    const onFocus = vi.fn()
+    const {container} = render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input ref={partRef} onFocus={onFocus} render={<input ref={targetRef} aria-label="Query" />} />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    await userEvent.click(page.getByRole('textbox', {name: 'Query'}))
+    expect(partRef.current).toBe(targetRef.current)
+    expect(onFocus).toHaveBeenCalledOnce()
+    expect(container.querySelector('[data-focused]')).toBeInTheDocument()
+    expect(TextInput.Action).toBe(TextInput.TrailingAction)
+  })
+})

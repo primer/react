@@ -489,6 +489,7 @@ describe('MCP server', () => {
       'ActionMenu',
       'Dialog',
       'SelectPanel',
+      'TextInput',
       'ThemeProvider',
       'Tooltip',
       'UnderlineNav',

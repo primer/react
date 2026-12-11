@@ -1,0 +1,592 @@
+import React from 'react'
+import {clsx} from 'clsx'
+import {AlertFillIcon} from '@primer/octicons-react'
+import {RenderPart} from '../../internal/components/RenderPart'
+import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
+import {getRenderElementProps} from '../../internal/utils/renderPart'
+import TextInputWrapper from '../../internal/components/TextInputWrapper'
+import LegacyAction, {type TextInputActionProps} from '../../internal/components/TextInputInnerAction'
+import TextInputInnerVisualSlot from '../../internal/components/TextInputInnerVisualSlot'
+import LegacyTextInput from '../../TextInput/TextInput'
+import type {TextInputNonPassthroughProps} from '../../TextInput/TextInput'
+import {useMergedRefs} from '../../hooks/useMergedRefs'
+import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
+import {mergeProps} from '../../utils/mergeProps'
+import {getCharacterCountState, SCREEN_READER_DELAY} from '../../utils/character-counter'
+import {AriaStatus} from '../../live-region'
+import VisuallyHidden from '../../_VisuallyHidden'
+import visuallyHiddenClasses from '../../_VisuallyHidden.module.css'
+import textClasses from '../../Text/Text.module.css'
+import {Tooltip} from '../../TooltipV2'
+import {useFormControlContext} from '../../FormControl/_FormControlContext'
+import {TextInputContext, useTextInputContext, type Registration, type TextInputState} from './TextInputContext'
+import inputClasses from '../../internal/components/UnstyledTextInput.module.css'
+import counterClasses from '../../TextInput/TextInput.module.css'
+import actionClasses from '../../internal/components/TextInputInnerAction.module.css'
+import buttonClasses from '../../Button/ButtonBase.module.css'
+import classes from './TextInput.module.css'
+
+/** Root supplies state and relationships without rendering an element. */
+export type TextInputRootProps = Pick<
+  TextInputNonPassthroughProps,
+  | 'size'
+  | 'validationStatus'
+  | 'disabled'
+  | 'block'
+  | 'monospace'
+  | 'contrast'
+  | 'loading'
+  | 'loaderPosition'
+  | 'loaderText'
+  | 'characterLimit'
+  | 'width'
+  | 'minWidth'
+  | 'maxWidth'
+> &
+  Pick<React.ComponentPropsWithoutRef<'input'>, 'id' | 'required' | 'aria-describedby' | 'value' | 'defaultValue'> & {
+    /** Authored parts; optional parts may be wrapped, reordered, or omitted. */
+    children?: React.ReactNode
+  }
+
+type RootImplProps = TextInputRootProps & {
+  configured?: {leading: boolean; trailing: boolean; action: boolean}
+  variant?: TextInputNonPassthroughProps['variant']
+}
+
+export function TextInputRootImpl({
+  children,
+  id,
+  required,
+  'aria-describedby': describedBy,
+  value,
+  defaultValue,
+  configured,
+  ...options
+}: RootImplProps) {
+  const formControl = useFormControlContext()
+  const [focused, setFocused] = React.useState(false)
+  const [length, setLength] = React.useState(() => (defaultValue === undefined ? 0 : String(defaultValue).length))
+  const [registrations, setRegistrations] = React.useState<Record<string, Registration>>({})
+  const register = React.useCallback((key: string, registration: Registration) => {
+    setRegistrations(previous => ({...previous, [key]: registration}))
+    return () => {
+      setRegistrations(previous => {
+        const next = {...previous}
+        delete next[key]
+        return next
+      })
+    }
+  }, [])
+  const inputRef = React.useRef<HTMLElement | null>(null)
+  const leadingId = React.useId()
+  const trailingId = React.useId()
+  const loadingId = React.useId()
+  const counterId = React.useId()
+  const counterMessageId = React.useId()
+  const counter = options.characterLimit
+    ? getCharacterCountState(value === undefined ? length : String(value).length, options.characterLimit)
+    : undefined
+  const state: TextInputState = {
+    size: options.size ?? options.variant ?? 'medium',
+    validationStatus: counter?.isOverLimit ? 'error' : options.validationStatus,
+    disabled: options.disabled ?? false,
+    focused,
+    loading: options.loading ?? false,
+    isOverLimit: counter?.isOverLimit ?? false,
+  }
+  return (
+    <TextInputContext.Provider
+      value={{
+        state,
+        options,
+        inputProps: {
+          id,
+          required,
+          'aria-describedby': configured
+            ? describedBy
+            : Array.from(
+                new Set(
+                  [formControl.validationMessageId, formControl.captionId, describedBy]
+                    .filter(Boolean)
+                    .join(' ')
+                    .split(' ')
+                    .filter(Boolean),
+                ),
+              ).join(' ') || undefined,
+          value,
+          defaultValue,
+        },
+        inputRef,
+        labelId: configured ? undefined : formControl.labelId,
+        setFocused,
+        setLength,
+        register,
+        registrations,
+        configured,
+        leadingId,
+        trailingId,
+        loadingId,
+        counterId,
+        counterMessageId,
+        counter,
+      }}
+    >
+      {children}
+    </TextInputContext.Provider>
+  )
+}
+
+export const TextInputRoot = Object.assign(
+  function TextInputRoot(props: TextInputRootProps) {
+    return <TextInputRootImpl {...props} />
+  },
+  {displayName: 'TextInput.Root', __SLOT__: LegacyTextInput.__SLOT__},
+)
+
+function useRegistration(kind: Registration['kind'], id?: string, mounted = true) {
+  const context = React.useContext(TextInputContext)
+  const register = context?.configured ? undefined : context?.register
+  const key = React.useId()
+  useIsomorphicLayoutEffect(() => {
+    if (mounted) return register?.(key, {kind, id})
+  }, [register, key, kind, id, mounted])
+}
+
+export type TextInputRenderProps = React.HTMLAttributes<HTMLElement>
+export type TextInputInputGroupProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
+  'span',
+  object,
+  TextInputRenderProps,
+  TextInputState,
+  As
+>
+
+const interactiveSelector = 'button, a, input, textarea, select, [contenteditable], [tabindex]'
+
+// Clicks on other controls in the group, such as an editor's search field, and in portaled content keep their focus.
+function clickedOtherControl(event: React.MouseEvent<HTMLElement>, input: HTMLElement | null) {
+  const group = event.currentTarget
+  if (!(event.target instanceof Node) || !group.contains(event.target)) return true
+  const control = event.target instanceof Element ? event.target.closest(interactiveSelector) : null
+  return control !== null && control !== input && group.contains(control)
+}
+
+export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputInputGroupProps>(
+  function TextInputInputGroup({as: Component = 'span', render, className, children, ...props}, ref) {
+    const context = useTextInputContext()
+    const {state, options, configured, registrations} = context
+    useRegistration('loading', context.loadingId, state.loading)
+    const hasLeading = configured?.leading ?? Object.values(registrations).some(part => part.kind === 'leading')
+    const hasTrailing = configured?.trailing ?? Object.values(registrations).some(part => part.kind === 'trailing')
+    const hasAction = configured?.action ?? Object.values(registrations).some(part => part.kind === 'action')
+    const leadingLoading =
+      state.loading && (options.loaderPosition === 'leading' || (options.loaderPosition !== 'trailing' && hasLeading))
+    const trailingLoading = state.loading && !leadingLoading
+    return (
+      <TextInputWrapper
+        block={options.block}
+        contrast={options.contrast}
+        disabled={options.disabled}
+        monospace={options.monospace}
+        size={options.size}
+        variant={options.variant}
+        width={options.width}
+        minWidth={options.minWidth}
+        maxWidth={options.maxWidth}
+        validationStatus={state.validationStatus}
+        isInputFocused={state.focused}
+        hasLeadingVisual={hasLeading || leadingLoading}
+        hasTrailingVisual={hasTrailing || trailingLoading}
+        hasTrailingAction={hasAction}
+        className={clsx(className, 'TextInput-wrapper', !configured && classes.InputGroup)}
+        renderWrapper={wrapperProps => (
+          <RenderPart
+            {...mergeProps(
+              {
+                ...wrapperProps,
+                'data-component': configured ? 'TextInput' : 'TextInput.InputGroup',
+                'aria-busy': state.loading,
+                'data-composed': configured ? undefined : true,
+                onClick: (event: React.MouseEvent<HTMLElement>) => {
+                  const input = context.inputRef.current
+                  if (!configured && clickedOtherControl(event, input)) return
+                  const type = input?.getAttribute('type')
+                  if (event.target !== input || !['date', 'time', 'datetime-local'].includes(type ?? '')) input?.focus()
+                },
+              },
+              props,
+            )}
+            ref={ref}
+            partOptions={{
+              name: 'TextInput.InputGroup',
+              as: Component,
+              render,
+              state,
+              // The configured wrapper props already carry `data-component` in the legacy attribute order.
+              dataComponent: configured ? null : undefined,
+            }}
+          />
+        )}
+      >
+        {!configured && leadingLoading && !hasLeading ? (
+          <TextInputInnerVisualSlot visualPosition="leading" hasLoadingIndicator showLoadingIndicator />
+        ) : null}
+        {children}
+        {!configured && trailingLoading && !hasTrailing ? (
+          <TextInputInnerVisualSlot visualPosition="trailing" hasLoadingIndicator showLoadingIndicator />
+        ) : null}
+        {!configured && state.loading ? (
+          <VisuallyHidden id={context.loadingId}>{options.loaderText ?? 'Loading'}</VisuallyHidden>
+        ) : null}
+      </TextInputWrapper>
+    )
+  },
+) as PolymorphicRenderComponent<'span', object, TextInputRenderProps, TextInputState>
+
+export type TextInputInputProps<As extends React.ElementType = 'input'> = PolymorphicRenderProps<
+  'input',
+  object,
+  TextInputInputRenderProps,
+  TextInputState,
+  As
+>
+
+export type TextInputInputRenderProps = React.HTMLAttributes<HTMLElement> &
+  Pick<React.InputHTMLAttributes<HTMLElement>, 'disabled' | 'type' | 'required' | 'value' | 'defaultValue'> & {
+    ref?: React.RefCallback<HTMLElement>
+  }
+
+export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputProps>(function TextInputInput(
+  {as: Component = 'input', render, className, 'aria-describedby': describedBy, ...props},
+  forwardedRef,
+) {
+  const context = useTextInputContext()
+  const {state, options, configured, registrations} = context
+  const [needsLabel, setNeedsLabel] = React.useState(false)
+  const labelRef = React.useCallback((element: HTMLElement | null) => {
+    if (element)
+      setNeedsLabel(!['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'OUTPUT', 'METER', 'PROGRESS'].includes(element.tagName))
+  }, [])
+  const controlRef = useMergedRefs<HTMLElement>(context.inputRef, forwardedRef)
+  const ref = useMergedRefs(controlRef, labelRef)
+  const targetProps =
+    typeof render === 'function'
+      ? undefined
+      : (getRenderElementProps(render) as React.HTMLAttributes<HTMLElement> | undefined)
+  const hasLabel =
+    props['aria-label'] !== undefined ||
+    props['aria-labelledby'] !== undefined ||
+    targetProps?.['aria-label'] !== undefined ||
+    targetProps?.['aria-labelledby'] !== undefined
+  useIsomorphicLayoutEffect(() => {
+    if (!configured && options.characterLimit) {
+      const input = context.inputRef.current
+      const value =
+        props.value ??
+        context.inputProps.value ??
+        (input && 'value' in input ? input.value : input?.textContent) ??
+        props.defaultValue ??
+        context.inputProps.defaultValue ??
+        ''
+      context.setLength(String(value).length)
+    }
+  }, [
+    configured,
+    options.characterLimit,
+    props.value,
+    props.defaultValue,
+    context.inputProps.value,
+    context.inputProps.defaultValue,
+    context.inputRef,
+    context.setLength,
+  ])
+  const registeredIds = Object.values(registrations).flatMap(part => (part.id ? [part.id] : []))
+  const visualIds = configured
+    ? [configured.leading && context.leadingId, configured.trailing && context.trailingId]
+    : registeredIds
+  const description =
+    clsx(
+      configured && options.characterLimit && context.counterMessageId,
+      context.inputProps['aria-describedby'],
+      describedBy,
+      ...visualIds,
+      configured && state.loading && context.loadingId,
+    ) || undefined
+  const inputProps = mergeProps(
+    {
+      ...context.inputProps,
+      'aria-labelledby': needsLabel && !hasLabel ? context.labelId : undefined,
+      required: configured ? undefined : context.inputProps.required,
+      disabled: state.disabled,
+      type: 'text',
+      'aria-required': context.inputProps.required,
+      'aria-invalid': state.validationStatus === 'error' ? 'true' : undefined,
+      onFocus: () => context.setFocused(true),
+      onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) context.setFocused(false)
+      },
+      onInput: (event: React.FormEvent<HTMLElement>) => {
+        if (options.characterLimit && context.inputProps.value === undefined) {
+          const target = event.currentTarget
+          context.setLength('value' in target ? String(target.value).length : target.textContent.length)
+        }
+      },
+    },
+    props,
+  )
+  const inputClassName = clsx(className, inputClasses.Input, !configured && classes.Input)
+  return (
+    <RenderPart
+      {...(configured
+        ? inLegacyInputOrder(inputProps, props, description, inputClassName)
+        : {...inputProps, className: inputClassName, 'aria-describedby': description})}
+      ref={ref}
+      partOptions={{
+        name: 'TextInput.Input',
+        as: Component,
+        render,
+        state,
+        dataComponent: configured ? null : undefined,
+      }}
+    />
+  )
+}) as PolymorphicRenderComponent<'input', object, TextInputInputRenderProps, TextInputState>
+
+const legacyLeadingInputKeys = ['disabled', 'type', 'aria-required', 'aria-invalid', 'value', 'defaultValue']
+const legacyTrailingInputKeys = ['aria-describedby', 'data-component', 'className']
+
+// Matches the stable TextInput's attribute order (fixed props, then the consumer's props in their order) so its
+// server markup is byte-identical.
+function inLegacyInputOrder<P extends object>(
+  merged: P,
+  consumerProps: object,
+  describedBy: string | undefined,
+  className: string,
+): P {
+  const source = merged as Record<string, unknown>
+  const ordered: Record<string, unknown> = {}
+  for (const key of [...legacyLeadingInputKeys, ...Object.keys(consumerProps), ...Object.keys(source)]) {
+    if (!(key in ordered) && !legacyTrailingInputKeys.includes(key)) ordered[key] = source[key]
+  }
+  return {
+    ...ordered,
+    'aria-describedby': describedBy,
+    'data-component': source['data-component'] ?? 'input',
+    className,
+  } as P
+}
+
+export type TextInputVisualProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
+  'span',
+  object,
+  TextInputRenderProps,
+  TextInputState,
+  As
+>
+
+function TextInputVisual({
+  position,
+  forwardedRef,
+  as: Component = 'span',
+  render,
+  children,
+  className,
+  id: providedId,
+  ...props
+}: TextInputVisualProps & {position: 'leading' | 'trailing'; forwardedRef: React.ForwardedRef<HTMLSpanElement>}) {
+  const context = useTextInputContext()
+  const generatedId = React.useId()
+  const id = providedId ?? generatedId
+  useRegistration(position, id)
+  const hasLeading = Object.values(context.registrations).some(part => part.kind === 'leading')
+  const loadingPosition = context.options.loaderPosition ?? (hasLeading ? 'leading' : 'trailing')
+  const showLoading =
+    context.state.loading &&
+    (loadingPosition === position ||
+      (loadingPosition === 'auto' && (hasLeading ? position === 'leading' : position === 'trailing')))
+  return (
+    <RenderPart
+      aria-hidden="true"
+      {...props}
+      id={id}
+      ref={forwardedRef}
+      className={clsx('TextInput-icon', className)}
+      partOptions={{
+        name: position === 'leading' ? 'TextInput.LeadingVisual' : 'TextInput.TrailingVisual',
+        as: Component,
+        render,
+        state: context.state,
+      }}
+    >
+      <TextInputInnerVisualSlot
+        visualPosition={position}
+        hasLoadingIndicator={typeof context.options.loading === 'boolean'}
+        showLoadingIndicator={showLoading}
+      >
+        {children}
+      </TextInputInnerVisualSlot>
+    </RenderPart>
+  )
+}
+
+export const TextInputLeadingVisual = React.forwardRef<HTMLSpanElement, TextInputVisualProps>(
+  function TextInputLeadingVisual(props, ref) {
+    return <TextInputVisual {...props} position="leading" forwardedRef={ref} />
+  },
+) as PolymorphicRenderComponent<'span', object, TextInputRenderProps, TextInputState>
+export const TextInputTrailingVisual = React.forwardRef<HTMLSpanElement, TextInputVisualProps>(
+  function TextInputTrailingVisual(props, ref) {
+    return <TextInputVisual {...props} position="trailing" forwardedRef={ref} />
+  },
+) as PolymorphicRenderComponent<'span', object, TextInputRenderProps, TextInputState>
+
+type ActionOwnProps = Omit<TextInputActionProps, keyof React.ComponentPropsWithRef<'button'>> & {
+  /** Accessible name and tooltip text. */
+  'aria-label'?: string
+}
+export type TextInputTrailingActionProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
+  'button',
+  ActionOwnProps,
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  TextInputState,
+  As
+>
+
+export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextInputTrailingActionProps>(
+  function TextInputTrailingAction(
+    {as: Component, render, icon: Icon, tooltipDirection, className, variant = 'invisible', ...props},
+    ref,
+  ) {
+    const context = React.useContext(TextInputContext)
+    useRegistration('action')
+    if (render === undefined && Component === undefined) {
+      return (
+        <LegacyAction
+          disabled={context?.configured ? undefined : context?.options.disabled}
+          {...(!context?.configured
+            ? {'data-component': 'TextInput.TrailingAction', 'data-icon-only': Boolean(Icon && !props.children)}
+            : {})}
+          {...props}
+          icon={Icon}
+          tooltipDirection={tooltipDirection}
+          className={clsx(className, !context?.configured && classes.Action)}
+          variant={variant}
+          ref={ref}
+        />
+      )
+    }
+    // This inspects the explicit render target to preserve its own tooltip.
+    // eslint-disable-next-line primer-local/element-type-check
+    const targetProps = React.isValidElement(render)
+      ? (getRenderElementProps(render) as React.ButtonHTMLAttributes<HTMLButtonElement>)
+      : undefined
+    const element = (
+      <RenderPart
+        type="button"
+        disabled={context?.options.disabled}
+        data-size="small"
+        data-variant={variant}
+        data-no-visuals="true"
+        data-icon-only={Boolean(Icon && !props.children)}
+        {...props}
+        ref={ref}
+        className={clsx(
+          buttonClasses.ButtonBase,
+          Icon && buttonClasses.IconButton,
+          variant === 'invisible' && actionClasses.Invisible,
+          classes.Action,
+          className,
+        )}
+        partOptions={{
+          name: 'TextInput.TrailingAction',
+          as: Component ?? 'button',
+          render,
+          state: context?.state ?? {
+            size: 'medium',
+            disabled: false,
+            focused: false,
+            loading: false,
+            isOverLimit: false,
+          },
+        }}
+      >
+        {props.children ?? (Icon ? <Icon /> : null)}
+      </RenderPart>
+    )
+    const label = props['aria-label']
+    return (
+      <span className={clsx('TextInput-action', actionClasses.TextInputAction)} data-component="TextInput.Action">
+        {label &&
+        typeof render !== 'function' &&
+        !targetProps?.['aria-label'] &&
+        !targetProps?.['aria-labelledby'] &&
+        !(targetProps?.disabled ?? props.disabled ?? context?.options.disabled) ? (
+          <Tooltip text={label} direction={tooltipDirection}>
+            {element}
+          </Tooltip>
+        ) : (
+          element
+        )}
+      </span>
+    )
+  },
+) as PolymorphicRenderComponent<'button', ActionOwnProps, React.ButtonHTMLAttributes<HTMLButtonElement>, TextInputState>
+
+export type TextInputCharacterCounterProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
+  'span',
+  object,
+  TextInputRenderProps,
+  TextInputState,
+  As
+>
+
+export const TextInputCharacterCounter = React.forwardRef<HTMLSpanElement, TextInputCharacterCounterProps>(
+  function TextInputCharacterCounter({as: Component = 'span', render, className, ...props}, ref) {
+    const context = useTextInputContext()
+    const {options, state, counter} = context
+    useRegistration('counter', context.counterMessageId, Boolean(options.characterLimit))
+    if (!options.characterLimit) return null
+    const counterClassName = clsx(
+      counterClasses.CharacterCounter,
+      state.isOverLimit && counterClasses['CharacterCounter--error'],
+      className,
+      textClasses.Text,
+    )
+    return (
+      <>
+        <AriaStatus
+          announceOnShow={false}
+          delayMs={SCREEN_READER_DELAY}
+          className={visuallyHiddenClasses.InternalVisuallyHidden}
+        >
+          {counter?.message}
+        </AriaStatus>
+        <VisuallyHidden id={context.counterMessageId}>
+          You can enter up to {options.characterLimit} {options.characterLimit === 1 ? 'character' : 'characters'}
+        </VisuallyHidden>
+        <RenderPart
+          {...(context.configured
+            ? {className: counterClassName, 'data-component': 'TextInput.CharacterCounter', 'data-size': 'small'}
+            : undefined)}
+          aria-hidden="true"
+          id={context.counterId}
+          data-size="small"
+          {...props}
+          className={counterClassName}
+          ref={ref}
+          partOptions={{
+            name: 'TextInput.CharacterCounter',
+            as: Component,
+            render,
+            state,
+            // Configured counters set `data-component` first to match the stable TextInput's attribute order.
+            dataComponent: context.configured ? null : undefined,
+          }}
+        >
+          {state.isOverLimit && <AlertFillIcon size={16} />}
+          {counter?.message}
+        </RenderPart>
+      </>
+    )
+  },
+) as PolymorphicRenderComponent<'span', object, TextInputRenderProps, TextInputState>

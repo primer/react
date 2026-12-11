@@ -3,7 +3,7 @@ import type React from 'react'
 import {useState} from 'react'
 import FormControl from '../FormControl'
 import type {TextInputProps} from '../TextInput'
-import TextInput from '../TextInput'
+import TextInput from './TextInputRollout'
 import type {FormControlArgs} from '../utils/story-helpers'
 import {
   formControlArgs,
