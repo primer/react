@@ -29,7 +29,7 @@
       @mixin focusOutline;
     }
 
-    /* stylelint-disable-next-line selector-no-qualifying-type -- :where(button) combined with [aria-disabled] is incorrectly flagged as qualifying despite :where() contributing zero specificity */
+    /* stylelint-disable-next-line selector-no-qualifying-type */
     &:where(:disabled, [aria-disabled='true']) {
       color: var(--button-invisible-fgColor-disabled);
       cursor: not-allowed;
