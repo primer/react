@@ -53,6 +53,44 @@ export const WithSubItems = meta.story(() => (
   </PageLayout>
 ))
 
+export const WithSubItemsAndIcons = meta.story(() => (
+  <PageLayout>
+    <PageLayout.Pane position="start">
+      <NavList>
+        <NavList.Item defaultOpen>
+          <NavList.LeadingVisual>
+            <RepoIcon />
+          </NavList.LeadingVisual>
+          Repository
+          <NavList.SubNav>
+            <NavList.Item href="#" aria-current="page">
+              Code
+            </NavList.Item>
+            <NavList.Item href="#">Issues</NavList.Item>
+          </NavList.SubNav>
+        </NavList.Item>
+        <NavList.Item defaultOpen>
+          <NavList.LeadingVisual>
+            <PeopleIcon />
+          </NavList.LeadingVisual>
+          Community
+          <NavList.SubNav>
+            <NavList.Item href="#">Discussions</NavList.Item>
+            <NavList.Item href="#">Contributors</NavList.Item>
+          </NavList.SubNav>
+        </NavList.Item>
+        <NavList.Item href="#">
+          <NavList.LeadingVisual>
+            <PackageIcon />
+          </NavList.LeadingVisual>
+          Packages
+        </NavList.Item>
+      </NavList>
+    </PageLayout.Pane>
+    <PageLayout.Content></PageLayout.Content>
+  </PageLayout>
+))
+
 export const WithNestedSubItems = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
@@ -354,12 +392,12 @@ export const WithExpand = meta.story(() => {
 
 export const WithExpandAndIcons = meta.story(() => {
   const items = [
-    {href: '#', text: 'Item 4'},
-    {href: '#', text: 'Item 5'},
-    {href: '#', text: 'Item 6'},
-    {href: '#', text: 'Item 7'},
-    {href: '#', text: 'Item 8'},
-    {href: '#', text: 'Item 9'},
+    {href: '#', text: 'Item 4', leadingVisual: CommentDiscussionIcon},
+    {href: '#', text: 'Item 5', leadingVisual: PeopleIcon},
+    {href: '#', text: 'Item 6', leadingVisual: GitCommitIcon},
+    {href: '#', text: 'Item 7', leadingVisual: PackageIcon},
+    {href: '#', text: 'Item 8', leadingVisual: BookIcon},
+    {href: '#', text: 'Item 9', leadingVisual: MilestoneIcon},
   ]
 
   return (
@@ -367,10 +405,23 @@ export const WithExpandAndIcons = meta.story(() => {
       <PageLayout.Pane position="start">
         <NavList>
           <NavList.Item href="#" aria-current="page">
+            <NavList.LeadingVisual>
+              <CodeIcon />
+            </NavList.LeadingVisual>
             Item 1
           </NavList.Item>
-          <NavList.Item href="#">Item 2</NavList.Item>
-          <NavList.Item href="#">Item 3</NavList.Item>
+          <NavList.Item href="#">
+            <NavList.LeadingVisual>
+              <IssueOpenedIcon />
+            </NavList.LeadingVisual>
+            Item 2
+          </NavList.Item>
+          <NavList.Item href="#">
+            <NavList.LeadingVisual>
+              <GitPullRequestIcon />
+            </NavList.LeadingVisual>
+            Item 3
+          </NavList.Item>
           <NavList.GroupExpand label="Show more" items={items} />
         </NavList>
       </PageLayout.Pane>
