@@ -4,31 +4,8 @@
   "status": "alpha",
   "a11yReviewed": "2025-01-08",
   "importPath": "@primer/react",
-  "stories": [
-    {"id": "components-banner--default"},
-    {"id": "components-banner-features--without-visual"},
-    {"id": "components-banner-features--composed-without-visual"},
-    {"id": "components-banner-features--custom-parts"},
-    {"id": "components-banner-features--composed-hidden-title-and-actions"},
-    {"id": "components-banner-features--critical"},
-    {"id": "components-banner-features--info"},
-    {"id": "components-banner-features--success"},
-    {"id": "components-banner-features--upsell"},
-    {"id": "components-banner-features--warning"},
-    {"id": "components-banner-features--dismiss"},
-    {"id": "components-banner-features--dismiss-with-actions"},
-    {"id": "components-banner-features--with-hidden-title"},
-    {"id": "components-banner-features--with-hidden-title-and-actions"},
-    {"id": "components-banner-features--dismissible-with-hidden-title-and-actions"},
-    {"id": "components-banner-features--dismissible-with-hidden-title-and-secondary-action"},
-    {"id": "components-banner-features--with-actions"},
-    {"id": "components-banner-features--custom-icon"},
-    {"id": "components-banner-examples--with-announcement"}
-  ],
+  "stories": [{"id": "components-banner--default"}],
   "props": [
-    {"name": "ref", "derive": true},
-    {"name": "as", "derive": true},
-    {"name": "render", "derive": true},
     {"name": "aria-label", "derive": true},
     {"name": "className", "derive": true},
     {"name": "description", "derive": true},
@@ -48,27 +25,21 @@
     {
       "name": "Banner.Title",
       "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true, "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'"},
-        {"name": "render", "derive": true}
+        {"name": "as", "derive": true},
+        {"name": "className", "derive": true}
       ]
     },
     {
       "name": "Banner.Description",
-      "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
-      ]
+      "props": [{"name": "className", "type": "string", "description": "Class name(s) for custom styling."}]
     },
     {
       "name": "Banner.PrimaryAction",
       "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true},
         {"name": "alignContent", "derive": true},
+        {"name": "as", "derive": true},
         {"name": "block", "derive": true},
+        {"name": "children", "derive": true},
         {"name": "count", "derive": true},
         {"name": "disabled", "derive": true},
         {"name": "icon", "derive": true},
@@ -86,11 +57,10 @@
     {
       "name": "Banner.SecondaryAction",
       "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true},
         {"name": "alignContent", "derive": true},
+        {"name": "as", "derive": true},
         {"name": "block", "derive": true},
+        {"name": "children", "derive": true},
         {"name": "count", "derive": true},
         {"name": "disabled", "derive": true},
         {"name": "icon", "derive": true},
@@ -103,63 +73,6 @@
         {"name": "size", "derive": true},
         {"name": "trailingAction", "derive": true},
         {"name": "trailingVisual", "derive": true}
-      ]
-    },
-    {
-      "name": "Banner.Root",
-      "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true},
-        {"name": "variant", "derive": true},
-        {"name": "layout", "derive": true},
-        {"name": "actionsLayout", "derive": true},
-        {"name": "flush", "derive": true},
-        {"name": "hideTitle", "derive": true},
-        {"name": "hasActions", "derive": true},
-        {"name": "onDismiss", "derive": true}
-      ]
-    },
-    {
-      "name": "Banner.Visual",
-      "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
-      ]
-    },
-    {
-      "name": "Banner.Container",
-      "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
-      ]
-    },
-    {
-      "name": "Banner.Content",
-      "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
-      ]
-    },
-    {
-      "name": "Banner.Actions",
-      "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true},
-        {"name": "primaryAction", "derive": true},
-        {"name": "secondaryAction", "derive": true}
-      ]
-    },
-    {
-      "name": "Banner.Close",
-      "props": [
-        {"name": "ref", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
       ]
     }
   ]

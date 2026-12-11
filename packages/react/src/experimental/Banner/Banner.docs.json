@@ -1,0 +1,166 @@
+{
+  "id": "banner_experimental",
+  "name": "Banner",
+  "status": "draft",
+  "a11yReviewed": "2025-01-08",
+  "importPath": "@primer/react/experimental",
+  "stories": [
+    {"id": "experimental-components-banner--default"},
+    {"id": "experimental-components-banner-features--without-visual"},
+    {"id": "experimental-components-banner-features--composed-without-visual"},
+    {"id": "experimental-components-banner-features--custom-parts"},
+    {"id": "experimental-components-banner-features--composed-hidden-title-and-actions"},
+    {"id": "experimental-components-banner-features--critical"},
+    {"id": "experimental-components-banner-features--info"},
+    {"id": "experimental-components-banner-features--success"},
+    {"id": "experimental-components-banner-features--upsell"},
+    {"id": "experimental-components-banner-features--warning"},
+    {"id": "experimental-components-banner-features--dismiss"},
+    {"id": "experimental-components-banner-features--dismiss-with-actions"},
+    {"id": "experimental-components-banner-features--with-hidden-title"},
+    {"id": "experimental-components-banner-features--with-hidden-title-and-actions"},
+    {"id": "experimental-components-banner-features--dismissible-with-hidden-title-and-actions"},
+    {"id": "experimental-components-banner-features--dismissible-with-hidden-title-and-secondary-action"},
+    {"id": "experimental-components-banner-features--with-actions"},
+    {"id": "experimental-components-banner-features--custom-icon"},
+    {"id": "experimental-components-banner-examples--with-announcement"}
+  ],
+  "props": [
+    {"name": "ref", "derive": true},
+    {"name": "as", "derive": true},
+    {"name": "render", "derive": true},
+    {"name": "aria-label", "derive": true},
+    {"name": "className", "derive": true},
+    {"name": "description", "derive": true},
+    {"name": "hideTitle", "derive": true},
+    {"name": "icon", "derive": true},
+    {"name": "leadingVisual", "derive": true},
+    {"name": "onDismiss", "derive": true},
+    {"name": "primaryAction", "derive": true},
+    {"name": "secondaryAction", "derive": true},
+    {"name": "title", "derive": true},
+    {"name": "variant", "derive": true},
+    {"name": "layout", "derive": true},
+    {"name": "actionsLayout", "derive": true},
+    {"name": "flush", "derive": true}
+  ],
+  "subcomponents": [
+    {
+      "name": "Banner.Title",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true, "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'"},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.Description",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.PrimaryAction",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "count", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "trailingVisual", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.SecondaryAction",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "count", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "trailingVisual", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.Root",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "variant", "derive": true},
+        {"name": "layout", "derive": true},
+        {"name": "actionsLayout", "derive": true},
+        {"name": "flush", "derive": true},
+        {"name": "hideTitle", "derive": true},
+        {"name": "hasActions", "derive": true},
+        {"name": "onDismiss", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.Visual",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.Container",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.Content",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.Actions",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "primaryAction", "derive": true},
+        {"name": "secondaryAction", "derive": true}
+      ]
+    },
+    {
+      "name": "Banner.Close",
+      "props": [
+        {"name": "ref", "derive": true},
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    }
+  ]
+}

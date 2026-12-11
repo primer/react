@@ -2,13 +2,70 @@ import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
 import React from 'react'
 import {page, userEvent} from 'vitest/browser'
-import {Banner} from '../Banner'
-import {implementsClassName} from '../utils/testing'
+import {Banner as StableBanner} from '../../index'
+import {Banner, FeatureFlags} from '..'
+import {implementsClassName} from '../../utils/testing'
 import classes from './Banner.module.css'
-import buttonClasses from '../Button/ButtonBase.module.css'
+import buttonClasses from '../../Button/ButtonBase.module.css'
 
 describe('Banner', () => {
   implementsClassName(props => <Banner title="test" {...props} />, classes.Banner)
+
+  it.each([false, true])('uses matching stable subcomponents with the parts flag set to %s', async enabled => {
+    const rootRef = React.createRef<HTMLElement>()
+    const actionRef = React.createRef<HTMLAnchorElement>()
+    const onAction = vi.fn()
+    render(
+      <FeatureFlags flags={{primer_react_banner_parts: enabled}}>
+        <StableBanner
+          ref={rootRef}
+          hideTitle
+          leadingVisual={null}
+          primaryAction={
+            <StableBanner.PrimaryAction as="a" href="#settings" ref={actionRef} onClick={onAction}>
+              Settings
+            </StableBanner.PrimaryAction>
+          }
+          secondaryAction={<StableBanner.SecondaryAction>Later</StableBanner.SecondaryAction>}
+        >
+          <StableBanner.Title as="h3">Account notice</StableBanner.Title>
+          <StableBanner.Description>Review your settings.</StableBanner.Description>
+        </StableBanner>
+      </FeatureFlags>,
+    )
+    const region = page.getByRole('region', {name: 'Account notice'})
+    const title = page.getByRole('heading', {name: 'Account notice'})
+    await expect.element(region).toBeInTheDocument()
+    expect(region.element()).toBe(rootRef.current)
+    expect(region.element().getAttribute('aria-labelledby')).toBe(title.element().id)
+    expect(title.element().tagName).toBe('H3')
+    const link = page.getByRole('link', {name: 'Settings'})
+    expect(link.element()).toBe(actionRef.current)
+    await userEvent.click(link)
+    expect(onAction).toHaveBeenCalledOnce()
+    expect(region.element().querySelector('[data-component="Banner.Icon"]') === null).toBe(enabled)
+  })
+
+  it('keeps the stable default legacy while experimental Banner bypasses a disabled flag', async () => {
+    render(
+      <>
+        <StableBanner title="Legacy notice" leadingVisual={null} />
+        <FeatureFlags flags={{primer_react_banner_parts: false}}>
+          <Banner title="Experimental notice" leadingVisual={null} />
+          <Banner.Root>
+            <Banner.Title>Composed notice</Banner.Title>
+          </Banner.Root>
+        </FeatureFlags>
+      </>,
+    )
+    const legacy = page.getByRole('region', {name: 'Legacy notice'}).element()
+    expect(legacy.querySelector('[data-component="Banner.Icon"]')).not.toBeNull()
+    const experimental = page.getByRole('region', {name: 'Experimental notice'}).element()
+    expect(experimental.querySelector('[data-component="Banner.Icon"]')).toBeNull()
+    await expect
+      .element(page.getByRole('region', {name: 'Composed notice'}))
+      .toHaveAttribute('data-component', 'Banner.Root')
+  })
 
   it.each(['critical', 'info', 'success', 'upsell', 'warning'] as const)(
     'omits an explicitly disabled visual for %s without leaving an empty grid column',

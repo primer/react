@@ -1,19 +1,19 @@
-import preview from '../../.storybook/preview'
-import {Banner} from '../Banner'
+import preview from '../../../.storybook/preview'
+import {Banner} from '..'
 import {action} from 'storybook/actions'
-import Link from '../Link'
-import {AriaAlert, AriaStatus} from '../live-region'
-import FormControl from '../FormControl'
-import RadioGroup from '../RadioGroup'
-import Radio from '../Radio'
-import {Button} from '../Button'
+import Link from '../../Link'
+import {AriaAlert, AriaStatus} from '../../live-region'
+import FormControl from '../../FormControl'
+import RadioGroup from '../../RadioGroup'
+import Radio from '../../Radio'
+import {Button} from '../../Button'
 import React from 'react'
-import {useFocus} from '../internal/hooks/useFocus'
-import {PageLayout} from '../PageLayout'
+import {useFocus} from '../../internal/hooks/useFocus'
+import {PageLayout} from '../../PageLayout'
 import classes from './Banner.examples.stories.module.css'
 
 const meta = preview.meta({
-  title: 'Components/Banner/Examples',
+  title: 'Experimental/Components/Banner/Examples',
   component: Banner,
 })
 

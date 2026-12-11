@@ -2,4 +2,4 @@
 '@primer/react': minor
 ---
 
-Banner: Add composable parts and support React nodes as titles. Passing `null` or `false` to `leadingVisual` now omits the visual for any variant; `undefined` still renders the default icon.
+Banner: Add an experimental composable API with optional visuals and React-node titles. The existing import keeps its legacy behavior unless `primer_react_banner_parts` is enabled.
