@@ -25,6 +25,39 @@ describe('FilteredActionList', () => {
     expect(onFocus).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    {name: 'an element to an array', initiallyArray: false},
+    {name: 'an array to an element', initiallyArray: true},
+  ])('preserves keyed child state when changing children from $name', ({initiallyArray}) => {
+    const initializeState = vi.fn<() => number>().mockReturnValueOnce(1).mockReturnValue(2)
+
+    function StatefulContent() {
+      const [value] = React.useState(initializeState)
+      return <span>State {value}</span>
+    }
+
+    const child = <StatefulContent key="content" />
+    const item = {id: 'item', text: 'Label'}
+    const onFilterChange = vi.fn()
+    const {rerender} = render(
+      <FilteredActionList
+        items={[{...item, children: initiallyArray ? [child] : child}]}
+        onFilterChange={onFilterChange}
+      />,
+    )
+
+    expect(page.getByRole('option').element()).toHaveTextContent('State 1')
+
+    rerender(
+      <FilteredActionList
+        items={[{...item, children: initiallyArray ? child : [child]}]}
+        onFilterChange={onFilterChange}
+      />,
+    )
+
+    expect(page.getByRole('option').element()).toHaveTextContent('State 1')
+  })
+
   describe('combobox list reference', () => {
     it('references the rendered list when items are shown', async () => {
       render(<FilteredActionList items={items} onFilterChange={vi.fn()} />)

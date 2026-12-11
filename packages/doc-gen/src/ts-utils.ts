@@ -22,6 +22,7 @@ type Logger = signale.Signale<DefaultMethods>
 const {Signale} = signale
 
 export interface TSPropInfo extends DocsPropInfo {
+  required: boolean
   propSymbol: ts.Symbol
   source?: ts.SourceFile
 }
@@ -33,6 +34,8 @@ export interface TSParsedComponentInfo {
   props: Record<string, TSPropInfo | undefined>
   /** Props declared only by dependencies outside the derivation allowlist (e.g. `@types/react`) */
   inheritedProps?: string[]
+  /** Props intentionally omitted through `@internal` or `@private` JSDoc tags. */
+  excludedProps?: string[]
   passthrough?: Passthrough
 
   subComponents?: Record<string, TSParsedComponentInfo>
@@ -229,11 +232,37 @@ function getJSDocInfo(checker: ts.TypeChecker, prop: ts.Symbol, localDeclaration
   }
 }
 
-type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps'>
+function hasPrivacyTag(node: ts.Node): boolean {
+  return ts.getJSDocTags(node).some(tag => tag.tagName.text === 'internal' || tag.tagName.text === 'private')
+}
+
+function isExcludedDeclaration(declaration: ts.Declaration): boolean {
+  if (hasPrivacyTag(declaration)) {
+    return true
+  }
+
+  const container = declaration.parent
+  if (ts.isInterfaceDeclaration(container)) {
+    return hasPrivacyTag(container)
+  }
+  if (!ts.isTypeLiteralNode(container)) {
+    return false
+  }
+
+  let owner = container.parent
+  while (ts.isParenthesizedTypeNode(owner) || ts.isUnionTypeNode(owner) || ts.isIntersectionTypeNode(owner)) {
+    owner = owner.parent
+  }
+
+  return ts.isTypeAliasDeclaration(owner) && hasPrivacyTag(owner)
+}
+
+type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps' | 'excludedProps'>
 
 function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): ParsedProps {
   const props: Record<string, TSPropInfo> = {}
   const inheritedProps = new Set<string>()
+  const excludedProps = new Set<string>()
   const checker = program.getTypeChecker()
   const typePrinterContext: TypePrinterContext = {
     checker,
@@ -259,6 +288,12 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
 
     for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
       const declarations = prop.getDeclarations() ?? []
+      if (excludedProps.has(prop.getName()) || declarations.some(isExcludedDeclaration)) {
+        excludedProps.add(prop.getName())
+        delete props[prop.getName()]
+        continue
+      }
+
       // Include local declarations and allowlisted dependency APIs, while keeping native attributes excluded.
       const localDeclarations = declarations.filter(d => isDerivableSource(d.getSourceFile()))
 
@@ -294,7 +329,11 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
     }
   }
 
-  return {props, inheritedProps: [...inheritedProps].filter(name => !(name in props))}
+  return {
+    props,
+    inheritedProps: [...inheritedProps].filter(name => !(name in props) && !excludedProps.has(name)),
+    excludedProps: [...excludedProps],
+  }
 }
 
 /**

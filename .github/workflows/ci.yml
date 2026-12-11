@@ -106,6 +106,8 @@ jobs:
         run: npm run lint:css
       - name: Lint markdown
         run: npm run lint:md
+      - name: Lint component documentation
+        run: npm run lint:docs
       - name: Lint npm packages
         run: npx turbo run lint:npm
       - name: Check className test coverage
@@ -146,7 +148,16 @@ jobs:
       - name: Run tests defined in vitest
         uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
         with:
-          args: npm test -- --retry=1 --reporter=default --reporter=github-actions --reporter=./packages/vitest-config/src/flaky-test-reporter.ts
+          args: npm test -- --retry=1 --reporter=default --reporter=github-actions --reporter=./packages/vitest-config/src/flaky-test-reporter.ts --reporter=json --outputFile=.test/vitest-timings.json
+      - name: Upload Vitest timings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vitest-timings-${{ matrix.react-version }}
+          path: .test/vitest-timings.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload flaky test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
