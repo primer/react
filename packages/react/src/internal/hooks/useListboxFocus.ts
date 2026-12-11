@@ -3,6 +3,7 @@ import {useRef} from 'react'
 import {scrollIntoView} from '@primer/behaviors'
 import {iterateFocusableElements} from '@primer/behaviors/utils'
 import useLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
+import {isVisible} from '../utils/isVisible'
 
 interface ListboxFocusOptions {
   container: HTMLElement | null
@@ -21,7 +22,8 @@ export function getListboxOptions(container: HTMLElement) {
       element.getAttribute('role') === 'option' &&
       element.getAttribute('aria-disabled') !== 'true' &&
       element.closest('[role="listbox"]') === container &&
-      !element.closest('[hidden], [inert]'),
+      !element.closest('[hidden], [inert]') &&
+      isVisible(element),
   )
 }
 
@@ -117,7 +119,7 @@ export function useListboxFocus({container, input, fallbackFocusRef, scrollConta
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['aria-disabled', 'disabled', 'hidden', 'inert'],
+      attributeFilter: ['aria-disabled', 'disabled', 'hidden', 'inert', 'class', 'style'],
     })
 
     if (input) observer.observe(input, {attributes: true, attributeFilter: ['disabled', 'hidden', 'inert']})
@@ -194,6 +196,8 @@ export function useListboxFocus({container, input, fallbackFocusRef, scrollConta
       if (next) {
         input.setAttribute('aria-activedescendant', next.id)
         next.setAttribute('data-is-active-descendant', 'activated-directly')
+      } else {
+        input.removeAttribute('aria-activedescendant')
       }
     } else {
       next?.focus({preventScroll: true})

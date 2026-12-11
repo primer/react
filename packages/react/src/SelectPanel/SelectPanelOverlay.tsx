@@ -119,6 +119,32 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     event.preventDefault()
   }
   const handleClickOutside = (event: TouchOrMouseEvent) => {
+    const document = overlayRef.current?.ownerDocument
+    if (!positionedByViewport && document && event.type === 'mousedown') {
+      // Closing on mousedown must not let the rest of that gesture activate the page behind the panel.
+      const gesture = new AbortController()
+      const options = {capture: true, signal: gesture.signal}
+      document.addEventListener(
+        'click',
+        click => {
+          if (click.detail === 0) return
+          click.preventDefault()
+          click.stopPropagation()
+          gesture.abort()
+        },
+        options,
+      )
+      document.addEventListener('mouseup', () => setTimeout(() => gesture.abort()), options)
+      document.addEventListener('pointercancel', () => gesture.abort(), options)
+      document.addEventListener(
+        'mousedown',
+        next => {
+          if (next !== event) gesture.abort()
+        },
+        options,
+      )
+      event.stopPropagation()
+    }
     if (overlayProps?.onClickOutside) overlayProps.onClickOutside(event)
     else handleClose('click-outside')
     // Stop this click from closing parent panels too.
@@ -151,7 +177,6 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
       ...focusTrapSettings,
     },
     overlayProps: {
-      id: panelId,
       role: 'dialog',
       'aria-modal': true,
       'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
@@ -159,6 +184,8 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
       initialFocusRef: state.inputRef,
       ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
       ...overlayProps,
+      id: panelId,
+      ignoreClickRefs: [anchorRef, ...(overlayProps?.ignoreClickRefs ?? [])],
       ...{'data-variant': currentVariant},
       className: clsx(classes.Overlay, overlayProps?.className ?? className),
       ref,
@@ -170,7 +197,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   return (
     <>
       {/* Keep the backdrop in the same portal root as the panel, outside the surrounding page layout. */}
-      {state.open ? (
+      {state.open && positionedByViewport ? (
         <Portal containerName={overlayProps?.portalContainerName}>
           <div
             aria-hidden="true"

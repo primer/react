@@ -2,9 +2,124 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
+import {FeatureFlags} from '../FeatureFlags'
 import {SelectPanel} from './SelectPanel'
 
 describe('ordinary SelectPanel overlay', () => {
+  it('distinguishes trigger dismissal from an outside click without activating the outside control', async () => {
+    await page.viewport(1200, 800)
+    const onOpenChange = vi.fn()
+    const onOutsideClick = vi.fn()
+    const ignoredRef = React.createRef<HTMLButtonElement>()
+    render(
+      <>
+        <SelectPanel.Root onOpenChange={onOpenChange}>
+          <SelectPanel.Trigger>Open options</SelectPanel.Trigger>
+          <SelectPanel.Overlay overlayProps={{'aria-label': 'Options', ignoreClickRefs: [ignoredRef]}}>
+            <SelectPanel.CloseButton />
+          </SelectPanel.Overlay>
+        </SelectPanel.Root>
+        <button type="button" ref={ignoredRef} style={{position: 'fixed', bottom: 0, left: 0}}>
+          Ignored action
+        </button>
+        <button type="button" style={{position: 'fixed', bottom: 0, right: 0}} onClick={onOutsideClick}>
+          Outside action
+        </button>
+      </>,
+    )
+    const trigger = page.getByRole('button', {name: 'Open options', exact: true})
+    const dialog = page.getByRole('dialog', {name: 'Options', exact: true})
+    await userEvent.click(trigger)
+    await expect.element(dialog).toBeVisible()
+    await userEvent.click(page.getByRole('button', {name: 'Ignored action', exact: true}))
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, 'anchor-click')
+    await userEvent.click(trigger)
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, 'anchor-click')
+
+    await userEvent.click(trigger)
+    await expect.element(dialog).toBeVisible()
+    const outside = page.getByRole('button', {name: 'Outside action', exact: true})
+    await userEvent.click(outside)
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, 'click-outside')
+    expect(onOutsideClick).not.toHaveBeenCalled()
+    await userEvent.click(outside)
+    expect(onOutsideClick).toHaveBeenCalledOnce()
+  })
+
+  it('clears the active descendant when filtering hides the last visible option', async () => {
+    const picker = (hidden: boolean) => (
+      <SelectPanel.Root>
+        <SelectPanel.SearchInput aria-label="Filter options" />
+        <SelectPanel.List aria-label="Options">
+          <SelectPanel.Item value="a" style={hidden ? {display: 'none'} : undefined}>
+            Alpha
+          </SelectPanel.Item>
+        </SelectPanel.List>
+      </SelectPanel.Root>
+    )
+    const {rerender} = render(picker(false))
+    const input = page.getByRole('combobox', {name: 'Filter options', exact: true})
+    await userEvent.click(input)
+    await expect
+      .element(input)
+      .toHaveAttribute('aria-activedescendant', page.getByRole('option', {name: 'Alpha', exact: true}).element().id)
+    rerender(picker(true))
+    await expect.element(input).not.toHaveAttribute('aria-activedescendant')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(input.element()).not.toHaveAttribute('aria-activedescendant')
+  })
+
+  it.each([undefined, 'custom-panel'])('links the trigger to the native popover with id %s', async id => {
+    await page.viewport(1200, 800)
+    render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+        <SelectPanel.Root>
+          <SelectPanel.Trigger>Open popover</SelectPanel.Trigger>
+          <SelectPanel.Overlay renderAs="popover" overlayProps={{id, 'aria-label': 'Popover options'}}>
+            <SelectPanel.CloseButton />
+          </SelectPanel.Overlay>
+        </SelectPanel.Root>
+      </FeatureFlags>,
+    )
+    const trigger = page.getByRole('button', {name: 'Open popover', exact: true})
+    await userEvent.click(trigger)
+    const dialog = page.getByRole('dialog', {name: 'Popover options', exact: true})
+    await expect.element(dialog).toHaveAttribute('popover', 'manual')
+    const panelId = dialog.element().id
+    expect(panelId).not.toBe('')
+    if (id) expect(panelId).toBe(id)
+    expect(trigger.element()).toHaveAttribute('aria-controls', panelId)
+  })
+
+  it.each(['active-descendant', 'roving'] as const)('skips CSS-hidden options with %s focus', async focusStrategy => {
+    render(
+      <SelectPanel.Root focusStrategy={focusStrategy}>
+        <SelectPanel.SearchInput aria-label="Filter options" />
+        <SelectPanel.List aria-label="Options">
+          <SelectPanel.Item value="a">Alpha</SelectPanel.Item>
+          <SelectPanel.Item value="b" style={{display: 'none'}}>
+            Bravo
+          </SelectPanel.Item>
+          <SelectPanel.Item value="c">Charlie</SelectPanel.Item>
+        </SelectPanel.List>
+      </SelectPanel.Root>,
+    )
+    const roving = focusStrategy === 'roving'
+    const input = page.getByRole(roving ? 'textbox' : 'combobox', {name: 'Filter options', exact: true})
+    const alpha = page.getByRole('option', {name: 'Alpha', exact: true})
+    const charlie = page.getByRole('option', {name: 'Charlie', exact: true})
+    await userEvent.click(input)
+    if (roving) {
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(alpha).toHaveFocus()
+    } else {
+      await expect.element(input).toHaveAttribute('aria-activedescendant', alpha.element().id)
+    }
+    await userEvent.keyboard('{ArrowDown}')
+    if (roving) await expect.element(charlie).toHaveFocus()
+    else await expect.element(input).toHaveAttribute('aria-activedescendant', charlie.element().id)
+  })
+
   it.each(['anchored', 'modal'] as const)(
     'supports regular %s positioning without changing body overflow',
     async variant => {
