@@ -346,6 +346,42 @@ describe('Button', () => {
     await expect.element(buttonNode).toHaveAttribute('aria-disabled', 'true')
   })
 
+  it('keeps a caller-provided aria-label as the accessible name while loading', async () => {
+    const {rerender} = render(
+      <Button aria-label="Save draft" loading={false}>
+        Save
+      </Button>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Save draft'})).toBeInTheDocument()
+
+    rerender(
+      <Button aria-label="Save draft" loading>
+        Save
+      </Button>,
+    )
+
+    const buttonNode = page.getByRole('button', {name: 'Save draft'})
+    await expect.element(buttonNode).toBeInTheDocument()
+    await expect.element(buttonNode).not.toHaveAttribute('aria-labelledby')
+  })
+
+  it('names a loading button by its visible label when no aria-label is passed', async () => {
+    render(<Button loading>Save</Button>)
+
+    await expect.element(page.getByRole('button', {name: 'Save'})).toBeInTheDocument()
+  })
+
+  it('names a loading button by its visible label when aria-label is whitespace-only', async () => {
+    render(
+      <Button aria-label=" " loading>
+        Save
+      </Button>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Save'})).toBeInTheDocument()
+  })
+
   it('allows the consumer to override `aria-disabled`', async () => {
     render(<Button aria-disabled>content</Button>)
 
