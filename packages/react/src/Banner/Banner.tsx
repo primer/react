@@ -17,7 +17,7 @@ type BannerContextValue = {
 
 const BannerContext = React.createContext<BannerContextValue | undefined>(undefined)
 
-export type BannerProps = React.ComponentPropsWithoutRef<'section'> & {
+export type BannerProps = Omit<React.ComponentPropsWithoutRef<'section'>, 'aria-label' | 'className' | 'title'> & {
   /**
    * Provide an optional label to override the default name for the Banner
    * landmark region
@@ -229,7 +229,7 @@ export type BannerTitleProps<As extends HeadingElement> = {
    * Class name(s) for custom styling.
    */
   className?: string
-} & React.ComponentPropsWithoutRef<As extends 'h2' ? 'h2' : As>
+} & Omit<React.ComponentPropsWithoutRef<As extends 'h2' ? 'h2' : As>, 'className'>
 
 export function BannerTitle<As extends HeadingElement>(props: BannerTitleProps<As>) {
   const {as: Heading = 'h2', className, children, id, ...rest} = props

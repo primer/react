@@ -131,6 +131,7 @@ const config = defineConfig([
       'primer-local/console-warning': 'error',
       'primer-local/element-type-check': 'error',
       'primer-local/own-live-region': 'error',
+      'primer-local/no-overlapping-props': 'error',
     },
   },
   {
