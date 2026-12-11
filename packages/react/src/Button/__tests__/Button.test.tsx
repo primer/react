@@ -372,6 +372,16 @@ describe('Button', () => {
     await expect.element(page.getByRole('button', {name: 'Save'})).toBeInTheDocument()
   })
 
+  it('names a loading button by its visible label when aria-label is whitespace-only', async () => {
+    render(
+      <Button aria-label=" " loading>
+        Save
+      </Button>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Save'})).toBeInTheDocument()
+  })
+
   it('allows the consumer to override `aria-disabled`', async () => {
     render(<Button aria-disabled>content</Button>)
 

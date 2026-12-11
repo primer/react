@@ -128,8 +128,9 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
         // We only set it when the button is in a loading state because it will supersede the aria-label when the screen
         // reader announces the button name.
         // A caller-provided aria-label already names the button, so we leave it in place while loading.
+        // A whitespace-only aria-label is ignored by accessible-name computation, so it does not count.
         aria-labelledby={
-          loading && !rest['aria-label']
+          loading && !rest['aria-label']?.trim()
             ? [`${uuid}-label`, ariaLabelledBy].filter(labelID => Boolean(labelID)).join(' ')
             : ariaLabelledBy
         }
