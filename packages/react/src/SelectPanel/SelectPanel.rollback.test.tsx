@@ -20,37 +20,27 @@ describe.each([false, true])('configured SelectPanel rollback with adapter=%s', 
     getLiveRegion().remove()
   })
 
-  it('gates named-message markup and live-region announcements', () => {
-    const ref = React.createRef<HTMLDivElement>()
+  it('preserves legacy named-message markup without announcements in either flag state', () => {
     render(
       withFlags(
-        <SelectPanelMessage
-          ref={ref}
-          variant="error"
-          title="Search unavailable"
-          action={<button type="button">Retry</button>}
-        >
+        <SelectPanelMessage variant="error" title="Search unavailable" action={<button type="button">Retry</button>}>
           Please try again.
         </SelectPanelMessage>,
       ),
     )
 
-    const message = ref.current
     const title = page.getByText('Search unavailable', {exact: true}).element()
+    const message = title.closest('[data-component="SelectPanel.Message"]')
     const body = page.getByText('Please try again.', {exact: true}).element()
-    expect(title.parentElement === message).toBe(!composable)
+    expect(message).not.toBeNull()
+    expect(title.parentElement).toBe(message)
     expect(body.parentElement).toBe(title.parentElement)
     expect(page.getByRole('button', {name: 'Retry'}).element().closest('[data-component="SelectPanel.Message"]')).toBe(
       message,
     )
-    if (composable) {
-      expect(message).toHaveAttribute('data-size', 'full')
-      expect(getLiveRegion().getMessage('polite')).toContain('Search unavailable')
-      expect(getLiveRegion().getMessage('polite')).not.toContain('Retry')
-    } else {
-      expect(message).not.toHaveAttribute('data-size')
-      expect(getLiveRegion().getMessage('polite')).toBe('')
-    }
+    expect(message).not.toHaveAttribute('data-size')
+    expect(getLiveRegion().getMessage('polite')).toBe('')
+    expect(getLiveRegion().getMessage('assertive')).toBe('')
   })
 
   it('gates compound-message markup and announcements with the same flag', () => {
