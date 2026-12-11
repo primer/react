@@ -40,7 +40,7 @@ export function useListboxFocus({container, input, fallbackFocusRef, scrollConta
     if (!container) return
     const document = container.ownerDocument
     const originalTabIndices = new Map<HTMLElement, string | null>()
-    let focusWithin = container.contains(document.activeElement)
+    const focusState = {within: container.contains(document.activeElement)}
 
     const synchronize = () => {
       const controller = isListboxInputAvailable(input) ? input : null
@@ -73,7 +73,7 @@ export function useListboxFocus({container, input, fallbackFocusRef, scrollConta
       }
 
       if (
-        focusWithin &&
+        focusState.within &&
         previous &&
         !options.includes(previous) &&
         (focused === document.body || container.contains(focused))
@@ -84,19 +84,19 @@ export function useListboxFocus({container, input, fallbackFocusRef, scrollConta
     }
 
     const handleFocus = (event: FocusEvent) => {
-      focusWithin = event.target instanceof Node && container.contains(event.target)
+      focusState.within = event.target instanceof Node && container.contains(event.target)
       synchronize()
     }
 
     const handleBlur = (event: FocusEvent) => {
       if (event.relatedTarget instanceof Node) {
-        focusWithin = container.contains(event.relatedTarget)
+        focusState.within = container.contains(event.relatedTarget)
       } else {
         const target = event.target
         // Removing a focused option fires blur before the browser detaches it.
         queueMicrotask(() => {
           if (target instanceof HTMLElement && getListboxOptions(container).includes(target)) {
-            focusWithin = false
+            focusState.within = false
           }
         })
       }

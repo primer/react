@@ -71,6 +71,8 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   }
   const currentVariant = useResponsiveValue(responsiveVariant, 'anchored')
   const positionedByViewport = currentVariant !== 'anchored'
+
+  // Warn during development if the open panel has no name for screen readers.
   useDevOnlyEffect(() => {
     const element = overlayRef.current
     if (!state.open || !element) return
@@ -92,7 +94,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     if (!state.open || !parentInputRef || !parentAnchorRef) return
     const anchor = anchorRef.current
     return () => {
-      // Only restore after closing or unmounting, not after a rejected controlled close.
+      // Wait for the DOM update before restoring focus. Keep focus here if the parent refuses to close this panel.
       queueMicrotask(() => restoreParentFocus(anchor, overlayRef, parentInputRef, parentAnchorRef))
     }
   }, [state.open, anchorRef, parentInputRef, parentAnchorRef])
@@ -119,12 +121,55 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   const handleClickOutside = (event: TouchOrMouseEvent) => {
     if (overlayProps?.onClickOutside) overlayProps.onClickOutside(event)
     else handleClose('click-outside')
-    // The shared outside-click registry otherwise continues through parent overlays.
+    // Stop this click from closing parent panels too.
     event.preventDefault()
+  }
+
+  const anchoredOverlayProps: AnchoredOverlayProps = {
+    width: 'medium',
+    displayCloseButton: false,
+    ...props,
+    className,
+    open: state.open,
+    renderAnchor,
+    anchorRef,
+    cssAnchorPositioningSettings: {
+      ...cssAnchorPositioningSettings,
+      // Modal, fullscreen, and bottom-sheet layouts use the viewport, not the trigger.
+      disable: positionedByViewport || cssAnchorPositioningSettings?.disable,
+    },
+    onOpen: handleOpen,
+    onClose: handleClose,
+    variant: {
+      regular: 'anchored',
+      narrow: responsiveVariant.narrow === 'fullscreen' ? 'fullscreen' : 'anchored',
+    },
+    focusZoneSettings: {disabled: true},
+    focusTrapSettings: {
+      initialFocusRef: state.inputRef,
+      ...(positionedByViewport ? {disabled: !state.open} : {}),
+      ...focusTrapSettings,
+    },
+    overlayProps: {
+      id: panelId,
+      role: 'dialog',
+      'aria-modal': true,
+      'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
+      'aria-describedby': state.describedBy,
+      initialFocusRef: state.inputRef,
+      ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
+      ...overlayProps,
+      ...{'data-variant': currentVariant},
+      className: clsx(classes.Overlay, overlayProps?.className ?? className),
+      ref,
+      onEscape: handleEscape,
+      onClickOutside: handleClickOutside,
+    },
   }
 
   return (
     <>
+      {/* Keep the backdrop in the same portal root as the panel, outside the surrounding page layout. */}
       {state.open ? (
         <Portal containerName={overlayProps?.portalContainerName}>
           <div
@@ -135,46 +180,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
           />
         </Portal>
       ) : null}
-      <AnchoredOverlay
-        width="medium"
-        displayCloseButton={false}
-        {...props}
-        className={className}
-        open={state.open}
-        renderAnchor={renderAnchor}
-        anchorRef={anchorRef}
-        cssAnchorPositioningSettings={{
-          ...cssAnchorPositioningSettings,
-          disable: positionedByViewport || cssAnchorPositioningSettings?.disable,
-        }}
-        onOpen={handleOpen}
-        onClose={handleClose}
-        variant={{
-          regular: 'anchored',
-          narrow: responsiveVariant.narrow === 'fullscreen' ? 'fullscreen' : 'anchored',
-        }}
-        focusZoneSettings={{disabled: true}}
-        focusTrapSettings={{
-          initialFocusRef: state.inputRef,
-          ...(positionedByViewport ? {disabled: !state.open} : {}),
-          ...focusTrapSettings,
-        }}
-        overlayProps={{
-          id: panelId,
-          role: 'dialog',
-          'aria-modal': true,
-          'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
-          'aria-describedby': state.describedBy,
-          initialFocusRef: state.inputRef,
-          ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
-          ...overlayProps,
-          ...{'data-variant': currentVariant},
-          className: clsx(classes.Overlay, overlayProps?.className ?? className),
-          ref,
-          onEscape: handleEscape,
-          onClickOutside: handleClickOutside,
-        }}
-      >
+      <AnchoredOverlay {...anchoredOverlayProps}>
         <SelectPanelDialogContext.Provider value={true}>
           <FormControlContext.Provider value={null}>{children}</FormControlContext.Provider>
         </SelectPanelDialogContext.Provider>

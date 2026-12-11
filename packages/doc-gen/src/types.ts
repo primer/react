@@ -10,11 +10,13 @@ export interface DocsPropInfo {
 export interface DocsFile {
   name: string
   props: DocsPropInfo[]
+  passthrough?: {element: string; url: string}
   subcomponents?: Array<DocsFile>
 }
 
 export interface AuthoredDocsFile extends DocsFile {
   props: AuthoredDocsPropInfo[]
+  subcomponents?: AuthoredDocsFile[]
 }
 
 export interface AuthoredDocsPropInfo extends DocsPropInfo {

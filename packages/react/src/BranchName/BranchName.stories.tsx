@@ -1,9 +1,9 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import BranchName from './BranchName'
 
-export default {
+const meta = preview.meta({
   title: 'Components/BranchName',
   component: BranchName,
-} as Meta<typeof BranchName>
+})
 
-export const Default = () => <BranchName href="#">branch_name</BranchName>
+export const Default = meta.story(() => <BranchName href="#">branch_name</BranchName>)

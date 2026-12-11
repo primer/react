@@ -24,20 +24,15 @@
   "props": [
     {
       "name": "size",
-      "type": "number | { narrow?: number; regular?: number; wide?: number; }",
-      "defaultValue": "20",
-      "description": "The size of the avatar in pixels."
+      "derive": true
     },
     {
       "name": "square",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "If true, the avatar will be square instead of circular."
+      "derive": true
     },
     {
       "name": "className",
-      "type": "string",
-      "description": "Class name for custom styling."
+      "derive": true
     }
   ],
   "subcomponents": []

@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Timeline from './Timeline'
 import {
@@ -139,7 +139,7 @@ const PolicyLink = ({href = '../../settings/security_analysis'}: {href?: string}
   </Link>
 )
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Events/License Compliance',
   component: Timeline,
   subcomponents: {
@@ -150,7 +150,7 @@ export default {
     'Timeline.Break': Timeline.Break,
     'Timeline.Actions': Timeline.Actions,
   },
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
 /**
  * The Opened event group — `AlertEventType.Opened` (audit § 1).
@@ -170,7 +170,7 @@ export default {
  * login ("github-license-compliance") + a secondary "bot" Label — NOT a Link.
  * There is no human "opened" actor, so a single bot variant is shown.
  */
-export const EventOpened = () => (
+export const EventOpened = meta.story(() => (
   <Examples>
     {/* Opened — license-compliance system bot, ShieldIcon on success (green) */}
     <VariantSection label="Opened">
@@ -188,7 +188,7 @@ export const EventOpened = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Appeared-in-branch event group — `AlertEventType.AppearedInBranch`
@@ -205,7 +205,7 @@ export const EventOpened = () => (
  * (only `{branch_name}`), so that sub-row is DORMANT and intentionally not built
  * here. Single variant: the branch-name pill.
  */
-export const EventAppearedInBranch = () => (
+export const EventAppearedInBranch = meta.story(() => (
   <Examples>
     {/* Appeared in branch — actor-less, GitBranchIcon on the default (gray)
         badge, with a BranchName pill. PR sub-row is dormant (see group doc). */}
@@ -224,7 +224,7 @@ export const EventAppearedInBranch = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Review-requested event group — `AlertEventType.ReviewRequested`
@@ -246,7 +246,7 @@ export const EventAppearedInBranch = () => (
  * format (e.g. "amendment"-style label vs raw value) is unverified here. Confirm
  * via a prod smoke-test; the example label below is illustrative.
  */
-export const EventReviewRequested = () => (
+export const EventReviewRequested = meta.story(() => (
   <Examples>
     {/* Requested to close — no reason, no PR, no comment */}
     <VariantSection label="Requested to close">
@@ -304,7 +304,7 @@ export const EventReviewRequested = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Review-approved event group — `AlertEventType.ReviewApproved`
@@ -314,7 +314,7 @@ export const EventReviewRequested = () => (
  * `CheckIcon size={16}` on the default (gray) badge, copy "approved closure
  * request", with an optional note sub-row (shared `EventSubRow`).
  */
-export const EventReviewApproved = () => (
+export const EventReviewApproved = meta.story(() => (
   <Examples>
     {/* Approved closure request */}
     <VariantSection label="Approved closure request">
@@ -349,7 +349,7 @@ export const EventReviewApproved = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Review-denied event group — `AlertEventType.ReviewDenied` (audit § 5).
@@ -358,7 +358,7 @@ export const EventReviewApproved = () => (
  * `XIcon size={16}` on the default (gray) badge, copy "denied closure request",
  * with an optional note sub-row (shared `EventSubRow`).
  */
-export const EventReviewDenied = () => (
+export const EventReviewDenied = meta.story(() => (
   <Examples>
     {/* Denied closure request */}
     <VariantSection label="Denied closure request">
@@ -395,7 +395,7 @@ export const EventReviewDenied = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Review-expired event group — `AlertEventType.ReviewExpired` (audit § 6).
@@ -406,7 +406,7 @@ export const EventReviewDenied = () => (
  * license-compliance system bot for these system events (`user_id<=0`), so it
  * renders WITH the bot actor. No comment sub-row. Single variant.
  */
-export const EventReviewExpired = () => (
+export const EventReviewExpired = meta.story(() => (
   <Examples>
     {/* Request to close expired — license-compliance system bot, automatic expiry */}
     <VariantSection label="Request to close expired">
@@ -424,7 +424,7 @@ export const EventReviewExpired = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Exception-added event group — `AlertEventType.ExceptionAdded`
@@ -436,7 +436,7 @@ export const EventReviewExpired = () => (
  * policy path is known) " to {license policy link}" + (when a repo name is
  * known) " for {repo}". Otherwise it falls back to "created exception".
  */
-export const EventExceptionAdded = () => (
+export const EventExceptionAdded = meta.story(() => (
   <Examples>
     {/* Full shape — package + policy link + repo name */}
     <VariantSection label="Added a package exception to the license policy">
@@ -472,7 +472,7 @@ export const EventExceptionAdded = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Licenses-added event group — `AlertEventType.LicensesAdded` (audit § 8).
@@ -483,7 +483,7 @@ export const EventExceptionAdded = () => (
  * policy path is known) " to {license policy link}" + (when a repo name is
  * known) " for {repo}". Otherwise it falls back to "added to approved licenses".
  */
-export const EventLicensesAdded = () => (
+export const EventLicensesAdded = meta.story(() => (
   <Examples>
     {/* Full shape — licenses list + policy link + repo name */}
     <VariantSection label="Added licenses to the license policy">
@@ -519,7 +519,7 @@ export const EventLicensesAdded = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Closed event group — `AlertEventType.Closed` (audit § 9).
@@ -534,7 +534,7 @@ export const EventLicensesAdded = () => (
  * are "closed as outdated" (resolution `Outdated`) and "closed this alert"
  * (default). An optional note sub-row (shared `EventSubRow`) renders a closing comment.
  */
-export const EventClosed = () => (
+export const EventClosed = meta.story(() => (
   <Examples>
     {/* Closed as amendment — with a closing comment */}
     <VariantSection label="Closed as amendment (with comment)">
@@ -649,4 +649,4 @@ export const EventClosed = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))

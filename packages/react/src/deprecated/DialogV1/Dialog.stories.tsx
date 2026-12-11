@@ -1,5 +1,5 @@
+import preview from '../../../.storybook/preview'
 import {useState, useRef} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {Button} from '../../Button'
 import Text from '../../Text'
 import {Banner} from '../../Banner'
@@ -7,12 +7,12 @@ import {default as Dialog} from './Dialog'
 
 /* Dialog Version 1*/
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/DialogV1',
   component: Dialog,
-} as Meta
+})
 
-export const Default = () => {
+export const Default = meta.story(() => {
   const [isOpen, setIsOpen] = useState(false)
   const returnFocusRef = useRef(null)
   return (
@@ -42,4 +42,4 @@ export const Default = () => {
       </Dialog>
     </div>
   )
-}
+})

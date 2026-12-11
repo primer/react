@@ -50,7 +50,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build storybook
-        run: npx turbo run build:storybook --filter=@primer/react --filter=@primer/styled-react -- --test
+        run: npx turbo run build:storybook --filter=@primer/react -- --test
       - name: Run storybook
         id: storybook
         run: |
@@ -58,24 +58,14 @@ jobs:
           pid=$!
           echo "pid=$pid" >> $GITHUB_OUTPUT
           sleep 5
-      - name: Run styled-react storybook
-        id: styled-react-storybook
-        run: |
-          npx serve -l 6007 packages/styled-react/storybook-static &
-          pid=$!
-          echo "pid=$pid" >> $GITHUB_OUTPUT
-          sleep 5
       - name: Run VRT
         uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
         env:
           STORYBOOK_URL: 'http://172.17.0.1:6006'
-          STYLED_REACT_STORYBOOK_URL: 'http://172.17.0.1:6007'
         with:
           args: npx playwright test --grep @vrt --update-snapshots --shard="${{ matrix.shard }}/${{ strategy.job-total }}"
       - name: Stop storybook
         run: kill ${{ steps.storybook.outputs.pid }}
-      - name: Stop styled-react storybook
-        run: kill ${{ steps.styled-react-storybook.outputs.pid }}
       - name: Create snapshots.zip
         run: |
           if [[ ! -z  $(git ls-files --others --exclude-standard --modified) ]]; then

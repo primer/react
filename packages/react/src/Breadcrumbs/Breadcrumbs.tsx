@@ -21,12 +21,14 @@ export type BreadcrumbsProps = React.PropsWithChildren<{
    * By default all overflowing crumbs will "wrap" in the given space taking up extra height.
    * In the "menu" option we'll see the overflowing crumbs as part of a menu like dropdown instead of the root breadcrumb.
    * In "menu-with-root" we see that instead of the root, the menu button will take the place of the next breadcrumb.
+   * @default 'wrap'
    */
   overflow?: 'wrap' | 'menu' | 'menu-with-root'
   /**
    * Controls the visual variant of the breadcrumbs.
    * By default, the breadcrumbs will have a normal appearance.
    * In the "spacious" option, the breadcrumbs will have increased padding and a more relaxed layout.
+   * @default 'normal'
    */
   variant?: 'normal' | 'spacious'
   /**
@@ -369,7 +371,12 @@ type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = Polymorphi
   As,
   'a',
   {
+    /** Used when the item is rendered using a component like React Router's `Link`. The path to navigate to. */
     to?: To
+    /**
+     * Whether this item represents the current page. Sets `aria-current="page"` for accessibility.
+     * @default false
+     */
     selected?: boolean
   }
 >

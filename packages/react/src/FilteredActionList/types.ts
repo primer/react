@@ -191,27 +191,78 @@ export interface ListPropsBase {
 }
 
 export interface FilteredActionListProps extends Partial<Omit<GroupedListProps, keyof ListPropsBase>>, ListPropsBase {
+  /**
+   * Whether the list is loading. `loadingType` controls where the loading indicator appears.
+   *
+   * @default false
+   */
   loading?: boolean
+  /**
+   * Where to show the loading indicator: a spinner or skeleton in the list body, or a spinner in the filter input.
+   *
+   * @default FilteredActionListLoadingTypes.bodySpinner
+   */
   loadingType?: FilteredActionListLoadingType
+  /**
+   * Placeholder text for the filter input. Also used as the input's `aria-label`.
+   */
   placeholderText?: string
+  /**
+   * The value of the filter input. When omitted, the component manages the value internally.
+   */
   filterValue?: string
+  /**
+   * Called with the new value and the change event when the filter input changes.
+   */
   onFilterChange: (value: string, e: React.ChangeEvent<HTMLInputElement> | null) => void
+  /**
+   * Called with the list element when it mounts, and with `null` when it unmounts.
+   */
   onListContainerRefChanged?: (ref: HTMLElement | null) => void
+  /**
+   * Called with a ref to the filter input after the component mounts.
+   */
   onInputRefChanged?: (ref: React.RefObject<HTMLInputElement | null>) => void
   /**
    * A ref assigned to the scrollable container wrapping the ActionList
    */
   scrollContainerRef?: React.Ref<HTMLDivElement | null>
+  /**
+   * Additional props for the filter input. See [TextInput props](/react/TextInput#props).
+   */
   textInputProps?: Partial<Omit<TextInputProps, 'onChange'>>
+  /**
+   * A ref assigned to the filter input.
+   */
   inputRef?: React.RefObject<HTMLInputElement | null>
+  /**
+   * Content to render in place of the list, such as an empty or error state.
+   */
   message?: React.ReactNode
+  /**
+   * Title and description announced to screen readers when the list has no items.
+   */
   messageText?: {
     title: string
     description: string
   }
+  /**
+   * Class name applied to the root element.
+   */
   className?: string
+  /**
+   * Whether to announce list updates to screen readers.
+   *
+   * @default true
+   */
   announcementsEnabled?: boolean
+  /**
+   * Set when the list is shown full screen on narrow viewports. Sizes the filter input text so iOS doesn't zoom in on focus.
+   */
   fullScreenOnNarrow?: boolean
+  /**
+   * When provided, renders a select-all checkbox above the list and calls this with its checked state.
+   */
   onSelectAllChange?: (checked: boolean) => void
   /**
    * Additional props to pass to the underlying ActionList component.
@@ -260,16 +311,21 @@ export interface FilteredActionListProps extends Partial<Omit<GroupedListProps, 
   _PrivateFocusManagement?: 'roving-tabindex' | 'active-descendant'
   /**
    * If true, disables selecting items when hovering over them with the mouse.
+   *
+   * @default false
    */
   disableSelectOnHover?: boolean
   /**
    * If true, focus remains where it was and the user must interact to move focus.
    * If false, sets initial focus to the first item in the list when rendered, enabling keyboard navigation immediately.
+   *
+   * @default false
    */
   setInitialFocus?: boolean
   /**
    * Set to true to allow focus to move to elements that are dynamically prepended to the container.
-   * Default is false.
+   *
+   * @default false
    */
   focusPrependedElements?: boolean
   /**

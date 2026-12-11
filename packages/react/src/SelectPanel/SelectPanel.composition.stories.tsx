@@ -2,6 +2,7 @@ import React from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {SelectPanel} from './SelectPanel'
+import {FeatureFlags} from '../FeatureFlags'
 
 export default {
   title: 'Components/SelectPanel/Composition',
@@ -59,4 +60,42 @@ export const RovingFocus: Story = {
       </SelectPanel.Overlay>
     </SelectPanel.Root>
   ),
+}
+
+export const LegacyMessage: Story = {
+  render: () => (
+    <FeatureFlags flags={{primer_react_select_panel_composable_adapter: false}}>
+      <SelectPanel.Message variant="warning" title="Some results are unavailable">
+        Try another query.
+      </SelectPanel.Message>
+    </FeatureFlags>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'The default message keeps its legacy markup and does not announce itself automatically.',
+      },
+    },
+  },
+}
+
+export const ComposableMessage: Story = {
+  render: () => (
+    <FeatureFlags flags={{primer_react_select_panel_composable_adapter: true}}>
+      <SelectPanel.Message variant="warning" title="Some results are unavailable">
+        Try another query.
+      </SelectPanel.Message>
+      <SelectPanel.Message size="inline" variant="warning">
+        Some results could not be loaded.
+      </SelectPanel.Message>
+    </FeatureFlags>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Enable primer_react_select_panel_composable_adapter to opt into automatic polite announcements and the compact inline layout.',
+      },
+    },
+  },
 }

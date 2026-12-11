@@ -6,6 +6,7 @@ import {FeatureFlags} from '../../FeatureFlags'
 import {implementsClassName} from '../../utils/testing'
 import classes from '../Breadcrumbs.module.css'
 import Link from '../../Link'
+import {ReactRouterLikeLink} from '../../Pagination/mocks/ReactRouterLink'
 
 // Helper function to render with theme and feature flags
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,6 +34,25 @@ describe('Breadcrumbs', () => {
   it('renders a <nav>', () => {
     HTMLRender(<Breadcrumbs />)
     expect(page.getByRole('navigation').element().nodeName).toEqual('NAV')
+  })
+
+  it.each(['ltr', 'rtl'] as const)('aligns the first crumb with the %s inline start edge', direction => {
+    HTMLRender(
+      <div dir={direction}>
+        <Breadcrumbs>
+          <Breadcrumbs.Item href="/home">Home</Breadcrumbs.Item>
+          <Breadcrumbs.Item href="/docs" selected>
+            Docs
+          </Breadcrumbs.Item>
+        </Breadcrumbs>
+      </div>,
+    )
+
+    const navigation = page.getByRole('navigation').element().getBoundingClientRect()
+    const firstCrumb = page.getByRole('link', {name: 'Home', exact: true}).element().getBoundingClientRect()
+    const startEdge = direction === 'rtl' ? 'right' : 'left'
+
+    expect(firstCrumb[startEdge]).toBeCloseTo(navigation[startEdge], 1)
   })
 
   it('renders data-component attributes', async () => {
@@ -638,6 +658,26 @@ describe('Breadcrumbs', () => {
       // Verify the custom link in the overflow menu has the correct href
       const homeLink = page.getByTestId('home-link')
       await expect.element(homeLink).toHaveAttribute('href', '/home')
+    })
+
+    it('passes a router link `to` prop through the overflow menu', async () => {
+      renderWithTheme(
+        <Breadcrumbs overflow="menu">
+          <Breadcrumbs.Item as={ReactRouterLikeLink} to="/home" data-testid="home-link">
+            Home
+          </Breadcrumbs.Item>
+          <Breadcrumbs.Item href="/docs">Docs</Breadcrumbs.Item>
+          <Breadcrumbs.Item href="/components">Components</Breadcrumbs.Item>
+          <Breadcrumbs.Item href="/breadcrumbs">Breadcrumbs</Breadcrumbs.Item>
+          <Breadcrumbs.Item href="/examples">Examples</Breadcrumbs.Item>
+          <Breadcrumbs.Item href="/advanced" selected>
+            Advanced
+          </Breadcrumbs.Item>
+        </Breadcrumbs>,
+      )
+
+      await userEvent.click(page.getByRole('button', {name: /more breadcrumb items/i}))
+      await expect.element(page.getByTestId('home-link')).toHaveAttribute('href', '/home')
     })
   })
 })

@@ -2,6 +2,35 @@ import React from 'react'
 import {SelectPanel} from './SelectPanel'
 import type {SelectPanelRootProps} from '../experimental'
 
+export function shouldAcceptCallWithNoProps() {
+  return (
+    <SelectPanel
+      placeholderText=""
+      open={false}
+      onOpenChange={() => null}
+      items={[]}
+      selected={[]}
+      onSelectedChange={() => null}
+      onFilterChange={() => null}
+    />
+  )
+}
+
+export function shouldAcceptDOMPropsOnOverlay() {
+  return (
+    <SelectPanel
+      placeholderText=""
+      open={false}
+      onOpenChange={() => null}
+      items={[]}
+      selected={[]}
+      onSelectedChange={() => null}
+      onFilterChange={() => null}
+      overlayProps={{onMouseDown: () => null}}
+    />
+  )
+}
+
 export function acceptsCoreParts(props: SelectPanelRootProps) {
   const inputRef = React.createRef<HTMLInputElement>()
   const listRef = React.createRef<HTMLUListElement>()

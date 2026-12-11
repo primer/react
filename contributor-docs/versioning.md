@@ -47,6 +47,12 @@ corresponding semver bumps, check out the [changes](#changes) table below.
 
 For a full list of releases, visit our [releases](https://github.com/primer/react/releases) page.
 
+Version changes apply to the output shipped by public packages, including
+generated artifacts. Private build dependencies and other source inputs can
+affect that output, so trace their impact before concluding that a change has no
+semver impact. For example, `@primer/react` exports generated component metadata
+that includes documentation and story source.
+
 ## Changes
 
 | Category      | Type of change                                                                                                                                | semver bump         |

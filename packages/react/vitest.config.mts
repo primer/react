@@ -20,7 +20,13 @@ export default defineConfig({
   },
   test: {
     name: '@primer/react (node)',
-    include: ['src/__tests__/exports.test.ts', 'src/__tests__/ssr.test.tsx', 'src/__tests__/storybook.test.tsx'],
+    include: [
+      'src/__tests__/docs-json.test.ts',
+      'src/__tests__/exports.test.ts',
+      'src/__tests__/ssr.test.tsx',
+      'src/__tests__/storybook.test.tsx',
+      'script/components-json/agent-docs.test.ts',
+    ],
     environment: 'node',
     detectAsyncLeaks: true,
     server: {

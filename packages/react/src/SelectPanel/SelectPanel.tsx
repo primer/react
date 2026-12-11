@@ -9,7 +9,7 @@ import Heading from '../Heading'
 import type {OverlayProps} from '../Overlay'
 import type {TextInputProps} from '../TextInput'
 import type {ItemProps, ItemInput} from './'
-import {SelectPanelMessage} from './SelectPanelMessage'
+import {ComposableSelectPanelMessage, SelectPanelMessage} from './SelectPanelMessage'
 
 import {Button, IconButton, LinkButton} from '../Button'
 import {useProvidedRefOrCreate} from '../hooks'
@@ -51,7 +51,7 @@ import {
   SelectPanelFooter,
 } from './SelectPanelParts'
 import {SelectPanelCloseButton} from './SelectPanelCloseButton'
-import {ComposableSelectPanelMessage, SelectPanelLoading} from './ComposableSelectPanelMessage'
+import {SelectPanelLoading} from './SelectPanelLoading'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -89,26 +89,62 @@ export type SelectPanelSecondaryAction =
 
 interface SelectPanelBaseProps {
   // TODO: Make `title` required in the next major version
+  /**
+   * A descriptive title for the panel.
+   *
+   * @default 'Select an item' for single-select, 'Select items' for multi-select
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   title?: string | React.ReactElement<any>
+  /**
+   * When provided, a subtitle is displayed below the title.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   subtitle?: string | React.ReactElement<any>
+  /**
+   * Called when the panel opens or closes, with the new open state and the gesture that caused it.
+   */
   onOpenChange: (
     open: boolean,
     gesture: 'anchor-click' | 'anchor-key-press' | 'click-outside' | 'escape' | 'selection' | 'cancel',
   ) => void
+  /**
+   * Secondary action rendered in the footer of the panel. Use `SelectPanel.SecondaryActionButton` or `SelectPanel.SecondaryActionLink`.
+   */
   secondaryAction?: SelectPanelSecondaryAction
+  /**
+   * Text shown in the anchor when no items are selected.
+   */
   placeholder?: string
   // TODO: Make `inputLabel` required in next major version
+  /**
+   * The `aria-label` for the filter input.
+   *
+   * @default The value of `placeholderText`
+   */
   inputLabel?: string
+  /**
+   * Props passed to the internal `Overlay`. See [Overlay props](/react/Overlay#props).
+   */
   overlayProps?: Partial<OverlayProps>
+  /**
+   * The loading indicator shown in the list body before items load for the first time. Later loads show a spinner in the filter input.
+   *
+   * @default 'spinner'
+   */
   initialLoadingType?: InitialLoadingType
   className?: string
+  /**
+   * Notice displayed at the top of the panel.
+   */
   notice?: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     text: string | React.ReactElement<any>
     variant: 'info' | 'warning' | 'error'
   }
+  /**
+   * Message displayed in the panel for errors or empty results. When omitted and there are no items, a default empty message is shown.
+   */
   message?: {
     title: string
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -119,10 +155,17 @@ interface SelectPanelBaseProps {
     action?: React.ReactElement<any>
   }
   /**
+   * Content rendered in the footer of the panel. Use `secondaryAction` instead.
+   *
    * @deprecated Use `secondaryAction` instead.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   footer?: string | React.ReactElement<any>
+  /**
+   * Whether to display the selected items at the top of the list.
+   *
+   * @default true
+   */
   showSelectedOptionsFirst?: boolean
   /**
    * Whether to disable fullscreen behavior on narrow viewports.
@@ -131,16 +174,46 @@ interface SelectPanelBaseProps {
    * @default undefined (uses feature flag default)
    */
   disableFullscreenOnNarrow?: boolean
+  /**
+   * When `true` on a multi-select panel, displays a checkbox that selects or deselects all visible items. Its label switches between "Select all" and "Deselect all", and it shows an indeterminate state when some items are selected.
+   *
+   * @default false
+   */
   showSelectAll?: boolean
   /**
    * Set to true to allow focus to move to elements that are dynamically prepended to the container.
-   * Default is false.
+   *
+   * @default false
    */
   focusPrependedElements?: boolean
 }
 
 // onCancel is optional with variant=anchored, but required with variant=modal
-type SelectPanelVariantProps = {variant?: 'anchored'; onCancel?: () => void} | {variant: 'modal'; onCancel: () => void}
+type SelectPanelVariantProps =
+  | {
+      /**
+       * Whether the panel is anchored to its trigger or opens as a modal dialog.
+       *
+       * @default 'anchored'
+       */
+      variant?: 'anchored'
+      /**
+       * Called when the user presses the cancel or close button, or clicks outside a modal panel. Required when `variant` is `'modal'`.
+       */
+      onCancel?: () => void
+    }
+  | {
+      /**
+       * Whether the panel is anchored to its trigger or opens as a modal dialog.
+       *
+       * @default 'anchored'
+       */
+      variant: 'modal'
+      /**
+       * Called when the user presses the cancel or close button, or clicks outside a modal panel. Required when `variant` is `'modal'`.
+       */
+      onCancel: () => void
+    }
 
 export type SelectPanelProps = SelectPanelBaseProps &
   Omit<FilteredActionListProps, 'selectionVariant' | 'variant' | 'message'> &
@@ -192,6 +265,7 @@ function Panel({
   height,
   width,
   id,
+  anchorId: externalAnchorId,
   message,
   notice,
   onCancel,
@@ -281,7 +355,8 @@ function Panel({
   const shouldOrderSelectedFirst =
     useFeatureFlag('primer_react_select_panel_order_selected_at_top') && showSelectedOptionsFirst
   const {isReferenced, labelId} = useFormControlContext()
-  const selectedValueId = id ? `${id}-selected-value` : undefined
+  const anchorId = externalAnchorId ?? id
+  const selectedValueId = anchorId ? `${anchorId}-selected-value` : undefined
 
   // Single select modals work differently, they have an intermediate state where the user has selected an item but
   // has not yet confirmed the selection. This is the only time the user can cancel the selection.
@@ -930,7 +1005,7 @@ function Panel({
         focusZoneSettings={focusZoneSettings}
         height={height}
         width={width}
-        anchorId={id}
+        anchorId={anchorId}
         variant={usingFullScreenOnNarrow ? {regular: 'anchored', narrow: 'fullscreen'} : undefined}
         pinPosition={!height}
         className={classes.Overlay}

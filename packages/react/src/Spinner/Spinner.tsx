@@ -16,15 +16,33 @@ const sizeMap = {
 }
 
 export type SpinnerProps = {
-  /** Sets the width and height of the spinner. */
+  /**
+   * Sets the width and height of the spinner.
+   *
+   * @default 'medium'
+   */
   size?: keyof typeof sizeMap
-  /** Sets the text conveyed by assistive technologies such as screen readers. Set to `null` if the loading state is displayed in a text node somewhere else on the page. */
+  /**
+   * Sets the text conveyed by assistive technologies such as screen readers. Set to `null` if the loading state is displayed in a text node somewhere else on the page.
+   *
+   * @default 'Loading'
+   */
   srText?: string | null
-  /** @deprecated Use `srText` instead. */
+  /**
+   * Sets the text conveyed by assistive technologies such as screen readers.
+   *
+   * @deprecated Use `srText` instead.
+   */
   'aria-label'?: string
+  /** Class name applied to the spinner's SVG element. */
   className?: string
+  /** Inline styles applied to the spinner's SVG element. */
   style?: React.CSSProperties
-  /** Controls whether and how long to delay rendering the spinner. Set to `true` to delay by 1000ms, `'short'` to delay by 300ms, `'long'` to delay by 1000ms, or provide a custom number of milliseconds. */
+  /**
+   * Controls whether and how long to delay rendering the spinner. Set to `true` to delay by 1000ms, `'short'` to delay by 300ms, `'long'` to delay by 1000ms, or provide a custom number of milliseconds.
+   *
+   * @default false
+   */
   delay?: boolean | 'short' | 'long' | number
 } & HTMLDataAttributes
 

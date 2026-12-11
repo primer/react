@@ -18,41 +18,47 @@
     }
   ],
   "importPath": "@primer/react",
+  "passthrough": {
+    "element": "relative-time",
+    "url": "https://github.com/github/relative-time-element#readme"
+  },
   "props": [
     {
       "name": "datetime",
-      "type": "string",
-      "defaultValue": "",
-      "required": true,
+      "derive": true,
       "description": "An ISO8601 time representing the time"
     },
     {
       "name": "date",
-      "type": "string",
-      "defaultValue": "",
+      "derive": true,
       "description": "Instead of passing the `datetime`, it is possible to pass a full `Date` object into the `date` prop"
     },
     {
       "name": "format",
-      "type": "'auto' | 'micro' | 'elapsed'",
+      "derive": true,
       "defaultValue": "'auto'",
       "description": "The format with which to display the time"
     },
     {
+      "name": "formatStyle",
+      "derive": true,
+      "description": "The width of the units used in the formatted time. Defaults to `'narrow'` for the `elapsed` and `micro` formats, `'short'` for `datetime`, and `'long'` otherwise."
+    },
+    {
       "name": "tense",
-      "type": "'auto' | 'past' | 'future'",
+      "derive": true,
       "defaultValue": "'auto'",
       "description": "The tense to use when displaying a relative time"
     },
     {
       "name": "precision",
-      "type": "'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'",
+      "derive": true,
       "defaultValue": "'second'",
-      "description": "The precision to use when displaying an elapsed time"
+      "description": "The precision to use when displaying an elapsed time. Defaults to `'minute'` for the `micro` format."
     },
     {
       "name": "threshold",
-      "type": "string",
+      "derive": true,
       "defaultValue": "'P30D'",
       "description": "The threshold (ISO8601 duration) to display relative dates within"
     },
@@ -60,94 +66,64 @@
       "name": "prefix",
       "type": "string",
       "defaultValue": "'on'",
-      "description": "The prefix to use when displaying a localised (non relative) date"
+      "description": "The prefix to use when displaying a localised (non relative) date. Defaults to an empty string for the `datetime` format."
     },
     {
       "name": "second",
-      "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
+      "derive": true,
       "description": "The format with which to render seconds"
     },
     {
       "name": "minute",
-      "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
+      "derive": true,
       "description": "The format with which to render minutes"
     },
     {
       "name": "hour",
-      "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
+      "derive": true,
       "description": "The format with which to render hours"
     },
     {
       "name": "weekday",
-      "type": "'short' | 'long' | 'narrow'",
-      "defaultValue": "",
+      "derive": true,
       "description": "The format with which to render weekdays"
     },
     {
       "name": "day",
-      "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
+      "derive": true,
+      "defaultValue": "'numeric'",
       "description": "The format with which to render days"
     },
     {
       "name": "month",
-      "type": "'numeric' | '2-digit' | 'short' | 'long' | 'narrow'",
-      "defaultValue": "'numeric'",
-      "description": "The format with which to render months"
+      "derive": true,
+      "defaultValue": "'short'",
+      "description": "The format with which to render months. Defaults to the `formatStyle` for the `datetime` format."
     },
     {
       "name": "year",
-      "type": "'numeric' | '2-digit'",
-      "defaultValue": "",
-      "description": "The format with which to render years"
+      "derive": true,
+      "description": "The format with which to render years. Defaults to `'numeric'` when the date is not in the current year."
     },
     {
       "name": "timeZoneName",
-      "type": "'long' | 'short' | 'shortOffset' | 'longOffset' | 'shortGeneric' | 'longGeneric'",
-      "defaultValue": "",
+      "derive": true,
       "description": "The format with which to render the time zone"
     },
     {
-      "name": "ref",
-      "type": "React.RefObject<RelativeTimeElement>"
-    },
-    {
       "name": "noTitle",
-      "type": "boolean",
-      "defaultValue": "",
+      "derive": true,
+      "defaultValue": "false",
       "description": "Removes the `title` attribute provided on the element by default"
     },
     {
-      "name": "attributeChangedCallback",
-      "type": "(attrName: string, oldValue: unknown, newValue: unknown) => void",
-      "description": "",
-      "defaultValue": ""
-    },
-    {
-      "name": "connectedCallback",
-      "type": "() => void",
-      "description": "",
-      "defaultValue": ""
-    },
-    {
       "name": "onRelativeTimeUpdated",
-      "type": "null | (event: RelativeTimeUpdatedEvent) => void",
-      "description": "",
-      "defaultValue": ""
+      "derive": true,
+      "description": "Called when the displayed text of the element changes"
     },
     {
-      "name": "update",
-      "type": "() => void",
-      "description": "",
-      "defaultValue": ""
-    },
-    {
-      "name": "as",
-      "type": "React.ElementType",
-      "defaultValue": "\"relative-time\""
+      "name": "ref",
+      "type": "React.Ref<RelativeTimeElement>"
     }
   ],
   "subcomponents": []
