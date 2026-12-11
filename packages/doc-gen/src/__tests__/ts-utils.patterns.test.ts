@@ -94,6 +94,12 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
       expect(props?.render).toMatchObject({type: 'React.ReactElement', required: false})
     })
 
+    it('requires a prop only when every overload requires it', () => {
+      const props = info.subComponents?.OptionalOverload.props
+      expect(props?.label).toMatchObject({type: 'string', required: false})
+      expect(props?.title).toMatchObject({type: 'string', required: true})
+    })
+
     it('ignores never constraints from mutually exclusive union branches', () => {
       expect(info.subComponents?.ExclusivePolymorphic.props.as).toMatchObject({
         type: 'React.ElementType',

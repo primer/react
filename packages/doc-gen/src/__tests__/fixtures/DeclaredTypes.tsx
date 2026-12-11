@@ -93,6 +93,12 @@ function Overloaded(props: {as?: React.ElementType; render?: React.ReactElement}
   return <div>{props.render}</div>
 }
 
+function OptionalOverload(props: {label?: string; title: string}): React.ReactElement
+function OptionalOverload(props: {label: string; title: string}): React.ReactElement
+function OptionalOverload({label, title}: {label?: string; title: string}) {
+  return <div>{label ?? title}</div>
+}
+
 function ExclusivePolymorphic<As extends React.ElementType = 'div'>(
   props: {as?: As; render?: never} | {as?: As & never; render: React.ReactElement},
 ) {
@@ -106,5 +112,6 @@ export const DeclaredTypes = Object.assign(Root, {
   HeadingLike,
   Documented,
   Overloaded,
+  OptionalOverload,
   ExclusivePolymorphic,
 })

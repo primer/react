@@ -92,7 +92,7 @@ Parts can be wrapped in your own components and keep the order you provide. You 
 
 Pass `onDismiss` to `<Banner>` to show its dismiss button. When composing a banner, pass `onDismiss` to `Banner.Root` and include `Banner.Close`.
 
-`onDismiss` tells your application that the button was clicked. Remove the banner in your handler and move focus to an appropriate element if focus was inside the banner. `Banner.Close` provides the dismiss icon, accessible label, and tooltip. A `render` target must be an interactive element; Banner skips the tooltip when the target sets its own `aria-label`, `aria-labelledby`, or `disabled`.
+`onDismiss` tells your application that the button was clicked. Remove the banner in your handler and move focus to an appropriate element if focus was inside the banner. `Banner.Close` provides the dismiss icon and an accessible label. Use an interactive element for a custom trigger. The default button and native targets get a tooltip when enabled. Banner skips the tooltip if you supply `aria-labelledby` on `Banner.Close` or a label on the `render` element. For custom components and render functions, provide a tooltip if your trigger needs one.
 
 See [DismissBanner](./Banner.examples.stories.tsx) for an example.
 

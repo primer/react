@@ -67,6 +67,24 @@ describe('Banner', () => {
       .toHaveAttribute('data-component', 'Banner.Root')
   })
 
+  it.each([false, true])(
+    'keeps the stable title wired when a nested provider sets the parts flag to %s',
+    async enabled => {
+      render(
+        <FeatureFlags flags={{primer_react_banner_parts: !enabled}}>
+          <StableBanner>
+            <FeatureFlags flags={{primer_react_banner_parts: enabled}}>
+              <StableBanner.Title>Account notice</StableBanner.Title>
+            </FeatureFlags>
+          </StableBanner>
+        </FeatureFlags>,
+      )
+      const region = page.getByRole('region', {name: 'Account notice'})
+      const title = page.getByRole('heading', {name: 'Account notice'})
+      await expect.element(region).toHaveAttribute('aria-labelledby', title.element().id)
+    },
+  )
+
   it.each(['critical', 'info', 'success', 'upsell', 'warning'] as const)(
     'omits an explicitly disabled visual for %s without leaving an empty grid column',
     async variant => {
@@ -348,18 +366,32 @@ describe('Banner', () => {
     },
   )
 
-  it('skips the Close tooltip when the render target names or disables itself', async () => {
-    render(
-      <Banner.Root aria-label="Notice">
-        <Banner.Close render={<button type="button" aria-label="Hide notice" />} />
-        <Banner.Close render={<button type="button" disabled />} />
-      </Banner.Root>,
-    )
-    const named = page.getByRole('button', {name: 'Hide notice', exact: true})
-    await expect.element(named).not.toHaveAttribute('aria-labelledby')
-    expect(page.getByRole('button', {name: 'Dismiss banner', exact: true}).element()).toBeDisabled()
-    expect(document.querySelector('[popover]')).toBeNull()
-  })
+  it.each(['element', 'callback', 'component', 'as'])(
+    'skips the Close tooltip when a custom %s target names or disables itself',
+    async form => {
+      function renderClose(buttonProps: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+        if (form === 'element') return <Banner.Close render={<button type="button" {...buttonProps} />} />
+        if (form === 'callback') {
+          return <Banner.Close render={props => <button {...props} type="button" {...buttonProps} />} />
+        }
+        const CustomButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+          (props, ref) => <button {...props} type="button" {...buttonProps} ref={ref} />,
+        )
+        return form === 'as' ? <Banner.Close as={CustomButton} /> : <Banner.Close render={<CustomButton />} />
+      }
+
+      render(
+        <Banner.Root aria-label="Notice">
+          {renderClose({'aria-label': 'Hide notice'})}
+          {renderClose({disabled: true})}
+        </Banner.Root>,
+      )
+      const named = page.getByRole('button', {name: 'Hide notice', exact: true})
+      await expect.element(named).not.toHaveAttribute('aria-labelledby')
+      expect(page.getByRole('button', {name: 'Dismiss banner', exact: true}).element()).toBeDisabled()
+      expect(document.querySelector('[popover]')).toBeNull()
+    },
+  )
 
   it('calls the existing dismissal notification before consumer click handlers using the keyboard', async () => {
     const calls: string[] = []
