@@ -43,7 +43,7 @@
 
   & :where([data-component='trailingAction']) {
     display: flex;
-    margin-left: var(--base-size-4);
+    margin-left: var(--base-size-2);
     margin-right: calc(var(--base-size-4) * -1);
   }
 
