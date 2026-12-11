@@ -20,6 +20,8 @@ export type ActionListItemProps<As extends React.ElementType = 'li'> = ExcludeSe
   onSelect?: (event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) => void
   /**
    * Indicate whether the item is selected. Only applies to items that can be selected.
+   *
+   * @default false
    */
   selected?: boolean
   /**
