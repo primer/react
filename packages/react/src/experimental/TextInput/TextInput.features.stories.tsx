@@ -24,6 +24,7 @@ const Editor = React.forwardRef<
       <div
         {...contentAttributes}
         ref={content}
+        className={classes.EditorContent}
         role="textbox"
         contentEditable={!readOnly}
         suppressContentEditableWarning
@@ -41,7 +42,7 @@ export const CustomEditor = meta.story({
         <TextInput.InputGroup>
           <TextInput.Input
             onInput={action('Editor input')}
-            render={({ref, type: _type, disabled, ...props}) => (
+            render={({ref, type: _type, className: _className, disabled, ...props}) => (
               <Editor
                 readOnly={Boolean(disabled)}
                 contentAttributes={props}

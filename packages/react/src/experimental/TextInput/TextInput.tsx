@@ -88,7 +88,6 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(func
     maxWidth,
     variant,
     required,
-    id,
     'aria-describedby': describedBy,
     value,
     defaultValue,
@@ -114,7 +113,7 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(func
         maxWidth,
         variant,
         required,
-        id,
+        id: props.id,
       }}
       aria-describedby={describedBy}
       value={value}
