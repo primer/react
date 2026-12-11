@@ -6,6 +6,7 @@ import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import postcssPresetPrimer from 'postcss-preset-primer'
 import {files, isSupported} from '../script/react-compiler.mjs'
+import {primerDocsJson} from './docs-json/plugin.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -253,6 +254,7 @@ export default defineMain({
           target: '18',
         },
       }),
+      primerDocsJson({root: path.resolve(import.meta.dirname, '..')}),
     ]
 
     if (DEPLOY_ENV === 'development') {

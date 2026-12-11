@@ -12,6 +12,8 @@ import addonA11y from '@storybook/addon-a11y'
 import addonLinks from '@storybook/addon-links'
 import addonDocs from '@storybook/addon-docs'
 import * as githubUiStorybookAddonPerformancePanel from '@github-ui/storybook-addon-performance-panel/preview'
+import {extractArgTypes} from './docs-json/preview'
+import {DocsPage} from './docs-json/DocsPage'
 
 // TODO: Update the hard-coded values when the primitives are ready
 const breakpoints = ['544px', '768px', '1012px', '1280px']
@@ -167,6 +169,8 @@ export default definePreview({
 
     docs: {
       codePanel: true,
+      extractArgTypes,
+      page: DocsPage,
     },
   },
   addons: [addonA11y(), addonLinks(), addonDocs(), githubUiStorybookAddonPerformancePanel],
