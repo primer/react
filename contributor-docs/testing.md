@@ -232,6 +232,19 @@ script/test-e2e --grep @avt
 
 All of the tests run on our continuous integration workflows.
 
+Integration tests in `github/github-ui` are recommended for changes to React
+runtime source, styles, public types, and package build inputs. Changes limited to
+tests, stories, documentation, or development tooling do not need integration
+checks. The recommendation workflow lists the relevant changed files in its run
+summary and removes the recommendation if those changes are reverted.
+
+The `github-ui / ci`, `github-ui / projects`, and `github-ui / vrt` statuses are
+pending only when the `integration-tests: recommended` label is present, unless
+an integration result or manual override already exists. Without that label,
+they succeed as `Not required`, including on fork pull requests. The
+`integration-tests: skipped manually` label and `.skip-integration-checks`
+maintainer command still override the checks.
+
 Unit tests are included in the `test` job, Playwright tests are included in the `avt` and `vrt` jobs of the `CI` workflow.
 
 The results of the Playwright test run are uploaded at the end of the job and are available
