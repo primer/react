@@ -6,6 +6,7 @@ import type {ComponentProps} from '../utils/types'
 const meta = preview.meta({
   title: 'Experimental/Components/Blankslate',
   component: Blankslate,
+  tags: ['autodocs'],
   subcomponents: {
     'Blankslate.Visual': Blankslate.Visual,
     'Blankslate.Heading': Blankslate.Heading,
@@ -56,12 +57,5 @@ export const Playground = meta
       size: 'medium',
       primaryAction: true,
       secondaryAction: true,
-    },
-    argTypes: {
-      size: {
-        controls: {
-          options: ['small', 'medium', 'large'],
-        },
-      },
     },
   })

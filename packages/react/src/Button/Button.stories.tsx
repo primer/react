@@ -6,6 +6,8 @@ import {OcticonArgType} from '../utils/story-helpers'
 
 const meta = preview.meta({
   title: 'Components/Button',
+  component: Button,
+  tags: ['autodocs'],
 })
 
 export const Playground = meta.type<{args: ButtonProps}>().story({
@@ -26,50 +28,7 @@ export const Playground = meta.type<{args: ButtonProps}>().story({
     'aria-disabled': false,
   },
   argTypes: {
-    size: {
-      control: {
-        type: 'radio',
-      },
-      options: ['small', 'medium', 'large'],
-    },
-    disabled: {
-      control: {
-        type: 'boolean',
-      },
-    },
     'aria-disabled': {
-      control: {
-        type: 'boolean',
-      },
-    },
-    inactive: {
-      control: {
-        type: 'boolean',
-      },
-    },
-    variant: {
-      control: {
-        type: 'radio',
-      },
-      options: ['default', 'primary', 'danger', 'invisible', 'link'],
-    },
-    alignContent: {
-      control: {
-        type: 'radio',
-      },
-      options: ['center', 'start'],
-    },
-    block: {
-      control: {
-        type: 'boolean',
-      },
-    },
-    loading: {
-      control: {
-        type: 'boolean',
-      },
-    },
-    labelWrap: {
       control: {
         type: 'boolean',
       },

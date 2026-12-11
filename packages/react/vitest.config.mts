@@ -1,10 +1,12 @@
 import {defineConfig} from '@primer/vitest-config/config'
 
 import react from '@vitejs/plugin-react'
+import {stubPrimerDocsJson} from './.storybook/docs-json/plugin.mjs'
 import {files, isSupported} from './script/react-compiler.mjs'
 
 export default defineConfig({
   plugins: [
+    stubPrimerDocsJson(),
     react({
       compiler: {
         sources: files.filter(isSupported),
@@ -26,6 +28,7 @@ export default defineConfig({
       'src/__tests__/ssr.test.tsx',
       'src/__tests__/storybook.test.tsx',
       'script/components-json/agent-docs.test.ts',
+      '.storybook/docs-json/arg-types.test.ts',
       'script/rolldown-config.test.ts',
     ],
     environment: 'node',
