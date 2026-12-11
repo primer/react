@@ -414,6 +414,7 @@ function getSiblingExportNames(componentName: string, subcomponentNames: string[
 /**
  * Parse the props for a component exported from the component directory's entry file.
  *
+ * A standalone docs entry can name a static component property (`Component.Sub`).
  * Documented subcomponents are matched to static properties on the component (`Component.Sub`). When
  * `subcomponentNames` name another export from the same entry file (`Other` or `Other.Sub`), that export
  * and its static properties are parsed as subcomponents too.
@@ -430,7 +431,9 @@ export function parseTypeInfo(
   })
 
   log.debug(`Looking for first match in: ${docsBasePath}`)
-  const componentFile = getFirstMatchingFile(docsBasePath, componentName)
+  const separator = componentName.indexOf('.')
+  const exportName = separator === -1 ? componentName : componentName.slice(0, separator)
+  const componentFile = getFirstMatchingFile(docsBasePath, exportName)
 
   if (!componentFile) {
     throw new Error(`No source file found for component ${componentName}`)
@@ -445,8 +448,16 @@ export function parseTypeInfo(
     throw new Error(`Unable to retrieve source file for ${componentName}`)
   }
 
-  const exportedComponent = getComponentExport(log, program, sourceFile, componentName)
-  const info = parseComponentExport(log, program, componentFile, docsBasePath, componentName, exportedComponent)
+  const exportedComponent = getComponentExport(log, program, sourceFile, exportName)
+  const info = parseComponentExport(log, program, componentFile, docsBasePath, exportName, exportedComponent)
+
+  if (separator !== -1) {
+    const part = Object.values(info.subComponents ?? {}).find(sub => sub.componentName === componentName)
+    if (!part) {
+      throw new Error(`Component ${componentName} not found in ${componentFile}`)
+    }
+    return part
+  }
 
   const siblingNames = getSiblingExportNames(componentName, subcomponentNames)
   if (siblingNames.length > 0) {

@@ -228,6 +228,11 @@ const usageGuidelineRoutes: ReadonlyArray<UsageGuidelineRoute> = [
     publication: 'published',
   },
   {
+    name: 'SelectPanel.Root',
+    expectedPath: '/product/components/select-panel-composition/guidelines',
+    publication: 'unpublished',
+  },
+  {
     name: 'SideNav',
     expectedPath: '/product/components/side-nav/guidelines',
     rawIdPath: '/product/components/side_nav/guidelines',
