@@ -60,7 +60,7 @@ const Label = React.forwardRef(function Label(
       data-component="Label"
     >
       {children}
-      {TrailingAction && (
+      {TrailingAction !== undefined && TrailingAction !== null && TrailingAction !== false && (
         <span data-component="trailingAction">
           {typeof TrailingAction !== 'string' && isValidElementType(TrailingAction) ? (
             <TrailingAction />
