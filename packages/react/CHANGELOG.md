@@ -1,5 +1,17 @@
 # @primer/react
 
+## 38.50.0
+
+### Minor Changes
+
+- [#9073](https://github.com/primer/react/pull/9073) [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6) Thanks [@adierkens](https://github.com/adierkens)! - Card: Support refs on the image and icon.
+
+- [#9073](https://github.com/primer/react/pull/9073) [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6) Thanks [@adierkens](https://github.com/adierkens)! - ConfirmationDialog: Support a ref to the dialog.
+
+### Patch Changes
+
+- [#9097](https://github.com/primer/react/pull/9097) [`fd69ec4`](https://github.com/primer/react/commit/fd69ec4a95041490399e3b4397bc6d1aefc6b66a) Thanks [@adierkens](https://github.com/adierkens)! - Restore the `process.env.NODE_ENV` check around development-only code in the published build, so production bundles strip development warnings and checks again.
+
 ## 38.49.0
 
 ### Minor Changes
