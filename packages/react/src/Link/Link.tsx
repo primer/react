@@ -1,6 +1,6 @@
 import {clsx} from 'clsx'
 import React, {type ForwardedRef, type ElementRef} from 'react'
-import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useDevOnlyEffect} from '../hooks/useDevOnlyEffect'
 import {useMergedRefs} from '../hooks'
 import classes from './Link.module.css'
 import type {ComponentProps} from '../utils/types'

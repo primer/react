@@ -175,7 +175,7 @@ It is common to offer responsive props that allow the consumer to set styling ba
 
 ```tsx
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
-import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes'
+import {getResponsiveAttributes} from '../utils/getResponsiveAttributes'
 
 // types
 type PaddingScale = 'none' | 'condensed' | 'normal' | 'spacious'
@@ -197,7 +197,7 @@ export function Stack({padding = 'normal'}: StackProps) {
 <Stack padding={{narrow: 'none', regular: 'normal'}} />
 ```
 
-By default, we may offer a `padding` prop. The data attribute for `padding` might look like `data-padding="normal"`. To make the `padding` prop responsive, utilize the [ResponsiveValue](https://github.com/primer/packages/react/src/hooks/useResponsiveValue.ts) hook alongside the [getResponsiveAttributes](https://github.com/primer/react/src/internal/utils/getResponsiveAttributes.ts) utility.
+By default, we may offer a `padding` prop. The data attribute for `padding` might look like `data-padding="normal"`. To make the `padding` prop responsive, utilize the [ResponsiveValue](https://github.com/primer/packages/react/src/hooks/useResponsiveValue.ts) hook alongside the [getResponsiveAttributes](https://github.com/primer/react/blob/main/packages/react/src/utils/getResponsiveAttributes.ts) utility.
 
 ```tsx
 // apply the responsive data-attributes using getResponsiveAttributes

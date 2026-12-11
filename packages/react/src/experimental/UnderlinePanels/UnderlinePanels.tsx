@@ -11,7 +11,11 @@ import React, {
   useMemo,
 } from 'react'
 import type {IconProps} from '@primer/octicons-react'
-import {UnderlineItemList, UnderlineWrapper, UnderlineItem} from '../../internal/components/UnderlineTabbedInterface'
+import {
+  UnderlineItemList,
+  UnderlineWrapper,
+  UnderlineItem,
+} from '../../UnderlineTabbedInterface/UnderlineTabbedInterface'
 import {useId} from '../../hooks'
 import {invariant} from '../../utils/invariant'
 import {warning} from '../../utils/warning'

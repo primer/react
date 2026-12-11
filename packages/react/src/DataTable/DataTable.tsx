@@ -20,7 +20,7 @@ import {TableBulkActions, type TableBulkActionsProps} from './TableBulkActions'
 import {TableSelectionAnnouncementContext} from './TableSelectionAnnouncementContext'
 import classes from './TableBulkActions.module.css'
 import VisuallyHidden from '../_VisuallyHidden'
-import {useAnnounce} from '../internal/hooks/useAnnounce'
+import {useAnnounce} from '../hooks/useAnnounce'
 
 export interface DataTableBulkActionsContext {
   selectedRows: ReadonlySet<DataTableRowId>

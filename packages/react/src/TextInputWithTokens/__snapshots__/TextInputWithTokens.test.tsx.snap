@@ -10,7 +10,7 @@ exports[`TextInputWithTokens > renders a leadingVisual and trailingVisual 1`] = 
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -49,7 +49,7 @@ exports[`TextInputWithTokens > renders a leadingVisual and trailingVisual 1`] = 
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -460,7 +460,7 @@ exports[`TextInputWithTokens > renders a leadingVisual and trailingVisual 1`] = 
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -499,7 +499,7 @@ exports[`TextInputWithTokens > renders a leadingVisual and trailingVisual 1`] = 
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -971,7 +971,7 @@ exports[`TextInputWithTokens > renders a truncated set of tokens 1`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -987,7 +987,7 @@ exports[`TextInputWithTokens > renders a truncated set of tokens 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -1100,7 +1100,7 @@ exports[`TextInputWithTokens > renders a truncated set of tokens 1`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -1116,7 +1116,7 @@ exports[`TextInputWithTokens > renders a truncated set of tokens 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -1290,7 +1290,7 @@ exports[`TextInputWithTokens > renders as block layout 1`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-block="true"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
@@ -1307,7 +1307,7 @@ exports[`TextInputWithTokens > renders as block layout 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -1319,7 +1319,7 @@ exports[`TextInputWithTokens > renders as block layout 1`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-block="true"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
@@ -1336,7 +1336,7 @@ exports[`TextInputWithTokens > renders as block layout 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -1409,7 +1409,7 @@ exports[`TextInputWithTokens > renders at a maximum height when specified 1`] = 
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -1427,7 +1427,7 @@ exports[`TextInputWithTokens > renders at a maximum height when specified 1`] = 
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -1815,7 +1815,7 @@ exports[`TextInputWithTokens > renders at a maximum height when specified 1`] = 
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -1833,7 +1833,7 @@ exports[`TextInputWithTokens > renders at a maximum height when specified 1`] = 
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -2282,7 +2282,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 1`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -2298,7 +2298,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -2686,7 +2686,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 1`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -2702,7 +2702,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -3151,7 +3151,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 2`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -3167,7 +3167,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 2`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -3554,7 +3554,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 2`] = `
     </div>
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -3570,7 +3570,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 2`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -3958,7 +3958,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 2`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -3974,7 +3974,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 2`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -4423,7 +4423,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -4439,7 +4439,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -4826,7 +4826,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
     </div>
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -4842,7 +4842,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -5229,7 +5229,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
     </div>
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -5245,7 +5245,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -5633,7 +5633,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -5649,7 +5649,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 3`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -6098,7 +6098,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -6114,7 +6114,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -6501,7 +6501,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
     </div>
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -6517,7 +6517,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -6904,7 +6904,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
     </div>
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -6920,7 +6920,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -7307,7 +7307,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
     </div>
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -7323,7 +7323,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -7711,7 +7711,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -7727,7 +7727,7 @@ exports[`TextInputWithTokens > renders tokens at the specified sizes 4`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -8176,7 +8176,7 @@ exports[`TextInputWithTokens > renders tokens on a single line when specified 1`
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -8193,7 +8193,7 @@ exports[`TextInputWithTokens > renders tokens on a single line when specified 1`
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -8581,7 +8581,7 @@ exports[`TextInputWithTokens > renders tokens on a single line when specified 1`
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -8598,7 +8598,7 @@ exports[`TextInputWithTokens > renders tokens on a single line when specified 1`
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -9047,7 +9047,7 @@ exports[`TextInputWithTokens > renders tokens without a remove button when speci
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -9063,7 +9063,7 @@ exports[`TextInputWithTokens > renders tokens without a remove button when speci
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -9251,7 +9251,7 @@ exports[`TextInputWithTokens > renders tokens without a remove button when speci
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -9267,7 +9267,7 @@ exports[`TextInputWithTokens > renders tokens without a remove button when speci
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -9516,7 +9516,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -9532,7 +9532,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -9920,7 +9920,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -9928,7 +9928,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -9957,7 +9957,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -9969,7 +9969,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -9977,7 +9977,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -10013,7 +10013,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -10401,7 +10401,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -10409,7 +10409,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -10438,7 +10438,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -10454,7 +10454,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -10842,7 +10842,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -10850,7 +10850,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -10879,7 +10879,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -10891,10 +10891,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerHidden-c-Wb6"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
             >
               <svg
                 aria-hidden="true"
@@ -10920,7 +10920,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -10956,7 +10956,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -11344,7 +11344,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -11352,7 +11352,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -11381,7 +11381,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -11393,10 +11393,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerHidden-c-Wb6"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
             >
               <svg
                 aria-hidden="true"
@@ -11422,7 +11422,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -11458,7 +11458,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -11846,7 +11846,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -11854,7 +11854,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -11883,7 +11883,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -11895,10 +11895,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerVisible-FH5pT"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
             >
               <svg
                 aria-hidden="true"
@@ -11924,7 +11924,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -11960,7 +11960,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -12348,7 +12348,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -12356,7 +12356,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -12385,7 +12385,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -12401,7 +12401,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -12789,10 +12789,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerHidden-c-Wb6"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
             >
               <svg
                 aria-hidden="true"
@@ -12818,7 +12818,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -12847,7 +12847,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -12859,7 +12859,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <span
               class="prc-Spinner-Box-yUhAo"
@@ -12867,7 +12867,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="16px"
                 style="animation-delay: 0ms;"
@@ -12903,7 +12903,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -13291,10 +13291,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerVisible-FH5pT"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
             >
               <svg
                 aria-hidden="true"
@@ -13320,7 +13320,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -13349,7 +13349,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -13365,7 +13365,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -13753,10 +13753,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerHidden-c-Wb6"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
             >
               <svg
                 aria-hidden="true"
@@ -13782,7 +13782,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -13811,7 +13811,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -13823,10 +13823,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerHidden-c-Wb6"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
             >
               <svg
                 aria-hidden="true"
@@ -13852,7 +13852,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -13888,7 +13888,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -14276,10 +14276,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerVisible-FH5pT"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
             >
               <svg
                 aria-hidden="true"
@@ -14305,7 +14305,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -14334,7 +14334,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -14346,10 +14346,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerHidden-c-Wb6"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
             >
               <svg
                 aria-hidden="true"
@@ -14375,7 +14375,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -14411,7 +14411,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -14799,10 +14799,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerVisible-FH5pT"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
             >
               <svg
                 aria-hidden="true"
@@ -14828,7 +14828,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -14857,7 +14857,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         </span>
       </span>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-leading-visual="true"
         data-no-trailing-action="true"
@@ -14869,10 +14869,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.LeadingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerVisible-FH5pT"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
             >
               <svg
                 aria-hidden="true"
@@ -14898,7 +14898,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -14934,7 +14934,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -15322,10 +15322,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           data-component="TextInputWithTokens.TrailingVisual"
         >
           <div
-            class="prc-components-Box-kkr8W"
+            class="prc-TextInputInnerVisualSlot-Box-F1a9I"
           >
             <div
-              class="prc-components-SpinnerHidden-c-Wb6"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
             >
               <svg
                 aria-hidden="true"
@@ -15351,7 +15351,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+                class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
                 fill="none"
                 height="32px"
                 style="animation-delay: 0ms;"
@@ -15383,7 +15383,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -15399,7 +15399,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -15787,7 +15787,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -15795,7 +15795,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -15824,7 +15824,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -15836,7 +15836,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -15844,7 +15844,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -15880,7 +15880,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -16268,7 +16268,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -16276,7 +16276,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -16305,7 +16305,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -16321,7 +16321,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -16709,7 +16709,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -16717,7 +16717,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -16746,7 +16746,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -16758,10 +16758,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerHidden-c-Wb6"
+            class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
           >
             <svg
               aria-hidden="true"
@@ -16787,7 +16787,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -16823,7 +16823,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -17211,7 +17211,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -17219,7 +17219,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -17248,7 +17248,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -17260,10 +17260,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerHidden-c-Wb6"
+            class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
           >
             <svg
               aria-hidden="true"
@@ -17289,7 +17289,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -17325,7 +17325,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -17713,7 +17713,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -17721,7 +17721,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -17750,7 +17750,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -17762,10 +17762,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerVisible-FH5pT"
+            class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
           >
             <svg
               aria-hidden="true"
@@ -17791,7 +17791,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -17827,7 +17827,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -18215,7 +18215,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -18223,7 +18223,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -18252,7 +18252,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -18268,7 +18268,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -18656,10 +18656,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerHidden-c-Wb6"
+            class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
           >
             <svg
               aria-hidden="true"
@@ -18685,7 +18685,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -18714,7 +18714,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -18726,7 +18726,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <span
             class="prc-Spinner-Box-yUhAo"
@@ -18734,7 +18734,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="16px"
               style="animation-delay: 0ms;"
@@ -18770,7 +18770,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -19158,10 +19158,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerVisible-FH5pT"
+            class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
           >
             <svg
               aria-hidden="true"
@@ -19187,7 +19187,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -19216,7 +19216,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -19232,7 +19232,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -19620,10 +19620,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerHidden-c-Wb6"
+            class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
           >
             <svg
               aria-hidden="true"
@@ -19649,7 +19649,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -19678,7 +19678,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -19690,10 +19690,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerHidden-c-Wb6"
+            class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
           >
             <svg
               aria-hidden="true"
@@ -19719,7 +19719,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -19755,7 +19755,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -20143,10 +20143,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerVisible-FH5pT"
+            class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
           >
             <svg
               aria-hidden="true"
@@ -20172,7 +20172,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -20201,7 +20201,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -20213,10 +20213,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerHidden-c-Wb6"
+            class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
           >
             <svg
               aria-hidden="true"
@@ -20242,7 +20242,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -20278,7 +20278,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -20666,10 +20666,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerVisible-FH5pT"
+            class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
           >
             <svg
               aria-hidden="true"
@@ -20695,7 +20695,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -20724,7 +20724,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
       </span>
     </span>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-leading-visual="true"
       data-no-trailing-action="true"
@@ -20736,10 +20736,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.LeadingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerVisible-FH5pT"
+            class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu"
           >
             <svg
               aria-hidden="true"
@@ -20765,7 +20765,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerHidden-c-Wb6 prc-components-Spinner-80CNt prc-components-SpinnerLeading-kUwx3 prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-TextInputInnerVisualSlot-SpinnerLeading-DJ4X5 prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -20801,7 +20801,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -21189,10 +21189,10 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
         data-component="TextInputWithTokens.TrailingVisual"
       >
         <div
-          class="prc-components-Box-kkr8W"
+          class="prc-TextInputInnerVisualSlot-Box-F1a9I"
         >
           <div
-            class="prc-components-SpinnerHidden-c-Wb6"
+            class="prc-TextInputInnerVisualSlot-SpinnerHidden-b-QxN"
           >
             <svg
               aria-hidden="true"
@@ -21218,7 +21218,7 @@ exports[`TextInputWithTokens > renders with a loading indicator 1`] = `
           >
             <svg
               aria-hidden="true"
-              class="prc-components-SpinnerVisible-FH5pT prc-components-Spinner-80CNt prc-Spinner-SpinnerAnimation-KWCu3"
+              class="prc-TextInputInnerVisualSlot-SpinnerVisible-RzSVu prc-TextInputInnerVisualSlot-Spinner-lA4fe prc-Spinner-SpinnerAnimation-KWCu3"
               fill="none"
               height="32px"
               style="animation-delay: 0ms;"
@@ -21311,7 +21311,7 @@ exports[`TextInputWithTokens > renders with tokens 1`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -21327,7 +21327,7 @@ exports[`TextInputWithTokens > renders with tokens 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -21715,7 +21715,7 @@ exports[`TextInputWithTokens > renders with tokens 1`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -21731,7 +21731,7 @@ exports[`TextInputWithTokens > renders with tokens 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -22180,7 +22180,7 @@ exports[`TextInputWithTokens > renders with tokens using a custom token componen
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -22196,7 +22196,7 @@ exports[`TextInputWithTokens > renders with tokens using a custom token componen
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -22552,7 +22552,7 @@ exports[`TextInputWithTokens > renders with tokens using a custom token componen
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -22568,7 +22568,7 @@ exports[`TextInputWithTokens > renders with tokens using a custom token componen
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"
@@ -22985,7 +22985,7 @@ exports[`TextInputWithTokens > renders without tokens 1`] = `
 
     <div>
       <span
-        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+        class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
         data-component="TextInputWithTokens"
         data-no-leading-visual="true"
         data-no-trailing-action="true"
@@ -23001,7 +23001,7 @@ exports[`TextInputWithTokens > renders without tokens 1`] = `
           >
             <input
               aria-invalid="false"
-              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+              class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
               data-component="TextInputWithTokens.Input"
               tabindex="0"
               type="text"
@@ -23013,7 +23013,7 @@ exports[`TextInputWithTokens > renders without tokens 1`] = `
   </body>,
   "container": <div>
     <span
-      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-components-TextInputWrapper--nxNz prc-components-TextInputBaseWrapper-fStx7"
+      class="prc-TextInputWithTokens-TextInputWrapper-LKe0T prc-TextInputWrapper-TextInputWrapper-bZo3J prc-TextInputWrapper-TextInputBaseWrapper-xEXiD"
       data-component="TextInputWithTokens"
       data-no-leading-visual="true"
       data-no-trailing-action="true"
@@ -23029,7 +23029,7 @@ exports[`TextInputWithTokens > renders without tokens 1`] = `
         >
           <input
             aria-invalid="false"
-            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-components-Input-sKHcw"
+            class="prc-TextInputWithTokens-UnstyledTextInput-NJSW7 prc-UnstyledTextInput-Input-nVOK-"
             data-component="TextInputWithTokens.Input"
             tabindex="0"
             type="text"

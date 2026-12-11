@@ -1,6 +1,6 @@
 import type {IconProps} from '@primer/octicons-react'
 import {createDescendantRegistry} from '../utils/descendant-registry'
-import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
+import type {AnchorSpecificAttributes} from '../utils/types/AnchorAttributes'
 
 export type UnderlineNavItemOwnProps = {
   /**

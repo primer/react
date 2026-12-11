@@ -1,5 +1,5 @@
 import type React from 'react'
-import InputValidation from '../internal/components/InputValidation'
+import InputValidation from '../InputValidation/InputValidation'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import {useFormControlContext} from './_FormControlContext'
 import type {FCWithSlotMarker} from '../utils/types'
