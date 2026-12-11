@@ -12,6 +12,35 @@
   border-radius: var(--borderRadius-full);
   align-items: center;
 
+  &:where(button) {
+    appearance: none;
+    font-family: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--button-invisible-bgColor-hover);
+    }
+
+    &:active {
+      background-color: var(--button-invisible-bgColor-active);
+    }
+
+    &:focus-visible {
+      @mixin focusOutline;
+    }
+
+    /* stylelint-disable-next-line selector-no-qualifying-type */
+    &:where(:disabled, [aria-disabled='true']) {
+      color: var(--button-invisible-fgColor-disabled);
+      cursor: not-allowed;
+
+      &:hover,
+      &:active {
+        background-color: transparent;
+      }
+    }
+  }
+
   &:where([data-size='small']) {
     height: var(--base-size-20);
     padding: 0 var(--base-size-6);

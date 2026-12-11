@@ -36,13 +36,14 @@ const Label = React.forwardRef(function Label(
   {as: Component = 'span', size = 'small', variant = 'default', className, ...rest},
   ref,
 ) {
+  const isButton = (Component as unknown as string) === 'button'
   return (
     <Component
       className={clsx(className, classes.Label)}
       data-size={size}
       data-variant={variant}
       ref={ref}
-      {...rest}
+      {...(isButton ? {type: 'button', ...rest} : rest)}
       data-component="Label"
     />
   )

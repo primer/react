@@ -39,6 +39,9 @@
     },
     {
       "id": "components-label-features--size-small"
+    },
+    {
+      "id": "components-label-features--as-button"
     }
   ],
   "importPath": "@primer/react",
