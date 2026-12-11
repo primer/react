@@ -35,5 +35,16 @@ export function shouldRejectIncorrectRef() {
   return <Label as="button" ref={React.createRef<HTMLAnchorElement>()} />
 }
 
+export function shouldAcceptTrailingActionAsElementTypeOrNode() {
+  const TrailingIcon = () => <svg aria-hidden="true" />
+  return (
+    <>
+      <Label trailingAction={TrailingIcon} />
+      <Label trailingAction={<svg aria-hidden="true" />} />
+      <Label trailingAction="icon" />
+    </>
+  )
+}
+
 type Expect<T extends true> = T
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
