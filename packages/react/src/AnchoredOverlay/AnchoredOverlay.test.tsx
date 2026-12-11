@@ -106,19 +106,24 @@ describe('AnchoredOverlay opening motion', () => {
     edge: React.CSSProperties
   }[]
 
-  function renderOverlay({
+  function MotionOverlay({
     side = 'outside-bottom',
     atEdge = false,
     native = true,
     ...props
-  }: Partial<Pick<AnchoredOverlayProps, 'side' | 'renderAs' | 'variant' | 'overlayProps'>> & {
+  }: Partial<
+    Pick<
+      AnchoredOverlayProps,
+      'open' | 'width' | 'height' | 'side' | 'renderAs' | 'variant' | 'overlayProps' | 'cssAnchorPositioningSettings'
+    >
+  > & {
     atEdge?: boolean
     native?: boolean
     renderAnchor?: NonNullable<AnchoredOverlayProps['renderAnchor']>
   } = {}) {
     const edge = placements.find(placement => placement.side === side)?.edge
     const vertical = side.endsWith('top') || side.endsWith('bottom')
-    return render(
+    return (
       <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
         <BaseStyles>
           <AnchoredOverlay
@@ -143,8 +148,12 @@ describe('AnchoredOverlay opening motion', () => {
             <button type="button">Overlay content</button>
           </AnchoredOverlay>
         </BaseStyles>
-      </FeatureFlags>,
+      </FeatureFlags>
     )
+  }
+
+  function renderOverlay(props: React.ComponentProps<typeof MotionOverlay> = {}) {
+    return render(<MotionOverlay {...props} />)
   }
 
   describe.each(['portal', 'popover'] as const)('%s', renderAs => {
@@ -181,6 +190,81 @@ describe('AnchoredOverlay opening motion', () => {
       if (side === 'outside-right') expect(rect.right).toBeLessThanOrEqual(anchor.left)
       if (renderAs === 'popover') expect(overlay.matches(':popover-open')).toBe(true)
     })
+
+    it.each(['finished', 'running'])('does not replay a %s opening slide when width changes', async state => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      const {rerender} = renderOverlay({renderAs})
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      const animation: Animation = animate.mock.results[0].value
+      if (state === 'finished') {
+        animation.finish()
+      } else {
+        animation.pause()
+        animation.currentTime = 50
+      }
+
+      rerender(<MotionOverlay renderAs={renderAs} width="medium" />)
+      await new Promise(requestAnimationFrame)
+
+      const overlay = page.getByRole('dialog', {name: 'Motion overlay'}).element()
+      expect(overlay.getBoundingClientRect().width).toBe(320)
+      expect(animation.playState).toBe('idle')
+      expect(getComputedStyle(overlay).transform).toBe('none')
+      expect(animate).toHaveBeenCalledTimes(1)
+    })
+
+    it('slides when shown after being hidden, including subsequent hide/show cycles', async () => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      const hiddenProps = {
+        role: 'dialog',
+        'aria-label': 'Motion overlay',
+        visibility: 'hidden',
+      } satisfies OverlayProps
+      const {rerender} = renderOverlay({renderAs, overlayProps: hiddenProps})
+      await new Promise(requestAnimationFrame)
+      expect(animate).not.toHaveBeenCalled()
+
+      rerender(<MotionOverlay renderAs={renderAs} />)
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      const animation: Animation = animate.mock.results[0].value
+      animation.finish()
+
+      rerender(<MotionOverlay renderAs={renderAs} overlayProps={hiddenProps} />)
+      await new Promise(requestAnimationFrame)
+      rerender(<MotionOverlay renderAs={renderAs} />)
+      await expect.poll(() => animate.mock.calls.length).toBe(2)
+    })
+
+    it('slides again after closing and reopening', async () => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      const {rerender} = renderOverlay({renderAs})
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+
+      const overlay = page.getByRole('dialog', {name: 'Motion overlay'}).element()
+      rerender(<MotionOverlay renderAs={renderAs} open={false} />)
+      expect(overlay).not.toBeInTheDocument()
+      rerender(<MotionOverlay renderAs={renderAs} />)
+      await expect.poll(() => animate.mock.calls.length).toBe(2)
+    })
+
+    it('preserves viewport clamping when a hidden overlay is shown', async () => {
+      const ref = createRef<HTMLDivElement>()
+      const props = {
+        renderAs,
+        side: 'outside-right',
+        height: 'xlarge',
+        cssAnchorPositioningSettings: {fallbackStrategy: 'none'},
+      } satisfies Partial<AnchoredOverlayProps>
+      const overlayProps = {ref, role: 'dialog', 'aria-label': 'Motion overlay'}
+      const {rerender} = renderOverlay({...props, overlayProps: {...overlayProps, visibility: 'hidden'}})
+      await new Promise(requestAnimationFrame)
+      const hiddenBottom = ref.current?.getBoundingClientRect().bottom
+      expect(hiddenBottom).toBe(792)
+
+      rerender(<MotionOverlay {...props} overlayProps={overlayProps} />)
+      await new Promise(requestAnimationFrame)
+      expect(ref.current?.getBoundingClientRect().bottom).toBe(hiddenBottom)
+    })
   })
 
   it('keeps the legacy opening slide when native positioning is disabled', async () => {
@@ -192,16 +276,22 @@ describe('AnchoredOverlay opening motion', () => {
 
   it.each([true, false])('does not slide with reduced motion (native=%s)', async native => {
     const matchMedia = window.matchMedia.bind(window)
+    let reducedMotion = true
     vi.spyOn(window, 'matchMedia').mockImplementation(query => {
       const result = matchMedia(query)
       if (query === '(prefers-reduced-motion: reduce)') {
-        Object.defineProperty(result, 'matches', {value: true})
+        Object.defineProperty(result, 'matches', {value: reducedMotion})
       }
       return result
     })
     const animate = vi.spyOn(Element.prototype, 'animate')
-    renderOverlay({native})
+    const {rerender} = renderOverlay({native})
     await expect.element(page.getByRole('dialog', {name: 'Motion overlay'})).toBeVisible()
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+
+    reducedMotion = false
+    rerender(<MotionOverlay native={native} width="medium" />)
     await new Promise(requestAnimationFrame)
     expect(animate).not.toHaveBeenCalled()
   })
