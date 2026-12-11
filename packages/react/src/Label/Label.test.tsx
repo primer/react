@@ -74,5 +74,15 @@ describe('Label', () => {
 
       await expect.element(page.getByRole('button', {name: 'Clickable'})).toBeDisabled()
     })
+
+    it('supports the aria-disabled attribute', async () => {
+      render(
+        <Label as="button" aria-disabled="true">
+          Clickable
+        </Label>,
+      )
+
+      await expect.element(page.getByRole('button', {name: 'Clickable'})).toHaveAttribute('aria-disabled', 'true')
+    })
   })
 })
