@@ -100,7 +100,6 @@ export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(fun
         className={clsx(classes.Banner, className)}
         partOptions={{
           name: 'Banner.Root',
-          dataComponent: 'Banner',
           as: Component,
           render,
           state,
@@ -137,15 +136,17 @@ const iconForVariant = {
   warning: <AlertIcon />,
 }
 
-export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(function BannerVisual(
+// The configured Banner keeps custom visuals exposed to assistive technology, so its props win over the
+// decorative default. The public part is always decorative.
+export const BannerVisualImpl = React.forwardRef<HTMLDivElement, BannerVisualProps>(function BannerVisual(
   {as: Component = 'div', render, className, children, ...props},
   ref,
 ) {
   const {state} = useBannerContext()
   return (
     <RenderPart
-      {...props}
       aria-hidden="true"
+      {...props}
       ref={ref}
       className={clsx(classes.BannerIcon, className)}
       partOptions={{
@@ -158,6 +159,10 @@ export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(
       {children === undefined ? iconForVariant[state.variant] : children}
     </RenderPart>
   )
+})
+
+export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(function BannerVisual(props, ref) {
+  return <BannerVisualImpl {...props} ref={ref} aria-hidden="true" />
 }) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
 
 export const BannerContainer = React.forwardRef<HTMLDivElement, BannerContainerProps>(function BannerContainer(

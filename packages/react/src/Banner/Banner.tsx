@@ -8,7 +8,7 @@ import {RenderPart} from '../internal/components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../internal/utils/renderPart'
 import {
   BannerRootImpl,
-  BannerVisual,
+  BannerVisualImpl,
   BannerContainer,
   BannerContent,
   type BannerRenderProps,
@@ -112,6 +112,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(func
     <BannerRootImpl
       data-component="Banner"
       {...rest}
+      tabIndex={-1}
       aria-labelledby={labelledBy}
       aria-label={label}
       className={clsx(classes.BannerAutoPlacement, !showVisual && classes.BannerWithoutVisual, className)}
@@ -126,9 +127,9 @@ export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(func
       flush={flush}
     >
       {showVisual ? (
-        <BannerVisual data-component="Banner.Icon" aria-hidden={undefined}>
+        <BannerVisualImpl data-component="Banner.Icon" aria-hidden={undefined}>
           {visual && supportsCustomIcon ? visual : undefined}
-        </BannerVisual>
+        </BannerVisualImpl>
       ) : null}
       <BannerContainer>
         <BannerContent>

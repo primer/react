@@ -129,7 +129,8 @@ describe('Banner', () => {
           </Banner.Root>
         </>,
       )
-      const [configured, composed] = Array.from(container.querySelectorAll<HTMLElement>('[data-component="Banner"]'))
+      const configured = container.querySelector<HTMLElement>('[data-component="Banner"]')!
+      const composed = container.querySelector<HTMLElement>('[data-component="Banner.Root"]')!
       expect(composed).toHaveAccessibleName('Account notice')
       expect(composed.getBoundingClientRect().height).toBe(configured.getBoundingClientRect().height)
       for (const selector of ['Banner.Description', 'Banner.PrimaryAction', 'Banner.SecondaryAction']) {
@@ -224,6 +225,18 @@ describe('Banner', () => {
       </Banner.Root>,
     )
     await expect.element(page.getByText('Custom visual')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('keeps configured custom visuals exposed and the banner out of the tab order', async () => {
+    render(
+      <Banner
+        title="Account notice"
+        tabIndex={0}
+        leadingVisual={<img alt="Copilot" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />}
+      />,
+    )
+    await expect.element(page.getByRole('img', {name: 'Copilot'})).toBeInTheDocument()
+    await expect.element(page.getByRole('region', {name: 'Account notice'})).toHaveAttribute('tabindex', '-1')
   })
 
   it('retains configured body typography when Content is used without Container', () => {
