@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   aat-runner:
-    runs-on: aat-runner
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || 'aat-runner' }}
     strategy:
       fail-fast: false
       matrix:
