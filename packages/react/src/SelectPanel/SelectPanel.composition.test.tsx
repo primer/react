@@ -39,6 +39,25 @@ function Picker({
 }
 
 describe('SelectPanel core composition', () => {
+  it('forwards group heading variants and preserves the subtle default', async () => {
+    const picker = (variant?: 'filled' | 'subtle') => (
+      <SelectPanel.Root>
+        <SelectPanel.List aria-label="Fruit">
+          <SelectPanel.Group label="Citrus" variant={variant}>
+            <SelectPanel.Item value="orange">Orange</SelectPanel.Item>
+          </SelectPanel.Group>
+        </SelectPanel.List>
+      </SelectPanel.Root>
+    )
+    const {rerender} = render(picker('filled'))
+    const heading = page.getByText('Citrus', {exact: true})
+    await expect.element(heading).toBeVisible()
+    expect(heading.element().closest('[data-component="GroupHeadingWrap"]')).toHaveAttribute('data-variant', 'filled')
+
+    rerender(picker())
+    expect(heading.element().closest('[data-component="GroupHeadingWrap"]')).toHaveAttribute('data-variant', 'subtle')
+  })
+
   it('wires title, description, trigger and native heading semantics', async () => {
     render(<Picker />)
     const trigger = page.getByRole('button', {name: 'Choose fruit', exact: true})

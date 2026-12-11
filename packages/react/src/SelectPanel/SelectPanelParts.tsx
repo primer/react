@@ -371,9 +371,14 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
   },
 )
 
-export const SelectPanelGroup: React.FC<ActionListGroupProps & {label: string}> = ({label, children, ...props}) => (
-  <ActionList.Group {...props}>
-    <ActionList.GroupHeading>{label}</ActionList.GroupHeading>
+export const SelectPanelGroup: React.FC<ActionListGroupProps & {label: string}> = ({
+  label,
+  children,
+  variant,
+  ...props
+}) => (
+  <ActionList.Group {...props} variant={variant}>
+    <ActionList.GroupHeading variant={variant}>{label}</ActionList.GroupHeading>
     {children}
   </ActionList.Group>
 )

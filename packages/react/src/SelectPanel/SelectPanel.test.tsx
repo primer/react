@@ -13,6 +13,7 @@ import {implementsClassName} from '../utils/testing'
 import {getAnchoredPosition} from '@primer/behaviors'
 import type {AnchorPosition} from '@primer/behaviors'
 import {createRenderCounter} from '../utils/testing/profiler'
+import FormControl from '../FormControl'
 
 // Mock getAnchoredPosition to verify displayInViewport is forwarded
 vi.mock('@primer/behaviors', async () => {
@@ -98,6 +99,82 @@ function BasicSelectPanel(passthroughProps: Record<string, unknown>) {
 }
 
 globalThis.Element.prototype.scrollTo = vi.fn()
+
+it.each([undefined, 'error'] as const)(
+  'does not forward FormControl validation status %s to the list',
+  async validationStatus => {
+    const consoleError = vi.spyOn(console, 'error')
+    render(
+      <FormControl>
+        <FormControl.Label>Labels</FormControl.Label>
+        <SelectPanel
+          title="Select labels"
+          items={items}
+          selected={[]}
+          onSelectedChange={() => {}}
+          onFilterChange={() => {}}
+          open
+          onOpenChange={() => {}}
+        />
+        {validationStatus ? (
+          <FormControl.Validation variant={validationStatus}>Select at least one label.</FormControl.Validation>
+        ) : null}
+      </FormControl>,
+    )
+    await expect.element(page.getByRole('listbox')).toBeVisible()
+    expect(page.getByRole('listbox').element()).not.toHaveAttribute('validationstatus')
+    expect(consoleError).not.toHaveBeenCalled()
+  },
+)
+
+describe('SelectPanel modal positioning', () => {
+  it('fills narrow viewports and restores centered positioning when resized', async () => {
+    await page.viewport(375, 768)
+    render(
+      <FeatureFlags flags={{primer_react_select_panel_fullscreen_on_narrow: true}}>
+        <BasicSelectPanel variant="modal" onCancel={() => {}} />
+      </FeatureFlags>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Select items', exact: true}))
+    const dialog = page.getByRole('dialog', {name: 'test title', exact: true})
+    await expect
+      .poll(() => dialog.element().getBoundingClientRect())
+      .toMatchObject({x: 0, y: 0, width: 375, height: 768})
+
+    await page.viewport(1012, 768)
+    await expect
+      .poll(() => {
+        const {x, y, width, height} = dialog.element().getBoundingClientRect()
+        return {x: x + width / 2, y: y + height / 2}
+      })
+      .toEqual({x: 506, y: 384})
+
+    await page.viewport(375, 768)
+    await expect
+      .poll(() => dialog.element().getBoundingClientRect())
+      .toMatchObject({x: 0, y: 0, width: 375, height: 768})
+  })
+
+  it.each([
+    {scenario: 'the feature flag is disabled', enabled: false, disableFullscreenOnNarrow: undefined},
+    {scenario: 'the consumer opts out', enabled: true, disableFullscreenOnNarrow: true},
+  ])('keeps narrow modals centered when $scenario', async ({enabled, disableFullscreenOnNarrow}) => {
+    await page.viewport(375, 768)
+    render(
+      <FeatureFlags flags={{primer_react_select_panel_fullscreen_on_narrow: enabled}}>
+        <BasicSelectPanel variant="modal" onCancel={() => {}} disableFullscreenOnNarrow={disableFullscreenOnNarrow} />
+      </FeatureFlags>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Select items', exact: true}))
+    const dialog = page.getByRole('dialog', {name: 'test title', exact: true})
+    await expect
+      .poll(() => {
+        const {x, y, width, height} = dialog.element().getBoundingClientRect()
+        return {x: x + width / 2, y: y + height / 2}
+      })
+      .toEqual({x: 187.5, y: 384})
+  })
+})
 
 describe('SelectPanel state synchronization', () => {
   const synchronizedItems: ItemInput[] = [

@@ -281,6 +281,11 @@ function Panel({
   cssAnchorPositioningSettings,
   ...listProps
 }: SelectPanelProps): JSX.Element {
+  // FormControl injects validationStatus, which is not a valid list attribute.
+  if ('validationStatus' in listProps) {
+    delete listProps.validationStatus
+  }
+
   const titleId = useId()
   const subtitleId = useId()
   const [filterValue, setInternalFilterValue] = useProvidedStateOrCreate(externalFilterValue, undefined, '')
@@ -979,7 +984,8 @@ function Panel({
           }
         : {}),
       style: {
-        transform: variant === 'modal' ? 'translate(-50%, -50%)' : undefined,
+        transform:
+          variant === 'modal' && currentResponsiveVariant !== 'fullscreen' ? 'translate(-50%, -50%)' : undefined,
         ...(isKeyboardVisible
           ? {
               maxHeight: availablePanelHeight !== undefined ? `${availablePanelHeight}px` : 'auto',
@@ -988,7 +994,17 @@ function Panel({
       } as React.CSSProperties,
       onKeyDown: preventBubbling,
     }),
-    [titleId, subtitle, subtitleId, overlayProps, variant, isKeyboardVisible, availablePanelHeight, preventBubbling],
+    [
+      titleId,
+      subtitle,
+      subtitleId,
+      overlayProps,
+      variant,
+      currentResponsiveVariant,
+      isKeyboardVisible,
+      availablePanelHeight,
+      preventBubbling,
+    ],
   )
 
   return (
