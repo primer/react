@@ -113,11 +113,23 @@ it.each([
     const PositionComponent = ({showFloatingElement}: {showFloatingElement: boolean}) => {
       const floatingElementRef = React.useRef<HTMLDivElement>(null)
       const anchorElementRef = React.useRef<HTMLDivElement>(null)
-      useAnchoredPosition({floatingElementRef, anchorElementRef, pinPosition: true, side: 'outside-top'})
+      const {position: anchoredPosition} = useAnchoredPosition({
+        floatingElementRef,
+        anchorElementRef,
+        pinPosition: true,
+        side: 'outside-top',
+      })
 
       return (
         <div>
-          {showFloatingElement && <div data-testid="floating" ref={floatingElementRef} style={{height: '100px'}} />}
+          {showFloatingElement && (
+            <div
+              data-testid="floating"
+              data-top={anchoredPosition?.top}
+              ref={floatingElementRef}
+              style={{height: '100px'}}
+            />
+          )}
           <div data-testid="anchor" ref={anchorElementRef} />
         </div>
       )
@@ -155,6 +167,7 @@ it.each([
         frameCallbacks.shift()?.(0)
       })
 
+      expect(floatingElement).toHaveAttribute('data-top', '100')
       expect(frameCallbacks).toHaveLength(1)
 
       if (shouldUnmountFloatingElement) rerender(<PositionComponent showFloatingElement={false} />)
@@ -167,6 +180,7 @@ it.each([
         expect(floatingElement).not.toBeInTheDocument()
       } else {
         expect(floatingElement.style.height).toBe('100px')
+        expect(floatingElement).toHaveAttribute('data-top', '100')
       }
     } finally {
       requestAnimationFrameSpy.mockRestore()
