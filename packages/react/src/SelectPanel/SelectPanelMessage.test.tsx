@@ -5,12 +5,19 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {SearchIcon} from '@primer/octicons-react'
 import {getLiveRegion} from '../live-region/__tests__/test-helpers'
 import {FeatureFlags} from '../FeatureFlags'
+import {implementsClassName} from '../utils/testing'
 import {SelectPanel} from './SelectPanel'
 import {SelectPanelMessage as LegacySelectPanelMessage} from './SelectPanelMessage'
 
 const {Loading: SelectPanelLoading, Message: SelectPanelMessage} = SelectPanel
 
 describe('SelectPanel status parts', () => {
+  implementsClassName(({className}) => (
+    <SelectPanelMessage className={className} variant="empty" title="No results">
+      Try another query.
+    </SelectPanelMessage>
+  ))
+
   const render = (ui: React.ReactNode) =>
     rtlRender(ui, {
       wrapper: ({children}) => (

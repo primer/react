@@ -3,6 +3,7 @@ import {render} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {SelectPanel} from './SelectPanel'
+import {implementsClassName} from '../utils/testing'
 
 function Picker({
   focusStrategy = 'active-descendant',
@@ -39,6 +40,12 @@ function Picker({
 }
 
 describe('SelectPanel core composition', () => {
+  implementsClassName(({className}) => (
+    <SelectPanel.Root>
+      <SelectPanel.Content className={className} />
+    </SelectPanel.Root>
+  ))
+
   it('forwards group heading variants and preserves the subtle default', async () => {
     const picker = (variant?: 'filled' | 'subtle') => (
       <SelectPanel.Root>

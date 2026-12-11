@@ -3,9 +3,19 @@ import {render} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {FeatureFlags} from '../FeatureFlags'
+import {implementsClassName} from '../utils/testing'
 import {SelectPanel} from './SelectPanel'
 
 describe('ordinary SelectPanel overlay', () => {
+  implementsClassName(({className}) => (
+    <SelectPanel.Root defaultOpen>
+      <SelectPanel.Trigger>Open options</SelectPanel.Trigger>
+      <SelectPanel.Overlay className={className} overlayProps={{'aria-label': 'Options'}}>
+        <SelectPanel.CloseButton />
+      </SelectPanel.Overlay>
+    </SelectPanel.Root>
+  ))
+
   it('distinguishes trigger dismissal from an outside click without activating the outside control', async () => {
     await page.viewport(1200, 800)
     const onOpenChange = vi.fn()
