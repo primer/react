@@ -28,4 +28,19 @@ describe('rolldown.config', () => {
       await bundle.close()
     }
   })
+
+  it('strips the warning helpers when NODE_ENV is production', async () => {
+    const bundle = await rolldown({
+      ...esm,
+      input: {warning: 'src/utils/warning.ts'},
+      transform: {define: {'process.env.NODE_ENV': '"production"'}},
+    })
+
+    try {
+      const {output} = await bundle.generate({format: 'esm'})
+      expect(output[0].code).not.toContain('console.')
+    } finally {
+      await bundle.close()
+    }
+  })
 })

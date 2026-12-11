@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-Development diagnostics: Centralize guarded development-only errors.
+Radio, CheckboxOrRadioGroup, TextInput actions, FormControl, ThemeProvider and deprecation notices no longer log development warnings or errors in production.
