@@ -1,93 +1,18 @@
 import {describe, expect, it} from 'vitest'
-import {buildDocs, componentDocsDir, parseComponentDocs, renderPropsDocs} from './agent-docs'
+import {buildDocs, componentDocsDir, parseComponentDocs} from './agent-docs'
 
 describe('agent-docs', () => {
-  it('applies defaults for optional .docs.json fields', () => {
-    const docs = parseComponentDocs({
+  it('does not generate prop tables or index components without examples', () => {
+    const component = {
       name: 'Example',
       importPath: '@primer/react',
-      props: [
-        {
-          name: 'variant',
-          type: "'primary' | 'secondary'",
-        },
-      ],
-    })
+      props: [{name: 'variant', type: "'primary' | 'secondary'"}],
+      subcomponents: [{name: 'Example.Item', props: [{name: 'label', type: 'string'}]}],
+    }
+    const files = buildDocs([component])
 
-    expect(docs.subcomponents).toEqual([])
-    expect(docs.passthrough).toBeNull()
-    expect(docs.props[0]).toEqual({
-      name: 'variant',
-      type: "'primary' | 'secondary'",
-      description: '',
-      required: false,
-      defaultValue: '',
-      deprecated: false,
-    })
-  })
-
-  it('renders an empty default as unspecified', () => {
-    const markdown = renderPropsDocs(
-      parseComponentDocs({
-        name: 'Example',
-        importPath: '@primer/react',
-        props: [
-          {
-            name: 'label',
-            type: 'string',
-            defaultValue: '',
-            required: true,
-            description: 'The `label` text',
-          },
-          {
-            name: 'size',
-            type: "'small' | 'medium'",
-            defaultValue: "'medium'",
-            deprecated: true,
-          },
-        ],
-      }),
-    )
-
-    expect(markdown).toContain('| `label` | `string` | Yes |  | The `label` text |')
-    expect(markdown).toContain("| `size` | `'small' \\| 'medium'` | No | `'medium'` | **Deprecated.** |")
-  })
-
-  it('renders passthrough and subcomponents', () => {
-    const markdown = renderPropsDocs(
-      parseComponentDocs({
-        name: 'Example',
-        importPath: '@primer/react/experimental',
-        props: [],
-        passthrough: {
-          element: 'div',
-          url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div',
-        },
-        subcomponents: [
-          {
-            name: 'Example.Item',
-            props: [],
-          },
-        ],
-      }),
-    )
-
-    expect(markdown).toBe(
-      [
-        '# Example props',
-        '',
-        'Accepts additional props for [`div`](<https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div>).',
-        '',
-        'No props are documented.',
-        '',
-        '## Subcomponents',
-        '',
-        '### `Example.Item`',
-        '',
-        'No props are documented.',
-        '',
-      ].join('\n'),
-    )
+    expect([...files.keys()]).toEqual(['docs/index.md'])
+    expect(files.get('docs/index.md')).not.toContain('`Example`')
   })
 
   it('maps import paths to output folders', () => {
@@ -96,7 +21,6 @@ describe('agent-docs', () => {
         parseComponentDocs({
           name: 'Example',
           importPath,
-          props: [],
         }),
       )
     })
@@ -104,32 +28,19 @@ describe('agent-docs', () => {
     expect(paths).toEqual(['docs/components/Example', 'docs/next/components/Example', 'docs/drafts/components/Example'])
   })
 
-  it('rejects unsafe names, unknown import paths, and unsafe passthrough URLs', () => {
+  it('rejects unsafe names and unknown import paths', () => {
     expect(() => {
       return parseComponentDocs({
         name: '../Example',
         importPath: '@primer/react',
-        props: [],
       })
     }).toThrow('Unsafe component name')
     expect(() => {
       return parseComponentDocs({
         name: 'Example',
         importPath: '@primer/react/unknown',
-        props: [],
       })
     }).toThrow('Unsupported component importPath')
-    expect(() => {
-      return parseComponentDocs({
-        name: 'Example',
-        importPath: '@primer/react',
-        props: [],
-        passthrough: {
-          element: 'div',
-          url: 'javascript:alert(1)',
-        },
-      })
-    }).toThrow('Unsupported passthrough URL')
   })
 
   it('rejects case-insensitive path conflicts', () => {
@@ -138,12 +49,10 @@ describe('agent-docs', () => {
         {
           name: 'Example',
           importPath: '@primer/react',
-          props: [],
         },
         {
           name: 'EXAMPLE',
           importPath: '@primer/react',
-          props: [],
         },
       ])
     }).toThrow('Conflicting documentation path')
@@ -154,7 +63,6 @@ describe('agent-docs', () => {
       {
         name: 'Example',
         importPath: '@primer/react/experimental',
-        props: [],
         stories: [
           {
             id: 'experimental-components-example--default',
@@ -226,7 +134,6 @@ describe('agent-docs', () => {
         {
           name: 'Example',
           importPath: '@primer/react',
-          props: [],
           stories: [
             {
               id: 'components/example--default',
@@ -243,17 +150,30 @@ describe('agent-docs', () => {
       {
         name: 'Zeta',
         importPath: '@primer/react',
-        props: [],
+        stories: [
+          {
+            id: 'components-zeta--default',
+            code: '() => <Zeta />',
+          },
+        ],
+      },
+      {
+        name: 'WithoutExamples',
+        importPath: '@primer/react',
       },
       {
         name: 'Beta',
         importPath: '@primer/react/experimental',
-        props: [],
+        stories: [
+          {
+            id: 'experimental-components-beta--default',
+            code: '() => <Beta />',
+          },
+        ],
       },
       {
         name: 'Alpha',
         importPath: '@primer/react',
-        props: [],
         stories: [
           {
             id: 'components-alpha--default',
@@ -263,25 +183,26 @@ describe('agent-docs', () => {
       },
     ])
 
-    expect(files.has('docs/components/Zeta/examples/index.md')).toBe(false)
+    expect(files.has('docs/components/WithoutExamples/examples/index.md')).toBe(false)
+    expect([...files.keys()].some(file => file.endsWith('/props.md'))).toBe(false)
     expect(files.get('docs/index.md')).toBe(
       [
-        '# Component docs',
+        '# Component examples',
         '',
-        'Links are relative to this file.',
+        'Links are relative to this file. For exports and prop types, follow the `types` entrypoints in the package root `package.json`.',
         '',
         '## `@primer/react`',
         '',
         '| Component | Topics |',
         '| --- | --- |',
-        '| `Alpha` | [`props.md`](components/Alpha/props.md), [`examples/index.md`](components/Alpha/examples/index.md) |',
-        '| `Zeta` | [`props.md`](components/Zeta/props.md) |',
+        '| `Alpha` | [`examples/index.md`](components/Alpha/examples/index.md) |',
+        '| `Zeta` | [`examples/index.md`](components/Zeta/examples/index.md) |',
         '',
         '## `@primer/react/experimental`',
         '',
         '| Component | Topics |',
         '| --- | --- |',
-        '| `Beta` | [`props.md`](experimental/components/Beta/props.md) |',
+        '| `Beta` | [`examples/index.md`](experimental/components/Beta/examples/index.md) |',
         '',
       ].join('\n'),
     )
