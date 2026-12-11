@@ -52,6 +52,14 @@ import {
 } from './SelectPanelParts'
 import {SelectPanelCloseButton} from './SelectPanelCloseButton'
 import {SelectPanelLoading} from './SelectPanelLoading'
+import {
+  SelectPanelSubmitButton,
+  SelectPanelCancelButton,
+  SelectPanelBackButton,
+  SelectPanelClearSearchButton,
+  SelectPanelClearSelectionButton,
+  SelectPanelForm,
+} from './SelectPanelActions'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -1203,6 +1211,12 @@ export const SelectPanel = Object.assign(Panel, {
   Group: SelectPanelGroup,
   Footer: SelectPanelFooter,
   CloseButton: SelectPanelCloseButton,
+  SubmitButton: SelectPanelSubmitButton,
+  CancelButton: SelectPanelCancelButton,
+  BackButton: SelectPanelBackButton,
+  ClearSearchButton: SelectPanelClearSearchButton,
+  ClearSelectionButton: SelectPanelClearSelectionButton,
+  Form: SelectPanelForm,
   Loading: SelectPanelLoading,
   Message: ComposableSelectPanelMessage,
 })
