@@ -50,6 +50,12 @@ export function useThemeProvider(props: ThemeProviderProps): {
 function subscribeToSystemColorMode(callback: () => void) {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   const media = window?.matchMedia?.('(prefers-color-scheme: dark)')
+  // Older browsers only implement the deprecated `addListener` API on `MediaQueryList`.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  if (media && typeof media.addEventListener !== 'function') {
+    media.addListener(callback)
+    return () => media.removeListener(callback)
+  }
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   media?.addEventListener('change', callback)
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition

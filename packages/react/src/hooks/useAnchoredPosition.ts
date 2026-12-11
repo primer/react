@@ -74,7 +74,9 @@ export function useAnchoredPosition(
       // if the element is trying to shrink in height, restore to old height to prevent it from jumping
       if (prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
         requestAnimationFrame(() => {
-          ;(floatingElementRef.current as HTMLElement).style.height = `${prevHeight}px`
+          if (floatingElementRef.current instanceof HTMLElement) {
+            floatingElementRef.current.style.height = `${prevHeight}px`
+          }
         })
         heightUpdated = true
       }

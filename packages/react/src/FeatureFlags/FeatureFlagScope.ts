@@ -10,12 +10,13 @@ export class FeatureFlagScope {
   static merge(a: FeatureFlagScope, b: FeatureFlagScope): FeatureFlagScope {
     const merged = new FeatureFlagScope()
 
-    for (const [key, value] of a.flags) {
-      merged.flags.set(key, value)
-    }
-
-    for (const [key, value] of b.flags) {
-      merged.flags.set(key, value)
+    for (const scope of [a, b]) {
+      // A scope from another copy of this module, or a non-scope context value, must not crash the tree.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      if (!(scope?.flags instanceof Map)) continue
+      for (const [key, value] of scope.flags) {
+        merged.flags.set(key, value)
+      }
     }
 
     return merged

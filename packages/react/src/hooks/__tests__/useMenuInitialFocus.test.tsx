@@ -1,6 +1,6 @@
 import {render, fireEvent} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, vi} from 'vitest'
 import React from 'react'
 import {useMenuInitialFocus} from '../useMenuInitialFocus'
 
@@ -85,5 +85,35 @@ describe('useMenuInitialFocus', () => {
     await button.click()
 
     await expect.element(button).toHaveFocus()
+  })
+
+  it('does not throw when the anchor unmounts after a click opens the menu', async () => {
+    const AnchorUnmountsOnOpen = () => {
+      const [open, setOpen] = React.useState(false)
+      const containerRef = React.useRef<HTMLDivElement>(null)
+      const anchorRef = React.useRef<HTMLButtonElement>(null)
+      useMenuInitialFocus(open, containerRef, anchorRef)
+
+      return open ? (
+        <div ref={containerRef}>
+          <button type="button">first focusable element</button>
+        </div>
+      ) : (
+        <button ref={anchorRef} type="button" onClick={() => setOpen(true)}>
+          open container
+        </button>
+      )
+    }
+
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      render(<AnchorUnmountsOnOpen />)
+      await userEvent.click(page.getByRole('button', {name: 'open container'}))
+
+      await expect.element(page.getByRole('button', {name: 'first focusable element'})).toBeInTheDocument()
+      expect(warnSpy).toHaveBeenCalledWith('Warning:', 'For focus management, please attach anchorRef')
+    } finally {
+      warnSpy.mockRestore()
+    }
   })
 })

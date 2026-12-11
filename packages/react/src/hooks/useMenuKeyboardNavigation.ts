@@ -103,8 +103,8 @@ const useMoveFocusToMenuItem = (
         // TODO: does commenting this out break anything?
         // event.preventDefault() // prevent scroll event
         const elements = [...iterable]
-        const lastElement = elements[elements.length - 1]
-        setTimeout(() => lastElement.focus())
+        const lastElement = elements.pop()
+        setTimeout(() => lastElement?.focus())
       }
     }
 
