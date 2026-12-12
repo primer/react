@@ -103,9 +103,9 @@ export const TextInputBaseWrapper = React.forwardRef<HTMLElement, StyledTextInpu
   ) {
     const memoizedStyle = React.useMemo(() => {
       return {
-        ...(width ? {width} : {}),
-        ...(minWidth ? {minWidth} : {}),
-        ...(maxWidth ? {maxWidth} : {}),
+        ...(width !== undefined ? {width} : {}),
+        ...(minWidth !== undefined ? {minWidth} : {}),
+        ...(maxWidth !== undefined ? {maxWidth} : {}),
         ...style,
       }
     }, [width, minWidth, maxWidth, style])

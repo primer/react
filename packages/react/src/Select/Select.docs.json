@@ -66,6 +66,16 @@
     {
       "name": "validationStatus",
       "derive": true
+    },
+    {
+      "name": "as",
+      "derive": true,
+      "defaultValue": "'select'",
+      "description": "The element or component rendered as the inner `<select>` control. The wrapper and arrow indicator stay the same."
+    },
+    {
+      "name": "monospace",
+      "derive": true
     }
   ],
   "subcomponents": [
