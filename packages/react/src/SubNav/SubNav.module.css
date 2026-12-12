@@ -2,9 +2,9 @@
   display: flex;
   justify-content: space-between;
 
+  /* Links move to the right and actions stay on the opposite side */
   &:where([data-align='right']) {
-    justify-content: flex-end;
-    gap: var(--base-size-8);
+    flex-direction: row-reverse;
   }
 }
 
