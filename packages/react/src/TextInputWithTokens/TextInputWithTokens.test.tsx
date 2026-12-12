@@ -235,6 +235,22 @@ describe('TextInputWithTokens', () => {
     expect(wrapper).toHaveAttribute('data-trailing-action', 'true')
   })
 
+  it('keeps focus on the trailing action when it is clicked', async () => {
+    render(
+      <TextInputWithTokens
+        tokens={mockTokens}
+        onTokenRemove={vi.fn()}
+        aria-label="Tokens"
+        trailingAction={<button type="button">Clear</button>}
+      />,
+    )
+    const action = page.getByRole('button', {name: 'Clear'})
+
+    await userEvent.click(action)
+
+    await expect.element(action).toHaveFocus()
+  })
+
   it('renders with a loading indicator', () => {
     vi.useFakeTimers()
     const onRemoveMock = vi.fn()
