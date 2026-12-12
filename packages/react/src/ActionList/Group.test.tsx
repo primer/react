@@ -123,6 +123,24 @@ describe('ActionList.Group', () => {
     expect(heading).not.toHaveAttribute('size')
   })
 
+  it('visually hides the presentational ActionList.GroupHeading without forwarding `visuallyHidden` or `size` to the DOM', () => {
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Group>
+          <ActionList.GroupHeading visuallyHidden size="large">
+            Group Heading
+          </ActionList.GroupHeading>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    const label = page.getByText('Group Heading', {exact: true}).element()
+    const wrapper = label.parentElement
+    expect(label).toHaveClass(visuallyHiddenClasses.InternalVisuallyHidden)
+    expect(wrapper).toHaveAttribute('role', 'presentation')
+    expect(wrapper).not.toHaveAttribute('visuallyHidden')
+    expect(wrapper).not.toHaveAttribute('size')
+  })
+
   it('should label the list with the group heading id', async () => {
     const {container} = HTMLRender(
       <ActionList>
