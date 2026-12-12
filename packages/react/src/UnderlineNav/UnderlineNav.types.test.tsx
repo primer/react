@@ -58,7 +58,12 @@ export function shouldInferButtonEventTypesFromAs() {
 
 const CustomLink = React.forwardRef<
   HTMLAnchorElement,
-  {to: string; style?: (state: {isActive: boolean}) => React.CSSProperties; children?: React.ReactNode}
+  {
+    to: string
+    style?: (state: {isActive: boolean}) => React.CSSProperties
+    className?: string | ((state: {isActive: boolean}) => string)
+    children?: React.ReactNode
+  }
 >(({to, style, children}, ref) => (
   <a href={to} style={style?.({isActive: false})} ref={ref}>
     {children}
@@ -67,10 +72,20 @@ const CustomLink = React.forwardRef<
 
 export function shouldKeepOverlappingPropTypesFromCustomAs() {
   return (
-    <UnderlineNav.Item as={CustomLink} to="/code" style={({isActive}) => ({fontWeight: isActive ? 'bold' : 'normal'})}>
+    <UnderlineNav.Item
+      as={CustomLink}
+      to="/code"
+      className="item"
+      style={({isActive}) => ({fontWeight: isActive ? 'bold' : 'normal'})}
+    >
       Code
     </UnderlineNav.Item>
   )
+}
+
+export function shouldRejectFunctionClassNameFromCustomAs() {
+  // @ts-expect-error className is merged with Primer styles and must be a string
+  return <UnderlineNav.Item as={CustomLink} to="/code" className={({isActive}) => (isActive ? 'active' : '')} />
 }
 
 export function shouldRequireCustomAsProps() {

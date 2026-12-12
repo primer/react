@@ -3,6 +3,8 @@ import {createDescendantRegistry} from '../utils/descendant-registry'
 import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
 
 export type UnderlineNavItemOwnProps = {
+  className?: string
+
   /**
    * Primary content for the item.
    */
