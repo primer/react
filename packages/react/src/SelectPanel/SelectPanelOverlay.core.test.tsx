@@ -5,8 +5,74 @@ import {page, userEvent} from 'vitest/browser'
 import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName} from '../utils/testing'
 import {SelectPanel} from './SelectPanel'
+import type {SelectPanelOpenChange} from './useSelectPanel'
 
 describe('ordinary SelectPanel overlay', () => {
+  it('uses direct labels ahead of an automatic title and respects nested overrides', async () => {
+    const picker = (overlayProps?: {'aria-label'?: string}) => (
+      <SelectPanel.Root defaultOpen>
+        <SelectPanel.Overlay aria-label="Direct label" overlayProps={overlayProps}>
+          <SelectPanel.Title>Title</SelectPanel.Title>
+          <SelectPanel.CloseButton />
+        </SelectPanel.Overlay>
+      </SelectPanel.Root>
+    )
+    const {rerender} = render(picker())
+    await expect
+      .element(page.getByRole('dialog', {name: 'Direct label', exact: true}))
+      .not.toHaveAttribute('aria-labelledby')
+    rerender(picker({'aria-label': 'Nested label'}))
+    await expect
+      .element(page.getByRole('dialog', {name: 'Nested label', exact: true}))
+      .not.toHaveAttribute('aria-labelledby')
+    rerender(picker({'aria-label': undefined}))
+    await expect.element(page.getByRole('dialog', {name: 'Title', exact: true})).toHaveAttribute('aria-labelledby')
+  })
+
+  it('forwards click events from renderAnchor and allows cancelling the request', async () => {
+    await page.viewport(1200, 800)
+    const onOpenChange = vi.fn<(change: SelectPanelOpenChange) => void>(change => {
+      if (change.open) change.cancel()
+    })
+    render(
+      <SelectPanel.Root onOpenChange={onOpenChange}>
+        <SelectPanel.Overlay
+          aria-label="Options"
+          renderAnchor={props => (
+            <button type="button" {...props}>
+              Custom anchor
+            </button>
+          )}
+        />
+      </SelectPanel.Root>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Custom anchor', exact: true}))
+    expect(onOpenChange).toHaveBeenCalledWith(
+      expect.objectContaining({open: true, reason: 'toggle-popover', event: expect.objectContaining({type: 'click'})}),
+    )
+    await expect.element(page.getByRole('dialog', {name: 'Options', exact: true})).not.toBeInTheDocument()
+    onOpenChange.mockImplementation(() => {})
+    await userEvent.click(page.getByRole('button', {name: 'Custom anchor', exact: true}))
+    await userEvent.click(page.getByRole('button', {name: 'Custom anchor', exact: true}))
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({open: false, reason: 'toggle-popover', event: expect.objectContaining({type: 'click'})}),
+    )
+  })
+
+  it('forwards events from the inherited responsive close control', async () => {
+    await page.viewport(400, 800)
+    const onOpenChange = vi.fn()
+    render(
+      <SelectPanel.Root defaultOpen onOpenChange={onOpenChange}>
+        <SelectPanel.Overlay aria-label="Options" displayCloseButton />
+      </SelectPanel.Root>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Close', exact: true}))
+    expect(onOpenChange).toHaveBeenCalledWith(
+      expect.objectContaining({open: false, reason: 'close', event: expect.objectContaining({type: 'click'})}),
+    )
+  })
+
   implementsClassName(({className}) => (
     <SelectPanel.Root defaultOpen>
       <SelectPanel.Trigger>Open options</SelectPanel.Trigger>
@@ -42,15 +108,15 @@ describe('ordinary SelectPanel overlay', () => {
     await userEvent.click(trigger)
     await expect.element(dialog).toBeVisible()
     await userEvent.click(page.getByRole('button', {name: 'Ignored action', exact: true}))
-    expect(onOpenChange).toHaveBeenLastCalledWith(true, 'anchor-click')
+    expect(onOpenChange).toHaveBeenLastCalledWith(expect.objectContaining({open: true, reason: 'toggle-popover'}))
     await userEvent.click(trigger)
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, 'anchor-click')
+    expect(onOpenChange).toHaveBeenLastCalledWith(expect.objectContaining({open: false, reason: 'toggle-popover'}))
 
     await userEvent.click(trigger)
     await expect.element(dialog).toBeVisible()
     const outside = page.getByRole('button', {name: 'Outside action', exact: true})
     await userEvent.click(outside)
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, 'click-outside')
+    expect(onOpenChange).toHaveBeenLastCalledWith(expect.objectContaining({open: false, reason: 'outside-press'}))
     expect(onOutsideClick).not.toHaveBeenCalled()
     await userEvent.click(outside)
     expect(onOutsideClick).toHaveBeenCalledOnce()
@@ -217,7 +283,7 @@ describe('ordinary SelectPanel overlay', () => {
     )
     await expect.element(page.getByRole('dialog', {name: 'Controlled options', exact: true})).toBeVisible()
     await userEvent.click(page.getByRole('button', {name: 'Close', exact: true}))
-    expect(onOpenChange).toHaveBeenCalledWith(false, 'close')
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({open: false, reason: 'close'}))
     await expect.element(page.getByRole('dialog', {name: 'Controlled options', exact: true})).toBeVisible()
   })
 

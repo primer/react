@@ -17,6 +17,8 @@ import {clsx} from 'clsx'
 import {fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import {TooltipContext} from '../TooltipV2/TooltipContext'
+import {PartElement} from '../internal/components/Part'
+import {usePartScope} from '../internal/components/PartContext'
 
 type ActionListSubItemProps = {
   children?: React.ReactNode
@@ -106,6 +108,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   forwardedRef: React.Ref<any>,
 ): JSX.Element => {
+  const Container = usePartScope('item') ? PartElement : 'li'
   const [partialSlots, childrenWithoutSlots] = useSlots(props.children, slotsConfig)
 
   const slots = {description: undefined, ...partialSlots}
@@ -320,7 +323,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
 
   return (
     <ItemContext.Provider value={itemContextValue}>
-      <li
+      <Container
         {...containerProps}
         ref={listSemantics ? forwardedRef : null}
         data-component="ActionList.Item"
@@ -396,7 +399,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
         </ConditionalTooltip>
         {!inactive && !loading && !menuContext && Boolean(slots.trailingAction) && slots.trailingAction}
         {slots.subItem}
-      </li>
+      </Container>
     </ItemContext.Provider>
   )
 }

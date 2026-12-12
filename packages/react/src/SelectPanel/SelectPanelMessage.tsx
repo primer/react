@@ -6,6 +6,8 @@ import classes from './SelectPanel.module.css'
 import {clsx} from 'clsx'
 import {AriaStatus} from '../live-region'
 import {useFeatureFlag} from '../FeatureFlags'
+import {Part, PartElement, type PartProps, type PartComponent} from '../internal/components/Part'
+import {usePartScope} from '../internal/components/PartContext'
 
 export type SelectPanelMessageProps = {
   /** Body text of the message. */
@@ -53,30 +55,38 @@ export const SelectPanelMessage: React.FC<SelectPanelMessageProps> = ({
   )
 }
 
-interface SelectPanelMessageBaseProps extends Omit<React.ComponentPropsWithoutRef<'div'>, 'title'> {
+export interface SelectPanelMessageBaseProps extends Omit<React.ComponentPropsWithoutRef<'div'>, 'title'> {
   children: React.ReactNode
   variant: 'empty' | 'error' | 'warning'
   icon?: React.ComponentType<IconProps>
   action?: React.ReactNode
 }
 
-export type ComposableSelectPanelMessageProps = SelectPanelMessageBaseProps &
-  ({size?: 'full'; title: string} | {size: 'inline'; title?: string})
+type MessageOwnProps = Omit<SelectPanelMessageBaseProps, keyof React.ComponentPropsWithRef<'div'>> & {
+  children: React.ReactNode
+} & ({size?: 'full'; title: string} | {size: 'inline'; title?: string})
+export type ComposableSelectPanelMessageProps = PartProps<'div', MessageOwnProps, object>
 
 export const ComposableSelectPanelMessage = React.forwardRef<HTMLDivElement, ComposableSelectPanelMessageProps>(
-  function ComposableSelectPanelMessage(props, ref) {
+  function ComposableSelectPanelMessage({as, render, ...props}, ref) {
     const composable = useFeatureFlag('primer_react_select_panel_composable_adapter')
-    return <SelectPanelMessageView {...props} ref={ref} composable={composable} />
+    return (
+      <Part as={as} render={render} defaultAs="div" state={{}} scope="message">
+        <SelectPanelMessageView {...props} ref={ref} composable={composable} />
+      </Part>
+    )
   },
-)
+) as PartComponent<'div', MessageOwnProps, object>
 
 const SelectPanelMessageView = React.forwardRef<
   HTMLDivElement,
-  ComposableSelectPanelMessageProps & {composable: boolean}
+  SelectPanelMessageBaseProps &
+    ({size?: 'full'; title: string} | {size: 'inline'; title?: string}) & {composable: boolean}
 >(function SelectPanelMessageView(
   {variant, title, size = 'full', children, className, icon: CustomIcon, action, hidden, composable, ...props},
   ref,
 ) {
+  const Container = usePartScope('message') ? PartElement : 'div'
   const IconComponent = CustomIcon ?? (variant !== 'empty' ? AlertIcon : undefined)
   const content = (
     <>
@@ -92,7 +102,7 @@ const SelectPanelMessageView = React.forwardRef<
     </>
   )
   return (
-    <div
+    <Container
       {...props}
       ref={ref}
       hidden={hidden}
@@ -127,6 +137,6 @@ const SelectPanelMessageView = React.forwardRef<
           {action}
         </div>
       )}
-    </div>
+    </Container>
   )
 })

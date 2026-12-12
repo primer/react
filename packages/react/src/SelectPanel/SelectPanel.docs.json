@@ -266,6 +266,8 @@
     {
       "name": "SelectPanel.Message",
       "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
         {
           "name": "children",
           "derive": true
@@ -309,12 +311,12 @@
         {"name": "filterValue", "derive": true},
         {"name": "defaultFilterValue", "derive": true},
         {"name": "onFilterChange", "derive": true},
-        {"name": "onSelectedChange", "derive": true, "type": "(selected: SelectPanelValue[]) => void"},
+        {"name": "onSelectedChange", "derive": true, "type": "(change: SelectPanelSelectedChange) => void"},
         {"name": "onOpenChange", "derive": true},
         {
           "name": "onSubmit",
           "derive": true,
-          "type": "(selected: SelectPanelValue[]) => void",
+          "type": "(change: {selected: SelectPanelValue[]; reason: 'submit'; event?: React.SyntheticEvent | Event}) => void",
           "description": "Reserved for submit actions. The current SelectPanel parts do not invoke this callback."
         },
         {
@@ -328,10 +330,15 @@
     {
       "name": "SelectPanel.Trigger",
       "props": [
-        {"name": "render", "derive": true, "description": "Render a custom trigger using the supplied button props."},
+        {"name": "as", "derive": true},
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Supply an element or a function receiving DOM props, including ref, and {open, disabled} state."
+        },
         {"name": "variant", "derive": true},
         {"name": "size", "derive": true},
-        {"name": "disabled", "derive": true},
+        {"name": "disabled", "type": "boolean"},
         {"name": "block", "derive": true},
         {"name": "loading", "derive": true},
         {"name": "loadingAnnouncement", "derive": true},
@@ -342,7 +349,7 @@
         {"name": "leadingVisual", "derive": true},
         {"name": "trailingVisual", "derive": true},
         {"name": "trailingAction", "derive": true},
-        {"name": "children", "derive": true},
+        {"name": "children", "type": "React.ReactNode"},
         {"name": "count", "derive": true},
         {"name": "notificationIndicator", "derive": true}
       ]
@@ -350,6 +357,8 @@
     {
       "name": "SelectPanel.Overlay",
       "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
         {"name": "variant", "derive": true},
         {"name": "children", "derive": true},
         {"name": "side", "derive": true},
@@ -362,7 +371,7 @@
         {"name": "anchorId", "derive": true},
         {"name": "overlayProps", "derive": true},
         {"name": "focusTrapSettings", "derive": true},
-        {"name": "className", "derive": true},
+        {"name": "className", "type": "string"},
         {"name": "preventOverflow", "derive": true},
         {"name": "pinPosition", "derive": true},
         {"name": "onPositionChange", "derive": true},
@@ -376,22 +385,43 @@
         {"name": "onClose", "derive": true}
       ]
     },
-    {"name": "SelectPanel.Content", "props": []},
-    {"name": "SelectPanel.Header", "props": []},
+    {
+      "name": "SelectPanel.Content",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
+    {
+      "name": "SelectPanel.Header",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
     {
       "name": "SelectPanel.Title",
       "props": [
         {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
         {"name": "variant", "derive": true}
       ]
     },
-    {"name": "SelectPanel.Description", "props": []},
+    {
+      "name": "SelectPanel.Description",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
     {
       "name": "SelectPanel.SearchInput",
       "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
         {"name": "block", "derive": true},
         {"name": "contrast", "derive": true},
-        {"name": "disabled", "derive": true},
+        {"name": "disabled", "type": "boolean"},
         {"name": "monospace", "derive": true},
         {"name": "validationStatus", "derive": true},
         {"name": "variant", "derive": true},
@@ -410,21 +440,28 @@
         {"name": "data-component", "derive": true}
       ]
     },
-    {"name": "SelectPanel.List", "props": []},
+    {
+      "name": "SelectPanel.List",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
     {
       "name": "SelectPanel.Item",
       "props": [
+        {"name": "render", "derive": true},
         {"name": "value", "derive": true, "description": "Value that identifies this option in the selection."},
-        {"name": "children", "derive": true},
-        {"name": "className", "derive": true},
-        {"name": "id", "derive": true},
+        {"name": "children", "type": "React.ReactNode"},
+        {"name": "className", "type": "string"},
+        {"name": "id", "type": "string"},
         {"name": "role", "derive": true},
         {"name": "as", "derive": true},
         {"name": "onSelect", "derive": true},
         {"name": "active", "derive": true},
         {"name": "variant", "derive": true},
         {"name": "size", "derive": true},
-        {"name": "disabled", "derive": true},
+        {"name": "disabled", "type": "boolean"},
         {"name": "inactiveText", "derive": true},
         {"name": "loading", "derive": true}
       ]
@@ -432,22 +469,32 @@
     {
       "name": "SelectPanel.Group",
       "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
         {"name": "label", "derive": true},
-        {"name": "title", "derive": true},
+        {"name": "title", "type": "string"},
         {"name": "variant", "derive": true},
         {"name": "auxiliaryText", "derive": true},
         {"name": "selectionVariant", "derive": true}
       ]
     },
-    {"name": "SelectPanel.Footer", "props": []},
+    {
+      "name": "SelectPanel.Footer",
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true}
+      ]
+    },
     {
       "name": "SelectPanel.CloseButton",
       "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
         {"name": "aria-label", "derive": true},
         {"name": "aria-labelledby", "derive": true},
         {"name": "variant", "derive": true},
         {"name": "size", "derive": true},
-        {"name": "disabled", "derive": true},
+        {"name": "disabled", "type": "boolean"},
         {"name": "block", "derive": true},
         {"name": "loading", "derive": true},
         {"name": "loadingAnnouncement", "derive": true},
@@ -463,7 +510,11 @@
     },
     {
       "name": "SelectPanel.Loading",
-      "props": [{"name": "size", "derive": true, "defaultValue": "'full'"}]
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "size", "derive": true, "defaultValue": "'full'"}
+      ]
     }
   ]
 }

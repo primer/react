@@ -50,25 +50,37 @@
       "description": "Controlled query. Consumers filter their composed children."
     },
     {"name": "defaultFilterValue", "derive": true, "description": "Initial query when uncontrolled."},
-    {"name": "onFilterChange", "derive": true, "description": "Called when the search query changes."},
+    {
+      "name": "onFilterChange",
+      "derive": true,
+      "description": "Receives {value, reason, event, cancel}. Call cancel() to keep the current query; consumers filter their own items."
+    },
     {
       "name": "onSelectedChange",
       "derive": true,
-      "type": "(selected: SelectPanelValue[]) => void",
-      "description": "Called with the next selected values."
+      "type": "(change: SelectPanelSelectedChange) => void",
+      "description": "Receives {selected, reason, event, cancel} before changing selection. Cancelling selection also prevents closeOnSelect."
     },
-    {"name": "onOpenChange", "derive": true, "description": "Called when the panel requests an open state change."},
+    {
+      "name": "onOpenChange",
+      "derive": true,
+      "description": "Receives {open, reason, event, cancel} before opening or closing. Call cancel() to keep the current open state."
+    },
     {
       "name": "onSubmit",
       "derive": true,
-      "type": "(selected: SelectPanelValue[]) => void",
+      "type": "(change: {selected: SelectPanelValue[]; reason: 'submit'; event?: React.SyntheticEvent | Event}) => void",
       "description": "Reserved for submit actions. The current SelectPanel parts do not invoke this callback."
     },
     {
       "name": "onCancel",
       "derive": true,
-      "description": "Reserved for cancel actions. The current SelectPanel parts do not invoke this callback."
+      "description": "Receives {reason, event}. Reserved for cancel actions; the current SelectPanel parts do not invoke this callback."
     },
-    {"name": "onDismiss", "derive": true, "description": "Called with the reason the panel is dismissed."}
+    {
+      "name": "onDismiss",
+      "derive": true,
+      "description": "Receives {reason, event} when dismissal is requested. Use onOpenChange to cancel closing."
+    }
   ]
 }
