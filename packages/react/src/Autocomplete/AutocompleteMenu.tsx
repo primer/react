@@ -147,7 +147,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   const {
     activeDescendantRef,
     id,
-    registerListbox,
+    registerPopup,
     inputRef,
     scrollContainerRef,
     setAutocompleteSuggestion,
@@ -287,7 +287,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
     allItemsToRenderRef.current = allItemsToRender
   })
 
-  useRegisterId(registerListbox, !loading && allItemsToRender.length ? `${id}-listbox` : undefined)
+  useRegisterId(registerPopup, !loading && allItemsToRender.length ? `${id}-listbox` : `${id}-menu`)
 
   React.useEffect(() => {
     if (allItemsToRender.length === 0) {
@@ -366,7 +366,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   }
 
   return (
-    <VisuallyHidden isVisible={showMenu} hidden={!showMenu}>
+    <VisuallyHidden id={`${id}-menu`} isVisible={showMenu} hidden={!showMenu}>
       {loading ? (
         <div className={classes.SpinnerWrapper}>
           <Spinner />

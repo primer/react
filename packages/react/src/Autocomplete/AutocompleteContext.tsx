@@ -10,9 +10,9 @@ export const AutocompleteContext = createContext<{
   activeDescendantRef: React.MutableRefObject<HTMLElement | null>
   // TODO: consider changing `id` to `listboxId` because we're just using it to associate the input and combobox with the listbox
   id: string
-  /** The listbox ID while `Autocomplete.Menu` renders its listbox */
-  listboxId: string | undefined
-  registerListbox: RegisterId
+  /** The ID of the popup `Autocomplete.Menu` renders: its listbox when it has options, otherwise its loading or empty state */
+  popupId: string | undefined
+  registerPopup: RegisterId
   inputRef: React.MutableRefObject<HTMLInputElement | null>
   scrollContainerRef: React.MutableRefObject<HTMLElement | null>
   selectedItemLength: number

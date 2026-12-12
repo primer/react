@@ -49,7 +49,7 @@ const AutocompleteInput = React.forwardRef(
     if (autocompleteContext === null || inputContext === null) {
       throw new Error('AutocompleteContext returned null values')
     }
-    const {activeDescendantRef, id, listboxId, inputRef, setInputValue, setShowMenu, showMenu} = autocompleteContext
+    const {activeDescendantRef, id, popupId, inputRef, setInputValue, setShowMenu, showMenu} = autocompleteContext
     const {autocompleteSuggestion = '', inputValue = '', isMenuDirectlyActivated} = inputContext
     const mergedRef = useMergedRefs(forwardedRef, inputRef)
     const [highlightRemainingText, setHighlightRemainingText] = useState<boolean>(true)
@@ -194,12 +194,12 @@ const AutocompleteInput = React.forwardRef(
         onKeyPress={onInputKeyPress}
         onKeyUp={handleInputKeyUp}
         ref={mergedRef}
-        aria-controls={listboxId}
+        aria-controls={popupId}
         aria-autocomplete="both"
         role="combobox"
         aria-expanded={showMenu}
         aria-haspopup="listbox"
-        aria-owns={listboxId}
+        aria-owns={popupId}
         autoComplete="off"
         id={id}
         {...props}

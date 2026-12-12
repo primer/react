@@ -76,7 +76,7 @@ const Autocomplete: FCWithSlotMarker<
     dispatch({type: 'selectedItemLength', payload: value})
   }, [])
   const id = useId(idProp)
-  const [listboxId, registerListbox] = useRegisteredId()
+  const [popupId, registerPopup] = useRegisteredId()
 
   // Base context: refs, IDs, menu visibility, and callbacks
   // Changes when menu opens/closes or selection changes, but NOT on every keystroke
@@ -84,8 +84,8 @@ const Autocomplete: FCWithSlotMarker<
     () => ({
       activeDescendantRef,
       id,
-      listboxId,
-      registerListbox,
+      popupId,
+      registerPopup,
       inputRef,
       scrollContainerRef,
       selectedItemLength,
@@ -98,8 +98,8 @@ const Autocomplete: FCWithSlotMarker<
     }),
     [
       id,
-      listboxId,
-      registerListbox,
+      popupId,
+      registerPopup,
       selectedItemLength,
       setAutocompleteSuggestion,
       setInputValue,
