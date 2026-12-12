@@ -92,9 +92,8 @@ type TextInputOwnProps = TextInputNonPassthroughProps & {
    */
   className?: string
 }
-// Native props follow the `as` element. The `TextInputProps` signature keeps existing call sites compiling
-type TextInputComponent = PolymorphicForwardRefComponent<'input', TextInputOwnProps> &
-  PolymorphicForwardRefComponent<'input', TextInputProps>
+// Native props, `ref` and event handlers follow the `as` element
+type TextInputComponent = PolymorphicForwardRefComponent<'input', TextInputOwnProps>
 
 // using forwardRef is important so that other components can autofocus the input
 const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(

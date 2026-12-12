@@ -57,8 +57,10 @@ export function shouldUseTextareaEventsWithAs() {
   )
 }
 
-export function shouldKeepInputPropsWithAs() {
-  return <TextInput as="textarea" type="text" />
+export function shouldRejectInputEventTypesWithAs() {
+  const onChange = (event: React.ChangeEvent<HTMLInputElement>) => event.target.valueAsNumber
+  // @ts-expect-error the handler receives a textarea event
+  return <TextInput as="textarea" onChange={onChange} />
 }
 
 const RouterInput: React.FC<{className?: string | ((state: {isActive: boolean}) => string)}> = () => null
