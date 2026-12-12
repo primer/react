@@ -237,10 +237,10 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
   useEffect(() => {
     const wrapper = wrapperRef.current
     if (!wrapper || !visibleTokenCount) return
-    let timeout: ReturnType<typeof setTimeout> | undefined
+    const pending: {timeout?: ReturnType<typeof setTimeout>} = {}
     const handleFocusOut = () => {
-      clearTimeout(timeout)
-      timeout = setTimeout(() => {
+      clearTimeout(pending.timeout)
+      pending.timeout = setTimeout(() => {
         if (!wrapper.contains(document.activeElement)) {
           setTokensAreTruncated(true)
         }
@@ -248,7 +248,7 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
     }
     wrapper.addEventListener('focusout', handleFocusOut)
     return () => {
-      clearTimeout(timeout)
+      clearTimeout(pending.timeout)
       wrapper.removeEventListener('focusout', handleFocusOut)
     }
   }, [visibleTokenCount])
