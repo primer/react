@@ -60,8 +60,7 @@
         },
         {
           "name": "as",
-          "derive": true,
-          "defaultValue": "'a'"
+          "derive": true
         }
       ]
     },
