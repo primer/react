@@ -95,6 +95,13 @@ type TextInputOwnProps = TextInputNonPassthroughProps & {
 // Native props, `ref` and event handlers follow the `as` element
 type TextInputComponent = PolymorphicForwardRefComponent<'input', TextInputOwnProps>
 
+// A custom `as` control may call `onChange` with its value instead of an event
+function getChangedValue(change: unknown): string | undefined {
+  if (typeof change === 'string') return change
+  const value = (change as {target?: {value?: unknown}} | null)?.target?.value
+  return typeof value === 'string' ? value : undefined
+}
+
 // using forwardRef is important so that other components can autofocus the input
 const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
   (
@@ -199,8 +206,9 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     // Handle input change with character counter
     const handleInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (characterLimit && !isControlled) {
-          setUncontrolledLength(e.target.value.length)
+        const changedValue = getChangedValue(e)
+        if (characterLimit && !isControlled && changedValue !== undefined) {
+          setUncontrolledLength(changedValue.length)
         }
         onChange?.(e)
       },

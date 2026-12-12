@@ -605,6 +605,22 @@ describe('TextInput `as`', () => {
     expect(container.querySelector('input[data-custom-input]')).toHaveAttribute('aria-label', 'Name')
   })
 
+  it('counts characters from an `as` control that calls `onChange` with its value', async () => {
+    const ValueInput = React.forwardRef<
+      HTMLInputElement,
+      Omit<React.ComponentPropsWithoutRef<'input'>, 'onChange'> & {onChange?: (value: string) => void}
+    >(({onChange, ...props}, ref) => <input ref={ref} {...props} onChange={event => onChange?.(event.target.value)} />)
+    const onChange = vi.fn()
+    render(<TextInput as={ValueInput} aria-label="Name" characterLimit={20} onChange={onChange} />)
+
+    await userEvent.type(page.getByRole('textbox', {name: 'Name'}), 'Hello')
+
+    await expect
+      .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+      .toHaveTextContent('15 characters remaining')
+    expect(onChange).toHaveBeenLastCalledWith('Hello')
+  })
+
   it('does not throw when the wrapper is clicked and the `as` component has no focus method', async () => {
     const CustomControl = React.forwardRef<{reset: () => void}, React.ComponentPropsWithoutRef<'input'>>(
       (props, ref) => {
