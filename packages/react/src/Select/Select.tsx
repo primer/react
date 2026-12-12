@@ -16,11 +16,13 @@ export type SelectProps = Omit<
   placeholder?: string
 }
 
-// Native <select> props come from the `as` element so its ref and event handler types apply
-type SelectOwnProps = Omit<SelectProps, Exclude<keyof React.ComponentProps<'select'>, 'size'>>
-// The `SelectProps` signature keeps spreading a `SelectProps` object (whose `ref` allows legacy string refs) working
-type SelectComponent = PolymorphicForwardRefComponent<'select', SelectOwnProps> &
-  ((props: SelectProps) => React.ReactElement | null)
+// Native <select> props come from the `as` element so its ref and event handler types apply. `className` styles the
+// wrapper, so it stays a string whatever `as` accepts
+type SelectOwnProps = Omit<SelectProps, Exclude<keyof React.ComponentProps<'select'>, 'size' | 'className'>>
+// The `SelectProps` signature keeps spreading a `SelectProps` object (whose `ref` allows legacy string refs) working. It
+// comes first so prop extraction and docs read the polymorphic signature
+type SelectComponent = ((props: SelectProps & {as?: never}) => React.ReactElement | null) &
+  PolymorphicForwardRefComponent<'select', SelectOwnProps>
 
 const ArrowIndicatorSVG: React.FC<React.PropsWithChildren<{className?: string}>> = ({className}) => {
   return (

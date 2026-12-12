@@ -33,3 +33,14 @@ export function shouldRejectANativeSelectRefForACustomComponent() {
   // @ts-expect-error the ref receives the custom component's handle, not a select
   return <Select as={CustomSelect} ref={createRef<HTMLSelectElement>()} />
 }
+
+export function shouldRejectFunctionClassNameFromCustomAs() {
+  const RouterSelect: React.FC<{className?: string | ((state: {isActive: boolean}) => string)}> = () => null
+  // @ts-expect-error className styles the wrapper and must be a string
+  return <Select as={RouterSelect} className={({isActive}) => (isActive ? 'active' : '')} />
+}
+
+export function shouldCheckRefsWhenSpreadingAs() {
+  // @ts-expect-error the ref receives the custom component's handle, not a select
+  return <Select {...{as: CustomSelect, ref: createRef<HTMLSelectElement>()}} />
+}

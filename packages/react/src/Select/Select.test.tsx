@@ -27,6 +27,18 @@ describe('Select', () => {
     }
   })
 
+  it('renders the select in the monospace font with `monospace`', () => {
+    const {container} = render(
+      <div style={{'--fontStack-monospace': 'monospace-test-font'} as React.CSSProperties}>
+        <Select aria-label="Choice" monospace>
+          <Select.Option value="one">One</Select.Option>
+        </Select>
+      </div>,
+    )
+
+    expect(getComputedStyle(container.querySelector('select')!).fontFamily).toBe('monospace-test-font')
+  })
+
   it('renders the `as` element inside the wrapper and forwards its ref', () => {
     const CustomSelect = React.forwardRef<HTMLSelectElement, React.ComponentPropsWithoutRef<'select'>>((props, ref) => (
       <select ref={ref} data-custom-select="" {...props} />
