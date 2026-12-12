@@ -71,3 +71,8 @@ export function shouldUseTheAsComponentToProp() {
     </>
   )
 }
+
+export function shouldCheckRefsWhenSpreadingAs() {
+  // @ts-expect-error the ref receives a button, not an anchor
+  return <SubNav.Link {...{as: 'button' as const, ref: createRef<HTMLAnchorElement>()}} />
+}

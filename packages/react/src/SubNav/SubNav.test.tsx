@@ -81,6 +81,36 @@ describe('SubNav', () => {
     expect(link).toHaveAttribute('data-selected', 'true')
   })
 
+  it('lays out the links on the right with `align="right"` and keeps actions on the opposite side', () => {
+    const {container} = HTMLRender(
+      <SubNav aria-label="Main" align="right" actions={<button type="button">Action</button>}>
+        <SubNav.Links>
+          <SubNav.Link href="#">Home</SubNav.Link>
+        </SubNav.Links>
+      </SubNav>,
+    )
+    const nav = container.querySelector('nav')!
+
+    expect(getComputedStyle(nav).flexDirection).toBe('row-reverse')
+    expect(getComputedStyle(nav).justifyContent).toBe('space-between')
+  })
+
+  it('stretches the links with `full`', () => {
+    const {container} = HTMLRender(
+      <SubNav aria-label="Main" full>
+        <SubNav.Links>
+          <SubNav.Link href="#">Home</SubNav.Link>
+        </SubNav.Links>
+      </SubNav>,
+    )
+    const link = container.querySelector('a')!
+
+    for (const element of [link, link.parentElement!, link.parentElement!.parentElement!]) {
+      expect(getComputedStyle(element).flexGrow).toBe('1')
+    }
+    expect(getComputedStyle(link).justifyContent).toBe('center')
+  })
+
   it('renders SubNav.Link with the `as` component and passes `to` to it', () => {
     const RouterLink = ({to, children, ...props}: React.ComponentPropsWithoutRef<'a'> & {to: string}) => (
       <a href={`/router${to}`} {...props}>
