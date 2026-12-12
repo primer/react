@@ -102,6 +102,23 @@ describe('Dialog', () => {
     await expect.element(configured).not.toHaveAttribute('aria-describedby')
   })
 
+  it('is described by a custom renderer element that uses dialogDescriptionId', async () => {
+    render(
+      <Dialog
+        title="Delete file"
+        onClose={() => {}}
+        renderBody={({children, dialogDescriptionId}: React.PropsWithChildren<{dialogDescriptionId?: string}>) => (
+          <Dialog.Body id={dialogDescriptionId}>{children}</Dialog.Body>
+        )}
+      >
+        This can&apos;t be undone
+      </Dialog>,
+    )
+    await expect
+      .element(page.getByRole('dialog', {name: 'Delete file'}))
+      .toHaveAccessibleDescription("This can't be undone")
+  })
+
   it('forwards consumer attributes and merges consumer descriptions', async () => {
     render(
       <>

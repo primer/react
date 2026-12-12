@@ -27,6 +27,7 @@ import {useSlots} from '../hooks/useSlots'
 import {useResizeObserver} from '../hooks/useResizeObserver'
 import {DialogContext} from './DialogContext'
 import {useRegisterId, useRegisteredId} from '../internal/hooks/useRegisteredId'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
 
 /* Dialog Version 2 */
@@ -425,7 +426,12 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   const [registeredSubtitleId, registerSubtitle] = useRegisteredId()
   const hasComposedHeader = Boolean(slots.header)
   const labelId = registeredTitleId ?? (hasComposedHeader ? undefined : dialogLabelId)
-  const descriptionId = registeredSubtitleId ?? (!hasComposedHeader && subtitle ? dialogDescriptionId : undefined)
+  // Custom renderers receive `dialogDescriptionId` and can put it on any element, so check that one rendered.
+  const [hasDescriptionElement, setHasDescriptionElement] = useState(false)
+  useIsomorphicLayoutEffect(() => {
+    setHasDescriptionElement(Boolean(dialogRef.current?.ownerDocument.getElementById(dialogDescriptionId)))
+  })
+  const descriptionId = registeredSubtitleId ?? (hasDescriptionElement ? dialogDescriptionId : undefined)
   const labelledBy = resolveLabelledBy({'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy}, labelId)
   const regionLabelProps = labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': rest['aria-label'] as string}
   const contextValue = useMemo(
