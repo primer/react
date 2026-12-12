@@ -43,7 +43,6 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
       onKeyDown?.(event)
       if (
         event.defaultPrevented ||
-        event.isPropagationStopped() ||
         (event.key !== ' ' && event.key !== 'Enter') ||
         activatesWithClick(event.currentTarget, event.key) ||
         typeof onSelect !== 'function'
@@ -57,8 +56,9 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
   )
   const clickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>) => {
-      onClick?.(event)
-      if (event.defaultPrevented || event.isPropagationStopped() || typeof onSelect !== 'function') {
+      // A callback passed as both onClick and onSelect runs once, as onSelect.
+      if (onClick !== onSelect) onClick?.(event)
+      if (event.defaultPrevented || typeof onSelect !== 'function') {
         return
       }
 

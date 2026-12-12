@@ -412,6 +412,21 @@ describe('Event handlers', () => {
     expect(calls).toEqual(['consumer', 'primer'])
   })
 
+  it('calls a callback passed as both onClick and onSelect once', () => {
+    const onAction = vi.fn()
+    render(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item onClick={onAction} onSelect={onAction}>
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+
+    fireEvent.click(page.getByRole('link', {name: /\bCode$/}).element())
+
+    expect(onAction).toHaveBeenCalledOnce()
+  })
+
   it('calls the consumer onKeyDown before onSelect for Space activation', () => {
     const calls: string[] = []
     render(
@@ -427,9 +442,12 @@ describe('Event handlers', () => {
     expect(calls).toEqual(['consumer', 'primer'])
   })
 
-  it.each(['preventDefault', 'stopPropagation'] as const)(
-    'does not call onSelect for clicks when the consumer calls %s',
-    method => {
+  it.each([
+    {method: 'preventDefault', selectCalls: 0},
+    {method: 'stopPropagation', selectCalls: 1},
+  ] as const)(
+    'calls onSelect $selectCalls times for clicks when the consumer calls $method',
+    ({method, selectCalls}) => {
       const onSelect = vi.fn()
       const onClick = vi.fn((event: React.MouseEvent<HTMLAnchorElement>) => event[method]())
       render(
@@ -443,13 +461,16 @@ describe('Event handlers', () => {
       fireEvent.click(page.getByRole('link', {name: /\bCode$/}).element())
 
       expect(onClick).toHaveBeenCalledOnce()
-      expect(onSelect).not.toHaveBeenCalled()
+      expect(onSelect).toHaveBeenCalledTimes(selectCalls)
     },
   )
 
-  it.each(['preventDefault', 'stopPropagation'] as const)(
-    'does not call onSelect for overflowed items when the consumer calls %s',
-    async method => {
+  it.each([
+    {method: 'preventDefault', selectCalls: 0},
+    {method: 'stopPropagation', selectCalls: 1},
+  ] as const)(
+    'calls onSelect $selectCalls times for overflowed items when the consumer calls $method',
+    async ({method, selectCalls}) => {
       const onSelect = vi.fn()
       const onClick = vi.fn((event: React.MouseEvent<HTMLAnchorElement>) => event[method]())
       renderOverflowNavigation({onClick, onSelect})
@@ -457,13 +478,16 @@ describe('Event handlers', () => {
       await clickOverflowedItem()
 
       expect(onClick).toHaveBeenCalledOnce()
-      expect(onSelect).not.toHaveBeenCalled()
+      expect(onSelect).toHaveBeenCalledTimes(selectCalls)
     },
   )
 
-  it.each(['preventDefault', 'stopPropagation'] as const)(
-    'does not call onSelect for Space activation when the consumer calls %s',
-    method => {
+  it.each([
+    {method: 'preventDefault', selectCalls: 0},
+    {method: 'stopPropagation', selectCalls: 1},
+  ] as const)(
+    'calls onSelect $selectCalls times for Space activation when the consumer calls $method',
+    ({method, selectCalls}) => {
       const onSelect = vi.fn()
       const onKeyDown = vi.fn((event: React.KeyboardEvent<HTMLAnchorElement>) => event[method]())
       render(
@@ -477,7 +501,7 @@ describe('Event handlers', () => {
       fireEvent.keyDown(page.getByRole('link', {name: /\bCode$/}).element(), {key: ' '})
 
       expect(onKeyDown).toHaveBeenCalledOnce()
-      expect(onSelect).not.toHaveBeenCalled()
+      expect(onSelect).toHaveBeenCalledTimes(selectCalls)
     },
   )
 })

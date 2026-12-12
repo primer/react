@@ -351,6 +351,31 @@ describe('SegmentedControl', () => {
     expect(handleClick).toHaveBeenCalled()
   })
 
+  it('calls segment button onClick before onChange, and skips onChange when onClick prevents the default action', async () => {
+    const calls: string[] = []
+    render(
+      <SegmentedControl aria-label="File view" onChange={index => calls.push(`onChange ${index}`)}>
+        <SegmentedControl.Button selected onClick={() => calls.push('Preview')}>
+          Preview
+        </SegmentedControl.Button>
+        <SegmentedControl.Button onClick={() => calls.push('Raw')}>Raw</SegmentedControl.Button>
+        <SegmentedControl.Button
+          onClick={(event: React.MouseEvent) => {
+            event.preventDefault()
+            calls.push('Blame')
+          }}
+        >
+          Blame
+        </SegmentedControl.Button>
+      </SegmentedControl>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Raw'}))
+    await userEvent.click(page.getByRole('button', {name: 'Blame'}))
+
+    expect(calls).toEqual(['Raw', 'onChange 1', 'Blame'])
+  })
+
   it('calls onChange with index of clicked segment button when using the dropdown variant', async () => {
     const handleChange = vi.fn()
     render(

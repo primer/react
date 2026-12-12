@@ -162,8 +162,8 @@ export const UnderlineNav = forwardRef(
                           key={key}
                           {...(menuItemProps as Omit<typeof menuItemProps, 'as'>)}
                           onClick={event => {
-                            onClick?.(event)
-                            if (event.defaultPrevented || event.isPropagationStopped()) return
+                            if (onClick !== onSelect) onClick?.(event)
+                            if (event.defaultPrevented) return
                             onSelect?.(event)
                           }}
                           className={classes.OverflowMenuItem}

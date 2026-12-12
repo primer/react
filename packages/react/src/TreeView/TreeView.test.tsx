@@ -517,6 +517,31 @@ describe('Markup', () => {
       expect(ref.current?.tagName).toBe('A')
     })
 
+    it.each([
+      {name: 'calls onClick before onSelect', preventDefault: false, calls: ['onClick', 'onSelect']},
+      {name: 'skips onSelect when onClick prevents the default action', preventDefault: true, calls: ['onClick']},
+    ])('$name', async ({preventDefault, calls}) => {
+      const received: string[] = []
+      render(
+        <TreeView aria-label="Test tree">
+          <TreeView.Item
+            id="item-1"
+            onClick={(event: React.MouseEvent) => {
+              received.push('onClick')
+              if (preventDefault) event.preventDefault()
+            }}
+            onSelect={() => received.push('onSelect')}
+          >
+            Item 1
+          </TreeView.Item>
+        </TreeView>,
+      )
+
+      await userEvent.click(page.getByRole('treeitem', {name: 'Item 1'}))
+
+      expect(received).toEqual(calls)
+    })
+
     it('calls onSelect when the polymorphic element is clicked', async () => {
       const onSelect = vi.fn()
       render(

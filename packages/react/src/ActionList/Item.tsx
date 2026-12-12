@@ -205,14 +205,16 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   )
 
   // The consumer onClick runs before selection and can call preventDefault() to skip it.
+  // A callback passed as both onClick and onSelect runs once, as onSelect.
   const composedClickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
       if (disabled || inactive || loading) return
-      onClickUser?.(event)
-      if (event.defaultPrevented || isTrailingActionClick(event)) return
+      const trailingActionClick = isTrailingActionClick(event)
+      if (onClickUser !== onSelectUser || trailingActionClick) onClickUser?.(event)
+      if (event.defaultPrevented || trailingActionClick) return
       onSelect(event, itemAfterSelect)
     },
-    [onClickUser, onSelect, disabled, inactive, itemAfterSelect, loading],
+    [onClickUser, onSelectUser, onSelect, disabled, inactive, itemAfterSelect, loading],
   )
   const itemClickHandler = onClickUser ? composedClickHandler : clickHandler
 

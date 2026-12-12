@@ -136,6 +136,20 @@ describe('ActionList.Item', () => {
         expect(calls).toEqual(['onClick', 'onSelect'])
       },
     )
+    it('should call a callback passed as both onClick and onSelect once', async () => {
+      const onAction = vi.fn()
+      HTMLRender(
+        <ActionList role="listbox">
+          <ActionList.Item role="option" onSelect={onAction} onClick={onAction}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+      expect(onAction).toHaveBeenCalledTimes(1)
+    })
     it('should skip onSelect when onClick prevents the default action', async () => {
       const onSelect = vi.fn()
       const onClick = vi.fn((event: React.MouseEvent<HTMLElement>) => event.preventDefault())
