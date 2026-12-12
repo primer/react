@@ -1,3 +1,4 @@
+import type React from 'react'
 import {describe, expect, it} from 'vitest'
 import SubNav from '.'
 import {render as HTMLRender} from '@testing-library/react'
@@ -56,6 +57,80 @@ describe('SubNav', () => {
     HTMLRender(<SubNav actions={<span data-testid="action">action</span>} />)
     await expect.element(page.getByTestId('action')).toBeInTheDocument()
     await expect.element(page.getByTestId('action').element().parentElement).toHaveClass('SubNav-actions')
+  })
+
+  it('does not forward `align`, `full` or `selected` to the DOM', () => {
+    const {container} = HTMLRender(
+      <SubNav aria-label="Main" align="right" full>
+        <SubNav.Links>
+          <SubNav.Link href="#" selected>
+            Home
+          </SubNav.Link>
+        </SubNav.Links>
+      </SubNav>,
+    )
+    const nav = container.querySelector('nav')
+    const link = container.querySelector('a')
+
+    expect(nav).not.toHaveAttribute('align')
+    expect(nav).not.toHaveAttribute('full')
+    expect(nav).toHaveAttribute('data-align', 'right')
+    expect(nav).toHaveAttribute('data-full', '')
+    expect(link).not.toHaveAttribute('selected')
+    expect(link).toHaveAttribute('aria-current', 'true')
+    expect(link).toHaveAttribute('data-selected', 'true')
+  })
+
+  it('lays out the links on the right with `align="right"` and keeps actions on the opposite side', () => {
+    const {container} = HTMLRender(
+      <SubNav aria-label="Main" align="right" actions={<button type="button">Action</button>}>
+        <SubNav.Links>
+          <SubNav.Link href="#">Home</SubNav.Link>
+        </SubNav.Links>
+      </SubNav>,
+    )
+    const nav = container.querySelector('nav')!
+
+    expect(getComputedStyle(nav).flexDirection).toBe('row-reverse')
+    expect(getComputedStyle(nav).justifyContent).toBe('space-between')
+  })
+
+  it('stretches the links with `full`', () => {
+    const {container} = HTMLRender(
+      <SubNav aria-label="Main" full>
+        <SubNav.Links>
+          <SubNav.Link href="#">Home</SubNav.Link>
+        </SubNav.Links>
+      </SubNav>,
+    )
+    const link = container.querySelector('a')!
+
+    for (const element of [link, link.parentElement!, link.parentElement!.parentElement!]) {
+      expect(getComputedStyle(element).flexGrow).toBe('1')
+    }
+    expect(getComputedStyle(link).justifyContent).toBe('center')
+  })
+
+  it('renders SubNav.Link with the `as` component and passes `to` to it', () => {
+    const RouterLink = ({to, children, ...props}: React.ComponentPropsWithoutRef<'a'> & {to: string}) => (
+      <a href={`/router${to}`} {...props}>
+        {children}
+      </a>
+    )
+    const {getByRole} = HTMLRender(
+      <SubNav aria-label="Main">
+        <SubNav.Links>
+          <SubNav.Link as={RouterLink} to="/home" selected>
+            Home
+          </SubNav.Link>
+        </SubNav.Links>
+      </SubNav>,
+    )
+    const link = getByRole('link', {name: 'Home'})
+
+    expect(link).toHaveAttribute('href', '/router/home')
+    expect(link).toHaveAttribute('data-component', 'SubNav.Link')
+    expect(link).toHaveAttribute('aria-current', 'true')
   })
 
   it('sets aria-current on the selected child', async () => {
