@@ -542,6 +542,23 @@ describe('Markup', () => {
       expect(received).toEqual(calls)
     })
 
+    it('calls onSelect when a link inside the item prevents the default action', async () => {
+      const onSelect = vi.fn()
+      render(
+        <TreeView aria-label="Test tree">
+          <TreeView.Item id="item-1" onSelect={onSelect}>
+            <a href="#file" onClick={event => event.preventDefault()}>
+              Item 1
+            </a>
+          </TreeView.Item>
+        </TreeView>,
+      )
+
+      await userEvent.click(page.getByText('Item 1'))
+
+      expect(onSelect).toHaveBeenCalledTimes(1)
+    })
+
     it('calls onSelect when the polymorphic element is clicked', async () => {
       const onSelect = vi.fn()
       render(

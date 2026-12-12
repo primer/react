@@ -420,6 +420,34 @@ describe('SegmentedControl', () => {
     expect(handleClick).toHaveBeenCalled()
   })
 
+  it('keeps the dropdown open without selecting when a segment onClick prevents the default action', async () => {
+    const handleChange = vi.fn()
+    render(
+      <BaseStyles>
+        <SegmentedControl aria-label="File view" onChange={handleChange} variant={{narrow: 'dropdown'}}>
+          {segmentData.map(({label}, index) => (
+            <SegmentedControl.Button
+              defaultSelected={index === 0}
+              key={label}
+              onClick={(event: React.MouseEvent) => event.preventDefault()}
+            >
+              {label}
+            </SegmentedControl.Button>
+          ))}
+        </SegmentedControl>
+      </BaseStyles>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: `${segmentData[0].label}, File view`}))
+    await userEvent.click(page.getByRole('menuitemradio', {name: 'Raw'}))
+
+    expect(handleChange).not.toHaveBeenCalled()
+    await expect.element(page.getByRole('menuitemradio', {name: 'Raw'})).toHaveAttribute('aria-checked', 'false')
+    await expect
+      .element(page.getByRole('menuitemradio', {name: segmentData[0].label}))
+      .toHaveAttribute('aria-checked', 'true')
+  })
+
   it('renders the action as a labeled menu item after a divider in the dropdown', async () => {
     const handleAddView = vi.fn()
     render(

@@ -243,6 +243,9 @@ describe('ActionList.Item', () => {
       await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
     })
     it('should open an overlay anchored to an item whose onSelect prevents the default action', async () => {
+      const onSelect = vi.fn((event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) =>
+        event.preventDefault(),
+      )
       function AnchorItem() {
         const [open, setOpen] = React.useState(false)
         return (
@@ -252,7 +255,7 @@ describe('ActionList.Item', () => {
               onOpen={() => setOpen(true)}
               onClose={() => setOpen(false)}
               renderAnchor={anchorProps => (
-                <ActionList.Item {...anchorProps} role="menuitem" onSelect={event => event.preventDefault()}>
+                <ActionList.Item {...anchorProps} role="menuitem" onSelect={onSelect}>
                   Select a repository
                 </ActionList.Item>
               )}
@@ -267,6 +270,7 @@ describe('ActionList.Item', () => {
       await userEvent.click(page.getByRole('menuitem', {name: 'Select a repository'}))
 
       await expect.element(page.getByText('Picker')).toBeInTheDocument()
+      expect(onSelect).toHaveBeenCalledTimes(1)
     })
   })
   it('should skip onSelect on disabled items', async () => {

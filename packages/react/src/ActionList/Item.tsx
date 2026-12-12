@@ -192,9 +192,11 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   const buttonSemantics = !listSemantics && !_PrivateItemWrapper
 
   // An item with aria-haspopup and onClick is an overlay anchor, such as SelectPanel's renderAnchor props.
-  // Closing the menu on select would unmount the anchor before its overlay opens.
+  // Closing the menu on select would unmount the anchor before its overlay opens. Only ActionMenu's afterSelect
+  // closes a menu; other containers use it for their own selection behavior.
   const isOverlayAnchor = onClickUser !== undefined && hasPopup((props as React.AriaAttributes)['aria-haspopup'])
-  const itemAfterSelect = (closeOnSelect ?? !isOverlayAnchor) ? afterSelect : undefined
+  const keepMenuOpen = container === 'ActionMenu' && !(closeOnSelect ?? !isOverlayAnchor)
+  const itemAfterSelect = keepMenuOpen ? undefined : afterSelect
 
   const clickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
