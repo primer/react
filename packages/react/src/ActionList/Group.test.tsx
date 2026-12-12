@@ -8,6 +8,7 @@ import {ActionMenu} from '../ActionMenu'
 import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName, withExpectedConsoleError} from '../utils/testing'
 import classes from './Group.module.css'
+import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 
 describe('ActionList.Group', () => {
   afterEach(() => {
@@ -106,6 +107,40 @@ describe('ActionList.Group', () => {
     expect(wrapper).toHaveAttribute('role', 'presentation')
     expect(wrapper).toHaveAttribute('aria-hidden', 'true')
   })
+  it('visually hides ActionList.GroupHeading without forwarding `visuallyHidden` or `size` to the DOM', () => {
+    const {getByRole} = HTMLRender(
+      <ActionList>
+        <ActionList.Group>
+          <ActionList.GroupHeading as="h2" visuallyHidden size="large">
+            Group Heading
+          </ActionList.GroupHeading>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    const heading = getByRole('heading', {level: 2})
+    expect(heading).toHaveClass(visuallyHiddenClasses.InternalVisuallyHidden)
+    expect(heading).not.toHaveAttribute('visuallyHidden')
+    expect(heading).not.toHaveAttribute('size')
+  })
+
+  it('visually hides the presentational ActionList.GroupHeading without forwarding `visuallyHidden` or `size` to the DOM', () => {
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Group>
+          <ActionList.GroupHeading visuallyHidden size="large">
+            Group Heading
+          </ActionList.GroupHeading>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    const label = page.getByText('Group Heading', {exact: true}).element()
+    const wrapper = label.parentElement
+    expect(label).toHaveClass(visuallyHiddenClasses.InternalVisuallyHidden)
+    expect(wrapper).toHaveAttribute('role', 'presentation')
+    expect(wrapper).not.toHaveAttribute('visuallyHidden')
+    expect(wrapper).not.toHaveAttribute('size')
+  })
+
   it('should label the list with the group heading id', async () => {
     const {container} = HTMLRender(
       <ActionList>
