@@ -73,6 +73,10 @@ SubNavLinks.displayName = 'SubNav.Links'
 // `to` is left to the `as` component so its destination type and requiredness apply
 type SubNavLinkOwnProps = Omit<SubNavLinkProps, keyof React.ComponentProps<'a'> | 'to'> & {
   /**
+   * Class name(s) for custom styling.
+   */
+  className?: string
+  /**
    * The element or component to render, such as React Router's `Link`.
    *
    * @default 'a'
@@ -81,9 +85,10 @@ type SubNavLinkOwnProps = Omit<SubNavLinkProps, keyof React.ComponentProps<'a'> 
 }
 
 // Native anchor props come from the `as` element so its ref and event handler types apply. The `SubNavLinkProps`
-// signature, which has no `as`, keeps spreading a `SubNavLinkProps` object (whose `ref` allows legacy string refs) working
-type SubNavLinkComponent = PolymorphicForwardRefComponent<'a', SubNavLinkOwnProps> &
-  ((props: SubNavLinkProps & {as?: never}) => React.ReactElement | null)
+// signature keeps spreading a `SubNavLinkProps` object (whose `ref` allows legacy string refs) working. It comes
+// first so prop extraction and docs read the polymorphic signature
+type SubNavLinkComponent = ((props: SubNavLinkProps & {as?: never}) => React.ReactElement | null) &
+  PolymorphicForwardRefComponent<'a', SubNavLinkOwnProps>
 
 const SubNavLink = React.forwardRef<HTMLAnchorElement, SubNavLinkProps & Pick<SubNavLinkOwnProps, 'as'>>(
   ({as: Component = 'a', children, className, selected, ...rest}, forwardRef) => {
