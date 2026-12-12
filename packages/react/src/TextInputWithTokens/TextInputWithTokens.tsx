@@ -1,7 +1,7 @@
 import {FocusKeys} from '@primer/behaviors'
 import {isFocusable} from '@primer/behaviors/utils'
 import type {FocusEventHandler, KeyboardEventHandler, MouseEventHandler, RefObject} from 'react'
-import React, {useRef, useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {isValidElementType} from 'react-is'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {useFocusZone} from '../hooks/useFocusZone'
@@ -232,14 +232,24 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
 
   // HACK: wait a tick and check the focused element before hiding truncated tokens. This keeps the tokens
   // visible while focus moves between the input, tokens and trailing action, but hides them once it leaves
-  const handleBlurWithin: FocusEventHandler = () => {
-    if (!visibleTokenCount) return
-    setTimeout(() => {
-      if (!wrapperRef.current?.contains(document.activeElement)) {
-        setTokensAreTruncated(true)
-      }
-    }, 0)
-  }
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper || !visibleTokenCount) return
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    const handleFocusOut = () => {
+      clearTimeout(timeout)
+      timeout = setTimeout(() => {
+        if (!wrapper.contains(document.activeElement)) {
+          setTokensAreTruncated(true)
+        }
+      }, 0)
+    }
+    wrapper.addEventListener('focusout', handleFocusOut)
+    return () => {
+      clearTimeout(timeout)
+      wrapper.removeEventListener('focusout', handleFocusOut)
+    }
+  }, [visibleTokenCount])
 
   const handleInputKeyDown: KeyboardEventHandler<HTMLInputElement> = e => {
     if (onKeyDown) {
@@ -309,7 +319,6 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
       validationStatus={validationStatus}
       variant={variantProp} // deprecated. use `size` prop instead
       onClick={focusInput}
-      onBlur={handleBlurWithin}
       ref={wrapperRef}
       data-token-wrapping={Boolean(preventTokenWrapping || maxHeight) || undefined}
       className={clsx(className, styles.TextInputWrapper)}
