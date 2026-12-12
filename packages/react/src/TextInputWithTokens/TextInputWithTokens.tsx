@@ -77,6 +77,8 @@ export type TextInputWithTokensProps<TokenComponentType extends AnyReactComponen
   characterLimit?: number
 } & Omit<TextInputProps, 'size' | 'characterLimit'>
 
+const interactiveSelector = 'a[href], button, input, select, textarea, [tabindex]'
+
 const overflowCountClassMap: Record<TokenSizeKeys, string> = {
   small: styles.OverflowCountSmall,
   medium: styles.OverflowCountMedium,
@@ -219,15 +221,15 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
   }
 
   const handleInputFocus: FocusEventHandler<HTMLInputElement> = event => {
-    onFocus && onFocus(event)
     setIsInputFocused(true)
+    onFocus && onFocus(event)
     setSelectedTokenIndex(undefined)
     visibleTokenCount && setTokensAreTruncated(false)
   }
 
   const handleInputBlur: FocusEventHandler<HTMLInputElement> = event => {
-    onBlur && onBlur(event)
     setIsInputFocused(false)
+    onBlur && onBlur(event)
   }
 
   // HACK: wait a tick and check the focused element before hiding truncated tokens. This keeps the tokens
@@ -282,7 +284,10 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
     }
   }
 
-  const focusInput: MouseEventHandler = () => {
+  // Clicks on a control inside the wrapper, such as the trailing action, keep the focus that control set
+  const focusInput: MouseEventHandler = event => {
+    const control = event.target instanceof Element ? event.target.closest(interactiveSelector) : null
+    if (control && control !== ref.current && event.currentTarget.contains(control)) return
     ref.current?.focus()
   }
 
