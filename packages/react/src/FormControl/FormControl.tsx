@@ -12,7 +12,7 @@ import {CheckboxOrRadioGroupContext} from '../internal/components/CheckboxOrRadi
 import ValidationAnimationContainer from '../internal/components/ValidationAnimationContainer'
 import {useSlots} from '../hooks/useSlots'
 import {useId} from '../hooks/useId'
-import {mergeDescriptionIds} from './_FormControlContext'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 import {FormControlCaption} from './FormControlCaption'
 import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
@@ -165,7 +165,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                   disabled,
                   // allow checkboxes to be required
                   required: required && !isRadioInput,
-                  ['aria-describedby']: mergeDescriptionIds(inputProps?.['aria-describedby'], captionId),
+                  ['aria-describedby']: mergeIdRefs(inputProps?.['aria-describedby'], captionId),
                 },
               )
             : null}
@@ -231,7 +231,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                 disabled,
                 validationStatus,
                 ...InputComponent.props,
-                ['aria-describedby']: mergeDescriptionIds(
+                ['aria-describedby']: mergeIdRefs(
                   InputComponent.props['aria-describedby'],
                   validationMessageId,
                   captionId,

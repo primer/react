@@ -15,6 +15,7 @@ import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 import type {SlotMarker} from '../utils/types'
 import {TooltipContext} from './TooltipContext'
 import {reactMajorVersion} from '../utils/environment'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 export type TooltipDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export type TooltipProps = React.PropsWithChildren<{
@@ -343,21 +344,10 @@ export const Tooltip: ForwardRefExoticComponent<
             React.cloneElement(child as React.ReactElement<TriggerPropsType>, {
               ref: mergedTriggerRef,
               // If it is a type description, we use tooltip to describe the trigger
-              'aria-describedby': (() => {
-                // If tooltip is not a description type or has no content, keep the original aria-describedby
-                if (type !== 'description' || !hasContent) {
-                  return child.props['aria-describedby']
-                }
-
-                // If tooltip is a description type, append our tooltipId
-                const existingDescribedBy = child.props['aria-describedby']
-                if (existingDescribedBy) {
-                  return `${existingDescribedBy} ${tooltipId}`
-                }
-
-                // If no existing aria-describedby, use our tooltipId
-                return tooltipId
-              })(),
+              'aria-describedby': mergeIdRefs(
+                child.props['aria-describedby'],
+                type === 'description' && hasContent && tooltipId,
+              ),
               // If it is a label type, we use tooltip to label the trigger
               'aria-labelledby': type === 'label' && hasContent ? tooltipId : child.props['aria-labelledby'],
               onBlur: (event: React.FocusEvent) => {

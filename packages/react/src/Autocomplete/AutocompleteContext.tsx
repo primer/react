@@ -1,4 +1,5 @@
 import {createContext} from 'react'
+import type {RegisterId} from '../internal/hooks/useRegisteredId'
 
 /**
  * Base context containing refs, stable IDs, menu visibility state, and callbacks.
@@ -9,6 +10,9 @@ export const AutocompleteContext = createContext<{
   activeDescendantRef: React.MutableRefObject<HTMLElement | null>
   // TODO: consider changing `id` to `listboxId` because we're just using it to associate the input and combobox with the listbox
   id: string
+  /** The listbox ID while `Autocomplete.Menu` renders its listbox */
+  listboxId: string | undefined
+  registerListbox: RegisterId
   inputRef: React.MutableRefObject<HTMLInputElement | null>
   scrollContainerRef: React.MutableRefObject<HTMLElement | null>
   selectedItemLength: number

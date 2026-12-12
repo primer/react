@@ -120,7 +120,7 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
           // if listRole is set (listbox or menu), we don't label the list with the groupHeadingId
           // because the heading is hidden from the accessibility tree and only used for presentation role.
           // We will instead use aria-label to label the list. See a line below.
-          aria-labelledby={listRole ? undefined : groupHeadingId}
+          aria-labelledby={listRole || ariaLabel ? undefined : groupHeadingId}
           aria-label={ariaLabel ?? (listRole ? (title ?? (slots.groupHeading?.props.children as string)) : undefined)}
           role={role || (listRole && 'group')}
           className={groupClasses.GroupList}

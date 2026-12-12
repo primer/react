@@ -1,6 +1,7 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
+import {renderToString} from 'react-dom/server'
 import {Card} from '../Card'
 import {implementsClassName} from '../utils/testing'
 import classes from './Card.module.css'
@@ -341,6 +342,44 @@ describe('Card', () => {
       await userEvent.tab()
       await expect.element(page.getByRole('button', {name: 'Secondary action'})).toHaveFocus()
     })
+  })
+
+  it('labels a section with the heading it renders', async () => {
+    render(
+      <>
+        <Card as="section">
+          <Card.Heading id="structured-heading">Structured</Card.Heading>
+        </Card>
+        <Card as="section">
+          <div>
+            <Card.Heading>Custom</Card.Heading>
+          </div>
+        </Card>
+        <Card as="section">
+          <p>No heading</p>
+        </Card>
+      </>,
+    )
+    await expect
+      .element(page.getByRole('region', {name: 'Structured'}))
+      .toHaveAttribute('aria-labelledby', 'structured-heading')
+    await expect.element(page.getByRole('region', {name: 'Custom'})).toBeInTheDocument()
+    await expect
+      .element(page.getByText('No heading').element().closest<HTMLElement>('section')!)
+      .not.toHaveAttribute('aria-labelledby')
+  })
+
+  it('labels a server-rendered section with a nested heading', () => {
+    const html = renderToString(
+      <Card as="section">
+        <div>
+          <Card.Heading>Custom</Card.Heading>
+        </div>
+      </Card>,
+    )
+    const section = new DOMParser().parseFromString(html, 'text/html').querySelector('section')!
+    const heading = section.querySelector('h3')!
+    expect(section.getAttribute('aria-labelledby')).toBe(heading.id)
   })
 
   it('should render a heading as an h3 element', async () => {

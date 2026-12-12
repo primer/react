@@ -875,7 +875,8 @@ describe('NavList.ShowMoreItem with pages', () => {
       expect(list?.children).toHaveLength(3)
       expect(list).not.toContainElement(heading)
       expect(heading.parentElement?.parentElement).toBe(group)
-      expect(list).toHaveAttribute('aria-labelledby', heading.id)
+      expect(list).not.toHaveAttribute('aria-labelledby')
+      expect(list).toHaveAttribute('aria-label', 'Project templates')
     })
 
     it('prefers a fragment-wrapped group heading over the title prop', () => {

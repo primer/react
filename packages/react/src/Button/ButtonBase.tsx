@@ -7,6 +7,7 @@ import Spinner from '../Spinner'
 import CounterLabel from '../CounterLabel'
 import {useId} from '../hooks'
 import {ConditionalWrapper} from '../internal/components/ConditionalWrapper'
+import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
 import {AriaStatus} from '../live-region'
 import {clsx} from 'clsx'
 import classes from './ButtonBase.module.css'
@@ -72,8 +73,9 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
   const uuid = useId(id)
   const loadingAnnouncementID = `${uuid}-loading-announcement`
 
-  // Only include the loading aria-describedby if there is a loading state
-  const ariaDescribedByIds = loading ? [loadingAnnouncementID, ariaDescribedBy] : [ariaDescribedBy]
+  // While loading, the visible label names the button. Consumer labelling replaces it, and icon-only buttons have no
+  // visible label to reference.
+  const loadingLabelId = loading && children ? `${uuid}-label` : undefined
 
   if (__DEV__) {
     if (notificationIndicator === 'leadingVisual' && !LeadingVisual) {
@@ -123,13 +125,11 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
         data-notification-indicator={notificationIndicator}
         data-has-count={count !== undefined ? true : undefined}
         data-icon-only-counter={count !== undefined && LeadingVisual && !children ? true : undefined}
-        aria-describedby={ariaDescribedByIds.filter(descriptionID => Boolean(descriptionID)).join(' ') || undefined}
-        // aria-labelledby is needed because the accessible name becomes unset when the button is in a loading state.
-        // We only set it when the button is in a loading state because it will supersede the aria-label when the screen
-        // reader announces the button name.
-        aria-labelledby={
-          loading ? [`${uuid}-label`, ariaLabelledBy].filter(labelID => Boolean(labelID)).join(' ') : ariaLabelledBy
-        }
+        aria-describedby={mergeIdRefs(ariaDescribedBy, loading ? loadingAnnouncementID : undefined)}
+        aria-labelledby={resolveLabelledBy(
+          {'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy},
+          loadingLabelId,
+        )}
         id={id}
         // @ts-ignore temporary disable as we migrate to css modules, until we remove PolymorphicForwardRefComponent
         onClick={loading ? undefined : onClick}
@@ -159,7 +159,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
                 LeadingVisual && renderModuleVisual(LeadingVisual, Boolean(loading), 'leadingVisual', false)
               }
               {children && (
-                <span data-component="text" className={classes.Label} id={loading ? `${uuid}-label` : undefined}>
+                <span data-component="text" className={classes.Label} id={loadingLabelId}>
                   {children}
                 </span>
               )}

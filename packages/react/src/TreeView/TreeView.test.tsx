@@ -196,6 +196,23 @@ describe('Markup', () => {
     await expect.element(noDescription).toHaveAccessibleDescription(' ')
   })
 
+  it('merges consumer descriptions with visual descriptions', async () => {
+    render(
+      <>
+        <span id="item-note">Note</span>
+        <TreeView aria-label="Test tree">
+          <TreeView.Item id="item-1" aria-describedby="item-note">
+            <TreeView.LeadingVisual label="leading">
+              <svg aria-hidden={true} />
+            </TreeView.LeadingVisual>
+            Item 1
+          </TreeView.Item>
+        </TreeView>
+      </>,
+    )
+    await expect.element(page.getByLabelText(/Item 1/)).toHaveAccessibleDescription('Note leading')
+  })
+
   it('should not have aria-describedby when no leading or trailing visual', async () => {
     render(
       <TreeView aria-label="Test tree">

@@ -7,6 +7,7 @@ import type {ActionListItemProps} from './shared'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
+import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
 
 // LinkItem does not support selected, loading, variants, etc.
 type ActionListLinkItemOwnProps = Pick<
@@ -63,6 +64,8 @@ const LinkItemWrapper: NonNullable<ActionListItemProps['_PrivateItemWrapper']> =
       as={Component}
       {...rest}
       {...linkProps}
+      aria-labelledby={resolveLabelledBy(linkProps, rest['aria-labelledby'])}
+      aria-describedby={mergeIdRefs(linkProps['aria-describedby'], rest['aria-describedby'])}
       onClick={clickHandler}
       ref={tooltipText ? undefined : forwardedRef}
     >

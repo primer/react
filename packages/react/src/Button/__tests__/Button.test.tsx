@@ -330,6 +330,30 @@ describe('Button', () => {
     expect(buttonDescribedBy).toContain(buttonDescriptionId)
   })
 
+  it.each([
+    [{'aria-label': 'Save changes'}, 'Save changes'],
+    [{'aria-labelledby': 'save-label'}, 'Save label'],
+  ])('keeps consumer labelling %o while loading', async (labelProps, name) => {
+    render(
+      <>
+        <span id="save-label">Save label</span>
+        <Button loading {...labelProps}>
+          Save
+        </Button>
+      </>,
+    )
+    await expect.element(page.getByRole('button', {name, exact: true})).toBeInTheDocument()
+  })
+
+  it('does not reference a missing label on a loading icon button', async () => {
+    render(<IconButton icon={HeartIcon} aria-label="Favorite" loading />)
+    const button = page.getByRole('button', {name: 'Favorite'})
+    await expect.element(button).toBeInTheDocument()
+    for (const id of button.element().getAttribute('aria-labelledby')?.split(' ') ?? []) {
+      expect(document.getElementById(id)).not.toBeNull()
+    }
+  })
+
   it('should only set aria-disabled to "true" when the button is in a loading state', async () => {
     render(
       <StatefulLoadingButton>

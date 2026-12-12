@@ -16,6 +16,7 @@ import VisuallyHidden from '../_VisuallyHidden'
 import {isElement} from 'react-is'
 
 import classes from './AutocompleteMenu.module.css'
+import {useRegisterId} from '../internal/hooks/useRegisteredId'
 
 type OnSelectedChange<T> = (item: T | T[]) => void
 export type AutocompleteMenuItem = MandateProps<ActionListItemProps, 'id'> & {
@@ -146,6 +147,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   const {
     activeDescendantRef,
     id,
+    registerListbox,
     inputRef,
     scrollContainerRef,
     setAutocompleteSuggestion,
@@ -284,6 +286,8 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   React.useEffect(() => {
     allItemsToRenderRef.current = allItemsToRender
   })
+
+  useRegisterId(registerListbox, !loading && allItemsToRender.length ? `${id}-listbox` : undefined)
 
   React.useEffect(() => {
     if (allItemsToRender.length === 0) {

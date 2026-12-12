@@ -32,6 +32,7 @@ import {isSlot} from '../utils/is-slot'
 import type {FCWithSlotMarker} from '../utils/types'
 import {AriaStatus} from '../live-region'
 import {fixedForwardRef, type DistributiveOmit} from '../utils/modern-polymorphic'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 // ----------------------------------------------------------------------------
 // Context
@@ -309,6 +310,7 @@ const ItemImpl = fixedForwardRef(
       className,
       'aria-label': ariaLabel,
       'aria-labelledby': ariaLabelledby,
+      'aria-describedby': ariaDescribedby,
       secondaryActions,
       as: Component,
       ...restProps
@@ -425,11 +427,6 @@ const ItemImpl = fixedForwardRef(
       [onSelect, setIsExpandedWithCache, toggle, activateActionsDialog],
     )
 
-    const ariaDescribedByIds = [
-      slots.leadingVisual ? leadingVisualId : null,
-      slots.trailingVisual ? trailingVisualId : null,
-    ].filter(Boolean)
-
     const itemElement = (
       // @ts-ignore TypeScript can't infer that the `ref` here is compatible
       // with every possible polymorphic `ItemElement` (it's typed as
@@ -447,7 +444,11 @@ const ItemImpl = fixedForwardRef(
         aria-labelledby={
           ariaLabel ? undefined : `${ariaLabelledby || labelId} ${secondaryActions ? trailingActionId : ''}`.trim()
         }
-        aria-describedby={ariaDescribedByIds.length ? ariaDescribedByIds.join(' ') : undefined}
+        aria-describedby={mergeIdRefs(
+          ariaDescribedby,
+          slots.leadingVisual ? leadingVisualId : undefined,
+          slots.trailingVisual ? trailingVisualId : undefined,
+        )}
         aria-level={level}
         aria-expanded={(isSubTreeEmpty && (!isExpanded || !hasSubTree)) || expanded === null ? undefined : isExpanded}
         aria-current={isCurrentItem ? 'true' : undefined}

@@ -281,6 +281,18 @@ describe('TextInput', () => {
     await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('value leading trailing')
   })
 
+  it('lists consumer descriptions first, without duplicates', async () => {
+    render(
+      <>
+        <span id="passedValue">value</span>
+        <TextInput leadingVisual="leading" characterLimit={10} aria-describedby="passedValue passedValue" />
+      </>,
+    )
+    const textbox = page.getByRole('textbox')
+    await expect.element(textbox).toHaveAccessibleDescription('value leading You can enter up to 10 characters')
+    expect(textbox.element().getAttribute('aria-describedby')?.split(' ')).toHaveLength(3)
+  })
+
   it('should include the loading indicator as part of the input accessible description', async () => {
     render(<TextInput loading />)
     await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('Loading')

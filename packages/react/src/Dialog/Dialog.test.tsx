@@ -66,6 +66,93 @@ describe('Dialog', () => {
     await expect.element(page.getByRole('dialog')).toHaveAttribute('data-component', 'ConfirmationDialog')
   })
 
+  it('labels and describes the dialog with a composed title and subtitle', async () => {
+    render(
+      <Dialog onClose={() => {}}>
+        <Dialog.Header>
+          <div>
+            <Dialog.Title id="custom-title">Delete file</Dialog.Title>
+            <Dialog.Subtitle>This can&apos;t be undone</Dialog.Subtitle>
+          </div>
+        </Dialog.Header>
+        <Dialog.Body>Body</Dialog.Body>
+      </Dialog>,
+    )
+
+    const dialog = page.getByRole('dialog', {name: 'Delete file'})
+    await expect.element(dialog).toHaveAttribute('aria-labelledby', 'custom-title')
+    await expect.element(dialog).toHaveAccessibleDescription("This can't be undone")
+  })
+
+  it('only references a title and subtitle that render', async () => {
+    render(
+      <>
+        <Dialog onClose={() => {}} aria-label="Settings">
+          <Dialog.Header>Settings</Dialog.Header>
+        </Dialog>
+        <Dialog onClose={() => {}} title="Profile" />
+      </>,
+    )
+    const composed = page.getByRole('dialog', {name: 'Settings'})
+    await expect.element(composed).not.toHaveAttribute('aria-labelledby')
+    await expect.element(composed).not.toHaveAttribute('aria-describedby')
+
+    const configured = page.getByRole('dialog', {name: 'Profile'})
+    await expect.element(configured).toHaveAttribute('aria-labelledby')
+    await expect.element(configured).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('forwards consumer attributes and merges consumer descriptions', async () => {
+    render(
+      <>
+        <p id="settings-help">Changes save automatically</p>
+        <Dialog
+          title="Settings"
+          subtitle="Account"
+          onClose={() => {}}
+          data-testid="settings-dialog"
+          aria-describedby="settings-help"
+        />
+      </>,
+    )
+
+    const dialog = page.getByTestId('settings-dialog')
+    await expect.element(dialog).toHaveRole('dialog')
+    await expect.element(dialog).toHaveAccessibleDescription('Changes save automatically Account')
+  })
+
+  it.each([
+    [{'aria-labelledby': 'external-label'}, 'External label'],
+    [{'aria-label': 'Custom label'}, 'Custom label'],
+  ])('replaces the title label with consumer labelling %o', async (labelProps, name) => {
+    render(
+      <>
+        <span id="external-label">External label</span>
+        <Dialog title="Settings" onClose={() => {}} {...labelProps} />
+      </>,
+    )
+    await expect.element(page.getByRole('dialog', {name, exact: true})).toBeInTheDocument()
+  })
+
+  it('forwards consumer props on Dialog.CloseButton', async () => {
+    const onClose = vi.fn()
+    render(
+      <Dialog
+        onClose={() => {}}
+        renderHeader={() => (
+          <Dialog.Header>
+            <Dialog.CloseButton onClose={onClose} data-testid="close-settings" aria-label="Close settings" />
+          </Dialog.Header>
+        )}
+      />,
+    )
+
+    const button = page.getByRole('button', {name: 'Close settings', exact: true})
+    await expect.element(button).toHaveAttribute('data-testid', 'close-settings')
+    await userEvent.click(button)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('renders data-component hooks for Dialog subcomponents', () => {
     render(
       <Dialog

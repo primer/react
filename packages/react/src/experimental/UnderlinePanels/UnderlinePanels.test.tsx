@@ -63,6 +63,22 @@ describe('UnderlinePanels', () => {
     expect(firstTab).toHaveAttribute('id', 'custom-id-tab-0')
     expect(firstPanel).toHaveAttribute('aria-labelledby', 'custom-id-tab-0')
   })
+  it('follows consumer panel ids and labelling', () => {
+    render(
+      <UnderlinePanels aria-label="Select a tab">
+        <UnderlinePanels.Tab>Tab 1</UnderlinePanels.Tab>
+        <UnderlinePanels.Tab>Tab 2</UnderlinePanels.Tab>
+        <UnderlinePanels.Panel id="first-panel">Panel 1</UnderlinePanels.Panel>
+        <UnderlinePanels.Panel aria-label="Second panel">Panel 2</UnderlinePanels.Panel>
+      </UnderlinePanels>,
+    )
+
+    expect(screen.getByRole('tab', {name: 'Tab 1'})).toHaveAttribute('aria-controls', 'first-panel')
+    expect(screen.getByText('Panel 1')).toHaveAttribute('id', 'first-panel')
+    const secondPanel = screen.getByText('Panel 2')
+    expect(secondPanel).not.toHaveAttribute('aria-labelledby')
+    expect(secondPanel).toHaveAttribute('aria-label', 'Second panel')
+  })
   it('renders aria-label', () => {
     render(<UnderlinePanelsMockComponent aria-label="Select a tab" />)
 

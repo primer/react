@@ -9,6 +9,7 @@ import VisuallyHidden from '../../../_VisuallyHidden'
 import {useSlots} from '../../../hooks/useSlots'
 import classes from './CheckboxOrRadioGroup.module.css'
 import {clsx} from 'clsx'
+import {mergeIdRefs} from '../../utils/idRefs'
 
 export type CheckboxOrRadioGroupProps = {
   /** Class name for custom styling */
@@ -94,6 +95,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
           {...(labelChild
             ? {
                 disabled,
+                ['aria-labelledby']: ariaLabelledby,
               }
             : {})}
         >
@@ -128,7 +130,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
             {...(!labelChild
               ? {
                   ['aria-labelledby']: ariaLabelledby,
-                  ['aria-describedby']: [validationMessageId, captionId, requiredMessageId].filter(Boolean).join(' '),
+                  ['aria-describedby']: mergeIdRefs(validationMessageId, captionId, requiredMessageId),
                   as: 'div',
                   role: 'group',
                 }

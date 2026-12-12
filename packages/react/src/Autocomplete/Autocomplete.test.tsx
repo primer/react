@@ -76,6 +76,26 @@ describe('Autocomplete', () => {
         .toBeInTheDocument()
     })
 
+    it('only references the listbox while it renders', async () => {
+      const {rerender} = render(
+        <LabelledAutocomplete
+          menuProps={{items: mockItems, selectedItemIds: [], loading: true, ['aria-labelledby']: 'autocompleteLabel'}}
+        />,
+      )
+      const input = page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL})
+      await userEvent.type(input, 'z')
+      await expect.element(input).not.toHaveAttribute('aria-controls')
+      await expect.element(input).not.toHaveAttribute('aria-owns')
+
+      rerender(
+        <LabelledAutocomplete
+          menuProps={{items: mockItems, selectedItemIds: [], ['aria-labelledby']: 'autocompleteLabel'}}
+        />,
+      )
+      await expect.element(input).toHaveAttribute('aria-controls', 'autocompleteId-listbox')
+      await expect.element(input).toHaveAttribute('aria-owns', 'autocompleteId-listbox')
+    })
+
     it('calls onChange', async () => {
       const onChangeMock = vi.fn()
       render(
@@ -523,6 +543,8 @@ describe('Autocomplete', () => {
         activeDescendantRef: {current: null},
         autocompleteSuggestion: '',
         id: 'test-id',
+        listboxId: undefined,
+        registerListbox: () => () => {},
         inputRef: {current: document.createElement('input')},
         inputValue: '',
         isMenuDirectlyActivated: false,

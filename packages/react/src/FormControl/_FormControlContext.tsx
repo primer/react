@@ -1,6 +1,7 @@
 import {createContext, useContext} from 'react'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import type {FormControlProps} from './FormControl'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 export interface FormControlContext extends Pick<FormControlProps, 'disabled' | 'id' | 'required'> {
   captionId?: string
@@ -26,11 +27,6 @@ interface FormControlForwardedProps extends Pick<FormControlProps, 'disabled' | 
   ['aria-describedby']?: string
 }
 
-export function mergeDescriptionIds(...values: Array<string | undefined>): string | undefined {
-  const ids = values.flatMap(value => value?.split(/\s+/).filter(Boolean) ?? [])
-  return [...new Set(ids)].join(' ') || undefined
-}
-
 /**
  * Make any component compatible with `FormControl`'s automatic wiring up of accessibility attributes & validation by
  * reading the props from this hook and merging them with the passed-in props. If used outside of `FormControl`, this
@@ -48,7 +44,7 @@ export function useFormControlForwardedProps<P>(externalProps: P): P & FormContr
     id: context.id,
     required: context.required,
     ...externalProps,
-    ['aria-describedby']: mergeDescriptionIds(
+    ['aria-describedby']: mergeIdRefs(
       (externalProps as FormControlForwardedProps | null | undefined)?.['aria-describedby'],
       context.validationMessageId,
       context.captionId,

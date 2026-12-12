@@ -208,6 +208,38 @@ describe('ActionList', () => {
     expect(descriptions[2]).not.toHaveAttribute('title')
   })
 
+  it('lets aria-label replace the heading label', async () => {
+    HTMLRender(
+      <ActionList aria-label="Projects">
+        <ActionList.Heading as="h2">Heading</ActionList.Heading>
+        <ActionList.Item>Item</ActionList.Item>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('list', {name: 'Projects'})).not.toHaveAttribute('aria-labelledby')
+  })
+
+  it('merges consumer descriptions and labelling on items', () => {
+    const {container} = HTMLRender(
+      <ActionList role="listbox" selectionVariant="single" aria-label="List">
+        <ActionList.Item role="option" aria-describedby="external" aria-label="Custom label">
+          Item label
+          <ActionList.Description>Inline description</ActionList.Description>
+        </ActionList.Item>
+        <ActionList.Item role="option">
+          Second item
+          <ActionList.TrailingVisual id="custom-trailing">⌘S</ActionList.TrailingVisual>
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    const [first, second] = Array.from(container.querySelectorAll('[role="option"]'))
+    const descriptionId = container.querySelector('[data-component="ActionList.Description"]')!.id
+    expect(first).toHaveAttribute('aria-describedby', `external ${descriptionId}`)
+    expect(first).not.toHaveAttribute('aria-labelledby')
+    expect(first).toHaveAccessibleName('Custom label')
+    expect(second.getAttribute('aria-labelledby')?.split(' ')).toContain('custom-trailing')
+  })
+
   it('references inline description via aria-describedby', () => {
     const {container} = HTMLRender(
       <ActionList role="listbox" selectionVariant="single" aria-label="List">

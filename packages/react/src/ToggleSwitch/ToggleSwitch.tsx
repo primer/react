@@ -8,6 +8,7 @@ import type {CellAlignment} from '../DataTable/column'
 import {AriaStatus} from '../live-region'
 import useSafeTimeout from '../hooks/useSafeTimeout'
 import classes from './ToggleSwitch.module.css'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 export interface ToggleSwitchProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   /** The id of the DOM node that labels the switch */
@@ -124,7 +125,7 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
   const acceptsInteraction = !disabled && !loading
 
   const [isLoadingLabelVisible, setIsLoadingLabelVisible] = React.useState(false)
-  const loadingLabelId = useId('loadingLabel')
+  const loadingLabelId = useId()
 
   const {safeSetTimeout} = useSafeTimeout()
 
@@ -158,9 +159,6 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
       }, loadingLabelDelay)
     }
   }, [loading, isLoadingLabelVisible, loadingLabelDelay, safeSetTimeout])
-
-  let switchButtonDescribedBy = loadingLabelId
-  if (ariaDescribedby) switchButtonDescribedBy = `${switchButtonDescribedBy} ${ariaDescribedby}`
 
   return (
     <div className={clsx(classes.ToggleSwitch, className)} data-status-label-position={statusLabelPosition} {...rest}>
@@ -201,7 +199,7 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
         data-disabled={!acceptsInteraction}
         onClick={handleToggleClick}
         aria-labelledby={ariaLabelledby}
-        aria-describedby={isLoadingLabelVisible || ariaDescribedby ? switchButtonDescribedBy : undefined}
+        aria-describedby={mergeIdRefs(ariaDescribedby, isLoadingLabelVisible && loadingLabelId)}
         aria-pressed={isOn}
         aria-disabled={!acceptsInteraction}
       >
