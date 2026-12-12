@@ -421,22 +421,32 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
           }),
         )
 
-  // A composed `Dialog.Header` may omit `Dialog.Title` or `Dialog.Subtitle`, so only reference them once rendered.
+  // A composed `Dialog.Header` may omit `Dialog.Title` or `Dialog.Subtitle`, so it only references them once they
+  // register. Title and Subtitle register only when that changes the reference, so default headers don't re-render.
   const [registeredTitleId, registerTitle] = useRegisteredId()
   const [registeredSubtitleId, registerSubtitle] = useRegisteredId()
   const hasComposedHeader = Boolean(slots.header)
   const labelId = registeredTitleId ?? (hasComposedHeader ? undefined : dialogLabelId)
+  const hasSubtitleProp = !hasComposedHeader && Boolean(subtitle)
   // Custom renderers receive `dialogDescriptionId` and can put it on any element, so check that one rendered.
   const [hasDescriptionElement, setHasDescriptionElement] = useState(false)
   useIsomorphicLayoutEffect(() => {
+    if (hasSubtitleProp) return
     setHasDescriptionElement(Boolean(dialogRef.current?.ownerDocument.getElementById(dialogDescriptionId)))
   })
-  const descriptionId = registeredSubtitleId ?? (hasDescriptionElement ? dialogDescriptionId : undefined)
+  const descriptionId =
+    registeredSubtitleId ?? (hasSubtitleProp || hasDescriptionElement ? dialogDescriptionId : undefined)
   const labelledBy = resolveLabelledBy({'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy}, labelId)
   const regionLabelProps = labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': rest['aria-label'] as string}
   const contextValue = useMemo(
-    () => ({titleId: dialogLabelId, subtitleId: dialogDescriptionId, registerTitle, registerSubtitle}),
-    [dialogLabelId, dialogDescriptionId, registerTitle, registerSubtitle],
+    () => ({
+      titleId: dialogLabelId,
+      subtitleId: dialogDescriptionId,
+      hasComposedHeader,
+      registerTitle,
+      registerSubtitle,
+    }),
+    [dialogLabelId, dialogDescriptionId, hasComposedHeader, registerTitle, registerSubtitle],
   )
 
   const dataComponent = dataComponentProp ?? 'Dialog'
@@ -502,7 +512,10 @@ const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Ti
 ) {
   const context = useContext(DialogContext)
   const titleId = id ?? context?.titleId
-  useRegisterId(context?.registerTitle, titleId)
+  useRegisterId(
+    context && (context.hasComposedHeader || titleId !== context.titleId) ? context.registerTitle : undefined,
+    titleId,
+  )
   return (
     // eslint-disable-next-line jsx-a11y/heading-has-content
     <h1
@@ -524,7 +537,10 @@ const Subtitle = React.forwardRef<HTMLHeadingElement, StyledSubtitleProps>(funct
 ) {
   const context = useContext(DialogContext)
   const subtitleId = id ?? context?.subtitleId
-  useRegisterId(context?.registerSubtitle, subtitleId)
+  useRegisterId(
+    context && (context.hasComposedHeader || subtitleId !== context.subtitleId) ? context.registerSubtitle : undefined,
+    subtitleId,
+  )
   return (
     // eslint-disable-next-line jsx-a11y/heading-has-content
     <h2

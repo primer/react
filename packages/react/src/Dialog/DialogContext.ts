@@ -4,6 +4,7 @@ import type {RegisterId} from '../internal/hooks/useRegisteredId'
 export type DialogContextValue = {
   titleId: string
   subtitleId: string
+  hasComposedHeader: boolean
   registerTitle: RegisterId
   registerSubtitle: RegisterId
 }

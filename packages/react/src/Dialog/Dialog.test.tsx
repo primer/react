@@ -102,6 +102,14 @@ describe('Dialog', () => {
     await expect.element(configured).not.toHaveAttribute('aria-describedby')
   })
 
+  it('does not re-render a default header dialog to wire its title and subtitle', async () => {
+    const renderBody = vi.fn(() => <Dialog.Body>Body</Dialog.Body>)
+    render(<Dialog title="Settings" subtitle="Account" onClose={() => {}} renderBody={renderBody} />)
+    const dialog = page.getByRole('dialog', {name: 'Settings'})
+    await expect.element(dialog).toHaveAccessibleDescription('Account')
+    expect(renderBody).toHaveBeenCalledTimes(1)
+  })
+
   it('is described by a custom renderer element that uses dialogDescriptionId', async () => {
     render(
       <Dialog
