@@ -27,6 +27,18 @@ describe('Select', () => {
     }
   })
 
+  it('applies zero `width`, `minWidth` and `maxWidth` to the wrapper', () => {
+    const {container} = render(
+      <Select aria-label="Choice" width={0} minWidth={0} maxWidth={0}>
+        <Select.Option value="one">One</Select.Option>
+      </Select>,
+    )
+
+    const {style} = container.querySelector<HTMLElement>('[data-component="TextInput"]')!
+
+    expect([style.width, style.minWidth, style.maxWidth]).toEqual(['0px', '0px', '0px'])
+  })
+
   it('renders the select in the monospace font with `monospace`', () => {
     const {container} = render(
       <div style={{'--fontStack-monospace': 'monospace-test-font'} as React.CSSProperties}>
