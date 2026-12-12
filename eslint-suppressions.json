@@ -174,7 +174,7 @@
   },
   "packages/react/src/TextInputWithTokens/TextInputWithTokens.test.tsx": {
     "primer-local/render-tree-snapshot": {
-      "count": 11
+      "count": 10
     }
   },
   "packages/react/src/ThemeProvider.tsx": {

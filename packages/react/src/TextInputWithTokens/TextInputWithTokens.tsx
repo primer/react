@@ -1,7 +1,7 @@
 import {FocusKeys} from '@primer/behaviors'
 import {isFocusable} from '@primer/behaviors/utils'
 import type {FocusEventHandler, KeyboardEventHandler, MouseEventHandler, RefObject} from 'react'
-import React, {useRef, useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {isValidElementType} from 'react-is'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {useFocusZone} from '../hooks/useFocusZone'
@@ -69,7 +69,15 @@ export type TextInputWithTokensProps<TokenComponentType extends AnyReactComponen
    * The number of tokens to display before truncating
    */
   visibleTokenCount?: number
-} & Omit<TextInputProps, 'size'>
+  /**
+   * Has no effect on `TextInputWithTokens`.
+   *
+   * @deprecated `characterLimit` has no effect on `TextInputWithTokens`
+   */
+  characterLimit?: number
+} & Omit<TextInputProps, 'size' | 'characterLimit'>
+
+const interactiveSelector = 'a[href], button, input, select, textarea, [tabindex]'
 
 const overflowCountClassMap: Record<TokenSizeKeys, string> = {
   small: styles.OverflowCountSmall,
@@ -86,6 +94,11 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
     trailingVisual: TrailingVisual,
     loading,
     loaderPosition = 'auto',
+    loaderText = 'Loading',
+    monospace,
+    trailingAction,
+    // Not supported by TextInputWithTokens; destructured so it isn't forwarded to the input
+    characterLimit: _characterLimit,
     contrast,
     className,
     block,
@@ -112,9 +125,12 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
 
   const ref = useRef<HTMLInputElement>(null)
   const mergedRef = useMergedRefs(forwardedRef, ref)
+  const wrapperRef = useRef<HTMLElement>(null)
 
   const selectedValuesDescriptionId = useId()
+  const loadingId = useId()
   const [selectedTokenIndex, setSelectedTokenIndex] = useState<number | undefined>()
+  const [isInputFocused, setIsInputFocused] = useState(false)
   const [tokensAreTruncated, setTokensAreTruncated] = useState<boolean>(Boolean(visibleTokenCount))
   const selectedTokenTexts = tokens
     .map(token => {
@@ -130,6 +146,7 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
   const ariaDescribedBy = [
     ariaDescribedByProp,
     shouldExposeSelectedValuesDescription ? selectedValuesDescriptionId : undefined,
+    loading ? loadingId : undefined,
   ]
     .filter(Boolean)
     .join(' ')
@@ -195,15 +212,6 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
 
   const handleTokenBlur: FocusEventHandler = () => {
     setSelectedTokenIndex(undefined)
-
-    // HACK: wait a tick and check the focused element before hiding truncated tokens
-    // this prevents the tokens from hiding when the user is moving focus between tokens,
-    // but still hides the tokens when the user blurs the token by tabbing out or clicking somewhere else on the page
-    setTimeout(() => {
-      if (!containerRef.current?.contains(document.activeElement) && visibleTokenCount) {
-        setTokensAreTruncated(true)
-      }
-    }, 0)
   }
 
   const handleTokenKeyUp: KeyboardEventHandler = event => {
@@ -213,23 +221,37 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
   }
 
   const handleInputFocus: FocusEventHandler<HTMLInputElement> = event => {
+    setIsInputFocused(true)
     onFocus && onFocus(event)
     setSelectedTokenIndex(undefined)
     visibleTokenCount && setTokensAreTruncated(false)
   }
 
   const handleInputBlur: FocusEventHandler<HTMLInputElement> = event => {
+    setIsInputFocused(false)
     onBlur && onBlur(event)
-
-    // HACK: wait a tick and check the focused element before hiding truncated tokens
-    // this prevents the tokens from hiding when the user is moving focus from the input to a token,
-    // but still hides the tokens when the user blurs the input by tabbing out or clicking somewhere else on the page
-    setTimeout(() => {
-      if (!containerRef.current?.contains(document.activeElement) && visibleTokenCount) {
-        setTokensAreTruncated(true)
-      }
-    }, 0)
   }
+
+  // HACK: wait a tick and check the focused element before hiding truncated tokens. This keeps the tokens
+  // visible while focus moves between the input, tokens and trailing action, but hides them once it leaves
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper || !visibleTokenCount) return
+    const pending: {timeout?: ReturnType<typeof setTimeout>} = {}
+    const handleFocusOut = () => {
+      clearTimeout(pending.timeout)
+      pending.timeout = setTimeout(() => {
+        if (!wrapper.contains(document.activeElement)) {
+          setTokensAreTruncated(true)
+        }
+      }, 0)
+    }
+    wrapper.addEventListener('focusout', handleFocusOut)
+    return () => {
+      clearTimeout(pending.timeout)
+      wrapper.removeEventListener('focusout', handleFocusOut)
+    }
+  }, [visibleTokenCount])
 
   const handleInputKeyDown: KeyboardEventHandler<HTMLInputElement> = e => {
     if (onKeyDown) {
@@ -262,7 +284,10 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
     }
   }
 
-  const focusInput: MouseEventHandler = () => {
+  // Clicks on a control inside the wrapper, such as the trailing action, keep the focus that control set
+  const focusInput: MouseEventHandler = event => {
+    const control = event.target instanceof Element ? event.target.closest(interactiveSelector) : null
+    if (control && control !== ref.current && event.currentTarget.contains(control)) return
     ref.current?.focus()
   }
 
@@ -287,8 +312,11 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
       block={block}
       contrast={contrast}
       disabled={disabled}
+      monospace={monospace}
       hasLeadingVisual={Boolean(LeadingVisual || showLeadingLoadingIndicator)}
       hasTrailingVisual={Boolean(TrailingVisual || showTrailingLoadingIndicator)}
+      hasTrailingAction={Boolean(trailingAction)}
+      isInputFocused={isInputFocused}
       width={widthProp}
       minWidth={minWidthProp}
       maxWidth={maxWidthProp}
@@ -296,6 +324,7 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
       validationStatus={validationStatus}
       variant={variantProp} // deprecated. use `size` prop instead
       onClick={focusInput}
+      ref={wrapperRef}
       data-token-wrapping={Boolean(preventTokenWrapping || maxHeight) || undefined}
       className={clsx(className, styles.TextInputWrapper)}
       style={maxHeight ? {maxHeight, ...style} : style}
@@ -335,6 +364,7 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
           {shouldExposeSelectedValuesDescription ? (
             <VisuallyHidden id={selectedValuesDescriptionId}>{selectedValuesDescription}</VisuallyHidden>
           ) : null}
+          {loading ? <VisuallyHidden id={loadingId}>{loaderText}</VisuallyHidden> : null}
         </div>
         {visibleTokens.map(({id, ...tokenRest}, i) => (
           <TokenComponent
@@ -369,6 +399,7 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
       >
         {typeof TrailingVisual !== 'string' && isValidElementType(TrailingVisual) ? <TrailingVisual /> : TrailingVisual}
       </TextInputInnerVisualSlot>
+      {trailingAction}
     </TextInputWrapper>
   )
 }
