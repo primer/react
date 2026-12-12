@@ -240,6 +240,21 @@ describe('ActionList', () => {
     expect(second.getAttribute('aria-labelledby')?.split(' ')).toContain('custom-trailing')
   })
 
+  it('references the loading indicator when it replaces a custom trailing visual', () => {
+    const {container} = HTMLRender(
+      <ActionList role="listbox" selectionVariant="single" aria-label="List">
+        <ActionList.Item role="option" loading>
+          Item
+          <ActionList.TrailingVisual id="custom-trailing">⌘S</ActionList.TrailingVisual>
+        </ActionList.Item>
+      </ActionList>,
+    )
+    const item = container.querySelector('[role="option"]')!
+    for (const id of item.getAttribute('aria-labelledby')!.split(' ')) {
+      expect(document.getElementById(id)).not.toBeNull()
+    }
+  })
+
   it('references inline description via aria-describedby', () => {
     const {container} = HTMLRender(
       <ActionList role="listbox" selectionVariant="single" aria-label="List">

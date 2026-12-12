@@ -230,7 +230,15 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   // Extract the variant prop value from the description slot component
   const descriptionVariant = slots.description?.props.variant ?? 'inline'
 
-  const trailingVisualSlotId = slots.trailingVisual ? (slots.trailingVisual.props.id ?? trailingVisualId) : undefined
+  // Without a leading visual, a loading or inactive indicator replaces the trailing visual and renders with the
+  // generated id (see `VisualOrIndicator`).
+  const indicatorReplacesTrailingVisual =
+    Boolean(loading || (showInactiveIndicator && inactiveText)) && !slots.leadingVisual
+  const trailingVisualSlotId = slots.trailingVisual
+    ? indicatorReplacesTrailingVisual
+      ? trailingVisualId
+      : (slots.trailingVisual.props.id ?? trailingVisualId)
+    : undefined
   const hasDescriptionSlot = Boolean(slots.description)
   const consumerLabel = props['aria-label']
 

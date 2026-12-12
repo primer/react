@@ -83,6 +83,26 @@ describe('CheckboxGroup', () => {
     await expect.element(page.getByRole('group', {name: 'External label'})).toBeInTheDocument()
   })
 
+  it('keeps the legend caption and validation as descriptions when aria-labelledby replaces the label', async () => {
+    render(
+      <>
+        <h2 id="external-label">External label</h2>
+        <CheckboxGroup aria-labelledby="external-label">
+          <CheckboxGroup.Label>Choices</CheckboxGroup.Label>
+          <CheckboxGroup.Caption>Pick one</CheckboxGroup.Caption>
+          <CheckboxGroup.Validation variant="error">Required</CheckboxGroup.Validation>
+          <FormControl>
+            <Checkbox value="one" />
+            <FormControl.Label>Choice one</FormControl.Label>
+          </FormControl>
+        </CheckboxGroup>
+      </>,
+    )
+    await expect
+      .element(page.getByRole('group', {name: 'External label'}))
+      .toHaveAccessibleDescription('Required Pick one')
+  })
+
   it('omits aria-describedby on an unlabelled group without descriptions', async () => {
     render(
       <CheckboxGroup aria-labelledby="external-label">

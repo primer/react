@@ -96,6 +96,10 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
             ? {
                 disabled,
                 ['aria-labelledby']: ariaLabelledby,
+                // A consumer label replaces the legend, so keep its caption, required text and validation as descriptions
+                ['aria-describedby']: ariaLabelledby
+                  ? mergeIdRefs(validationMessageId, captionId, requiredMessageId)
+                  : undefined,
               }
             : {})}
         >
@@ -108,7 +112,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
                 */
             <legend className={classes.GroupLegend} data-legend-visible={isLegendVisible ? '' : undefined}>
               {slots.label}
-              {required && <VisuallyHidden>, required</VisuallyHidden>}
+              {required && <VisuallyHidden id={requiredMessageId}>, required</VisuallyHidden>}
               {slots.caption}
               {React.isValidElement(slots.validation) && slots.validation.props.children && (
                 <VisuallyHidden>{slots.validation.props.children}</VisuallyHidden>
