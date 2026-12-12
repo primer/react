@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useCallback} from 'react'
+import {forwardRef, useCallback} from 'react'
 import type {DialogButtonProps, DialogWidth, DialogHeight} from '../Dialog'
 import {Dialog} from '../Dialog'
 
@@ -90,13 +90,16 @@ export interface ConfirmationDialogProps {
   height?: DialogHeight
 }
 
+type Props = React.PropsWithChildren<ConfirmationDialogProps>
+
 /**
  * A ConfirmationDialog is a special kind of dialog with more rigid behavior. It
  * is used to confirm a user action. ConfirmationDialogs always have exactly
  * two buttons: one to cancel the action and one to confirm it. No custom
- * rendering capabilities are provided for ConfirmationDialog.
+ * rendering capabilities are provided for ConfirmationDialog. The ref targets
+ * the dialog element.
  */
-export const ConfirmationDialog: React.FC<React.PropsWithChildren<ConfirmationDialogProps>> = props => {
+export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref) => {
   const {
     onClose,
     title,
@@ -137,6 +140,7 @@ export const ConfirmationDialog: React.FC<React.PropsWithChildren<ConfirmationDi
   const footerButtons = [cancelButton, confirmButton]
   return (
     <Dialog
+      ref={ref}
       data-component="ConfirmationDialog"
       onClose={onClose}
       title={title}
@@ -149,4 +153,4 @@ export const ConfirmationDialog: React.FC<React.PropsWithChildren<ConfirmationDi
       {children}
     </Dialog>
   )
-}
+})

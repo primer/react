@@ -7,13 +7,8 @@ description: Use when designing a Primer React component API, reviewing an API-c
 
 ## Choose a path
 
-- **Design:** Read [ADR-026](../../../contributor-docs/adrs/adr-026-parts-based-composition.md). Load the modular design spectrum or slots guidance when those topics affect the decision. Skip the audit references unless a grade is requested.
-- **PR review:** Pin the base and head. Load the rubric and report only API changed by the diff.
-- **Whole-component grade:** Pin the source commit. Run `node script/component-api-checks.mjs <Component> --type-check`, then follow the rubric procedure and write the audit JSON. `node script/component-api-report.mjs <audit.json>` renders the scorecard.
-
-Read the component's own contract before judging it. Keep contract defects separate from ADR gaps, keep existing callback signatures, and prefer additive fixes.
-
-`scorecard-calculator.mjs` owns the checks; print them with `node script/component-api-checks.mjs catalog`. The rubric owns the procedure and scoring.
+- **Design:** Read [ADR-026](../../../contributor-docs/adrs/adr-026-parts-based-composition.md). Load the modular design spectrum or slots guidance when they affect the decision.
+- **Grade or PR review:** Follow the rubric procedure.
 
 ## References
 

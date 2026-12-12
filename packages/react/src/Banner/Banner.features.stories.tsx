@@ -403,3 +403,28 @@ export const ActionsLayoutInline = meta.story(() => {
     </Stack>
   )
 })
+
+export const WrappingActions = meta.story(() => {
+  return (
+    <Stack style={{maxWidth: '320px'}}>
+      <Banner
+        title="Short action labels"
+        description="Actions that fit stay on one row."
+        actionsLayout="stacked"
+        primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Upgrade</Banner.PrimaryAction>}
+        secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Compare plans</Banner.SecondaryAction>}
+      />
+      <Banner
+        title="Long action labels"
+        description="Actions that don't fit wrap onto the next row."
+        actionsLayout="stacked"
+        primaryAction={
+          <Banner.PrimaryAction onClick={action('Primary')}>Upgrade to GitHub Enterprise</Banner.PrimaryAction>
+        }
+        secondaryAction={
+          <Banner.SecondaryAction onClick={action('Secondary')}>Compare all available plans</Banner.SecondaryAction>
+        }
+      />
+    </Stack>
+  )
+})

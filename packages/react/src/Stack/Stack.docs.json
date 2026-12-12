@@ -57,15 +57,11 @@
         },
         {
           "name": "grow",
-          "type": "boolean | ResponsiveValue<boolean>",
-          "defaultValue": "false",
-          "description": "Allow item to keep size or expand to fill the available space"
+          "derive": true
         },
         {
           "name": "shrink",
-          "type": "boolean | ResponsiveValue<boolean>",
-          "defaultValue": "true",
-          "description": "Allow item to keep size or shrink to fit the available space"
+          "derive": true
         },
         {
           "name": "className",
