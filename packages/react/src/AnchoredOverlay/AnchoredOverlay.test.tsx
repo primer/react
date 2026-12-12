@@ -403,6 +403,28 @@ describe('AnchoredOverlay feature flag specific behavior', () => {
       expect(anchor!.getAttribute('popovertarget')).toBe(overlay!.getAttribute('id'))
     })
 
+    it('should point popovertarget at a consumer overlay id', () => {
+      const {baseElement} = render(
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+          <AnchoredOverlay
+            open
+            onOpen={() => {}}
+            onClose={() => {}}
+            renderAnchor={props => <Button {...props}>Anchor Button</Button>}
+            renderAs="popover"
+            overlayProps={{id: 'custom-overlay'}}
+          >
+            <button type="button">Focusable Child</button>
+          </AnchoredOverlay>
+        </FeatureFlags>,
+      )
+
+      const anchor = baseElement.querySelector('[aria-haspopup="true"]')
+      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+      expect(overlay).toHaveAttribute('id', 'custom-overlay')
+      expect(anchor).toHaveAttribute('popovertarget', 'custom-overlay')
+    })
+
     it('should not set popover attribute on overlay when renderAs is "portal"', () => {
       const {baseElement} = render(
         <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>

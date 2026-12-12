@@ -370,6 +370,31 @@ describe('Card', () => {
     })
   })
 
+  it('labels a section with the heading it renders', async () => {
+    render(
+      <>
+        <Card as="section">
+          <Card.Heading id="structured-heading">Structured</Card.Heading>
+        </Card>
+        <Card as="section">
+          <div>
+            <Card.Heading>Custom</Card.Heading>
+          </div>
+        </Card>
+        <Card as="section">
+          <p>No heading</p>
+        </Card>
+      </>,
+    )
+    await expect
+      .element(page.getByRole('region', {name: 'Structured'}))
+      .toHaveAttribute('aria-labelledby', 'structured-heading')
+    await expect.element(page.getByRole('region', {name: 'Custom'})).toBeInTheDocument()
+    await expect
+      .element(page.getByText('No heading').element().closest<HTMLElement>('section')!)
+      .not.toHaveAttribute('aria-labelledby')
+  })
+
   it('should render a heading as an h3 element', async () => {
     render(
       <Card>

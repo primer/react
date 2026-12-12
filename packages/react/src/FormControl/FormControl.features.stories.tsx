@@ -4,7 +4,7 @@ import Autocomplete from '../Autocomplete'
 import {Button} from '../Button'
 import Checkbox from '../Checkbox'
 import CheckboxGroup from '../CheckboxGroup'
-import FormControl from '.'
+import FormControl, {useFormControlForwardedProps} from '.'
 import Radio from '../Radio'
 import RadioGroup from '../RadioGroup'
 import Select from '../Select'
@@ -109,12 +109,12 @@ const CustomTextInput = (
   props: React.JSX.IntrinsicAttributes &
     React.ClassAttributes<HTMLInputElement> &
     React.InputHTMLAttributes<HTMLInputElement>,
-) => <input type="text" {...props} />
+) => <input type="text" {...useFormControlForwardedProps(props)} />
 const CustomCheckboxInput = (
   props: React.JSX.IntrinsicAttributes &
     React.ClassAttributes<HTMLInputElement> &
     React.InputHTMLAttributes<HTMLInputElement>,
-) => <input type="checkbox" {...props} />
+) => <input type="checkbox" {...useFormControlForwardedProps(props)} />
 
 export const WithCustomInput = meta.story(() => {
   const [value, setValue] = React.useState('mona lisa')
@@ -137,48 +137,31 @@ export const WithCustomInput = meta.story(() => {
 
   return (
     <div className={classes.GridContainer}>
-      <FormControl>
+      <FormControl id="custom-input">
         <FormControl.Label htmlFor="custom-input">GitHub handle</FormControl.Label>
-        <CustomTextInput
-          id="custom-input"
-          aria-describedby="custom-input-validation custom-input-caption"
-          aria-invalid={validationResult === 'noSpaces'}
-          onChange={handleInputChange}
-        />
+        <CustomTextInput aria-invalid={validationResult === 'noSpaces'} onChange={handleInputChange} />
         {validationResult === 'noSpaces' && (
-          <FormControl.Validation id="custom-input-validation" variant="error">
-            GitHub handles cannot contain spaces
-          </FormControl.Validation>
+          <FormControl.Validation variant="error">GitHub handles cannot contain spaces</FormControl.Validation>
         )}
         {validationResult === 'validName' && (
-          <FormControl.Validation id="custom-input-validation" variant="success">
-            Valid name
-          </FormControl.Validation>
+          <FormControl.Validation variant="success">Valid name</FormControl.Validation>
         )}
-        <FormControl.Caption id="custom-input-caption">
+        <FormControl.Caption>
           With or without &quot;@&quot;. For example &quot;monalisa&quot; or &quot;@monalisa&quot;
         </FormControl.Caption>
       </FormControl>
 
       <CheckboxGroup>
         <CheckboxGroup.Label>Checkboxes</CheckboxGroup.Label>
-        <FormControl layout="horizontal">
-          <CustomCheckboxInput
-            id="custom-checkbox-one"
-            aria-describedby="custom-checkbox-one-caption"
-            value="checkOne"
-          />
+        <FormControl id="custom-checkbox-one" layout="horizontal">
+          <CustomCheckboxInput value="checkOne" />
           <FormControl.Label htmlFor="custom-checkbox-one">Checkbox one</FormControl.Label>
-          <FormControl.Caption id="custom-checkbox-one-caption">Hint text for checkbox one</FormControl.Caption>
+          <FormControl.Caption>Hint text for checkbox one</FormControl.Caption>
         </FormControl>
-        <FormControl layout="horizontal">
-          <CustomCheckboxInput
-            id="custom-checkbox-two"
-            aria-describedby="custom-checkbox-two-caption"
-            value="checkTwo"
-          />
+        <FormControl id="custom-checkbox-two" layout="horizontal">
+          <CustomCheckboxInput value="checkTwo" />
           <FormControl.Label htmlFor="custom-checkbox-two">Checkbox two</FormControl.Label>
-          <FormControl.Caption id="custom-checkbox-two-caption">Hint text for checkbox two</FormControl.Caption>
+          <FormControl.Caption>Hint text for checkbox two</FormControl.Caption>
         </FormControl>
       </CheckboxGroup>
     </div>

@@ -3,6 +3,7 @@ import {clsx} from 'clsx'
 import TextInput from '../TextInput'
 import type {TextInputProps} from '../TextInput'
 import classes from './FilteredActionList.module.css'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 export interface FilteredActionListInputProps extends Partial<Omit<TextInputProps, 'onChange' | 'onKeyDown'>> {
   /** A ref assigned to the input. */
@@ -64,11 +65,11 @@ export function FilteredActionListInput({
         aria-autocomplete="list"
         aria-controls={listId}
         aria-label={placeholderText}
-        aria-describedby={inputDescriptionTextId}
         loaderPosition={'leading'}
         loading={loading}
         className={clsx(className, {[classes.FullScreenTextInput]: fullScreenOnNarrow})}
         {...restTextInputProps}
+        aria-describedby={mergeIdRefs(restTextInputProps['aria-describedby'], inputDescriptionTextId)}
       />
     </div>
   )

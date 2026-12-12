@@ -261,6 +261,18 @@ describe('Textarea', () => {
       await expect.element(textarea).toHaveAttribute('aria-invalid', 'false')
     })
 
+    it('lists consumer descriptions before the static message', async () => {
+      render(
+        <>
+          <span id="note">Note</span>
+          <Textarea characterLimit={100} aria-describedby="note note" />
+        </>,
+      )
+      const textarea = page.getByRole('textbox')
+      await expect.element(textarea).toHaveAccessibleDescription('Note You can enter up to 100 characters')
+      expect(textarea.element().getAttribute('aria-describedby')?.split(' ')).toHaveLength(2)
+    })
+
     it('should have aria-describedby pointing to static message', () => {
       const {container} = render(<Textarea characterLimit={100} />)
       const textarea = page.getByRole('textbox')

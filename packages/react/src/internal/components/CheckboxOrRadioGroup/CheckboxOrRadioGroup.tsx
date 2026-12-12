@@ -9,6 +9,7 @@ import VisuallyHidden from '../../../_VisuallyHidden'
 import {useSlots} from '../../../hooks/useSlots'
 import classes from './CheckboxOrRadioGroup.module.css'
 import {clsx} from 'clsx'
+import {mergeIdRefs} from '../../utils/idRefs'
 
 export type CheckboxOrRadioGroupProps = {
   /** Class name for custom styling */
@@ -94,6 +95,11 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
           {...(labelChild
             ? {
                 disabled,
+                ['aria-labelledby']: ariaLabelledby,
+                // A consumer label replaces the legend, so keep its caption, required text and validation as descriptions
+                ['aria-describedby']: ariaLabelledby
+                  ? mergeIdRefs(validationMessageId, captionId, requiredMessageId)
+                  : undefined,
               }
             : {})}
         >
@@ -106,7 +112,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
                 */
             <legend className={classes.GroupLegend} data-legend-visible={isLegendVisible ? '' : undefined}>
               {slots.label}
-              {required && <VisuallyHidden>, required</VisuallyHidden>}
+              {required && <VisuallyHidden id={requiredMessageId}>, required</VisuallyHidden>}
               {slots.caption}
               {React.isValidElement(slots.validation) && slots.validation.props.children && (
                 <VisuallyHidden>{slots.validation.props.children}</VisuallyHidden>
@@ -128,7 +134,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
             {...(!labelChild
               ? {
                   ['aria-labelledby']: ariaLabelledby,
-                  ['aria-describedby']: [validationMessageId, captionId, requiredMessageId].filter(Boolean).join(' '),
+                  ['aria-describedby']: mergeIdRefs(validationMessageId, captionId, requiredMessageId),
                   as: 'div',
                   role: 'group',
                 }

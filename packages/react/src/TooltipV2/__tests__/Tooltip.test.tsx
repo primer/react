@@ -224,6 +224,16 @@ describe('Tooltip', () => {
     await expect.element(page.getByTestId('keybinding-hint')).not.toBeInTheDocument()
   })
 
+  it('does not duplicate ids in the trigger description', () => {
+    HTMLRender(
+      <Tooltip text="Tooltip text">
+        <Button aria-describedby="external-description external-description">Button Text</Button>
+      </Tooltip>,
+    )
+    const tooltipId = page.getByText('Tooltip text').element().id
+    expect(page.getByRole('button').element()).toHaveAttribute('aria-describedby', `external-description ${tooltipId}`)
+  })
+
   it('should append tooltip id to existing aria-describedby value on the trigger element', () => {
     HTMLRender(<TooltipComponentWithExistingDescription />)
     const triggerEL = page.getByRole('button')

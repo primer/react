@@ -29,6 +29,7 @@ import type {ButtonProps, LinkButtonProps} from '../Button/types'
 import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
+import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
 import type {SelectPanelSingleSelection, SelectPanelMultiSelection, InitialLoadingType} from './types'
 import {
   isMultiSelectVariant,
@@ -952,9 +953,9 @@ function Panel({
   const mergedOverlayProps = useMemo(
     () => ({
       role: 'dialog' as const,
-      'aria-labelledby': titleId,
-      'aria-describedby': subtitle ? subtitleId : undefined,
       ...overlayProps,
+      'aria-labelledby': resolveLabelledBy(overlayProps ?? {}, titleId),
+      'aria-describedby': mergeIdRefs(overlayProps?.['aria-describedby'], subtitle ? subtitleId : undefined),
       ...(variant === 'modal'
         ? {
             top: '50vh' as const,
@@ -1053,9 +1054,7 @@ function Panel({
             {...listProps}
             variant={listProps.groupMetadata?.length ? 'horizontal-inset' : 'inset'}
             role="listbox"
-            // browsers give aria-labelledby precedence over aria-label so we need to make sure
-            // we don't accidentally override props.aria-label
-            aria-labelledby={listProps['aria-label'] ? undefined : titleId}
+            aria-labelledby={resolveLabelledBy(listProps, titleId)}
             aria-multiselectable={isMultiSelectVariant(selected) ? 'true' : 'false'}
             selectionVariant={isSingleSelectModal ? 'radio' : isMultiSelectVariant(selected) ? 'multiple' : 'single'}
             items={itemsToRender}

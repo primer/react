@@ -358,6 +358,24 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       await expect.element(page.getByRole('button', {name: 'Select items'})).toHaveAttribute('id', 'legacy-anchor')
     })
 
+    it('merges consumer overlay descriptions and lets consumer labelling replace the title', async () => {
+      render(
+        <>
+          <p id="panel-help">Pick any number</p>
+          <BasicSelectPanel
+            open
+            overlayProps={{'aria-label': 'Labels panel', 'aria-describedby': 'panel-help'}}
+            aria-labelledby="panel-help"
+          />
+        </>,
+      )
+
+      const dialog = page.getByRole('dialog', {name: 'Labels panel'})
+      await expect.element(dialog).not.toHaveAttribute('aria-labelledby')
+      await expect.element(dialog).toHaveAccessibleDescription('Pick any number test subtitle')
+      await expect.element(page.getByRole('listbox')).toHaveAttribute('aria-labelledby', 'panel-help')
+    })
+
     it('should call onActiveDescendantChanged when using keyboard while focusing on an item', async () => {
       // jest function
       const onActiveDescendantChanged = vi.fn()

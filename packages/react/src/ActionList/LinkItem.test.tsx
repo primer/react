@@ -48,6 +48,23 @@ describe('ActionList.LinkItem', () => {
     expect(animation.startTime).toBe(startTime)
   })
 
+  it('applies consumer labelling and merges consumer descriptions', async () => {
+    render(
+      <>
+        <span id="settings-hint">Opens in this tab</span>
+        <ActionList>
+          <ActionList.LinkItem href="#settings" aria-label="Open settings" aria-describedby="settings-hint">
+            Settings
+            <ActionList.Description>Account preferences</ActionList.Description>
+          </ActionList.LinkItem>
+        </ActionList>
+      </>,
+    )
+    const link = page.getByRole('link', {name: 'Open settings', exact: true})
+    await expect.element(link).not.toHaveAttribute('aria-labelledby')
+    await expect.element(link).toHaveAccessibleDescription('Opens in this tab Account preferences')
+  })
+
   it('updates link props and handlers without replacing the link', async () => {
     const originalClick = vi.fn()
     const updatedClick = vi.fn()

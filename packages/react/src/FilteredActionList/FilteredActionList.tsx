@@ -95,6 +95,7 @@ export function FilteredActionList({
 
   const listId = useId(actionListProps?.id)
   const inputDescriptionTextId = useId()
+  const selectAllCheckboxId = useId()
   const [isInputFocused, setIsInputFocused] = useState(false)
 
   const selectAllChecked = items.length > 0 && items.every(item => item.selected)
@@ -478,7 +479,7 @@ export function FilteredActionList({
       {onSelectAllChange !== undefined && (
         <div className={classes.SelectAllContainer} data-component="FilteredActionList.SelectAll">
           <Checkbox
-            id="select-all-checkbox"
+            id={selectAllCheckboxId}
             className={classes.SelectAllCheckbox}
             checked={selectAllChecked}
             indeterminate={selectAllIndeterminate}
@@ -487,7 +488,7 @@ export function FilteredActionList({
           />
           <label
             className={classes.SelectAllLabel}
-            htmlFor="select-all-checkbox"
+            htmlFor={selectAllCheckboxId}
             data-component="FilteredActionList.SelectAllLabel"
           >
             {selectAllLabelText}

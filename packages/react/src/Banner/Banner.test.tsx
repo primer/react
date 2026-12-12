@@ -137,6 +137,17 @@ describe('Banner', () => {
     await expect.element(page.getByRole('heading')).toHaveAttribute('id', 'custom-title-id')
   })
 
+  it('follows a custom Banner.Title id without aria-labelledby', async () => {
+    render(
+      <Banner>
+        <Banner.Title id="custom-title-id">Title with Custom ID</Banner.Title>
+      </Banner>,
+    )
+    await expect
+      .element(page.getByRole('region', {name: 'Title with Custom ID'}))
+      .toHaveAttribute('aria-labelledby', 'custom-title-id')
+  })
+
   it('should default the title to a h2', async () => {
     render(<Banner title="test" />)
     await expect.element(page.getByRole('heading', {level: 2})).toBeInTheDocument()

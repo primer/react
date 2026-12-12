@@ -12,6 +12,7 @@ import UnderlinePanels from './UnderlinePanels'
 import {AnchoredOverlay} from '../../AnchoredOverlay'
 import {implementsClassName, withExpectedConsoleError, withExpectedConsoleWarning} from '../../utils/testing'
 import classes from './UnderlinePanels.module.css'
+import {asSlot} from '../../utils/as-slot'
 
 const UnderlinePanelsMockComponent = (props: {'aria-label'?: string; 'aria-labelledby'?: string; id?: string}) => (
   <UnderlinePanels {...props}>
@@ -62,6 +63,42 @@ describe('UnderlinePanels', () => {
 
     expect(firstTab).toHaveAttribute('id', 'custom-id-tab-0')
     expect(firstPanel).toHaveAttribute('aria-labelledby', 'custom-id-tab-0')
+  })
+  it('follows consumer panel ids and labelling', () => {
+    render(
+      <UnderlinePanels aria-label="Select a tab">
+        <UnderlinePanels.Tab>Tab 1</UnderlinePanels.Tab>
+        <UnderlinePanels.Tab>Tab 2</UnderlinePanels.Tab>
+        <UnderlinePanels.Panel id="first-panel">Panel 1</UnderlinePanels.Panel>
+        <UnderlinePanels.Panel aria-label="Second panel">Panel 2</UnderlinePanels.Panel>
+      </UnderlinePanels>,
+    )
+
+    expect(screen.getByRole('tab', {name: 'Tab 1'})).toHaveAttribute('aria-controls', 'first-panel')
+    expect(screen.getByText('Panel 1')).toHaveAttribute('id', 'first-panel')
+    const secondPanel = screen.getByText('Panel 2')
+    expect(secondPanel).not.toHaveAttribute('aria-labelledby')
+    expect(secondPanel).toHaveAttribute('aria-label', 'Second panel')
+  })
+  it('follows an id set inside a wrapped panel and ignores inherited keys', () => {
+    const DetailsPanel = asSlot(
+      (props: React.ComponentProps<typeof UnderlinePanels.Panel>) => (
+        <UnderlinePanels.Panel {...props} id="details-panel" />
+      ),
+      UnderlinePanels.Panel,
+    )
+    render(
+      <UnderlinePanels aria-label="Select a tab">
+        <UnderlinePanels.Tab value="details">Details</UnderlinePanels.Tab>
+        <UnderlinePanels.Tab value="constructor">Constructor</UnderlinePanels.Tab>
+        <DetailsPanel value="details">Details panel</DetailsPanel>
+        <UnderlinePanels.Panel value="constructor">Constructor panel</UnderlinePanels.Panel>
+      </UnderlinePanels>,
+    )
+
+    expect(screen.getByRole('tab', {name: 'Details'})).toHaveAttribute('aria-controls', 'details-panel')
+    const constructorTab = screen.getByRole('tab', {name: 'Constructor'})
+    expect(document.getElementById(constructorTab.getAttribute('aria-controls')!)).not.toBeNull()
   })
   it('renders aria-label', () => {
     render(<UnderlinePanelsMockComponent aria-label="Select a tab" />)

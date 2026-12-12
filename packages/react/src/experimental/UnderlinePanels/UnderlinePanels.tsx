@@ -3,6 +3,7 @@ import React, {
   createContext,
   isValidElement,
   cloneElement,
+  useCallback,
   useContext,
   useState,
   useRef,
@@ -23,6 +24,7 @@ import {isSlot} from '../../utils/is-slot'
 import type {FCWithSlotMarker} from '../../utils/types'
 import {Tabs, useTab, useTabList, useTabPanel} from '../Tabs'
 import type {TabListHookProps} from '../Tabs/types'
+import {resolveLabelledBy} from '../../internal/utils/idRefs'
 
 export type UnderlinePanelsProps = {
   /**
@@ -128,10 +130,17 @@ type WithValue = {value?: string}
 type UnderlinePanelsContextValue = {
   iconsVisible: boolean
   loadingCounters: boolean | undefined
+  /** Consumer-provided panel IDs by panel value, so each tab's `aria-controls` follows its panel */
+  panelIds: PanelIds
+  registerPanelId?: (value: string, id: string) => () => void
 }
+type PanelIds = ReadonlyMap<string, string>
+// Shared when no panel sets an `id`, so a recomputed (but empty) map doesn't re-render memoized tabs
+const NO_PANEL_IDS: PanelIds = new Map()
 const UnderlinePanelsContext = createContext<UnderlinePanelsContextValue>({
   iconsVisible: true,
   loadingCounters: undefined,
+  panelIds: NO_PANEL_IDS,
 })
 
 const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
@@ -153,7 +162,7 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
   // called in the exact same order in every component render
   const parentId = useId(props.id)
 
-  const [tabs, tabPanels, tabsHaveIcons, selectedFromProps, tabValues, panelValues] = useMemo(() => {
+  const [tabs, tabPanels, tabsHaveIcons, selectedFromProps, tabValues, panelValues, childPanelIds] = useMemo(() => {
     // Derived in render (not an effect) to avoid an empty-tablist frame.
     const indices = {
       tab: 0,
@@ -179,6 +188,7 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
     const tabPanels: React.ReactNode[] = []
     const tabValues: string[] = []
     const panelValues: string[] = []
+    let panelIds: PanelIds = NO_PANEL_IDS
     let selectedFromProps: string | undefined
     for (const child of Children.toArray(childrenWithProps)) {
       if (!isValidElement(child)) continue
@@ -191,15 +201,18 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
         }
         tabs.push(child)
       } else if (child.type === Panel || isSlot(child, Panel)) {
-        const value = (child.props as WithValue).value
-        if (value !== undefined) panelValues.push(value)
+        const {value, id} = child.props as PanelProps & WithValue
+        if (value !== undefined) {
+          panelValues.push(value)
+          if (id) panelIds = new Map(panelIds).set(value, id)
+        }
         tabPanels.push(child)
       }
     }
 
     const tabsHaveIcons = tabs.some(tab => React.isValidElement(tab) && tab.props.icon)
 
-    return [tabs, tabPanels, tabsHaveIcons, selectedFromProps, tabValues, panelValues] as const
+    return [tabs, tabPanels, tabsHaveIcons, selectedFromProps, tabValues, panelValues, panelIds] as const
   }, [children])
 
   // Hand-rolled rather than `useControllableState` because of the third, back-compat
@@ -233,9 +246,26 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
     ref: listRef,
   } as TabListHookProps<HTMLUListElement>)
 
+  // Panels wrapped in other components can set an id the root can't read during render, so they also register it.
+  const [registeredPanelIds, setRegisteredPanelIds] = useState<PanelIds>(NO_PANEL_IDS)
+  const registerPanelId = useCallback((value: string, id: string) => {
+    setRegisteredPanelIds(ids => (ids.get(value) === id ? ids : new Map(ids).set(value, id)))
+    return () =>
+      setRegisteredPanelIds(ids => {
+        if (ids.get(value) !== id) return ids
+        const next = new Map(ids)
+        next.delete(value)
+        return next
+      })
+  }, [])
+  const panelIds = useMemo(
+    () => (registeredPanelIds.size ? new Map([...childPanelIds, ...registeredPanelIds]) : childPanelIds),
+    [childPanelIds, registeredPanelIds],
+  )
+
   const contextValue = useMemo<UnderlinePanelsContextValue>(
-    () => ({iconsVisible, loadingCounters}),
-    [iconsVisible, loadingCounters],
+    () => ({iconsVisible, loadingCounters, panelIds, registerPanelId}),
+    [iconsVisible, loadingCounters, panelIds, registerPanelId],
   )
 
   // Mirror iconsVisible into a ref so the list observer below can read it
@@ -354,8 +384,9 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
 }
 
 const TabImpl: FC<TabProps & WithValue> = ({onSelect, value, ...itemProps}) => {
-  const {loadingCounters} = useContext(UnderlinePanelsContext)
+  const {loadingCounters, panelIds} = useContext(UnderlinePanelsContext)
   const {tabProps} = useTab<HTMLButtonElement>({value: value ?? ''})
+  const panelId = panelIds.get(value ?? '') ?? tabProps['aria-controls']
   const {onKeyDown: tabOnKeyDown, onMouseDown: tabOnMouseDown, onFocus: tabOnFocus, ...restTabProps} = tabProps
 
   return (
@@ -363,6 +394,7 @@ const TabImpl: FC<TabProps & WithValue> = ({onSelect, value, ...itemProps}) => {
       as="button"
       {...itemProps}
       {...restTabProps}
+      aria-controls={panelId}
       type="button"
       onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
         if (!event.defaultPrevented && typeof onSelect === 'function') {
@@ -392,9 +424,20 @@ Tab.displayName = 'UnderlinePanels.Tab'
 
 const PanelImpl: FC<PanelProps & WithValue> = ({children, value, ...panelRest}) => {
   const {tabPanelProps} = useTabPanel<HTMLDivElement>({value: value ?? ''})
+  const {registerPanelId} = useContext(UnderlinePanelsContext)
+  const customId = panelRest.id
+  useIsomorphicLayoutEffect(() => {
+    if (!registerPanelId || !customId || value === undefined) return
+    return registerPanelId(value, customId)
+  }, [registerPanelId, customId, value])
 
   return (
-    <div {...panelRest} {...tabPanelProps}>
+    <div
+      {...panelRest}
+      {...tabPanelProps}
+      id={customId ?? tabPanelProps.id}
+      aria-labelledby={resolveLabelledBy(panelRest, tabPanelProps['aria-labelledby'])}
+    >
       {children}
     </div>
   )

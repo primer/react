@@ -106,7 +106,7 @@ const UnwrappedList = <As extends React.ElementType = 'ul'>(
       <Component
         className={clsx(classes.ActionList, className)}
         role={listRole}
-        aria-labelledby={ariaLabelledBy}
+        aria-labelledby={restProps['aria-label'] ? undefined : ariaLabelledBy}
         ref={mergedRef}
         data-component="ActionList"
         data-dividers={showDividers}

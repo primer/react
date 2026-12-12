@@ -1,6 +1,7 @@
 import {createContext, useContext} from 'react'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import type {FormControlProps} from './FormControl'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 export interface FormControlContext extends Pick<FormControlProps, 'disabled' | 'id' | 'required'> {
   captionId?: string
@@ -32,7 +33,7 @@ interface FormControlForwardedProps extends Pick<FormControlProps, 'disabled' | 
  * hook has no effect.
  *
  * @param externalProps The external props passed to this component. If provided, these props will be merged with the
- * `FormControl` props, with external props taking priority.
+ * `FormControl` props, with external props taking priority except for merged description IDs.
  */
 export function useFormControlForwardedProps<P>(externalProps: P): P & FormControlForwardedProps {
   const context = useContext(FormControlContext)
@@ -42,7 +43,11 @@ export function useFormControlForwardedProps<P>(externalProps: P): P & FormContr
     disabled: context.disabled,
     id: context.id,
     required: context.required,
-    ['aria-describedby']: [context.validationMessageId, context.captionId].filter(Boolean).join(' ') || undefined,
     ...externalProps,
+    ['aria-describedby']: mergeIdRefs(
+      (externalProps as FormControlForwardedProps | null | undefined)?.['aria-describedby'],
+      context.validationMessageId,
+      context.captionId,
+    ),
   }
 }

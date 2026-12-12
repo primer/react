@@ -11,6 +11,7 @@ import VisuallyHidden from '../_VisuallyHidden'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import Text from '../Text'
 import {clsx} from 'clsx'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 export const DEFAULT_TEXTAREA_ROWS = 7
 export const DEFAULT_TEXTAREA_COLS = 30
@@ -164,11 +165,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
               ...style,
             }}
             {...rest}
-            aria-describedby={
-              characterLimit
-                ? [characterCountStaticMessageId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined
-                : rest['aria-describedby']
-            }
+            aria-describedby={mergeIdRefs(
+              rest['aria-describedby'],
+              characterLimit ? characterCountStaticMessageId : undefined,
+            )}
           />
         </TextInputBaseWrapper>
         {characterLimit && (

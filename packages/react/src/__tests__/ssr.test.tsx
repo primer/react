@@ -6,6 +6,7 @@ import {describe, expect, it} from 'vitest'
 import {renderToString} from 'react-dom/server'
 import Portal from '../Portal'
 import Breadcrumbs from '../Breadcrumbs'
+import {Card} from '../Card'
 
 describe('server rendering', () => {
   it('has no DOM available', () => {
@@ -46,5 +47,19 @@ describe('server rendering', () => {
     expect(html).toMatch(/<li[^>]*data-overflow-menu=""[^>]*hidden=""/)
     expect(html).toContain('data-narrow-collapse')
     expect(html).not.toContain('data-hydrated')
+  })
+
+  it('labels a Card section with a nested heading before hydration', () => {
+    const html = renderToString(
+      <Card as="section">
+        <div>
+          <Card.Heading>Custom</Card.Heading>
+        </div>
+      </Card>,
+    )
+    const labelledBy = html.match(/<section[^>]*aria-labelledby="([^"]+)"/)?.[1]
+    const headingId = html.match(/<h3[^>]*id="([^"]+)"/)?.[1]
+    expect(labelledBy).toBeDefined()
+    expect(labelledBy).toBe(headingId)
   })
 })

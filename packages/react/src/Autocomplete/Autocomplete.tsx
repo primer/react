@@ -6,6 +6,7 @@ import AutocompleteInput from './AutocompleteInput'
 import AutocompleteMenu from './AutocompleteMenu'
 import AutocompleteOverlay from './AutocompleteOverlay'
 import {useId} from '../hooks/useId'
+import {useRegisteredId} from '../internal/hooks/useRegisteredId'
 
 type Action =
   | {type: 'showMenu' | 'isMenuDirectlyActivated'; payload: boolean}
@@ -75,6 +76,7 @@ const Autocomplete: FCWithSlotMarker<
     dispatch({type: 'selectedItemLength', payload: value})
   }, [])
   const id = useId(idProp)
+  const [popupId, registerPopup] = useRegisteredId()
 
   // Base context: refs, IDs, menu visibility, and callbacks
   // Changes when menu opens/closes or selection changes, but NOT on every keystroke
@@ -82,6 +84,8 @@ const Autocomplete: FCWithSlotMarker<
     () => ({
       activeDescendantRef,
       id,
+      popupId,
+      registerPopup,
       inputRef,
       scrollContainerRef,
       selectedItemLength,
@@ -94,6 +98,8 @@ const Autocomplete: FCWithSlotMarker<
     }),
     [
       id,
+      popupId,
+      registerPopup,
       selectedItemLength,
       setAutocompleteSuggestion,
       setInputValue,

@@ -3,8 +3,9 @@ import React, {type ForwardedRef, createContext, forwardRef, useContext} from 'r
 import classes from './Card.module.css'
 import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
 import {useId} from '../hooks/useId'
+import {useRegisterId, useRegisteredId, type RegisterId} from '../internal/hooks/useRegisteredId'
 
-type CardContextValue = {titleId?: string}
+type CardContextValue = {titleId?: string; registerTitle?: RegisterId}
 const CardContext = createContext<CardContextValue>({})
 
 type CardAs = 'div' | 'section'
@@ -167,14 +168,9 @@ function CardComponent<As extends CardAs>(
   const generatedId = useId()
   const titleId = as === 'section' ? generatedId : undefined
 
-  // Auto-wire aria-labelledby when as="section" unless consumer provides their own
-  if (as === 'section' && !('aria-label' in props) && !('aria-labelledby' in props)) {
-    ;(rest as Record<string, unknown>)['aria-labelledby'] = titleId
-  }
-
   let icon: React.ReactNode = null
   let image: React.ReactNode = null
-  let heading: React.ReactNode = null
+  let heading: React.ReactElement<HeadingProps> | null = null
   let description: React.ReactNode = null
   let metadata: React.ReactNode = null
   let menu: React.ReactNode = null
@@ -189,7 +185,7 @@ function CardComponent<As extends CardAs>(
     } else if (child.type === CardImage) {
       image = child
     } else if (child.type === CardHeading) {
-      heading = child
+      heading = child as React.ReactElement<HeadingProps>
     } else if (child.type === CardDescription) {
       description = child
     } else if (child.type === CardMetadata) {
@@ -200,6 +196,13 @@ function CardComponent<As extends CardAs>(
   }
 
   const hasSlotChildren = icon || image || heading || description || metadata || menu
+  const [registeredTitleId, registerTitle] = useRegisteredId(hasSlotChildren ? undefined : titleId)
+
+  // Auto-wire aria-labelledby when as="section" unless consumer provides their own. Structured content has its heading
+  // as a direct child; custom content can render `Card.Heading` anywhere, so it registers its id once rendered.
+  if (as === 'section' && !('aria-label' in props) && !('aria-labelledby' in props)) {
+    ;(rest as Record<string, unknown>)['aria-labelledby'] = heading ? (heading.props.id ?? titleId) : registeredTitleId
+  }
 
   const isEmpty = !hasSlotChildren && childArray.length === 0
 
@@ -209,7 +212,7 @@ function CardComponent<As extends CardAs>(
 
   if (!hasSlotChildren) {
     return (
-      <CardContext.Provider value={{titleId}}>
+      <CardContext.Provider value={{titleId, registerTitle}}>
         <Component
           ref={ref}
           className={clsx(classes.Card, className)}
@@ -311,7 +314,8 @@ const CardHeading = forwardRef<HTMLHeadingElement, HeadingProps>(function CardHe
   {as: Component = 'h3', children, className, id, ...rest},
   ref,
 ) {
-  const {titleId} = useContext(CardContext)
+  const {titleId, registerTitle} = useContext(CardContext)
+  useRegisterId(registerTitle, id ?? titleId)
   return (
     <Component
       {...rest}

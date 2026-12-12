@@ -63,6 +63,20 @@ describe('TextInputWithTokens', () => {
     expect(render(<TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} />)).toMatchSnapshot()
   })
 
+  it('lists consumer descriptions first, without duplicates', () => {
+    render(
+      <LabelledTextInputWithTokens
+        role="combobox"
+        aria-describedby="note note"
+        tokens={[{text: 'css', id: 'css'}]}
+        onTokenRemove={vi.fn()}
+      />,
+    )
+    const describedByIds = page.getByRole('combobox').element().getAttribute('aria-describedby')?.split(' ')
+    expect(describedByIds).toHaveLength(2)
+    expect(describedByIds?.[0]).toBe('note')
+  })
+
   it('announces selected token values when used as a combobox', () => {
     const onRemoveMock = vi.fn()
     render(

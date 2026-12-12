@@ -25,6 +25,33 @@ describe('FilteredActionList', () => {
     expect(onFocus).toHaveBeenCalledOnce()
   })
 
+  it('merges consumer input descriptions with the filter description', async () => {
+    render(
+      <>
+        <span id="filter-note">Note</span>
+        <FilteredActionList
+          items={items}
+          onFilterChange={vi.fn()}
+          textInputProps={{'aria-describedby': 'filter-note'}}
+        />
+      </>,
+    )
+    await expect
+      .element(page.getByRole('combobox'))
+      .toHaveAccessibleDescription('Note Items will be filtered as you type')
+  })
+
+  it('gives each select-all checkbox a unique id', async () => {
+    render(
+      <>
+        <FilteredActionList items={items} onFilterChange={vi.fn()} onSelectAllChange={vi.fn()} />
+        <FilteredActionList items={items} onFilterChange={vi.fn()} onSelectAllChange={vi.fn()} />
+      </>,
+    )
+    const [first, second] = page.getByRole('checkbox', {name: 'Select all'}).elements()
+    expect(first.id).not.toBe(second.id)
+  })
+
   it.each([
     {name: 'an element to an array', initiallyArray: false},
     {name: 'an array to an element', initiallyArray: true},

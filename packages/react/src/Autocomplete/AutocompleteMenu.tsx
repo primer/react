@@ -16,6 +16,7 @@ import VisuallyHidden from '../_VisuallyHidden'
 import {isElement} from 'react-is'
 
 import classes from './AutocompleteMenu.module.css'
+import {useRegisterId} from '../internal/hooks/useRegisteredId'
 
 type OnSelectedChange<T> = (item: T | T[]) => void
 export type AutocompleteMenuItem = MandateProps<ActionListItemProps, 'id'> & {
@@ -146,6 +147,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   const {
     activeDescendantRef,
     id,
+    registerPopup,
     inputRef,
     scrollContainerRef,
     setAutocompleteSuggestion,
@@ -285,6 +287,8 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
     allItemsToRenderRef.current = allItemsToRender
   })
 
+  useRegisterId(registerPopup, !loading && allItemsToRender.length ? `${id}-listbox` : `${id}-menu`)
+
   React.useEffect(() => {
     if (allItemsToRender.length === 0) {
       debounceAnnouncement(emptyStateText as string)
@@ -362,7 +366,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   }
 
   return (
-    <VisuallyHidden isVisible={showMenu} hidden={!showMenu}>
+    <VisuallyHidden id={`${id}-menu`} isVisible={showMenu} hidden={!showMenu}>
       {loading ? (
         <div className={classes.SpinnerWrapper}>
           <Spinner />
