@@ -4,6 +4,10 @@ import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
 
 export type UnderlineNavItemOwnProps = {
   /**
+   * Class name(s) for custom styling.
+   */
+  className?: string
+  /**
    * Primary content for the item.
    */
   children?: React.ReactNode

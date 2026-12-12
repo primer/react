@@ -3,6 +3,11 @@ import React, {useRef} from 'react'
 import {Button, IconButton, LinkButton} from '../../Button'
 import type {LinkButtonProps} from '../../Button'
 
+const RouterLink: React.FC<{
+  to: string
+  className?: string | ((state: {isActive: boolean}) => string)
+}> = () => null
+
 export function shouldAcceptOnlyAChildProp() {
   return <Button>child</Button>
 }
@@ -73,6 +78,16 @@ export function iconButtonOptionalProps() {
       <IconButton icon={StopIcon} aria-label="Stop icon" variant="danger" />
     </>
   )
+}
+
+export function iconButtonAcceptsStringClassNameFromCustomAs() {
+  return <IconButton as={RouterLink} to="/home" className="custom" icon={StopIcon} aria-label="Go home" />
+}
+
+export function iconButtonRejectsFunctionClassNameFromCustomAs() {
+  const activeClassName = ({isActive}: {isActive: boolean}) => (isActive ? 'active' : '')
+  // @ts-expect-error className is merged with Primer styles and must be a string
+  return <IconButton as={RouterLink} to="/home" className={activeClassName} icon={StopIcon} aria-label="Go home" />
 }
 
 export function iconButtonShouldNotAcceptOutlandishProps() {
