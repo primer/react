@@ -58,6 +58,13 @@ export type AnchoredOverlayWrapperAnchorProps =
   | AnchoredOverlayPropsWithoutAnchor
 
 interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'> {
+  /** @internal Preserves originating events for parts without changing configured callbacks. */
+  _privateOnOpenChange?: (
+    change:
+      | {open: true; reason: 'anchor-click'; event: React.MouseEvent<HTMLElement>}
+      | {open: true; reason: 'anchor-key-press'; event: React.KeyboardEvent<HTMLElement>}
+      | {open: false; reason: 'anchor-click' | 'close'; event: React.MouseEvent<HTMLElement>},
+  ) => void
   /**
    * Determines whether the overlay portion of the component should be shown or not.
    */
@@ -190,6 +197,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   closeButtonProps = defaultCloseButtonProps,
   renderAs = 'portal',
   cssAnchorPositioningSettings,
+  _privateOnOpenChange,
 }) => {
   const cssAnchorPositioningFlag = useFeatureFlag('primer_react_css_anchor_positioning')
   // Lazy initial state so feature detection runs once per mount on the client.
@@ -227,12 +235,13 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     (event: React.KeyboardEvent<HTMLElement>) => {
       if (!event.defaultPrevented) {
         if (!open && ['ArrowDown', 'ArrowUp', ' ', 'Enter'].includes(event.key)) {
-          onOpen?.('anchor-key-press', event)
+          if (_privateOnOpenChange) _privateOnOpenChange({open: true, reason: 'anchor-key-press', event})
+          else onOpen?.('anchor-key-press', event)
           event.preventDefault()
         }
       }
     },
-    [open, onOpen],
+    [open, onOpen, _privateOnOpenChange],
   )
   const onAnchorClick = useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
@@ -245,12 +254,14 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         event.preventDefault()
       }
       if (!open) {
-        onOpen?.('anchor-click')
+        if (_privateOnOpenChange) _privateOnOpenChange({open: true, reason: 'anchor-click', event})
+        else onOpen?.('anchor-click')
       } else {
-        onClose?.('anchor-click')
+        if (_privateOnOpenChange) _privateOnOpenChange({open: false, reason: 'anchor-click', event})
+        else onClose?.('anchor-click')
       }
     },
-    [open, onOpen, onClose, cssAnchorPositioning],
+    [open, onOpen, onClose, cssAnchorPositioning, _privateOnOpenChange],
   )
 
   const positionChange = (position: AnchorPosition | undefined) => {
@@ -463,8 +474,9 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
                   ? {'aria-labelledby': XButtonAriaLabelledBy, 'aria-label': undefined}
                   : {'aria-label': XButtonAriaLabel ?? 'Close', 'aria-labelledby': undefined})}
                 className={clsx(classes.ResponsiveCloseButton, closeButtonProps.className)}
-                onClick={() => {
-                  onClose('close')
+                onClick={event => {
+                  if (_privateOnOpenChange) _privateOnOpenChange({open: false, reason: 'close', event})
+                  else onClose('close')
                 }}
               />
             </div>

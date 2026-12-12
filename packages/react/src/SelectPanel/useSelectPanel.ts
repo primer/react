@@ -4,32 +4,73 @@ import {useId} from '../hooks/useId'
 import {invariant} from '../utils/invariant'
 
 export type SelectPanelValue = string | number
-export type SelectPanelDismissReason = 'anchor-click' | 'click-outside' | 'escape' | 'close' | 'back'
+export type SelectPanelDismissReason = 'toggle-popover' | 'outside-press' | 'escape-key' | 'close' | 'back'
 
 export type SelectPanelOpenChangeReason =
   | SelectPanelDismissReason
-  | 'anchor-key-press'
+  | 'trigger-keydown'
   | 'selection'
   | 'cancel'
   | 'submit'
+
+export type SelectPanelEvent = React.SyntheticEvent | Event
+
+export interface SelectPanelChange<Reason extends string> {
+  reason: Reason
+  event?: SelectPanelEvent
+}
+
+export interface SelectPanelOpenChange extends SelectPanelChange<SelectPanelOpenChangeReason> {
+  open: boolean
+  cancel(): void
+}
+
+export interface SelectPanelSelectedChange<T = SelectPanelValue> extends SelectPanelChange<'selection' | 'clear'> {
+  selected: T[]
+  cancel(): void
+}
+
+export interface SelectPanelFilterChange {
+  reason: 'input'
+  value: string
+  event: React.ChangeEvent<HTMLInputElement> | null
+  cancel(): void
+}
+
+function requestChange<Change>(
+  change: Change,
+  callback: ((change: Change & {cancel(): void}) => void) | undefined,
+  apply: () => void,
+) {
+  const status = {canceled: false}
+  callback?.({
+    ...change,
+    cancel: () => {
+      status.canceled = true
+    },
+  })
+  if (status.canceled) return false
+  apply()
+  return true
+}
 
 export interface SelectPanelStateOptions<T = SelectPanelValue> {
   id?: string
   open?: boolean
   defaultOpen?: boolean
-  onOpenChange?: (open: boolean, reason: SelectPanelOpenChangeReason) => void
+  onOpenChange?: (change: SelectPanelOpenChange) => void
   selected?: T[]
   defaultSelected?: T[]
-  onSelectedChange?: (selected: T[]) => void
-  onSubmit?: (selected: T[]) => void
-  onCancel?: () => void
-  onDismiss?: (reason: SelectPanelDismissReason) => void
+  onSelectedChange?: (change: SelectPanelSelectedChange<T>) => void
+  onSubmit?: (change: SelectPanelChange<'submit'> & {selected: T[]}) => void
+  onCancel?: (change: SelectPanelChange<'cancel'>) => void
+  onDismiss?: (change: SelectPanelChange<SelectPanelDismissReason>) => void
   selectionMode?: 'single' | 'multiple'
   closeOnSelect?: boolean
   focusStrategy?: 'active-descendant' | 'roving'
   filterValue?: string
   defaultFilterValue?: string
-  onFilterChange?: (value: string, event: React.ChangeEvent<HTMLInputElement> | null) => void
+  onFilterChange?: (change: SelectPanelFilterChange) => void
   isItemEqual?: (first: T, second: T) => boolean
   isItemDisabled?: (item: T) => boolean
 }
@@ -77,7 +118,6 @@ export function useSelectPanel<T = SelectPanelValue>({
     name: 'SelectPanel.selected',
     value: controlledSelected,
     defaultValue: defaultSelected,
-    onChange: onSelectedChange,
   })
   const [filterValue, setFilter] = useControllableState({
     name: 'SelectPanel.filterValue',
@@ -109,48 +149,71 @@ export function useSelectPanel<T = SelectPanelValue>({
 
   // Request the change; when open is controlled, the caller decides whether to apply it.
   const requestOpenChange = React.useCallback(
-    (nextOpen: boolean, reason: SelectPanelOpenChangeReason) => {
-      if (nextOpen === open) return
-      setOpen(nextOpen)
-      onOpenChange?.(nextOpen, reason)
+    (nextOpen: boolean, reason: SelectPanelOpenChangeReason, event?: SelectPanelEvent) => {
+      if (nextOpen === open) return true
+      return requestChange({open: nextOpen, reason, event}, onOpenChange, () => setOpen(nextOpen))
     },
     [onOpenChange, open, setOpen],
   )
 
   const selectItem = React.useCallback(
-    (item: T) => {
+    (item: T, event?: SelectPanelEvent) => {
       if (isItemDisabled?.(item)) return
-      setSelected(getSelectedItems(selected, item, selectionMode, isItemEqual))
-      if (closeOnSelect) requestOpenChange(false, 'selection')
+      const nextSelected = getSelectedItems(selected, item, selectionMode, isItemEqual)
+      const accepted = requestChange(
+        {selected: nextSelected, reason: 'selection' as const, event},
+        onSelectedChange,
+        () => setSelected(nextSelected),
+      )
+      if (accepted && closeOnSelect) requestOpenChange(false, 'selection', event)
     },
-    [closeOnSelect, isItemDisabled, isItemEqual, requestOpenChange, selected, selectionMode, setSelected],
+    [
+      closeOnSelect,
+      isItemDisabled,
+      isItemEqual,
+      requestOpenChange,
+      selected,
+      selectionMode,
+      setSelected,
+      onSelectedChange,
+    ],
   )
 
-  const submit = React.useCallback(() => {
-    onSubmit?.(selected)
-    requestOpenChange(false, 'submit')
-  }, [onSubmit, requestOpenChange, selected])
+  const submit = React.useCallback(
+    (event?: SelectPanelEvent) => {
+      onSubmit?.({selected, reason: 'submit', event})
+      requestOpenChange(false, 'submit', event)
+    },
+    [onSubmit, requestOpenChange, selected],
+  )
 
   // Cancel closes the panel without restoring the previous selection.
-  const cancel = React.useCallback(() => {
-    onCancel?.()
-    requestOpenChange(false, 'cancel')
-  }, [onCancel, requestOpenChange])
+  const cancel = React.useCallback(
+    (event?: SelectPanelEvent) => {
+      onCancel?.({reason: 'cancel', event})
+      requestOpenChange(false, 'cancel', event)
+    },
+    [onCancel, requestOpenChange],
+  )
 
   const dismiss = React.useCallback(
-    (reason: SelectPanelDismissReason) => {
-      onDismiss?.(reason)
-      requestOpenChange(false, reason)
+    (reason: SelectPanelDismissReason, event?: SelectPanelEvent) => {
+      onDismiss?.({reason, event})
+      return requestOpenChange(false, reason, event)
     },
     [onDismiss, requestOpenChange],
   )
 
-  const clearSelection = React.useCallback(() => setSelected([]), [setSelected])
+  const clearSelection = React.useCallback(
+    (event?: SelectPanelEvent) => {
+      requestChange({selected: [], reason: 'clear' as const, event}, onSelectedChange, () => setSelected([]))
+    },
+    [setSelected, onSelectedChange],
+  )
 
   const setFilterValue = React.useCallback(
     (value: string, event: React.ChangeEvent<HTMLInputElement> | null) => {
-      setFilter(value)
-      onFilterChange?.(value, event)
+      requestChange({value, reason: 'input' as const, event}, onFilterChange, () => setFilter(value))
     },
     [onFilterChange, setFilter],
   )

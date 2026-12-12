@@ -12,6 +12,8 @@ import {GroupHeadingTrailingAction} from './GroupHeadingTrailingAction'
 import {LeadingVisual} from './Visuals'
 import {useFeatureFlag} from '../FeatureFlags'
 import {GroupContext} from './GroupContext'
+import {PartElement} from '../internal/components/Part'
+import {usePartScope} from '../internal/components/PartContext'
 
 const GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG = 'primer_react_action_list_group_heading_trailing_action'
 const GROUP_HEADING_LEADING_VISUAL_FEATURE_FLAG = 'primer_react_action_list_group_heading_leading_visual'
@@ -83,6 +85,7 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
   'aria-label': ariaLabel,
   ...props
 }) => {
+  const Container = usePartScope('group') ? PartElement : 'li'
   const id = useId()
   const {role: listRole} = React.useContext(ListContext)
 
@@ -103,7 +106,7 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
   }
 
   return (
-    <li
+    <Container
       className={clsx(className, groupClasses.Group)}
       data-component="ActionList.Group"
       role={listRole ? 'none' : undefined}
@@ -128,7 +131,7 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
           {slots.groupHeading ? childrenWithoutSlots : props.children}
         </ul>
       </GroupContext.Provider>
-    </li>
+    </Container>
   )
 }
 

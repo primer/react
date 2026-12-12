@@ -11,11 +11,21 @@ import {ParentPanelContext, SelectPanelDialogContext, useSelectPanelContext} fro
 import classes from './SelectPanelOverlay.module.css'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
 import {warning} from '../utils/warning'
+import {Part, type PartProps, type PartComponent} from '../internal/components/Part'
+import type {SelectPanelEvent} from './useSelectPanel'
+import type {AriaRole} from '../utils/types'
 
-export interface SelectPanelOverlayProps
+export interface OverlayOwnProps
   extends Omit<
     AnchoredOverlayProps,
-    'open' | 'renderAnchor' | 'anchorRef' | 'onOpen' | 'onClose' | 'focusZoneSettings' | 'variant'
+    | 'open'
+    | 'renderAnchor'
+    | 'anchorRef'
+    | 'onOpen'
+    | 'onClose'
+    | 'focusZoneSettings'
+    | 'variant'
+    | '_privateOnOpenChange'
   > {
   renderAnchor?: AnchoredOverlayProps['renderAnchor']
   anchorRef?: React.RefObject<HTMLElement | null>
@@ -29,7 +39,13 @@ export interface SelectPanelOverlayProps
     narrow?: 'anchored' | 'fullscreen' | 'bottom-sheet'
   }
   children?: React.ReactNode
+  role?: AriaRole
 }
+
+export interface SelectPanelOverlayState {
+  open: boolean
+}
+export type SelectPanelOverlayProps = PartProps<'div', OverlayOwnProps, SelectPanelOverlayState>
 
 function restoreParentFocus(
   anchor: HTMLElement | null,
@@ -43,25 +59,44 @@ function restoreParentFocus(
   }
 }
 
-export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
-  children,
-  renderAnchor = null,
-  anchorRef: suppliedAnchorRef,
-  onOpen,
-  onClose,
-  overlayProps,
-  focusTrapSettings,
-  variant,
-  className,
-  cssAnchorPositioningSettings,
-  ...props
-}) => {
+export const SelectPanelOverlay = React.forwardRef<HTMLDivElement, SelectPanelOverlayProps>(function SelectPanelOverlay(
+  {
+    as,
+    render,
+    children,
+    renderAnchor = null,
+    anchorRef: suppliedAnchorRef,
+    onOpen,
+    onClose,
+    overlayProps,
+    focusTrapSettings,
+    variant,
+    className,
+    cssAnchorPositioningSettings,
+    width = 'medium',
+    height,
+    align,
+    side,
+    anchorOffset,
+    alignmentOffset,
+    displayInViewport,
+    anchorId,
+    preventOverflow,
+    pinPosition,
+    onPositionChange,
+    displayCloseButton = false,
+    closeButtonProps,
+    renderAs,
+    ...props
+  },
+  forwardedRef,
+) {
   const state = useSelectPanelContext()
   const parent = React.useContext(ParentPanelContext)
   const anchorRef = suppliedAnchorRef ?? state.anchorRef
   const overlayRef = React.useRef<HTMLDivElement>(null)
-  const ref = useMergedRefs(overlayRef, overlayProps?.ref ?? null)
-  const panelId = overlayProps?.id ?? `${state.id}-panel`
+  const ref = useMergedRefs(overlayRef, useMergedRefs(forwardedRef, overlayProps?.ref ?? null))
+  const panelId = overlayProps?.id ?? props.id ?? `${state.id}-panel`
   const {setPanelId, dismiss, requestOpenChange} = state
   const parentInputRef = parent?.inputRef
   const parentAnchorRef = parent?.anchorRef
@@ -85,10 +120,11 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   }, [state.open, state.labelledBy, state.labelledByRef])
 
   useLayoutEffect(() => {
-    if (state.panelId !== panelId) {
-      setPanelId(panelId)
+    const renderedId = overlayRef.current?.id ?? panelId
+    if (state.panelId !== renderedId) {
+      setPanelId(renderedId)
     }
-  }, [panelId, state.panelId, setPanelId])
+  })
 
   React.useEffect(() => {
     if (!state.open || !parentInputRef || !parentAnchorRef) return
@@ -102,20 +138,28 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   const handleOpen = React.useCallback<NonNullable<AnchoredOverlayProps['onOpen']>>(
     (gesture, event) => {
       if (onOpen) onOpen(gesture, event)
-      else requestOpenChange(true, gesture)
+      else requestOpenChange(true, gesture === 'anchor-click' ? 'toggle-popover' : 'trigger-keydown', event)
     },
     [onOpen, requestOpenChange],
   )
-  const handleClose = React.useCallback<NonNullable<AnchoredOverlayProps['onClose']>>(
-    (...args) => {
-      if (onClose) return onClose(...args)
-      return dismiss(args[0])
+  const handleClose = React.useCallback(
+    (gesture: Parameters<NonNullable<AnchoredOverlayProps['onClose']>>[0], event?: SelectPanelEvent) => {
+      if (onClose) return onClose(gesture)
+      return dismiss(
+        gesture === 'anchor-click'
+          ? 'toggle-popover'
+          : gesture === 'escape'
+            ? 'escape-key'
+            : gesture === 'click-outside'
+              ? 'outside-press'
+              : gesture,
+        event,
+      )
     },
     [onClose, dismiss],
   )
   const handleEscape = (event: KeyboardEvent) => {
-    if (overlayProps?.onEscape) overlayProps.onEscape(event)
-    else handleClose('escape')
+    handleClose('escape', event)
     event.preventDefault()
   }
   const handleClickOutside = (event: TouchOrMouseEvent) => {
@@ -145,16 +189,26 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
       )
       event.stopPropagation()
     }
-    if (overlayProps?.onClickOutside) overlayProps.onClickOutside(event)
-    else handleClose('click-outside')
+    handleClose('click-outside', event)
     // Stop this click from closing parent panels too.
     event.preventDefault()
   }
 
   const anchoredOverlayProps: AnchoredOverlayProps = {
-    width: 'medium',
-    displayCloseButton: false,
-    ...props,
+    width,
+    height,
+    align,
+    side,
+    anchorOffset,
+    alignmentOffset,
+    displayInViewport,
+    anchorId,
+    preventOverflow,
+    pinPosition,
+    onPositionChange,
+    displayCloseButton,
+    closeButtonProps,
+    renderAs,
     className,
     open: state.open,
     renderAnchor,
@@ -166,6 +220,15 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     },
     onOpen: handleOpen,
     onClose: handleClose,
+    _privateOnOpenChange: change => {
+      if (change.open) {
+        if (onOpen) onOpen(change.reason, change.reason === 'anchor-key-press' ? change.event : undefined)
+        else
+          requestOpenChange(true, change.reason === 'anchor-click' ? 'toggle-popover' : 'trigger-keydown', change.event)
+      } else {
+        handleClose(change.reason, change.event)
+      }
+    },
     variant: {
       regular: 'anchored',
       narrow: responsiveVariant.narrow === 'fullscreen' ? 'fullscreen' : 'anchored',
@@ -179,10 +242,15 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     overlayProps: {
       role: 'dialog',
       'aria-modal': true,
-      'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
+      'aria-labelledby': (
+        overlayProps && 'aria-label' in overlayProps ? overlayProps['aria-label'] : props['aria-label']
+      )
+        ? undefined
+        : state.labelledBy,
       'aria-describedby': state.describedBy,
       initialFocusRef: state.inputRef,
       ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
+      ...props,
       ...overlayProps,
       id: panelId,
       ignoreClickRefs: [anchorRef, ...(overlayProps?.ignoreClickRefs ?? [])],
@@ -195,7 +263,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   }
 
   return (
-    <>
+    <Part as={as} render={render} defaultAs="div" state={{open: state.open}} scope="overlay">
       {/* Keep the backdrop in the same portal root as the panel, outside the surrounding page layout. */}
       {state.open && positionedByViewport ? (
         <Portal containerName={overlayProps?.portalContainerName}>
@@ -212,6 +280,6 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
           <FormControlContext.Provider value={null}>{children}</FormControlContext.Provider>
         </SelectPanelDialogContext.Provider>
       </AnchoredOverlay>
-    </>
+    </Part>
   )
-}
+}) as PartComponent<'div', OverlayOwnProps, SelectPanelOverlayState>

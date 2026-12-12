@@ -11,6 +11,8 @@ import classes from './Overlay.module.css'
 import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
 import type {heightMap, widthMap} from './constants'
+import {PartElement} from '../internal/components/Part'
+import {usePartScope} from '../internal/components/PartContext'
 
 type StyledOverlayProps = {
   /**
@@ -144,8 +146,9 @@ export const BaseOverlay = React.forwardRef(
     forwardedRef,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): ReactElement<any> => {
+    const Element = usePartScope('overlay') ? PartElement : Component
     return (
-      <Component
+      <Element
         {...rest}
         ref={forwardedRef}
         style={

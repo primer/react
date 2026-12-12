@@ -3,6 +3,8 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {SelectPanel} from './SelectPanel'
 import {FeatureFlags} from '../FeatureFlags'
+import {Button} from '../Button'
+import type {SelectPanelValue} from './useSelectPanel'
 
 export default {
   title: 'Components/SelectPanel/Composition',
@@ -10,6 +12,57 @@ export default {
 } satisfies Meta<typeof SelectPanel.Root>
 
 type Story = StoryObj<typeof SelectPanel.Root>
+
+export const CustomRendering: Story = {
+  render: function CustomRenderingExample() {
+    const [selected, setSelected] = React.useState<SelectPanelValue[]>([])
+    const [query, setQuery] = React.useState('')
+    const fruits = ['Apple', 'Orange', 'Pear'].filter(fruit => fruit.toLowerCase().includes(query.toLowerCase()))
+    return (
+      <SelectPanel.Root
+        selectionMode="multiple"
+        selected={selected}
+        onSelectedChange={change => {
+          if (change.selected.length > 2) change.cancel()
+          else setSelected(change.selected)
+        }}
+        filterValue={query}
+        onFilterChange={({value}) => setQuery(value)}
+      >
+        <SelectPanel.Trigger render={<Button variant="primary" />}>
+          Choose fruit ({selected.length})
+        </SelectPanel.Trigger>
+        <SelectPanel.Overlay>
+          <SelectPanel.Content>
+            <SelectPanel.Header as="header">
+              <SelectPanel.Title as="h2">Fruit</SelectPanel.Title>
+              <SelectPanel.CloseButton />
+            </SelectPanel.Header>
+            <SelectPanel.Description>Choose up to two favorites.</SelectPanel.Description>
+            <SelectPanel.SearchInput aria-label="Filter fruit" />
+            <SelectPanel.List>
+              {fruits.map(fruit => (
+                <SelectPanel.Item key={fruit} value={fruit}>
+                  {fruit}
+                </SelectPanel.Item>
+              ))}
+            </SelectPanel.List>
+          </SelectPanel.Content>
+        </SelectPanel.Overlay>
+      </SelectPanel.Root>
+    )
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', {name: 'Choose fruit (0)'}))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('option', {name: 'Apple'}))
+    await userEvent.click(body.getByRole('option', {name: 'Orange'}))
+    await userEvent.click(body.getByRole('option', {name: 'Pear'}))
+    await expect(body.getByRole('option', {name: 'Pear'})).toHaveAttribute('aria-selected', 'false')
+    await expect(canvas.getByRole('button', {name: 'Choose fruit (2)'})).toBeVisible()
+  },
+}
 
 export const CustomLayout: Story = {
   render: () => (

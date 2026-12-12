@@ -1,12 +1,64 @@
 import {act, renderHook} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import type {ItemInput} from '../FilteredActionList'
-import {getSelectedItems, useSelectPanel, type SelectPanelValue} from './useSelectPanel'
+import {getSelectedItems, useSelectPanel, type SelectPanelValue, type SelectPanelOpenChange} from './useSelectPanel'
 import {areItemsEqual} from '../internal/selectPanelSelection'
 
 const first: ItemInput = {id: 'first', text: 'First'}
 
 describe('SelectPanel selection state', () => {
+  it('cancels uncontrolled opening and forwards the originating event', () => {
+    const event = new MouseEvent('click')
+    const onOpenChange = vi.fn<(change: SelectPanelOpenChange) => void>(change => change.cancel())
+    const {result} = renderHook(() => useSelectPanel({onOpenChange}))
+    act(() => result.current.requestOpenChange(true, 'toggle-popover', event))
+    expect(result.current.open).toBe(false)
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({open: true, reason: 'toggle-popover', event}))
+  })
+
+  it('does not close or change selection when selection is cancelled', () => {
+    const onOpenChange = vi.fn()
+    const {result} = renderHook(() =>
+      useSelectPanel({
+        defaultOpen: true,
+        defaultSelected: ['first'],
+        closeOnSelect: true,
+        onSelectedChange: change => change.cancel(),
+        onOpenChange,
+      }),
+    )
+    act(() => result.current.selectItem('second'))
+    expect(result.current.selected).toEqual(['first'])
+    expect(result.current.open).toBe(true)
+    expect(onOpenChange).not.toHaveBeenCalled()
+    act(() => result.current.clearSelection())
+    expect(result.current.selected).toEqual(['first'])
+  })
+
+  it('can cancel closing independently of accepting a selection', () => {
+    const {result} = renderHook(() =>
+      useSelectPanel({
+        defaultOpen: true,
+        closeOnSelect: true,
+        onOpenChange: change => change.cancel(),
+      }),
+    )
+    act(() => result.current.selectItem('first'))
+    expect(result.current.selected).toEqual(['first'])
+    expect(result.current.open).toBe(true)
+  })
+
+  it('can reject query changes without taking control of the query', () => {
+    const {result} = renderHook(() =>
+      useSelectPanel({
+        defaultFilterValue: 'first',
+        onFilterChange: change => change.cancel(),
+      }),
+    )
+    act(() => result.current.setFilterValue('second', null))
+    expect(result.current.filterValue).toBe('first')
+  })
+
   it('uses stable ids when result objects are recreated', () => {
     expect(getSelectedItems([first], {...first}, 'multiple', areItemsEqual)).toEqual([])
     expect(getSelectedItems([first], {...first}, 'single', areItemsEqual)).toEqual([])
@@ -38,7 +90,7 @@ describe('SelectPanel selection state', () => {
     act(() => result.current.selectItem('first'))
     expect(result.current.selected).toEqual(['first'])
     expect(result.current.open).toBe(true)
-    expect(onSelectedChange).toHaveBeenCalledWith(['first'])
+    expect(onSelectedChange).toHaveBeenCalledWith(expect.objectContaining({selected: ['first'], reason: 'selection'}))
     expect(onSubmit).not.toHaveBeenCalled()
     expect(onOpenChange).not.toHaveBeenCalled()
   })
@@ -51,7 +103,7 @@ describe('SelectPanel selection state', () => {
     )
     act(() => result.current.selectItem('first'))
     expect(result.current.open).toBe(false)
-    expect(onOpenChange).toHaveBeenCalledWith(false, 'selection')
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({open: false, reason: 'selection'}))
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -72,8 +124,8 @@ describe('SelectPanel selection state', () => {
       {initialProps: {selected: ['first'], open: true}},
     )
     act(() => result.current.selectItem('second'))
-    expect(onSelectedChange).toHaveBeenCalledWith(['second'])
-    expect(onOpenChange).toHaveBeenCalledWith(false, 'selection')
+    expect(onSelectedChange).toHaveBeenCalledWith(expect.objectContaining({selected: ['second']}))
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({open: false, reason: 'selection'}))
     expect(result.current.selected).toEqual(['first'])
     expect(result.current.open).toBe(true)
     rerender({selected: ['second'], open: false})
@@ -106,7 +158,9 @@ describe('SelectPanel selection state', () => {
     act(() => result.current.setFilterValue('second', null))
     expect(result.current.filterValue).toBe('second')
     expect(result.current.selected).toEqual(['first'])
-    expect(onFilterChange).toHaveBeenCalledWith('second', null)
+    expect(onFilterChange).toHaveBeenCalledWith(
+      expect.objectContaining({value: 'second', reason: 'input', event: null}),
+    )
   })
 
   it('submits the current selection without clearing the query or changing its owner', () => {
@@ -119,8 +173,8 @@ describe('SelectPanel selection state', () => {
     )
     act(() => result.current.selectItem('second'))
     act(() => result.current.submit())
-    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(['second'])
-    expect(onOpenChange).toHaveBeenCalledWith(false, 'submit')
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({selected: ['second'], reason: 'submit', event: undefined})
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({open: false, reason: 'submit'}))
     expect(onCancel).not.toHaveBeenCalled()
     expect(onDismiss).not.toHaveBeenCalled()
     expect(result.current.selected).toEqual(['second'])
@@ -138,11 +192,11 @@ describe('SelectPanel selection state', () => {
     act(() => result.current.cancel())
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onDismiss).not.toHaveBeenCalled()
-    expect(onOpenChange).toHaveBeenCalledWith(false, 'cancel')
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({open: false, reason: 'cancel'}))
     expect(result.current.selected).toEqual(['second'])
   })
 
-  it.each(['close', 'escape', 'click-outside', 'anchor-click', 'back'] as const)(
+  it.each(['close', 'escape-key', 'outside-press', 'toggle-popover', 'back'] as const)(
     'reports %s as dismissal rather than cancellation or submission',
     reason => {
       const onDismiss = vi.fn()
@@ -153,8 +207,8 @@ describe('SelectPanel selection state', () => {
         useSelectPanel({defaultOpen: true, onDismiss, onCancel, onSubmit, onOpenChange}),
       )
       act(() => result.current.dismiss(reason))
-      expect(onDismiss).toHaveBeenCalledWith(reason)
-      expect(onOpenChange).toHaveBeenCalledWith(false, reason)
+      expect(onDismiss).toHaveBeenCalledWith({reason, event: undefined})
+      expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({open: false, reason}))
       expect(onCancel).not.toHaveBeenCalled()
       expect(onSubmit).not.toHaveBeenCalled()
     },
@@ -171,7 +225,7 @@ describe('SelectPanel selection state', () => {
       }),
     )
     act(() => result.current.clearSelection())
-    expect(onSelectedChange).toHaveBeenCalledWith([])
+    expect(onSelectedChange).toHaveBeenCalledWith(expect.objectContaining({selected: [], reason: 'clear'}))
     expect(result.current.selected).toEqual(['first'])
     expect(result.current.filterValue).toBe('query')
     expect(result.current.open).toBe(true)
