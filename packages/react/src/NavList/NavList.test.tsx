@@ -200,6 +200,31 @@ describe('NavList.Item', () => {
 })
 
 describe('NavList.Item with NavList.SubNav', () => {
+  it('calls onClick before toggling the sub-nav, and skips the toggle when onClick prevents the default action', async () => {
+    const onClick = vi.fn((event: React.MouseEvent) => {
+      if (onClick.mock.calls.length > 1) event.preventDefault()
+    })
+    render(
+      <NavList>
+        <NavList.Item onClick={onClick}>
+          Item
+          <NavList.SubNav>
+            <NavList.Item href="#">Sub Item</NavList.Item>
+          </NavList.SubNav>
+        </NavList.Item>
+      </NavList>,
+    )
+    const toggle = page.getByRole('button', {name: 'Item'})
+
+    await userEvent.click(toggle)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(toggle)
+    expect(onClick).toHaveBeenCalledTimes(2)
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
   function NavListWithSubNav() {
     return (
       <NavList>

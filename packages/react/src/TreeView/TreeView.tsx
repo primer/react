@@ -311,6 +311,7 @@ const ItemImpl = fixedForwardRef(
       'aria-labelledby': ariaLabelledby,
       secondaryActions,
       as: Component,
+      onClick,
       ...restProps
     }: TreeViewItemProps<As>,
     ref: React.ForwardedRef<unknown>,
@@ -468,10 +469,16 @@ const ItemImpl = fixedForwardRef(
         }}
         onBlur={() => setIsFocused(false)}
         onClick={(event: React.MouseEvent<HTMLElement>) => {
-          if (onSelect) {
-            onSelect(event)
-          } else {
-            toggle(event)
+          // The consumer onClick runs first and can call preventDefault() to skip selection. A click that a
+          // descendant already prevented, such as a link inside the item, still selects.
+          const preventedBeforeClick = event.defaultPrevented
+          onClick?.(event as React.MouseEvent<never>)
+          if (preventedBeforeClick || !event.defaultPrevented) {
+            if (onSelect) {
+              onSelect(event)
+            } else {
+              toggle(event)
+            }
           }
           event.stopPropagation()
         }}

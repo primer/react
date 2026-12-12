@@ -195,6 +195,7 @@ const ItemComponent = fixedForwardRef(
           defaultOpen={defaultOpen}
           tooltipText={tooltipText}
           style={{'--subitem-depth': depth} as React.CSSProperties}
+          onClick={props.onClick as React.MouseEventHandler<HTMLElement> | undefined}
         >
           {childrenWithoutSubNavOrTrailingAction}
         </ItemWithSubNav>
@@ -235,6 +236,7 @@ type ItemWithSubNavProps = {
   defaultOpen?: boolean
   tooltipText?: string
   style: React.CSSProperties
+  onClick?: React.MouseEventHandler<HTMLElement>
 }
 
 const ItemWithSubNavContext = React.createContext<{buttonId: string; subNavId: string; isOpen: boolean}>({
@@ -265,7 +267,15 @@ function hasCurrentNavItem(node: React.ReactNode): boolean {
   return React.Children.toArray(node.props.children).some(hasCurrentNavItem)
 }
 
-function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, tooltipText, style}: ItemWithSubNavProps) {
+function ItemWithSubNav({
+  children,
+  subNav,
+  depth: _depth,
+  defaultOpen,
+  tooltipText,
+  style,
+  onClick,
+}: ItemWithSubNavProps) {
   const buttonId = useId()
   const subNavId = useId()
 
@@ -296,6 +306,7 @@ function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, tooltipTe
         aria-expanded={isOpen}
         aria-controls={subNavId}
         active={!isOpen && containsCurrentItem}
+        onClick={onClick}
         onSelect={() => setIsOpen(open => !open)}
         style={style}
         data-component="NavList.Item"

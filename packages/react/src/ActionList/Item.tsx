@@ -83,6 +83,12 @@ const slotsConfig = {...baseSlots, description: Description}
 const selectableRoles = ['menuitemradio', 'menuitemcheckbox', 'option', 'treeitem']
 const listRoleTypes = ['listbox', 'menu', 'list', 'tree']
 
+const isTrailingActionClick = (event: React.MouseEvent<HTMLElement>) =>
+  event.target instanceof Element && event.target.closest('[data-component="ActionList.TrailingAction"]') !== null
+
+const hasPopup = (ariaHasPopup: React.AriaAttributes['aria-haspopup']) =>
+  ariaHasPopup !== undefined && ariaHasPopup !== false && ariaHasPopup !== 'false'
+
 const UnwrappedItem = <As extends React.ElementType = 'li'>(
   {
     variant = 'default',
@@ -92,6 +98,8 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     selected = undefined,
     active = false,
     onSelect: onSelectUser,
+    onClick: onClickUser,
+    closeOnSelect,
     id,
     role,
     loading,
@@ -183,13 +191,34 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   const listSemantics = (listRole && listRoleTypes.includes(listRole)) || inactive || listItemSemantics
   const buttonSemantics = !listSemantics && !_PrivateItemWrapper
 
+  // An item with aria-haspopup and onClick is an overlay anchor, such as SelectPanel's renderAnchor props.
+  // Closing the menu on select would unmount the anchor before its overlay opens. Only ActionMenu's afterSelect
+  // closes a menu; other containers use it for their own selection behavior.
+  const isOverlayAnchor = onClickUser !== undefined && hasPopup((props as React.AriaAttributes)['aria-haspopup'])
+  const keepMenuOpen = container === 'ActionMenu' && !(closeOnSelect ?? !isOverlayAnchor)
+  const itemAfterSelect = keepMenuOpen ? undefined : afterSelect
+
   const clickHandler = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
       if (disabled || inactive || loading) return
-      onSelect(event, afterSelect)
+      onSelect(event, itemAfterSelect)
     },
-    [onSelect, disabled, inactive, afterSelect, loading],
+    [onSelect, disabled, inactive, itemAfterSelect, loading],
   )
+
+  // The consumer onClick runs before selection and can call preventDefault() to skip it.
+  // A callback passed as both onClick and onSelect runs once, as onSelect.
+  const composedClickHandler = React.useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      if (disabled || inactive || loading) return
+      const trailingActionClick = isTrailingActionClick(event)
+      if (onClickUser !== onSelectUser || trailingActionClick) onClickUser?.(event)
+      if (event.defaultPrevented || trailingActionClick) return
+      onSelect(event, itemAfterSelect)
+    },
+    [onClickUser, onSelectUser, onSelect, disabled, inactive, itemAfterSelect, loading],
+  )
+  const itemClickHandler = onClickUser ? composedClickHandler : clickHandler
 
   const keyPressHandler = React.useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -201,10 +230,10 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
           // so as to not disturb the functions that use that event after this
           event.defaultPrevented = false
         }
-        onSelect(event, afterSelect)
+        onSelect(event, itemAfterSelect)
       }
     },
-    [onSelect, disabled, loading, inactive, afterSelect],
+    [onSelect, disabled, loading, inactive, itemAfterSelect],
   )
 
   const itemId = useId(id)
@@ -277,15 +306,16 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   )
 
   const containerProps = _PrivateItemWrapper
-    ? {role: itemRole ? 'none' : undefined, ...props}
+    ? {role: itemRole ? 'none' : undefined, ...props, onClick: onClickUser}
     : // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      (listSemantics && {...menuItemProps, ...props, ref: forwardedRef}) || {}
+      (listSemantics && {...menuItemProps, ...props, onClick: itemClickHandler, ref: forwardedRef}) || {}
 
   const wrapperProps = _PrivateItemWrapper
     ? menuItemProps
     : !listSemantics && {
         ...menuItemProps,
         ...props,
+        onClick: itemClickHandler,
         ref: forwardedRef,
       }
 

@@ -19,6 +19,11 @@ export type ActionListItemProps<As extends React.ElementType = 'li'> = ExcludeSe
    */
   onSelect?: (event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) => void
   /**
+   * Whether selecting the item closes an enclosing `<ActionMenu />`. Defaults to `false` when the item has both
+   * `onClick` and `aria-haspopup`, such as an item that anchors a nested picker, and `true` otherwise.
+   */
+  closeOnSelect?: boolean
+  /**
    * Indicate whether the item is selected. Only applies to items that can be selected.
    */
   selected?: boolean
