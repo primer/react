@@ -133,6 +133,10 @@
         {
           "name": "maxWidth",
           "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     },

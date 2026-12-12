@@ -42,3 +42,30 @@ export function shouldAcceptLeadingAndTrailingVisualsOfVariousTypes() {
     </>
   )
 }
+
+export function shouldInferInputEventsByDefault() {
+  return <TextInput onChange={(event: React.ChangeEvent<HTMLInputElement>) => event.target.value} />
+}
+
+export function shouldUseTextareaEventsWithAs() {
+  return (
+    <TextInput
+      as="textarea"
+      ref={React.createRef<HTMLTextAreaElement>()}
+      onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => event.target.value}
+    />
+  )
+}
+
+export function shouldRejectInputEventTypesWithAs() {
+  const onChange = (event: React.ChangeEvent<HTMLInputElement>) => event.target.valueAsNumber
+  // @ts-expect-error the handler receives a textarea event
+  return <TextInput as="textarea" onChange={onChange} />
+}
+
+const RouterInput: React.FC<{className?: string | ((state: {isActive: boolean}) => string)}> = () => null
+
+export function shouldRejectFunctionClassNameFromCustomAs() {
+  // @ts-expect-error className styles the wrapper and must be a string
+  return <TextInput as={RouterInput} className={({isActive}) => (isActive ? 'active' : '')} />
+}
