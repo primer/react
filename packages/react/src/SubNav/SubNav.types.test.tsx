@@ -76,3 +76,11 @@ export function shouldCheckRefsWhenSpreadingAs() {
   // @ts-expect-error the ref receives a button, not an anchor
   return <SubNav.Link {...{as: 'button' as const, ref: createRef<HTMLAnchorElement>()}} />
 }
+
+export function shouldRejectFunctionClassNameFromCustomAs() {
+  const RouterLink = (props: {to: string; className?: string | ((state: {isActive: boolean}) => string)}) => (
+    <a href={props.to}>Link</a>
+  )
+  // @ts-expect-error className is merged with Primer styles and must be a string
+  return <SubNav.Link as={RouterLink} to="/home" className={({isActive}) => (isActive ? 'active' : '')} />
+}
