@@ -56,3 +56,14 @@ export function shouldUseTextareaEventsWithAs() {
     />
   )
 }
+
+export function shouldKeepInputPropsWithAs() {
+  return <TextInput as="textarea" type="text" />
+}
+
+const RouterInput: React.FC<{className?: string | ((state: {isActive: boolean}) => string)}> = () => null
+
+export function shouldRejectFunctionClassNameFromCustomAs() {
+  // @ts-expect-error className styles the wrapper and must be a string
+  return <TextInput as={RouterInput} className={({isActive}) => (isActive ? 'active' : '')} />
+}

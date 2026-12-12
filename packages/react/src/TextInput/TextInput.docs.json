@@ -148,6 +148,10 @@
       "derive": true,
       "defaultValue": "'input'",
       "description": "The element or component rendered as the inner text control, such as `textarea`. The wrapper, visuals and character counter stay the same."
+    },
+    {
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": [

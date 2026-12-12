@@ -85,6 +85,17 @@ export type TextInputNonPassthroughProps = {
 
 export type TextInputProps = Merge<React.ComponentPropsWithoutRef<'input'>, TextInputNonPassthroughProps>
 
+// `className` styles the wrapper, so it stays a string whatever `as` accepts
+type TextInputOwnProps = TextInputNonPassthroughProps & {
+  /**
+   * Class name(s) for custom styling.
+   */
+  className?: string
+}
+// Native props follow the `as` element. The `TextInputProps` signature keeps existing call sites compiling
+type TextInputComponent = PolymorphicForwardRefComponent<'input', TextInputOwnProps> &
+  PolymorphicForwardRefComponent<'input', TextInputProps>
+
 // using forwardRef is important so that other components can autofocus the input
 const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
   (
@@ -298,7 +309,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
       </>
     )
   },
-) as PolymorphicForwardRefComponent<'input', TextInputNonPassthroughProps>
+) as TextInputComponent
 
 TextInput.displayName = 'TextInput'
 
