@@ -1,12 +1,6 @@
 import {clsx} from 'clsx'
 import {useMergedRefs} from '../hooks'
-import React, {
-  useContext,
-  useRef,
-  type ChangeEventHandler,
-  type InputHTMLAttributes,
-  type ReactElement,
-} from 'react'
+import React, {useContext, useRef, type ChangeEventHandler, type InputHTMLAttributes, type ReactElement} from 'react'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import {CheckboxGroupContext} from '../CheckboxGroup/CheckboxGroupContext'
 import classes from './Checkbox.module.css'
@@ -77,9 +71,10 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           node.indeterminate = indeterminate || false
         }
       },
-      [indeterminate, checked],
+      [indeterminate],
     )
-    const mergedRef = useMergedRefs(checkboxRef, setIndeterminate)
+    const indeterminateRef = useMergedRefs(checkboxRef, setIndeterminate)
+    const mergedRef = useMergedRefs(indeterminateRef, ref)
     const checkboxGroupContext = useContext(CheckboxGroupContext)
     const handleOnChange: ChangeEventHandler<HTMLInputElement> = e => {
       checkboxGroupContext.onChange && checkboxGroupContext.onChange(e)

@@ -167,4 +167,12 @@ describe('Checkbox forwarded ref', () => {
     render(<Checkbox ref={refCallback} />)
     expect(refCallback.mock.calls.some(([el]) => el instanceof HTMLInputElement)).toBe(true)
   })
+
+  it('sets indeterminate before calling a forwarded callback ref', () => {
+    const refCallback = vi.fn<(node: HTMLInputElement | null) => void>()
+    render(<Checkbox indeterminate ref={refCallback} />)
+
+    expect(refCallback).toHaveBeenCalledWith(expect.any(HTMLInputElement))
+    expect(refCallback.mock.calls.some(([node]) => node?.indeterminate === true)).toBe(true)
+  })
 })
