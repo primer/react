@@ -155,13 +155,17 @@ export const UnderlineNav = forwardRef(
                     </ActionList.Item>
                   ) : (
                     overflowMenuItems.map(([key, allProps]) => {
-                      const {children: menuItemChildren, counter, onSelect, ...menuItemProps} = allProps
+                      const {children: menuItemChildren, counter, onClick, onSelect, ...menuItemProps} = allProps
 
                       return (
                         <ActionList.LinkItem
                           key={key}
-                          onClick={event => onSelect?.(event)}
                           {...(menuItemProps as Omit<typeof menuItemProps, 'as'>)}
+                          onClick={event => {
+                            onClick?.(event)
+                            if (event.defaultPrevented || event.isPropagationStopped()) return
+                            onSelect?.(event)
+                          }}
                           className={classes.OverflowMenuItem}
                         >
                           <span className={classes.OverflowMenuItemLabel}>{menuItemChildren}</span>
