@@ -123,6 +123,7 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
 
   const ref = useRef<HTMLInputElement>(null)
   const mergedRef = useMergedRefs(forwardedRef, ref)
+  const wrapperRef = useRef<HTMLElement>(null)
 
   const selectedValuesDescriptionId = useId()
   const loadingId = useId()
@@ -209,15 +210,6 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
 
   const handleTokenBlur: FocusEventHandler = () => {
     setSelectedTokenIndex(undefined)
-
-    // HACK: wait a tick and check the focused element before hiding truncated tokens
-    // this prevents the tokens from hiding when the user is moving focus between tokens,
-    // but still hides the tokens when the user blurs the token by tabbing out or clicking somewhere else on the page
-    setTimeout(() => {
-      if (!containerRef.current?.contains(document.activeElement) && visibleTokenCount) {
-        setTokensAreTruncated(true)
-      }
-    }, 0)
   }
 
   const handleTokenKeyUp: KeyboardEventHandler = event => {
@@ -236,12 +228,14 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
   const handleInputBlur: FocusEventHandler<HTMLInputElement> = event => {
     onBlur && onBlur(event)
     setIsInputFocused(false)
+  }
 
-    // HACK: wait a tick and check the focused element before hiding truncated tokens
-    // this prevents the tokens from hiding when the user is moving focus from the input to a token,
-    // but still hides the tokens when the user blurs the input by tabbing out or clicking somewhere else on the page
+  // HACK: wait a tick and check the focused element before hiding truncated tokens. This keeps the tokens
+  // visible while focus moves between the input, tokens and trailing action, but hides them once it leaves
+  const handleBlurWithin: FocusEventHandler = () => {
+    if (!visibleTokenCount) return
     setTimeout(() => {
-      if (!containerRef.current?.contains(document.activeElement) && visibleTokenCount) {
+      if (!wrapperRef.current?.contains(document.activeElement)) {
         setTokensAreTruncated(true)
       }
     }, 0)
@@ -315,6 +309,8 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
       validationStatus={validationStatus}
       variant={variantProp} // deprecated. use `size` prop instead
       onClick={focusInput}
+      onBlur={handleBlurWithin}
+      ref={wrapperRef}
       data-token-wrapping={Boolean(preventTokenWrapping || maxHeight) || undefined}
       className={clsx(className, styles.TextInputWrapper)}
       style={maxHeight ? {maxHeight, ...style} : style}

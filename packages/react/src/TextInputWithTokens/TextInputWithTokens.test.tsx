@@ -191,6 +191,35 @@ describe('TextInputWithTokens', () => {
     }
   })
 
+  it('keeps consumer, selected-token and loading descriptions together, and drops only the loading one when loading ends', () => {
+    const tokens = [
+      {text: 'css', id: 0},
+      {text: 'react', id: 1},
+    ]
+    const props = {tokens, onTokenRemove: vi.fn(), role: 'combobox', 'aria-label': 'Tokens', 'aria-describedby': 'hint'}
+    const describedBy = () =>
+      (page.getByRole('combobox', {name: 'Tokens'}).element().getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map(id => document.getElementById(id)?.textContent)
+    const {rerender} = render(
+      <>
+        <span id="hint">Consumer hint</span>
+        <TextInputWithTokens {...props} loading loaderText="Fetching tokens" />
+      </>,
+    )
+
+    expect(describedBy()).toEqual(['Consumer hint', 'Selected: css, react', 'Fetching tokens'])
+
+    rerender(
+      <>
+        <span id="hint">Consumer hint</span>
+        <TextInputWithTokens {...props} loading={false} loaderText="Fetching tokens" />
+      </>,
+    )
+
+    expect(describedBy()).toEqual(['Consumer hint', 'Selected: css, react'])
+  })
+
   it('renders `trailingAction` inside the input wrapper', () => {
     const {container, getByRole} = render(
       <TextInputWithTokens
@@ -452,6 +481,33 @@ describe('TextInputWithTokens', () => {
       const tokenNode = page.getByText(tokenLabel, {exact: false})
       await expect.element(tokenNode).toBeInTheDocument()
     }
+  })
+
+  it('keeps tokens visible while focus moves to the trailing action and hides them once focus leaves (when visibleTokenCount is set)', async () => {
+    vi.useFakeTimers()
+    render(
+      <>
+        <LabelledTextInputWithTokens
+          tokens={mockTokens}
+          onTokenRemove={vi.fn()}
+          visibleTokenCount={2}
+          trailingAction={<button type="button">Clear</button>}
+        />
+        <button type="button">Focus me</button>
+      </>,
+    )
+    const truncatedTokenCountNode = page.getByText('+6')
+
+    act(() => page.getByRole('textbox', {name: 'Tokens'}).element().focus())
+    act(() => page.getByRole('button', {name: 'Clear'}).element().focus())
+    act(() => vi.advanceTimersByTime(0))
+
+    await expect.element(truncatedTokenCountNode).not.toBeInTheDocument()
+
+    act(() => page.getByRole('button', {name: 'Focus me'}).element().focus())
+    act(() => vi.advanceTimersByTime(0))
+
+    await expect.element(truncatedTokenCountNode).toBeInTheDocument()
   })
 
   it('focuses the first token when keying ArrowRight in the input', async () => {
