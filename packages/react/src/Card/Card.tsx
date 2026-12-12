@@ -264,9 +264,14 @@ CardComponent.displayName = 'Card'
 
 const CardImpl = fixedForwardRef(CardComponent)
 
-function CardIcon({icon: IconComponent, 'aria-label': ariaLabel, className}: IconProps) {
+/** The ref targets the span containing the icon. */
+const CardIcon = forwardRef<HTMLSpanElement, IconProps>(function CardIcon(
+  {icon: IconComponent, 'aria-label': ariaLabel, className},
+  ref,
+) {
   return (
     <span
+      ref={ref}
       className={clsx(classes.CardIcon, className)}
       data-component="Card.Icon"
       role={ariaLabel ? 'img' : undefined}
@@ -276,15 +281,26 @@ function CardIcon({icon: IconComponent, 'aria-label': ariaLabel, className}: Ico
       <IconComponent />
     </span>
   )
-}
+})
 
 CardIcon.displayName = 'Card.Icon'
 
-function CardImage({src, alt = '', className, ...rest}: ImageProps) {
+/** The ref targets the image element. */
+const CardImage = forwardRef<HTMLImageElement, ImageProps>(function CardImage(
+  {src, alt = '', className, ...rest},
+  ref,
+) {
   return (
-    <img {...rest} src={src} alt={alt} className={clsx(classes.CardImage, className)} data-component="Card.Image" />
+    <img
+      {...rest}
+      ref={ref}
+      src={src}
+      alt={alt}
+      className={clsx(classes.CardImage, className)}
+      data-component="Card.Image"
+    />
   )
-}
+})
 
 CardImage.displayName = 'Card.Image'
 
