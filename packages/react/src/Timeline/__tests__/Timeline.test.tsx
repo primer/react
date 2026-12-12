@@ -109,8 +109,11 @@ describe('Timeline.Item', () => {
   implementsClassName(Timeline.Item, classes.TimelineItem)
 
   it('renders with condensed prop', () => {
-    const {container} = render(<Timeline.Item condensed />)
-    expect(container).toMatchSnapshot()
+    const {container, rerender} = render(<Timeline.Item condensed />)
+    expect(container.firstChild).toHaveAttribute('data-condensed', '')
+
+    rerender(<Timeline.Item />)
+    expect(container.firstChild).not.toHaveAttribute('data-condensed')
   })
 
   it('adds the Timeline-Item class', () => {

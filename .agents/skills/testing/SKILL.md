@@ -119,7 +119,7 @@ test tied to the intended element when the DOM changes. Use positional selection
 when position is part of the behavior being tested.
 
 Use `.element()` when the assertion needs a DOM node, such as for computed
-styles, structural relationships, existing snapshots, or node identity. Capture
+styles, structural relationships, or node identity. Capture
 the node before removal when checking that a particular node was detached:
 
 ```tsx

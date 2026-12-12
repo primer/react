@@ -38,8 +38,12 @@ describe('TextInput', () => {
     await expect.element(container.querySelector<HTMLElement>(':first-child')).toHaveAttribute('data-block')
   })
 
-  it('renders error', () => {
-    expect(render(<TextInput name="zipcode" validationStatus="error" value="" />).container).toMatchSnapshot()
+  it('renders error', async () => {
+    const {container} = render(<TextInput name="zipcode" validationStatus="error" />)
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput"]'))
+      .toHaveAttribute('data-validation', 'error')
+    await expect.element(page.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('renders sets aria-invalid="true" on error', async () => {
@@ -47,8 +51,11 @@ describe('TextInput', () => {
     await expect.element(page.getByTestId('zipcodeInput')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('renders contrast', () => {
-    expect(render(<TextInput name="zipcode" contrast value="" />).container).toMatchSnapshot()
+  it('renders contrast', async () => {
+    const {container} = render(<TextInput name="zipcode" contrast />)
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput"]'))
+      .toHaveAttribute('data-contrast', 'true')
   })
 
   it.each([
@@ -70,12 +77,16 @@ describe('TextInput', () => {
     await expect.element(input).toBeEnabled()
   })
 
-  it('renders monospace', () => {
-    expect(render(<TextInput name="zipcode" monospace value="" />).container).toMatchSnapshot()
+  it('renders monospace', async () => {
+    const {container} = render(<TextInput name="zipcode" monospace />)
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput"]'))
+      .toHaveAttribute('data-monospace', 'true')
   })
 
-  it('renders placeholder', () => {
-    expect(render(<TextInput name="zipcode" placeholder={'560076'} value="" />).container).toMatchSnapshot()
+  it('renders placeholder', async () => {
+    render(<TextInput name="zipcode" placeholder={'560076'} />)
+    await expect.element(page.getByRole('textbox')).toHaveAttribute('placeholder', '560076')
   })
 
   it('renders leadingVisual', async () => {
@@ -221,8 +232,10 @@ describe('TextInput', () => {
     expect(onChange).toHaveBeenCalled()
   })
 
-  it('should render a password input', () => {
-    expect(render(<TextInput name="password" type="password" value="" />).container).toMatchSnapshot()
+  it('should render a password input', async () => {
+    const {container} = render(<TextInput name="password" type="password" />)
+    const input = container.querySelector<HTMLInputElement>('input[name="password"]')
+    await expect.element(input).toHaveAttribute('type', 'password')
   })
 
   it('should not override prop aria-invalid', async () => {

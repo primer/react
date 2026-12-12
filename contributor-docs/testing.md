@@ -107,13 +107,13 @@ Use `expect.element` for eventual DOM assertions and `expect.poll` for eventual 
 - Await browser interactions directly, without wrapping them in `act`. The browser setup leaves React's act environment to RTL instead of forcing `IS_REACT_ACT_ENVIRONMENT` on for the whole suite.
 - Keep programmatic focus in `act` when testing focus redirection. Preserve fake timers and synchronous assertions after explicit timer advancement.
 - Import `act` from `@testing-library/react` for manual updates, including focus, timers, hooks, and hydration. RTL scopes the act environment to that operation and restores it afterward.
-- Use `.element()` for snapshots, computed styles, structural checks, or capturing a particular node before it unmounts. A locator follows current DOM state; it doesn't retain the identity of a detached node.
+- Use `.element()` for computed styles, structural checks, or capturing a particular node before it unmounts. A locator follows current DOM state; it doesn't retain the identity of a detached node.
 
 The pilot leaves shared helpers, Node/SSR tests, and the separate Playwright visual and accessibility suites unchanged. It doesn't require removing RTL dependencies.
 
 ### Snapshots
 
-We are slowly moving away from using snapshots as a way to test visual changes of our components. You can read more about the decision in this [ADR](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-011-snapshot-tests.md). We are in the process of migrating our existing snapshot tests to use [Playwright](https://playwright.dev/) for visual regression testing. If you are writing a new test and you need to test the visual changes of the component, please refer to the [Visual Regression Tests](#visual-regression-tests) section.
+We avoid using snapshots as a way to test rendered component DOM or visual changes. You can read more about the decision in [ADR 011](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-011-snapshot-tests.md). Snapshots remain allowed for static non-DOM values such as package exports, while visual changes are tested with [Playwright](https://playwright.dev/) visual regression tests. If you are writing a new test and need to verify visual changes of a component, please refer to the [Visual Regression Tests](#visual-regression-tests) section.
 
 ### Running Tests
 

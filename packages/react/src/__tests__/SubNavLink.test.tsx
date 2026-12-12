@@ -11,6 +11,13 @@ describe('SubNav.Link', () => {
   })
 
   it('respects the "selected" prop', () => {
-    expect(render(<SubNav.Link selected />)).toMatchSnapshot()
+    const {container, rerender} = render(<SubNav.Link selected />)
+    const link = container.firstChild as HTMLElement
+    expect(link).toHaveAttribute('aria-current', 'true')
+    expect(link).toHaveAttribute('data-selected', 'true')
+
+    rerender(<SubNav.Link />)
+    expect(link).not.toHaveAttribute('aria-current')
+    expect(link).not.toHaveAttribute('data-selected')
   })
 })
