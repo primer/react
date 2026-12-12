@@ -166,6 +166,10 @@
         {
           "name": "id",
           "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     },

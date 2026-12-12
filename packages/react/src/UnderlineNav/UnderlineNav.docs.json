@@ -96,6 +96,10 @@
         {
           "name": "children",
           "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ],
       "passthrough": {

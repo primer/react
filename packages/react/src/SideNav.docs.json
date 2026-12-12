@@ -63,6 +63,10 @@
         {
           "name": "variant",
           "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     }

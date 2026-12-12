@@ -154,6 +154,10 @@
           "derive": true,
           "type": "React.ElementType",
           "defaultValue": "'a'"
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ],
       "passthrough": {

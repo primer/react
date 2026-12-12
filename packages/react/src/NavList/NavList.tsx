@@ -147,6 +147,9 @@ export type NavListItemProps<As extends React.ElementType = React.ElementType> =
   As,
   'a',
   {
+    /**
+     * Class name(s) for custom styling.
+     */
     className?: string
     /** The item's content, including its label, visuals, `NavList.TrailingAction`, and an optional `NavList.SubNav`. */
     children: React.ReactNode
