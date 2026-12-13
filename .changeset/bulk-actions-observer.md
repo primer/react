@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-TableBulkActions: Avoid unnecessary focus observer resets during re-renders.
+Table.BulkActions: Keep focus recovery active across re-renders and use the latest `onFocusReturn` callback when the focused action is removed.
