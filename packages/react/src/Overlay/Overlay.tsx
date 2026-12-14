@@ -11,6 +11,7 @@ import classes from './Overlay.module.css'
 import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
 import type {heightMap, widthMap} from './constants'
+import {animateOverlay} from '../internal/animateOverlay'
 
 type StyledOverlayProps = {
   /**
@@ -44,22 +45,6 @@ type StyledOverlayProps = {
    * Inline styles applied to the overlay element.
    */
   style?: React.CSSProperties
-}
-
-const animationDuration = 200
-
-function getSlideAnimationStartingVector(anchorSide?: AnchorSide): {x: number; y: number} {
-  if (anchorSide?.endsWith('bottom')) {
-    return {x: 0, y: -1}
-  } else if (anchorSide?.endsWith('top')) {
-    return {x: 0, y: 1}
-  } else if (anchorSide?.endsWith('right')) {
-    return {x: -1, y: 0}
-  } else if (anchorSide?.endsWith('left')) {
-    return {x: 1, y: 0}
-  }
-
-  return {x: 0, y: 0}
 }
 
 type BaseOverlayProps = {
@@ -252,8 +237,6 @@ const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
   ): ReactElement<any> => {
     const overlayRef = useRef<HTMLDivElement>(null)
     const mergedOverlayRef = useMergedRefs(forwardedRef, overlayRef)
-    const slideAnimationDistance = 8 // var(--base-size-8), hardcoded to do some math
-    const slideAnimationEasing = 'cubic-bezier(0.33, 1, 0.68, 1)'
     const cssAnchorPositioning = useFeatureFlag('primer_react_css_anchor_positioning')
 
     useOverlay({
@@ -274,20 +257,14 @@ const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
     }, [height])
 
     useLayoutEffect(() => {
-      const {x, y} = getSlideAnimationStartingVector(anchorSide)
-      if ((!x && !y) || !overlayRef.current?.animate || visibility === 'hidden') {
+      const overlay = overlayRef.current
+      if (!overlay || visibility === 'hidden' || overlay.getAttribute('data-anchor-position') === 'true') {
         return
       }
 
-      // JS animation is required because Safari does not allow css animations to start paused and then run
-      overlayRef.current.animate(
-        {transform: [`translate(${slideAnimationDistance * x}px, ${slideAnimationDistance * y}px)`, `translate(0, 0)`]},
-        {
-          duration: animationDuration,
-          easing: slideAnimationEasing,
-        },
-      )
-    }, [anchorSide, slideAnimationDistance, slideAnimationEasing, visibility])
+      const animation = animateOverlay(overlay, anchorSide)
+      return () => animation?.cancel()
+    }, [anchorSide, visibility])
 
     // To be backwards compatible with the old Overlay, we need to set the left prop if x-position is not specified
     const leftPosition = left === undefined && right === undefined ? 0 : left
