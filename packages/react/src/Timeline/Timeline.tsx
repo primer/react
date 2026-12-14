@@ -5,10 +5,20 @@ import type {TimelineBadgeVariants} from './constants'
 
 type StyledTimelineProps = {
   /**
-   * Controls which ends of the sidebar are clipped. When set to `true` or `'both'`, hides the sidebar above the first
-   * and below the last Timeline.Item. Use `'start'` to only clip the top or `'end'` to only clip the bottom.
+   * Clips the start, end, or both ends (`true` or `'both'`) of the timeline.
+   * In item mode, `start` hides the leading connector and `end` removes the
+   * space and line below the last badge.
    */
   clipSidebar?: boolean | 'start' | 'end' | 'both'
+  /**
+   * `continuous` draws one line through every item. `item` starts the line at
+   * the first badge, puts spacing below each item, and lets each item control
+   * the line from its badge to the next badge.
+   * @default 'continuous'
+   */
+  connectorMode?: 'continuous' | 'item'
+  /** In item mode, draws a short line above the first badge. */
+  showLeadingConnector?: boolean
   /** Class name for custom styling */
   className?: string
 }
@@ -21,28 +31,39 @@ function resolveClipSidebar(clipSidebar: TimelineProps['clipSidebar']): string |
   return undefined
 }
 
-const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>(({clipSidebar, className, ...props}, forwardRef) => {
-  const resolvedClipSidebar = resolveClipSidebar(clipSidebar)
+const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>(
+  ({clipSidebar, connectorMode, showLeadingConnector, className, ...props}, forwardRef) => {
+    const resolvedClipSidebar = resolveClipSidebar(clipSidebar)
 
-  return (
-    // Explicit role restores list semantics in Safari/VoiceOver, which strips
-    // them when list-style: none is applied (WebKit intentional behaviour).
-    // eslint-disable-next-line jsx-a11y/no-redundant-roles
-    <ol
-      {...props}
-      role="list"
-      className={clsx(className, classes.Timeline)}
-      ref={forwardRef}
-      data-clip-sidebar={resolvedClipSidebar}
-    />
-  )
-})
+    return (
+      // Explicit role restores list semantics in Safari/VoiceOver, which strips
+      // them when list-style: none is applied (WebKit intentional behaviour).
+      // eslint-disable-next-line jsx-a11y/no-redundant-roles
+      <ol
+        {...props}
+        role="list"
+        className={clsx(className, classes.Timeline)}
+        ref={forwardRef}
+        data-clip-sidebar={resolvedClipSidebar}
+        data-connector-mode={connectorMode}
+        data-show-leading-connector={showLeadingConnector ? '' : undefined}
+      />
+    )
+  },
+)
 
 Timeline.displayName = 'Timeline'
 
 type StyledTimelineItemProps = {
   /** Reduces vertical padding and removes background from an item's badge. */
   condensed?: boolean
+  /**
+   * In item mode, draws the line from this badge to the next badge. Shown by
+   * default when another item follows. The last item has no next badge, so
+   * set this to `true` to continue its line past the end, such as for an open
+   * history.
+   */
+  showConnectorLine?: boolean
   /** Class name for custom styling */
   className?: string
 }
@@ -55,13 +76,14 @@ export type TimelineItemsProps = StyledTimelineItemProps & React.ComponentPropsW
 export type TimelineItemProps = StyledTimelineItemProps & React.ComponentPropsWithoutRef<'li'>
 
 const TimelineItem = React.forwardRef<HTMLLIElement, TimelineItemProps>(
-  ({condensed, className, ...props}, forwardRef) => {
+  ({condensed, showConnectorLine, className, ...props}, forwardRef) => {
     return (
       <li
         {...props}
         className={clsx(className, 'Timeline-Item', classes.TimelineItem)}
         ref={forwardRef}
         data-condensed={condensed ? '' : undefined}
+        data-show-connector-line={showConnectorLine}
       />
     )
   },

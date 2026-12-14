@@ -2,6 +2,7 @@ import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Timeline from './Timeline'
 import {
+  AlertIcon,
   CheckIcon,
   CrossReferenceIcon,
   FlameIcon,
@@ -12,6 +13,7 @@ import {
   HeartIcon,
   IssueClosedIcon,
   IssueOpenedIcon,
+  IssueReopenedIcon,
   LockIcon,
   RepoPushIcon,
   SkipIcon,
@@ -138,6 +140,158 @@ export const TimelineBreak = meta.story(() => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
+))
+
+export const ConnectorAfter = meta.story(() => (
+  <div className={classes.ConnectorStory}>
+    {['Closed', 'Open'].map(status => (
+      <section key={status}>
+        <h3 className={classes.ConnectorHeading}>{status} alert</h3>
+        <Timeline connectorMode="item">
+          <Timeline.Item>
+            <Timeline.Badge variant="accent">
+              <IssueOpenedIcon aria-label="Alert opened" />
+            </Timeline.Badge>
+            <Timeline.Body>GitHub opened this alert</Timeline.Body>
+          </Timeline.Item>
+          <Timeline.Item>
+            <Timeline.Badge>
+              <GitCommitIcon aria-label="Commit" />
+            </Timeline.Badge>
+            <Timeline.Body>A maintainer updated the example configuration</Timeline.Body>
+          </Timeline.Item>
+          <Timeline.Item showConnectorLine={status === 'Open'}>
+            <Timeline.Badge variant="closed">
+              <IssueClosedIcon aria-label="Alert closed" />
+            </Timeline.Badge>
+            <Timeline.Body>
+              A maintainer closed the alert
+              <p className={classes.ConnectorComment}>
+                The example now uses a placeholder. We also checked the setup guide and the sample project to make sure
+                they reference the updated configuration.
+              </p>
+            </Timeline.Body>
+          </Timeline.Item>
+          {status === 'Open' && (
+            <Timeline.Item showConnectorLine>
+              <Timeline.Badge variant="open">
+                <IssueReopenedIcon aria-label="Alert reopened" />
+              </Timeline.Badge>
+              <Timeline.Body>
+                A maintainer reopened the alert
+                <p className={classes.ConnectorComment}>An older example is still in the release branch.</p>
+              </Timeline.Body>
+            </Timeline.Item>
+          )}
+        </Timeline>
+      </section>
+    ))}
+  </div>
+))
+
+export const ConnectorDetails = meta.story(() => (
+  <div className={classes.ConnectorStory}>
+    <section>
+      <h3 className={classes.ConnectorHeading}>Closed, then reopened after a break</h3>
+      <Timeline connectorMode="item">
+        <Timeline.Item>
+          <Timeline.Badge variant="closed">
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            A maintainer closed the alert
+            <p className={classes.ConnectorComment}>The example configuration was updated.</p>
+          </Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Break />
+        <Timeline.Item condensed>
+          <Timeline.Badge variant="success">
+            <IssueReopenedIcon aria-label="Alert reopened" />
+          </Timeline.Badge>
+          <Timeline.Body>A maintainer reopened the alert</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item showConnectorLine>
+          <Timeline.Badge variant="danger">
+            <AlertIcon aria-label="Active alert" />
+          </Timeline.Badge>
+          <Timeline.Body>GitHub verified this alert is active</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+
+    <section>
+      <h3 className={classes.ConnectorHeading}>Leading connector and clipped end</h3>
+      <div className={classes.AvatarGutter}>
+        <Timeline connectorMode="item" showLeadingConnector clipSidebar="end">
+          <Timeline.Item>
+            <Timeline.Avatar>
+              <Avatar size={32} src="https://avatars.githubusercontent.com/u/92997159?v=4" alt="" />
+            </Timeline.Avatar>
+            <Timeline.Badge>
+              <CheckIcon aria-label="Approved" />
+            </Timeline.Badge>
+            <Timeline.Body>Monalisa approved these changes</Timeline.Body>
+            <Timeline.Actions>
+              <Button size="small">View changes</Button>
+            </Timeline.Actions>
+          </Timeline.Item>
+          <Timeline.Item condensed>
+            <Timeline.Badge>
+              <GitCommitIcon aria-label="Commit" />
+            </Timeline.Badge>
+            <Timeline.Body>Update the configuration</Timeline.Body>
+          </Timeline.Item>
+        </Timeline>
+      </div>
+    </section>
+
+    <section>
+      <h3 className={classes.ConnectorHeading}>Consecutive items without connectors</h3>
+      <Timeline connectorMode="item" showLeadingConnector clipSidebar="start">
+        <Timeline.Item showConnectorLine={false}>
+          <Timeline.Badge variant="closed">
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>Closed the first alert</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item condensed showConnectorLine={false}>
+          <Timeline.Badge>
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>Closed another alert</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item>
+          <Timeline.Badge variant="open">
+            <IssueOpenedIcon aria-label="Alert opened" />
+          </Timeline.Badge>
+          <Timeline.Body>Opened a new alert</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+
+    <section className={classes.ConnectorNarrow}>
+      <h3 className={classes.ConnectorHeading}>Narrow timeline</h3>
+      <Timeline connectorMode="item">
+        <Timeline.Item>
+          <Timeline.Badge variant="attention">
+            <IssueOpenedIcon aria-label="Alert opened" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            This item wraps inside a narrow container while keeping the connector aligned with its badge.
+          </Timeline.Body>
+          <Timeline.Actions>
+            <Button size="small">Review alert</Button>
+          </Timeline.Actions>
+        </Timeline.Item>
+        <Timeline.Item showConnectorLine={false}>
+          <Timeline.Badge variant="closed">
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>This final comment also wraps while the connector ends at the badge.</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+  </div>
 ))
 
 export const BadgeVariants = meta.story(() => (

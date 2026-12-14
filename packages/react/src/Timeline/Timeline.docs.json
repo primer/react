@@ -23,6 +23,12 @@
       "id": "components-timeline-features--timeline-break"
     },
     {
+      "id": "components-timeline-features--connector-after"
+    },
+    {
+      "id": "components-timeline-features--connector-details"
+    },
+    {
       "id": "components-timeline-features--badge-variants"
     },
     {
@@ -42,6 +48,14 @@
       "derive": true
     },
     {
+      "name": "connectorMode",
+      "derive": true
+    },
+    {
+      "name": "showLeadingConnector",
+      "derive": true
+    },
+    {
       "name": "className",
       "derive": true
     }
@@ -52,6 +66,10 @@
       "props": [
         {
           "name": "condensed",
+          "derive": true
+        },
+        {
+          "name": "showConnectorLine",
           "derive": true
         },
         {

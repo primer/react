@@ -8,6 +8,25 @@
   color: var(--fgColor-accent);
 }
 
+.ConnectorStory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: var(--base-size-32);
+  max-width: 1012px;
+}
+
+.ConnectorHeading {
+  margin: 0 0 var(--base-size-24);
+}
+
+.ConnectorComment {
+  margin: var(--base-size-8) 0 0;
+}
+
+.ConnectorNarrow {
+  max-width: 320px;
+}
+
 .RealisticTimeline {
   /* GitHub renders the timeline at most 1012px wide in product surfaces.
      Constrain the story width to match so Timeline.Actions content sits a

@@ -80,6 +80,25 @@ export function shouldNotAcceptInvalidClipSidebarValues() {
   )
 }
 
+export function shouldAcceptItemConnectors() {
+  return (
+    <Timeline connectorMode="item" showLeadingConnector>
+      <Timeline.Item showConnectorLine />
+      <Timeline.Item showConnectorLine={false} />
+    </Timeline>
+  )
+}
+
+export function shouldNotAcceptInvalidConnectorValues() {
+  return (
+    // @ts-expect-error only continuous and item connectors are supported
+    <Timeline connectorMode="invalid">
+      {/* @ts-expect-error item visibility is a boolean */}
+      <Timeline.Item showConnectorLine="false" />
+    </Timeline>
+  )
+}
+
 export function shouldNotAcceptSystemProps() {
   return (
     <>

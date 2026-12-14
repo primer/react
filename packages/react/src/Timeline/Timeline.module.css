@@ -8,9 +8,10 @@
      an inline-size container so behavior tracks the timeline's own width,
      not the viewport (works inside narrow side panels and split views). */
   container-type: inline-size;
+}
 
-  &:where([data-clip-sidebar='start']),
-  &:where([data-clip-sidebar='both']) {
+.Timeline:where(:not([data-connector-mode='item'])) {
+  &:where([data-clip-sidebar='start'], [data-clip-sidebar='both']) {
     .TimelineItem:first-child {
       padding-top: 0;
 
@@ -30,8 +31,7 @@
     }
   }
 
-  &:where([data-clip-sidebar='end']),
-  &:where([data-clip-sidebar='both']) {
+  &:where([data-clip-sidebar='end'], [data-clip-sidebar='both']) {
     .TimelineItem:last-child {
       padding-bottom: 0;
 
@@ -185,6 +185,75 @@
   /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, audited (github/github-ui#17224) */
   &:has(+ [data-condensed]) {
     margin-bottom: calc(-1 * var(--base-size-12));
+  }
+}
+
+.Timeline:where([data-connector-mode='item']) {
+  /* Regular and condensed badges both center 16px below the top of their
+     item, so a line that runs 16px past this item ends at the next badge's
+     center, however tall the content is. */
+  > .TimelineItem {
+    padding: 0 0 var(--base-size-32);
+
+    &:where([data-condensed]) {
+      padding-bottom: var(--base-size-4);
+    }
+
+    > .TimelineItemAvatar {
+      top: var(--base-size-16);
+    }
+
+    &::before {
+      top: var(--base-size-16);
+      bottom: calc(-1 * var(--base-size-16));
+    }
+
+    /* A break sits between this badge and the next one. The line runs under
+       it so it still ends at the next badge's center. */
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings only (github/github-ui#17224) */
+    &:where(:has(+ .TimelineBreak + .TimelineItem))::before {
+      bottom: calc(-1 * (var(--base-size-24) + var(--base-size-16)));
+    }
+
+    &:where([data-show-connector-line='false'])::before {
+      content: none;
+    }
+
+    /* There is no next badge to connect to, so the last item only draws a
+       line when asked to, to show that the history continues. */
+    &:last-child {
+      padding-bottom: var(--base-size-16);
+
+      &::before {
+        bottom: 0;
+      }
+
+      &:where(:not([data-show-connector-line='true']))::before {
+        content: none;
+      }
+    }
+  }
+
+  > .TimelineBreak {
+    box-sizing: border-box;
+    margin-bottom: 0;
+  }
+
+  &:where([data-show-leading-connector]:not([data-clip-sidebar='start'], [data-clip-sidebar='both'], :empty))::before {
+    height: var(--base-size-32);
+    margin-bottom: calc(-1 * var(--base-size-16));
+    margin-left: var(--base-size-16);
+    content: '';
+    border-left: var(--borderWidth-thick) solid var(--borderColor-muted);
+  }
+
+  /* Clipping the end removes the space and line below the last badge. */
+  &:where([data-clip-sidebar='end'], [data-clip-sidebar='both']) > .TimelineItem:last-child {
+    padding-bottom: 0;
+
+    &::before {
+      content: none;
+    }
   }
 }
 
