@@ -111,9 +111,7 @@ Primer conventions, the existing contract, and demonstrated consumer needs.
 - Favor accessible parts, consumer-owned structure, explicit state, and
   customization at the actual DOM node. Keep Primer styling, naming, and existing
   APIs; composability does not require a Base UI dependency or matching its API.
-- Prefer children and existing element-customization APIs. Consider a `render`
-  escape hatch when composition on the **same element** is needed and the existing
-  API cannot express it, not as a mandatory prop on every part.
+- Give every rendered part `as` and `render` through the shared `RenderPart` helper, per the [ADR-026 composition contract](../../../contributor-docs/adrs/adr-026-parts-based-composition.md#appendix-composition-contract). Only roots that provide state and context skip them.
 - Forward supported DOM props and merge refs, handlers, classes, and styles
   deliberately. Check the actual helpers: Base UI and Primer differ in handler
   ordering/cancellation. Never assume a spread or `cloneElement` preserves behavior.
