@@ -2,4 +2,4 @@
 "@primer/react": patch
 ---
 
-Button: Remove :has() selectors for keybinding hint spacing. Buttons with hints in the label or alongside a trailing action now retain standard end padding and may be 6px wider (8px for large buttons).
+Button: Keep standard end padding when a keybinding hint appears in the label or alongside a trailing action. These buttons may now be 6px wider (8px for large buttons), while hints at the trailing edge retain their compact spacing.

@@ -176,17 +176,20 @@
     grid-area: trailingVisual;
   }
 
-  /* stylelint-disable-next-line selector-max-compound-selectors -- Keep the offset scoped to the final chord in trailingVisual */
+  /*
+ * Assumes the keybinding hint is the last visible content in trailingVisual.
+ * Visually hidden siblings may follow the hint for screen reader support.
+ *
+ * Known limitation: when multiple hints are each wrapped in separate sibling
+ * elements, the offset may apply to more than just the final hint.
+ */
+
+  /* stylelint-disable-next-line selector-max-compound-selectors -- Target the last keybinding hint in trailingVisual */
   &
     :where(
       .ButtonContent:last-child
         > [data-component='trailingVisual']
-        > [data-component='KeybindingHint']:last-child
-        > [data-kbd-chord]:last-child,
-      .ButtonContent:last-child
-        > [data-component='trailingVisual']
-        > :last-child
-        > [data-component='KeybindingHint']:last-child
+        [data-component='KeybindingHint']:last-of-type
         > [data-kbd-chord]:last-child
     ) {
     /* stylelint-disable-next-line primer/spacing -- Calculated offset preserves the original end padding */
@@ -598,7 +601,11 @@
   /* Link variant */
 
   &:where([data-variant='link']) {
-    --kbdChord-marginInlineEnd: 0;
+    --kbdChord-marginInlineEnd: var(--base-size-6);
+
+    &:where([data-size='large']) {
+      --kbdChord-marginInlineEnd: var(--base-size-8);
+    }
 
     display: inline-flex;
     min-width: fit-content;

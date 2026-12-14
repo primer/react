@@ -398,8 +398,42 @@ export const KeybindingHintSeparateHints = meta.story(() => (
   </Button>
 ))
 
+export const KeybindingHintNestedWrappers = meta.story(() => (
+  <Button
+    trailingVisual={() => (
+      <span>
+        <span>
+          <KeybindingHint keys="G" />
+        </span>
+      </span>
+    )}
+  >
+    Go to notifications
+  </Button>
+))
+
+export const KeybindingHintWithHiddenSiblings = meta.story(() => (
+  <Button
+    trailingVisual={() => (
+      <>
+        <VisuallyHidden>(</VisuallyHidden>
+        <KeybindingHint keys="Mod+Enter" />
+        <VisuallyHidden>)</VisuallyHidden>
+      </>
+    )}
+  >
+    Go to notifications
+  </Button>
+))
+
 export const KeybindingHintLink = meta.story(() => (
   <Button variant="link" trailingVisual={() => <KeybindingHint keys="G" />}>
+    Go to notifications
+  </Button>
+))
+
+export const KeybindingHintLinkLarge = meta.story(() => (
+  <Button variant="link" size="large" trailingVisual={() => <KeybindingHint keys="G" />}>
     Go to notifications
   </Button>
 ))
@@ -411,6 +445,12 @@ export const KeybindingHintIconOnlyCounter = meta.story(() => (
     count={3}
     trailingVisual={() => <KeybindingHint keys="G" />}
   />
+))
+
+export const KeybindingHintWithTrailingAction = meta.story(() => (
+  <Button trailingVisual={() => <KeybindingHint keys="G" />} trailingAction={TriangleDownIcon}>
+    Go to notifications
+  </Button>
 ))
 
 export const KeybindingHintWithLoading = meta.story(() => {
