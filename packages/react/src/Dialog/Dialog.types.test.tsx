@@ -1,4 +1,4 @@
-import {createRef} from 'react'
+import {createRef, type ComponentProps} from 'react'
 import {expectTypeOf} from 'vitest'
 import {Dialog} from './Dialog'
 
@@ -42,4 +42,9 @@ export function shouldRejectSubtitleRefsForOtherElements() {
       <Dialog.Subtitle as="p" ref={createRef<HTMLButtonElement>()} />
     </>
   )
+}
+
+export function shouldExtractDefaultSubtitleProps() {
+  const props: ComponentProps<typeof Dialog.Subtitle> = {children: 'Description'}
+  return <Dialog.Subtitle {...props} />
 }

@@ -474,8 +474,10 @@ type StyledSubtitleParagraphProps = React.ComponentPropsWithoutRef<'p'> & {as: '
 type StyledSubtitleProps = StyledSubtitleHeadingProps | StyledSubtitleParagraphProps
 type StyledSubtitleHeadingComponentProps = React.ComponentPropsWithRef<'h2'> & {as?: 'h2'}
 type StyledSubtitleParagraphComponentProps = React.ComponentPropsWithRef<'p'> & {as: 'p'}
+type StyledSubtitleComponentProps = StyledSubtitleHeadingComponentProps | StyledSubtitleParagraphComponentProps
 type StyledSubtitleComponent = React.ForwardRefExoticComponent<StyledSubtitleHeadingComponentProps> & {
   (props: StyledSubtitleParagraphComponentProps): React.ReactElement | null
+  (props: StyledSubtitleComponentProps): React.ReactElement | null
 }
 
 const Subtitle = React.forwardRef<HTMLHeadingElement | HTMLParagraphElement, StyledSubtitleProps>(function Subtitle(
