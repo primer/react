@@ -251,16 +251,187 @@ describe('Blankslate', () => {
     })
   })
 
-  describe('Blankslate.SecondaryAction', () => {
-    it('should render a secondary action link', async () => {
+  describe('Blankslate.Link', () => {
+    it.each(['Link', 'SecondaryAction'] as const)('renders a text link through %s', async name => {
+      const Component = Blankslate[name]
       render(
         <Blankslate>
-          <Blankslate.SecondaryAction href="https://example.com">Secondary action</Blankslate.SecondaryAction>
+          <Component href="https://example.com">Learn more</Component>
         </Blankslate>,
       )
-      const link = page.getByRole('link', {name: 'Secondary action'})
+      const link = page.getByRole('link', {name: 'Learn more'})
       await expect.element(link).toBeInTheDocument()
       await expect.element(link).toHaveAttribute('href', 'https://example.com')
+    })
+
+    describe('Blankslate.DefaultAction', () => {
+      it('renders a default-styled anchor when href is provided', async () => {
+        render(
+          <Blankslate>
+            <Blankslate.DefaultAction href="https://example.com">Browse templates</Blankslate.DefaultAction>
+          </Blankslate>,
+        )
+        const link = page.getByRole('link', {name: 'Browse templates'})
+
+        await expect.element(link).toHaveAttribute('href', 'https://example.com')
+        await expect.element(link).toHaveAttribute('data-variant', 'default')
+      })
+
+      it('supports a default button on its own and forwards button props', async () => {
+        const onClick = vi.fn()
+        const {rerender} = render(
+          <Blankslate>
+            <Blankslate.DefaultAction onClick={onClick}>Clear filters</Blankslate.DefaultAction>
+          </Blankslate>,
+        )
+        const button = page.getByRole('button', {name: 'Clear filters'})
+
+        await expect.element(button).toHaveAttribute('data-variant', 'default')
+        await userEvent.click(button)
+        expect(onClick).toHaveBeenCalledOnce()
+
+        rerender(
+          <Blankslate>
+            <Blankslate.DefaultAction disabled onClick={onClick}>
+              Clear filters
+            </Blankslate.DefaultAction>
+          </Blankslate>,
+        )
+        await expect.element(button).toBeDisabled()
+      })
+
+      it.each([false, true])('matches primary button sizing with compact default %s', async compactDefault => {
+        render(
+          <FeatureFlags flags={{primer_react_blankslate_compact_default: compactDefault}}>
+            <Blankslate size="small">
+              <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+            </Blankslate>
+          </FeatureFlags>,
+        )
+
+        await expect
+          .element(page.getByRole('button', {name: 'Skip for now'}))
+          .toHaveAttribute('data-size', compactDefault ? 'medium' : 'small')
+      })
+    })
+
+    describe('action layout', () => {
+      it.each([
+        {primary: false, default: false, link: false},
+        {primary: false, default: false, link: true},
+        {primary: true, default: false, link: false},
+        {primary: false, default: true, link: false},
+        {primary: true, default: true, link: false},
+        {primary: true, default: false, link: true},
+        {primary: false, default: true, link: true},
+        {primary: true, default: true, link: true},
+      ])('supports the combination %j', async combination => {
+        const {container} = render(
+          <Blankslate>
+            <Blankslate.Heading>Empty state</Blankslate.Heading>
+            <Blankslate.Description>Choose what to do next.</Blankslate.Description>
+            {combination.primary && <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>}
+            {combination.default && <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>}
+            {combination.link && <Blankslate.Link href="#">Learn more</Blankslate.Link>}
+          </Blankslate>,
+        )
+
+        const buttons = container.querySelectorAll('button')
+        expect(buttons).toHaveLength(Number(combination.primary) + Number(combination.default))
+        await expect.element(page.getByRole('heading', {name: 'Empty state'})).toBeVisible()
+
+        for (const button of buttons) {
+          const bounds = button.getBoundingClientRect()
+          const blankslate = container.querySelector<HTMLElement>('[data-component="Blankslate"]')!
+          const rootBounds = blankslate.getBoundingClientRect()
+
+          if (buttons.length === 1) {
+            expect(bounds.left + bounds.width / 2).toBeCloseTo(rootBounds.left + rootBounds.width / 2, 0)
+          } else {
+            expect(bounds.top).toBe(buttons[0].getBoundingClientRect().top)
+          }
+
+          if (combination.link) {
+            expect(page.getByRole('link', {name: 'Learn more'}).element().getBoundingClientRect().top).toBeGreaterThan(
+              bounds.bottom,
+            )
+          }
+        }
+
+        if (combination.link) {
+          await expect.element(page.getByRole('link', {name: 'Learn more'})).toBeVisible()
+        }
+      })
+
+      it('wraps buttons in narrow containers without overflowing', () => {
+        const {container} = render(
+          <div style={{width: 240}}>
+            <Blankslate>
+              <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+            </Blankslate>
+          </div>,
+        )
+        const primary = page.getByRole('button', {name: 'Create repository'}).element().getBoundingClientRect()
+        const secondary = page.getByRole('button', {name: 'Skip for now'}).element().getBoundingClientRect()
+
+        expect(secondary.top).toBeGreaterThan(primary.bottom)
+        expect(container.firstElementChild!.scrollWidth).toBeLessThanOrEqual(240)
+      })
+
+      it('groups both styled anchors above the independent text link', async () => {
+        render(
+          <Blankslate>
+            <Blankslate.PrimaryAction href="#create">Create repository</Blankslate.PrimaryAction>
+            <Blankslate.DefaultAction href="#templates">Browse templates</Blankslate.DefaultAction>
+            <Blankslate.Link href="#docs">Learn more</Blankslate.Link>
+          </Blankslate>,
+        )
+        const primary = page.getByRole('link', {name: 'Create repository'}).element().getBoundingClientRect()
+        const defaultAction = page.getByRole('link', {name: 'Browse templates'}).element().getBoundingClientRect()
+        const link = page.getByRole('link', {name: 'Learn more'}).element().getBoundingClientRect()
+
+        expect(defaultAction.top).toBe(primary.top)
+        expect(defaultAction.left).toBeGreaterThan(primary.right)
+        expect(link.top).toBeGreaterThan(primary.bottom)
+        await expect.element(page.getByRole('link', {name: 'Learn more'})).not.toHaveAttribute('data-variant')
+      })
+
+      it('preserves custom content and repeated button actions', async () => {
+        render(
+          <Blankslate>
+            <Blankslate.DefaultAction>First action</Blankslate.DefaultAction>
+            <Blankslate.DefaultAction>Second action</Blankslate.DefaultAction>
+            <p>Custom content</p>
+            <Blankslate.PrimaryAction>Third action</Blankslate.PrimaryAction>
+          </Blankslate>,
+        )
+
+        await expect.element(page.getByRole('button', {name: 'First action'})).toBeVisible()
+        await expect.element(page.getByRole('button', {name: 'Second action'})).toBeVisible()
+        await expect.element(page.getByText('Custom content')).toBeVisible()
+        await expect.element(page.getByRole('button', {name: 'Third action'})).toBeVisible()
+      })
+
+      it('keeps focus on the primary button when the default action is added', async () => {
+        const {rerender} = render(
+          <Blankslate>
+            <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+          </Blankslate>,
+        )
+        const primary = page.getByRole('button', {name: 'Get started'})
+        await userEvent.click(primary)
+
+        rerender(
+          <Blankslate>
+            <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+            <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+          </Blankslate>,
+        )
+
+        await expect.element(primary).toHaveFocus()
+      })
     })
   })
 })

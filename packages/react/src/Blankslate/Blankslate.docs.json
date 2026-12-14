@@ -17,7 +17,19 @@
       "id": "experimental-components-blankslate-features--with-primary-action-as-button"
     },
     {
-      "id": "experimental-components-blankslate-features--with-secondary-action"
+      "id": "experimental-components-blankslate-features--with-link-only"
+    },
+    {
+      "id": "experimental-components-blankslate-features--with-default-action-as-button"
+    },
+    {
+      "id": "experimental-components-blankslate-features--with-default-action-as-link"
+    },
+    {
+      "id": "experimental-components-blankslate-features--with-all-actions"
+    },
+    {
+      "id": "experimental-components-blankslate-features--with-all-actions-narrow"
     },
     {
       "id": "experimental-components-blankslate-features--with-border"
@@ -80,7 +92,16 @@
       ]
     },
     {
-      "name": "Blankslate.SecondaryAction",
+      "name": "Blankslate.DefaultAction",
+      "props": [
+        {
+          "name": "href",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Blankslate.Link",
       "props": [
         {
           "name": "href",

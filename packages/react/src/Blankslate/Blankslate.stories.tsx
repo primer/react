@@ -11,7 +11,8 @@ export default {
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
-    'Blankslate.SecondaryAction': Blankslate.SecondaryAction,
+    'Blankslate.DefaultAction': Blankslate.DefaultAction,
+    'Blankslate.Link': Blankslate.Link,
   },
 } as Meta<typeof Blankslate>
 
@@ -26,13 +27,13 @@ export const Default = () => (
       document software better, together.
     </Blankslate.Description>
     <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction>
-    <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more about wikis</Blankslate.Link>
   </Blankslate>
 )
 
 export const Playground: StoryFn<
-  ComponentProps<typeof Blankslate> & {primaryAction: boolean; secondaryAction: boolean}
-> = ({primaryAction, secondaryAction, ...rest}) => (
+  ComponentProps<typeof Blankslate> & {primaryAction: boolean; defaultAction: boolean; link: boolean}
+> = ({primaryAction, defaultAction, link, ...rest}) => (
   <Blankslate {...rest}>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -43,7 +44,8 @@ export const Playground: StoryFn<
       document software better, together.
     </Blankslate.Description>
     {primaryAction ? <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction> : null}
-    {secondaryAction ? <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction> : null}
+    {defaultAction ? <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction> : null}
+    {link ? <Blankslate.Link href="#">Learn more about wikis</Blankslate.Link> : null}
   </Blankslate>
 )
 
@@ -53,7 +55,8 @@ Playground.args = {
   spacious: false,
   size: 'medium',
   primaryAction: true,
-  secondaryAction: true,
+  defaultAction: false,
+  link: true,
 }
 
 Playground.argTypes = {

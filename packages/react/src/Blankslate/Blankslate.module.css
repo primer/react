@@ -186,3 +186,16 @@
 .Blankslate:where([data-compact-default][data-size='large']) .Visual {
   max-width: none;
 }
+
+.ButtonActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--base-size-8);
+  max-width: 100%;
+
+  & > .Action {
+    max-width: 100%;
+    margin: 0;
+  }
+}

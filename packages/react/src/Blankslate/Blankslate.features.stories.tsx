@@ -2,6 +2,7 @@ import {BookIcon} from '@primer/octicons-react'
 import React from 'react'
 import {Blankslate} from '../Blankslate'
 import {ConfirmationDialog} from '../ConfirmationDialog/ConfirmationDialog'
+import classes from './Blankslate.features.stories.module.css'
 
 export default {
   title: 'Experimental/Components/Blankslate/Features',
@@ -11,7 +12,8 @@ export default {
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
-    'Blankslate.SecondaryAction': Blankslate.SecondaryAction,
+    'Blankslate.DefaultAction': Blankslate.DefaultAction,
+    'Blankslate.Link': Blankslate.Link,
   },
 }
 
@@ -65,15 +67,53 @@ export const WithPrimaryActionAsButton = () => {
   )
 }
 
-export const WithSecondaryAction = () => (
+export const WithLinkOnly = () => (
   <Blankslate>
     <Blankslate.Visual>
       <BookIcon size="medium" />
     </Blankslate.Visual>
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
-    <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more</Blankslate.Link>
   </Blankslate>
+)
+
+export const WithDefaultActionAsButton = () => (
+  <Blankslate>
+    <Blankslate.Visual>
+      <BookIcon size="medium" />
+    </Blankslate.Visual>
+    <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
+    <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
+    <Blankslate.DefaultAction>Default action</Blankslate.DefaultAction>
+  </Blankslate>
+)
+
+export const WithDefaultActionAsLink = () => (
+  <Blankslate>
+    <Blankslate.Visual>
+      <BookIcon size="medium" />
+    </Blankslate.Visual>
+    <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
+    <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
+    <Blankslate.DefaultAction href="#">Default action</Blankslate.DefaultAction>
+  </Blankslate>
+)
+
+export const WithAllActions = () => (
+  <Blankslate>
+    <Blankslate.Heading>Get started with your project</Blankslate.Heading>
+    <Blankslate.Description>Create a repository now, or come back to this later.</Blankslate.Description>
+    <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+    <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+    <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+  </Blankslate>
+)
+
+export const WithAllActionsNarrow = () => (
+  <div className={classes.Narrow}>
+    <WithAllActions />
+  </div>
 )
 
 export const WithBorder = () => (
@@ -114,7 +154,7 @@ export const SizeSmall = () => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
     <Blankslate.PrimaryAction href="#">Primary action</Blankslate.PrimaryAction>
-    <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more</Blankslate.Link>
   </Blankslate>
 )
 
@@ -126,6 +166,6 @@ export const SizeLarge = () => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
     <Blankslate.PrimaryAction href="#">Primary action</Blankslate.PrimaryAction>
-    <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more</Blankslate.Link>
   </Blankslate>
 )

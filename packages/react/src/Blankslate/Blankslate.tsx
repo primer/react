@@ -1,11 +1,13 @@
 import {clsx} from 'clsx'
-import {useMemo} from 'react'
+import {Children, useMemo} from 'react'
 import type React from 'react'
 import {Button} from '../Button'
 import {useFeatureFlag} from '../FeatureFlags'
 import Link from '../Link'
 import {Provider, useBlankslate} from './BlankslateContext'
 import classes from './Blankslate.module.css'
+import {isSlot} from '../utils/is-slot'
+import type {FCWithSlotMarker} from '../utils/types'
 
 type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
   /**
@@ -57,11 +59,40 @@ function Blankslate({border, children, narrow, spacious, className, size = 'medi
           data-compact-default={compactDefault ? '' : undefined}
           data-size={compactDefault && size === 'small' ? 'medium' : size}
         >
-          {children}
+          {groupButtonActions(children)}
         </div>
       </div>
     </Provider>
   )
+}
+
+function groupButtonActions(children: React.ReactNode) {
+  const content: React.ReactNode[] = []
+  let buttons: React.ReactNode[] = []
+
+  const flushButtons = () => {
+    if (buttons.length === 0) return
+
+    content.push(
+      <div key={`button-actions-${content.length}`} className={clsx(classes.Action, classes.ButtonActions)}>
+        {buttons}
+      </div>,
+    )
+    buttons = []
+  }
+
+  // Keep custom content and repeated actions in their original order.
+  for (const child of Children.toArray(children)) {
+    if (isSlot(child, PrimaryAction) || isSlot(child, DefaultAction)) {
+      buttons.push(child)
+    } else {
+      flushButtons()
+      content.push(child)
+    }
+  }
+  flushButtons()
+
+  return content
 }
 
 type BlankslateVisualProps = React.HTMLAttributes<HTMLElement>
@@ -115,19 +146,30 @@ type BlankslatePrimaryActionProps =
     }> &
       React.ComponentPropsWithoutRef<'button'>)
   | React.PropsWithChildren<{
-      /** Link to complete primary action. If defined, will render as an anchor instead of a button. */
+      /** Destination for the action. If defined, will render as an anchor instead of a button. */
       href: string
     }>
 
-function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps) {
+type BlankslateDefaultActionProps = BlankslatePrimaryActionProps
+
+function ButtonAction({
+  children,
+  href,
+  variant,
+  componentName,
+  ...props
+}: BlankslatePrimaryActionProps & {
+  variant: 'primary' | 'default'
+  componentName: string
+}) {
   const {size, compactDefault} = useBlankslate()
   return (
-    <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.PrimaryAction">
+    <div className={clsx('Blankslate-Action', classes.Action)} data-component={componentName}>
       <Button
         {...props}
         as={href ? 'a' : 'button'}
         href={href}
-        variant="primary"
+        variant={variant}
         size={!compactDefault && size === 'small' ? 'small' : undefined}
       >
         {children}
@@ -136,12 +178,23 @@ function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps)
   )
 }
 
-type BlankslateSecondaryActionProps = React.PropsWithChildren<{
-  /** Link to complete secondary action */
+function PrimaryAction(props: BlankslatePrimaryActionProps) {
+  return <ButtonAction {...props} variant="primary" componentName="Blankslate.PrimaryAction" />
+}
+PrimaryAction.__SLOT__ = Symbol('Blankslate.PrimaryAction')
+
+const DefaultAction: FCWithSlotMarker<BlankslateDefaultActionProps> = props => {
+  return <ButtonAction {...props} variant="default" componentName="Blankslate.DefaultAction" />
+}
+DefaultAction.displayName = 'Blankslate.DefaultAction'
+DefaultAction.__SLOT__ = Symbol('Blankslate.DefaultAction')
+
+type BlankslateLinkProps = React.PropsWithChildren<{
+  /** Destination for the link */
   href: string
 }>
 
-function SecondaryAction({children, href}: BlankslateSecondaryActionProps) {
+function SecondaryAction({children, href}: BlankslateLinkProps) {
   return (
     <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.SecondaryAction">
       <Link href={href}>{children}</Link>
@@ -149,12 +202,19 @@ function SecondaryAction({children, href}: BlankslateSecondaryActionProps) {
   )
 }
 
-export {Blankslate, Visual, Heading, Description, PrimaryAction, SecondaryAction}
+/**
+ * @deprecated Use BlankslateLinkProps instead.
+ */
+type BlankslateSecondaryActionProps = BlankslateLinkProps
+
+export {Blankslate, Visual, Heading, Description, PrimaryAction, DefaultAction, SecondaryAction}
 export type {
   BlankslateProps,
   BlankslateVisualProps,
   BlankslateHeadingProps,
   BlankslateDescriptionProps,
   BlankslatePrimaryActionProps,
+  BlankslateDefaultActionProps,
+  BlankslateLinkProps,
   BlankslateSecondaryActionProps,
 }
