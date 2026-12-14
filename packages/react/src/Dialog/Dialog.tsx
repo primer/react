@@ -469,17 +469,28 @@ const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Ti
 })
 Title.displayName = 'Dialog.Title'
 
-type StyledSubtitleProps = React.ComponentProps<'h2'>
+type StyledSubtitleHeadingProps = React.ComponentPropsWithoutRef<'h2'> & {as?: 'h2'}
+type StyledSubtitleParagraphProps = React.ComponentPropsWithoutRef<'p'> & {as: 'p'}
+type StyledSubtitleProps = StyledSubtitleHeadingProps | StyledSubtitleParagraphProps
+type StyledSubtitleHeadingComponentProps = React.ComponentPropsWithRef<'h2'> & {as?: 'h2'}
+type StyledSubtitleParagraphComponentProps = React.ComponentPropsWithRef<'p'> & {as: 'p'}
+type StyledSubtitleComponent = React.ForwardRefExoticComponent<StyledSubtitleHeadingComponentProps> & {
+  (props: StyledSubtitleParagraphComponentProps): React.ReactElement | null
+}
 
-const Subtitle = React.forwardRef<HTMLHeadingElement, StyledSubtitleProps>(function Subtitle(
-  {className, ...rest},
+const Subtitle = React.forwardRef<HTMLHeadingElement | HTMLParagraphElement, StyledSubtitleProps>(function Subtitle(
+  {as: Component = 'h2', className, ...rest},
   forwardRef,
 ) {
   return (
-    // eslint-disable-next-line jsx-a11y/heading-has-content
-    <h2 ref={forwardRef} className={clsx(className, classes.Subtitle)} {...rest} data-component="Dialog.Subtitle" />
+    <Component
+      ref={forwardRef}
+      className={clsx(className, classes.Subtitle)}
+      {...rest}
+      data-component="Dialog.Subtitle"
+    />
   )
-})
+}) as StyledSubtitleComponent
 Subtitle.displayName = 'Dialog.Subtitle'
 
 type StyledBodyProps = React.ComponentProps<'div'>
