@@ -48,11 +48,7 @@
       "derive": true
     },
     {
-      "name": "connectorMode",
-      "derive": true
-    },
-    {
-      "name": "showLeadingConnector",
+      "name": "showTrailingConnector",
       "derive": true
     },
     {
@@ -66,10 +62,6 @@
       "props": [
         {
           "name": "condensed",
-          "derive": true
-        },
-        {
-          "name": "showConnectorLine",
           "derive": true
         },
         {

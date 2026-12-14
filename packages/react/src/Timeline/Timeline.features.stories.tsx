@@ -142,58 +142,69 @@ export const TimelineBreak = meta.story(() => (
   </Timeline>
 ))
 
+function AlertHistory({reopened}: {reopened: boolean}) {
+  return (
+    <>
+      <Timeline.Item>
+        <Timeline.Badge variant="accent">
+          <IssueOpenedIcon aria-label="Alert opened" />
+        </Timeline.Badge>
+        <Timeline.Body>GitHub opened this alert</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>A maintainer updated the example configuration</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item>
+        <Timeline.Badge variant="closed">
+          <IssueClosedIcon aria-label="Alert closed" />
+        </Timeline.Badge>
+        <Timeline.Body>
+          A maintainer closed the alert
+          <p className={classes.ConnectorComment}>
+            The example now uses a placeholder. We also checked the setup guide and the sample project to make sure they
+            reference the updated configuration.
+          </p>
+        </Timeline.Body>
+      </Timeline.Item>
+      {reopened ? (
+        <Timeline.Item>
+          <Timeline.Badge variant="open">
+            <IssueReopenedIcon aria-label="Alert reopened" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            A maintainer reopened the alert
+            <p className={classes.ConnectorComment}>An older example is still in the release branch.</p>
+          </Timeline.Body>
+        </Timeline.Item>
+      ) : null}
+    </>
+  )
+}
+
 export const ConnectorAfter = meta.story(() => (
   <div className={classes.ConnectorStory}>
-    {['Closed', 'Open'].map(status => (
-      <section key={status}>
-        <h3 className={classes.ConnectorHeading}>{status} alert</h3>
-        <Timeline connectorMode="item">
-          <Timeline.Item>
-            <Timeline.Badge variant="accent">
-              <IssueOpenedIcon aria-label="Alert opened" />
-            </Timeline.Badge>
-            <Timeline.Body>GitHub opened this alert</Timeline.Body>
-          </Timeline.Item>
-          <Timeline.Item>
-            <Timeline.Badge>
-              <GitCommitIcon aria-label="Commit" />
-            </Timeline.Badge>
-            <Timeline.Body>A maintainer updated the example configuration</Timeline.Body>
-          </Timeline.Item>
-          <Timeline.Item showConnectorLine={status === 'Open'}>
-            <Timeline.Badge variant="closed">
-              <IssueClosedIcon aria-label="Alert closed" />
-            </Timeline.Badge>
-            <Timeline.Body>
-              A maintainer closed the alert
-              <p className={classes.ConnectorComment}>
-                The example now uses a placeholder. We also checked the setup guide and the sample project to make sure
-                they reference the updated configuration.
-              </p>
-            </Timeline.Body>
-          </Timeline.Item>
-          {status === 'Open' && (
-            <Timeline.Item showConnectorLine>
-              <Timeline.Badge variant="open">
-                <IssueReopenedIcon aria-label="Alert reopened" />
-              </Timeline.Badge>
-              <Timeline.Body>
-                A maintainer reopened the alert
-                <p className={classes.ConnectorComment}>An older example is still in the release branch.</p>
-              </Timeline.Body>
-            </Timeline.Item>
-          )}
-        </Timeline>
-      </section>
-    ))}
+    {[false, true].map(reopened => {
+      const isClosed = !reopened
+      return (
+        <section key={String(reopened)}>
+          <h3 className={classes.ConnectorHeading}>{isClosed ? 'Closed alert' : 'Reopened alert'}</h3>
+          <Timeline showTrailingConnector={!isClosed}>
+            <AlertHistory reopened={reopened} />
+          </Timeline>
+        </section>
+      )
+    })}
   </div>
 ))
 
 export const ConnectorDetails = meta.story(() => (
   <div className={classes.ConnectorStory}>
     <section>
-      <h3 className={classes.ConnectorHeading}>Closed, then reopened after a break</h3>
-      <Timeline connectorMode="item">
+      <h3 className={classes.ConnectorHeading}>Reopened after a break</h3>
+      <Timeline showTrailingConnector>
         <Timeline.Item>
           <Timeline.Badge variant="closed">
             <IssueClosedIcon aria-label="Alert closed" />
@@ -210,7 +221,7 @@ export const ConnectorDetails = meta.story(() => (
           </Timeline.Badge>
           <Timeline.Body>A maintainer reopened the alert</Timeline.Body>
         </Timeline.Item>
-        <Timeline.Item showConnectorLine>
+        <Timeline.Item>
           <Timeline.Badge variant="danger">
             <AlertIcon aria-label="Active alert" />
           </Timeline.Badge>
@@ -220,9 +231,42 @@ export const ConnectorDetails = meta.story(() => (
     </section>
 
     <section>
-      <h3 className={classes.ConnectorHeading}>Leading connector and clipped end</h3>
+      <h3 className={classes.ConnectorHeading}>Single open event</h3>
+      <Timeline showTrailingConnector>
+        <Timeline.Item>
+          <Timeline.Badge variant="open">
+            <IssueOpenedIcon aria-label="Alert opened" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            GitHub opened this alert
+            <p className={classes.ConnectorComment}>
+              A token was found in the example configuration. The line continues past this comment because the alert is
+              still open.
+            </p>
+          </Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+
+    <section>
+      <h3 className={classes.ConnectorHeading}>Single closed event</h3>
+      <Timeline showTrailingConnector={false}>
+        <Timeline.Item>
+          <Timeline.Badge variant="closed">
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            A maintainer closed the alert
+            <p className={classes.ConnectorComment}>The token was revoked, so there is nothing after this event.</p>
+          </Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+
+    <section>
+      <h3 className={classes.ConnectorHeading}>Avatar, actions and clipped end</h3>
       <div className={classes.AvatarGutter}>
-        <Timeline connectorMode="item" showLeadingConnector clipSidebar="end">
+        <Timeline showTrailingConnector clipSidebar="end">
           <Timeline.Item>
             <Timeline.Avatar>
               <Avatar size={32} src="https://avatars.githubusercontent.com/u/92997159?v=4" alt="" />
@@ -245,33 +289,9 @@ export const ConnectorDetails = meta.story(() => (
       </div>
     </section>
 
-    <section>
-      <h3 className={classes.ConnectorHeading}>Consecutive items without connectors</h3>
-      <Timeline connectorMode="item" showLeadingConnector clipSidebar="start">
-        <Timeline.Item showConnectorLine={false}>
-          <Timeline.Badge variant="closed">
-            <IssueClosedIcon aria-label="Alert closed" />
-          </Timeline.Badge>
-          <Timeline.Body>Closed the first alert</Timeline.Body>
-        </Timeline.Item>
-        <Timeline.Item condensed showConnectorLine={false}>
-          <Timeline.Badge>
-            <IssueClosedIcon aria-label="Alert closed" />
-          </Timeline.Badge>
-          <Timeline.Body>Closed another alert</Timeline.Body>
-        </Timeline.Item>
-        <Timeline.Item>
-          <Timeline.Badge variant="open">
-            <IssueOpenedIcon aria-label="Alert opened" />
-          </Timeline.Badge>
-          <Timeline.Body>Opened a new alert</Timeline.Body>
-        </Timeline.Item>
-      </Timeline>
-    </section>
-
     <section className={classes.ConnectorNarrow}>
       <h3 className={classes.ConnectorHeading}>Narrow timeline</h3>
-      <Timeline connectorMode="item">
+      <Timeline showTrailingConnector={false}>
         <Timeline.Item>
           <Timeline.Badge variant="attention">
             <IssueOpenedIcon aria-label="Alert opened" />
@@ -283,7 +303,7 @@ export const ConnectorDetails = meta.story(() => (
             <Button size="small">Review alert</Button>
           </Timeline.Actions>
         </Timeline.Item>
-        <Timeline.Item showConnectorLine={false}>
+        <Timeline.Item>
           <Timeline.Badge variant="closed">
             <IssueClosedIcon aria-label="Alert closed" />
           </Timeline.Badge>

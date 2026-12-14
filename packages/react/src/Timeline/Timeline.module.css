@@ -10,7 +10,7 @@
   container-type: inline-size;
 }
 
-.Timeline:where(:not([data-connector-mode='item'])) {
+.Timeline:where(:not([data-trailing-connector])) {
   &:where([data-clip-sidebar='start'], [data-clip-sidebar='both']) {
     .TimelineItem:first-child {
       padding-top: 0;
@@ -188,48 +188,54 @@
   }
 }
 
-.Timeline:where([data-connector-mode='item']) {
+/* Opt-in layout used when showTrailingConnector is set. Each item draws one
+   line from its badge to the next badge, and the timeline decides whether
+   the last badge has a line after it. */
+.Timeline:where([data-trailing-connector]) {
   /* Regular and condensed badges both center 16px below the top of their
      item, so a line that runs 16px past this item ends at the next badge's
-     center, however tall the content is. */
+     center, however tall the content is. Badges have fixed pixel sizes, so
+     these offsets stay in pixels and do not drift when the root font size
+     changes. */
   > .TimelineItem {
     padding: 0 0 var(--base-size-32);
 
     &:where([data-condensed]) {
       padding-bottom: var(--base-size-4);
+
+      .TimelineBadge {
+        /* stylelint-disable-next-line primer/spacing -- centers the fixed 16px badge in a 32px slot */
+        margin-block: 8px;
+      }
     }
 
     > .TimelineItemAvatar {
-      top: var(--base-size-16);
+      /* stylelint-disable-next-line primer/spacing -- half of the fixed 32px badge */
+      top: 16px;
     }
 
     &::before {
-      top: var(--base-size-16);
-      bottom: calc(-1 * var(--base-size-16));
+      /* stylelint-disable-next-line primer/spacing -- half of the fixed 32px badge */
+      top: 16px;
+      /* stylelint-disable-next-line primer/spacing -- half of the fixed 32px badge */
+      bottom: -16px;
     }
 
     /* A break sits between this badge and the next one. The line runs under
-       it so it still ends at the next badge's center. */
+       it, so it ends at the next badge's center whatever the break's height. */
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings only (github/github-ui#17224) */
     &:where(:has(+ .TimelineBreak + .TimelineItem))::before {
-      bottom: calc(-1 * (var(--base-size-24) + var(--base-size-16)));
+      /* stylelint-disable-next-line primer/spacing -- break height plus half of the fixed 32px badge */
+      bottom: calc(-1 * (var(--base-size-24) + 16px));
     }
 
-    &:where([data-show-connector-line='false'])::before {
-      content: none;
-    }
-
-    /* There is no next badge to connect to, so the last item only draws a
-       line when asked to, to show that the history continues. */
+    /* There is no next badge, so the trailing line runs past any comment to
+       the bottom of the last item. */
     &:last-child {
       padding-bottom: var(--base-size-16);
 
       &::before {
         bottom: 0;
-      }
-
-      &:where(:not([data-show-connector-line='true']))::before {
-        content: none;
       }
     }
   }
@@ -239,15 +245,13 @@
     margin-bottom: 0;
   }
 
-  &:where([data-show-leading-connector]:not([data-clip-sidebar='start'], [data-clip-sidebar='both'], :empty))::before {
-    height: var(--base-size-32);
-    margin-bottom: calc(-1 * var(--base-size-16));
-    margin-left: var(--base-size-16);
-    content: '';
-    border-left: var(--borderWidth-thick) solid var(--borderColor-muted);
+  /* A closed history stops at its last badge. */
+  &:where([data-trailing-connector='false']) > .TimelineItem:last-child::before {
+    content: none;
   }
 
-  /* Clipping the end removes the space and line below the last badge. */
+  /* Clipping the end removes the space and line below the last badge, even
+     when the trailing connector is shown. */
   &:where([data-clip-sidebar='end'], [data-clip-sidebar='both']) > .TimelineItem:last-child {
     padding-bottom: 0;
 

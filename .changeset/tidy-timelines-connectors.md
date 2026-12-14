@@ -2,4 +2,4 @@
 '@primer/react': minor
 ---
 
-Timeline: Add `connectorMode="item"` to start the line at the first badge and let each item show or hide the line to the next badge with `showConnectorLine`. Use `showLeadingConnector` to add a line above the first badge. Existing timelines are unchanged.
+Timeline: Add `showTrailingConnector` to connect each badge to the next one and choose whether the line continues after the last badge. Existing timelines are unchanged when the prop is omitted.

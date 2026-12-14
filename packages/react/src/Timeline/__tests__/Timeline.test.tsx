@@ -104,74 +104,168 @@ describe('Timeline', () => {
     expect(container.firstChild).not.toHaveAttribute('data-clip-sidebar')
   })
 
-  it('adds a leading connector without adding a list item and respects clipping at both ends', () => {
-    const timeline = (clipSidebar: boolean | 'start' | 'end') => (
-      <Timeline connectorMode="item" showLeadingConnector clipSidebar={clipSidebar}>
-        <Timeline.Item condensed showConnectorLine>
+  it('opts into badge-to-badge connectors only when showTrailingConnector is set', () => {
+    const timeline = (showTrailingConnector?: boolean, clipSidebar?: 'start') => (
+      <Timeline showTrailingConnector={showTrailingConnector} clipSidebar={clipSidebar}>
+        <Timeline.Item>
           <Timeline.Badge data-testid="badge" />
           <Timeline.Body>Event</Timeline.Body>
         </Timeline.Item>
       </Timeline>
     )
-    const {rerender} = render(timeline(false))
+    const {rerender} = render(timeline())
     const list = page.getByRole('list').element()
     const item = page.getByRole('listitem').element()
-    const badge = page.getByTestId('badge').element().getBoundingClientRect()
-    const leading = getComputedStyle(list, '::before')
-    expect(list.children).toHaveLength(1)
-    expect(leading.content).not.toBe('none')
-    expect(item.getBoundingClientRect().top).toBeGreaterThan(list.getBoundingClientRect().top)
-    expect(list.getBoundingClientRect().top + Number.parseFloat(leading.height)).toBeCloseTo(
-      badge.top + badge.height / 2,
-    )
-
-    rerender(timeline('start'))
-    expect(getComputedStyle(list, '::before').content).toBe('none')
-    expect(item.getBoundingClientRect().top).toBe(list.getBoundingClientRect().top)
-    expect(getComputedStyle(item, '::before').content).not.toBe('none')
-
-    rerender(timeline('end'))
-    expect(getComputedStyle(list, '::before').content).not.toBe('none')
-    expect(getComputedStyle(item, '::before').content).toBe('none')
-    expect(getComputedStyle(item).paddingBottom).toBe('0px')
-
-    rerender(timeline(true))
-    expect(getComputedStyle(list, '::before').content).toBe('none')
-    expect(getComputedStyle(item, '::before').content).toBe('none')
-  })
-
-  it('runs a connector under a break to the next badge center', () => {
-    const timeline = (showLine?: boolean) => (
-      <Timeline connectorMode="item">
-        <Timeline.Item showConnectorLine={showLine}>
-          <Timeline.Badge data-testid="before" />
-          <Timeline.Body>Closed</Timeline.Body>
-        </Timeline.Item>
-        <Timeline.Break data-testid="break" />
-        <Timeline.Item condensed>
-          <Timeline.Badge data-testid="after" />
-          <Timeline.Body>Reopened</Timeline.Body>
-        </Timeline.Item>
-      </Timeline>
-    )
-    const {rerender} = render(timeline())
-    const [item, next] = page.getByRole('listitem').elements()
-    const separator = page.getByTestId('break').element().getBoundingClientRect()
-    const center = (id: string) => {
-      const rect = page.getByTestId(id).element().getBoundingClientRect()
+    const lineStart = () => item.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(item, '::before').top)
+    const badgeCenter = () => {
+      const rect = page.getByTestId('badge').element().getBoundingClientRect()
       return rect.top + rect.height / 2
     }
 
-    expect(separator.height).toBeGreaterThan(0)
-    expect(next.getBoundingClientRect().top).toBe(separator.bottom)
-    const connector = getComputedStyle(item, '::before')
-    const start = item.getBoundingClientRect().top + Number.parseFloat(connector.top)
-    expect(start).toBeCloseTo(center('before'))
-    expect(start + Number.parseFloat(connector.height)).toBeCloseTo(center('after'))
+    expect(list).not.toHaveAttribute('data-trailing-connector')
+    expect(getComputedStyle(item).paddingTop).toBe('16px')
+    expect(lineStart()).toBe(item.getBoundingClientRect().top)
 
-    rerender(timeline(false))
-    expect(getComputedStyle(item, '::before').content).toBe('none')
-    expect(next.getBoundingClientRect().top).toBe(separator.bottom)
+    rerender(timeline(true))
+    expect(list).toHaveAttribute('data-trailing-connector', 'true')
+    expect(getComputedStyle(item).paddingTop).toBe('0px')
+    expect(lineStart()).toBeCloseTo(badgeCenter())
+
+    rerender(timeline(false, 'start'))
+    expect(list).toHaveAttribute('data-trailing-connector', 'false')
+    expect(getComputedStyle(item).paddingTop).toBe('0px')
+    expect(item.getBoundingClientRect().top).toBe(list.getBoundingClientRect().top)
+  })
+
+  it('connects badges across comments, mixed densities and a break while the timeline controls the tail', () => {
+    const timeline = (showTrailingConnector: boolean, clipSidebar?: 'end') => (
+      <Timeline showTrailingConnector={showTrailingConnector} clipSidebar={clipSidebar}>
+        <Timeline.Item>
+          <Timeline.Badge data-testid="closed" />
+          <Timeline.Body>
+            Closed
+            <p>Closing comment</p>
+          </Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Break data-testid="break" />
+        <Timeline.Item condensed>
+          <Timeline.Badge data-testid="reopened" />
+          <Timeline.Body>Reopened</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item>
+          <Timeline.Badge data-testid="last" />
+          <Timeline.Body>
+            Active
+            <p>Final comment</p>
+          </Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    )
+    const {rerender} = render(timeline(false))
+    const items = page.getByRole('listitem').elements()
+    const last = items[2]
+    const separator = page.getByTestId('break').element().getBoundingClientRect()
+    const centers = ['closed', 'reopened', 'last'].map(id => {
+      const rect = page.getByTestId(id).element().getBoundingClientRect()
+      return rect.top + rect.height / 2
+    })
+    const line = (item: Element) => {
+      const connector = getComputedStyle(item, '::before')
+      const start = item.getBoundingClientRect().top + Number.parseFloat(connector.top)
+      return {start, end: start + Number.parseFloat(connector.height), content: connector.content}
+    }
+
+    expect(items[1].getBoundingClientRect().top).toBe(separator.bottom)
+    for (const index of [0, 1]) {
+      expect(line(items[index]).start).toBeCloseTo(centers[index])
+      expect(line(items[index]).end).toBeCloseTo(centers[index + 1])
+    }
+    expect(line(last).content).toBe('none')
+    expect(getComputedStyle(last).paddingBottom).toBe('16px')
+
+    rerender(timeline(true))
+    expect(line(last).start).toBeCloseTo(centers[2])
+    expect(line(last).end).toBeGreaterThan(page.getByText('Final comment').element().getBoundingClientRect().bottom)
+    expect(line(last).end).toBeCloseTo(last.getBoundingClientRect().bottom)
+
+    rerender(timeline(true, 'end'))
+    expect(line(last).content).toBe('none')
+    expect(getComputedStyle(last).paddingBottom).toBe('0px')
+    expect(line(items[1]).end).toBeCloseTo(centers[2])
+  })
+
+  it('connects the previous last badge to a newly appended event', () => {
+    const timeline = (reopened: boolean) => (
+      <Timeline showTrailingConnector={reopened}>
+        <Timeline.Item>
+          <Timeline.Badge data-testid="closed" />
+          <Timeline.Body>Closed</Timeline.Body>
+        </Timeline.Item>
+        {reopened ? (
+          <Timeline.Item>
+            <Timeline.Badge data-testid="reopened" />
+            <Timeline.Body>Reopened</Timeline.Body>
+          </Timeline.Item>
+        ) : null}
+      </Timeline>
+    )
+    const {rerender} = render(timeline(false))
+    const closed = page.getByRole('listitem').element()
+    expect(getComputedStyle(closed, '::before').content).toBe('none')
+
+    rerender(timeline(true))
+    const connector = getComputedStyle(closed, '::before')
+    const rect = page.getByTestId('reopened').element().getBoundingClientRect()
+    expect(connector.content).not.toBe('none')
+    expect(
+      closed.getBoundingClientRect().top + Number.parseFloat(connector.top) + Number.parseFloat(connector.height),
+    ).toBeCloseTo(rect.top + rect.height / 2)
+  })
+
+  it('keeps connectors and avatars on badge centers at a non-default root font size', () => {
+    const root = document.documentElement
+    const originalFontSize = root.style.fontSize
+    root.style.fontSize = '20px'
+    try {
+      render(
+        <Timeline showTrailingConnector>
+          <Timeline.Item>
+            <Timeline.Avatar data-testid="avatar">A</Timeline.Avatar>
+            <Timeline.Badge data-testid="first" />
+            <Timeline.Body>Closed</Timeline.Body>
+          </Timeline.Item>
+          <Timeline.Break data-testid="break" />
+          <Timeline.Item condensed>
+            <Timeline.Badge data-testid="second" />
+            <Timeline.Body>Reopened</Timeline.Body>
+          </Timeline.Item>
+          <Timeline.Item>
+            <Timeline.Badge data-testid="third" />
+            <Timeline.Body>Active</Timeline.Body>
+          </Timeline.Item>
+        </Timeline>,
+      )
+      const center = (id: string) => {
+        const rect = page.getByTestId(id).element().getBoundingClientRect()
+        return rect.top + rect.height / 2
+      }
+      const items = page.getByRole('listitem').elements()
+
+      // The break follows the root size, so this proves the larger root applied.
+      expect(page.getByTestId('break').element().getBoundingClientRect().height).toBe(30)
+      expect(center('avatar')).toBeCloseTo(center('first'))
+      for (const [index, [from, to]] of [
+        ['first', 'second'],
+        ['second', 'third'],
+      ].entries()) {
+        const connector = getComputedStyle(items[index], '::before')
+        const start = items[index].getBoundingClientRect().top + Number.parseFloat(connector.top)
+        expect(start).toBeCloseTo(center(from))
+        expect(start + Number.parseFloat(connector.height)).toBeCloseTo(center(to))
+      }
+    } finally {
+      root.style.fontSize = originalFontSize
+    }
   })
 })
 
@@ -181,93 +275,6 @@ describe('Timeline.Item', () => {
   it('renders with condensed prop', () => {
     const {container} = render(<Timeline.Item condensed />)
     expect(container).toMatchSnapshot()
-  })
-
-  it('connects badge centers across a comment and mixed densities, with a tail only when requested', () => {
-    const timeline = ({tail, clipSidebar}: {tail?: boolean; clipSidebar?: 'end'} = {}) => (
-      <Timeline connectorMode="item" clipSidebar={clipSidebar}>
-        <Timeline.Item>
-          <Timeline.Badge data-testid="first" />
-          <Timeline.Body>
-            Closed
-            <p>Closing comment</p>
-          </Timeline.Body>
-        </Timeline.Item>
-        <Timeline.Item condensed>
-          <Timeline.Badge data-testid="middle" />
-          <Timeline.Body>Reopened</Timeline.Body>
-        </Timeline.Item>
-        <Timeline.Item showConnectorLine={tail}>
-          <Timeline.Badge data-testid="last" />
-          <Timeline.Body>Active</Timeline.Body>
-        </Timeline.Item>
-      </Timeline>
-    )
-    const {rerender} = render(timeline())
-
-    const centers = ['first', 'middle', 'last'].map(id => {
-      const rect = page.getByTestId(id).element().getBoundingClientRect()
-      return rect.top + rect.height / 2
-    })
-    const [first, middle, last] = page.getByRole('listitem').elements()
-
-    for (const [index, item] of [first, middle].entries()) {
-      const connector = getComputedStyle(item, '::before')
-      const start = item.getBoundingClientRect().top + Number.parseFloat(connector.top)
-      expect(start).toBeCloseTo(centers[index])
-      expect(start + Number.parseFloat(connector.height)).toBeCloseTo(centers[index + 1])
-    }
-    expect(getComputedStyle(last, '::before').content).toBe('none')
-
-    rerender(timeline({tail: true}))
-    const tail = getComputedStyle(last, '::before')
-    const tailStart = last.getBoundingClientRect().top + Number.parseFloat(tail.top)
-    expect(tailStart).toBeCloseTo(centers[2])
-    expect(tailStart + Number.parseFloat(tail.height)).toBeCloseTo(
-      page.getByRole('list').element().getBoundingClientRect().bottom,
-    )
-
-    rerender(timeline({tail: true, clipSidebar: 'end'}))
-    expect(getComputedStyle(last, '::before').content).toBe('none')
-    expect(getComputedStyle(last).paddingBottom).toBe('0px')
-  })
-
-  it('hides consecutive connectors independently without moving comments or the next badge', () => {
-    const timeline = (showLine: boolean) => (
-      <Timeline connectorMode="item">
-        <Timeline.Item showConnectorLine={false}>
-          <Timeline.Badge />
-          <Timeline.Body>First</Timeline.Body>
-        </Timeline.Item>
-        <Timeline.Item showConnectorLine={showLine}>
-          <Timeline.Badge />
-          <Timeline.Body>
-            Second
-            <p>Closing comment</p>
-          </Timeline.Body>
-        </Timeline.Item>
-        <Timeline.Item showConnectorLine>
-          <Timeline.Badge data-testid="next" />
-          <Timeline.Body>Next event</Timeline.Body>
-        </Timeline.Item>
-      </Timeline>
-    )
-    const {rerender} = render(timeline(false))
-    const [first, second, next] = page.getByRole('listitem').elements()
-    const comment = page.getByText('Closing comment').element()
-    const badge = page.getByTestId('next').element()
-    const {bottom} = comment.getBoundingClientRect()
-    const {top} = badge.getBoundingClientRect()
-    expect(top).toBeGreaterThan(bottom)
-    expect(getComputedStyle(first, '::before').content).toBe('none')
-    expect(getComputedStyle(second, '::before').content).toBe('none')
-    expect(getComputedStyle(next, '::before').content).not.toBe('none')
-
-    rerender(timeline(true))
-    expect(getComputedStyle(first, '::before').content).toBe('none')
-    expect(getComputedStyle(second, '::before').content).not.toBe('none')
-    expect(comment.getBoundingClientRect().bottom).toBe(bottom)
-    expect(badge.getBoundingClientRect().top).toBe(top)
   })
 
   it('adds the Timeline-Item class', () => {

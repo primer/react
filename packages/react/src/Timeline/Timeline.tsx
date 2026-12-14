@@ -6,19 +6,19 @@ import type {TimelineBadgeVariants} from './constants'
 type StyledTimelineProps = {
   /**
    * Clips the start, end, or both ends (`true` or `'both'`) of the timeline.
-   * In item mode, `start` hides the leading connector and `end` removes the
-   * space and line below the last badge.
+   * When `showTrailingConnector` is set, the line already starts at the first
+   * badge, so `start` has no extra effect, and `end` removes the space and
+   * line below the last badge even if `showTrailingConnector` is `true`.
    */
   clipSidebar?: boolean | 'start' | 'end' | 'both'
   /**
-   * `continuous` draws one line through every item. `item` starts the line at
-   * the first badge, puts spacing below each item, and lets each item control
-   * the line from its badge to the next badge.
-   * @default 'continuous'
+   * Draws each item's line from its badge to the next badge, past any
+   * comments and across `Timeline.Break`, and controls the line after the
+   * last badge: `true` extends it past the last item's comment to the bottom
+   * of that item, `false` stops it at the last badge. When omitted, the line
+   * runs through every item as before.
    */
-  connectorMode?: 'continuous' | 'item'
-  /** In item mode, draws a short line above the first badge. */
-  showLeadingConnector?: boolean
+  showTrailingConnector?: boolean
   /** Class name for custom styling */
   className?: string
 }
@@ -32,7 +32,7 @@ function resolveClipSidebar(clipSidebar: TimelineProps['clipSidebar']): string |
 }
 
 const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>(
-  ({clipSidebar, connectorMode, showLeadingConnector, className, ...props}, forwardRef) => {
+  ({clipSidebar, showTrailingConnector, className, ...props}, forwardRef) => {
     const resolvedClipSidebar = resolveClipSidebar(clipSidebar)
 
     return (
@@ -45,8 +45,9 @@ const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>(
         className={clsx(className, classes.Timeline)}
         ref={forwardRef}
         data-clip-sidebar={resolvedClipSidebar}
-        data-connector-mode={connectorMode}
-        data-show-leading-connector={showLeadingConnector ? '' : undefined}
+        // Leaving the prop out keeps the original continuous line, so only
+        // timelines that set it get badge-to-badge connectors.
+        data-trailing-connector={showTrailingConnector}
       />
     )
   },
@@ -57,13 +58,6 @@ Timeline.displayName = 'Timeline'
 type StyledTimelineItemProps = {
   /** Reduces vertical padding and removes background from an item's badge. */
   condensed?: boolean
-  /**
-   * In item mode, draws the line from this badge to the next badge. Shown by
-   * default when another item follows. The last item has no next badge, so
-   * set this to `true` to continue its line past the end, such as for an open
-   * history.
-   */
-  showConnectorLine?: boolean
   /** Class name for custom styling */
   className?: string
 }
@@ -76,14 +70,13 @@ export type TimelineItemsProps = StyledTimelineItemProps & React.ComponentPropsW
 export type TimelineItemProps = StyledTimelineItemProps & React.ComponentPropsWithoutRef<'li'>
 
 const TimelineItem = React.forwardRef<HTMLLIElement, TimelineItemProps>(
-  ({condensed, showConnectorLine, className, ...props}, forwardRef) => {
+  ({condensed, className, ...props}, forwardRef) => {
     return (
       <li
         {...props}
         className={clsx(className, 'Timeline-Item', classes.TimelineItem)}
         ref={forwardRef}
         data-condensed={condensed ? '' : undefined}
-        data-show-connector-line={showConnectorLine}
       />
     )
   },
