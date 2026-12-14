@@ -221,42 +221,47 @@
       bottom: -16px;
     }
 
-    /* A break sits between this badge and the next one. The line runs under
-       it, so it ends at the next badge's center whatever the break's height. */
+    /* Include the break's height to reach the next badge. */
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings only (github/github-ui#17224) */
     &:where(:has(+ .TimelineBreak + .TimelineItem))::before {
       /* stylelint-disable-next-line primer/spacing -- break height plus half of the fixed 32px badge */
       bottom: calc(-1 * (var(--base-size-24) + 16px));
     }
+  }
 
-    /* There is no next badge, so the trailing line runs past any comment to
-       the bottom of the last item. */
-    &:last-child {
-      padding-bottom: var(--base-size-16);
+  /* A decorative break can follow the final event. */
+  > :nth-last-child(1 of .TimelineItem) {
+    padding-bottom: var(--base-size-16);
 
-      &::before {
-        bottom: 0;
-      }
+    &::before {
+      bottom: 0;
     }
   }
 
   > .TimelineBreak {
+    /* Paint the separator beneath the positioned connector. */
+    position: static;
+    z-index: auto;
     box-sizing: border-box;
     margin-bottom: 0;
   }
 
   /* A closed history stops at its last badge. */
-  &:where([data-trailing-connector='false']) > .TimelineItem:last-child::before {
-    content: none;
+  &:where([data-trailing-connector='false']) {
+    > :nth-last-child(1 of .TimelineItem)::before {
+      content: none;
+    }
   }
 
   /* Clipping the end removes the space and line below the last badge, even
      when the trailing connector is shown. */
-  &:where([data-clip-sidebar='end'], [data-clip-sidebar='both']) > .TimelineItem:last-child {
-    padding-bottom: 0;
+  &:where([data-clip-sidebar='end'], [data-clip-sidebar='both']) {
+    > :nth-last-child(1 of .TimelineItem) {
+      padding-bottom: 0;
 
-    &::before {
-      content: none;
+      &::before {
+        content: none;
+      }
     }
   }
 }

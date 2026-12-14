@@ -176,6 +176,9 @@ describe('Timeline', () => {
     }
 
     expect(items[1].getBoundingClientRect().top).toBe(separator.bottom)
+    // A connector can reach the next badge but be painted behind the break.
+    const badge = page.getByTestId('closed').element().getBoundingClientRect()
+    expect(document.elementFromPoint(badge.left + badge.width / 2, separator.top + separator.height / 2)).toBe(items[0])
     for (const index of [0, 1]) {
       expect(line(items[index]).start).toBeCloseTo(centers[index])
       expect(line(items[index]).end).toBeCloseTo(centers[index + 1])
@@ -192,6 +195,36 @@ describe('Timeline', () => {
     expect(line(last).content).toBe('none')
     expect(getComputedStyle(last).paddingBottom).toBe('0px')
     expect(line(items[1]).end).toBeCloseTo(centers[2])
+  })
+
+  it('applies the tail and end clipping to the last event even when a break follows it', () => {
+    const events = (
+      <>
+        <Timeline.Item condensed>
+          <Timeline.Badge />
+          <Timeline.Body>Final comment</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Break />
+      </>
+    )
+    const {rerender} = render(<Timeline showTrailingConnector={false}>{events}</Timeline>)
+    const item = page.getByRole('listitem').element()
+    expect(getComputedStyle(item, '::before').content).toBe('none')
+
+    rerender(<Timeline showTrailingConnector>{events}</Timeline>)
+    const line = getComputedStyle(item, '::before')
+    expect(line.content).not.toBe('none')
+    expect(Number.parseFloat(line.top) + Number.parseFloat(line.height)).toBeCloseTo(
+      item.getBoundingClientRect().height,
+    )
+
+    rerender(
+      <Timeline showTrailingConnector clipSidebar="end">
+        {events}
+      </Timeline>,
+    )
+    expect(getComputedStyle(item, '::before').content).toBe('none')
+    expect(getComputedStyle(item).paddingBottom).toBe('0px')
   })
 
   it('connects the previous last badge to a newly appended event', () => {
