@@ -5,6 +5,7 @@ import {FlatCompat} from '@eslint/eslintrc'
 import js from '@eslint/js'
 import eslintReact from '@eslint-react/eslint-plugin'
 import vitest from '@vitest/eslint-plugin'
+import primerLocal from './script/eslint-rules/index.mjs'
 import {defineConfig, globalIgnores} from 'eslint/config'
 import githubPlugin from 'eslint-plugin-github'
 import storybook from 'eslint-plugin-storybook'
@@ -113,6 +114,29 @@ const config = defineConfig([
       '@eslint-react/no-unstable-default-props': 'error',
       '@eslint-react/no-useless-forward-ref': 'error',
     },
+  },
+
+  // Component rules. Existing violations are in eslint-suppressions.json.
+  {
+    files: ['packages/react/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.*', '**/__tests__/**', '**/*.stories.*', '**/*.figma.*', '**/*.d.ts'],
+    plugins: {'primer-local': primerLocal},
+    rules: {
+      '@eslint-react/no-children-count': 'error',
+      '@eslint-react/no-children-for-each': 'error',
+      '@eslint-react/no-children-map': 'error',
+      '@eslint-react/no-children-only': 'error',
+      '@eslint-react/no-children-to-array': 'error',
+      '@eslint-react/no-clone-element': 'error',
+      'primer-local/console-warning': 'error',
+      'primer-local/element-type-check': 'error',
+      'primer-local/own-live-region': 'error',
+    },
+  },
+  {
+    files: ['packages/react/src/**/*.test.{ts,tsx}'],
+    plugins: {'primer-local': primerLocal},
+    rules: {'primer-local/render-tree-snapshot': 'error'},
   },
 
   // eslint-plugin-react-you-might-not-need-an-effect

@@ -145,6 +145,7 @@ export type ActionListGroupHeadingProps = Pick<ActionListGroupProps, 'variant' |
      * @default 'div'
      */
     headingWrapElement?: 'div' | 'li'
+    /** @internal */
     _internalBackwardCompatibleTitle?: string
     /**
      * Style variations. Usage is discretionary.

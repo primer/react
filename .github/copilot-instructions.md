@@ -75,7 +75,7 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 **Linting and formatting:**
 
 - `npm run lint` -- lints JavaScript/TypeScript/Markdown. Takes 73 seconds.
-- `npm run lint:fix` -- auto-fixes linting issues where possible
+- `npm run lint:fix` -- auto-fixes linting issues where possible and prunes stale entries from `eslint-suppressions.json`
 - `npm run lint:css` -- lints CSS files using Stylelint. Takes 6 seconds.
 - `npm run lint:css:fix` -- auto-fixes CSS linting issues
 - `npm run format` -- formats code using Prettier
