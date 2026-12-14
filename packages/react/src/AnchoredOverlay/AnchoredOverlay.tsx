@@ -378,10 +378,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           currentOverlay.style.removeProperty('--anchored-overlay-top-override')
         }
 
-        if (
-          openingHandledFor.current !== currentOverlay &&
-          getComputedStyle(currentOverlay).visibility === 'visible'
-        ) {
+        if (openingHandledFor.current !== currentOverlay && getComputedStyle(currentOverlay).visibility === 'visible') {
           // Repositioning must not replay an opening, even when its motion was skipped.
           openingHandledFor.current = currentOverlay
           // Measure after all placement writes (including CSS fallback flips), before applying a transform.

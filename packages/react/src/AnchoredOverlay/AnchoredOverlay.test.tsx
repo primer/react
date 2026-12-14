@@ -219,7 +219,7 @@ describe('AnchoredOverlay opening motion', () => {
         role: 'dialog',
         'aria-label': 'Motion overlay',
         visibility: 'hidden',
-      } satisfies OverlayProps
+      } satisfies AnchoredOverlayProps['overlayProps']
       const {rerender} = renderOverlay({renderAs, overlayProps: hiddenProps})
       await new Promise(requestAnimationFrame)
       expect(animate).not.toHaveBeenCalled()
@@ -255,7 +255,11 @@ describe('AnchoredOverlay opening motion', () => {
         height: 'xlarge',
         cssAnchorPositioningSettings: {fallbackStrategy: 'none'},
       } satisfies Partial<AnchoredOverlayProps>
-      const overlayProps = {ref, role: 'dialog', 'aria-label': 'Motion overlay'}
+      const overlayProps = {
+        ref,
+        role: 'dialog',
+        'aria-label': 'Motion overlay',
+      } satisfies AnchoredOverlayProps['overlayProps']
       const {rerender} = renderOverlay({...props, overlayProps: {...overlayProps, visibility: 'hidden'}})
       await new Promise(requestAnimationFrame)
       const hiddenBottom = ref.current?.getBoundingClientRect().bottom
