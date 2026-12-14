@@ -9,10 +9,7 @@ The goal is to keep Primer's convenient API, add flexible parts, and share the b
 
 Success is useful new compositions with less duplicated machinery, not more exports.
 
-[The style guide](../../../contributor-docs/style.md) is the source of truth.
-Use the [spectrum model](../modular-ds-spectrum-model/SKILL.md#deciding-which-api-types-a-component-needs)
-and the relevant API-type skills for implementation details; this skill covers
-migrating an existing component, not a mandatory stack.
+[ADR-026](../../../contributor-docs/adrs/adr-026-parts-based-composition.md) defines the parts contract and rollout requirements. [ADR-025](../../../contributor-docs/adrs/adr-025-prop-merging.md) defines prop merging, and [ADR-023](../../../contributor-docs/adrs/adr-023-stable-selectors-api.md) defines `data-component`. Follow them and the [style guide](../../../contributor-docs/style.md). This skill covers the migration steps.
 
 ## Preserve the existing contract
 
