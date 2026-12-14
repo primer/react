@@ -112,9 +112,11 @@ Primer conventions, the existing contract, and demonstrated consumer needs.
   customization at the actual DOM node. Keep Primer styling, naming, and existing
   APIs; composability does not require a Base UI dependency or matching its API.
 - Give every rendered part `as` and `render` through the shared `RenderPart` helper, per the [ADR-026 composition contract](../../../contributor-docs/adrs/adr-026-parts-based-composition.md#appendix-composition-contract). Only roots that provide state and context skip them.
-- Forward supported DOM props and merge refs, handlers, classes, and styles
-  deliberately. Check the actual helpers: Base UI and Primer differ in handler
-  ordering/cancellation. Never assume a spread or `cloneElement` preserves behavior.
+- Wrap every part in `forwardRef`, including text parts like Title and Description, and type each ref by its default element.
+- Merge props in [ADR-025](../../../contributor-docs/adrs/adr-025-prop-merging.md) order, with Primer's handler first.
+- Connect parts through context. Don't find parts with `Children`, `cloneElement` or slots.
+- When `render` replaces the default element, keep `type="button"`, `disabled` handling, the tooltip and the accessible label.
+- Add type tests for `as`, both `render` forms and refs.
 - Preserve existing exports; follow local conventions for additions, prefer
   flat exports in new areas, and keep context private.
 
