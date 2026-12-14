@@ -149,6 +149,8 @@ and which compatibility test proves the replacement?**
   mounted/unmounted parts, keyboard/focus behavior, and relevant native fallbacks.
   Derive accessibility requirements from the target pattern, not SelectPanel's.
   Test names, relationships, required controls, and custom structures explicitly.
+- Keep exported props types extendable. Put the `as` and `render` union in a separate polymorphic type.
+- Keep the configured DOM, grid placement, class names and `data-component` values. Compare a prerelease build against the released version in a consumer app.
 - Add stories showing the three compositions. Verify actual interactions and
   visuals, not only rendered markup. Update docs, exports/types, and changesets
   according to the final published scope.
