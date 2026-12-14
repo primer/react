@@ -14,6 +14,7 @@ import classes from '../Tooltip.module.css'
 import type {JSX} from 'react'
 import {createRef, forwardRef, useImperativeHandle} from 'react'
 import {FeatureFlags} from '../../FeatureFlags'
+import {useOnEscapePress} from '../../hooks/useOnEscapePress'
 import {implementsClassName, withExpectedConsoleError, withExpectedConsoleWarning} from '../../utils/testing'
 
 const TooltipComponent = (props: Omit<TooltipProps, 'text'> & {text?: string}) => (
@@ -59,6 +60,38 @@ function ExampleWithActionMenu({actionMenuTrigger}: {actionMenuTrigger: React.Re
 }
 
 describe('Tooltip', () => {
+  it('handles Escape before a parent when open and lets it reach the parent when closed', () => {
+    const onParentEscape = vi.fn()
+    const NestedTooltip = () => {
+      useOnEscapePress(onParentEscape)
+      return <TooltipComponent />
+    }
+
+    const {getByRole, unmount} = HTMLRender(<NestedTooltip />)
+    const trigger = getByRole('button', {name: 'Button Text'})
+
+    // Opening the tooltip registers its Escape handler after the parent handler.
+    fireEvent.focus(trigger)
+    const openTooltipEscape = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
+    document.dispatchEvent(openTooltipEscape)
+
+    expect(openTooltipEscape.defaultPrevented).toBe(true)
+    expect(onParentEscape).not.toHaveBeenCalled()
+
+    unmount()
+    onParentEscape.mockClear()
+
+    // A closed tooltip has no active Escape handler, so the parent handles Escape.
+    const closedRender = HTMLRender(<NestedTooltip />)
+    const closedTooltipEscape = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
+    document.dispatchEvent(closedTooltipEscape)
+
+    expect(closedTooltipEscape.defaultPrevented).toBe(false)
+    expect(onParentEscape).toHaveBeenCalledTimes(1)
+    closedRender.unmount()
+  })
+
+
   implementsClassName(TooltipComponent, classes.Tooltip)
   it('renders `data-direction="s"` by default', () => {
     const {getByText} = HTMLRender(<TooltipComponent />)
