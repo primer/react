@@ -1,11 +1,6 @@
 ---
 name: make-composable
-description: >-
-  Use when refactoring an existing Primer React component into composable parts,
-  preserving its configured API, or extracting foundations for reuse by other
-  components. Applies SelectPanel migration lessons and Base UI-inspired composition
-  principles. Do not use for ordinary component usage, isolated bug fixes,
-  showcase work, or designing a wholly new component.
+description: Use when adding ADR-026 parts to an existing Primer React component, making it composable, or splitting it into sub-components like Root, Title and Close while keeping its configured API working. Do not use for designing a new component, grading an API (use component-api-design), or bug fixes.
 ---
 
 # Make a Primer component composable
