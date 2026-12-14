@@ -390,6 +390,18 @@ describe('FormControl', () => {
         await expect.element(inputNode).toHaveAttribute('aria-describedby', `${fieldId}-caption consumer-note`)
       })
 
+      it('preserves consumer aria-describedby for checkbox inputs without a caption', async () => {
+        render(
+          <FormControl>
+            <Checkbox aria-describedby="consumer-note" />
+            <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+          </FormControl>,
+        )
+
+        const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+        await expect.element(inputNode).toHaveAttribute('aria-describedby', 'consumer-note')
+      })
+
       it('does not wire htmlFor for SelectPanel, and composes aria-labelledby from label + selected value', async () => {
         const fieldId = 'select-panel-field'
 

@@ -42,7 +42,8 @@ export function mergeAriaDescribedBy(...values: Array<string | undefined>): stri
  * hook has no effect.
  *
  * @param externalProps The external props passed to this component. If provided, these props will be merged with the
- * `FormControl` props, with external props taking priority.
+ * `FormControl` props, with external props taking priority, except `aria-describedby`, which is merged with the
+ * caption and validation message ids from `FormControl`.
  */
 export function useFormControlForwardedProps<P>(externalProps: P): P & FormControlForwardedProps {
   const context = useContext(FormControlContext)
