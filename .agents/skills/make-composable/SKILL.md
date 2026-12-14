@@ -61,6 +61,7 @@ also reuse page-range calculation without needing Pagination's context or markup
 
 - Give the root one state owner. Use `useControllableState` where applicable;
   descendants consume context rather than create independent copies of state.
+- List state the configured root derives from its props or children, like Banner's `hasActions`. Have the matching part register it through context when it mounts. If it can't, document the root prop and flag the gap.
 - Make parts independently placeable through ordinary children. Preserve order,
   wrappers, and conditional rendering. Do not bake optional sibling parts into
   one another. Use slots only for actual child identification/extraction.
