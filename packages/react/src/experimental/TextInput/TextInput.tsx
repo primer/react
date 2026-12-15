@@ -112,7 +112,7 @@ function ConfiguredChildren({
         </TextInputInnerVisualSlot>
         {trailingAction}
       </TextInputInputGroup>
-      {characterLimit ? <TextInputCharacterCounter /> : null}
+      {characterLimit ? <TextInputCharacterCounter /> : characterLimit === 0 ? 0 : null}
     </>
   )
 }

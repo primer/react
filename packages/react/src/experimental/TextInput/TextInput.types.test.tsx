@@ -27,12 +27,15 @@ function contracts() {
       <TextInput.Input render={<div ref={divRef} role="textbox" />} />
       <TextInput.Input render={props => <div {...props} ref={props.ref} />} />
       <TextInput.InputGroup as="div" ref={divRef} />
-      <TextInput.InputGroup render={<div ref={divRef} />} />
-      <TextInput.LeadingVisual ref={spanRef} render={props => <span {...props} />} />
+      <TextInput.InputGroup render={({ref, ...props}) => <div {...props} ref={ref} />} />
+      <TextInput.LeadingVisual ref={spanRef} render={({ref, ...props}) => <span {...props} ref={ref} />} />
       <TextInput.TrailingVisual as="div" ref={divRef} />
+      <TextInput.TrailingVisual render={({ref, ...props}) => <div {...props} ref={ref} />} />
       <TextInput.CharacterCounter as="div" ref={divRef} />
+      <TextInput.CharacterCounter render={({ref, ...props}) => <span {...props} ref={ref} />} />
       <TextInput.TrailingAction ref={buttonRef} aria-label="Copy" />
       <TextInput.TrailingAction as="a" href="#" ref={React.createRef<HTMLAnchorElement>()} />
+      <TextInput.TrailingAction render={({ref, ...props}) => <button type="button" {...props} ref={ref} />} />
       {/* @ts-expect-error a default input requires an input ref */}
       <TextInput.Input ref={divRef} />
       {/* @ts-expect-error custom target keeps its required props */}

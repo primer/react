@@ -16,34 +16,29 @@ const TextInputInnerVisualSlot: React.FC<
     /** Used to provide a reference for usage with `aria-describedby` */
     id?: string
     /**
-     * A prefix to use for the `data-component` attribute
+     * A prefix for `data-component`, or null when the caller supplies its own structural selector.
      */
-    componentPrefix?: string
+    componentPrefix?: string | null
   }>
 > = ({children, hasLoadingIndicator, showLoadingIndicator, visualPosition, id, componentPrefix = 'TextInput'}) => {
   const isLeading = visualPosition === 'leading'
   if ((!children && !hasLoadingIndicator) || (isLeading && !children && !showLoadingIndicator)) {
     return null
   }
+  const dataComponent = componentPrefix
+    ? `${componentPrefix}.${isLeading ? 'LeadingVisual' : 'TrailingVisual'}`
+    : undefined
 
   if (!hasLoadingIndicator) {
     return (
-      <span
-        className="TextInput-icon"
-        id={id}
-        aria-hidden="true"
-        data-component={isLeading ? `${componentPrefix}.LeadingVisual` : `${componentPrefix}.TrailingVisual`}
-      >
+      <span className="TextInput-icon" id={id} aria-hidden="true" data-component={dataComponent}>
         {children}
       </span>
     )
   }
 
   return (
-    <span
-      className="TextInput-icon"
-      data-component={isLeading ? `${componentPrefix}.LeadingVisual` : `${componentPrefix}.TrailingVisual`}
-    >
+    <span className="TextInput-icon" data-component={dataComponent}>
       <div className={styles.Box} id={id}>
         {children && (
           <div className={clsx(showLoadingIndicator ? styles.SpinnerHidden : styles.SpinnerVisible)}>{children}</div>
