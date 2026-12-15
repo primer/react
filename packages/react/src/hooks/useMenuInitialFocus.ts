@@ -1,5 +1,6 @@
 import React from 'react'
 import {iterateFocusableElements} from '@primer/behaviors/utils'
+import {invariant} from '../utils/invariant'
 import {warning} from '../utils/warning'
 
 export const useMenuInitialFocus = (
@@ -53,6 +54,7 @@ export const useMenuInitialFocus = (
       const iterable = iterateFocusableElements(containerRef.current)
 
       if (openingGesture === 'mouse-click') {
+        invariant(anchorRef, 'For focus management, please attach anchorRef')
         warning(!anchorRef?.current, 'For focus management, please attach anchorRef')
         anchorRef?.current?.focus()
       } else if (openingGesture && ['ArrowDown', 'Space', 'Enter'].includes(openingGesture)) {

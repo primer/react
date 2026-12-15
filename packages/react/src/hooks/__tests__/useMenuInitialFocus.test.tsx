@@ -40,6 +40,62 @@ const Component = () => {
 }
 
 describe('useMenuInitialFocus', () => {
+  it('requires an anchor ref when a click-opened menu has no anchor ref object', async () => {
+    class ErrorBoundary extends React.Component<React.PropsWithChildren, {error: Error | null}> {
+      state: {error: Error | null} = {error: null}
+
+      static getDerivedStateFromError(error: Error) {
+        return {error}
+      }
+
+      render() {
+        if (this.state.error) {
+          return <div role="alert">{`${this.state.error.name}: ${this.state.error.message}`}</div>
+        }
+
+        return this.props.children
+      }
+    }
+
+    const AnchorRefDisappearsOnOpen = () => {
+      const [open, setOpen] = React.useState(false)
+      const anchorRef = React.useRef<HTMLButtonElement>(null)
+      const containerRef = React.useRef<HTMLDivElement>(null)
+      useMenuInitialFocus(open, containerRef, open ? undefined : anchorRef)
+
+      return (
+        <>
+          {!open && (
+            <button ref={anchorRef} type="button" onClick={() => setOpen(true)}>
+              open menu
+            </button>
+          )}
+          {open && (
+            <div ref={containerRef}>
+              <button type="button">menu item</button>
+            </div>
+          )}
+        </>
+      )
+    }
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      render(
+        <ErrorBoundary>
+          <AnchorRefDisappearsOnOpen />
+        </ErrorBoundary>,
+      )
+      await userEvent.click(page.getByRole('button', {name: 'open menu'}))
+
+      await expect
+        .element(page.getByRole('alert'))
+        .toHaveTextContent('Invariant Violation: For focus management, please attach anchorRef')
+    } finally {
+      errorSpy.mockRestore()
+    }
+  })
+
   it('should focus first element when opened with Enter', async () => {
     render(<Component />)
     await userEvent.tab()
