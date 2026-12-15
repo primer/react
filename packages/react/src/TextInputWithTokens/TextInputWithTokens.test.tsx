@@ -727,3 +727,64 @@ describe('TextInputWithTokens', () => {
     })
   })
 })
+
+describe('TextInputWithTokens characterLimit', () => {
+  const counterText = () =>
+    document.querySelector('[data-component="TextInputWithTokens.CharacterCounter"]')?.textContent
+
+  it('counts the typed text and describes the limit', async () => {
+    render(<TextInputWithTokens tokens={mockTokens} onTokenRemove={vi.fn()} aria-label="Tokens" characterLimit={10} />)
+    const input = page.getByRole('textbox', {name: 'Tokens'})
+    const describedBy = (input.element().getAttribute('aria-describedby') ?? '').split(' ')
+
+    expect(counterText()).toBe('10 characters remaining')
+    expect(describedBy.map(id => document.getElementById(id)?.textContent)).toContain(
+      'You can enter up to 10 characters',
+    )
+
+    await userEvent.type(input, 'react')
+
+    expect(counterText()).toBe('5 characters remaining')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'false')
+  })
+
+  it('shows the error state when the typed text is over the limit', async () => {
+    const {container} = render(
+      <TextInputWithTokens tokens={mockTokens} onTokenRemove={vi.fn()} aria-label="Tokens" characterLimit={3} />,
+    )
+    const input = page.getByRole('textbox', {name: 'Tokens'})
+
+    await userEvent.type(input, 'react')
+
+    expect(counterText()).toBe('2 characters over')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    expect(container.querySelector('[data-component="TextInputWithTokens"]')).toHaveAttribute(
+      'data-validation',
+      'error',
+    )
+  })
+
+  it('derives the count from a controlled value', () => {
+    const {rerender} = render(
+      <TextInputWithTokens
+        tokens={mockTokens}
+        onTokenRemove={vi.fn()}
+        characterLimit={5}
+        value="ab"
+        onChange={vi.fn()}
+      />,
+    )
+    expect(counterText()).toBe('3 characters remaining')
+
+    rerender(
+      <TextInputWithTokens
+        tokens={mockTokens}
+        onTokenRemove={vi.fn()}
+        characterLimit={5}
+        value="abcdefg"
+        onChange={vi.fn()}
+      />,
+    )
+    expect(counterText()).toBe('2 characters over')
+  })
+})

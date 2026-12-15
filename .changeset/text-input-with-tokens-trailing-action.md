@@ -2,4 +2,4 @@
 '@primer/react': minor
 ---
 
-TextInputWithTokens: Apply `monospace`, `loaderText` and `trailingAction`, and deprecate `characterLimit`, which has no effect.
+TextInputWithTokens: Apply `monospace`, `loaderText`, `trailingAction` and `characterLimit`. `characterLimit` shows a character counter for the typed text, like Textarea.
