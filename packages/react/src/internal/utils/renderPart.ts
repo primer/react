@@ -69,26 +69,21 @@ type UnionToIntersection<T> = (T extends unknown ? (value: T) => void : never) e
   ? Result
   : never
 
-type RequiredTargetOwnProps<Props, OwnProps, Shared = UnionToIntersection<Props>> = Pick<
-  Shared,
-  Extract<RequiredKeys<Props>, keyof OwnProps & keyof Shared>
->
-
-// Each props branch of a single target keeps its own required own props, preserving discriminated unions.
-type SingleTargetProps<Props, OwnProps, RestoreRequired extends boolean> = Props extends unknown
-  ? Omit<Props, keyof OwnProps | 'as' | 'render'> &
-      (RestoreRequired extends true ? Pick<Props, Extract<RequiredKeys<Props>, keyof OwnProps>> : object)
+// Distribute over the target's prop variants to preserve discriminated unions.
+type SingleTargetProps<Props, OmittedKeys extends PropertyKey> = Props extends unknown
+  ? Omit<Props, OmittedKeys | 'as' | 'render'>
   : never
 
 // A union target needs props accepted by every possible element.
 type SharedTargetProps<
   Target extends React.ElementType,
   OwnProps,
+  OmittedKeys,
   Props = SupportedTargetProps<Target>,
   Shared = UnionToIntersection<Props>,
 > = [UnsupportedTargets<Target>] extends [never]
   ? Exclude<RequiredKeys<Props>, keyof Props> extends never
-    ? Pick<Shared, Exclude<keyof Props & keyof Shared, keyof OwnProps | 'as' | 'render'>>
+    ? Pick<Shared, Exclude<(keyof Props | keyof OwnProps) & keyof Shared, OmittedKeys | 'as' | 'render'>>
     : never
   : never
 
@@ -101,11 +96,11 @@ type TargetProps<
     : React.ElementType extends As
       ? DefaultElement
       : As,
+  OmittedKeys extends PropertyKey = [Target] extends [DefaultElement] ? keyof OwnProps : never,
 > =
   true extends IsUnion<Target>
-    ? SharedTargetProps<Target, OwnProps> &
-        ([Target] extends [DefaultElement] ? object : RequiredTargetOwnProps<SupportedTargetProps<Target>, OwnProps>)
-    : SingleTargetProps<SupportedTargetProps<Target>, OwnProps, [Target] extends [DefaultElement] ? false : true>
+    ? SharedTargetProps<Target, OwnProps, OmittedKeys>
+    : SingleTargetProps<SupportedTargetProps<Target>, OmittedKeys>
 
 export type PartAsProps<
   DefaultElement extends React.ElementType,

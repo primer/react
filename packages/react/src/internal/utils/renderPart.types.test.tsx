@@ -69,6 +69,7 @@ declare const PartWithUnionOwnPropsAndBroadRef: PolymorphicRenderComponent<
   {kind: 'text'; text: string} | {kind: 'count'; count: number}
 >
 declare const PartWithChildren: PolymorphicRenderComponent<'button', {children?: React.ReactNode}>
+declare const PartWithLabel: PolymorphicRenderComponent<'button', {label: React.ReactNode}>
 declare const HeadingPart: PolymorphicRenderComponent<'h2'>
 declare const optionalHeading: 'h2' | 'h3' | 'h4' | undefined
 declare const optionalAnchorOrButton: 'a' | 'button' | undefined
@@ -85,6 +86,8 @@ declare const dynamicComponent: 'button' | typeof Link
 declare const dynamicReservedComponent: 'button' | typeof RequiresRender
 declare const dynamicLabelComponent: typeof RequiredLabel | typeof OptionalLabel
 declare const dynamicChildrenComponent: typeof RequiredChildren | typeof OptionalChildren
+declare const optionalChildrenTarget: typeof OptionalChildren | 'button'
+declare const optionalLabelTarget: typeof OptionalLabel | 'button'
 declare const broadElement: React.ElementType
 
 const buttonRef = React.createRef<HTMLButtonElement>()
@@ -293,6 +296,22 @@ const cases = [
   () => <PartWithChildren as={RequiredChildren} />,
   // @ts-expect-error The selected component requires string children.
   () => <PartWithChildren as={RequiredChildren}>{42}</PartWithChildren>,
+  () => <PartWithChildren>{42}</PartWithChildren>,
+  () => <PartWithChildren as={OptionalChildren} />,
+  () => <PartWithChildren as={OptionalChildren}>Details</PartWithChildren>,
+  // @ts-expect-error Optional children must still match the selected component's type.
+  () => <PartWithChildren as={OptionalChildren}>{42}</PartWithChildren>,
+  () => <PartWithChildren as={optionalChildrenTarget}>Details</PartWithChildren>,
+  // @ts-expect-error One possible component only accepts string children when supplied.
+  () => <PartWithChildren as={optionalChildrenTarget}>{42}</PartWithChildren>,
+  () => <PartWithLabel as={OptionalLabel} label="Details" />,
+  // @ts-expect-error An optional target prop does not remove the part's requirement.
+  () => <PartWithLabel as={OptionalLabel} />,
+  // @ts-expect-error The shared label must satisfy the target's type.
+  () => <PartWithLabel as={OptionalLabel} label={42} />,
+  () => <PartWithLabel as={optionalLabelTarget} label="Details" />,
+  // @ts-expect-error The part-owned label must satisfy a target that declares it.
+  () => <PartWithLabel as={optionalLabelTarget} label={42} />,
   () => <PartWithChildren as={dynamicChildrenComponent}>Details</PartWithChildren>,
   () => (
     <PartWithChildren as={DiscriminatedChildren} kind="text">
