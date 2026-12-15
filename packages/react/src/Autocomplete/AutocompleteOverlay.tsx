@@ -41,7 +41,7 @@ const AutocompleteOverlay: WithSlotMarker<
   if (autocompleteContext === null) {
     throw new Error('AutocompleteContext returned null values')
   }
-  const overlayProps = {...oldOverlayProps, ...newOverlayProps}
+  const {ref: legacyOverlayRef, ...overlayProps} = {...oldOverlayProps, ...newOverlayProps}
   const {inputRef, scrollContainerRef, selectedItemLength, setShowMenu, showMenu = false} = autocompleteContext
 
   const computedAnchorRef = useRef<HTMLElement | null>(null)
@@ -63,7 +63,10 @@ const AutocompleteOverlay: WithSlotMarker<
     [showMenu, selectedItemLength],
   )
 
-  const mergedScrollContainerRef = useMergedRefs(forwardedRef, useMergedRefs(scrollContainerRef, floatingElementRef))
+  const mergedScrollContainerRef = useMergedRefs(
+    useMergedRefs(forwardedRef, legacyOverlayRef),
+    useMergedRefs(scrollContainerRef, floatingElementRef),
+  )
 
   const closeOptionList = useCallback(() => {
     setShowMenu(false)
