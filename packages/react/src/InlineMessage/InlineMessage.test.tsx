@@ -10,6 +10,12 @@ import classes from './InlineMessage.module.css'
 describe('InlineMessage', () => {
   implementsClassName(InlineMessage, classes.InlineMessage)
 
+  it('forwards the ref to the root element', () => {
+    const ref = React.createRef<HTMLDivElement>()
+    const {container} = render(<InlineMessage ref={ref}>test</InlineMessage>)
+    expect(ref.current).toBe(container.querySelector('[data-component="InlineMessage"]'))
+  })
+
   it('renders data-component="InlineMessage" on the root element', async () => {
     render(
       <InlineMessage data-testid="container" variant="success">

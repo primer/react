@@ -1,7 +1,7 @@
 import type React from 'react'
-import {type ElementType} from 'react'
+import {type ElementType, type ForwardedRef} from 'react'
 import {Announce} from './Announce'
-import type {PolymorphicProps} from '../utils/modern-polymorphic'
+import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
 
 export type AriaStatusProps<As extends ElementType = 'div'> = PolymorphicProps<
   As,
@@ -26,6 +26,12 @@ export type AriaStatusProps<As extends ElementType = 'div'> = PolymorphicProps<
   }
 >
 
-export function AriaStatus<As extends ElementType = 'div'>(props: AriaStatusProps<As>) {
-  return <Announce {...props} announceOnShow={props.announceOnShow ?? false} politeness="polite" />
+function AriaStatusComponent<As extends ElementType = 'div'>(
+  props: AriaStatusProps<As>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ref: ForwardedRef<any>,
+) {
+  return <Announce {...props} ref={ref} announceOnShow={props.announceOnShow ?? false} politeness="polite" />
 }
+
+export const AriaStatus = fixedForwardRef(AriaStatusComponent)

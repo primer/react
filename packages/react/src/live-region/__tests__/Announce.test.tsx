@@ -28,6 +28,14 @@ describe('Announce', () => {
     expect(liveRegion.getMessage('polite')).toBe('test')
   })
 
+  it('forwards the ref to the container element and still announces', () => {
+    const ref = React.createRef<HTMLDivElement>()
+    const {container} = render(<Announce ref={ref}>test</Announce>)
+
+    expect(ref.current).toBe(container.firstChild)
+    expect(getLiveRegion().getMessage('polite')).toBe('test')
+  })
+
   it('should support an `assertive` politeness', () => {
     render(<Announce politeness="assertive">test</Announce>)
 

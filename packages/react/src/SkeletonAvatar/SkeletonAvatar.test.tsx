@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import {render} from '@testing-library/react'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {page} from 'vitest/browser'
@@ -9,6 +10,12 @@ import classes from './SkeletonAvatar.module.css'
 
 describe('SkeletonAvatar', () => {
   implementsClassName(SkeletonAvatar, classes.SkeletonAvatar)
+
+  it('forwards the ref to the rendered element', () => {
+    const ref = createRef<HTMLElement>()
+    const {container} = render(<SkeletonAvatar ref={ref} />)
+    expect(ref.current).toBe(container.querySelector('[data-component="SkeletonAvatar"]'))
+  })
 
   it('renders data-component attribute', async () => {
     render(<SkeletonAvatar data-testid="avatar" />)

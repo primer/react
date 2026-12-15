@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, it} from 'vitest'
 import {page} from 'vitest/browser'
@@ -7,6 +8,12 @@ import classes from './SkeletonText.module.css'
 
 describe('SkeletonText', () => {
   implementsClassName(SkeletonText, classes.SkeletonText)
+
+  it('forwards the ref to the rendered element', () => {
+    const ref = createRef<HTMLElement>()
+    const {container} = render(<SkeletonText ref={ref} />)
+    expect(ref.current).toBe(container.querySelector('[data-component="SkeletonText"]'))
+  })
 
   it('should support spreading extra props on the outermost element', async () => {
     render(<SkeletonText data-testid="skeleton-text" />)

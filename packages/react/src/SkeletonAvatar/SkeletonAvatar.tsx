@@ -1,4 +1,5 @@
 import type React from 'react'
+import {forwardRef} from 'react'
 import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import type {AvatarProps} from '../Avatar'
 import {DEFAULT_AVATAR_SIZE} from '../Avatar/Avatar'
@@ -23,16 +24,10 @@ interface SkeletonAvatarProps extends Omit<React.HTMLProps<HTMLElement>, 'size'>
   square?: AvatarProps['square']
 }
 
-function SkeletonAvatar({
-  size = DEFAULT_AVATAR_SIZE,
-  square,
-  className,
-  style,
-  height,
-  width,
+const SkeletonAvatar = forwardRef<HTMLElement, SkeletonAvatarProps>(function SkeletonAvatar(
+  {size = DEFAULT_AVATAR_SIZE, square, className, style, height, width, ...rest},
   ref,
-  ...rest
-}: SkeletonAvatarProps) {
+) {
   const responsive = isResponsiveValue(size)
   const cssSizeVars = {} as Record<string, string>
 
@@ -60,7 +55,7 @@ function SkeletonAvatar({
       }}
     />
   )
-}
+})
 
 export {SkeletonAvatar}
 export type {SkeletonAvatarProps}

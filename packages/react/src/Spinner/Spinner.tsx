@@ -1,6 +1,6 @@
 import {clsx} from 'clsx'
 import type React from 'react'
-import {useEffect, useState} from 'react'
+import {forwardRef, useEffect, useState} from 'react'
 import {VisuallyHidden} from '../VisuallyHidden'
 import type {HTMLDataAttributes} from '../internal/internal-types'
 import {useId} from '../hooks'
@@ -46,15 +46,10 @@ export type SpinnerProps = {
   delay?: boolean | 'short' | 'long' | number
 } & HTMLDataAttributes
 
-function Spinner({
-  size: sizeKey = 'medium',
-  srText = 'Loading',
-  'aria-label': ariaLabel,
-  className,
-  style,
-  delay = false,
-  ...props
-}: SpinnerProps) {
+const Spinner = forwardRef<SVGSVGElement, SpinnerProps>(function Spinner(
+  {size: sizeKey = 'medium', srText = 'Loading', 'aria-label': ariaLabel, className, style, delay = false, ...props},
+  ref,
+) {
   const noMotionPreference = useMedia('(prefers-reduced-motion: no-preference)', false)
   const size = sizeMap[sizeKey]
   const hasHiddenLabel = srText !== null && ariaLabel === undefined
@@ -66,7 +61,6 @@ function Spinner({
   }))
 
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (delay) {
       const delayDuration = typeof delay === 'number' ? delay : delay === 'short' ? 300 : 1000
       const timeoutId = setTimeout(() => {
@@ -87,6 +81,7 @@ function Spinner({
     /* inline-flex removes the extra line height */
     <span className={classes.Box} data-component="Spinner">
       <svg
+        ref={ref}
         height={size}
         width={size}
         viewBox="0 0 16 16"
@@ -118,7 +113,7 @@ function Spinner({
       {hasHiddenLabel ? <VisuallyHidden id={labelId}>{srText}</VisuallyHidden> : null}
     </span>
   )
-}
+})
 
 Spinner.displayName = 'Spinner'
 

@@ -1,6 +1,7 @@
 import {AlertFillIcon, AlertIcon, CheckCircleFillIcon, CheckCircleIcon, InfoIcon} from '@primer/octicons-react'
 import {clsx} from 'clsx'
 import type React from 'react'
+import {forwardRef} from 'react'
 import {isValidElementType} from 'react-is'
 import classes from './InlineMessage.module.css'
 type MessageVariant = 'critical' | 'success' | 'unavailable' | 'warning'
@@ -38,14 +39,10 @@ const smallIcons: Record<MessageVariant, React.ReactNode> = {
   unavailable: <AlertFillIcon className={classes.InlineMessageIcon} size={12} />,
 }
 
-export function InlineMessage({
-  children,
-  className,
-  size = 'medium',
-  variant,
-  leadingVisual: LeadingVisual,
-  ...rest
-}: InlineMessageProps) {
+export const InlineMessage = forwardRef<HTMLDivElement, InlineMessageProps>(function InlineMessage(
+  {children, className, size = 'medium', variant, leadingVisual: LeadingVisual, ...rest},
+  ref,
+) {
   let icon: React.ReactNode
 
   if (LeadingVisual !== undefined) {
@@ -64,6 +61,7 @@ export function InlineMessage({
   return (
     <div
       {...rest}
+      ref={ref}
       className={clsx(className, classes.InlineMessage)}
       data-size={size}
       data-variant={variant ?? undefined}
@@ -73,4 +71,4 @@ export function InlineMessage({
       {children}
     </div>
   )
-}
+})

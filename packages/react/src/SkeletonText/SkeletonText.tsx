@@ -1,5 +1,5 @@
 import type React from 'react'
-import {type HTMLProps} from 'react'
+import {forwardRef, type HTMLProps} from 'react'
 import classes from './SkeletonText.module.css'
 import {clsx} from 'clsx'
 import skeletonClasses from '../Skeleton/skeleton.module.css'
@@ -23,17 +23,10 @@ interface SkeletonTextProps extends Omit<HTMLProps<HTMLElement>, 'size'> {
   className?: string
 }
 
-function SkeletonText({
-  lines = 1,
-  maxWidth,
-  size = 'bodyMedium',
-  className,
-  style,
-  height,
-  width,
+const SkeletonText = forwardRef<HTMLElement, SkeletonTextProps>(function SkeletonText(
+  {lines = 1, maxWidth, size = 'bodyMedium', className, style, height, width, ...rest},
   ref,
-  ...rest
-}: SkeletonTextProps) {
+) {
   if (lines < 2) {
     return (
       <div
@@ -79,7 +72,7 @@ function SkeletonText({
       ))}
     </div>
   )
-}
+})
 
 export {SkeletonText}
 export type {SkeletonTextProps}
