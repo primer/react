@@ -211,6 +211,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
             className={clsx(className, classes.ControlHorizontalLayout)}
             style={style}
             data-component="FormControl"
+            role={choiceGroupContext.renderOptionsAsList && isChoiceInput && !isRadioInput ? 'listitem' : undefined}
           >
             {InputChildren}
           </div>

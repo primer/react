@@ -67,6 +67,45 @@ describe('CheckboxGroup', () => {
       .toBeInTheDocument()
   })
 
+  it.each(['legend', 'external label'])('exposes each visible choice as a list item with a %s', async labelType => {
+    const externalLabel = labelType === 'external label'
+    const groupName = externalLabel ? 'Notification channels' : 'Contact preferences'
+
+    render(
+      <>
+        {externalLabel && <h2 id="notification-channels">{groupName}</h2>}
+        <CheckboxGroup aria-labelledby={externalLabel ? 'notification-channels' : undefined}>
+          {!externalLabel && <CheckboxGroup.Label>{groupName}</CheckboxGroup.Label>}
+          {externalLabel && <CheckboxGroup.Caption>Select all that apply.</CheckboxGroup.Caption>}
+          <>
+            <FormControl>
+              <Checkbox value="email" />
+              <FormControl.Label>Email updates</FormControl.Label>
+            </FormControl>
+            <FormControl style={{display: 'none'}}>
+              <Checkbox value="voice" />
+              <FormControl.Label>Phone calls</FormControl.Label>
+            </FormControl>
+            <FormControl>
+              <Checkbox value="sms" />
+              <FormControl.Label>Text messages</FormControl.Label>
+            </FormControl>
+          </>
+        </CheckboxGroup>
+      </>,
+    )
+
+    const group = page.getByRole('group', {name: groupName, exact: true})
+    if (externalLabel) {
+      await expect.element(group).toHaveAccessibleDescription('Select all that apply.')
+    }
+
+    const items = group.getByRole('list').getByRole('listitem')
+    expect(items.elements()).toHaveLength(2)
+    await expect.element(items.nth(0).getByRole('checkbox', {name: 'Email updates', exact: true})).toBeVisible()
+    await expect.element(items.nth(1).getByRole('checkbox', {name: 'Text messages', exact: true})).toBeVisible()
+  })
+
   it('renders a disabled group of inputs', async () => {
     render(
       <CheckboxGroup disabled>

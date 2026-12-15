@@ -43,7 +43,9 @@ export type CheckboxOrRadioGroupProps = {
   'data-component'?: string
 }
 
-const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGroupProps>> = ({
+type InternalGroupProps = CheckboxOrRadioGroupProps & {renderOptionsAsList?: boolean}
+
+const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<InternalGroupProps>> = ({
   'aria-labelledby': ariaLabelledby,
   children,
   disabled = false,
@@ -51,6 +53,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
   required = false,
   className,
   'data-component': dataComponentProp,
+  renderOptionsAsList = false,
 }) => {
   const [slots, rest] = useSlots(children, {
     caption: CheckboxOrRadioGroupCaption,
@@ -64,6 +67,9 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
   const validationMessageId = validationChild ? `${id}-validationMessage` : undefined
   const captionId = captionChild ? `${id}-caption` : undefined
   const requiredMessageId = required ? `${id}-requiredMessage` : undefined
+  const options = React.Children.toArray(rest).filter(child => React.isValidElement(child))
+  const showList = renderOptionsAsList && options.length > 0
+  const needsSeparateList = showList && !labelChild
 
   if (!labelChild && !ariaLabelledby) {
     // eslint-disable-next-line no-console
@@ -84,6 +90,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
         captionId,
         validationMessageId,
         parentName: dataComponentProp,
+        renderOptionsAsList,
       }}
     >
       <div>
@@ -124,17 +131,23 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
           )}
 
           <div
-            className={classes.Body}
-            {...(!labelChild
-              ? {
+            className={needsSeparateList ? undefined : classes.Body}
+            {...(labelChild
+              ? {role: showList ? 'list' : undefined}
+              : {
                   ['aria-labelledby']: ariaLabelledby,
                   ['aria-describedby']: [validationMessageId, captionId, requiredMessageId].filter(Boolean).join(' '),
                   as: 'div',
                   role: 'group',
-                }
-              : {})}
+                })}
           >
-            {React.Children.toArray(rest).filter(child => React.isValidElement(child))}
+            {needsSeparateList ? (
+              <div className={classes.Body} role="list">
+                {options}
+              </div>
+            ) : (
+              options
+            )}
           </div>
         </Component>
         {validationChild && (

@@ -66,7 +66,7 @@ const CheckboxGroup: FCWithSlotMarker<React.PropsWithChildren<CheckboxGroupProps
         },
       }}
     >
-      <CheckboxOrRadioGroup data-component="CheckboxGroup" disabled={disabled} {...rest}>
+      <CheckboxOrRadioGroup data-component="CheckboxGroup" disabled={disabled} {...rest} renderOptionsAsList>
         {children}
       </CheckboxOrRadioGroup>
     </CheckboxGroupContext.Provider>

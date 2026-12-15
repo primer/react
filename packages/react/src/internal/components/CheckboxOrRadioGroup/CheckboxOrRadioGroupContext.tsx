@@ -5,6 +5,7 @@ export type CheckboxOrRadioGroupContext = {
   validationMessageId?: string
   captionId?: string
   parentName?: string
+  renderOptionsAsList?: boolean
 } & CheckboxOrRadioGroupProps
 
 const CheckboxOrRadioGroupContext = React.createContext<CheckboxOrRadioGroupContext>({})
