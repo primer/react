@@ -1,9 +1,19 @@
-import {Blankslate, Visual, Heading, Description, PrimaryAction, DefaultAction, SecondaryAction} from './Blankslate'
+import {
+  Blankslate,
+  Visual,
+  Heading,
+  Description,
+  Actions,
+  PrimaryAction,
+  DefaultAction,
+  SecondaryAction,
+} from './Blankslate'
 import type {
   BlankslateProps,
   BlankslateVisualProps,
   BlankslateHeadingProps,
   BlankslateDescriptionProps,
+  BlankslateActionsProps,
   BlankslatePrimaryActionProps,
   BlankslateDefaultActionProps,
   BlankslateLinkProps,
@@ -14,6 +24,7 @@ const BlankslateContainer: typeof Blankslate & {
   Visual: typeof Visual
   Heading: typeof Heading
   Description: typeof Description
+  Actions: typeof Actions
   PrimaryAction: typeof PrimaryAction
   DefaultAction: typeof DefaultAction
   Link: typeof SecondaryAction
@@ -25,6 +36,7 @@ const BlankslateContainer: typeof Blankslate & {
   Visual,
   Heading,
   Description,
+  Actions,
   PrimaryAction,
   DefaultAction,
   Link: SecondaryAction,
@@ -37,6 +49,7 @@ export type {
   BlankslateVisualProps,
   BlankslateHeadingProps,
   BlankslateDescriptionProps,
+  BlankslateActionsProps,
   BlankslatePrimaryActionProps,
   BlankslateDefaultActionProps,
   BlankslateLinkProps,

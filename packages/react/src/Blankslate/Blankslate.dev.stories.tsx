@@ -21,9 +21,11 @@ export const AllActionCombinations = () => (
       <Blankslate key={combination.name} border>
         <Blankslate.Heading>{combination.name}</Blankslate.Heading>
         <Blankslate.Description>Create your first project to start organizing your work.</Blankslate.Description>
-        {combination.primary && <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>}
-        {combination.default && <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>}
-        {combination.link && <Blankslate.Link href="#">Learn more</Blankslate.Link>}
+        <Blankslate.Actions>
+          {combination.primary && <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>}
+          {combination.default && <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>}
+          {combination.link && <Blankslate.Link href="#">Learn more</Blankslate.Link>}
+        </Blankslate.Actions>
       </Blankslate>
     ))}
   </div>

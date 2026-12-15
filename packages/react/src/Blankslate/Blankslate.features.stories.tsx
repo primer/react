@@ -12,6 +12,7 @@ const meta = preview.meta({
     'Blankslate.Visual': Blankslate.Visual,
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
+    'Blankslate.Actions': Blankslate.Actions,
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
     'Blankslate.DefaultAction': Blankslate.DefaultAction,
     'Blankslate.Link': Blankslate.Link,
@@ -105,9 +106,11 @@ export const WithAllActions = meta.story(() => (
   <Blankslate>
     <Blankslate.Heading>Get started with your project</Blankslate.Heading>
     <Blankslate.Description>Create a repository now, or come back to this later.</Blankslate.Description>
-    <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
-    <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
-    <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+    <Blankslate.Actions>
+      <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+      <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+      <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+    </Blankslate.Actions>
   </Blankslate>
 ))
 
@@ -116,9 +119,11 @@ export const WithAllActionsNarrow = meta.story(() => (
     <Blankslate>
       <Blankslate.Heading>Get started with your project</Blankslate.Heading>
       <Blankslate.Description>Create a repository now, or come back to this later.</Blankslate.Description>
-      <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
-      <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
-      <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+      <Blankslate.Actions>
+        <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+        <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+        <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+      </Blankslate.Actions>
     </Blankslate>
   </div>
 ))

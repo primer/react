@@ -3,18 +3,10 @@
 }
 
 .Blankslate {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: center;
-  column-gap: var(--base-size-8);
+  display: grid;
+  justify-items: center;
   /* stylelint-disable-next-line primer/spacing */
   padding: var(--blankslate-padding);
-
-  & > * {
-    flex-basis: 100%;
-    min-width: 0;
-  }
 
   &:where([data-border]) {
     border: var(--borderWidth-thin) solid var(--borderColor-default);
@@ -89,18 +81,17 @@
 
 .Visual {
   color: var(--fgColor-muted);
-  display: flex;
-  justify-content: center;
+  /* This display property exists so that the container matches the size of the inner svg element */
+  display: inline-flex;
   margin-block-end: var(--base-size-8);
+  max-width: var(--blankslate-visual-size);
 
   & svg {
-    width: auto;
-    max-width: var(--blankslate-visual-size);
+    width: 100%;
   }
 }
 
 .Action {
-  text-align: center;
   /* stylelint-disable-next-line primer/typography */
   font: var(--blankslate-description-text);
   margin-block-start: var(--base-size-16);
@@ -108,6 +99,32 @@
   &:where(:last-of-type) {
     /* stylelint-disable-next-line primer/spacing */
     margin-block-end: var(--blankslate-action-margin-block-end);
+  }
+}
+
+.Blankslate .Actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: var(--base-size-8);
+  row-gap: var(--base-size-16);
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+
+  &:empty {
+    display: none;
+  }
+
+  & > * {
+    flex-basis: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  & > .ButtonAction {
+    flex-basis: auto;
   }
 }
 
@@ -129,8 +146,7 @@
   }
 
   .Visual {
-    --blankslate-visual-size: var(--base-size-24);
-
+    max-width: var(--base-size-24);
     margin-bottom: var(--base-size-8);
     color: var(--fgColor-muted);
   }
@@ -145,6 +161,10 @@
     &:last-of-type {
       margin-bottom: calc(var(--base-size-8) / 2);
     }
+  }
+
+  .Blankslate .Actions {
+    row-gap: var(--base-size-8);
   }
 }
 
@@ -191,19 +211,17 @@
   & .Visual {
     margin-block-end: var(--base-size-8);
   }
+
+  & .Actions {
+    row-gap: var(--base-size-16);
+  }
 }
 
 .Blankslate:where([data-compact-default][data-size='large']) .Visual {
-  --blankslate-visual-size: none;
+  max-width: none;
 }
 
-.Blankslate > .ButtonAction {
-  align-self: baseline;
-  flex-basis: auto;
-  max-width: 100%;
-  margin-block-start: var(--base-size-16);
-
-  & + .ButtonAction {
-    margin-block-start: var(--base-size-8);
-  }
+.Blankslate .Actions > .Action,
+.Blankslate .Actions > .Action:last-of-type {
+  margin: 0;
 }

@@ -10,6 +10,7 @@ const meta = preview.meta({
     'Blankslate.Visual': Blankslate.Visual,
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
+    'Blankslate.Actions': Blankslate.Actions,
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
     'Blankslate.DefaultAction': Blankslate.DefaultAction,
     'Blankslate.Link': Blankslate.Link,
@@ -44,9 +45,11 @@ export const Playground = meta
           Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
           document software better, together.
         </Blankslate.Description>
-        {primaryAction ? <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction> : null}
-        {defaultAction ? <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction> : null}
-        {link ? <Blankslate.Link href="#">Learn more about wikis</Blankslate.Link> : null}
+        <Blankslate.Actions>
+          {primaryAction ? <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction> : null}
+          {defaultAction ? <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction> : null}
+          {link ? <Blankslate.Link href="#">Learn more about wikis</Blankslate.Link> : null}
+        </Blankslate.Actions>
       </Blankslate>
     ),
     args: {

@@ -83,6 +83,10 @@
       "props": []
     },
     {
+      "name": "Blankslate.Actions",
+      "props": []
+    },
+    {
       "name": "Blankslate.PrimaryAction",
       "props": [
         {

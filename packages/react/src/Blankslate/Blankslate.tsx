@@ -119,6 +119,16 @@ type BlankslatePrimaryActionProps =
       href: string
     }>
 
+type BlankslateActionsProps = React.HTMLAttributes<HTMLDivElement>
+
+function Actions({children, className, ...props}: BlankslateActionsProps) {
+  return (
+    <div {...props} className={clsx(classes.Action, classes.Actions, className)} data-component="Blankslate.Actions">
+      {children}
+    </div>
+  )
+}
+
 type BlankslateDefaultActionProps = BlankslatePrimaryActionProps
 
 function ButtonAction({
@@ -172,12 +182,13 @@ function SecondaryAction({children, href}: BlankslateLinkProps) {
  */
 type BlankslateSecondaryActionProps = BlankslateLinkProps
 
-export {Blankslate, Visual, Heading, Description, PrimaryAction, DefaultAction, SecondaryAction}
+export {Blankslate, Visual, Heading, Description, Actions, PrimaryAction, DefaultAction, SecondaryAction}
 export type {
   BlankslateProps,
   BlankslateVisualProps,
   BlankslateHeadingProps,
   BlankslateDescriptionProps,
+  BlankslateActionsProps,
   BlankslatePrimaryActionProps,
   BlankslateDefaultActionProps,
   BlankslateLinkProps,

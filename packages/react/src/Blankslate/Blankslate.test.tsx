@@ -304,8 +304,10 @@ describe('Blankslate', () => {
         render(
           <FeatureFlags flags={{primer_react_blankslate_compact_default: compactDefault}}>
             <Blankslate size="small">
-              <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
-              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+              <Blankslate.Actions>
+                <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+                <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+              </Blankslate.Actions>
             </Blankslate>
           </FeatureFlags>,
         )
@@ -317,6 +319,77 @@ describe('Blankslate', () => {
     })
 
     describe('action layout', () => {
+      implementsClassName(Blankslate.Actions, classes.Actions)
+
+      it('keeps existing direct-child primary and secondary actions centered and stacked', () => {
+        const {container} = render(
+          <Blankslate>
+            <Blankslate.Heading>Empty state</Blankslate.Heading>
+            <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+            <Blankslate.SecondaryAction href="#">Learn more</Blankslate.SecondaryAction>
+          </Blankslate>,
+        )
+        const root = container.querySelector<HTMLElement>('[data-component="Blankslate"]')!.getBoundingClientRect()
+        const button = page.getByRole('button', {name: 'Get started'}).element().getBoundingClientRect()
+        const link = page.getByRole('link', {name: 'Learn more'}).element().getBoundingClientRect()
+
+        expect(button.left + button.width / 2).toBeCloseTo(root.left + root.width / 2, 0)
+        expect(link.left + link.width / 2).toBeCloseTo(root.left + root.width / 2, 0)
+        expect(link.top).toBeGreaterThan(button.bottom)
+      })
+
+      it('does not add spacing for an empty Actions container', () => {
+        const {container, rerender} = render(
+          <Blankslate>
+            <Blankslate.Heading>Empty state</Blankslate.Heading>
+          </Blankslate>,
+        )
+        const before = container.querySelector<HTMLElement>('[data-component="Blankslate"]')!.getBoundingClientRect()
+
+        rerender(
+          <Blankslate>
+            <Blankslate.Heading>Empty state</Blankslate.Heading>
+            <Blankslate.Actions>{false}</Blankslate.Actions>
+          </Blankslate>,
+        )
+
+        expect(
+          container.querySelector<HTMLElement>('[data-component="Blankslate"]')!.getBoundingClientRect().height,
+        ).toBe(before.height)
+      })
+
+      it.each(['small', 'medium', 'large'] as const)(
+        'uses group spacing for %s actions with the compact default',
+        size => {
+          const {container} = render(
+            <FeatureFlags flags={{primer_react_blankslate_compact_default: true}}>
+              <Blankslate size={size}>
+                <Blankslate.Heading>Empty state</Blankslate.Heading>
+                <Blankslate.Actions>
+                  <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+                  <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+                  <Blankslate.Link href="#">Learn more</Blankslate.Link>
+                </Blankslate.Actions>
+              </Blankslate>
+            </FeatureFlags>,
+          )
+          const group = container.querySelector<HTMLElement>('[data-component="Blankslate.Actions"]')!
+
+          for (const action of group.children) {
+            expect(getComputedStyle(action).marginBlockStart).toBe('0px')
+            expect(getComputedStyle(action).marginBlockEnd).toBe('0px')
+          }
+
+          const primary = page.getByRole('button', {name: 'Get started'}).element().getBoundingClientRect()
+          const defaultAction = page.getByRole('button', {name: 'Skip for now'}).element().getBoundingClientRect()
+          expect(defaultAction.top).toBe(primary.top)
+          expect(
+            group.lastElementChild!.getBoundingClientRect().top -
+              group.firstElementChild!.getBoundingClientRect().bottom,
+          ).toBe(16)
+        },
+      )
+
       it('keeps the visual on its own centered row without a heading or description', () => {
         const {container} = render(
           <div style={{width: 900}}>
@@ -324,8 +397,10 @@ describe('Blankslate', () => {
               <Blankslate.Visual>
                 <svg width="32" height="32" aria-hidden="true" />
               </Blankslate.Visual>
-              <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
-              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+              <Blankslate.Actions>
+                <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+                <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+              </Blankslate.Actions>
             </Blankslate>
           </div>,
         )
@@ -352,15 +427,17 @@ describe('Blankslate', () => {
         render(
           <Blankslate>
             <Blankslate.Heading>Empty state</Blankslate.Heading>
-            {wrapper === 'component' ? (
-              <Actions />
-            ) : (
-              <>
-                <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
-                <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
-                <Blankslate.Link href="#">Learn more</Blankslate.Link>
-              </>
-            )}
+            <Blankslate.Actions>
+              {wrapper === 'component' ? (
+                <Actions />
+              ) : (
+                <>
+                  <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+                  <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+                  <Blankslate.Link href="#">Learn more</Blankslate.Link>
+                </>
+              )}
+            </Blankslate.Actions>
           </Blankslate>,
         )
 
@@ -387,9 +464,11 @@ describe('Blankslate', () => {
           <Blankslate>
             <Blankslate.Heading>Empty state</Blankslate.Heading>
             <Blankslate.Description>Choose what to do next.</Blankslate.Description>
-            {combination.primary && <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>}
-            {combination.default && <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>}
-            {combination.link && <Blankslate.Link href="#">Learn more</Blankslate.Link>}
+            <Blankslate.Actions>
+              {combination.primary && <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>}
+              {combination.default && <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>}
+              {combination.link && <Blankslate.Link href="#">Learn more</Blankslate.Link>}
+            </Blankslate.Actions>
           </Blankslate>,
         )
 
@@ -431,8 +510,10 @@ describe('Blankslate', () => {
         const {container} = render(
           <div style={{width: 240}}>
             <Blankslate>
-              <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
-              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+              <Blankslate.Actions>
+                <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+                <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+              </Blankslate.Actions>
             </Blankslate>
           </div>,
         )
@@ -447,9 +528,11 @@ describe('Blankslate', () => {
       it('groups both styled anchors above the independent text link', async () => {
         render(
           <Blankslate>
-            <Blankslate.PrimaryAction href="#create">Create repository</Blankslate.PrimaryAction>
-            <Blankslate.DefaultAction href="#templates">Browse templates</Blankslate.DefaultAction>
-            <Blankslate.Link href="#docs">Learn more</Blankslate.Link>
+            <Blankslate.Actions>
+              <Blankslate.PrimaryAction href="#create">Create repository</Blankslate.PrimaryAction>
+              <Blankslate.DefaultAction href="#templates">Browse templates</Blankslate.DefaultAction>
+              <Blankslate.Link href="#docs">Learn more</Blankslate.Link>
+            </Blankslate.Actions>
           </Blankslate>,
         )
         const primary = page.getByRole('link', {name: 'Create repository'}).element().getBoundingClientRect()
@@ -465,10 +548,12 @@ describe('Blankslate', () => {
       it('preserves custom content and repeated button actions', async () => {
         render(
           <Blankslate>
-            <Blankslate.DefaultAction>First action</Blankslate.DefaultAction>
-            <Blankslate.DefaultAction>Second action</Blankslate.DefaultAction>
-            <p>Custom content</p>
-            <Blankslate.PrimaryAction>Third action</Blankslate.PrimaryAction>
+            <Blankslate.Actions>
+              <Blankslate.DefaultAction>First action</Blankslate.DefaultAction>
+              <Blankslate.DefaultAction>Second action</Blankslate.DefaultAction>
+              <p>Custom content</p>
+              <Blankslate.PrimaryAction>Third action</Blankslate.PrimaryAction>
+            </Blankslate.Actions>
           </Blankslate>,
         )
 
@@ -481,7 +566,9 @@ describe('Blankslate', () => {
       it('keeps focus on the primary button when the default action is added', async () => {
         const {rerender} = render(
           <Blankslate>
-            <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+            <Blankslate.Actions>
+              <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+            </Blankslate.Actions>
           </Blankslate>,
         )
         const primary = page.getByRole('button', {name: 'Get started'})
@@ -489,8 +576,10 @@ describe('Blankslate', () => {
 
         rerender(
           <Blankslate>
-            <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
-            <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+            <Blankslate.Actions>
+              <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+            </Blankslate.Actions>
           </Blankslate>,
         )
 
