@@ -362,6 +362,26 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       render(
         <>
           <p id="panel-help">Pick any number</p>
+          <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+            <BasicSelectPanel
+              open
+              overlayProps={{'aria-label': 'Labels panel', 'aria-describedby': 'panel-help'}}
+              aria-labelledby="panel-help"
+            />
+          </FeatureFlags>
+        </>,
+      )
+
+      const dialog = page.getByRole('dialog', {name: 'Labels panel'})
+      await expect.element(dialog).not.toHaveAttribute('aria-labelledby')
+      await expect.element(dialog).toHaveAccessibleDescription('Pick any number test subtitle')
+      await expect.element(page.getByRole('listbox')).toHaveAttribute('aria-labelledby', 'panel-help')
+    })
+
+    it('keeps the title label and lets consumer overlay descriptions replace the subtitle when primer_react_consistent_id_references is off', async () => {
+      render(
+        <>
+          <p id="panel-help">Pick any number</p>
           <BasicSelectPanel
             open
             overlayProps={{'aria-label': 'Labels panel', 'aria-describedby': 'panel-help'}}
@@ -370,10 +390,9 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         </>,
       )
 
-      const dialog = page.getByRole('dialog', {name: 'Labels panel'})
-      await expect.element(dialog).not.toHaveAttribute('aria-labelledby')
-      await expect.element(dialog).toHaveAccessibleDescription('Pick any number test subtitle')
-      await expect.element(page.getByRole('listbox')).toHaveAttribute('aria-labelledby', 'panel-help')
+      const dialog = page.getByRole('dialog', {name: 'test title'})
+      await expect.element(dialog).toHaveAccessibleDescription('Pick any number')
+      await expect.element(page.getByRole('listbox')).not.toHaveAttribute('aria-labelledby', 'panel-help')
     })
 
     it('should call onActiveDescendantChanged when using keyboard while focusing on an item', async () => {

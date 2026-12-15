@@ -4,6 +4,7 @@ import classes from './Card.module.css'
 import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
 import {useId} from '../hooks/useId'
 import {useRegisterId, useRegisteredId, type RegisterId} from '../internal/hooks/useRegisteredId'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 type CardContextValue = {titleId?: string; registerTitle?: RegisterId}
 const CardContext = createContext<CardContextValue>({})
@@ -167,6 +168,7 @@ function CardComponent<As extends CardAs>(
   const Component = as as React.ElementType
   const generatedId = useId()
   const titleId = as === 'section' ? generatedId : undefined
+  const consistentIdReferences = useConsistentIdReferences()
 
   let icon: React.ReactNode = null
   let image: React.ReactNode = null
@@ -201,7 +203,11 @@ function CardComponent<As extends CardAs>(
   // Auto-wire aria-labelledby when as="section" unless consumer provides their own. Structured content has its heading
   // as a direct child; custom content can render `Card.Heading` anywhere, so it registers its id once rendered.
   if (as === 'section' && !('aria-label' in props) && !('aria-labelledby' in props)) {
-    ;(rest as Record<string, unknown>)['aria-labelledby'] = heading ? (heading.props.id ?? titleId) : registeredTitleId
+    const headingId = consistentIdReferences
+      ? (heading?.props.id ?? titleId)
+      : // primer_react_consistent_id_references off: the label doesn't follow a consumer id on Card.Heading
+        titleId
+    ;(rest as Record<string, unknown>)['aria-labelledby'] = heading ? headingId : registeredTitleId
   }
 
   const isEmpty = !hasSlotChildren && childArray.length === 0
@@ -315,7 +321,14 @@ const CardHeading = forwardRef<HTMLHeadingElement, HeadingProps>(function CardHe
   ref,
 ) {
   const {titleId, registerTitle} = useContext(CardContext)
-  useRegisterId(registerTitle, id ?? titleId)
+  const consistentIdReferences = useConsistentIdReferences()
+  useRegisterId(
+    registerTitle,
+    consistentIdReferences
+      ? (id ?? titleId)
+      : // primer_react_consistent_id_references off: the label doesn't follow a consumer id
+        titleId,
+  )
   return (
     <Component
       {...rest}

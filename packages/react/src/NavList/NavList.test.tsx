@@ -856,14 +856,16 @@ describe('NavList.ShowMoreItem with pages', () => {
   describe('NavList.Group', () => {
     it('renders the group heading outside of the nested list', () => {
       const {container} = render(
-        <NavList>
-          <NavList.Group aria-label="Project templates" data-testid="group">
-            <NavList.GroupHeading as="h2">Project templates</NavList.GroupHeading>
-            <NavList.Item href="#featured">Featured</NavList.Item>
-            <NavList.Item href="#recent">Recent</NavList.Item>
-            <NavList.Item href="#mine">Mine</NavList.Item>
-          </NavList.Group>
-        </NavList>,
+        <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+          <NavList>
+            <NavList.Group aria-label="Project templates" data-testid="group">
+              <NavList.GroupHeading as="h2">Project templates</NavList.GroupHeading>
+              <NavList.Item href="#featured">Featured</NavList.Item>
+              <NavList.Item href="#recent">Recent</NavList.Item>
+              <NavList.Item href="#mine">Mine</NavList.Item>
+            </NavList.Group>
+          </NavList>
+        </FeatureFlags>,
       )
 
       const group = container.querySelector('[data-testid="group"]')

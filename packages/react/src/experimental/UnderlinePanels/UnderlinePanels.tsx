@@ -25,6 +25,7 @@ import type {FCWithSlotMarker} from '../../utils/types'
 import {Tabs, useTab, useTabList, useTabPanel} from '../Tabs'
 import type {TabListHookProps} from '../Tabs/types'
 import {resolveLabelledBy} from '../../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../../internal/hooks/useConsistentIdReferences'
 
 export type UnderlinePanelsProps = {
   /**
@@ -386,7 +387,11 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
 const TabImpl: FC<TabProps & WithValue> = ({onSelect, value, ...itemProps}) => {
   const {loadingCounters, panelIds} = useContext(UnderlinePanelsContext)
   const {tabProps} = useTab<HTMLButtonElement>({value: value ?? ''})
-  const panelId = panelIds.get(value ?? '') ?? tabProps['aria-controls']
+  const consistentIdReferences = useConsistentIdReferences()
+  const panelId = consistentIdReferences
+    ? (panelIds.get(value ?? '') ?? tabProps['aria-controls'])
+    : // primer_react_consistent_id_references off: aria-controls doesn't follow a consumer id on the panel
+      tabProps['aria-controls']
   const {onKeyDown: tabOnKeyDown, onMouseDown: tabOnMouseDown, onFocus: tabOnFocus, ...restTabProps} = tabProps
 
   return (
@@ -426,18 +431,21 @@ const PanelImpl: FC<PanelProps & WithValue> = ({children, value, ...panelRest}) 
   const {tabPanelProps} = useTabPanel<HTMLDivElement>({value: value ?? ''})
   const {registerPanelId} = useContext(UnderlinePanelsContext)
   const customId = panelRest.id
+  const consistentIdReferences = useConsistentIdReferences()
+  const idRefProps = consistentIdReferences
+    ? {
+        id: customId ?? tabPanelProps.id,
+        'aria-labelledby': resolveLabelledBy(panelRest, tabPanelProps['aria-labelledby']),
+      }
+    : // primer_react_consistent_id_references off: the panel's own id and label replace the consumer's
+      {}
   useIsomorphicLayoutEffect(() => {
     if (!registerPanelId || !customId || value === undefined) return
     return registerPanelId(value, customId)
   }, [registerPanelId, customId, value])
 
   return (
-    <div
-      {...panelRest}
-      {...tabPanelProps}
-      id={customId ?? tabPanelProps.id}
-      aria-labelledby={resolveLabelledBy(panelRest, tabPanelProps['aria-labelledby'])}
-    >
+    <div {...panelRest} {...tabPanelProps} {...idRefProps}>
       {children}
     </div>
   )

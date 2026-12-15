@@ -5,6 +5,7 @@ import CheckboxGroup from '.'
 import FormControl from '../FormControl'
 import {describe, expect, it, vi, beforeAll, afterAll} from 'vitest'
 import {implementsClassName} from '../utils/testing'
+import {FeatureFlags} from '../FeatureFlags'
 import classes from '../internal/components/CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
 
 describe('CheckboxGroup', () => {
@@ -69,6 +70,22 @@ describe('CheckboxGroup', () => {
 
   it('lets a consumer aria-labelledby replace the label', async () => {
     render(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <h2 id="external-label">External label</h2>
+        <CheckboxGroup aria-labelledby="external-label">
+          <CheckboxGroup.Label>Choices</CheckboxGroup.Label>
+          <FormControl>
+            <Checkbox value="one" />
+            <FormControl.Label>Choice one</FormControl.Label>
+          </FormControl>
+        </CheckboxGroup>
+      </FeatureFlags>,
+    )
+    await expect.element(page.getByRole('group', {name: 'External label'})).toBeInTheDocument()
+  })
+
+  it('keeps the legend label when primer_react_consistent_id_references is off', async () => {
+    render(
       <>
         <h2 id="external-label">External label</h2>
         <CheckboxGroup aria-labelledby="external-label">
@@ -80,12 +97,12 @@ describe('CheckboxGroup', () => {
         </CheckboxGroup>
       </>,
     )
-    await expect.element(page.getByRole('group', {name: 'External label'})).toBeInTheDocument()
+    await expect.element(page.getByRole('group', {name: 'Choices'})).not.toHaveAttribute('aria-labelledby')
   })
 
   it('keeps the legend caption and validation as descriptions when aria-labelledby replaces the label', async () => {
     render(
-      <>
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
         <h2 id="external-label">External label</h2>
         <CheckboxGroup aria-labelledby="external-label">
           <CheckboxGroup.Label>Choices</CheckboxGroup.Label>
@@ -96,7 +113,7 @@ describe('CheckboxGroup', () => {
             <FormControl.Label>Choice one</FormControl.Label>
           </FormControl>
         </CheckboxGroup>
-      </>,
+      </FeatureFlags>,
     )
     await expect
       .element(page.getByRole('group', {name: 'External label'}))

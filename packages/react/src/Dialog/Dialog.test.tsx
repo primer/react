@@ -6,6 +6,11 @@ import {Dialog} from './Dialog'
 import {Button} from '../Button'
 import {implementsClassName} from '../utils/testing'
 import classes from './Dialog.module.css'
+import {FeatureFlags} from '../FeatureFlags'
+
+function ConsistentIdReferences({children}: {children: React.ReactNode}) {
+  return <FeatureFlags flags={{primer_react_consistent_id_references: true}}>{children}</FeatureFlags>
+}
 
 describe('Dialog', () => {
   implementsClassName(Dialog, classes.Dialog)
@@ -77,11 +82,30 @@ describe('Dialog', () => {
         </Dialog.Header>
         <Dialog.Body>Body</Dialog.Body>
       </Dialog>,
+      {wrapper: ConsistentIdReferences},
     )
 
     const dialog = page.getByRole('dialog', {name: 'Delete file'})
     await expect.element(dialog).toHaveAttribute('aria-labelledby', 'custom-title')
     await expect.element(dialog).toHaveAccessibleDescription("This can't be undone")
+  })
+
+  it('does not label or describe the dialog with a composed title and subtitle when primer_react_consistent_id_references is off', async () => {
+    render(
+      <Dialog onClose={() => {}}>
+        <Dialog.Header>
+          <div>
+            <Dialog.Title id="custom-title">Delete file</Dialog.Title>
+            <Dialog.Subtitle>This can&apos;t be undone</Dialog.Subtitle>
+          </div>
+        </Dialog.Header>
+        <Dialog.Body>Body</Dialog.Body>
+      </Dialog>,
+    )
+
+    const dialog = page.getByRole('dialog')
+    await expect.element(dialog).toHaveAccessibleName('')
+    await expect.element(dialog).toHaveAccessibleDescription('')
   })
 
   it('only references a title and subtitle that render', async () => {
@@ -92,6 +116,7 @@ describe('Dialog', () => {
         </Dialog>
         <Dialog onClose={() => {}} title="Profile" />
       </>,
+      {wrapper: ConsistentIdReferences},
     )
     const composed = page.getByRole('dialog', {name: 'Settings'})
     await expect.element(composed).not.toHaveAttribute('aria-labelledby')
@@ -139,11 +164,32 @@ describe('Dialog', () => {
           aria-describedby="settings-help"
         />
       </>,
+      {wrapper: ConsistentIdReferences},
     )
 
     const dialog = page.getByTestId('settings-dialog')
     await expect.element(dialog).toHaveRole('dialog')
     await expect.element(dialog).toHaveAccessibleDescription('Changes save automatically Account')
+  })
+
+  it('does not forward consumer attributes when primer_react_consistent_id_references is off', async () => {
+    render(
+      <>
+        <p id="settings-help">Changes save automatically</p>
+        <Dialog
+          title="Settings"
+          subtitle="Account"
+          onClose={() => {}}
+          data-testid="settings-dialog"
+          aria-label="Custom label"
+          aria-describedby="settings-help"
+        />
+      </>,
+    )
+
+    const dialog = page.getByRole('dialog', {name: 'Settings', exact: true})
+    await expect.element(dialog).not.toHaveAttribute('data-testid')
+    await expect.element(dialog).toHaveAccessibleDescription('Account')
   })
 
   it.each([
@@ -155,6 +201,7 @@ describe('Dialog', () => {
         <span id="external-label">External label</span>
         <Dialog title="Settings" onClose={() => {}} {...labelProps} />
       </>,
+      {wrapper: ConsistentIdReferences},
     )
     await expect.element(page.getByRole('dialog', {name, exact: true})).toBeInTheDocument()
   })
@@ -170,12 +217,30 @@ describe('Dialog', () => {
           </Dialog.Header>
         )}
       />,
+      {wrapper: ConsistentIdReferences},
     )
 
     const button = page.getByRole('button', {name: 'Close settings', exact: true})
     await expect.element(button).toHaveAttribute('data-testid', 'close-settings')
     await userEvent.click(button)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not forward consumer props on Dialog.CloseButton when primer_react_consistent_id_references is off', async () => {
+    render(
+      <Dialog
+        onClose={() => {}}
+        renderHeader={() => (
+          <Dialog.Header>
+            <Dialog.CloseButton onClose={() => {}} data-testid="close-settings" aria-label="Close settings" />
+          </Dialog.Header>
+        )}
+      />,
+    )
+
+    await expect
+      .element(page.getByRole('button', {name: 'Close', exact: true}))
+      .not.toHaveAttribute('data-testid', 'close-settings')
   })
 
   it('renders data-component hooks for Dialog subcomponents', () => {

@@ -335,14 +335,26 @@ describe('Button', () => {
     [{'aria-labelledby': 'save-label'}, 'Save label'],
   ])('keeps consumer labelling %o while loading', async (labelProps, name) => {
     render(
-      <>
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
         <span id="save-label">Save label</span>
         <Button loading {...labelProps}>
           Save
         </Button>
-      </>,
+      </FeatureFlags>,
     )
     await expect.element(page.getByRole('button', {name, exact: true})).toBeInTheDocument()
+  })
+
+  it('adds the loading label to consumer labelling when primer_react_consistent_id_references is off', async () => {
+    render(
+      <>
+        <span id="save-label">Save label</span>
+        <Button loading aria-labelledby="save-label">
+          Save
+        </Button>
+      </>,
+    )
+    await expect.element(page.getByRole('button', {name: 'Save Save label', exact: true})).toBeInTheDocument()
   })
 
   it('does not reference a missing label on a loading icon button', async () => {

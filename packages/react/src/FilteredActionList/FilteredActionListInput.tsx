@@ -4,6 +4,7 @@ import TextInput from '../TextInput'
 import type {TextInputProps} from '../TextInput'
 import classes from './FilteredActionList.module.css'
 import {mergeIdRefs} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 export interface FilteredActionListInputProps extends Partial<Omit<TextInputProps, 'onChange' | 'onKeyDown'>> {
   /** A ref assigned to the input. */
@@ -43,6 +44,13 @@ export function FilteredActionListInput({
   onFocus,
   ...restTextInputProps
 }: FilteredActionListInputProps): React.JSX.Element {
+  const consistentIdReferences = useConsistentIdReferences()
+  const ariaDescribedBy = consistentIdReferences
+    ? mergeIdRefs(restTextInputProps['aria-describedby'], inputDescriptionTextId)
+    : // primer_react_consistent_id_references off: a consumer aria-describedby replaces the input's own
+      'aria-describedby' in restTextInputProps
+      ? restTextInputProps['aria-describedby']
+      : inputDescriptionTextId
   return (
     <div className={classes.Header} data-component="FilteredActionList.Header">
       <TextInput
@@ -69,7 +77,7 @@ export function FilteredActionListInput({
         loading={loading}
         className={clsx(className, {[classes.FullScreenTextInput]: fullScreenOnNarrow})}
         {...restTextInputProps}
-        aria-describedby={mergeIdRefs(restTextInputProps['aria-describedby'], inputDescriptionTextId)}
+        aria-describedby={ariaDescribedBy}
       />
     </div>
   )

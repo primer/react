@@ -8,6 +8,7 @@ import CounterLabel from '../CounterLabel'
 import {useId} from '../hooks'
 import {ConditionalWrapper} from '../internal/components/ConditionalWrapper'
 import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 import {AriaStatus} from '../live-region'
 import {clsx} from 'clsx'
 import classes from './ButtonBase.module.css'
@@ -69,6 +70,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
   const innerRef = React.useRef<HTMLButtonElement>(null)
   const mergedRef = useMergedRefs(forwardedRef, innerRef)
   const loadingDisabledStylesEnabled = useFeatureFlag(BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG)
+  const consistentIdReferences = useConsistentIdReferences()
 
   const uuid = useId(id)
   const loadingAnnouncementID = `${uuid}-loading-announcement`
@@ -125,11 +127,18 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
         data-notification-indicator={notificationIndicator}
         data-has-count={count !== undefined ? true : undefined}
         data-icon-only-counter={count !== undefined && LeadingVisual && !children ? true : undefined}
-        aria-describedby={mergeIdRefs(ariaDescribedBy, loading ? loadingAnnouncementID : undefined)}
-        aria-labelledby={resolveLabelledBy(
-          {'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy},
-          loadingLabelId,
-        )}
+        aria-describedby={
+          consistentIdReferences
+            ? mergeIdRefs(ariaDescribedBy, loading && loadingAnnouncementID)
+            : // primer_react_consistent_id_references off: the loading announcement goes first
+              mergeIdRefs(loading && loadingAnnouncementID, ariaDescribedBy)
+        }
+        aria-labelledby={
+          consistentIdReferences
+            ? resolveLabelledBy({'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy}, loadingLabelId)
+            : // primer_react_consistent_id_references off: the loading label is added to consumer labelling
+              mergeIdRefs(loadingLabelId, ariaLabelledBy)
+        }
         id={id}
         // @ts-ignore temporary disable as we migrate to css modules, until we remove PolymorphicForwardRefComponent
         onClick={loading ? undefined : onClick}

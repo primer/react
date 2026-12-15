@@ -139,7 +139,7 @@ The general rules do not cover every form of composition:
   consumer prop with an `undefined` value replaces the component value unless
   the prop has special class name, style, or event-handler behavior.
 - **ID references have their own rules.** Attributes such as `aria-describedby`, `aria-labelledby` and `aria-controls` point at other elements, so the general precedence can break the relationship:
-  - `aria-describedby` merges. Consumer IDs come first, then the component's, without duplicates. Use `mergeIdRefs`.
+  - `aria-describedby` merges. Consumer IDs come first, then the component's, without duplicates. Use `mergeIdRefs`. When a consumer ID points inside a part the component already references, drop the part's ID so its text is read once. Use `useMergedDescribedBy`.
   - A consumer `aria-labelledby` replaces the component's `aria-labelledby`, and a consumer `aria-label` removes it. Merging would concatenate the accessible name. Use `resolveLabelledBy`.
   - When a consumer sets `id` on a part the component references, the reference follows that `id`. Read it during render for slot children. A part that can render anywhere registers its rendered `id` with the root with `useRegisteredId`. Where neither is possible, warn in development when the reference doesn't match.
   - Never reference an element that isn't rendered.

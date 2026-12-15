@@ -30,6 +30,7 @@ import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
 import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 import type {SelectPanelSingleSelection, SelectPanelMultiSelection, InitialLoadingType} from './types'
 import {
   isMultiSelectVariant,
@@ -336,6 +337,7 @@ function Panel({
 
   const featureFlagFullScreenOnNarrow = useFeatureFlag('primer_react_select_panel_fullscreen_on_narrow')
   const legacyContrast = useFeatureFlag('primer_react_select_panel_legacy_contrast')
+  const consistentIdReferences = useConsistentIdReferences()
   const usingFullScreenOnNarrow = disableFullscreenOnNarrow ? false : featureFlagFullScreenOnNarrow
   const shouldOrderSelectedFirst =
     useFeatureFlag('primer_react_select_panel_order_selected_at_top') && showSelectedOptionsFirst
@@ -953,9 +955,18 @@ function Panel({
   const mergedOverlayProps = useMemo(
     () => ({
       role: 'dialog' as const,
-      ...overlayProps,
-      'aria-labelledby': resolveLabelledBy(overlayProps ?? {}, titleId),
-      'aria-describedby': mergeIdRefs(overlayProps?.['aria-describedby'], subtitle ? subtitleId : undefined),
+      ...(consistentIdReferences
+        ? {
+            ...overlayProps,
+            'aria-labelledby': resolveLabelledBy(overlayProps ?? {}, titleId),
+            'aria-describedby': mergeIdRefs(overlayProps?.['aria-describedby'], subtitle ? subtitleId : undefined),
+          }
+        : // primer_react_consistent_id_references off: consumer overlay labelling replaces the title and subtitle
+          {
+            'aria-labelledby': titleId,
+            'aria-describedby': subtitle ? subtitleId : undefined,
+            ...overlayProps,
+          }),
       ...(variant === 'modal'
         ? {
             top: '50vh' as const,
@@ -973,7 +984,17 @@ function Panel({
       } as React.CSSProperties,
       onKeyDown: preventBubbling,
     }),
-    [titleId, subtitle, subtitleId, overlayProps, variant, isKeyboardVisible, availablePanelHeight, preventBubbling],
+    [
+      consistentIdReferences,
+      titleId,
+      subtitle,
+      subtitleId,
+      overlayProps,
+      variant,
+      isKeyboardVisible,
+      availablePanelHeight,
+      preventBubbling,
+    ],
   )
 
   return (
@@ -1054,7 +1075,14 @@ function Panel({
             {...listProps}
             variant={listProps.groupMetadata?.length ? 'horizontal-inset' : 'inset'}
             role="listbox"
-            aria-labelledby={resolveLabelledBy(listProps, titleId)}
+            aria-labelledby={
+              consistentIdReferences
+                ? resolveLabelledBy(listProps, titleId)
+                : // primer_react_consistent_id_references off: a consumer aria-labelledby on the list is ignored
+                  listProps['aria-label']
+                  ? undefined
+                  : titleId
+            }
             aria-multiselectable={isMultiSelectVariant(selected) ? 'true' : 'false'}
             selectionVariant={isSingleSelectModal ? 'radio' : isMultiSelectVariant(selected) ? 'multiple' : 'single'}
             items={itemsToRender}

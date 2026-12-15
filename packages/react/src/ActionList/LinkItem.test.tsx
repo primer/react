@@ -7,6 +7,15 @@ import Link from '../Link'
 import {implementsClassName} from '../utils/testing'
 import spinnerClasses from '../Spinner/Spinner.module.css'
 import {ActionListContainerContext} from './ActionListContainerContext'
+import {FeatureFlags} from '../FeatureFlags'
+
+function ConsistentIdReferences({children}: {children: React.ReactNode}) {
+  return <FeatureFlags flags={{primer_react_consistent_id_references: true}}>{children}</FeatureFlags>
+}
+
+function DescriptionHint() {
+  return <span id="inside-hint">Inside hint</span>
+}
 
 describe('ActionList.LinkItem', () => {
   implementsClassName(ActionList.LinkItem)
@@ -59,10 +68,67 @@ describe('ActionList.LinkItem', () => {
           </ActionList.LinkItem>
         </ActionList>
       </>,
+      {wrapper: ConsistentIdReferences},
     )
     const link = page.getByRole('link', {name: 'Open settings', exact: true})
     await expect.element(link).not.toHaveAttribute('aria-labelledby')
     await expect.element(link).toHaveAccessibleDescription('Opens in this tab Account preferences')
+  })
+
+  it('lets consumer descriptions replace its own when primer_react_consistent_id_references is off', async () => {
+    render(
+      <>
+        <span id="settings-hint">Opens in this tab</span>
+        <ActionList>
+          <ActionList.LinkItem href="#settings" aria-label="Open settings" aria-describedby="settings-hint">
+            Settings
+            <ActionList.Description>Account preferences</ActionList.Description>
+          </ActionList.LinkItem>
+        </ActionList>
+      </>,
+    )
+    const link = page.getByRole('link', {name: 'Settings', exact: true})
+    await expect.element(link).toHaveAttribute('aria-labelledby')
+    await expect.element(link).toHaveAccessibleDescription('Opens in this tab')
+  })
+
+  it('drops its own description when a consumer description references an element inside it', async () => {
+    render(
+      <>
+        <span id="outside-hint">Outside hint</span>
+        <ActionList>
+          <ActionList.LinkItem href="#settings" aria-describedby="inside-hint outside-hint">
+            Settings
+            <ActionList.Description>
+              <DescriptionHint />
+            </ActionList.Description>
+          </ActionList.LinkItem>
+        </ActionList>
+      </>,
+      {wrapper: ConsistentIdReferences},
+    )
+    const link = page.getByRole('link', {name: 'Settings', exact: true})
+    await expect.element(link).toHaveAccessibleDescription('Inside hint Outside hint')
+    const descriptionId = document.querySelector('[data-component="ActionList.Description"]')!.id
+    expect(link.element().getAttribute('aria-describedby')?.split(' ')).not.toContain(descriptionId)
+  })
+
+  it('keeps its own description when a consumer description only references outside elements', async () => {
+    render(
+      <>
+        <span id="outside-hint">Outside hint</span>
+        <ActionList>
+          <ActionList.LinkItem href="#settings" aria-describedby="outside-hint">
+            Settings
+            <ActionList.Description>Account preferences</ActionList.Description>
+          </ActionList.LinkItem>
+        </ActionList>
+      </>,
+      {wrapper: ConsistentIdReferences},
+    )
+    await expect
+      .element(page.getByRole('link', {name: 'Settings', exact: true}))
+      .toHaveAccessibleDescription('Outside hint Account preferences')
   })
 
   it('updates link props and handlers without replacing the link', async () => {

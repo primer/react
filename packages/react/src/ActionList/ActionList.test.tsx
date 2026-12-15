@@ -2,11 +2,20 @@ import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
 import {render as HTMLRender, act, fireEvent} from '@testing-library/react'
 import {ActionList} from '.'
-import {createRef} from 'react'
+import {createRef, type ReactNode} from 'react'
 import {ActionListContainerContext} from './ActionListContainerContext'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionList.module.css'
 import {FeatureFlags} from '../FeatureFlags'
+import Portal from '../Portal'
+
+function ConsistentIdReferences({children}: {children: ReactNode}) {
+  return <FeatureFlags flags={{primer_react_consistent_id_references: true}}>{children}</FeatureFlags>
+}
+
+function DescriptionHint() {
+  return <span id="inside-hint">Inside hint</span>
+}
 
 describe('ActionList', () => {
   implementsClassName(ActionList, classes.ActionList)
@@ -214,8 +223,19 @@ describe('ActionList', () => {
         <ActionList.Heading as="h2">Heading</ActionList.Heading>
         <ActionList.Item>Item</ActionList.Item>
       </ActionList>,
+      {wrapper: ConsistentIdReferences},
     )
     await expect.element(page.getByRole('list', {name: 'Projects'})).not.toHaveAttribute('aria-labelledby')
+  })
+
+  it('keeps the heading label when primer_react_consistent_id_references is off', async () => {
+    HTMLRender(
+      <ActionList aria-label="Projects">
+        <ActionList.Heading as="h2">Heading</ActionList.Heading>
+        <ActionList.Item>Item</ActionList.Item>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('list', {name: 'Heading'})).toHaveAttribute('aria-labelledby')
   })
 
   it('merges consumer descriptions and labelling on items', () => {
@@ -230,6 +250,7 @@ describe('ActionList', () => {
           <ActionList.TrailingVisual id="custom-trailing">⌘S</ActionList.TrailingVisual>
         </ActionList.Item>
       </ActionList>,
+      {wrapper: ConsistentIdReferences},
     )
 
     const [first, second] = Array.from(container.querySelectorAll('[role="option"]'))
@@ -238,6 +259,69 @@ describe('ActionList', () => {
     expect(first).not.toHaveAttribute('aria-labelledby')
     expect(first).toHaveAccessibleName('Custom label')
     expect(second.getAttribute('aria-labelledby')?.split(' ')).toContain('custom-trailing')
+  })
+
+  it('lets consumer ID references replace the item references when primer_react_consistent_id_references is off', () => {
+    const {container} = HTMLRender(
+      <ActionList role="listbox" selectionVariant="single" aria-label="List">
+        <ActionList.Item role="option" aria-describedby="external" aria-label="Custom label">
+          Item label
+          <ActionList.Description>Inline description</ActionList.Description>
+        </ActionList.Item>
+        <ActionList.Item role="option">
+          Second item
+          <ActionList.TrailingVisual id="custom-trailing">⌘S</ActionList.TrailingVisual>
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    const [first, second] = Array.from(container.querySelectorAll('[role="option"]'))
+    expect(first).toHaveAttribute('aria-describedby', 'external')
+    expect(first).toHaveAccessibleName('Item label')
+    expect(second.getAttribute('aria-labelledby')?.split(' ')).not.toContain('custom-trailing')
+  })
+
+  it('drops its own description when a consumer description references an element inside it, in a portal', async () => {
+    HTMLRender(
+      <>
+        <span id="outside-hint">Outside hint</span>
+        <Portal>
+          <ActionList role="listbox" selectionVariant="single" aria-label="List">
+            <ActionList.Item role="option" aria-describedby="inside-hint outside-hint">
+              Item label
+              <ActionList.Description>
+                <DescriptionHint />
+              </ActionList.Description>
+            </ActionList.Item>
+          </ActionList>
+        </Portal>
+      </>,
+      {wrapper: ConsistentIdReferences},
+    )
+
+    const item = page.getByRole('option', {name: 'Item label'})
+    await expect.element(item).toHaveAccessibleDescription('Inside hint Outside hint')
+    const descriptionId = document.querySelector('[data-component="ActionList.Description"]')!.id
+    expect(item.element().getAttribute('aria-describedby')?.split(' ')).not.toContain(descriptionId)
+  })
+
+  it('keeps its own description when a consumer description only references outside elements', async () => {
+    HTMLRender(
+      <>
+        <span id="outside-hint">Outside hint</span>
+        <ActionList role="listbox" selectionVariant="single" aria-label="List">
+          <ActionList.Item role="option" aria-describedby="outside-hint">
+            Item label
+            <ActionList.Description>Inline description</ActionList.Description>
+          </ActionList.Item>
+        </ActionList>
+      </>,
+      {wrapper: ConsistentIdReferences},
+    )
+
+    await expect
+      .element(page.getByRole('option', {name: 'Item label'}))
+      .toHaveAccessibleDescription('Outside hint Inline description')
   })
 
   it('references the loading indicator when it replaces a custom trailing visual', () => {

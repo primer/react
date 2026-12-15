@@ -18,6 +18,8 @@ import {fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import {TooltipContext} from '../TooltipV2/TooltipContext'
 import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
+import {useMergedDescribedBy} from '../internal/hooks/useMergedDescribedBy'
 
 type ActionListSubItemProps = {
   children?: React.ReactNode
@@ -102,13 +104,19 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     groupId: _groupId,
     renderItem: _renderItem,
     handleAddItem: _handleAddItem,
-    'aria-labelledby': ariaLabelledByProp,
-    'aria-describedby': ariaDescribedByProp,
-    ...props
+    ...propsWithIdRefs
   }: ActionListItemProps<As>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   forwardedRef: React.Ref<any>,
 ): JSX.Element => {
+  const consistentIdReferences = useConsistentIdReferences()
+  const {
+    'aria-labelledby': ariaLabelledByProp,
+    'aria-describedby': ariaDescribedByProp,
+    ...propsWithoutIdRefs
+  } = propsWithIdRefs
+  // primer_react_consistent_id_references off: consumer aria-labelledby and aria-describedby replace the item's own
+  const props = consistentIdReferences ? propsWithoutIdRefs : propsWithIdRefs
   const [partialSlots, childrenWithoutSlots] = useSlots(props.children, slotsConfig)
 
   const slots = {description: undefined, ...partialSlots}
@@ -244,29 +252,23 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
 
   const ariaLabelledBy = React.useMemo(
     () =>
-      resolveLabelledBy(
-        {'aria-label': consumerLabel, 'aria-labelledby': ariaLabelledByProp},
-        mergeIdRefs(labelId, trailingVisualSlotId),
-      ),
-    [consumerLabel, ariaLabelledByProp, labelId, trailingVisualSlotId],
+      consistentIdReferences
+        ? resolveLabelledBy(
+            {'aria-label': consumerLabel, 'aria-labelledby': ariaLabelledByProp},
+            mergeIdRefs(labelId, trailingVisualSlotId),
+          )
+        : // primer_react_consistent_id_references off
+          mergeIdRefs(labelId, trailingVisualSlotId && trailingVisualId),
+    [consistentIdReferences, consumerLabel, ariaLabelledByProp, labelId, trailingVisualSlotId, trailingVisualId],
   )
 
-  const ariaDescribedBy = React.useMemo(
-    () =>
-      mergeIdRefs(
-        ariaDescribedByProp,
-        hasDescriptionSlot && descriptionVariant === 'block' ? blockDescriptionId : undefined,
-        hasDescriptionSlot && descriptionVariant === 'inline' ? inlineDescriptionId : undefined,
-        inactiveWarningId,
-      ),
-    [
-      ariaDescribedByProp,
-      hasDescriptionSlot,
-      descriptionVariant,
-      blockDescriptionId,
-      inlineDescriptionId,
+  const ariaDescribedBy = useMergedDescribedBy(
+    consistentIdReferences ? ariaDescribedByProp : undefined,
+    mergeIdRefs(
+      hasDescriptionSlot && descriptionVariant === 'block' && blockDescriptionId,
+      hasDescriptionSlot && descriptionVariant === 'inline' && inlineDescriptionId,
       inactiveWarningId,
-    ],
+    ),
   )
 
   const menuItemProps = React.useMemo(

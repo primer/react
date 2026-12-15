@@ -5,6 +5,7 @@ import {render, fireEvent} from '@testing-library/react'
 import ToggleSwitch from './'
 import {implementsClassName} from '../utils/testing'
 import classes from './ToggleSwitch.module.css'
+import {FeatureFlags} from '../FeatureFlags'
 
 const SWITCH_LABEL_TEXT = 'Switch label'
 
@@ -258,11 +259,11 @@ describe('ToggleSwitch', () => {
 
   it('only references the loading label while it is visible', async () => {
     render(
-      <>
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
         <div id="switchLabel">Notifications</div>
         <div id="switchNote">Sends email</div>
         <ToggleSwitch aria-labelledby="switchLabel" aria-describedby="switchNote" />
-      </>,
+      </FeatureFlags>,
     )
     await expect.element(page.getByRole('button')).toHaveAttribute('aria-describedby', 'switchNote')
   })

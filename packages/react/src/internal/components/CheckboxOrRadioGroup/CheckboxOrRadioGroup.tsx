@@ -10,6 +10,7 @@ import {useSlots} from '../../../hooks/useSlots'
 import classes from './CheckboxOrRadioGroup.module.css'
 import {clsx} from 'clsx'
 import {mergeIdRefs} from '../../utils/idRefs'
+import {useConsistentIdReferences} from '../../hooks/useConsistentIdReferences'
 
 export type CheckboxOrRadioGroupProps = {
   /** Class name for custom styling */
@@ -65,6 +66,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
   const validationMessageId = validationChild ? `${id}-validationMessage` : undefined
   const captionId = captionChild ? `${id}-caption` : undefined
   const requiredMessageId = required ? `${id}-requiredMessage` : undefined
+  const consistentIdReferences = useConsistentIdReferences()
 
   if (!labelChild && !ariaLabelledby) {
     // eslint-disable-next-line no-console
@@ -93,14 +95,17 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
           className={clsx(className, classes.GroupFieldset)}
           data-validation={validationChild ? '' : undefined}
           {...(labelChild
-            ? {
-                disabled,
-                ['aria-labelledby']: ariaLabelledby,
-                // A consumer label replaces the legend, so keep its caption, required text and validation as descriptions
-                ['aria-describedby']: ariaLabelledby
-                  ? mergeIdRefs(validationMessageId, captionId, requiredMessageId)
-                  : undefined,
-              }
+            ? consistentIdReferences
+              ? {
+                  disabled,
+                  ['aria-labelledby']: ariaLabelledby,
+                  // A consumer label replaces the legend, so keep its caption, required text and validation as descriptions
+                  ['aria-describedby']: ariaLabelledby
+                    ? mergeIdRefs(validationMessageId, captionId, requiredMessageId)
+                    : undefined,
+                }
+              : // primer_react_consistent_id_references off: a consumer aria-labelledby doesn't replace the legend
+                {disabled}
             : {})}
         >
           {labelChild ? (

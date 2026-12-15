@@ -5,8 +5,11 @@ type IdRefList = string | null | undefined | false
  * are removed, and an empty result returns `undefined` so the attribute is omitted.
  */
 export function mergeIdRefs(...values: IdRefList[]): string | undefined {
-  const ids = values.flatMap(value => (value ? value.split(/\s+/).filter(Boolean) : []))
-  return [...new Set(ids)].join(' ') || undefined
+  return [...new Set(values.flatMap(splitIdRefs))].join(' ') || undefined
+}
+
+export function splitIdRefs(value: IdRefList): string[] {
+  return value ? value.split(/\s+/).filter(Boolean) : []
 }
 
 type LabellingProps = {

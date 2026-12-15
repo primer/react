@@ -9,6 +9,7 @@ import {AriaStatus} from '../live-region'
 import useSafeTimeout from '../hooks/useSafeTimeout'
 import classes from './ToggleSwitch.module.css'
 import {mergeIdRefs} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 export interface ToggleSwitchProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   /** The id of the DOM node that labels the switch */
@@ -126,6 +127,7 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
 
   const [isLoadingLabelVisible, setIsLoadingLabelVisible] = React.useState(false)
   const loadingLabelId = useId()
+  const consistentIdReferences = useConsistentIdReferences()
 
   const {safeSetTimeout} = useSafeTimeout()
 
@@ -199,7 +201,12 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
         data-disabled={!acceptsInteraction}
         onClick={handleToggleClick}
         aria-labelledby={ariaLabelledby}
-        aria-describedby={mergeIdRefs(ariaDescribedby, isLoadingLabelVisible && loadingLabelId)}
+        aria-describedby={
+          consistentIdReferences
+            ? mergeIdRefs(ariaDescribedby, isLoadingLabelVisible && loadingLabelId)
+            : // primer_react_consistent_id_references off: the loading label goes first
+              mergeIdRefs((isLoadingLabelVisible || ariaDescribedby) && loadingLabelId, ariaDescribedby)
+        }
         aria-pressed={isOn}
         aria-disabled={!acceptsInteraction}
       >

@@ -29,6 +29,7 @@ import {DialogContext} from './DialogContext'
 import {useRegisterId, useRegisteredId} from '../internal/hooks/useRegisteredId'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 /* Dialog Version 2 */
 
@@ -320,6 +321,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
+  const consistentIdReferences = useConsistentIdReferences()
   const autoFocusedFooterButtonRef = useRef<HTMLButtonElement>(null)
   for (const footerButton of footerButtons) {
     if (footerButton.autoFocus) {
@@ -436,8 +438,22 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   })
   const descriptionId =
     registeredSubtitleId ?? (hasSubtitleProp || hasDescriptionElement ? dialogDescriptionId : undefined)
-  const labelledBy = resolveLabelledBy({'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy}, labelId)
-  const regionLabelProps = labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': rest['aria-label'] as string}
+  const labelledBy = consistentIdReferences
+    ? resolveLabelledBy({'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy}, labelId)
+    : // primer_react_consistent_id_references off: consumer labelling isn't forwarded
+      labelId
+  const regionLabelProps = consistentIdReferences
+    ? labelledBy
+      ? {'aria-labelledby': labelledBy}
+      : {'aria-label': rest['aria-label'] as string}
+    : // primer_react_consistent_id_references off: consumer labelling isn't forwarded
+      {'aria-labelledby': dialogLabelId}
+  const describedBy = consistentIdReferences
+    ? mergeIdRefs(ariaDescribedBy, descriptionId)
+    : // primer_react_consistent_id_references off: a consumer aria-describedby isn't forwarded
+      descriptionId
+  // primer_react_consistent_id_references off: HTML attributes aren't forwarded
+  const forwardedProps = consistentIdReferences ? rest : {}
   const contextValue = useMemo(
     () => ({
       titleId: dialogLabelId,
@@ -465,11 +481,11 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
           }}
         >
           <div
-            {...rest}
+            {...forwardedProps}
             ref={mergedDialogRef}
             role={role}
             aria-labelledby={labelledBy}
-            aria-describedby={mergeIdRefs(ariaDescribedBy, descriptionId)}
+            aria-describedby={describedBy}
             aria-modal
             {...positionDataAttributes}
             {...(align && {'data-align': align})}
@@ -511,9 +527,15 @@ const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Ti
   forwardRef,
 ) {
   const context = useContext(DialogContext)
-  const titleId = id ?? context?.titleId
+  const consistentIdReferences = useConsistentIdReferences()
+  const titleId = consistentIdReferences
+    ? (id ?? context?.titleId)
+    : // primer_react_consistent_id_references off: a composed title doesn't label the dialog
+      id
   useRegisterId(
-    context && (context.hasComposedHeader || titleId !== context.titleId) ? context.registerTitle : undefined,
+    consistentIdReferences && context && (context.hasComposedHeader || titleId !== context.titleId)
+      ? context.registerTitle
+      : undefined,
     titleId,
   )
   return (
@@ -536,9 +558,15 @@ const Subtitle = React.forwardRef<HTMLHeadingElement, StyledSubtitleProps>(funct
   forwardRef,
 ) {
   const context = useContext(DialogContext)
-  const subtitleId = id ?? context?.subtitleId
+  const consistentIdReferences = useConsistentIdReferences()
+  const subtitleId = consistentIdReferences
+    ? (id ?? context?.subtitleId)
+    : // primer_react_consistent_id_references off: a composed subtitle doesn't describe the dialog
+      id
   useRegisterId(
-    context && (context.hasComposedHeader || subtitleId !== context.subtitleId) ? context.registerSubtitle : undefined,
+    consistentIdReferences && context && (context.hasComposedHeader || subtitleId !== context.subtitleId)
+      ? context.registerSubtitle
+      : undefined,
     subtitleId,
   )
   return (
@@ -629,13 +657,17 @@ const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(
   {onClose, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest},
   forwardRef,
 ) {
+  const consistentIdReferences = useConsistentIdReferences()
   const labelProps = ariaLabelledBy ? {'aria-labelledby': ariaLabelledBy} : {'aria-label': ariaLabel ?? 'Close'}
+  const forwardedProps = consistentIdReferences
+    ? {...rest, ...labelProps}
+    : // primer_react_consistent_id_references off: only onKeyDown is forwarded, and the label is always "Close"
+      {onKeyDown: rest.onKeyDown, 'aria-label': 'Close'}
   return (
     <IconButton
       icon={XIcon}
       variant="invisible"
-      {...rest}
-      {...labelProps}
+      {...forwardedProps}
       ref={forwardRef}
       onClick={onClose}
       data-component="Dialog.CloseButton"

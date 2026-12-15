@@ -3,6 +3,7 @@ import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {Banner} from '../Banner'
 import {implementsClassName} from '../utils/testing'
+import {FeatureFlags} from '../FeatureFlags'
 import classes from './Banner.module.css'
 
 describe('Banner', () => {
@@ -139,13 +140,26 @@ describe('Banner', () => {
 
   it('follows a custom Banner.Title id without aria-labelledby', async () => {
     render(
-      <Banner>
-        <Banner.Title id="custom-title-id">Title with Custom ID</Banner.Title>
-      </Banner>,
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <Banner>
+          <Banner.Title id="custom-title-id">Title with Custom ID</Banner.Title>
+        </Banner>
+      </FeatureFlags>,
     )
     await expect
       .element(page.getByRole('region', {name: 'Title with Custom ID'}))
       .toHaveAttribute('aria-labelledby', 'custom-title-id')
+  })
+
+  it('keeps the generated title id when primer_react_consistent_id_references is off', async () => {
+    const {container} = render(
+      <Banner>
+        <Banner.Title id="custom-title-id">Title with Custom ID</Banner.Title>
+      </Banner>,
+    )
+    const banner = container.querySelector('[data-component="Banner"]')
+    expect(banner).toHaveAttribute('aria-labelledby')
+    expect(banner).not.toHaveAttribute('aria-labelledby', 'custom-title-id')
   })
 
   it('should default the title to a h2', async () => {

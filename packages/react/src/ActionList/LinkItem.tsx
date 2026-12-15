@@ -7,7 +7,9 @@ import type {ActionListItemProps} from './shared'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
-import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
+import {resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
+import {useMergedDescribedBy} from '../internal/hooks/useMergedDescribedBy'
 
 // LinkItem does not support selected, loading, variants, etc.
 type ActionListLinkItemOwnProps = Pick<
@@ -45,6 +47,15 @@ const LinkItemWrapper: NonNullable<ActionListItemProps['_PrivateItemWrapper']> =
     throw new Error('LinkItemWrapper must be rendered within ActionList.LinkItem')
   }
   const {Component, linkProps, inactiveText, forwardedRef, tooltipText} = context
+  const consistentIdReferences = useConsistentIdReferences()
+  const ariaDescribedBy = useMergedDescribedBy(
+    consistentIdReferences ? linkProps['aria-describedby'] : undefined,
+    rest['aria-describedby'],
+  )
+  const idRefProps = consistentIdReferences
+    ? {'aria-labelledby': resolveLabelledBy(linkProps, rest['aria-labelledby']), 'aria-describedby': ariaDescribedBy}
+    : // primer_react_consistent_id_references off: consumer aria-labelledby and aria-describedby replace the item's own
+      {}
 
   const clickHandler = (event: React.MouseEvent<HTMLElement>) => {
     onClick && onClick(event)
@@ -64,8 +75,7 @@ const LinkItemWrapper: NonNullable<ActionListItemProps['_PrivateItemWrapper']> =
       as={Component}
       {...rest}
       {...linkProps}
-      aria-labelledby={resolveLabelledBy(linkProps, rest['aria-labelledby'])}
-      aria-describedby={mergeIdRefs(linkProps['aria-describedby'], rest['aria-describedby'])}
+      {...idRefProps}
       onClick={clickHandler}
       ref={tooltipText ? undefined : forwardedRef}
     >

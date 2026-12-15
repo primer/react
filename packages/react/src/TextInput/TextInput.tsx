@@ -18,6 +18,7 @@ import {getCharacterCountState, SCREEN_READER_DELAY} from '../utils/character-co
 import {AriaStatus} from '../live-region'
 import Text from '../Text'
 import {mergeIdRefs} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 import {useMergedRefs} from '../hooks'
 
 export type TextInputNonPassthroughProps = {
@@ -161,6 +162,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     const leadingVisualId = useId()
     const trailingVisualId = useId()
     const loadingId = useId()
+    const consistentIdReferences = useConsistentIdReferences()
 
     const handleInputFocus = useCallback(
       (e: React.FocusEvent<HTMLInputElement>) => {
@@ -235,13 +237,24 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
             value={value}
             defaultValue={defaultValue}
             {...inputProps}
-            aria-describedby={mergeIdRefs(
-              inputProps['aria-describedby'],
-              LeadingVisual ? leadingVisualId : undefined,
-              TrailingVisual ? trailingVisualId : undefined,
-              loading ? loadingId : undefined,
-              characterLimit ? characterCountStaticMessageId : undefined,
-            )}
+            aria-describedby={
+              consistentIdReferences
+                ? mergeIdRefs(
+                    inputProps['aria-describedby'],
+                    LeadingVisual ? leadingVisualId : undefined,
+                    TrailingVisual ? trailingVisualId : undefined,
+                    loading ? loadingId : undefined,
+                    characterLimit ? characterCountStaticMessageId : undefined,
+                  )
+                : // primer_react_consistent_id_references off: the character count goes first
+                  mergeIdRefs(
+                    characterLimit ? characterCountStaticMessageId : undefined,
+                    inputProps['aria-describedby'],
+                    LeadingVisual ? leadingVisualId : undefined,
+                    TrailingVisual ? trailingVisualId : undefined,
+                    loading ? loadingId : undefined,
+                  )
+            }
             // TODO: next-major: Remove in favor of data-component="TextInput.Input"
             data-component={dataComponent ?? 'input'}
           />

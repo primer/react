@@ -33,6 +33,7 @@ import type {FCWithSlotMarker} from '../utils/types'
 import {AriaStatus} from '../live-region'
 import {fixedForwardRef, type DistributiveOmit} from '../utils/modern-polymorphic'
 import {mergeIdRefs} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 // ----------------------------------------------------------------------------
 // Context
@@ -336,6 +337,7 @@ const ItemImpl = fixedForwardRef(
     const labelId = useId()
     const leadingVisualId = useId()
     const trailingVisualId = useId()
+    const consistentIdReferences = useConsistentIdReferences()
     const trailingActionId = useId()
 
     const [isExpanded, setIsExpanded] = useControllableState({
@@ -445,7 +447,8 @@ const ItemImpl = fixedForwardRef(
           ariaLabel ? undefined : `${ariaLabelledby || labelId} ${secondaryActions ? trailingActionId : ''}`.trim()
         }
         aria-describedby={mergeIdRefs(
-          ariaDescribedby,
+          // primer_react_consistent_id_references off: a consumer aria-describedby is ignored
+          consistentIdReferences && ariaDescribedby,
           slots.leadingVisual ? leadingVisualId : undefined,
           slots.trailingVisual ? trailingVisualId : undefined,
         )}

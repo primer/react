@@ -1,3 +1,4 @@
+import type React from 'react'
 import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
@@ -17,6 +18,7 @@ import {implementsClassName} from '../../utils/testing'
 import classes from '../FormControl.module.css'
 import captionClasses from '../FormControlCaption.module.css'
 import inputClasses from '../../internal/components/InputLabel.module.css'
+import {FeatureFlags} from '../../FeatureFlags'
 
 const LABEL_TEXT = 'Form control'
 const CAPTION_TEXT = 'Hint text'
@@ -59,6 +61,10 @@ const WrappedValidationComponent: FCWithSlotMarker<object> = () => (
 
 WrappedValidationComponent.__SLOT__ = FormControl.Validation.__SLOT__
 
+function ConsistentIdReferences({children}: {children: React.ReactNode}) {
+  return <FeatureFlags flags={{primer_react_consistent_id_references: true}}>{children}</FeatureFlags>
+}
+
 describe('FormControl', () => {
   it.each(['checkbox', 'radio'] as const)('merges and deduplicates descriptions for %s inputs', async type => {
     render(
@@ -74,10 +80,24 @@ describe('FormControl', () => {
           <FormControl.Caption>Choice hint</FormControl.Caption>
         </FormControl>
       </>,
+      {wrapper: ConsistentIdReferences},
     )
     await expect
       .element(page.getByRole(type, {name: 'Choice'}))
       .toHaveAttribute('aria-describedby', 'extra-choice choice-caption')
+  })
+
+  it('lets the caption replace a choice input description when primer_react_consistent_id_references is off', async () => {
+    render(
+      <FormControl id="choice">
+        <FormControl.Label>Choice</FormControl.Label>
+        <Checkbox aria-describedby="extra-choice" />
+        <FormControl.Caption>Choice hint</FormControl.Caption>
+      </FormControl>,
+    )
+    await expect
+      .element(page.getByRole('checkbox', {name: 'Choice'}))
+      .toHaveAttribute('aria-describedby', 'choice-caption')
   })
 
   it('preserves a choice input description without a caption', async () => {
@@ -86,6 +106,7 @@ describe('FormControl', () => {
         <FormControl.Label>Choice</FormControl.Label>
         <Checkbox aria-describedby="external" />
       </FormControl>,
+      {wrapper: ConsistentIdReferences},
     )
     await expect.element(page.getByRole('checkbox', {name: 'Choice'})).toHaveAttribute('aria-describedby', 'external')
   })
@@ -97,6 +118,7 @@ describe('FormControl', () => {
         <TextInput aria-describedby="external horizontal-caption external" />
         <FormControl.Caption>Hint</FormControl.Caption>
       </FormControl>,
+      {wrapper: ConsistentIdReferences},
     )
     await expect
       .element(page.getByRole('textbox', {name: 'Horizontal'}))

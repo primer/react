@@ -13,6 +13,11 @@ import {AnchoredOverlay} from '../../AnchoredOverlay'
 import {implementsClassName, withExpectedConsoleError, withExpectedConsoleWarning} from '../../utils/testing'
 import classes from './UnderlinePanels.module.css'
 import {asSlot} from '../../utils/as-slot'
+import {FeatureFlags} from '../../FeatureFlags'
+
+function ConsistentIdReferences({children}: {children: React.ReactNode}) {
+  return <FeatureFlags flags={{primer_react_consistent_id_references: true}}>{children}</FeatureFlags>
+}
 
 const UnderlinePanelsMockComponent = (props: {'aria-label'?: string; 'aria-labelledby'?: string; id?: string}) => (
   <UnderlinePanels {...props}>
@@ -72,6 +77,7 @@ describe('UnderlinePanels', () => {
         <UnderlinePanels.Panel id="first-panel">Panel 1</UnderlinePanels.Panel>
         <UnderlinePanels.Panel aria-label="Second panel">Panel 2</UnderlinePanels.Panel>
       </UnderlinePanels>,
+      {wrapper: ConsistentIdReferences},
     )
 
     expect(screen.getByRole('tab', {name: 'Tab 1'})).toHaveAttribute('aria-controls', 'first-panel')
@@ -79,6 +85,21 @@ describe('UnderlinePanels', () => {
     const secondPanel = screen.getByText('Panel 2')
     expect(secondPanel).not.toHaveAttribute('aria-labelledby')
     expect(secondPanel).toHaveAttribute('aria-label', 'Second panel')
+  })
+  it('keeps generated panel ids and labelling when primer_react_consistent_id_references is off', () => {
+    render(
+      <UnderlinePanels aria-label="Select a tab">
+        <UnderlinePanels.Tab>Tab 1</UnderlinePanels.Tab>
+        <UnderlinePanels.Tab>Tab 2</UnderlinePanels.Tab>
+        <UnderlinePanels.Panel id="first-panel">Panel 1</UnderlinePanels.Panel>
+        <UnderlinePanels.Panel aria-label="Second panel">Panel 2</UnderlinePanels.Panel>
+      </UnderlinePanels>,
+    )
+
+    const firstPanel = screen.getByText('Panel 1')
+    expect(firstPanel).not.toHaveAttribute('id', 'first-panel')
+    expect(screen.getByRole('tab', {name: 'Tab 1'})).toHaveAttribute('aria-controls', firstPanel.id)
+    expect(screen.getByText('Panel 2')).toHaveAttribute('aria-labelledby')
   })
   it('follows an id set inside a wrapped panel and ignores inherited keys', () => {
     const DetailsPanel = asSlot(
@@ -94,6 +115,7 @@ describe('UnderlinePanels', () => {
         <DetailsPanel value="details">Details panel</DetailsPanel>
         <UnderlinePanels.Panel value="constructor">Constructor panel</UnderlinePanels.Panel>
       </UnderlinePanels>,
+      {wrapper: ConsistentIdReferences},
     )
 
     expect(screen.getByRole('tab', {name: 'Details'})).toHaveAttribute('aria-controls', 'details-panel')

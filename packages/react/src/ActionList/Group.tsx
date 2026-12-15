@@ -12,6 +12,7 @@ import {GroupHeadingTrailingAction} from './GroupHeadingTrailingAction'
 import {LeadingVisual} from './Visuals'
 import {useFeatureFlag} from '../FeatureFlags'
 import {GroupContext} from './GroupContext'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 const GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG = 'primer_react_action_list_group_heading_trailing_action'
 const GROUP_HEADING_LEADING_VISUAL_FEATURE_FLAG = 'primer_react_action_list_group_heading_leading_visual'
@@ -85,6 +86,7 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
 }) => {
   const id = useId()
   const {role: listRole} = React.useContext(ListContext)
+  const consistentIdReferences = useConsistentIdReferences()
 
   const [slots, childrenWithoutSlots] = useSlots(props.children, {
     groupHeading: GroupHeading,
@@ -120,7 +122,12 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
           // if listRole is set (listbox or menu), we don't label the list with the groupHeadingId
           // because the heading is hidden from the accessibility tree and only used for presentation role.
           // We will instead use aria-label to label the list. See a line below.
-          aria-labelledby={listRole || ariaLabel ? undefined : groupHeadingId}
+          aria-labelledby={
+            listRole || (consistentIdReferences && ariaLabel)
+              ? undefined
+              : // primer_react_consistent_id_references off: a consumer aria-label doesn't replace the heading
+                groupHeadingId
+          }
           aria-label={ariaLabel ?? (listRole ? (title ?? (slots.groupHeading?.props.children as string)) : undefined)}
           role={role || (listRole && 'group')}
           className={groupClasses.GroupList}
