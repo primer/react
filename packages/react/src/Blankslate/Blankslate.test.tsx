@@ -167,7 +167,6 @@ describe('Blankslate', () => {
         </Blankslate>,
       )
       await expect.element(page.getByRole('heading', {level: 2, name: 'Test Heading'})).toBeInTheDocument()
-      await expect.element(page.getByRole('heading', {level: 2})).toHaveClass('Blankslate-Heading')
     })
 
     it('should render with a custom heading level', async () => {

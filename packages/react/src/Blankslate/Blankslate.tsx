@@ -68,7 +68,7 @@ type BlankslateVisualProps = React.HTMLAttributes<HTMLElement>
 
 function Visual({children, className, ...rest}: BlankslateVisualProps) {
   return (
-    <span {...rest} className={clsx('Blankslate-Visual', classes.Visual, className)} data-component="Blankslate.Visual">
+    <span {...rest} className={clsx(classes.Visual, className)} data-component="Blankslate.Visual">
       {children}
     </span>
   )
@@ -85,11 +85,7 @@ type BlankslateHeadingProps = React.HTMLAttributes<HTMLElement> & {
 
 function Heading({as: Component = 'h2', children, className, ...rest}: BlankslateHeadingProps) {
   return (
-    <Component
-      {...rest}
-      className={clsx('Blankslate-Heading', classes.Heading, className)}
-      data-component="Blankslate.Heading"
-    >
+    <Component {...rest} className={clsx(classes.Heading, className)} data-component="Blankslate.Heading">
       {children}
     </Component>
   )
@@ -99,11 +95,7 @@ type BlankslateDescriptionProps = React.HTMLAttributes<HTMLElement>
 
 function Description({children, className, ...rest}: BlankslateDescriptionProps) {
   return (
-    <p
-      {...rest}
-      className={clsx('Blankslate-Description', classes.Description, className)}
-      data-component="Blankslate.Description"
-    >
+    <p {...rest} className={clsx(classes.Description, className)} data-component="Blankslate.Description">
       {children}
     </p>
   )
@@ -122,7 +114,7 @@ type BlankslatePrimaryActionProps =
 function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps) {
   const {size, compactDefault} = useBlankslate()
   return (
-    <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.PrimaryAction">
+    <div className={classes.Action} data-component="Blankslate.PrimaryAction">
       <Button
         {...props}
         as={href ? 'a' : 'button'}
@@ -143,7 +135,7 @@ type BlankslateSecondaryActionProps = React.PropsWithChildren<{
 
 function SecondaryAction({children, href}: BlankslateSecondaryActionProps) {
   return (
-    <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.SecondaryAction">
+    <div className={classes.Action} data-component="Blankslate.SecondaryAction">
       <Link href={href}>{children}</Link>
     </div>
   )
