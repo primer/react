@@ -275,36 +275,38 @@ export const Tooltip: ForwardRefExoticComponent<
         'The `Tooltip` component expects its trigger ref to resolve to an HTML element. Ensure the trigger forwards its ref to a single interactive element instead of a React Fragment.',
       )
       if (isInvalidTrigger) return
-      /*
-       * ACCESSIBILITY CHECKS
-       */
-      // Has trigger element or any of its children interactive elements?
-      const isTriggerInteractive = isInteractive(trigger)
-      const triggerChildren = trigger.childNodes
-      // two levels deep
-      const hasInteractiveDescendant = Array.from(triggerChildren).some(child => {
-        return (
-          (child instanceof HTMLElement && isInteractive(child)) ||
-          Array.from(child.childNodes).some(
-            grandChild => grandChild instanceof HTMLElement && isInteractive(grandChild),
+      if (__DEV__) {
+        /*
+         * ACCESSIBILITY CHECKS
+         */
+        // Has trigger element or any of its children interactive elements?
+        const isTriggerInteractive = isInteractive(trigger)
+        const triggerChildren = trigger.childNodes
+        // two levels deep
+        const hasInteractiveDescendant = Array.from(triggerChildren).some(child => {
+          return (
+            (child instanceof HTMLElement && isInteractive(child)) ||
+            Array.from(child.childNodes).some(
+              grandChild => grandChild instanceof HTMLElement && isInteractive(grandChild),
+            )
           )
+        })
+        invariant(
+          isTriggerInteractive || hasInteractiveDescendant,
+          'The `Tooltip` component expects a single React element that contains interactive content. Consider using a `<button>` or equivalent interactive element instead.',
         )
-      })
-      invariant(
-        isTriggerInteractive || hasInteractiveDescendant,
-        'The `Tooltip` component expects a single React element that contains interactive content. Consider using a `<button>` or equivalent interactive element instead.',
-      )
-      // If the tooltip is used for labelling the interactive element, the trigger element or any of its children should not have aria-label
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-      if (type === 'label') {
-        const hasAriaLabel = trigger.hasAttribute('aria-label')
-        const hasAriaLabelInChildren = Array.from(trigger.childNodes).some(
-          child => child instanceof HTMLElement && child.hasAttribute('aria-label'),
-        )
-        warning(
-          hasAriaLabel || hasAriaLabelInChildren,
-          'The label type `Tooltip` is going to be used here to label the trigger element. Please remove the aria-label from the trigger element.',
-        )
+        // If the tooltip is used for labelling the interactive element, the trigger element or any of its children should not have aria-label
+        // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+        if (type === 'label') {
+          const hasAriaLabel = trigger.hasAttribute('aria-label')
+          const hasAriaLabelInChildren = Array.from(trigger.childNodes).some(
+            child => child instanceof HTMLElement && child.hasAttribute('aria-label'),
+          )
+          warning(
+            hasAriaLabel || hasAriaLabelInChildren,
+            'The label type `Tooltip` is going to be used here to label the trigger element. Please remove the aria-label from the trigger element.',
+          )
+        }
       }
 
       // SSR safe polyfill apply
@@ -329,6 +331,7 @@ export const Tooltip: ForwardRefExoticComponent<
         }
       },
       [isPopoverOpen, _privateDisableTooltip],
+      isPopoverOpen,
     )
 
     const platform = usePlatform()

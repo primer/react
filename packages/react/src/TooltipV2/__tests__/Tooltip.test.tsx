@@ -14,6 +14,7 @@ import classes from '../Tooltip.module.css'
 
 import type {JSX} from 'react'
 import {createRef, forwardRef, useImperativeHandle, useState} from 'react'
+import {useOnEscapePress} from '../../hooks/useOnEscapePress'
 import {implementsClassName, withExpectedConsoleError, withExpectedConsoleWarning} from '../../utils/testing'
 
 const TooltipComponent = (props: Omit<TooltipProps, 'text'> & {text?: string}) => (
@@ -59,6 +60,41 @@ function ExampleWithActionMenu({actionMenuTrigger}: {actionMenuTrigger: React.Re
 }
 
 describe('Tooltip', () => {
+  it('handles Escape before a parent when open and lets it reach the parent when closed', async () => {
+    const onParentEscape = vi.fn()
+    const NestedTooltip = () => {
+      useOnEscapePress(onParentEscape)
+      return <TooltipComponent />
+    }
+
+    const {container, unmount} = HTMLRender(<NestedTooltip />)
+
+    // Keyboard focus opens the tooltip and registers its handler after the parent.
+    await userEvent.tab()
+    expect(container.querySelector('[data-component="Tooltip"]')?.matches(':popover-open')).toBe(true)
+    const openTooltipEscape = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
+    act(() => {
+      document.dispatchEvent(openTooltipEscape)
+    })
+
+    expect(openTooltipEscape.defaultPrevented).toBe(true)
+    expect(onParentEscape).not.toHaveBeenCalled()
+
+    unmount()
+    onParentEscape.mockClear()
+
+    // A closed tooltip has no active Escape handler, so the parent handles Escape.
+    const closedRender = HTMLRender(<NestedTooltip />)
+    const closedTooltipEscape = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
+    act(() => {
+      document.dispatchEvent(closedTooltipEscape)
+    })
+
+    expect(closedTooltipEscape.defaultPrevented).toBe(false)
+    expect(onParentEscape).toHaveBeenCalledTimes(1)
+    closedRender.unmount()
+  })
+
   implementsClassName(TooltipComponent, classes.Tooltip)
   it('renders `data-direction="s"` by default', async () => {
     HTMLRender(<TooltipComponent />)
