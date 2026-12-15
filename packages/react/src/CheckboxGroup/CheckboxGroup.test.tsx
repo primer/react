@@ -94,6 +94,24 @@ describe('CheckboxGroup', () => {
     expect(validationRef.current).toBe(container.querySelector('[data-component="CheckboxGroup.Validation"]'))
   })
 
+  it('forwards its ref to the root div when labelled with aria-labelledby', () => {
+    const ref = createRef<HTMLFieldSetElement | HTMLDivElement>()
+    const {container} = render(
+      <>
+        <h2 id="choices-heading">Choices</h2>
+        <CheckboxGroup ref={ref} aria-labelledby="choices-heading">
+          <FormControl>
+            <Checkbox value="one" />
+            <FormControl.Label>Choice one</FormControl.Label>
+          </FormControl>
+        </CheckboxGroup>
+      </>,
+    )
+
+    expect(ref.current).toBe(container.querySelector('[data-component="CheckboxGroup"]'))
+    expect(ref.current?.tagName).toBe('DIV')
+  })
+
   it('renders a disabled group of inputs', async () => {
     render(
       <CheckboxGroup disabled>

@@ -67,6 +67,24 @@ describe('RadioGroup', () => {
     expect(ref.current).toBe(page.getByRole('group').element())
   })
 
+  it('forwards its ref to the root div when labelled with aria-labelledby', () => {
+    const ref = createRef<HTMLFieldSetElement | HTMLDivElement>()
+    const {container} = render(
+      <>
+        <h2 id="choices-heading">Choices</h2>
+        <RadioGroup ref={ref} name="choices" aria-labelledby="choices-heading">
+          <FormControl>
+            <Radio value="one" />
+            <FormControl.Label>Choice one</FormControl.Label>
+          </FormControl>
+        </RadioGroup>
+      </>,
+    )
+
+    expect(ref.current).toBe(container.querySelector('[data-component="RadioGroup"]'))
+    expect(ref.current?.tagName).toBe('DIV')
+  })
+
   it('renders a disabled group of inputs', async () => {
     render(
       <RadioGroup name="choices" disabled>

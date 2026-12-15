@@ -128,13 +128,27 @@ describe('FormControl', () => {
     await expect.element(leadingVisual).toBeInTheDocument()
   })
 
-  it('forwards refs to the label, caption and validation elements', () => {
-    const labelRef = createRef<HTMLElement>()
+  it.each(['label', 'legend', 'span'] as const)('forwards the label ref to the rendered %s', as => {
+    const ref = createRef<HTMLElement>()
+    const {container} = render(
+      <FormControl>
+        <FormControl.Label as={as} ref={ref}>
+          {LABEL_TEXT}
+        </FormControl.Label>
+        <TextInput />
+      </FormControl>,
+    )
+
+    expect(ref.current).toBe(container.querySelector('[data-component="FormControl.Label"]'))
+    expect(ref.current?.tagName).toBe(as.toUpperCase())
+  })
+
+  it('forwards refs to the caption and validation elements', () => {
     const captionRef = createRef<HTMLSpanElement>()
     const validationRef = createRef<HTMLSpanElement>()
     const {container} = render(
       <FormControl>
-        <FormControl.Label ref={labelRef}>{LABEL_TEXT}</FormControl.Label>
+        <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
         <TextInput />
         <FormControl.Caption ref={captionRef}>{CAPTION_TEXT}</FormControl.Caption>
         <FormControl.Validation ref={validationRef} variant="error">
@@ -143,8 +157,6 @@ describe('FormControl', () => {
       </FormControl>,
     )
 
-    expect(labelRef.current).toBe(container.querySelector('[data-component="FormControl.Label"]'))
-    expect(labelRef.current?.tagName).toBe('LABEL')
     expect(captionRef.current).toBe(container.querySelector('[data-component="FormControl.Caption"]'))
     expect(validationRef.current).toBe(container.querySelector('[data-component="FormControl.Validation"]'))
   })
