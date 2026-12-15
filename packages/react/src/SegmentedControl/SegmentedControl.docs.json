@@ -61,8 +61,7 @@
     {
       "name": "as",
       "derive": true,
-      "description": "Change the list element to a `ul`, `ol`, or custom component. Custom targets must render a semantic list and forward props and ref. Cannot be combined with `render`.",
-      "defaultValue": "'ul'"
+      "description": "The list defaults to `ul`; use `ol` or a custom component to change it. Custom targets must render a semantic list and forward props and ref. Cannot be combined with `render`."
     },
     {
       "name": "render",
@@ -129,8 +128,7 @@
         {
           "name": "as",
           "derive": true,
-          "description": "Change the interactive element inside the list item to a button, anchor, or custom component. Intrinsic anchors use `aria-current` instead of `aria-pressed`. Custom targets must forward props and ref and preserve interactive semantics. Cannot be combined with `render`.",
-          "defaultValue": "'button'"
+          "description": "The interactive element inside the list item defaults to `button`. Intrinsic anchors use `aria-current` instead of `aria-pressed`. Custom targets must forward props and ref and preserve interactive semantics. Cannot be combined with `render`."
         },
         {
           "name": "render",
@@ -189,8 +187,7 @@
         {
           "name": "as",
           "derive": true,
-          "description": "Change the interactive element inside the list item and tooltip to a button, anchor, or custom component. Intrinsic anchors use `aria-current` instead of `aria-pressed`. Custom targets must forward props and ref and preserve interactive semantics. Cannot be combined with `render`.",
-          "defaultValue": "'button'"
+          "description": "The interactive element inside the list item and tooltip defaults to `button`. Intrinsic anchors use `aria-current` instead of `aria-pressed`. Custom targets must forward props and ref and preserve interactive semantics. Cannot be combined with `render`."
         },
         {
           "name": "render",
@@ -249,8 +246,7 @@
         {
           "name": "as",
           "derive": true,
-          "description": "Change the decorative list item, which is hidden from assistive technology. Custom targets must render a list item and forward its props and ref. Cannot be combined with `render`.",
-          "defaultValue": "'li'"
+          "description": "The decorative divider defaults to `li` and is hidden from assistive technology. Custom targets must render a list item and forward its props and ref. Cannot be combined with `render`."
         },
         {
           "name": "render",
@@ -277,8 +273,7 @@
         {
           "name": "as",
           "derive": true,
-          "description": "Change the inline action button. Custom targets must forward props and ref and preserve button behavior. Cannot be combined with `render`.",
-          "defaultValue": "'button'"
+          "description": "The inline action defaults to `button`. Custom targets must forward props and ref and preserve button behavior. Cannot be combined with `render`."
         },
         {
           "name": "render",
