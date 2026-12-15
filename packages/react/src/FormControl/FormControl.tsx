@@ -99,6 +99,11 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
         isSlot(InputComponent, Radio))
     const isRadioInput =
       React.isValidElement(InputComponent) && (InputComponent.type === Radio || isSlot(InputComponent, Radio))
+    // CheckboxGroup uses FormControl for each option, including inputs that FormControl does not recognize.
+    const role =
+      choiceGroupContext.renderOptionsAsList && (!InputComponent || (isChoiceInput && !isRadioInput))
+        ? 'listitem'
+        : undefined
 
     const isSelectPanelInput =
       React.isValidElement(InputComponent) &&
@@ -211,7 +216,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
             className={clsx(className, classes.ControlHorizontalLayout)}
             style={style}
             data-component="FormControl"
-            role={choiceGroupContext.renderOptionsAsList && isChoiceInput && !isRadioInput ? 'listitem' : undefined}
+            role={role}
           >
             {InputChildren}
           </div>
@@ -222,6 +227,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
             className={clsx(className, classes.ControlVerticalLayout)}
             style={style}
             data-component="FormControl"
+            role={role}
           >
             {slots.label}
             {React.isValidElement(InputComponent) &&

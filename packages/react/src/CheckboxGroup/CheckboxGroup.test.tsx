@@ -106,6 +106,32 @@ describe('CheckboxGroup', () => {
     await expect.element(items.nth(1).getByRole('checkbox', {name: 'Text messages', exact: true})).toBeVisible()
   })
 
+  it('exposes custom checkbox FormControls as list items in both layouts', async () => {
+    function CustomCheckbox({id}: {id: string}) {
+      return <input id={id} type="checkbox" />
+    }
+
+    render(
+      <CheckboxGroup>
+        <CheckboxGroup.Label>Contact preferences</CheckboxGroup.Label>
+        <FormControl layout="horizontal">
+          <CustomCheckbox id="custom-email" />
+          <FormControl.Label htmlFor="custom-email">Email updates</FormControl.Label>
+        </FormControl>
+        <FormControl>
+          <CustomCheckbox id="custom-sms" />
+          <FormControl.Label htmlFor="custom-sms">Text messages</FormControl.Label>
+        </FormControl>
+      </CheckboxGroup>,
+    )
+
+    const group = page.getByRole('group', {name: 'Contact preferences', exact: true})
+    const items = group.getByRole('list').getByRole('listitem')
+    expect(items.elements()).toHaveLength(2)
+    await expect.element(items.nth(0).getByRole('checkbox', {name: 'Email updates', exact: true})).toBeVisible()
+    await expect.element(items.nth(1).getByRole('checkbox', {name: 'Text messages', exact: true})).toBeVisible()
+  })
+
   it('renders a disabled group of inputs', async () => {
     render(
       <CheckboxGroup disabled>
