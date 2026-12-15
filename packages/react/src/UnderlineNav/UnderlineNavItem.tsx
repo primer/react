@@ -1,10 +1,31 @@
 import React, {forwardRef, useRef, useContext} from 'react'
-import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import type {ForwardRefComponent as PolymorphicForwardRefComponent, Merge} from '../utils/polymorphic'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
 import {UnderlineNavContext} from './UnderlineNavContext'
 import {UnderlineItem} from '../internal/components/UnderlineTabbedInterface'
 import classes from './UnderlineNavItem.module.css'
 import {type UnderlineNavItemOwnProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
 import {useIsClipped} from '../internal/hooks/useOverflowObserver'
+
+// The first signatures require a string `className`. The deprecated one keeps a function `className` from a custom
+// `as` component compiling until the next major. The original no-`as` signature comes last so
+// `React.ComponentProps<typeof UnderlineNav.Item>` is unchanged
+type UnderlineNavItemComponent = PolymorphicForwardRefComponent<
+  'a',
+  UnderlineNavItemOwnProps & {
+    /**
+     * Class name(s) for custom styling.
+     */
+    className?: string
+  }
+> & {
+  /**
+   * @deprecated A function `className` is ignored. Pass a string instead. Function values will be a type error in the next major version.
+   */
+  <As extends React.ElementType>(
+    props: Merge<React.ComponentPropsWithRef<As>, UnderlineNavItemOwnProps & {as: As}>,
+  ): React.ReactElement | null
+} & React.ForwardRefExoticComponent<Merge<React.ComponentPropsWithRef<'a'>, UnderlineNavItemOwnProps & {as?: 'a'}>>
 
 export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
   const {
@@ -18,6 +39,7 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
     leadingVisual,
     ...props
   } = allProps
+  useFunctionClassNameWarning('UnderlineNav.Item', allProps.className)
   const hrefProps = Component === 'a' ? {href: href ?? '#'} : href === undefined ? {} : {href}
 
   const ref = useRef<HTMLLIElement>(null)
@@ -66,6 +88,6 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
       </UnderlineItem>
     </li>
   )
-}) as PolymorphicForwardRefComponent<'a', UnderlineNavItemOwnProps>
+}) as UnderlineNavItemComponent
 
 UnderlineNavItem.displayName = 'UnderlineNavItem'

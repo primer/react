@@ -1,6 +1,7 @@
 import {clsx} from 'clsx'
 import React, {type ForwardedRef, type ElementRef} from 'react'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
 import {useMergedRefs} from '../hooks'
 import classes from './Link.module.css'
 import type {ComponentProps} from '../utils/types'
@@ -36,6 +37,7 @@ export const UnwrappedLink = <As extends React.ElementType = 'a'>(
   const {as: Component = 'a', className, inline, muted, hoverColor: _hoverColor, ...restProps} = props
   const innerRef = React.useRef<ElementRef<As>>(null)
   const mergedRef = useMergedRefs(ref, innerRef)
+  useFunctionClassNameWarning('Link', className)
 
   useDevOnlyEffect(() => {
     if (
@@ -65,7 +67,26 @@ export const UnwrappedLink = <As extends React.ElementType = 'a'>(
   )
 }
 
-const LinkComponent = fixedForwardRef(UnwrappedLink)
+// The first signature requires a string `className`. The deprecated one keeps a function `className` from a custom `as`
+// component compiling until the next major, and comes last so `LinkProps` is unchanged
+type LinkComponent = {
+  <As extends React.ElementType = 'a'>(
+    props: PolymorphicProps<As, 'a', StyledLinkProps> & {
+      /**
+       * Class name(s) for custom styling.
+       */
+      className?: string
+    } & React.RefAttributes<unknown>,
+  ): React.ReactNode
+  /**
+   * @deprecated A function `className` is ignored. Pass a string instead. Function values will be a type error in the next major version.
+   */
+  <As extends React.ElementType = 'a'>(
+    props: PolymorphicProps<As, 'a', StyledLinkProps> & React.RefAttributes<unknown>,
+  ): React.ReactNode
+}
+
+const LinkComponent = fixedForwardRef(UnwrappedLink) as LinkComponent
 
 const Link = Object.assign(LinkComponent, {displayName: 'Link'})
 

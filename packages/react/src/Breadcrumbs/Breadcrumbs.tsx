@@ -10,6 +10,7 @@ import {useResizeObserver} from '../hooks/useResizeObserver'
 import {useOnEscapePress} from '../hooks/useOnEscapePress'
 import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
 
 export type BreadcrumbsProps = React.PropsWithChildren<{
   /**
@@ -381,6 +382,25 @@ type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = Polymorphi
   }
 >
 
+// The first signature requires a string `className`. The deprecated one keeps a function `className` from a custom `as`
+// component compiling until the next major
+type BreadcrumbsItemComponent = {
+  <As extends React.ElementType = 'a'>(
+    props: StyledBreadcrumbsItemProps<As> & {
+      /**
+       * Class name(s) for custom styling.
+       */
+      className?: string
+    } & React.RefAttributes<unknown>,
+  ): React.ReactNode
+  /**
+   * @deprecated A function `className` is ignored. Pass a string instead. Function values will be a type error in the next major version.
+   */
+  <As extends React.ElementType = 'a'>(
+    props: StyledBreadcrumbsItemProps<As> & React.RefAttributes<unknown>,
+  ): React.ReactNode
+}
+
 const BreadcrumbsItem = fixedForwardRef(
   <As extends React.ElementType = 'a'>(
     props: StyledBreadcrumbsItemProps<As>,
@@ -388,6 +408,7 @@ const BreadcrumbsItem = fixedForwardRef(
     ref: ForwardedRef<any>,
   ) => {
     const {as: Component = 'a', selected, className, ...rest} = props
+    useFunctionClassNameWarning('Breadcrumbs.Item', className)
     return (
       <Component
         className={clsx(className, classes.Item, selected && 'selected')}
@@ -398,7 +419,7 @@ const BreadcrumbsItem = fixedForwardRef(
       />
     )
   },
-)
+) as BreadcrumbsItemComponent
 
 Breadcrumbs.displayName = 'Breadcrumbs'
 

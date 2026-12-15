@@ -23,6 +23,7 @@ import HeadingComponent from '../Heading'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {asSlot} from '../utils/as-slot'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
 
 type HeadingLevels = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
@@ -168,11 +169,29 @@ export type NavListItemProps<As extends React.ElementType = React.ElementType> =
   }
 >
 
+// The first signature requires a string `className`. The deprecated one keeps a function `className` from a custom `as`
+// component compiling until the next major
+type ItemComponentType = {
+  <As extends React.ElementType = 'a'>(
+    props: NavListItemProps<As> & {
+      /**
+       * Class name(s) for custom styling.
+       */
+      className?: string
+    } & React.RefAttributes<unknown>,
+  ): React.ReactNode
+  /**
+   * @deprecated A function `className` is ignored. Pass a string instead. Function values will be a type error in the next major version.
+   */
+  <As extends React.ElementType = 'a'>(props: NavListItemProps<As> & React.RefAttributes<unknown>): React.ReactNode
+}
+
 const ItemComponent = fixedForwardRef(
   <As extends React.ElementType = 'a'>(
     {'aria-current': ariaCurrent, children, defaultOpen, tooltipText, as: Component, ...props}: NavListItemProps<As>,
     ref: React.ForwardedRef<unknown>,
   ) => {
+    useFunctionClassNameWarning('NavList.Item', props.className)
     const {depth} = React.useContext(SubNavContext)
 
     // Extract SubNav from children; useSlots also returns `rest` with TrailingAction filtered out.
@@ -221,7 +240,7 @@ const ItemComponent = fixedForwardRef(
       </InternalLinkItem>
     )
   },
-)
+) as ItemComponentType
 
 const Item = Object.assign(ItemComponent, {displayName: 'NavList.Item'})
 
