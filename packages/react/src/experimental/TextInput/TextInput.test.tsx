@@ -65,18 +65,56 @@ describe('experimental TextInput', () => {
       .toHaveTextContent('2 characters over')
   })
 
-  it('connects wrapped parts to FormControl and removes unmounted descriptions', async () => {
-    function Visual() {
-      return <TextInput.TrailingVisual id="matches">3 matches</TextInput.TrailingVisual>
+  it.each([false, true])('preserves the configured form control with flag %s', async enabled => {
+    const {container} = render(
+      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
+        <form>
+          <FormControl>
+            <FormControl.Label>Query</FormControl.Label>
+            <StableTextInput as="div" name="query" defaultValue="abc" />
+          </FormControl>
+        </form>
+      </FeatureFlags>,
+    )
+    const input = page.getByRole('textbox', {name: 'Query'})
+    await expect.element(input).toHaveValue('abc')
+    await expect.element(input).toHaveAttribute('as', 'div')
+    expect(new FormData(container.querySelector('form')!).get('query')).toBe('abc')
+  })
+
+  it.each([false, true])('counts the normalized configured value with flag %s', async enabled => {
+    const {container} = render(
+      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
+        <StableTextInput
+          aria-label="Query"
+          characterLimit={3}
+          onInput={event => {
+            event.currentTarget.value = event.currentTarget.value.slice(0, 3)
+          }}
+        />
+      </FeatureFlags>,
+    )
+    const input = page.getByRole('textbox', {name: 'Query'})
+    await userEvent.fill(input, 'abcdef')
+    await expect.element(input).toHaveValue('abc')
+    await expect.element(input).not.toHaveAttribute('aria-invalid')
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+      .toHaveTextContent('0 characters remaining')
+  })
+
+  it('connects wrapped parts to FormControl and tracks the visual description ID', async () => {
+    function Visual({id}: {id: string}) {
+      return <TextInput.TrailingVisual render={<span id={id} />}>3 matches</TextInput.TrailingVisual>
     }
-    function Example({visual}: {visual: boolean}) {
+    function Example({visualId}: {visualId?: string}) {
       return (
-        <FormControl required>
+        <FormControl id="query" required>
           <FormControl.Label>Query</FormControl.Label>
           <TextInput.Root aria-describedby="hint">
             <TextInput.InputGroup>
-              <TextInput.Input aria-describedby="extra" />
-              {visual && <Visual />}
+              <TextInput.Input id="local" aria-describedby="extra" render={<input id="target" />} />
+              {visualId && <Visual id={visualId} />}
             </TextInput.InputGroup>
           </TextInput.Root>
           <FormControl.Caption>Search all files</FormControl.Caption>
@@ -84,7 +122,7 @@ describe('experimental TextInput', () => {
         </FormControl>
       )
     }
-    const {rerender} = render(<Example visual />)
+    const {rerender} = render(<Example visualId="matches" />)
     const input = page.getByRole('textbox', {name: 'Query', exact: false})
     await expect.element(input).not.toHaveAttribute('aria-labelledby')
     expect(document.querySelector('label')?.htmlFor).toBe(input.element().id)
@@ -94,8 +132,11 @@ describe('experimental TextInput', () => {
     const ids = input.element().getAttribute('aria-describedby')!.split(' ')
     expect(ids).toContain('extra')
     expect(ids.map(id => document.getElementById(id)?.textContent).join(' ')).toContain('Try again')
-    rerender(<Example visual={false} />)
-    await expect.poll(() => input.element().getAttribute('aria-describedby')).not.toContain('matches')
+    rerender(<Example visualId="results" />)
+    await expect.poll(() => input.element().getAttribute('aria-describedby')?.split(' ')).toContain('results')
+    expect(input.element().getAttribute('aria-describedby')?.split(' ')).not.toContain('matches')
+    rerender(<Example />)
+    await expect.poll(() => input.element().getAttribute('aria-describedby')?.split(' ')).not.toContain('results')
   })
 
   it('tracks a custom editor through a non-DOM ref adapter', async () => {
@@ -171,6 +212,68 @@ describe('experimental TextInput', () => {
     )
     await userEvent.click(page.getByRole('textbox', {name: 'Find'}))
     await expect.element(page.getByRole('textbox', {name: 'Find'})).toHaveFocus()
+  })
+
+  it('clears the focus ring when a focused input is replaced', async () => {
+    function Example() {
+      const [multiline, setMultiline] = React.useState(false)
+      return (
+        <TextInput.Root>
+          <TextInput.InputGroup>
+            <TextInput.Input
+              as={multiline ? 'textarea' : 'input'}
+              aria-label="Query"
+              onKeyDown={event => {
+                if (event.key === 'Enter') setMultiline(true)
+              }}
+            />
+          </TextInput.InputGroup>
+        </TextInput.Root>
+      )
+    }
+    const {container} = render(<Example />)
+    const input = page.getByRole('textbox', {name: 'Query'})
+    const group = container.querySelector<HTMLElement>('[data-component="TextInput.InputGroup"]')
+    await userEvent.click(input)
+    await expect.element(group).toHaveAttribute('data-focused', 'true')
+    await userEvent.keyboard('{Enter}')
+    expect(input.element()).toBeInstanceOf(HTMLTextAreaElement)
+    await expect.element(group).not.toHaveAttribute('data-focused')
+  })
+
+  it.each([false, true])('blocks a disabled link action with a render element: %s', async useRender => {
+    const onClick = vi.fn()
+    const onTargetClick = vi.fn()
+    render(
+      <TextInput.Root disabled>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Query" />
+          {useRender ? (
+            <TextInput.TrailingAction
+              onClick={onClick}
+              render={
+                <a href="#disabled-action-test" onClick={onTargetClick}>
+                  Next
+                </a>
+              }
+            />
+          ) : (
+            <TextInput.TrailingAction as="a" href="#disabled-action-test" onClick={onClick}>
+              Next
+            </TextInput.TrailingAction>
+          )}
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    const link = page.getByRole('link', {name: 'Next'})
+    const click = new MouseEvent('click', {bubbles: true, cancelable: true})
+    act(() => {
+      link.element().dispatchEvent(click)
+    })
+    expect(click.defaultPrevented).toBe(true)
+    expect(onClick).not.toHaveBeenCalled()
+    expect(onTargetClick).not.toHaveBeenCalled()
+    await expect.element(link).toHaveAttribute('aria-disabled', 'true')
   })
 
   it.each([
