@@ -65,7 +65,7 @@ export function TextInputRootImpl({
 }: RootImplProps) {
   const formControl = useFormControlContext()
   const [focused, setFocused] = React.useState(false)
-  const [length, setLength] = React.useState(() => (defaultValue === undefined ? 0 : String(defaultValue).length))
+  const [length, setLength] = React.useState(() => (configured ? String(defaultValue ?? '').length : undefined))
   const [registrations, setRegistrations] = React.useState<Record<string, Registration>>({})
   const register = React.useCallback((key: string, registration: Registration) => {
     setRegistrations(previous => ({...previous, [key]: registration}))
@@ -106,7 +106,12 @@ export function TextInputRootImpl({
   const counterId = React.useId()
   const counterMessageId = React.useId()
   const counter = options.characterLimit
-    ? getCharacterCountState(value === undefined ? length : String(value).length, options.characterLimit)
+    ? getCharacterCountState(
+        configured && value !== undefined
+          ? String(value).length
+          : (length ?? String(value ?? defaultValue ?? '').length),
+        options.characterLimit,
+      )
     : undefined
   const state: TextInputState = {
     size: options.size ?? options.variant ?? 'medium',
@@ -176,7 +181,9 @@ function useRegistration(kind: Registration['kind'], id?: string, mounted = true
   }, [register, key, kind, id, mounted])
 }
 
-export type TextInputRenderProps = React.HTMLAttributes<HTMLElement>
+export type TextInputRenderProps = React.HTMLAttributes<HTMLElement> & {
+  ref?: React.RefCallback<HTMLElement>
+}
 export type TextInputInputGroupProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
   'span',
   object,
@@ -253,11 +260,21 @@ export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputIn
         )}
       >
         {!configured && leadingLoading && !hasLeading ? (
-          <TextInputInnerVisualSlot visualPosition="leading" hasLoadingIndicator showLoadingIndicator />
+          <TextInputInnerVisualSlot
+            componentPrefix={null}
+            visualPosition="leading"
+            hasLoadingIndicator
+            showLoadingIndicator
+          />
         ) : null}
         {children}
         {!configured && trailingLoading && !hasTrailing ? (
-          <TextInputInnerVisualSlot visualPosition="trailing" hasLoadingIndicator showLoadingIndicator />
+          <TextInputInnerVisualSlot
+            componentPrefix={null}
+            visualPosition="trailing"
+            hasLoadingIndicator
+            showLoadingIndicator
+          />
         ) : null}
         {!configured && state.loading ? (
           <VisuallyHidden id={context.loadingId}>{options.loaderText ?? 'Loading'}</VisuallyHidden>
@@ -275,17 +292,19 @@ export type TextInputInputProps<As extends React.ElementType = 'input'> = Polymo
   As
 >
 
-export type TextInputInputRenderProps = React.HTMLAttributes<HTMLElement> &
-  Pick<React.InputHTMLAttributes<HTMLElement>, 'disabled' | 'type' | 'required' | 'value' | 'defaultValue'> & {
-    ref?: React.RefCallback<HTMLElement>
-  }
+export type TextInputInputRenderProps = TextInputRenderProps &
+  Pick<React.InputHTMLAttributes<HTMLElement>, 'disabled' | 'type' | 'required' | 'value' | 'defaultValue'>
+
+function getInputValue(element: HTMLElement | null) {
+  return element && 'value' in element ? element.value : element?.textContent
+}
 
 export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputProps>(function TextInputInput(
   {as: Component = 'input', render, className, 'aria-describedby': describedBy, ...props},
   forwardedRef,
 ) {
   const context = useTextInputContext()
-  const {state, options, formControlId, registrations} = context
+  const {state, options, formControlId, registrations, inputRef, setLength} = context
   const [needsLabel, setNeedsLabel] = React.useState(false)
   const labelRef = React.useCallback((element: HTMLElement | null) => {
     if (element)
@@ -295,7 +314,13 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
   const ref = useMergedRefs(controlRef, labelRef)
   const target = resolveRenderProp(render)
   const targetElement = typeof target === 'function' ? undefined : target
-  const targetProps = getRenderElementProps(targetElement) as React.HTMLAttributes<HTMLElement> | undefined
+  const targetProps = getRenderElementProps(targetElement) as TextInputInputRenderProps | undefined
+  const controlledValue =
+    targetProps && 'value' in targetProps
+      ? targetProps.value
+      : 'value' in props
+        ? props.value
+        : context.inputProps.value
   // Keep the ID referenced by FormControl.Label, even when a render element supplies its own ID.
   const inputRender =
     formControlId && targetElement && targetProps && 'id' in targetProps
@@ -308,26 +333,27 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
     targetProps?.['aria-label'] !== undefined ||
     targetProps?.['aria-labelledby'] !== undefined
   useIsomorphicLayoutEffect(() => {
-    if (options.characterLimit) {
-      const input = context.inputRef.current
-      const value =
-        props.value ??
-        context.inputProps.value ??
-        (input && 'value' in input ? input.value : input?.textContent) ??
-        props.defaultValue ??
-        context.inputProps.defaultValue ??
-        ''
-      context.setLength(String(value).length)
+    const {labelId} = context
+    if (!needsLabel || !labelId || !formControlId || state.disabled) return
+    const root = inputRef.current?.getRootNode()
+    if (!(root instanceof Document || root instanceof ShadowRoot)) return
+    const focusInput = (event: Event) => {
+      if (event.defaultPrevented || !(event.target instanceof Element)) return
+      const label = event.target.closest('label')
+      if (label?.id !== labelId || label.htmlFor !== formControlId) return
+      const control = event.target.closest(interactiveSelector)
+      if (!control || control === label || !label.contains(control)) {
+        inputRef.current?.focus()
+      }
     }
-  }, [
-    options.characterLimit,
-    props.value,
-    props.defaultValue,
-    context.inputProps.value,
-    context.inputProps.defaultValue,
-    context.inputRef,
-    context.setLength,
-  ])
+    root.addEventListener('click', focusInput)
+    return () => root.removeEventListener('click', focusInput)
+  }, [needsLabel, context.labelId, formControlId, state.disabled, inputRef])
+  useIsomorphicLayoutEffect(() => {
+    if (options.characterLimit) {
+      setLength(String(controlledValue ?? getInputValue(inputRef.current) ?? '').length)
+    }
+  })
   const registeredIds = Object.values(registrations).flatMap(part => (part.id ? [part.id] : []))
   const description = clsx(context.inputProps['aria-describedby'], describedBy, ...registeredIds) || undefined
   const inputProps = mergeProps(
@@ -342,12 +368,6 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
       onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget)) context.setFocused(false)
       },
-      onInput: (event: React.FormEvent<HTMLElement>) => {
-        if (options.characterLimit && context.inputProps.value === undefined) {
-          const target = event.currentTarget
-          context.setLength('value' in target ? String(target.value).length : target.textContent.length)
-        }
-      },
     },
     props,
   )
@@ -357,6 +377,16 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
       id={formControlId ?? inputProps.id}
       className={clsx(className, inputClasses.Input, classes.Input)}
       aria-describedby={description}
+      onInput={(event: React.FormEvent<HTMLInputElement>) => {
+        if (options.characterLimit && controlledValue === undefined) {
+          const element = event.currentTarget
+          // Let the part and render target finish normalizing the value before reading it.
+          queueMicrotask(() => {
+            if (inputRef.current === element) setLength(String(getInputValue(element) ?? '').length)
+          })
+        }
+        if (!event.defaultPrevented) props.onInput?.(event)
+      }}
       ref={ref}
       partOptions={{
         name: 'TextInput.Input',
@@ -414,6 +444,7 @@ function TextInputVisual({
       }}
     >
       <TextInputInnerVisualSlot
+        componentPrefix={null}
         visualPosition={position}
         hasLoadingIndicator={typeof context.options.loading === 'boolean'}
         showLoadingIndicator={showLoading}
@@ -439,10 +470,11 @@ type ActionOwnProps = Omit<TextInputActionProps, keyof React.ComponentPropsWithR
   /** Accessible name and tooltip text. */
   'aria-label'?: string
 }
+type ActionRenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & Pick<TextInputRenderProps, 'ref'>
 export type TextInputTrailingActionProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
   'button',
   ActionOwnProps,
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  ActionRenderProps,
   TextInputState,
   As
 >
@@ -530,7 +562,7 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
       </span>
     )
   },
-) as PolymorphicRenderComponent<'button', ActionOwnProps, React.ButtonHTMLAttributes<HTMLButtonElement>, TextInputState>
+) as PolymorphicRenderComponent<'button', ActionOwnProps, ActionRenderProps, TextInputState>
 
 export type TextInputCharacterCounterProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
   'span',
