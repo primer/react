@@ -11,6 +11,7 @@ import {useOnEscapePress} from '../hooks/useOnEscapePress'
 import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
 import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
+import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
 
 export type BreadcrumbsProps = React.PropsWithChildren<{
   /**
@@ -368,40 +369,19 @@ const ItemSeparator = () => {
   )
 }
 
-type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = PolymorphicProps<
-  As,
-  'a',
-  {
-    /** Used when the item is rendered using a component like React Router's `Link`. The path to navigate to. */
-    to?: To
-    /**
-     * Whether this item represents the current page. Sets `aria-current="page"` for accessibility.
-     * @default false
-     */
-    selected?: boolean
-  }
->
-
-// The first signature requires a string `className`. The deprecated one keeps a function `className` from a custom `as`
-// component compiling until the next major
-type BreadcrumbsItemComponent = {
-  <As extends React.ElementType = 'a'>(
-    props: StyledBreadcrumbsItemProps<As> & {
-      /**
-       * Class name(s) for custom styling.
-       */
-      className?: string
-    } & React.RefAttributes<unknown>,
-  ): React.ReactNode
+type BreadcrumbsItemOwnProps = {
+  /** Used when the item is rendered using a component like React Router's `Link`. The path to navigate to. */
+  to?: To
   /**
-   * @deprecated A function `className` is ignored. Pass a string instead. Function values will be a type error in the next major version.
+   * Whether this item represents the current page. Sets `aria-current="page"` for accessibility.
+   * @default false
    */
-  <As extends React.ElementType = 'a'>(
-    props: StyledBreadcrumbsItemProps<As> & React.RefAttributes<unknown>,
-  ): React.ReactNode
+  selected?: boolean
 }
 
-const BreadcrumbsItem = fixedForwardRef(
+type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = PolymorphicProps<As, 'a', BreadcrumbsItemOwnProps>
+
+const BreadcrumbsItem: StringClassNamePolymorphicComponent<'a', BreadcrumbsItemOwnProps> = fixedForwardRef(
   <As extends React.ElementType = 'a'>(
     props: StyledBreadcrumbsItemProps<As>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -419,7 +399,7 @@ const BreadcrumbsItem = fixedForwardRef(
       />
     )
   },
-) as BreadcrumbsItemComponent
+)
 
 Breadcrumbs.displayName = 'Breadcrumbs'
 
