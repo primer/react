@@ -53,9 +53,16 @@ export type SummaryProps<As extends React.ElementType> = {
   children?: React.ReactNode
 } & React.ComponentPropsWithoutRef<React.ElementType extends As ? As : 'summary'>
 
+// Custom components receive `as="summary"`, so they render a summary element.
+type SummaryElement<As extends React.ElementType> = React.ElementType extends As
+  ? HTMLElement
+  : As extends keyof React.JSX.IntrinsicElements
+    ? React.ComponentRef<As>
+    : HTMLElement
+
 function SummaryImpl<As extends React.ElementType>(
   {as, children, ...props}: SummaryProps<As>,
-  ref: React.ForwardedRef<React.ComponentRef<React.ElementType extends As ? 'summary' : As>>,
+  ref: React.ForwardedRef<SummaryElement<As>>,
 ) {
   const Component = as ?? 'summary'
   return (

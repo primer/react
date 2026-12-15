@@ -72,7 +72,7 @@ describe('LabelGroup', () => {
       </LabelGroup>,
     )
     expect(ref.current).toBe(page.getByRole('list').element())
-    await expect.element(page.getByText('+1')).toBeInTheDocument()
+    await expect.element(page.getByText('+1', {exact: true})).toBeInTheDocument()
   })
 
   it('renders a toggle wrapper with data-component="LabelGroup.Toggle" (li for lists, span for non-lists)', async () => {

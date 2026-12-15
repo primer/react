@@ -1,5 +1,7 @@
 import {createRef} from 'react'
+import {expectTypeOf} from 'vitest'
 import Details from '..'
+import {Button} from '../../Button'
 
 export function shouldAcceptCallWithNoProps() {
   return <Details />
@@ -21,6 +23,21 @@ export function shouldAcceptSummaryRefs() {
       <Details.Summary ref={createRef<SVGSVGElement>()}>summary</Details.Summary>
       {/* @ts-expect-error ref must be an HTMLDivElement ref */}
       <Details.Summary as="div" ref={createRef<SVGSVGElement>()}>
+        summary
+      </Details.Summary>
+    </Details>
+  )
+}
+
+export function shouldTypeCustomComponentSummaryRefAsSummaryElement() {
+  return (
+    <Details>
+      <Details.Summary
+        as={Button}
+        ref={node => {
+          expectTypeOf(node).toEqualTypeOf<HTMLElement | null>()
+        }}
+      >
         summary
       </Details.Summary>
     </Details>

@@ -21,7 +21,7 @@ describe('Details', () => {
   implementsClassName(Details.Summary)
   it('forwards the Summary ref to the summary element', () => {
     const summaryRef = createRef<HTMLElement>()
-    const buttonRef = createRef<HTMLButtonElement>()
+    const buttonRef = createRef<HTMLElement>()
     const {container, rerender} = render(
       <Details>
         <Details.Summary ref={summaryRef}>Summary</Details.Summary>
