@@ -1,5 +1,5 @@
 import {clsx} from 'clsx'
-import {useMemo} from 'react'
+import {forwardRef, useMemo} from 'react'
 import type React from 'react'
 import {Button} from '../Button'
 import {useFeatureFlag} from '../FeatureFlags'
@@ -66,13 +66,18 @@ function Blankslate({border, children, narrow, spacious, className, size = 'medi
 
 type BlankslateVisualProps = React.HTMLAttributes<HTMLElement>
 
-function Visual({children, className, ...rest}: BlankslateVisualProps) {
+const Visual = forwardRef<HTMLSpanElement, BlankslateVisualProps>(function Visual({children, className, ...rest}, ref) {
   return (
-    <span {...rest} className={clsx('Blankslate-Visual', classes.Visual, className)} data-component="Blankslate.Visual">
+    <span
+      {...rest}
+      ref={ref}
+      className={clsx('Blankslate-Visual', classes.Visual, className)}
+      data-component="Blankslate.Visual"
+    >
       {children}
     </span>
   )
-}
+})
 
 type BlankslateHeadingProps = React.HTMLAttributes<HTMLElement> & {
   /**
@@ -83,31 +88,39 @@ type BlankslateHeadingProps = React.HTMLAttributes<HTMLElement> & {
   as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 }
 
-function Heading({as: Component = 'h2', children, className, ...rest}: BlankslateHeadingProps) {
+const Heading = forwardRef<HTMLHeadingElement, BlankslateHeadingProps>(function Heading(
+  {as: Component = 'h2', children, className, ...rest},
+  ref,
+) {
   return (
     <Component
       {...rest}
+      ref={ref}
       className={clsx('Blankslate-Heading', classes.Heading, className)}
       data-component="Blankslate.Heading"
     >
       {children}
     </Component>
   )
-}
+})
 
 type BlankslateDescriptionProps = React.HTMLAttributes<HTMLElement>
 
-function Description({children, className, ...rest}: BlankslateDescriptionProps) {
+const Description = forwardRef<HTMLParagraphElement, BlankslateDescriptionProps>(function Description(
+  {children, className, ...rest},
+  ref,
+) {
   return (
     <p
       {...rest}
+      ref={ref}
       className={clsx('Blankslate-Description', classes.Description, className)}
       data-component="Blankslate.Description"
     >
       {children}
     </p>
   )
-}
+})
 
 type BlankslatePrimaryActionProps =
   | (React.PropsWithChildren<{
@@ -119,12 +132,18 @@ type BlankslatePrimaryActionProps =
       href: string
     }>
 
-function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps) {
+/** The ref targets the rendered button, or the anchor when `href` is set. */
+const PrimaryAction = forwardRef(function PrimaryAction(
+  {children, href, ...props}: BlankslatePrimaryActionProps,
+  ref: React.ForwardedRef<HTMLButtonElement | HTMLAnchorElement>,
+) {
   const {size, compactDefault} = useBlankslate()
   return (
     <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.PrimaryAction">
       <Button
         {...props}
+        // Button cannot type a ref for a conditional `as`, so this ref must fit both elements.
+        ref={ref as React.Ref<HTMLButtonElement & HTMLAnchorElement>}
         as={href ? 'a' : 'button'}
         href={href}
         variant="primary"
@@ -134,20 +153,26 @@ function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps)
       </Button>
     </div>
   )
-}
+})
 
 type BlankslateSecondaryActionProps = React.PropsWithChildren<{
   /** Link to complete secondary action */
   href: string
 }>
 
-function SecondaryAction({children, href}: BlankslateSecondaryActionProps) {
+/** The ref targets the rendered anchor. */
+const SecondaryAction = forwardRef<HTMLAnchorElement, BlankslateSecondaryActionProps>(function SecondaryAction(
+  {children, href},
+  ref,
+) {
   return (
     <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.SecondaryAction">
-      <Link href={href}>{children}</Link>
+      <Link ref={ref} href={href}>
+        {children}
+      </Link>
     </div>
   )
-}
+})
 
 export {Blankslate, Visual, Heading, Description, PrimaryAction, SecondaryAction}
 export type {

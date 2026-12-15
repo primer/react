@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
+import {createRef} from 'react'
 import {page, userEvent} from 'vitest/browser'
 import {Blankslate} from '../Blankslate'
 import {FeatureFlags} from '../FeatureFlags'
@@ -144,6 +145,46 @@ describe('Blankslate', () => {
         ),
       )
       .toBeInTheDocument()
+  })
+
+  it('forwards refs on parts to the rendered elements', () => {
+    const visualRef = createRef<HTMLSpanElement>()
+    const headingRef = createRef<HTMLHeadingElement>()
+    const descriptionRef = createRef<HTMLParagraphElement>()
+    const primaryActionRef = createRef<HTMLButtonElement>()
+    const secondaryActionRef = createRef<HTMLAnchorElement>()
+    const {container} = render(
+      <Blankslate>
+        <Blankslate.Visual ref={visualRef}>
+          <svg aria-hidden="true" />
+        </Blankslate.Visual>
+        <Blankslate.Heading ref={headingRef}>Test Heading</Blankslate.Heading>
+        <Blankslate.Description ref={descriptionRef}>Test description</Blankslate.Description>
+        <Blankslate.PrimaryAction ref={primaryActionRef}>Primary action</Blankslate.PrimaryAction>
+        <Blankslate.SecondaryAction ref={secondaryActionRef} href="https://example.com">
+          Secondary action
+        </Blankslate.SecondaryAction>
+      </Blankslate>,
+    )
+
+    expect(visualRef.current).toBe(container.querySelector('[data-component="Blankslate.Visual"]'))
+    expect(headingRef.current).toBe(page.getByRole('heading', {name: 'Test Heading'}).element())
+    expect(descriptionRef.current).toBe(container.querySelector('[data-component="Blankslate.Description"]'))
+    expect(primaryActionRef.current).toBe(page.getByRole('button', {name: 'Primary action'}).element())
+    expect(secondaryActionRef.current).toBe(page.getByRole('link', {name: 'Secondary action'}).element())
+  })
+
+  it('forwards the primary action ref to the anchor when href is set', () => {
+    const ref = createRef<HTMLAnchorElement>()
+    render(
+      <Blankslate>
+        <Blankslate.PrimaryAction ref={ref} href="https://example.com">
+          Primary action
+        </Blankslate.PrimaryAction>
+      </Blankslate>,
+    )
+
+    expect(ref.current).toBe(page.getByRole('link', {name: 'Primary action'}).element())
   })
 
   describe('Blankslate.Visual', () => {
