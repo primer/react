@@ -13,9 +13,19 @@ export function useMergedDescribedBy(consumerIds: string | undefined, componentI
 
   const updateContainingIds = () => setContainingIds(findContainingIds(consumerIds, componentIds))
   useIsomorphicLayoutEffect(updateContainingIds)
-  // A portal attaches its content to the document after its children's layout effects run, so check again after it has.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- containment comes from the rendered DOM
-  useEffect(updateContainingIds)
+  // A portal attaches its content to the document after its children's layout effects run, so check again after it
+  // has. The description's content can also change without this component rendering, so watch it.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- containment comes from the rendered DOM
+    setContainingIds(findContainingIds(consumerIds, componentIds))
+    if (!consumerIds || !componentIds || typeof MutationObserver === 'undefined') return
+    const observer = new MutationObserver(() => setContainingIds(findContainingIds(consumerIds, componentIds)))
+    for (const id of splitIdRefs(componentIds)) {
+      const element = document.getElementById(id)
+      if (element) observer.observe(element, {childList: true, subtree: true, attributeFilter: ['id']})
+    }
+    return () => observer.disconnect()
+  }, [consumerIds, componentIds])
 
   const dropped = new Set(splitIdRefs(containingIds))
   return mergeIdRefs(consumerIds, ...splitIdRefs(componentIds).filter(id => !dropped.has(id)))

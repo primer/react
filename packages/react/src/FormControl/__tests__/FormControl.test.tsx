@@ -129,16 +129,17 @@ describe('FormControl', () => {
     render(
       <FormControl id="vertical">
         <FormControl.Label>Vertical</FormControl.Label>
-        <TextInput aria-describedby="name-validation-X name-caption-X" />
+        <TextInput aria-describedby="external external" />
         <FormControl.Caption id="name-caption-X">Vertical hint</FormControl.Caption>
         <FormControl.Validation id="name-validation-X" variant="error">
           Invalid
         </FormControl.Validation>
       </FormControl>,
+      {wrapper: ConsistentIdReferences},
     )
     await expect
       .element(page.getByRole('textbox', {name: 'Vertical'}))
-      .toHaveAttribute('aria-describedby', 'name-validation-X name-caption-X')
+      .toHaveAttribute('aria-describedby', 'external name-validation-X name-caption-X')
   })
 
   it('preserves consumer description order ahead of generated descriptions', async () => {
@@ -149,6 +150,7 @@ describe('FormControl', () => {
         <FormControl.Caption>Hint</FormControl.Caption>
         <FormControl.Validation variant="error">Invalid</FormControl.Validation>
       </FormControl>,
+      {wrapper: ConsistentIdReferences},
     )
     await expect
       .element(page.getByRole('textbox', {name: 'Ordered'}))

@@ -2,7 +2,7 @@ import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
 import {render as HTMLRender, act, fireEvent} from '@testing-library/react'
 import {ActionList} from '.'
-import {createRef, type ReactNode} from 'react'
+import {createRef, useEffect, useState, type ReactNode} from 'react'
 import {ActionListContainerContext} from './ActionListContainerContext'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionList.module.css'
@@ -15,6 +15,15 @@ function ConsistentIdReferences({children}: {children: ReactNode}) {
 
 function DescriptionHint() {
   return <span id="inside-hint">Inside hint</span>
+}
+
+function DeferredDescriptionHint() {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const timeout = setTimeout(() => setShown(true))
+    return () => clearTimeout(timeout)
+  }, [])
+  return shown ? <DescriptionHint /> : null
 }
 
 describe('ActionList', () => {
@@ -303,6 +312,27 @@ describe('ActionList', () => {
     await expect.element(item).toHaveAccessibleDescription('Inside hint Outside hint')
     const descriptionId = document.querySelector('[data-component="ActionList.Description"]')!.id
     expect(item.element().getAttribute('aria-describedby')?.split(' ')).not.toContain(descriptionId)
+  })
+
+  it('drops its own description when the referenced element renders inside it later', async () => {
+    HTMLRender(
+      <>
+        <span id="outside-hint">Outside hint</span>
+        <ActionList role="listbox" selectionVariant="single" aria-label="List">
+          <ActionList.Item role="option" aria-describedby="inside-hint outside-hint">
+            Item label
+            <ActionList.Description>
+              <DeferredDescriptionHint />
+            </ActionList.Description>
+          </ActionList.Item>
+        </ActionList>
+      </>,
+      {wrapper: ConsistentIdReferences},
+    )
+
+    await expect
+      .element(page.getByRole('option', {name: 'Item label'}))
+      .toHaveAccessibleDescription('Inside hint Outside hint')
   })
 
   it('keeps its own description when a consumer description only references outside elements', async () => {

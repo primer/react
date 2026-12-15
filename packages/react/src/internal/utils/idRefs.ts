@@ -9,7 +9,8 @@ export function mergeIdRefs(...values: IdRefList[]): string | undefined {
 }
 
 export function splitIdRefs(value: IdRefList): string[] {
-  return value ? value.split(/\s+/).filter(Boolean) : []
+  // ID reference lists are separated by ASCII whitespace; other whitespace is valid inside an ID.
+  return value ? value.split(/[\t\n\f\r ]+/).filter(Boolean) : []
 }
 
 type LabellingProps = {

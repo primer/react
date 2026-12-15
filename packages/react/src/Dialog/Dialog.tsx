@@ -27,7 +27,6 @@ import {useSlots} from '../hooks/useSlots'
 import {useResizeObserver} from '../hooks/useResizeObserver'
 import {DialogContext} from './DialogContext'
 import {useRegisterId, useRegisteredId} from '../internal/hooks/useRegisteredId'
-import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
 import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
@@ -430,14 +429,11 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   const hasComposedHeader = Boolean(slots.header)
   const labelId = registeredTitleId ?? (hasComposedHeader ? undefined : dialogLabelId)
   const hasSubtitleProp = !hasComposedHeader && Boolean(subtitle)
-  // Custom renderers receive `dialogDescriptionId` and can put it on any element, so check that one rendered.
-  const [hasDescriptionElement, setHasDescriptionElement] = useState(false)
-  useIsomorphicLayoutEffect(() => {
-    if (hasSubtitleProp) return
-    setHasDescriptionElement(Boolean(dialogRef.current?.ownerDocument.getElementById(dialogDescriptionId)))
-  })
+  // Custom renderers receive `dialogDescriptionId` and can put it on any element at any time, so keep referencing it.
+  const hasCustomRenderer = Boolean(renderHeader || renderBody || renderFooter)
   const descriptionId =
-    registeredSubtitleId ?? (hasSubtitleProp || hasDescriptionElement ? dialogDescriptionId : undefined)
+    registeredSubtitleId ??
+    (!hasComposedHeader && (hasSubtitleProp || hasCustomRenderer) ? dialogDescriptionId : undefined)
   const labelledBy = consistentIdReferences
     ? resolveLabelledBy({'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy}, labelId)
     : // primer_react_consistent_id_references off: consumer labelling isn't forwarded
