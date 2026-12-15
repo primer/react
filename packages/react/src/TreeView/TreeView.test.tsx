@@ -6,6 +6,7 @@ import {renderToString} from 'react-dom/server'
 import {hydrateRoot, type Root} from 'react-dom/client'
 import type {SubTreeState} from './TreeView'
 import {TreeView} from './TreeView'
+import {FeatureFlags} from '../FeatureFlags'
 import {GearIcon} from '@primer/octicons-react'
 import {getLiveRegion} from '../live-region/__tests__/test-helpers'
 import {implementsClassName} from '../utils/testing'
@@ -518,23 +519,36 @@ describe('Markup', () => {
     })
 
     it.each([
-      {name: 'calls onClick before onSelect', preventDefault: false, calls: ['onClick', 'onSelect']},
-      {name: 'skips onSelect when onClick prevents the default action', preventDefault: true, calls: ['onClick']},
-    ])('$name', async ({preventDefault, calls}) => {
+      {name: 'calls onClick before onSelect', flag: true, preventDefault: false, calls: ['onClick', 'onSelect']},
+      {
+        name: 'skips onSelect when onClick prevents the default action',
+        flag: true,
+        preventDefault: true,
+        calls: ['onClick'],
+      },
+      {
+        name: 'drops onClick with primer_react_consumer_first_select_handlers off',
+        flag: false,
+        preventDefault: true,
+        calls: ['onSelect'],
+      },
+    ])('$name', async ({flag, preventDefault, calls}) => {
       const received: string[] = []
       render(
-        <TreeView aria-label="Test tree">
-          <TreeView.Item
-            id="item-1"
-            onClick={(event: React.MouseEvent) => {
-              received.push('onClick')
-              if (preventDefault) event.preventDefault()
-            }}
-            onSelect={() => received.push('onSelect')}
-          >
-            Item 1
-          </TreeView.Item>
-        </TreeView>,
+        <FeatureFlags flags={{primer_react_consumer_first_select_handlers: flag}}>
+          <TreeView aria-label="Test tree">
+            <TreeView.Item
+              id="item-1"
+              onClick={(event: React.MouseEvent) => {
+                received.push('onClick')
+                if (preventDefault) event.preventDefault()
+              }}
+              onSelect={() => received.push('onSelect')}
+            >
+              Item 1
+            </TreeView.Item>
+          </TreeView>
+        </FeatureFlags>,
       )
 
       await userEvent.click(page.getByRole('treeitem', {name: 'Item 1'}))

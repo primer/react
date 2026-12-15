@@ -205,6 +205,31 @@ describe('NavList.Item with NavList.SubNav', () => {
       if (onClick.mock.calls.length > 1) event.preventDefault()
     })
     render(
+      <FeatureFlags flags={{primer_react_consumer_first_select_handlers: true}}>
+        <NavList>
+          <NavList.Item onClick={onClick}>
+            Item
+            <NavList.SubNav>
+              <NavList.Item href="#">Sub Item</NavList.Item>
+            </NavList.SubNav>
+          </NavList.Item>
+        </NavList>
+      </FeatureFlags>,
+    )
+    const toggle = page.getByRole('button', {name: 'Item'})
+
+    await userEvent.click(toggle)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(toggle)
+    expect(onClick).toHaveBeenCalledTimes(2)
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('does not call onClick on an item with a sub-nav when primer_react_consumer_first_select_handlers is off', async () => {
+    const onClick = vi.fn()
+    render(
       <NavList>
         <NavList.Item onClick={onClick}>
           Item
@@ -217,11 +242,8 @@ describe('NavList.Item with NavList.SubNav', () => {
     const toggle = page.getByRole('button', {name: 'Item'})
 
     await userEvent.click(toggle)
-    expect(onClick).toHaveBeenCalledTimes(1)
-    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
 
-    await userEvent.click(toggle)
-    expect(onClick).toHaveBeenCalledTimes(2)
+    expect(onClick).not.toHaveBeenCalled()
     await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
   })
 

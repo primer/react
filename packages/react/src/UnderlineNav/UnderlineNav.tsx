@@ -14,6 +14,7 @@ import {UnderlineNavItemsRegistry, type UnderlineNavItemProps} from './Underline
 import {SkeletonText} from '../SkeletonText'
 import {clsx} from 'clsx'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 import {getValidChildren, isCurrent} from './utils'
 
 export type UnderlineNavProps = {
@@ -70,6 +71,7 @@ export const UnderlineNav = forwardRef(
     }: UnderlineNavProps,
     forwardedRef,
   ) => {
+    const consumerFirstSelect = useConsumerFirstSelectHandlers()
     const backupRef = useRef<HTMLElement>(null)
     const navRef = (forwardedRef ?? backupRef) as RefObject<HTMLElement>
     const listRef = useRef<HTMLUListElement>(null)
@@ -155,17 +157,24 @@ export const UnderlineNav = forwardRef(
                     </ActionList.Item>
                   ) : (
                     overflowMenuItems.map(([key, allProps]) => {
-                      const {children: menuItemChildren, counter, onClick, onSelect, ...menuItemProps} = allProps
+                      const {children: menuItemChildren, counter, onSelect, ...menuItemProps} = allProps
+                      const {onClick} = menuItemProps
 
                       return (
                         <ActionList.LinkItem
                           key={key}
+                          // primer_react_consumer_first_select_handlers off: a consumer onClick replaces this.
+                          onClick={event => onSelect?.(event)}
                           {...(menuItemProps as Omit<typeof menuItemProps, 'as'>)}
-                          onClick={event => {
-                            if (onClick !== onSelect) onClick?.(event)
-                            if (event.defaultPrevented) return
-                            onSelect?.(event)
-                          }}
+                          {...(consumerFirstSelect
+                            ? {
+                                onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+                                  if (onClick !== onSelect) onClick?.(event)
+                                  if (event.defaultPrevented) return
+                                  onSelect?.(event)
+                                },
+                              }
+                            : undefined)}
                           className={classes.OverflowMenuItem}
                         >
                           <span className={classes.OverflowMenuItemLabel}>{menuItemChildren}</span>

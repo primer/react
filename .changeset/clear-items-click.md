@@ -2,4 +2,4 @@
 '@primer/react': minor
 ---
 
-ActionList.Item, NavList.Item, SegmentedControl, TreeView.Item and UnderlineNav.Item: Call a consumer `onClick` before the component's own selection, and skip selection when `onClick` calls `event.preventDefault()`. An ActionMenu item with `onClick` now closes the menu unless it sets the new `closeOnSelect={false}`, and disabled, inactive and loading ActionList items no longer call `onClick`. UnderlineNav.Item calls `onSelect` once per Enter or Space press, and a consumer `onKeyDown` no longer replaces it.
+Add the default-off `primer_react_consumer_first_select_handlers` feature flag. With it on, ActionList.Item, NavList.Item, SegmentedControl, TreeView.Item and UnderlineNav.Item call a consumer `onClick` before their own selection and skip selection when `onClick` calls `event.preventDefault()`. Also add `closeOnSelect` to `ActionList.Item` to keep an enclosing ActionMenu open.

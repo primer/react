@@ -23,6 +23,7 @@ import HeadingComponent from '../Heading'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {asSlot} from '../utils/as-slot'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 
 type HeadingLevels = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
@@ -278,6 +279,7 @@ function ItemWithSubNav({
 }: ItemWithSubNavProps) {
   const buttonId = useId()
   const subNavId = useId()
+  const consumerFirstSelect = useConsumerFirstSelectHandlers()
 
   // We have to use recursion to check if the current nav item is part of the subnav before initial render
   // which is why we can't use the querySelector on the ref as it will cause the parent item to blink during first render.
@@ -306,7 +308,8 @@ function ItemWithSubNav({
         aria-expanded={isOpen}
         aria-controls={subNavId}
         active={!isOpen && containsCurrentItem}
-        onClick={onClick}
+        // primer_react_consumer_first_select_handlers off: a consumer onClick on an item with a SubNav is dropped.
+        {...(consumerFirstSelect ? {onClick} : undefined)}
         onSelect={() => setIsOpen(open => !open)}
         style={style}
         data-component="NavList.Item"

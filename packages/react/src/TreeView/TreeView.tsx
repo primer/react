@@ -32,6 +32,7 @@ import {isSlot} from '../utils/is-slot'
 import type {FCWithSlotMarker} from '../utils/types'
 import {AriaStatus} from '../live-region'
 import {fixedForwardRef, type DistributiveOmit} from '../utils/modern-polymorphic'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 
 // ----------------------------------------------------------------------------
 // Context
@@ -316,6 +317,7 @@ const ItemImpl = fixedForwardRef(
     }: TreeViewItemProps<As>,
     ref: React.ForwardedRef<unknown>,
   ) => {
+    const consumerFirstSelect = useConsumerFirstSelectHandlers()
     // When `as` is provided (and resolves to something other than the default
     // `'li'`), we render the polymorphic element as the `role="treeitem"` and
     // wrap it in an `<li role="none">` so the markup remains valid (a
@@ -469,11 +471,20 @@ const ItemImpl = fixedForwardRef(
         }}
         onBlur={() => setIsFocused(false)}
         onClick={(event: React.MouseEvent<HTMLElement>) => {
-          // The consumer onClick runs first and can call preventDefault() to skip selection. A click that a
-          // descendant already prevented, such as a link inside the item, still selects.
-          const preventedBeforeClick = event.defaultPrevented
-          onClick?.(event as React.MouseEvent<never>)
-          if (preventedBeforeClick || !event.defaultPrevented) {
+          if (consumerFirstSelect) {
+            // The consumer onClick runs first and can call preventDefault() to skip selection. A click that a
+            // descendant already prevented, such as a link inside the item, still selects.
+            const preventedBeforeClick = event.defaultPrevented
+            onClick?.(event as React.MouseEvent<never>)
+            if (preventedBeforeClick || !event.defaultPrevented) {
+              if (onSelect) {
+                onSelect(event)
+              } else {
+                toggle(event)
+              }
+            }
+          } else {
+            // primer_react_consumer_first_select_handlers off: a consumer onClick is dropped.
             if (onSelect) {
               onSelect(event)
             } else {

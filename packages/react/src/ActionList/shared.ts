@@ -19,8 +19,9 @@ export type ActionListItemProps<As extends React.ElementType = 'li'> = ExcludeSe
    */
   onSelect?: (event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) => void
   /**
-   * Whether selecting the item closes an enclosing `<ActionMenu />`. Defaults to `false` when the item has both
-   * `onClick` and `aria-haspopup`, such as an item that anchors a nested picker, and `true` otherwise.
+   * Whether selecting the item closes an enclosing `<ActionMenu />`. Defaults to `true`. With the
+   * `primer_react_consumer_first_select_handlers` feature flag on, defaults to `false` when the item has both
+   * `onClick` and `aria-haspopup`, such as an item that anchors a nested picker.
    */
   closeOnSelect?: boolean
   /**

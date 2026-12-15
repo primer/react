@@ -17,6 +17,7 @@ import {clsx} from 'clsx'
 import {fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import {TooltipContext} from '../TooltipV2/TooltipContext'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 
 type ActionListSubItemProps = {
   children?: React.ReactNode
@@ -98,7 +99,6 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     selected = undefined,
     active = false,
     onSelect: onSelectUser,
-    onClick: onClickUser,
     closeOnSelect,
     id,
     role,
@@ -191,10 +191,15 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   const listSemantics = (listRole && listRoleTypes.includes(listRole)) || inactive || listItemSemantics
   const buttonSemantics = !listSemantics && !_PrivateItemWrapper
 
+  const consumerFirstSelect = useConsumerFirstSelectHandlers()
+  const onClickUser = props.onClick as React.MouseEventHandler<HTMLElement> | undefined
+
   // An item with aria-haspopup and onClick is an overlay anchor, such as SelectPanel's renderAnchor props.
   // Closing the menu on select would unmount the anchor before its overlay opens. Only ActionMenu's afterSelect
   // closes a menu; other containers use it for their own selection behavior.
-  const isOverlayAnchor = onClickUser !== undefined && hasPopup((props as React.AriaAttributes)['aria-haspopup'])
+  // primer_react_consumer_first_select_handlers off: closeOnSelect defaults to true for every item.
+  const isOverlayAnchor =
+    consumerFirstSelect && onClickUser !== undefined && hasPopup((props as React.AriaAttributes)['aria-haspopup'])
   const keepMenuOpen = container === 'ActionMenu' && !(closeOnSelect ?? !isOverlayAnchor)
   const itemAfterSelect = keepMenuOpen ? undefined : afterSelect
 
@@ -218,7 +223,10 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     },
     [onClickUser, onSelectUser, onSelect, disabled, inactive, itemAfterSelect, loading],
   )
-  const itemClickHandler = onClickUser ? composedClickHandler : clickHandler
+  const itemClickProps = consumerFirstSelect
+    ? {onClick: composedClickHandler}
+    : // primer_react_consumer_first_select_handlers off: a consumer onClick in props replaces clickHandler.
+      undefined
 
   const keyPressHandler = React.useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -306,16 +314,16 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   )
 
   const containerProps = _PrivateItemWrapper
-    ? {role: itemRole ? 'none' : undefined, ...props, onClick: onClickUser}
+    ? {role: itemRole ? 'none' : undefined, ...props}
     : // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      (listSemantics && {...menuItemProps, ...props, onClick: itemClickHandler, ref: forwardedRef}) || {}
+      (listSemantics && {...menuItemProps, ...props, ...itemClickProps, ref: forwardedRef}) || {}
 
   const wrapperProps = _PrivateItemWrapper
     ? menuItemProps
     : !listSemantics && {
         ...menuItemProps,
         ...props,
-        onClick: itemClickHandler,
+        ...itemClickProps,
         ref: forwardedRef,
       }
 

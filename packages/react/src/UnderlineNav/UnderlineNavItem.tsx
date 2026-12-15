@@ -5,6 +5,7 @@ import {UnderlineItem} from '../internal/components/UnderlineTabbedInterface'
 import classes from './UnderlineNavItem.module.css'
 import {type UnderlineNavItemOwnProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
 import {useIsClipped} from '../internal/hooks/useOverflowObserver'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 
 // Enter on a link or button, and Space on a button, also dispatch a click, which calls onSelect.
 function activatesWithClick(element: HTMLElement, key: string) {
@@ -19,8 +20,6 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
     children,
     counter,
     onSelect,
-    onClick,
-    onKeyDown,
     'aria-current': ariaCurrent,
     icon: Icon,
     leadingVisual,
@@ -37,6 +36,28 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
   const isOverflowing = useIsClipped(ref)
 
   UnderlineNavItemsRegistry.useRegisterDescendant(isOverflowing ? allProps : null)
+
+  const consumerFirstSelect = useConsumerFirstSelectHandlers()
+  const {onClick, onKeyDown} = allProps
+
+  // primer_react_consumer_first_select_handlers off: a consumer onClick or onKeyDown in props replaces these
+  // handlers, and Enter on a link calls onSelect from both keydown and the native click.
+  const legacyKeyDownHandler = React.useCallback(
+    (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+      if ((event.key === ' ' || event.key === 'Enter') && !event.defaultPrevented && typeof onSelect === 'function') {
+        onSelect(event)
+      }
+    },
+    [onSelect],
+  )
+  const legacyClickHandler = React.useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (!event.defaultPrevented && typeof onSelect === 'function') {
+        onSelect(event)
+      }
+    },
+    [onSelect],
+  )
 
   const keyDownHandler = React.useCallback(
     (event: React.KeyboardEvent<HTMLAnchorElement>) => {
@@ -74,12 +95,13 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
         as={Component}
         {...hrefProps}
         aria-current={ariaCurrent}
-        onKeyDown={keyDownHandler}
-        onClick={clickHandler}
+        onKeyDown={legacyKeyDownHandler}
+        onClick={legacyClickHandler}
         counter={counter}
         icon={leadingVisual ?? Icon}
         loadingCounters={loadingCounters}
         {...props}
+        {...(consumerFirstSelect ? {onKeyDown: keyDownHandler, onClick: clickHandler} : undefined)}
         tabIndex={isOverflowing ? -1 : allProps.tabIndex}
       >
         {children}

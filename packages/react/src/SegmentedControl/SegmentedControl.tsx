@@ -17,6 +17,7 @@ import classes from './SegmentedControl.module.css'
 import {clsx} from 'clsx'
 import {isSlot} from '../utils/is-slot'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 
 export type SegmentedControlProps = {
   /**
@@ -63,6 +64,7 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
   className,
   ...rest
 }) => {
+  const consumerFirstSelect = useConsumerFirstSelectHandlers()
   const segmentedControlContainerRef = useRef<HTMLUListElement>(null)
   const [slots, segmentChildren] = useSlots(children, {action: Action})
   const actionChild = slots.action
@@ -195,10 +197,17 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
                   key={`segmented-control-action-btn-${index}`}
                   selected={segmentIndex === selectedIndex}
                   onSelect={event => {
-                    child.props.onClick?.(event as React.MouseEvent<HTMLLIElement>)
-                    if (event.defaultPrevented) return
-                    isUncontrolled && setSelectedIndexInternalState(segmentIndex)
-                    onChange && onChange(segmentIndex)
+                    if (consumerFirstSelect) {
+                      child.props.onClick?.(event as React.MouseEvent<HTMLLIElement>)
+                      if (event.defaultPrevented) return
+                      isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                      onChange && onChange(segmentIndex)
+                    } else {
+                      // primer_react_consumer_first_select_handlers off: the segment onClick runs last and can't skip selection.
+                      isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                      onChange && onChange(segmentIndex)
+                      child.props.onClick && child.props.onClick(event as React.MouseEvent<HTMLLIElement>)
+                    }
                   }}
                 >
                   {ChildIcon} {getChildText(child)}
@@ -247,10 +256,17 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
                   child.props['aria-disabled'] === 'true' ||
                   child.props['aria-disabled'] === true
                 if (!isDisabled) {
-                  child.props.onClick?.(event)
-                  if (event.defaultPrevented) return
-                  onChange(segmentIndex)
-                  isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                  if (consumerFirstSelect) {
+                    child.props.onClick?.(event)
+                    if (event.defaultPrevented) return
+                    onChange(segmentIndex)
+                    isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                  } else {
+                    // primer_react_consumer_first_select_handlers off: the segment onClick runs last and can't skip selection.
+                    onChange(segmentIndex)
+                    isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                    child.props.onClick && child.props.onClick(event)
+                  }
                 }
               }
             : (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -260,7 +276,8 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
                   child.props['aria-disabled'] === true
                 if (!isDisabled) {
                   child.props.onClick?.(event)
-                  if (event.defaultPrevented) return
+                  // primer_react_consumer_first_select_handlers off: preventDefault() in the segment onClick doesn't skip selection.
+                  if (consumerFirstSelect && event.defaultPrevented) return
                   isUncontrolled && setSelectedIndexInternalState(segmentIndex)
                 }
               },
