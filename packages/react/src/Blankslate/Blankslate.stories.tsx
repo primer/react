@@ -1,9 +1,9 @@
+import preview from '../../.storybook/preview'
 import {BookIcon} from '@primer/octicons-react'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import {Blankslate} from '../Blankslate'
 import type {ComponentProps} from '../utils/types'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/Blankslate',
   component: Blankslate,
   subcomponents: {
@@ -13,9 +13,9 @@ export default {
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
     'Blankslate.SecondaryAction': Blankslate.SecondaryAction,
   },
-} as Meta<typeof Blankslate>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <Blankslate>
     <Blankslate.Visual>
       <BookIcon size="medium" />
@@ -28,38 +28,40 @@ export const Default = () => (
     <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction>
     <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction>
   </Blankslate>
-)
+))
 
-export const Playground: StoryFn<
-  ComponentProps<typeof Blankslate> & {primaryAction: boolean; secondaryAction: boolean}
-> = ({primaryAction, secondaryAction, ...rest}) => (
-  <Blankslate {...rest}>
-    <Blankslate.Visual>
-      <BookIcon size="medium" />
-    </Blankslate.Visual>
-    <Blankslate.Heading>Welcome to the mona wiki!</Blankslate.Heading>
-    <Blankslate.Description>
-      Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
-      document software better, together.
-    </Blankslate.Description>
-    {primaryAction ? <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction> : null}
-    {secondaryAction ? <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction> : null}
-  </Blankslate>
-)
-
-Playground.args = {
-  border: false,
-  narrow: false,
-  spacious: false,
-  size: 'medium',
-  primaryAction: true,
-  secondaryAction: true,
-}
-
-Playground.argTypes = {
-  size: {
-    controls: {
-      options: ['small', 'medium', 'large'],
+export const Playground = meta
+  .type<{args: ComponentProps<typeof Blankslate> & {primaryAction: boolean; secondaryAction: boolean}}>()
+  .story({
+    render: ({primaryAction, secondaryAction, ...rest}) => (
+      <Blankslate {...rest}>
+        <Blankslate.Visual>
+          <BookIcon size="medium" />
+        </Blankslate.Visual>
+        <Blankslate.Heading>Welcome to the mona wiki!</Blankslate.Heading>
+        <Blankslate.Description>
+          Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
+          document software better, together.
+        </Blankslate.Description>
+        {primaryAction ? <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction> : null}
+        {secondaryAction ? (
+          <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction>
+        ) : null}
+      </Blankslate>
+    ),
+    args: {
+      border: false,
+      narrow: false,
+      spacious: false,
+      size: 'medium',
+      primaryAction: true,
+      secondaryAction: true,
     },
-  },
-}
+    argTypes: {
+      size: {
+        controls: {
+          options: ['small', 'medium', 'large'],
+        },
+      },
+    },
+  })

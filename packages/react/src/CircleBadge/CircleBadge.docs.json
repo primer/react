@@ -15,7 +15,6 @@
     {
       "name": "size",
       "type": "number",
-      "defaultValue": "",
       "description": "Sets the size of the badge in pixels. Overrides the `variant` prop when set"
     },
     {
@@ -31,7 +30,8 @@
     {
       "name": "as",
       "type": "React.ElementType",
-      "defaultValue": "\"div\""
+      "defaultValue": "'div'",
+      "description": "The element or component to render the badge as."
     }
   ],
   "subcomponents": [
@@ -40,8 +40,7 @@
       "props": [
         {
           "name": "as",
-          "type": "React.ElementType",
-          "defaultValue": "Octicon"
+          "derive": true
         }
       ],
       "passthrough": {

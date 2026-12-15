@@ -1,15 +1,16 @@
+import preview from '../../.storybook/preview'
 import {StarFillIcon} from '@primer/octicons-react'
 import {Stack} from '../Stack'
 
-export default {
+const meta = preview.meta({
   title: 'Octicons/Customization',
-}
+})
 
-export const CustomClassname = () => {
+export const CustomClassname = meta.story(() => {
   return <StarFillIcon className="testCustomClassnameColor" />
-}
+})
 
-export const Fill = () => {
+export const Fill = meta.story(() => {
   return (
     <Stack direction="horizontal">
       <StarFillIcon fill="var(--fgColor-default)" />
@@ -22,9 +23,9 @@ export const Fill = () => {
       <StarFillIcon fill="var(--fgColor-sponsors)" />
     </Stack>
   )
-}
+})
 
-export const Size = () => {
+export const Size = meta.story(() => {
   return (
     <Stack direction="horizontal">
       <StarFillIcon size="small" />
@@ -32,4 +33,4 @@ export const Size = () => {
       <StarFillIcon size="large" />
     </Stack>
   )
-}
+})

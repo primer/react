@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useCallback} from 'react'
+import {forwardRef, useCallback} from 'react'
 import type {DialogButtonProps, DialogWidth, DialogHeight} from '../Dialog'
 import {Dialog} from '../Dialog'
 
@@ -8,39 +8,48 @@ import {Dialog} from '../Dialog'
  */
 export interface ConfirmationDialogProps {
   /**
-   * Required. This callback is invoked when a gesture to close the dialog
-   * is performed. The first argument indicates the gesture.
+   * This callback is invoked when a gesture to close the dialog is performed.
+   * The first argument indicates the gesture.
    */
   onClose: (gesture: 'confirm' | 'close-button' | 'cancel' | 'escape') => void
 
   /**
-   * Required. The title of the ConfirmationDialog. This is usually a brief
-   * question.
+   * The title of the ConfirmationDialog. This is usually a brief question.
    */
   title: React.ReactNode
 
   /**
-   * The text to use for the cancel button. Default: "Cancel".
+   * The text to use for the cancel button.
+   *
+   * @default 'Cancel'
    */
   cancelButtonContent?: React.ReactNode
 
   /**
-   * The text to use for the confirm button. Default: "OK".
+   * The text to use for the confirm button.
+   *
+   * @default 'OK'
    */
   confirmButtonContent?: React.ReactNode
 
   /**
-   * The type of button to use for the confirm button. Default: Button.
+   * The type of button to use for the confirm button.
+   *
+   * @default 'normal'
    */
   confirmButtonType?: 'normal' | 'primary' | 'danger'
 
   /**
-   * Whether the cancel button is in a loading state. Default: false.
+   * Whether the cancel button is in a loading state.
+   *
+   * @default false
    */
   cancelButtonLoading?: boolean
 
   /**
-   * Whether the confirm button is in a loading state. Default: false.
+   * Whether the confirm button is in a loading state.
+   *
+   * @default false
    */
   confirmButtonLoading?: boolean
 
@@ -62,6 +71,10 @@ export interface ConfirmationDialogProps {
    * medium: 320px
    * large: 480px
    * xlarge: 640px
+   *
+   * Also accepts any valid CSS width value (e.g. '400px', '80rem') or a number,
+   * which is interpreted as a pixel width.
+   *
    * @default 'medium'
    */
   width?: DialogWidth
@@ -71,17 +84,22 @@ export interface ConfirmationDialogProps {
    * small: 480px
    * large: 640px
    * auto: variable based on contents
+   *
+   * @default 'auto'
    */
   height?: DialogHeight
 }
+
+type Props = React.PropsWithChildren<ConfirmationDialogProps>
 
 /**
  * A ConfirmationDialog is a special kind of dialog with more rigid behavior. It
  * is used to confirm a user action. ConfirmationDialogs always have exactly
  * two buttons: one to cancel the action and one to confirm it. No custom
- * rendering capabilities are provided for ConfirmationDialog.
+ * rendering capabilities are provided for ConfirmationDialog. The ref targets
+ * the dialog element.
  */
-export const ConfirmationDialog: React.FC<React.PropsWithChildren<ConfirmationDialogProps>> = props => {
+export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref) => {
   const {
     onClose,
     title,
@@ -122,6 +140,7 @@ export const ConfirmationDialog: React.FC<React.PropsWithChildren<ConfirmationDi
   const footerButtons = [cancelButton, confirmButton]
   return (
     <Dialog
+      ref={ref}
       data-component="ConfirmationDialog"
       onClose={onClose}
       title={title}
@@ -134,4 +153,4 @@ export const ConfirmationDialog: React.FC<React.PropsWithChildren<ConfirmationDi
       {children}
     </Dialog>
   )
-}
+})

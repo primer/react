@@ -1,16 +1,16 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Heading from '../Heading'
 import Popover from './Popover'
 import Text from '../Text'
 import {Button} from '../Button'
 import React from 'react'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Popover/Features',
   component: Popover,
-} as Meta<typeof Popover>
+})
 
-export const CloseOnClickOutside = () => {
+export const CloseOnClickOutside = meta.story(() => {
   const [open, setOpen] = React.useState(true)
   const buttonRef = React.useRef<HTMLButtonElement>(null)
   return (
@@ -35,9 +35,9 @@ export const CloseOnClickOutside = () => {
       </Popover>
     </>
   )
-}
+})
 
-export const CloseOnEscape = () => {
+export const CloseOnEscape = meta.story(() => {
   const [open, setOpen] = React.useState(true)
 
   return (
@@ -57,4 +57,4 @@ export const CloseOnEscape = () => {
       </Popover>
     </>
   )
-}
+})

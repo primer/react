@@ -5,8 +5,17 @@ import classes from './FormControlCaption.module.css'
 import {useFormControlContext} from './_FormControlContext'
 
 export type FormControlCaptionProps = React.PropsWithChildren<{
+  /**
+   * Custom ID to override the ID set by FormControl's React Context
+   */
   id?: string
+  /**
+   * Class name(s) for custom styling.
+   */
   className?: string
+  /**
+   * Inline styles applied to the caption element.
+   */
   style?: React.CSSProperties
 }>
 

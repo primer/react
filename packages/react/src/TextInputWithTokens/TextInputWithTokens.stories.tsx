@@ -1,6 +1,6 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import {useCallback, useState} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import FormControl from '../FormControl'
 import type {TextInputWithTokensProps} from '../TextInputWithTokens'
 import TextInputWithTokens from '../TextInputWithTokens'
@@ -17,11 +17,15 @@ import classes from './TextInputWithTokens.stories.module.css'
 
 const excludedControls = ['tokens', 'onTokenRemove', 'tokenComponent', ...textInputExcludedControlKeys]
 
-export default {
+const meta = preview.type<{args: FormControlArgs<TextInputWithTokensProps>}>().meta({
   title: 'Deprecated/Components/TextInputWithTokens',
-  component: TextInputWithTokens,
+  component: TextInputWithTokens as React.ComponentType<Omit<TextInputWithTokensProps, 'variant'>>,
+  args: {
+    tokens: [],
+    onTokenRemove: () => {},
+  },
   parameters: {controls: {exclude: excludedControls}},
-} as Meta
+})
 
 const mockTokens = [
   {text: 'zero', id: 0},
@@ -36,53 +40,55 @@ const mockTokens = [
   {text: 'twentyone', id: 21},
 ]
 
-export const Playground = (args: FormControlArgs<TextInputWithTokensProps>) => {
-  const {parentArgs, labelArgs, captionArgs, validationArgs} = getFormControlArgsByChildComponent(args)
-  const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
-  const onTokenRemove: (tokenId: string | number) => void = tokenId => {
-    setTokens(tokens.filter(token => token.id !== tokenId))
-  }
-
-  return (
-    <FormControl {...parentArgs}>
-      <FormControl.Label {...labelArgs} />
-      <TextInputWithTokens {...args} tokens={tokens} onTokenRemove={onTokenRemove} />
-      {captionArgs.children && <FormControl.Caption {...captionArgs} />}
-      {validationArgs.children && validationArgs.variant && (
-        <FormControl.Validation {...validationArgs} variant={validationArgs.variant} />
-      )}
-    </FormControl>
-  )
-}
-
-Playground.args = {
-  ...formControlArgs,
-}
-Playground.argTypes = {
-  ...getTextInputArgTypes('TextInput props'),
-  ...textInputWithTokensArgTypes,
-  ...formControlArgTypes,
-}
-Playground.decorators = [
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (Story: any) => {
-    const [lastKey, setLastKey] = useState('none')
-    const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-      setLastKey(event.key)
-    }, [])
+export const Playground = meta.story({
+  render: (args: FormControlArgs<TextInputWithTokensProps>) => {
+    const {parentArgs, labelArgs, captionArgs, validationArgs} = getFormControlArgsByChildComponent(args)
+    const {variant: validationVariant, ...inputArgs} = args
+    const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
+    const onTokenRemove: (tokenId: string | number) => void = tokenId => {
+      setTokens(tokens.filter(token => token.id !== tokenId))
+    }
 
     return (
-      <div onKeyDownCapture={reportKey}>
-        <div className={classes.LastKeyIndicator}>Last key pressed: {lastKey}</div>
-        <div className={classes.StoryContainer}>
-          <Story />
-        </div>
-      </div>
+      <FormControl {...parentArgs}>
+        <FormControl.Label {...labelArgs} />
+        <TextInputWithTokens {...inputArgs} tokens={tokens} onTokenRemove={onTokenRemove} />
+        {captionArgs.children && <FormControl.Caption {...captionArgs} />}
+        {validationArgs.children && validationVariant && (
+          <FormControl.Validation {...validationArgs} variant={validationVariant} />
+        )}
+      </FormControl>
     )
   },
-]
+  args: {
+    ...formControlArgs,
+  },
+  argTypes: {
+    ...getTextInputArgTypes('TextInput props'),
+    ...textInputWithTokensArgTypes,
+    ...formControlArgTypes,
+  },
+  decorators: [
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (Story: any) => {
+      const [lastKey, setLastKey] = useState('none')
+      const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+        setLastKey(event.key)
+      }, [])
 
-export const Default = () => {
+      return (
+        <div onKeyDownCapture={reportKey}>
+          <div className={classes.LastKeyIndicator}>Last key pressed: {lastKey}</div>
+          <div className={classes.StoryContainer}>
+            <Story />
+          </div>
+        </div>
+      )
+    },
+  ],
+})
+
+export const Default = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens].slice(0, 3))
   const onTokenRemove: (tokenId: string | number) => void = tokenId => {
     setTokens(tokens.filter(token => token.id !== tokenId))
@@ -94,4 +100,4 @@ export const Default = () => {
       <TextInputWithTokens tokens={tokens} onTokenRemove={onTokenRemove} />
     </FormControl>
   )
-}
+})

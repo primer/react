@@ -23,8 +23,6 @@ import type {WithSlotMarker} from '../utils/types'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyReactComponent = React.ComponentType<React.PropsWithChildren<any>>
 
-// NOTE: if these props or their JSDoc comments are updated, be sure to also update
-// the prop table in docs/content/TextInputTokens.mdx
 /**
  * @deprecated
  */
@@ -41,23 +39,30 @@ export type TextInputWithTokensProps<TokenComponentType extends AnyReactComponen
   onTokenRemove: (tokenId: string | number) => void
   /**
    * The component used to render each token
+   *
+   * @default Token
    */
   tokenComponent?: TokenComponentType
   /**
-   * The maximum height of the component. If the content in the input exceeds this height,
-   * it will scroll vertically
+   * The maximum height of the component. If the content in the input exceeds this height, it will scroll vertically
    */
   maxHeight?: React.CSSProperties['maxHeight']
   /**
    * Whether tokens should render inline horizontally. By default, tokens wrap to new lines.
+   *
+   * @default false
    */
   preventTokenWrapping?: boolean
   /**
    * The size of the tokens and text input
+   *
+   * @default 'xlarge'
    */
   size?: TokenSizeKeys
   /**
-   * Whether the remove buttons should be rendered in the tokens
+   * Whether the remove buttons should be hidden in the tokens
+   *
+   * @default false
    */
   hideTokenRemoveButtons?: boolean
   /**

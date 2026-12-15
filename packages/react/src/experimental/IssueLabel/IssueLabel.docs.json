@@ -3,32 +3,6 @@
   "name": "IssueLabel",
   "status": "alpha",
   "a11yReviewed": "2025-01-08",
-  "stories": [],
-  "importPath": "@primer/react/experimental",
-  "props": [
-    {
-      "name": "as",
-      "type": "React.ElementType",
-      "description": "The HTML element or React component to render as the root element"
-    },
-    {
-      "name": "className",
-      "type": "string",
-      "description": "Class name for custom styling"
-    },
-    {
-      "name": "fillColor",
-      "type": "string",
-      "description": "The hex code for a custom background color"
-    },
-    {
-      "name": "variant",
-      "type": "'pink'\n| 'plum'\n| 'purple'\n| 'indigo'\n| 'blue'\n| 'cyan'\n| 'teal'\n| 'pine'\n| 'green'\n| 'lime'\n| 'olive'\n| 'lemon'\n| 'yellow'\n| 'orange'\n| 'red'\n| 'coral'\n| 'gray'\n| 'brown'\n| 'auburn'",
-      "defaultValue": "'gray'",
-      "description": "Color variant for the background and text color"
-    }
-  ],
-  "subcomponents": [],
   "stories": [
     {
       "id": "experimental-components-issuelabel--default"
@@ -39,5 +13,36 @@
     {
       "id": "experimental-components-issuelabel-features--hex-color"
     }
-  ]
+  ],
+  "importPath": "@primer/react/experimental",
+  "props": [
+    {
+      "name": "as",
+      "derive": true,
+      "required": false
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "fillColor",
+      "derive": true
+    },
+    {
+      "name": "variant",
+      "derive": true
+    },
+    {
+      "name": "href",
+      "derive": true,
+      "required": false
+    },
+    {
+      "name": "onClick",
+      "derive": true,
+      "required": false
+    }
+  ],
+  "subcomponents": []
 }

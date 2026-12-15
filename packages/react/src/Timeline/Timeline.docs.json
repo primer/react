@@ -39,8 +39,11 @@
   "props": [
     {
       "name": "clipSidebar",
-      "type": "| boolean | 'start' | 'end' | 'both'",
-      "description": "Controls which ends of the sidebar are clipped. When set to `true` or `'both'`, hides the sidebar above the first and below the last Timeline.Item. Use `'start'` to only clip the top or `'end'` to only clip the bottom."
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -49,8 +52,11 @@
       "props": [
         {
           "name": "condensed",
-          "type": "boolean",
-          "description": "Reduces vertical padding and removes background from an item's badge."
+          "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     },
@@ -59,26 +65,54 @@
       "props": [
         {
           "name": "variant",
-          "type": "'accent' | 'success' | 'attention' | 'severe' | 'danger' | 'done' | 'open' | 'closed' | 'sponsors'",
-          "description": "The color variant of the badge."
+          "derive": true,
+          "type": "'accent' | 'success' | 'attention' | 'severe' | 'danger' | 'done' | 'open' | 'closed' | 'sponsors'"
+        },
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     },
     {
       "name": "Timeline.Body",
-      "props": []
+      "props": [
+        {
+          "name": "className",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Timeline.Break",
-      "props": []
+      "props": [
+        {
+          "name": "className",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Timeline.Actions",
-      "props": []
+      "props": [
+        {
+          "name": "className",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Timeline.Avatar",
-      "props": []
+      "props": [
+        {
+          "name": "className",
+          "derive": true
+        }
+      ]
     }
   ]
 }

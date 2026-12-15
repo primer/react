@@ -14,7 +14,7 @@ type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
   border?: boolean
 
   /**
-   * Provide an optional class name to be applied to the container element
+   * Class name(s) for custom styling, applied to the blankslate element
    */
   className?: string
 
@@ -30,6 +30,8 @@ type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
 
   /**
    * Specify the size of this component
+   *
+   * @default 'medium'
    */
   size?: 'small' | 'medium' | 'large'
 }
@@ -73,6 +75,11 @@ function Visual({children, className, ...rest}: BlankslateVisualProps) {
 }
 
 type BlankslateHeadingProps = React.HTMLAttributes<HTMLElement> & {
+  /**
+   * The heading level to render
+   *
+   * @default 'h2'
+   */
   as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 }
 
@@ -108,6 +115,7 @@ type BlankslatePrimaryActionProps =
     }> &
       React.ComponentPropsWithoutRef<'button'>)
   | React.PropsWithChildren<{
+      /** Link to complete primary action. If defined, will render as an anchor instead of a button. */
       href: string
     }>
 
@@ -129,6 +137,7 @@ function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps)
 }
 
 type BlankslateSecondaryActionProps = React.PropsWithChildren<{
+  /** Link to complete secondary action */
   href: string
 }>
 

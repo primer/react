@@ -64,7 +64,9 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
   }
 
   /**
-   * The text that appears in the menu when there are no options in the array passed to the `items` prop.
+   * The text that appears in the menu when there are no options in the array passed to the `items` prop. Pass `false` or `null` to render nothing.
+   *
+   * @default 'No selectable options'
    */
   emptyStateText?: React.ReactNode | false | null
 
@@ -81,7 +83,7 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
   items: T[]
 
   /**
-   * Whether the data is loaded for the menu items
+   * Whether the data is loading for the menu items
    */
   loading?: boolean
 
@@ -99,6 +101,8 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
 
   /**
    * Whether there can be one item selected from the menu or multiple items selected from the menu
+   *
+   * @default 'single'
    */
   selectionVariant?: 'single' | 'multiple'
 
@@ -118,6 +122,9 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
    * scrolls when the user highlights an item in the menu that is outside the scroll container
    */
   customScrollContainerRef?: React.MutableRefObject<HTMLElement | null>
+  /**
+   * The ID of the element that labels the menu.
+   */
   // TODO: instead of making this required, maybe we can infer aria-labelledby from the ID of the text input somehow?
   ['aria-labelledby']: string
 }

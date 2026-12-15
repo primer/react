@@ -1,7 +1,6 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import type {ComponentProps} from '../utils/types'
-import {FeatureFlags} from '../FeatureFlags'
 import Timeline from './Timeline'
 import {
   BlockedIcon,
@@ -81,7 +80,7 @@ import {BoldLink, Examples, MutedTime, UserActor, VariantSection} from './intern
  *     </Timeline.Item>
  */
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Events/Issues',
   component: Timeline,
   subcomponents: {
@@ -92,17 +91,7 @@ export default {
     'Timeline.Break': Timeline.Break,
     'Timeline.Actions': Timeline.Actions,
   },
-  decorators: [
-    // File-scoped: render every story in the future-state list semantics
-    // (`<ol>`/`<li>`). The `primer_react_timeline_list_semantics` flag is merged
-    // on main; this opts these stories into the DOM the timeline will ship.
-    Story => (
-      <FeatureFlags flags={{primer_react_timeline_list_semantics: true}}>
-        <Story />
-      </FeatureFlags>
-    ),
-  ],
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
 /**
  * The Closed event group — `IssueTimeline.eventClosed` (audit § 2).
@@ -113,7 +102,7 @@ export default {
  * completed/PR/commit/project/no-reason -> CheckCircleIcon on `done` (purple);
  * not-planned/duplicate -> CircleSlashIcon on `neutral` (gray).
  */
-export const EventClosed = () => (
+export const EventClosed = meta.story(() => (
   <Examples>
     {/* Closed as completed */}
     <VariantSection label="Closed as completed">
@@ -278,7 +267,7 @@ export const EventClosed = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Issue-state event group (audit § 3).
@@ -288,7 +277,7 @@ export const EventClosed = () => (
  * `useIssueState({ state: 'OPEN' })` -> `open` (green) badge; the rest are
  * structural events with a default (muted) badge.
  */
-export const EventState = () => (
+export const EventState = meta.story(() => (
   <Examples>
     {/* Reopened — open (green) badge via useIssueState (ReopenedEvent.tsx) */}
     <VariantSection label="Reopened">
@@ -391,7 +380,7 @@ export const EventState = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The References event group (audit § 5).
@@ -401,7 +390,7 @@ export const EventState = () => (
  * github-ui's `sourceIcon('PullRequest', isDraft, isInMergeQueue)`; commit
  * references compose a simplified `ReferencedEventInner` card.
  */
-export const EventReferences = () => (
+export const EventReferences = meta.story(() => (
   <Examples>
     {/* Linked pull request — ConnectedEvent.tsx (CrossReferenceIcon badge,
           open PR state icon inline before the PR title). */}
@@ -521,7 +510,7 @@ export const EventReferences = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Duplicates event group (audit § 6).
@@ -531,7 +520,7 @@ export const EventReferences = () => (
  * renders an "Undo" button via `TimelineRow.Trailing` when the viewer can undo.
  * We map that to the `Timeline.Actions` slot (sibling of `Timeline.Body`).
  */
-export const EventDuplicates = () => (
+export const EventDuplicates = meta.story(() => (
   <Examples>
     {/* Marked this as a duplicate of <canonical>. Right-controls "Undo" button
           (viewerCanUndo) → Timeline.Actions. The canonical issue is open, so its
@@ -624,7 +613,7 @@ export const EventDuplicates = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Moderation event group (audit § 7).
@@ -633,7 +622,7 @@ export const EventDuplicates = () => (
  * github-ui's UserBlockedEvent renders the blocked user as a bold profile link
  * (no avatar) via `ProfileReference`.
  */
-export const EventModeration = () => (
+export const EventModeration = meta.story(() => (
   <Examples>
     {/* User blocked (permanent) */}
     <VariantSection label="User blocked">
@@ -705,7 +694,7 @@ export const EventModeration = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Issue-types event group (audit § 10).
@@ -715,7 +704,7 @@ export const EventModeration = () => (
  * links to the type-filtered issue list; approximated here with Primer
  * functional color tokens.
  */
-export const EventIssueTypes = () => (
+export const EventIssueTypes = meta.story(() => (
   <Examples>
     {/* Type added */}
     <VariantSection label="Issue type added">
@@ -820,7 +809,7 @@ export const EventIssueTypes = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Issue-hierarchy event group (audit § 8).
@@ -835,7 +824,7 @@ export const EventIssueTypes = () => (
  * (SubIssueAddedEvent.tsx: `LABELS.timeline.subIssueAdded[length === 1 ?
  * 'single' : 'multiple']` + `itemsToRender.map(...)`.)
  */
-export const EventIssueHierarchy = () => (
+export const EventIssueHierarchy = meta.story(() => (
   <Examples>
     {/* Sub-issue added (single) */}
     <VariantSection label="Sub-issue added (single)">
@@ -1065,7 +1054,7 @@ export const EventIssueHierarchy = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Dependencies event group (audit § 9).
@@ -1079,7 +1068,7 @@ export const EventIssueHierarchy = () => (
  * ("marked this as blocked by 2 issues") via `LABELS.timeline.blockedByAdded
  * .multiple(count)`, and the secondary list grows from 1 to N rows.
  */
-export const EventDependencies = () => (
+export const EventDependencies = meta.story(() => (
   <Examples>
     {/* Blocked by (single) */}
     <VariantSection label="Blocked by (single)">
@@ -1309,7 +1298,7 @@ export const EventDependencies = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Issue-fields event group (audit § 11).
@@ -1327,7 +1316,7 @@ export const EventDependencies = () => (
  * badge. (Audit notes the IssueField rollup window is 1 hour; fixtures model
  * only the rendered variants, not the timing.)
  */
-export const EventIssueFields = () => (
+export const EventIssueFields = meta.story(() => (
   <Examples>
     {/* Set text field */}
     <VariantSection label="Set · text">
@@ -1654,7 +1643,7 @@ export const EventIssueFields = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Project event group — shared timeline events (ProjectV2), Issue version.
@@ -1682,7 +1671,7 @@ export const EventIssueFields = () => (
  * status; PR = bold link, no icon, bold status. Whoever builds the PR surface
  * must use the ERB spec above, not this Issue composition.
  */
-export const EventProject = () => (
+export const EventProject = meta.story(() => (
   <Examples>
     {/* Added to project */}
     <VariantSection label="Added to project">
@@ -1763,7 +1752,7 @@ export const EventProject = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Labels event group — shared timeline events (Issue version).
@@ -1781,7 +1770,7 @@ export const EventProject = () => (
  * PR ERB source: `app/views/issues/events/_labeled_event.html.erb` — verify on
  * the PR build (label pill markup is shared, copy is the same).
  */
-export const EventLabels = () => (
+export const EventLabels = meta.story(() => (
   <Examples>
     {/* Label added */}
     <VariantSection label="Label added">
@@ -1885,7 +1874,7 @@ export const EventLabels = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Title event group — shared timeline event (Issue version).
@@ -1900,7 +1889,7 @@ export const EventLabels = () => (
  * PR ERB source: `app/views/issues/events/_renamed_event.html.erb` — verify on
  * the PR build.
  */
-export const EventTitle = () => (
+export const EventTitle = meta.story(() => (
   <Examples>
     {/* Title changed */}
     <VariantSection label="Title changed">
@@ -1919,7 +1908,7 @@ export const EventTitle = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Milestones event group — shared timeline events (Issue version).
@@ -1935,7 +1924,7 @@ export const EventTitle = () => (
  * PR ERB source: `app/views/issues/events/_milestoned_event.html.erb` — verify
  * on the PR build.
  */
-export const EventMilestones = () => (
+export const EventMilestones = meta.story(() => (
   <Examples>
     {/* Added to milestone */}
     <VariantSection label="Added to milestone">
@@ -1977,7 +1966,7 @@ export const EventMilestones = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Assignments event group — shared timeline events (Issue version).
@@ -1994,7 +1983,7 @@ export const EventMilestones = () => (
  * name), unlike this Issue impl (bold name only). Whoever builds the
  * Dependabot/PR surface must use that ActorComponent, not this composition.
  */
-export const EventAssignments = () => (
+export const EventAssignments = meta.story(() => (
   <Examples>
     {/* Self-assigned */}
     <VariantSection label="Self-assigned">
@@ -2096,7 +2085,7 @@ export const EventAssignments = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Lock/Unlock event group — shared timeline events (Issue version).
@@ -2112,7 +2101,7 @@ export const EventAssignments = () => (
  * PR ERB source: `app/views/issues/events/_locked_event.html.erb` — verify on
  * the PR build.
  */
-export const EventLockUnlock = () => (
+export const EventLockUnlock = meta.story(() => (
   <Examples>
     {/* Locked with reason — one row per reason (off topic / resolved / spam /
         too heated). */}
@@ -2193,7 +2182,7 @@ export const EventLockUnlock = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Comment-deleted event group — shared timeline event (Issue version).
@@ -2206,7 +2195,7 @@ export const EventLockUnlock = () => (
  * PR ERB source: `app/views/issues/events/_comment_deleted_event.html.erb` —
  * verify on the PR build.
  */
-export const EventCommentDeleted = () => (
+export const EventCommentDeleted = meta.story(() => (
   <Examples>
     {/* Comment deleted */}
     <VariantSection label="Comment deleted">
@@ -2227,7 +2216,7 @@ export const EventCommentDeleted = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Cross-references event group — shared timeline events (Issue version).
@@ -2244,7 +2233,7 @@ export const EventCommentDeleted = () => (
  * PR ERB source: `app/views/issues/events/_cross_referenced_event.html.erb` —
  * verify on the PR build.
  */
-export const EventCrossReferences = () => (
+export const EventCrossReferences = meta.story(() => (
   <Examples>
     {/* Mentioned from an issue */}
     <VariantSection label="Mentioned in an issue">
@@ -2321,4 +2310,4 @@ export const EventCrossReferences = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))

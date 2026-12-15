@@ -1,6 +1,6 @@
+import preview from '../../.storybook/preview'
 import React, {useState, useCallback} from 'react'
 import {flushSync} from 'react-dom'
-import type {StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {ActionMenu} from '.'
 import {ActionList} from '../ActionList'
@@ -31,10 +31,10 @@ import {
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import classes from './ActionMenu.examples.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/ActionMenu/Examples',
-}
-export const GroupsAndDescriptions = () => {
+})
+export const GroupsAndDescriptions = meta.story(() => {
   const milestones = [
     {name: 'FY21 - Q2', due: 'December 31, 2021', progress: 90},
     {name: 'FY22 - Q3', due: 'March 31, 2022', progress: 10},
@@ -91,9 +91,9 @@ export const GroupsAndDescriptions = () => {
       </ActionMenu.Overlay>
     </ActionMenu>
   )
-}
+})
 
-export const CustomOverlayProps = () => {
+export const CustomOverlayProps = meta.story(() => {
   const [open, setOpen] = React.useState(false)
 
   return (
@@ -115,9 +115,9 @@ export const CustomOverlayProps = () => {
       </ActionMenu>
     </div>
   )
-}
+})
 
-export const FullScreen = () => {
+export const FullScreen = meta.story(() => {
   const [open, setOpen] = React.useState(false)
 
   return (
@@ -144,9 +144,9 @@ export const FullScreen = () => {
       </ActionMenu>
     </div>
   )
-}
+})
 
-export const ControlledMenu = () => {
+export const ControlledMenu = meta.story(() => {
   const [actionFired, fireAction] = React.useState('')
   const onSelect = (name: string) => fireAction(name)
 
@@ -201,9 +201,9 @@ export const ControlledMenu = () => {
       </ActionMenu>
     </>
   )
-}
+})
 
-export const PreventFocusOnClose: StoryObj = {
+export const PreventFocusOnClose = meta.story({
   render: function PreventFocusOnCloseExample() {
     const [open, setOpen] = React.useState(false)
     const [preview, setPreview] = React.useState(false)
@@ -261,9 +261,9 @@ export const PreventFocusOnClose: StoryObj = {
     await expect(editor.selectionStart).toBe(selectionStart)
     await expect(editor.selectionEnd).toBe(selectionEnd)
   },
-}
+})
 
-export const ShortcutMenu = () => {
+export const ShortcutMenu = meta.story(() => {
   const [open, setOpen] = React.useState(false)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
 
@@ -330,7 +330,7 @@ export const ShortcutMenu = () => {
       </ActionMenu>
     </>
   )
-}
+})
 
 const ListItemWithContextMenu = ({children}: {children: string}) => {
   const [open, setOpen] = React.useState(false)
@@ -377,7 +377,7 @@ const ListItemWithContextMenu = ({children}: {children: string}) => {
   )
 }
 
-export const ContextMenu = () => {
+export const ContextMenu = meta.story(() => {
   return (
     <>
       <div>Right click the list items below to see the context menu</div>
@@ -389,9 +389,9 @@ export const ContextMenu = () => {
       </ul>
     </>
   )
-}
+})
 
-export const CustomAnchor = () => (
+export const CustomAnchor = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Anchor>
       <IconButton icon={KebabHorizontalIcon} aria-label="Open menu" />
@@ -418,9 +418,9 @@ export const CustomAnchor = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const CustomAnchorId = () => (
+export const CustomAnchorId = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Anchor id="custom-anchor-id">
       <IconButton icon={KebabHorizontalIcon} aria-label="Open menu" />
@@ -447,9 +447,9 @@ export const CustomAnchorId = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const MixedSelection = () => {
+export const MixedSelection = meta.story(() => {
   const [selectedIndex, setSelectedIndex] = React.useState<number | null>(1)
 
   const options = [
@@ -496,9 +496,9 @@ export const MixedSelection = () => {
       </ActionMenu.Overlay>
     </ActionMenu>
   )
-}
+})
 
-export const MultipleSections = () => {
+export const MultipleSections = meta.story(() => {
   const items = [{name: 'Show code folding buttons'}, {name: 'Wrap lines'}, {name: 'Center content'}]
 
   const [selectedMilestone, setSelectedMilestone] = React.useState<(typeof items)[0] | undefined>(items[0])
@@ -544,9 +544,9 @@ export const MultipleSections = () => {
       </ActionMenu.Overlay>
     </ActionMenu>
   )
-}
+})
 
-export const DelayedMenuClose = () => {
+export const DelayedMenuClose = meta.story(() => {
   const [open, setOpen] = React.useState(false)
   const [copyLinkSuccess, setCopyLinkSuccess] = React.useState(false)
   const onSelect = (event: React.MouseEvent | React.KeyboardEvent) => {
@@ -576,9 +576,9 @@ export const DelayedMenuClose = () => {
       </ActionMenu>
     </>
   )
-}
+})
 
-export const OnRightSide = () => (
+export const OnRightSide = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button>Open menu</ActionMenu.Button>
     <ActionMenu.Overlay width="medium" side="outside-right">
@@ -603,9 +603,9 @@ export const OnRightSide = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const SettingMaxHeight = () => {
+export const SettingMaxHeight = meta.story(() => {
   return (
     <ActionMenu>
       <ActionMenu.Button>Open menu</ActionMenu.Button>
@@ -620,9 +620,9 @@ export const SettingMaxHeight = () => {
       </ActionMenu.Overlay>
     </ActionMenu>
   )
-}
+})
 
-export const OnlyInactiveItems = () => (
+export const OnlyInactiveItems = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button inactive>Open menu</ActionMenu.Button>
     <ActionMenu.Overlay width="auto">
@@ -676,9 +676,9 @@ export const OnlyInactiveItems = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const DynamicAnchorSides = () => {
+export const DynamicAnchorSides = meta.story(() => {
   const [currentSide, setCurrentSide] = React.useState<AnchorSide>('outside-bottom')
   const [updatedSide, setUpdatedSide] = React.useState<AnchorPosition>()
 
@@ -723,9 +723,9 @@ export const DynamicAnchorSides = () => {
       </div>
     </>
   )
-}
+})
 
-export const InsideDialog = () => {
+export const InsideDialog = meta.story(() => {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   const onDialogClose = useCallback(() => setIsDialogOpen(false), [])
@@ -824,9 +824,9 @@ export const InsideDialog = () => {
       )}
     </div>
   )
-}
+})
 
-export const CenteredOnPage = () => {
+export const CenteredOnPage = meta.story(() => {
   const [open, setOpen] = React.useState(false)
 
   return (
@@ -857,9 +857,9 @@ export const CenteredOnPage = () => {
       </ActionMenu>
     </div>
   )
-}
+})
 
-export const TwoActionMenus = () => {
+export const TwoActionMenus = meta.story(() => {
   return (
     <div style={{display: 'flex', gap: '1rem', padding: '1rem'}}>
       <ActionMenu>
@@ -916,4 +916,4 @@ export const TwoActionMenus = () => {
       </ActionMenu>
     </div>
   )
-}
+})

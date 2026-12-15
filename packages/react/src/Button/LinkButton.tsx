@@ -3,7 +3,10 @@ import type {LinkButtonProps as BaseLinkButtonProps, ButtonProps} from './types'
 import {ButtonBase} from './ButtonBase'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
-export type LinkButtonProps = BaseLinkButtonProps & ButtonProps
+type LinkButtonOwnProps = BaseLinkButtonProps & ButtonProps
+
+export type LinkButtonProps = LinkButtonOwnProps &
+  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkButtonOwnProps>
 
 const LinkButton = forwardRef(({children, as: Component = 'a', ...props}, forwardedRef): JSX.Element => {
   return (
@@ -11,6 +14,6 @@ const LinkButton = forwardRef(({children, as: Component = 'a', ...props}, forwar
       {children}
     </ButtonBase>
   )
-}) as PolymorphicForwardRefComponent<'a', LinkButtonProps>
+}) as PolymorphicForwardRefComponent<'a', LinkButtonOwnProps>
 
 export {LinkButton}

@@ -19,22 +19,31 @@ export type CardProps<As extends CardAs = 'div'> = PolymorphicProps<
     /** Internal padding: none (0px), condensed (8px), regular (16px), spacious (24px), normal (24px, or 16px in compact layout). @default 'normal' */
     padding?: 'none' | 'condensed' | 'regular' | 'spacious' | 'normal'
 
-    /** Whether to show the card's shadow. @default true */
+    /**
+     * Whether to show the Card shadow. Set to false for a bordered, shadowless card in dense dashboards.
+     * @default true
+     */
     shadow?: boolean
 
-    /** Border radius. @default 'large' */
+    /**
+     * Controls the border radius of the Card.
+     * @default 'large'
+     */
     borderRadius?: 'medium' | 'large'
 
     /**
-     * Layout of the card. `compact` uses tighter spacing, removes the icon
-     * background container, and renders a smaller title.
+     * Layout of the card. `compact` places the icon beside the content, removes its background container, and uses a
+     * smaller heading and tighter spacing.
      * @default 'default'
      */
     layout?: 'default' | 'compact'
 
     /**
-     * Card contents. Provide either `Card.*` subcomponents (e.g. `Card.Heading`,
-     * `Card.Description`, `Card.Metadata`) or custom content.
+     * The contents of the card. Provide either direct `Card.*` subcomponents (for example `Card.Heading`,
+     * `Card.Description`, `Card.Metadata`) for the predefined layout or a custom wrapper for free-form composition.
+     * A custom wrapper fills the available card height, allowing a flex-column body with margin-top: auto on footer
+     * actions. Grid parents stretch cards by default; when cards are wrapped in list items, consumers must also make
+     * the cards fill those items. A card with no children will not render.
      */
     children: React.ReactNode
   }
@@ -43,24 +52,55 @@ export type CardProps<As extends CardAs = 'div'> = PolymorphicProps<
 type HeadingLevel = 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
 type LinkProps = React.ComponentPropsWithoutRef<'a'> & {
-  /** Destination for the link. */
+  /**
+   * Navigation destination. Place Card.Link inside Card.Heading. The native link supplies keyboard activation,
+   * modifier-click, and browser context menus. Set fullCardHitArea to extend its hit area over the card; use only one
+   * expanded Card.Link or Card.Button per card. Do not nest interactive controls inside the link. Secondary native
+   * controls can be placed in Card.Action, Card.Metadata, or custom headers and footers; Card layers them above the
+   * expanded hit area. When fullCardHitArea is enabled, keep wrappers between the link and Card unpositioned, and note
+   * that other card text cannot be selected with a pointer. Leave fullCardHitArea disabled when text selection is
+   * needed.
+   */
   href: string
-  /** Expand the link's hit area over the entire card. @default false */
+  /**
+   * Expand the link's hit area over the entire card, with card-wide hover and keyboard focus indicators. By default,
+   * only the link itself is clickable and receives a focus ring.
+   * @default false
+   */
   fullCardHitArea?: boolean
+  /**
+   * Descriptive link text, used as the accessible name rather than the entire card contents. Accepts native anchor
+   * attributes and forwards its ref to the anchor.
+   */
   children: React.ReactNode
 }
 
 type ButtonProps = React.ComponentPropsWithoutRef<'button'> & {
-  /** Expand the button's hit area over the entire card. @default false */
+  /**
+   * Expand the button's hit area over the entire card, with card-wide hover and keyboard focus indicators. By default,
+   * only the button itself is clickable and receives a focus ring.
+   * @default false
+   */
   fullCardHitArea?: boolean
+  /**
+   * Descriptive action text. Place Card.Button inside Card.Heading for an action that does not navigate. The native
+   * button supplies Enter/Space activation and disabled behavior. Consumers provide the accessible name and onClick
+   * handler. Set fullCardHitArea for a whole-card action; use only one expanded Card.Link or Card.Button per card. Put
+   * secondary controls outside the button, in Card.Action, Card.Metadata, or custom headers and footers. When
+   * fullCardHitArea is enabled, keep wrappers between the button and Card unpositioned. Accepts native button
+   * attributes and forwards its ref to the button.
+   */
   children: React.ReactNode
 }
 
 type HeadingProps = React.ComponentPropsWithoutRef<'h3'> & {
   /**
-   * The heading level to render. Defaults to 'h3'.
+   * The heading level to render. When the parent Card uses `as="section"`, the heading's `id` is automatically wired
+   * to the section's `aria-labelledby`.
+   * @default 'h3'
    */
   as?: HeadingLevel
+  /** The heading content. */
   children: React.ReactNode
 }
 
@@ -89,7 +129,8 @@ type ImageProps = React.ComponentPropsWithoutRef<'img'> & {
    */
   src: string
   /**
-   * Alt text for accessibility
+   * Alt text for accessibility. Defaults to an empty string, which marks the image as decorative.
+   * @default ''
    */
   alt?: string
 }
@@ -220,9 +261,14 @@ CardComponent.displayName = 'Card'
 
 const CardImpl = fixedForwardRef(CardComponent)
 
-function CardIcon({icon: IconComponent, 'aria-label': ariaLabel, className}: IconProps) {
+/** The ref targets the span containing the icon. */
+const CardIcon = forwardRef<HTMLSpanElement, IconProps>(function CardIcon(
+  {icon: IconComponent, 'aria-label': ariaLabel, className},
+  ref,
+) {
   return (
     <span
+      ref={ref}
       className={clsx(classes.CardIcon, className)}
       data-component="Card.Icon"
       role={ariaLabel ? 'img' : undefined}
@@ -232,15 +278,26 @@ function CardIcon({icon: IconComponent, 'aria-label': ariaLabel, className}: Ico
       <IconComponent />
     </span>
   )
-}
+})
 
 CardIcon.displayName = 'Card.Icon'
 
-function CardImage({src, alt = '', className, ...rest}: ImageProps) {
+/** The ref targets the image element. */
+const CardImage = forwardRef<HTMLImageElement, ImageProps>(function CardImage(
+  {src, alt = '', className, ...rest},
+  ref,
+) {
   return (
-    <img {...rest} src={src} alt={alt} className={clsx(classes.CardImage, className)} data-component="Card.Image" />
+    <img
+      {...rest}
+      ref={ref}
+      src={src}
+      alt={alt}
+      className={clsx(classes.CardImage, className)}
+      data-component="Card.Image"
+    />
   )
-}
+})
 
 CardImage.displayName = 'Card.Image'
 

@@ -18,8 +18,12 @@ type AutocompleteOverlayInternalProps = {
   menuAnchorRef?: React.RefObject<HTMLElement>
   /**
    * Props to be spread on the internal `Overlay` component.
+   * @deprecated Pass `Overlay` props directly to `Autocomplete.Overlay` instead.
    */
   overlayProps?: Partial<OverlayProps>
+  /**
+   * Content rendered inside the overlay, usually an `Autocomplete.Menu`.
+   */
   children?: React.ReactNode
 } & Partial<OverlayProps> &
   Pick<React.AriaAttributes, 'aria-labelledby'> // TODO: consider making 'aria-labelledby' required

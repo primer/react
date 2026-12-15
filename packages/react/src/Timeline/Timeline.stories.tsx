@@ -1,4 +1,4 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React from 'react'
 import {useArgs} from 'storybook/preview-api'
 import type {ComponentProps} from '../utils/types'
@@ -42,7 +42,6 @@ import {
   UnlockIcon,
   XCircleIcon,
 } from '@primer/octicons-react'
-import {FeatureFlags} from '../FeatureFlags'
 import Text from '../Text'
 import {Examples} from './internal/timelineStoryHelpers'
 import {
@@ -55,7 +54,7 @@ import {
 } from './internal/timelinePlaygroundData'
 import classes from './Timeline.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline',
   component: Timeline,
   subcomponents: {
@@ -71,10 +70,12 @@ export default {
     // prop that isn't useful in the Playground. Hide both from the controls panel.
     clipSidebar: {table: {disable: true}},
     className: {table: {disable: true}},
+    children: {control: false},
   },
-} as Meta<ComponentProps<typeof Timeline>>
+  args: {children: null},
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge>
@@ -95,7 +96,7 @@ export const Default = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
 // Helpers for the Event Playground (declared above the story export).
 // The story-level JSDoc lives on the `EventPlayground` export so Storybook attaches it
@@ -285,118 +286,251 @@ type TimestampPreset =
 // avatar (via `Timeline.Avatar`) has room to display. The gutter wrapper is only
 // needed because the playground is a standalone demo — in product code the page
 // layout typically provides the gutter already.
-export const EventPlayground: StoryFn<PlaygroundArgs> = args => {
-  const Icon = BADGE_ICONS[args.badgeIcon]
-  const isAppLike = args.actorType === 'bot' || args.actorType === 'app'
-  // Allow the `actorAvatarSrc` control to override the default user avatar; for
-  // bot/app/copilot we always use the matching default since those represent the
-  // GitHub App identity rather than an arbitrary user.
-  const avatarSrc =
-    args.actorType === 'user' && args.actorAvatarSrc ? args.actorAvatarSrc : ACTOR_AVATARS[args.actorType]
-  // Bot and Copilot actor types use baked-in canonical names; user and app are editable.
-  // Fall back to a placeholder when the user clears the field entirely so the actor link
-  // always has accessible text (an empty <Link> would fail axe's link-name check).
-  // The cast is needed because Storybook hides the `actorName` arg entirely when
-  // `actorType` is `copilot` (via the conditional argType), but our type says it's a string.
-  const customActorName = (args.actorName as string | undefined)?.trim() || 'Unknown actor'
-  const resolvedActorName = BAKED_ACTOR_NAMES[args.actorType] ?? customActorName
-  // Anchor "now" to first render so timestamps don't drift as the user toggles controls.
-  const [now] = React.useState(() => Date.now())
-  // Defensive fallback in case Storybook resets `eventTimestamp` to no value ("Choose option")
-  // or restores a stale value from the URL that no longer exists in `TIMESTAMP_PRESETS`.
-  // The `in` check is needed because the typed lookup would otherwise narrow to never-undefined.
-  const timestampPreset =
-    args.eventTimestamp in TIMESTAMP_PRESETS
-      ? TIMESTAMP_PRESETS[args.eventTimestamp]
-      : TIMESTAMP_PRESETS['Relative (now)']
-  const timestampDate = new Date(now - timestampPreset.offsetMs)
-  const isCustomApp = args.appPreset === 'Custom App'
-  // Defensive fallback in case Storybook restores a stale `appPreset` from the URL
-  // that no longer exists in `APP_PRESETS` (e.g. after removing a preset like 'Renovate').
-  // The `in` check is needed because the typed lookup would otherwise narrow to never-undefined.
-  const resolvedAppPreset = args.appPreset in APP_PRESETS ? APP_PRESETS[args.appPreset] : APP_PRESETS['GitHub Actions']
-  const appName = isCustomApp ? args.customAppName : resolvedAppPreset.name
-  const appAvatar = isCustomApp ? args.customAppAvatar : resolvedAppPreset.avatar
+export const EventPlayground = meta.type<{args: PlaygroundArgs}>().story({
+  render: args => {
+    const Icon = BADGE_ICONS[args.badgeIcon]
+    const isAppLike = args.actorType === 'bot' || args.actorType === 'app'
+    // Allow the `actorAvatarSrc` control to override the default user avatar; for
+    // bot/app/copilot we always use the matching default since those represent the
+    // GitHub App identity rather than an arbitrary user.
+    const avatarSrc =
+      args.actorType === 'user' && args.actorAvatarSrc ? args.actorAvatarSrc : ACTOR_AVATARS[args.actorType]
+    // Bot and Copilot actor types use baked-in canonical names; user and app are editable.
+    // Fall back to a placeholder when the user clears the field entirely so the actor link
+    // always has accessible text (an empty <Link> would fail axe's link-name check).
+    // The cast is needed because Storybook hides the `actorName` arg entirely when
+    // `actorType` is `copilot` (via the conditional argType), but our type says it's a string.
+    const customActorName = (args.actorName as string | undefined)?.trim() || 'Unknown actor'
+    const resolvedActorName = BAKED_ACTOR_NAMES[args.actorType] ?? customActorName
+    // Anchor "now" to first render so timestamps don't drift as the user toggles controls.
+    const [now] = React.useState(() => Date.now())
+    // Defensive fallback in case Storybook resets `eventTimestamp` to no value ("Choose option")
+    // or restores a stale value from the URL that no longer exists in `TIMESTAMP_PRESETS`.
+    // The `in` check is needed because the typed lookup would otherwise narrow to never-undefined.
+    const timestampPreset =
+      args.eventTimestamp in TIMESTAMP_PRESETS
+        ? TIMESTAMP_PRESETS[args.eventTimestamp]
+        : TIMESTAMP_PRESETS['Relative (now)']
+    const timestampDate = new Date(now - timestampPreset.offsetMs)
+    const isCustomApp = args.appPreset === 'Custom App'
+    // Defensive fallback in case Storybook restores a stale `appPreset` from the URL
+    // that no longer exists in `APP_PRESETS` (e.g. after removing a preset like 'Renovate').
+    // The `in` check is needed because the typed lookup would otherwise narrow to never-undefined.
+    const resolvedAppPreset =
+      args.appPreset in APP_PRESETS ? APP_PRESETS[args.appPreset] : APP_PRESETS['GitHub Actions']
+    const appName = isCustomApp ? args.customAppName : resolvedAppPreset.name
+    const appAvatar = isCustomApp ? args.customAppAvatar : resolvedAppPreset.avatar
 
-  let timestampNode: React.ReactNode
-  if (timestampPreset.mode === 'literal') {
-    timestampNode = timestampPreset.text
-  } else if (timestampPreset.mode === 'relative') {
-    timestampNode = <RelativeTime date={timestampDate} format="relative" />
-  } else if (timestampPreset.mode === 'today') {
-    timestampNode = `Today ${TIME_ONLY_FORMATTER.format(timestampDate)}`
-  } else {
-    timestampNode = FULL_TIMESTAMP_FORMATTER.format(timestampDate)
-  }
+    let timestampNode: React.ReactNode
+    if (timestampPreset.mode === 'literal') {
+      timestampNode = timestampPreset.text
+    } else if (timestampPreset.mode === 'relative') {
+      timestampNode = <RelativeTime date={timestampDate} format="relative" />
+    } else if (timestampPreset.mode === 'today') {
+      timestampNode = `Today ${TIME_ONLY_FORMATTER.format(timestampDate)}`
+    } else {
+      timestampNode = FULL_TIMESTAMP_FORMATTER.format(timestampDate)
+    }
 
-  return (
-    <div className={`${classes.RealisticTimeline} ${classes.LeftRailGutter}`}>
-      <Timeline>
-        <Timeline.Item
-          data-event-scope={args.eventScope}
-          data-event-type={args.eventType || undefined}
-          data-actor-type={DATA_ACTOR_TYPE[args.actorType]}
-        >
-          {args.actorSize === 'large' && (
-            <Timeline.Avatar>
-              <Avatar size={40} square={isAppLike} src={avatarSrc} alt="" />
-            </Timeline.Avatar>
-          )}
-          <Timeline.Badge variant={args.badgeVariant === 'none' ? undefined : args.badgeVariant}>
-            {/* Decorative: the badge icon visually reinforces the summary text. Hiding it from
-                AT avoids announcing developer-facing icon names like "git-commit" or "x-circle". */}
-            <Icon aria-hidden="true" />
-          </Timeline.Badge>
-          <Timeline.Body>
-            {args.actorSize === 'small' && (
-              <Avatar className={classes.SmallActorAvatar} size={20} square={isAppLike} src={avatarSrc} alt="" />
+    return (
+      <div className={`${classes.RealisticTimeline} ${classes.LeftRailGutter}`}>
+        <Timeline>
+          <Timeline.Item
+            data-event-scope={args.eventScope}
+            data-event-type={args.eventType || undefined}
+            data-actor-type={DATA_ACTOR_TYPE[args.actorType]}
+          >
+            {args.actorSize === 'large' && (
+              <Timeline.Avatar>
+                <Avatar size={40} square={isAppLike} src={avatarSrc} alt="" />
+              </Timeline.Avatar>
             )}
-            <Link href="#" muted className={classes.ActorName}>
-              {resolvedActorName}
-            </Link>{' '}
-            {args.summaryText}{' '}
-            {/* Force the always-underlined link treatment that mirrors the GitHub a11y
-                setting `data-a11y-link-underlines='true'`. Wrapping with `inline muted`
-                gives us muted color + persistent underline for the timestamp + app name. */}
-            <span data-a11y-link-underlines="true">
-              <Link href="#" inline muted>
-                {timestampNode}
-              </Link>
-              {args.viaApp && appName ? (
-                <>
-                  {' \u2014 with '}
-                  {appAvatar ? <Avatar className={classes.AppAvatar} size={16} square src={appAvatar} alt="" /> : null}
-                  <Link href="#" inline muted className={classes.AppName}>
-                    {appName}
-                  </Link>
-                </>
-              ) : null}
-            </span>
-            {args.showNote && args.noteText ? <div className={classes.Note}>{args.noteText}</div> : null}
-          </Timeline.Body>
-          {args.showActions &&
-            (args.actionsPreset === 'Two buttons' ? (
-              <Timeline.Actions>
-                <Button size="small">View details</Button>
-                <Button size="small">Revert</Button>
-              </Timeline.Actions>
-            ) : (
-              <Timeline.Actions>
-                <Button size="small">Compare</Button>
-              </Timeline.Actions>
-            ))}
-        </Timeline.Item>
-      </Timeline>
-    </div>
-  )
-}
-
-EventPlayground.parameters = {
-  // Compact Controls panel (no inline Description / Default columns). The story-level
-  // JSDoc on the EventPlayground export plus the auto-generated props table on the Docs tab
-  // cover the longer-form context.
-  controls: {expanded: false},
-}
+            <Timeline.Badge variant={args.badgeVariant === 'none' ? undefined : args.badgeVariant}>
+              {/* Decorative: the badge icon visually reinforces the summary text. Hiding it from
+                  AT avoids announcing developer-facing icon names like "git-commit" or "x-circle". */}
+              <Icon aria-hidden="true" />
+            </Timeline.Badge>
+            <Timeline.Body>
+              {args.actorSize === 'small' && (
+                <Avatar className={classes.SmallActorAvatar} size={20} square={isAppLike} src={avatarSrc} alt="" />
+              )}
+              <Link href="#" muted className={classes.ActorName}>
+                {resolvedActorName}
+              </Link>{' '}
+              {args.summaryText}{' '}
+              {/* Force the always-underlined link treatment that mirrors the GitHub a11y
+                  setting `data-a11y-link-underlines='true'`. Wrapping with `inline muted`
+                  gives us muted color + persistent underline for the timestamp + app name. */}
+              <span data-a11y-link-underlines="true">
+                <Link href="#" inline muted>
+                  {timestampNode}
+                </Link>
+                {args.viaApp && appName ? (
+                  <>
+                    {' \u2014 with '}
+                    {appAvatar ? (
+                      <Avatar className={classes.AppAvatar} size={16} square src={appAvatar} alt="" />
+                    ) : null}
+                    <Link href="#" inline muted className={classes.AppName}>
+                      {appName}
+                    </Link>
+                  </>
+                ) : null}
+              </span>
+              {args.showNote && args.noteText ? <div className={classes.Note}>{args.noteText}</div> : null}
+            </Timeline.Body>
+            {args.showActions &&
+              (args.actionsPreset === 'Two buttons' ? (
+                <Timeline.Actions>
+                  <Button size="small">View details</Button>
+                  <Button size="small">Revert</Button>
+                </Timeline.Actions>
+              ) : (
+                <Timeline.Actions>
+                  <Button size="small">Compare</Button>
+                </Timeline.Actions>
+              ))}
+          </Timeline.Item>
+        </Timeline>
+      </div>
+    )
+  },
+  parameters: {
+    // Compact Controls panel (no inline Description / Default columns). The story-level
+    // JSDoc on the EventPlayground export plus the auto-generated props table on the Docs tab
+    // cover the longer-form context.
+    controls: {expanded: false},
+  },
+  decorators: [
+    (Story, context) => {
+      const [args, updateArgs] = useArgs<PlaygroundArgs>()
+      const previousActorType = React.useRef(args.actorType)
+      React.useEffect(() => {
+        if (args.actorType !== previousActorType.current) {
+          previousActorType.current = args.actorType
+          updateArgs({actorName: DEFAULT_ACTOR_NAMES[args.actorType]})
+        }
+      }, [args.actorType, updateArgs])
+      return <Story {...context} />
+    },
+  ],
+  args: {
+    actorSize: 'small',
+    actorType: 'user',
+    actorAvatarSrc: 'https://avatars.githubusercontent.com/u/92997159?v=4',
+    actorName: 'monalisa',
+    badgeVariant: 'none',
+    badgeIcon: 'git-commit',
+    summaryText: 'performed an action',
+    eventTimestamp: 'Relative (now)',
+    viaApp: false,
+    appPreset: 'GitHub Actions',
+    customAppName: 'My GitHub App',
+    customAppAvatar: 'https://avatars.githubusercontent.com/in/15368?v=4',
+    showNote: false,
+    noteText: 'Additional context or details',
+    showActions: false,
+    actionsPreset: 'Single button' as ActionsPreset,
+    eventScope: 'issue',
+    eventType: '',
+  },
+  argTypes: {
+    actorSize: {
+      control: {type: 'inline-radio'},
+      options: ['small', 'large'],
+      table: {category: 'Actor'},
+    },
+    actorType: {
+      control: {type: 'select'},
+      options: ['user', 'bot', 'app', 'copilot'],
+      description:
+        '`bot` and `copilot` use baked-in canonical names (`dependabot`, `Copilot`); `user` and `app` allow a custom name and avatar. Emitted `data-actor-type` is `user` for the user preset, otherwise `bot`.',
+      table: {category: 'Actor'},
+    },
+    actorAvatarSrc: {
+      control: {type: 'text'},
+      if: {arg: 'actorType', eq: 'user'},
+      table: {category: 'Actor'},
+    },
+    actorName: {
+      control: {type: 'text'},
+      // Hide entirely for `copilot` (the name is fixed and not editable). For `bot` the
+      // field stays visible but its value is auto-synced to `dependabot` by the decorator
+      // below — users can edit from there if they want a different bot identity.
+      if: {arg: 'actorType', neq: 'copilot'},
+      table: {category: 'Actor'},
+    },
+    badgeIcon: {
+      control: {type: 'select'},
+      options: Object.keys(BADGE_ICONS) as BadgeIconName[],
+      table: {category: 'Badge'},
+    },
+    badgeVariant: {
+      control: {type: 'select'},
+      options: ['none', ...TimelineBadgeVariants],
+      table: {category: 'Badge'},
+    },
+    summaryText: {control: {type: 'text'}, table: {category: 'Event'}},
+    eventTimestamp: {
+      control: {type: 'select'},
+      options: Object.keys(TIMESTAMP_PRESETS) as TimestampPreset[],
+      table: {category: 'Event'},
+    },
+    showNote: {control: {type: 'boolean'}, table: {category: 'Optional content'}},
+    noteText: {
+      control: {type: 'text'},
+      if: {arg: 'showNote', truthy: true},
+      table: {category: 'Optional content'},
+    },
+    viaApp: {
+      control: {type: 'boolean'},
+      description: 'PR-specific in real usage. On Issues and other timelines, an app is the primary actor instead.',
+      table: {category: 'Optional content'},
+    },
+    appPreset: {
+      control: {type: 'select'},
+      options: Object.keys(APP_PRESETS) as AppPreset[],
+      if: {arg: 'viaApp', truthy: true},
+      table: {category: 'Optional content'},
+    },
+    customAppName: {
+      control: {type: 'text'},
+      if: {arg: 'appPreset', eq: 'Custom App'},
+      table: {category: 'Optional content'},
+    },
+    customAppAvatar: {
+      control: {type: 'text'},
+      if: {arg: 'appPreset', eq: 'Custom App'},
+      table: {category: 'Optional content'},
+    },
+    showActions: {
+      control: {type: 'boolean'},
+      description: 'Renders a `Timeline.Actions` slot with right-aligned buttons.',
+      table: {category: 'Optional content'},
+    },
+    actionsPreset: {
+      control: {type: 'select'},
+      options: [...ACTIONS_PRESETS],
+      if: {arg: 'showActions', truthy: true},
+      table: {category: 'Optional content'},
+    },
+    // Write-only DOM-level attributes that don't drive any visual state on their own.
+    // Descriptions are useful here because the controls' purpose isn't visually obvious.
+    eventScope: {
+      control: {type: 'select'},
+      options: ['pull', 'issue', 'dependabot', 'code-scanning', 'secret-scanning', 'license-compliance'],
+      description:
+        'Sets `data-event-scope` on the Timeline.Item. Identifies which timeline an event belongs to. Reserved for Phase 4 filtering work.',
+      table: {category: 'DOM attributes'},
+    },
+    eventType: {
+      control: {type: 'text'},
+      description:
+        'Sets `data-event-type` on the Timeline.Item (e.g. `assigned`, `merged`, `subscribed`). Reserved for Phase 4 filtering and summary-event rollups.',
+      table: {category: 'DOM attributes'},
+    },
+  },
+})
 
 // Per-type default actor names. Used by the decorator below to keep the
 // `actorName` field in sync with `actorType` changes (e.g. user picks `bot`
@@ -406,141 +540,6 @@ const DEFAULT_ACTOR_NAMES: Record<PlaygroundArgs['actorType'], string> = {
   bot: 'dependabot',
   app: 'GitHub Actions',
   copilot: 'Copilot',
-}
-
-// Sync the visible `actorName` field whenever `actorType` changes, so the field
-// reflects a sensible default for the new type rather than carrying over a value
-// from the previous type. Users can still edit the field from there.
-EventPlayground.decorators = [
-  (Story, context) => {
-    const [args, updateArgs] = useArgs<PlaygroundArgs>()
-    const previousActorType = React.useRef(args.actorType)
-    React.useEffect(() => {
-      if (args.actorType !== previousActorType.current) {
-        previousActorType.current = args.actorType
-        updateArgs({actorName: DEFAULT_ACTOR_NAMES[args.actorType]})
-      }
-    }, [args.actorType, updateArgs])
-    return <Story {...context} />
-  },
-]
-
-EventPlayground.args = {
-  actorSize: 'small',
-  actorType: 'user',
-  actorAvatarSrc: 'https://avatars.githubusercontent.com/u/92997159?v=4',
-  actorName: 'monalisa',
-  badgeVariant: 'none',
-  badgeIcon: 'git-commit',
-  summaryText: 'performed an action',
-  eventTimestamp: 'Relative (now)',
-  viaApp: false,
-  appPreset: 'GitHub Actions',
-  customAppName: 'My GitHub App',
-  customAppAvatar: 'https://avatars.githubusercontent.com/in/15368?v=4',
-  showNote: false,
-  noteText: 'Additional context or details',
-  showActions: false,
-  actionsPreset: 'Single button' as ActionsPreset,
-  eventScope: 'issue',
-  eventType: '',
-}
-
-EventPlayground.argTypes = {
-  actorSize: {
-    control: {type: 'inline-radio'},
-    options: ['small', 'large'],
-    table: {category: 'Actor'},
-  },
-  actorType: {
-    control: {type: 'select'},
-    options: ['user', 'bot', 'app', 'copilot'],
-    description:
-      '`bot` and `copilot` use baked-in canonical names (`dependabot`, `Copilot`); `user` and `app` allow a custom name and avatar. Emitted `data-actor-type` is `user` for the user preset, otherwise `bot`.',
-    table: {category: 'Actor'},
-  },
-  actorAvatarSrc: {
-    control: {type: 'text'},
-    if: {arg: 'actorType', eq: 'user'},
-    table: {category: 'Actor'},
-  },
-  actorName: {
-    control: {type: 'text'},
-    // Hide entirely for `copilot` (the name is fixed and not editable). For `bot` the
-    // field stays visible but its value is auto-synced to `dependabot` by the decorator
-    // below — users can edit from there if they want a different bot identity.
-    if: {arg: 'actorType', neq: 'copilot'},
-    table: {category: 'Actor'},
-  },
-  badgeIcon: {
-    control: {type: 'select'},
-    options: Object.keys(BADGE_ICONS) as BadgeIconName[],
-    table: {category: 'Badge'},
-  },
-  badgeVariant: {
-    control: {type: 'select'},
-    options: ['none', ...TimelineBadgeVariants],
-    table: {category: 'Badge'},
-  },
-  summaryText: {control: {type: 'text'}, table: {category: 'Event'}},
-  eventTimestamp: {
-    control: {type: 'select'},
-    options: Object.keys(TIMESTAMP_PRESETS) as TimestampPreset[],
-    table: {category: 'Event'},
-  },
-  showNote: {control: {type: 'boolean'}, table: {category: 'Optional content'}},
-  noteText: {
-    control: {type: 'text'},
-    if: {arg: 'showNote', truthy: true},
-    table: {category: 'Optional content'},
-  },
-  viaApp: {
-    control: {type: 'boolean'},
-    description: 'PR-specific in real usage. On Issues and other timelines, an app is the primary actor instead.',
-    table: {category: 'Optional content'},
-  },
-  appPreset: {
-    control: {type: 'select'},
-    options: Object.keys(APP_PRESETS) as AppPreset[],
-    if: {arg: 'viaApp', truthy: true},
-    table: {category: 'Optional content'},
-  },
-  customAppName: {
-    control: {type: 'text'},
-    if: {arg: 'appPreset', eq: 'Custom App'},
-    table: {category: 'Optional content'},
-  },
-  customAppAvatar: {
-    control: {type: 'text'},
-    if: {arg: 'appPreset', eq: 'Custom App'},
-    table: {category: 'Optional content'},
-  },
-  showActions: {
-    control: {type: 'boolean'},
-    description: 'Renders a `Timeline.Actions` slot with right-aligned buttons.',
-    table: {category: 'Optional content'},
-  },
-  actionsPreset: {
-    control: {type: 'select'},
-    options: [...ACTIONS_PRESETS],
-    if: {arg: 'showActions', truthy: true},
-    table: {category: 'Optional content'},
-  },
-  // Write-only DOM-level attributes that don't drive any visual state on their own.
-  // Descriptions are useful here because the controls' purpose isn't visually obvious.
-  eventScope: {
-    control: {type: 'select'},
-    options: ['pull', 'issue', 'dependabot', 'code-scanning', 'secret-scanning', 'license-compliance'],
-    description:
-      'Sets `data-event-scope` on the Timeline.Item. Identifies which timeline an event belongs to. Reserved for Phase 4 filtering work.',
-    table: {category: 'DOM attributes'},
-  },
-  eventType: {
-    control: {type: 'text'},
-    description:
-      'Sets `data-event-type` on the Timeline.Item (e.g. `assigned`, `merged`, `subscribed`). Reserved for Phase 4 filtering and summary-event rollups.',
-    table: {category: 'DOM attributes'},
-  },
 }
 
 // ============================================================================
@@ -626,23 +625,28 @@ const playgroundTypeControl = (surface: PlaygroundSurfaceId) => {
  * representative rows, mapping each to a `<Timeline.Item>` carrying the `data-*` event contract,
  * the same shape a future `Timeline.Filter` would consume.
  */
-export const TimelinePlayground: StoryFn<TimelinePlaygroundArgs> = args => {
-  // Defensive fallback in case Storybook restores a stale/empty `surface` from the URL.
-  const surface = args.surface in PLAYGROUND_SURFACES ? args.surface : 'code-scanning'
-  const surfaceDef = PLAYGROUND_SURFACES[surface]
-  const argKeys = PLAYGROUND_ARG_KEYS[surface]
-  const selectedCategories = (args[argKeys.categories] as PlaygroundCategoryId[] | undefined) ?? []
-  const selectedTypes = (args[argKeys.types] as string[] | undefined) ?? []
+export const TimelinePlayground = meta.type<{args: TimelinePlaygroundArgs}>().story({
+  parameters: {
+    controls: {expanded: false},
+  },
+  args: buildPlaygroundDefaults(),
+  argTypes: getPlaygroundArgTypes(),
+  render: args => {
+    // Defensive fallback in case Storybook restores a stale/empty `surface` from the URL.
+    const surface = args.surface in PLAYGROUND_SURFACES ? args.surface : 'code-scanning'
+    const surfaceDef = PLAYGROUND_SURFACES[surface]
+    const argKeys = PLAYGROUND_ARG_KEYS[surface]
+    const selectedCategories = (args[argKeys.categories] as PlaygroundCategoryId[] | undefined) ?? []
+    const selectedTypes = (args[argKeys.types] as string[] | undefined) ?? []
 
-  // Category -> type filtering lives here because `if:` gates a control on one arg's scalar
-  // value, not on array membership. Keep rows whose category and type are both selected for the
-  // active surface, then map to Timeline.Item rows (the future Timeline.Filter shape).
-  const visibleRows = playgroundEvents(surface, playgroundCategoryIds(surface)).filter(
-    event => selectedCategories.includes(event.category) && selectedTypes.includes(event.type),
-  )
+    // Category -> type filtering lives here because `if:` gates a control on one arg's scalar
+    // value, not on array membership. Keep rows whose category and type are both selected for the
+    // active surface, then map to Timeline.Item rows (the future Timeline.Filter shape).
+    const visibleRows = playgroundEvents(surface, playgroundCategoryIds(surface)).filter(
+      event => selectedCategories.includes(event.category) && selectedTypes.includes(event.type),
+    )
 
-  return (
-    <FeatureFlags flags={{primer_react_timeline_list_semantics: true}}>
+    return (
       <Examples>
         {visibleRows.length > 0 ? (
           <Timeline aria-label={surfaceDef.ariaLabel}>
@@ -673,18 +677,14 @@ export const TimelinePlayground: StoryFn<TimelinePlaygroundArgs> = args => {
           </Text>
         )}
       </Examples>
-    </FeatureFlags>
-  )
-}
-
-TimelinePlayground.parameters = {
-  controls: {expanded: false},
-}
+    )
+  },
+})
 
 // Default to the first surface with all of its categories and event types checked, so the story
 // renders a populated timeline on load. Generated from the surface ids so the per-surface
 // defaults can't drift from PLAYGROUND_SURFACES.
-const buildPlaygroundDefaults = (): TimelinePlaygroundArgs => {
+function buildPlaygroundDefaults(): TimelinePlaygroundArgs {
   const perSurface: Record<string, PlaygroundCategoryId[] | string[]> = {}
   for (const id of PLAYGROUND_SURFACE_IDS) {
     const argKeys = PLAYGROUND_ARG_KEYS[id]
@@ -694,24 +694,24 @@ const buildPlaygroundDefaults = (): TimelinePlaygroundArgs => {
   return {surface: 'code-scanning', ...perSurface} as TimelinePlaygroundArgs
 }
 
-TimelinePlayground.args = buildPlaygroundDefaults()
-
-TimelinePlayground.argTypes = {
-  surface: {
-    control: {type: 'inline-radio'},
-    options: PLAYGROUND_SURFACE_IDS,
-    description:
-      "Which surface's events to show. Switching it reveals that surface's category and event-type controls and hides the others.",
-    table: {category: 'Surface'},
-  },
-  codeScanningCategories: playgroundCategoryControl('code-scanning'),
-  codeScanningTypes: playgroundTypeControl('code-scanning'),
-  secretScanningCategories: playgroundCategoryControl('secret-scanning'),
-  secretScanningTypes: playgroundTypeControl('secret-scanning'),
-  dependabotCategories: playgroundCategoryControl('dependabot'),
-  dependabotTypes: playgroundTypeControl('dependabot'),
-  licenseComplianceCategories: playgroundCategoryControl('license-compliance'),
-  licenseComplianceTypes: playgroundTypeControl('license-compliance'),
-  issueCategories: playgroundCategoryControl('issue'),
-  issueTypes: playgroundTypeControl('issue'),
+function getPlaygroundArgTypes() {
+  return {
+    surface: {
+      control: {type: 'inline-radio' as const},
+      options: PLAYGROUND_SURFACE_IDS,
+      description:
+        "Which surface's events to show. Switching it reveals that surface's category and event-type controls and hides the others.",
+      table: {category: 'Surface'},
+    },
+    codeScanningCategories: playgroundCategoryControl('code-scanning'),
+    codeScanningTypes: playgroundTypeControl('code-scanning'),
+    secretScanningCategories: playgroundCategoryControl('secret-scanning'),
+    secretScanningTypes: playgroundTypeControl('secret-scanning'),
+    dependabotCategories: playgroundCategoryControl('dependabot'),
+    dependabotTypes: playgroundTypeControl('dependabot'),
+    licenseComplianceCategories: playgroundCategoryControl('license-compliance'),
+    licenseComplianceTypes: playgroundTypeControl('license-compliance'),
+    issueCategories: playgroundCategoryControl('issue'),
+    issueTypes: playgroundTypeControl('issue'),
+  }
 }

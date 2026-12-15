@@ -2,134 +2,27 @@ import type {ScrollIntoViewOptions} from '@primer/behaviors'
 import {scrollIntoView, FocusKeys} from '@primer/behaviors'
 import type {KeyboardEventHandler, JSX} from 'react'
 import type React from 'react'
-import {forwardRef, useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import type {TextInputProps} from '../TextInput'
-import {ActionList, type ActionListProps} from '../ActionList'
-import type {GroupedListProps, ListPropsBase, ItemInput, RenderItemFn} from './'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
+import {ActionList} from '../ActionList'
+import type {FilteredActionListProps, ItemInput} from './types'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {useId} from '../hooks/useId'
 import {useProvidedStateOrCreate} from '../hooks/useProvidedStateOrCreate'
 import useScrollFlash from '../hooks/useScrollFlash'
 import {VisuallyHidden} from '../VisuallyHidden'
-import type {FilteredActionListLoadingType} from './FilteredActionListLoaders'
 import {FilteredActionListLoadingTypes, FilteredActionListBodyLoader} from './FilteredActionListLoaders'
 import classes from './FilteredActionList.module.css'
 import Checkbox from '../Checkbox'
 import {ActionListContainerContext} from '../ActionList/ActionListContainerContext'
-import {isValidElementType} from 'react-is'
+import {MappedActionListItem} from '../internal/components/MappedActionListItem'
 import {useAnnouncements} from './useAnnouncements'
 import {clsx} from 'clsx'
 import {useVirtualizer} from '@tanstack/react-virtual'
-import {useMergedRefs, useProvidedRefOrCreate} from '../hooks'
-import {useFeatureFlag} from '../FeatureFlags'
+import {useMergedRefs} from '../hooks'
 import {FilteredActionListInput} from './FilteredActionListInput'
+export type {FilteredActionListProps} from './types'
 
 const menuScrollMargins: ScrollIntoViewOptions = {startMargin: 0, endMargin: 8}
-
-export interface FilteredActionListProps extends Partial<Omit<GroupedListProps, keyof ListPropsBase>>, ListPropsBase {
-  loading?: boolean
-  loadingType?: FilteredActionListLoadingType
-  placeholderText?: string
-  filterValue?: string
-  onFilterChange: (value: string, e: React.ChangeEvent<HTMLInputElement> | null) => void
-  onListContainerRefChanged?: (ref: HTMLElement | null) => void
-  onInputRefChanged?: (ref: React.RefObject<HTMLInputElement | null>) => void
-  /**
-   * A ref assigned to the scrollable container wrapping the ActionList
-   */
-  scrollContainerRef?: React.Ref<HTMLDivElement | null>
-  textInputProps?: Partial<Omit<TextInputProps, 'onChange'>>
-  inputRef?: React.RefObject<HTMLInputElement | null>
-  message?: React.ReactNode
-  messageText?: {
-    title: string
-    description: string
-  }
-  className?: string
-  announcementsEnabled?: boolean
-  fullScreenOnNarrow?: boolean
-  onSelectAllChange?: (checked: boolean) => void
-  /**
-   * Additional props to pass to the underlying ActionList component.
-   */
-  actionListProps?: Partial<ActionListProps>
-  /**
-   * Determines how keyboard focus behaves when navigating beyond the first or last item in the list.
-   *
-   * - `'stop'`: Focus will stop at the first or last item; further navigation in that direction will not move focus.
-   * - `'wrap'`: Focus will wrap around to the opposite end of the list when navigating past the boundaries (e.g., pressing Down on the last item moves focus to the first).
-   *
-   *  @default 'wrap'
-   */
-  focusOutBehavior?: 'stop' | 'wrap'
-  /**
-   * Callback function that is called when the active descendant changes.
-   *
-   * @param newActiveDescendant - The new active descendant element.
-   * @param previousActiveDescendant - The previous active descendant element.
-   * @param directlyActivated - Whether the active descendant was directly activated (e.g., by a keyboard event).
-   */
-  onActiveDescendantChanged?: (
-    newActiveDescendant: HTMLElement | undefined,
-    previousActiveDescendant: HTMLElement | undefined,
-    directlyActivated: boolean,
-  ) => void
-  /**
-   * Private API for use internally only. Adds the ability to switch between
-   * `active-descendant` and roving tabindex.
-   *
-   * By default, FilteredActionList uses `aria-activedescendant` to manage focus.
-   *
-   * Roving tabindex is an alternative focus management method that moves
-   * focus to the list items themselves instead of keeping focus on the input.
-   *
-   * Improper usage can lead to inaccessible experiences, so this prop should be used with caution.
-   *
-   * For usage, refer to the documentation:
-   *
-   * WAI-ARIA `aria-activedescendant`: https://www.w3.org/TR/wai-aria-1.2/#aria-activedescendant
-   *
-   * Roving Tabindex: https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex
-   *
-   * @default 'active-descendant'
-   */
-  _PrivateFocusManagement?: 'roving-tabindex' | 'active-descendant'
-  /**
-   * If true, disables selecting items when hovering over them with the mouse.
-   */
-  disableSelectOnHover?: boolean
-  /**
-   * If true, focus remains where it was and the user must interact to move focus.
-   * If false, sets initial focus to the first item in the list when rendered, enabling keyboard navigation immediately.
-   */
-  setInitialFocus?: boolean
-  /**
-   * Set to true to allow focus to move to elements that are dynamically prepended to the container.
-   * Default is false.
-   */
-  focusPrependedElements?: boolean
-  /**
-   * Determines the scroll behavior of the container when an item is focused.
-   *
-   * @default 'auto'
-   */
-  scrollBehavior?: ScrollBehavior
-  /**
-   * If true, enables client-side list virtualization. Only the visible items (plus a small
-   * overscan buffer) are rendered in the DOM, dramatically improving performance for large lists.
-   *
-   * This is a purely client-side optimization — it does not require server-side pagination.
-   * The consumer can still pass all items at once; the component will only render what is visible.
-   *
-   * Recommended for lists with more than 100 items.
-   *
-   * Note: Has no effect when `groupMetadata` is provided, as grouped lists are
-   * typically small enough not to need virtualization.
-   *
-   * @default false
-   */
-  virtualized?: boolean
-}
 
 export function FilteredActionList({
   loading = false,
@@ -190,25 +83,11 @@ export function FilteredActionList({
   const inputAndListContainerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement | null>(null)
 
-  const mergedRefEnabled = useFeatureFlag('primer_react_merged_forwarded_refs')
-
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const mergedScrollContainerRef = useMergedRefs(scrollContainerRef, providedScrollContainerRef)
-  // Feature-flag scaffolding for `primer_react_merged_forwarded_refs`.
-  // At graduation: remove the three declarations below, and replace all instances of `readScrollContainerRef` with `scrollContainerRef` and `appliedScrollContainerRef` with `mergedScrollContainerRef`.
-  const providedOrCreatedScrollContainerRef = useProvidedRefOrCreate<HTMLDivElement>(
-    providedScrollContainerRef as React.RefObject<HTMLDivElement>,
-  )
-  const readScrollContainerRef = mergedRefEnabled ? scrollContainerRef : providedOrCreatedScrollContainerRef
-  const appliedScrollContainerRef = mergedRefEnabled ? mergedScrollContainerRef : providedOrCreatedScrollContainerRef
 
   const inputRef = useRef<HTMLInputElement>(null)
   const mergedInputRef = useMergedRefs(inputRef, providedInputRef)
-  // Feature-flag scaffolding for `primer_react_merged_forwarded_refs`.
-  // At graduation: remove the three declarations below, and replace all instances of `readInputRef` with `inputRef` and `appliedInputRef` with `mergedInputRef`.
-  const providedOrCreatedInputRef = useProvidedRefOrCreate<HTMLInputElement>(providedInputRef)
-  const readInputRef = mergedRefEnabled ? inputRef : providedOrCreatedInputRef
-  const appliedInputRef = mergedRefEnabled ? mergedInputRef : providedOrCreatedInputRef
 
   const usingRovingTabindex = _PrivateFocusManagement === 'roving-tabindex'
   const [listContainerElement, setListContainerElement] = useState<HTMLUListElement | null>(null)
@@ -299,8 +178,8 @@ export function FilteredActionList({
   )
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent
-    onInputRefChanged?.(readInputRef)
-  }, [readInputRef, onInputRefChanged])
+    onInputRefChanged?.(inputRef)
+  }, [onInputRefChanged])
 
   // Matches the most common ActionList.Item height (single-line text + description).
   // Items are measured dynamically via `measureElement`, so this only affects the
@@ -310,7 +189,7 @@ export function FilteredActionList({
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: items.length,
-    getScrollElement: () => readScrollContainerRef.current,
+    getScrollElement: () => scrollContainerRef.current,
     estimateSize: () => DEFAULT_VIRTUAL_ITEM_HEIGHT,
     overscan: 10,
     enabled: isVirtualized,
@@ -348,7 +227,7 @@ export function FilteredActionList({
           focusableElementFilter: element => {
             return !(element instanceof HTMLInputElement)
           },
-          activeDescendantFocus: readInputRef,
+          activeDescendantFocus: inputRef,
           onActiveDescendantChanged: (current, previous, directlyActivated) => {
             activeDescendantRef.current = current
 
@@ -360,8 +239,8 @@ export function FilteredActionList({
               }
             }
 
-            if (current && readScrollContainerRef.current && (directlyActivated || focusPrependedElements)) {
-              scrollIntoView(current, readScrollContainerRef.current, {
+            if (current && scrollContainerRef.current && (directlyActivated || focusPrependedElements)) {
+              scrollIntoView(current, scrollContainerRef.current, {
                 ...menuScrollMargins,
                 behavior: scrollBehavior,
               })
@@ -378,13 +257,13 @@ export function FilteredActionList({
   )
 
   useEffect(() => {
-    if (activeDescendantRef.current && readScrollContainerRef.current) {
-      scrollIntoView(activeDescendantRef.current, readScrollContainerRef.current, {
+    if (activeDescendantRef.current && scrollContainerRef.current) {
+      scrollIntoView(activeDescendantRef.current, scrollContainerRef.current, {
         ...menuScrollMargins,
         behavior: scrollBehavior,
       })
     }
-  }, [items, readInputRef, readScrollContainerRef, scrollBehavior])
+  }, [items, scrollBehavior])
 
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
@@ -396,8 +275,8 @@ export function FilteredActionList({
 
       // Listen for focus changes within the container
       const handleFocusIn = (event: FocusEvent) => {
-        if (event.target === readInputRef.current || list.contains(event.target as Node)) {
-          setIsInputFocused(readInputRef.current && readInputRef.current === document.activeElement ? true : false)
+        if (event.target === inputRef.current || list.contains(event.target as Node)) {
+          setIsInputFocused(inputRef.current && inputRef.current === document.activeElement ? true : false)
         }
       }
 
@@ -407,27 +286,27 @@ export function FilteredActionList({
         inputAndListContainerElement.removeEventListener('focusin', handleFocusIn)
       }
     }
-  }, [items, readInputRef, listContainerElement, usingRovingTabindex]) // Re-run when items change to update active indicators
+  }, [items, listContainerElement, usingRovingTabindex]) // Re-run when items change to update active indicators
 
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (usingRovingTabindex && !loading) {
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
-      setIsInputFocused(readInputRef.current && readInputRef.current === document.activeElement ? true : false)
+      setIsInputFocused(inputRef.current && inputRef.current === document.activeElement ? true : false)
     }
-  }, [loading, readInputRef, usingRovingTabindex])
+  }, [loading, usingRovingTabindex])
 
   const onInputFocus = useAnnouncements(
     items,
     listRef,
-    readInputRef,
+    inputRef,
     announcementsEnabled,
     loading,
     messageText,
     _PrivateFocusManagement,
     filterValue,
   )
-  useScrollFlash(readScrollContainerRef)
+  useScrollFlash(scrollContainerRef)
 
   const handleSelectAllChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -438,10 +317,7 @@ export function FilteredActionList({
     [onSelectAllChange],
   )
 
-  // `current` is undefined rather than null for a callback ref while the merged refs flag is off,
-  // so the body loader is only shown once the scroll container has been read
-  const bodyLoaderHeight =
-    loading && loadingType.appearsInBody ? readScrollContainerRef.current?.clientHeight : undefined
+  const bodyLoaderHeight = loading && loadingType.appearsInBody ? scrollContainerRef.current?.clientHeight : undefined
   const showBodyLoader = bodyLoaderHeight !== undefined
   // The list is not rendered while the body shows a loader or a message, so the input must not reference it
   const isListRendered = !showBodyLoader && !message
@@ -585,7 +461,7 @@ export function FilteredActionList({
       data-component="FilteredActionList"
     >
       <FilteredActionListInput
-        inputRef={appliedInputRef}
+        inputRef={mergedInputRef}
         onInputFocus={onInputFocus}
         value={filterValue}
         onInputChange={onInputChange}
@@ -618,68 +494,10 @@ export function FilteredActionList({
           </label>
         </div>
       )}
-      {/* @ts-expect-error div needs a non nullable ref */}
-      <div ref={appliedScrollContainerRef} className={classes.Container}>
+      <div ref={mergedScrollContainerRef} className={classes.Container}>
         {getBodyContent()}
       </div>
     </div>
   )
 }
-const MappedActionListItem = forwardRef<HTMLLIElement, ItemInput & {renderItem?: RenderItemFn}>((item, ref) => {
-  // keep backward compatibility for renderItem
-  // escape hatch for custom Item rendering
-  if (typeof item.renderItem === 'function') return item.renderItem(item)
-
-  const {
-    id,
-    description,
-    descriptionVariant,
-    text,
-    trailingVisual: TrailingVisual,
-    leadingVisual: LeadingVisual,
-    trailingText,
-    trailingIcon: TrailingIcon,
-    onAction,
-    children,
-    ...rest
-  } = item
-
-  return (
-    <ActionList.Item
-      role="option"
-      // @ts-ignore - for now
-      onSelect={(e: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) => {
-        if (typeof onAction === 'function')
-          onAction(item, e as React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>)
-      }}
-      data-id={id}
-      ref={ref}
-      {...rest}
-    >
-      {LeadingVisual ? (
-        <ActionList.LeadingVisual>
-          <LeadingVisual />
-        </ActionList.LeadingVisual>
-      ) : null}
-      {children}
-      {text}
-      {description ? <ActionList.Description variant={descriptionVariant}>{description}</ActionList.Description> : null}
-      {TrailingVisual ? (
-        <ActionList.TrailingVisual>
-          {typeof TrailingVisual !== 'string' && isValidElementType(TrailingVisual) ? (
-            <TrailingVisual />
-          ) : (
-            TrailingVisual
-          )}
-        </ActionList.TrailingVisual>
-      ) : TrailingIcon || trailingText ? (
-        <ActionList.TrailingVisual>
-          {trailingText}
-          {TrailingIcon && <TrailingIcon />}
-        </ActionList.TrailingVisual>
-      ) : null}
-    </ActionList.Item>
-  )
-})
-
 FilteredActionList.displayName = 'FilteredActionList'

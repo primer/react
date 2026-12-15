@@ -16,14 +16,11 @@
       "props": [
         {
           "name": "as",
-          "type": "React.ElementType<React.PropsWithChildren<any>>",
-          "defaultValue": "summary",
-          "required": false,
-          "description": "HTML element to render summary as."
+          "derive": true
         },
         {
           "name": "children",
-          "type": "React.ReactNode"
+          "derive": true
         }
       ]
     }

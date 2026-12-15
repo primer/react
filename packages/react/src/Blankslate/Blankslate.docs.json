@@ -33,30 +33,23 @@
   "props": [
     {
       "name": "border",
-      "type": "boolean",
-      "description": "Add a border around this component"
+      "derive": true
     },
     {
       "name": "narrow",
-      "type": "boolean",
-      "description": ""
+      "derive": true
     },
     {
       "name": "spacious",
-      "type": "boolean",
-      "description": ""
+      "derive": true
     },
     {
       "name": "className",
-      "type": "string",
-      "description": "Class name(s) for custom styling.",
-      "defaultValue": ""
+      "derive": true
     },
     {
       "name": "size",
-      "type": "'small' | 'medium' | 'large'",
-      "description": "The size of the componeont",
-      "defaultValue": "'medium'"
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -69,7 +62,7 @@
       "props": [
         {
           "name": "as",
-          "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'"
+          "derive": true
         }
       ]
     },
@@ -82,9 +75,7 @@
       "props": [
         {
           "name": "href",
-          "type": "string",
-          "required": false,
-          "description": "Link to complete primary action. If defined, will render as an anchor instead of a button."
+          "derive": true
         }
       ]
     },
@@ -93,8 +84,7 @@
       "props": [
         {
           "name": "href",
-          "type": "string",
-          "description": "Link to complete secondary action"
+          "derive": true
         }
       ]
     }

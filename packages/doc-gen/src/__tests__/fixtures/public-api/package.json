@@ -1,0 +1,9 @@
+{
+  "name": "doc-gen-fixture-public-api",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts"
+    }
+  }
+}

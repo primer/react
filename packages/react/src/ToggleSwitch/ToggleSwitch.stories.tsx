@@ -1,11 +1,11 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import ToggleSwitch from './ToggleSwitch'
 import Text from '../Text'
 import ToggleSwitchStoryWrapper from './ToggleSwitchStoryWrapper'
 import classes from './ToggleSwitch.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof ToggleSwitch>}>().meta({
   title: 'Components/ToggleSwitch',
   component: ToggleSwitch,
   decorators: [
@@ -13,62 +13,71 @@ export default {
       return <ToggleSwitchStoryWrapper>{Story()}</ToggleSwitchStoryWrapper>
     },
   ],
-} as Meta<ComponentProps<typeof ToggleSwitch>>
+  args: {
+    'aria-labelledby': 'toggle',
+  },
+  argTypes: {
+    'aria-labelledby': {
+      control: false,
+    },
+  },
+})
 
-export const Playground: StoryFn<typeof ToggleSwitch> = args => (
-  <>
-    <Text id="toggle" className={classes.TextLargeBold}>
-      Toggle label
-    </Text>
-    <ToggleSwitch {...args} aria-labelledby="toggle" />
-  </>
-)
+export const Playground = meta.story({
+  render: args => (
+    <>
+      <Text id="toggle" className={classes.TextLargeBold}>
+        Toggle label
+      </Text>
+      <ToggleSwitch {...args} aria-labelledby="toggle" />
+    </>
+  ),
+  args: {
+    checked: undefined,
+    disabled: false,
+    loading: false,
+    size: 'medium',
+  },
+  argTypes: {
+    checked: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    disabled: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    loading: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    size: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'medium'],
+    },
+    buttonLabelOn: {
+      control: {
+        type: 'text',
+      },
+    },
+    buttonLabelOff: {
+      control: {
+        type: 'text',
+      },
+    },
+  },
+})
 
-Playground.args = {
-  checked: undefined,
-  disabled: false,
-  loading: false,
-  size: 'medium',
-}
-Playground.argTypes = {
-  checked: {
-    control: {
-      type: 'boolean',
-    },
-  },
-  disabled: {
-    control: {
-      type: 'boolean',
-    },
-  },
-  loading: {
-    control: {
-      type: 'boolean',
-    },
-  },
-  size: {
-    control: {
-      type: 'radio',
-    },
-    options: ['small', 'medium'],
-  },
-  buttonLabelOn: {
-    control: {
-      type: 'text',
-    },
-  },
-  buttonLabelOff: {
-    control: {
-      type: 'text',
-    },
-  },
-}
-
-export const Default = () => (
+export const Default = meta.story(() => (
   <>
     <Text id="toggle" className={classes.TextMediumBold}>
       Toggle label
     </Text>
     <ToggleSwitch aria-labelledby="toggle" />
   </>
-)
+))

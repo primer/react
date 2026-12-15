@@ -17,24 +17,42 @@ import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
 import {getValidChildren, isCurrent} from './utils'
 
 export type UnderlineNavProps = {
+  /**
+   * The `UnderlineNav.Item` elements to render.
+   */
   children: React.ReactNode
+  /**
+   * A unique name for the rendered nav landmark. It is also used for a visually hidden heading, "_aria-label_ navigation", rendered before the landmark.
+   */
   'aria-label'?: React.AriaAttributes['aria-label']
+  /**
+   * The HTML element or React component used to render the outermost element.
+   *
+   * @default 'nav'
+   */
   as?: React.ElementType
+  /**
+   * Class name applied to the outermost element.
+   */
   className?: string
   /**
-   * loading state for all counters. It displays loading animation for individual counters (UnderlineNav.Item) until all are resolved. It is needed to prevent multiple layout shift.
+   * Loading state for all counters. It displays loading animation for individual counters (UnderlineNav.Item) until all are resolved. It is needed to prevent multiple layout shift.
+   *
+   * @default false
    */
   loadingCounters?: boolean
   /**
-   * There are cases where you may not want the horizontal padding on items,
-   * and panels to make the tabs look horizontally aligned with the content above and below it.
-   * Setting this to `flush` will remove the horizontal padding on the items.
+   * `inset` children are offset horizontally from container edges. `flush` children are flush horizontally with container edges, which aligns the tabs with the content above and below them.
+   *
+   * @default 'inset'
    */
   variant?: 'inset' | 'flush'
   /**
-   * Controls the container width below which icons are hidden to save space. Defaults to `medium`.
+   * Controls the container width below which icons are hidden to save space.
    * To keep icons visible in a narrow container, use a smaller breakpoint such as `xsmall`, or set to `null` to
    * always show icons.
+   *
+   * @default 'medium'
    */
   hideIconsBreakpoint?: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | null
 }

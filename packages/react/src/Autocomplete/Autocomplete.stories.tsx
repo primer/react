@@ -1,17 +1,12 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import {useCallback, useState} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import BaseStyles from '../BaseStyles'
 import Autocomplete from './Autocomplete'
 import FormControl from '../FormControl'
 import type {ComponentProps} from '../utils/types'
 import type {FormControlArgs} from '../utils/story-helpers'
-import {
-  formControlArgs,
-  formControlArgTypes,
-  getFormControlArgsByChildComponent,
-  getTextInputArgTypes,
-} from '../utils/story-helpers'
+import {formControlArgTypes, getFormControlArgsByChildComponent, getTextInputArgTypes} from '../utils/story-helpers'
 import {within, userEvent, expect} from 'storybook/test'
 import classes from './Autocomplete.stories.module.css'
 
@@ -102,7 +97,7 @@ const items: Datum[] = [
   {text: 'design-systems', id: '6'},
 ]
 
-const autocompleteStoryMeta: Meta = {
+const autocompleteStoryMeta = preview.meta({
   title: 'Components/Autocomplete',
   decorators: [
     Story => {
@@ -127,7 +122,18 @@ const autocompleteStoryMeta: Meta = {
   ],
   parameters: {controls: {exclude: excludedControlKeys}},
   args: {
-    ...formControlArgs,
+    required: false,
+    disabled: false,
+    labelChildren: 'Label',
+    visuallyHidden: false,
+    captionChildren: '',
+    validationChildren: '',
+    variant: 'error',
+    requiredText: '',
+    requiredIndicator: false,
+    'aria-labelledby': 'autocompleteLabel',
+    items: [],
+    selectedItemIds: [],
     emptyStateText: 'No selectable options',
     menuLoading: false,
     selectionVariant: 'single',
@@ -224,9 +230,9 @@ const autocompleteStoryMeta: Meta = {
     ...getTextInputArgTypes('TextInput props'),
     ...formControlArgTypes,
   },
-} as Meta
+})
 
-export const Default = () => {
+export const Default = autocompleteStoryMeta.story(() => {
   return (
     <form className={classes.DefaultForm} onSubmit={event => event.preventDefault()}>
       <FormControl>
@@ -240,61 +246,82 @@ export const Default = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const Playground = (args: FormControlArgs<AutocompleteArgs>) => {
-  const {parentArgs, labelArgs, captionArgs, validationArgs} = getFormControlArgsByChildComponent(args)
-  const {menuArgs, inputArgs, overlayArgs, textInputArgs} = getArgsByChildComponent(args)
-  const isMultiselect = menuArgs.selectionVariant === 'multiple'
-  const [selectedItemIds, setSelectedItemIds] = useState<Array<string>>([])
-  const onSelectedChange = (newlySelectedItems: Datum | Datum[]) => {
-    if (!Array.isArray(newlySelectedItems)) {
-      return
+export const Playground = autocompleteStoryMeta.type<{args: FormControlArgs<AutocompleteArgs>}>().story({
+  render: (args: FormControlArgs<AutocompleteArgs>) => {
+    const {parentArgs, labelArgs, captionArgs, validationArgs} = getFormControlArgsByChildComponent(args)
+    const {menuArgs, inputArgs, overlayArgs, textInputArgs} = getArgsByChildComponent(args)
+    const isMultiselect = menuArgs.selectionVariant === 'multiple'
+    const [selectedItemIds, setSelectedItemIds] = useState<Array<string>>([])
+    const onSelectedChange = (newlySelectedItems: Datum | Datum[]) => {
+      if (!Array.isArray(newlySelectedItems)) {
+        return
+      }
+
+      setSelectedItemIds(newlySelectedItems.map(item => item.id))
     }
 
-    setSelectedItemIds(newlySelectedItems.map(item => item.id))
-  }
-
-  const autocompleteInput = {...inputArgs, ...textInputArgs}
-  const formValidationId = 'validation-field'
-  return (
-    <form className={classes.DefaultForm} onSubmit={event => event.preventDefault()}>
-      <FormControl {...parentArgs}>
-        <FormControl.Label id="autocompleteLabel" {...labelArgs} />
-        <Autocomplete>
-          <Autocomplete.Input
-            aria-describedby={formValidationId}
-            {...autocompleteInput}
-            size={textInputArgs.inputSize}
-            data-testid="autocompleteInput"
-          />
-          <Autocomplete.Overlay {...overlayArgs}>
-            <Autocomplete.Menu
-              items={items}
-              selectedItemIds={isMultiselect ? selectedItemIds : []}
-              onSelectedChange={isMultiselect ? onSelectedChange : undefined}
-              aria-labelledby="autocompleteLabel"
-              {...menuArgs}
+    const autocompleteInput = {...inputArgs, ...textInputArgs}
+    const formValidationId = 'validation-field'
+    return (
+      <form className={classes.DefaultForm} onSubmit={event => event.preventDefault()}>
+        <FormControl {...parentArgs}>
+          <FormControl.Label id="autocompleteLabel" {...labelArgs} />
+          <Autocomplete>
+            <Autocomplete.Input
+              aria-describedby={formValidationId}
+              {...autocompleteInput}
+              size={textInputArgs.inputSize}
+              data-testid="autocompleteInput"
             />
-          </Autocomplete.Overlay>
-        </Autocomplete>
-        {captionArgs.children && <FormControl.Caption {...captionArgs} />}
-        {validationArgs.children && validationArgs.variant && (
-          <FormControl.Validation id={formValidationId} {...validationArgs} variant={validationArgs.variant} />
-        )}
-      </FormControl>
-    </form>
-  )
-}
-
-Playground.play = async ({canvasElement}: {canvasElement: HTMLElement}) => {
-  const canvas = within(canvasElement)
-  const inputBox = canvas.getByTestId('autocompleteInput')
-  await userEvent.click(inputBox)
-  const firstAutoCompleteOption = canvas.getByText('css')
-  expect(firstAutoCompleteOption).toBeInTheDocument()
-  await userEvent.type(firstAutoCompleteOption, '{enter}')
-  expect(inputBox).toHaveValue('css')
-}
-
-export default autocompleteStoryMeta
+            <Autocomplete.Overlay {...overlayArgs}>
+              <Autocomplete.Menu
+                items={items}
+                selectedItemIds={isMultiselect ? selectedItemIds : []}
+                onSelectedChange={isMultiselect ? onSelectedChange : undefined}
+                aria-labelledby="autocompleteLabel"
+                {...menuArgs}
+              />
+            </Autocomplete.Overlay>
+          </Autocomplete>
+          {captionArgs.children && <FormControl.Caption {...captionArgs} />}
+          {validationArgs.children && validationArgs.variant && (
+            <FormControl.Validation id={formValidationId} {...validationArgs} variant={validationArgs.variant} />
+          )}
+        </FormControl>
+      </form>
+    )
+  },
+  args: {
+    required: false,
+    disabled: false,
+    labelChildren: 'Label',
+    visuallyHidden: false,
+    captionChildren: '',
+    validationChildren: '',
+    variant: 'error',
+    requiredText: '',
+    requiredIndicator: false,
+    'aria-labelledby': 'autocompleteLabel',
+    items: [],
+    selectedItemIds: [],
+    emptyStateText: 'No selectable options',
+    menuLoading: false,
+    selectionVariant: 'single',
+    openOnFocus: true,
+    anchorSide: undefined,
+    height: 'auto',
+    overlayMaxHeight: undefined,
+    width: 'auto',
+  },
+  play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+    const canvas = within(canvasElement)
+    const inputBox = canvas.getByTestId('autocompleteInput')
+    await userEvent.click(inputBox)
+    const firstAutoCompleteOption = canvas.getByText('css')
+    expect(firstAutoCompleteOption).toBeInTheDocument()
+    await userEvent.type(firstAutoCompleteOption, '{enter}')
+    expect(inputBox).toHaveValue('css')
+  },
+})

@@ -1,0 +1,10 @@
+{
+  "name": "DataTable",
+  "props": [{"name": "rows", "derive": true}],
+  "subcomponents": [
+    {"name": "Table", "props": [{"name": "dense", "derive": true}]},
+    {"name": "Table.Head", "props": [{"name": "sticky", "derive": true}]},
+    {"name": "TableOptions", "props": [{"name": "onSort", "type": "() => void"}]},
+    {"name": "Column options", "props": [{"name": "width", "type": "string"}]}
+  ]
+}

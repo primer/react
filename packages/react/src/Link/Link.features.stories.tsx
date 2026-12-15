@@ -1,22 +1,22 @@
+import preview from '../../.storybook/preview'
 import Link from '../Link'
-import type {Meta} from '@storybook/react-vite'
 import type {ComponentProps} from '../utils/types'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Link>}>().meta({
   title: 'Components/Link/Features',
   component: Link,
-} as Meta<ComponentProps<typeof Link>>
+})
 
-export const Muted = () => (
+export const Muted = meta.story(() => (
   <Link href="#" muted>
     Link
   </Link>
-)
+))
 
-export const Inline = () => (
+export const Inline = meta.story(() => (
   <div data-a11y-link-underlines="true">
     <Link inline={true} href="#">
       Link
     </Link>
   </div>
-)
+))

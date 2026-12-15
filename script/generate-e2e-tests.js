@@ -761,8 +761,8 @@ const components = new Map([
     {
       stories: [
         {
-          id: 'components-navlist--simple',
-          name: 'Simple',
+          id: 'components-navlist--default',
+          name: 'Default',
         },
         {
           id: 'components-navlist--with-group',

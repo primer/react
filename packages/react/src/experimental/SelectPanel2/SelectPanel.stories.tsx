@@ -1,15 +1,16 @@
+import preview from '../../../.storybook/preview'
 import React from 'react'
 import {SelectPanel} from './SelectPanel'
 import {ActionList} from '../../ActionList'
 import data from './mock-story-data'
 import sharedClasses from './SelectPanel2.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/SelectPanel',
   component: SelectPanel,
-}
+})
 
-export const Default = () => {
+export const Default = meta.story(() => {
   const initialSelectedLabels = data.issue.labelIds // mock initial state: has selected labels
   const [selectedLabelIds, setSelectedLabelIds] = React.useState<string[]>(initialSelectedLabels)
 
@@ -101,4 +102,4 @@ export const Default = () => {
       </SelectPanel>
     </>
   )
-}
+})

@@ -6,9 +6,13 @@ import classes from './SelectPanel.module.css'
 import {clsx} from 'clsx'
 
 export type SelectPanelMessageProps = {
+  /** Body text of the message. */
   children: React.ReactNode
+  /** Title of the message. */
   title: string
+  /** The kind of message. `error` and `warning` show an alert icon unless `icon` is set. */
   variant: 'empty' | 'error' | 'warning'
+  /** Class name applied to the message container. */
   className?: string
   /**
    * Custom icon to display above the title.

@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React, {useState} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import Autocomplete from '../Autocomplete'
 import {Button} from '../Button'
 import Checkbox from '../Checkbox'
@@ -18,7 +18,7 @@ import type {ItemInput} from '../SelectPanel'
 import {Stack} from '../Stack'
 import classes from './FormControl.features.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ArgTypes}>().meta({
   title: 'Components/FormControl/Features',
   argTypes: {
     disabled: {
@@ -34,13 +34,13 @@ export default {
       type: 'string',
     },
   },
-} as Meta
+})
 
 interface ArgTypes {
-  disabled: boolean
-  required: boolean
-  label: string
-  caption: string
+  disabled?: boolean
+  required?: boolean
+  label?: string
+  caption?: string
 }
 const mockTokens = [
   {text: 'zero', id: 0},
@@ -55,7 +55,7 @@ const mockTokens = [
   {text: 'twentyone', id: 21},
 ]
 
-export const WithComplexInputs = () => {
+export const WithComplexInputs = meta.story(() => {
   const [tokens, setTokens] = useState([...mockTokens])
   const onTokenRemove = (tokenId: string | number) => {
     setTokens(tokens.filter((token: {id: string | number}) => token.id !== tokenId))
@@ -103,7 +103,7 @@ export const WithComplexInputs = () => {
       </FormControl>
     </div>
   )
-}
+})
 
 const CustomTextInput = (
   props: React.JSX.IntrinsicAttributes &
@@ -116,7 +116,7 @@ const CustomCheckboxInput = (
     React.InputHTMLAttributes<HTMLInputElement>,
 ) => <input type="checkbox" {...props} />
 
-export const WithCustomInput = () => {
+export const WithCustomInput = meta.story(() => {
   const [value, setValue] = React.useState('mona lisa')
   const [validationResult, setValidationResult] = React.useState('')
   const doesValueContainSpaces = (inputValue: string) => /\s/g.test(inputValue)
@@ -126,7 +126,7 @@ export const WithCustomInput = () => {
 
   React.useEffect(() => {
     if (doesValueContainSpaces(value)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates
       setValidationResult('noSpaces')
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     } else if (value) {
@@ -183,9 +183,9 @@ export const WithCustomInput = () => {
       </CheckboxGroup>
     </div>
   )
-}
+})
 
-export const WithCheckboxAndRadioInputs = () => {
+export const WithCheckboxAndRadioInputs = meta.story(() => {
   return (
     <div className={classes.GapContainer}>
       <CheckboxGroup>
@@ -221,17 +221,19 @@ export const WithCheckboxAndRadioInputs = () => {
       </RadioGroup>
     </div>
   )
-}
+})
 
-export const SingleInput = ({label = 'Input', caption = '', required = false, disabled = false}: ArgTypes) => (
-  <FormControl required={required} disabled={disabled}>
-    <FormControl.Label>{label}</FormControl.Label>
-    <TextInput />
-    {caption && <FormControl.Caption>{caption}</FormControl.Caption>}
-  </FormControl>
-)
+export const SingleInput = meta.story({
+  render: ({label = 'Input', caption = '', required = false, disabled = false}: ArgTypes) => (
+    <FormControl required={required} disabled={disabled}>
+      <FormControl.Label>{label}</FormControl.Label>
+      <TextInput />
+      {caption && <FormControl.Caption>{caption}</FormControl.Caption>}
+    </FormControl>
+  ),
+})
 
-export const ValidationExample = () => {
+export const ValidationExample = meta.story(() => {
   const [value, setValue] = React.useState('mona lisa')
   const [validationResult, setValidationResult] = React.useState('')
   const doesValueContainSpaces = (inputValue: string) => /\s/g.test(inputValue)
@@ -241,7 +243,7 @@ export const ValidationExample = () => {
 
   React.useEffect(() => {
     if (doesValueContainSpaces(value)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates
       setValidationResult('noSpaces')
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     } else if (value) {
@@ -265,7 +267,7 @@ export const ValidationExample = () => {
       </FormControl.Caption>
     </FormControl>
   )
-}
+})
 
 function getColorCircle(color: string) {
   return function () {
@@ -291,7 +293,7 @@ const items: ItemInput[] = [
   {leadingVisual: getColorCircle('#8dc6fc'), text: 'frontend', id: 7},
 ].map(item => ({...item, descriptionVariant: 'block'}))
 
-export const WithSelectPanel = () => {
+export const WithSelectPanel = meta.story(() => {
   const [selected, setSelected] = React.useState<ItemInput[]>([items[0], items[1]])
   const [filter, setFilter] = React.useState('')
   const filteredItems = items.filter(item => item.text?.toLowerCase().startsWith(filter.toLowerCase()))
@@ -323,9 +325,9 @@ export const WithSelectPanel = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithLeadingVisual = () => (
+export const WithLeadingVisual = meta.story(() => (
   <Stack gap="none">
     <FormControl>
       <FormControl.Label>Option one</FormControl.Label>
@@ -361,9 +363,9 @@ export const WithLeadingVisual = () => (
       <FormControl.Caption>This one has a caption</FormControl.Caption>
     </FormControl>
   </Stack>
-)
+))
 
-export const DisabledInputs = () => (
+export const DisabledInputs = meta.story(() => (
   <div className={classes.FlexColumnGapContainer}>
     <FormControl disabled>
       <FormControl.Label>Disabled checkbox</FormControl.Label>
@@ -383,9 +385,9 @@ export const DisabledInputs = () => (
       </Select>
     </FormControl>
   </div>
-)
+))
 
-export const CustomRequired = () => (
+export const CustomRequired = meta.story(() => (
   <div className={classes.FlexColumnGapContainer}>
     <FormControl required={true}>
       <FormControl.Label requiredText="(required)">Form Input Label</FormControl.Label>
@@ -410,50 +412,50 @@ export const CustomRequired = () => (
       <TextInput />
     </FormControl>
   </div>
-)
+))
 
-export const WithCaption = () => (
+export const WithCaption = meta.story(() => (
   <FormControl>
     <FormControl.Label>Example label</FormControl.Label>
     <TextInput />
     <FormControl.Caption>Example caption</FormControl.Caption>
   </FormControl>
-)
+))
 
-export const WithCaptionAndDisabled = () => (
+export const WithCaptionAndDisabled = meta.story(() => (
   <FormControl disabled>
     <FormControl.Label>Example label</FormControl.Label>
     <TextInput />
     <FormControl.Caption>Example caption</FormControl.Caption>
   </FormControl>
-)
+))
 
-export const WithHiddenLabel = () => (
+export const WithHiddenLabel = meta.story(() => (
   <FormControl>
     <FormControl.Label visuallyHidden>Example label</FormControl.Label>
     <TextInput />
   </FormControl>
-)
+))
 
-export const WithRequiredIndicator = () => (
+export const WithRequiredIndicator = meta.story(() => (
   <FormControl required>
     <FormControl.Label requiredIndicator>Example label</FormControl.Label>
     <TextInput />
   </FormControl>
-)
+))
 
-export const WithSuccessValidation = () => (
+export const WithSuccessValidation = meta.story(() => (
   <FormControl required>
     <FormControl.Label requiredIndicator>Example label</FormControl.Label>
     <TextInput defaultValue="Input value" />
     <FormControl.Validation variant="success">Example success validation message</FormControl.Validation>
   </FormControl>
-)
+))
 
-export const WithErrorValidation = () => (
+export const WithErrorValidation = meta.story(() => (
   <FormControl required>
     <FormControl.Label requiredIndicator>Example label</FormControl.Label>
     <TextInput defaultValue="Input value" />
     <FormControl.Validation variant="error">Example error validation message</FormControl.Validation>
   </FormControl>
-)
+))
