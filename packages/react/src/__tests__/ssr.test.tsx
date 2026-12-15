@@ -52,10 +52,10 @@ describe('server rendering', () => {
   })
 
   it('renders configured TextInput markup identically with the parts flag', () => {
-    // Generated IDs depend on tree depth, so number them by first appearance to keep references comparable.
+    // Number React 18 and 19 server IDs by first appearance to preserve references across tree depths.
     const numberIds = (html: string) => {
       const ids = new Map<string, number>()
-      return html.replace(/:R\w*:/g, id => {
+      return html.replace(/:R\w*:|_R_\w+_/g, id => {
         if (!ids.has(id)) ids.set(id, ids.size)
         return `:id${ids.get(id)}:`
       })
