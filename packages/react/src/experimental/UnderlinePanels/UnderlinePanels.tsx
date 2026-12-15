@@ -1,6 +1,7 @@
 import React, {
   Children,
   createContext,
+  forwardRef,
   isValidElement,
   cloneElement,
   useContext,
@@ -13,6 +14,7 @@ import React, {
 import type {IconProps} from '@primer/octicons-react'
 import {UnderlineItemList, UnderlineWrapper, UnderlineItem} from '../../internal/components/UnderlineTabbedInterface'
 import {useId} from '../../hooks'
+import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {invariant} from '../../utils/invariant'
 import {warning} from '../../utils/warning'
 import {useResizeObserver, type ResizeObserverEntry} from '../../hooks/useResizeObserver'
@@ -20,7 +22,7 @@ import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
 import classes from './UnderlinePanels.module.css'
 import {clsx} from 'clsx'
 import {isSlot} from '../../utils/is-slot'
-import type {FCWithSlotMarker} from '../../utils/types'
+import type {WithSlotMarker} from '../../utils/types'
 import {Tabs, useTab, useTabList, useTabPanel} from '../Tabs'
 import type {TabListHookProps} from '../Tabs/types'
 
@@ -134,20 +136,24 @@ const UnderlinePanelsContext = createContext<UnderlinePanelsContextValue>({
   loadingCounters: undefined,
 })
 
-const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
-  'aria-label': ariaLabel,
-  'aria-labelledby': ariaLabelledBy,
-  children,
-  loadingCounters,
-  className,
-  value: controlledValue,
-  defaultValue,
-  onChange,
-  activationMode = 'automatic',
-  ...props
-}) => {
+const UnderlinePanels = forwardRef<HTMLDivElement, UnderlinePanelsProps>(function UnderlinePanels(
+  {
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    children,
+    loadingCounters,
+    className,
+    value: controlledValue,
+    defaultValue,
+    onChange,
+    activationMode = 'automatic',
+    ...props
+  },
+  forwardedRef,
+) {
   const [iconsVisible, setIconsVisible] = useState(true)
   const wrapperRef = useRef<HTMLDivElement>(null)
+  const mergedWrapperRef = useMergedRefs(forwardedRef, wrapperRef)
   const listRef = useRef<HTMLUListElement>(null)
   // We need to always call useId() because React Hooks must be
   // called in the exact same order in every component render
@@ -339,7 +345,7 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
         onValueChange={({value}) => handleValueChange(value)}
       >
         <UnderlineWrapper
-          ref={wrapperRef}
+          ref={mergedWrapperRef}
           data-icons-visible={iconsVisible}
           className={clsx(className, classes.StyledUnderlineWrapper)}
           {...props}
@@ -351,9 +357,12 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
       </Tabs>
     </UnderlinePanelsContext.Provider>
   )
-}
+})
 
-const TabImpl: FC<TabProps & WithValue> = ({onSelect, value, ...itemProps}) => {
+const TabImpl = forwardRef<HTMLButtonElement, TabProps & WithValue>(function TabImpl(
+  {onSelect, value, ...itemProps},
+  ref,
+) {
   const {loadingCounters} = useContext(UnderlinePanelsContext)
   const {tabProps} = useTab<HTMLButtonElement>({value: value ?? ''})
   const {onKeyDown: tabOnKeyDown, onMouseDown: tabOnMouseDown, onFocus: tabOnFocus, ...restTabProps} = tabProps
@@ -363,6 +372,7 @@ const TabImpl: FC<TabProps & WithValue> = ({onSelect, value, ...itemProps}) => {
       as="button"
       {...itemProps}
       {...restTabProps}
+      ref={ref}
       type="button"
       onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
         if (!event.defaultPrevented && typeof onSelect === 'function') {
@@ -380,28 +390,35 @@ const TabImpl: FC<TabProps & WithValue> = ({onSelect, value, ...itemProps}) => {
       loadingCounters={loadingCounters}
     />
   )
-}
+})
 
 // Memoized so an UnderlinePanels re-render (e.g. iconsVisible flipping) only
 // re-renders Tabs whose own props changed; iconsVisible/loadingCounters reach
 // Tab via context.
 TabImpl.displayName = 'UnderlinePanels.Tab'
-const Tab = React.memo(TabImpl) as unknown as FCWithSlotMarker<TabProps>
+const Tab = React.memo(TabImpl) as unknown as WithSlotMarker<
+  React.ForwardRefExoticComponent<TabProps & React.RefAttributes<HTMLButtonElement>>
+>
 
 Tab.displayName = 'UnderlinePanels.Tab'
 
-const PanelImpl: FC<PanelProps & WithValue> = ({children, value, ...panelRest}) => {
+const PanelImpl = forwardRef<HTMLDivElement, PanelProps & WithValue>(function PanelImpl(
+  {children, value, ...panelRest},
+  ref,
+) {
   const {tabPanelProps} = useTabPanel<HTMLDivElement>({value: value ?? ''})
 
   return (
-    <div {...panelRest} {...tabPanelProps}>
+    <div {...panelRest} {...tabPanelProps} ref={ref}>
       {children}
     </div>
   )
-}
+})
 
 PanelImpl.displayName = 'UnderlinePanels.Panel'
-const Panel = PanelImpl as unknown as FCWithSlotMarker<PanelProps>
+const Panel = PanelImpl as unknown as WithSlotMarker<
+  React.ForwardRefExoticComponent<PanelProps & React.RefAttributes<HTMLDivElement>>
+>
 
 Panel.displayName = 'UnderlinePanels.Panel'
 

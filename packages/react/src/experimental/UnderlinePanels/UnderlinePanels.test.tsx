@@ -3,7 +3,7 @@
 // public API and its integration with Tabs.
 
 import type React from 'react'
-import {useState} from 'react'
+import {createRef, useState} from 'react'
 import {act, render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {describe, it, afterEach, beforeEach, expect, vi} from 'vitest'
@@ -52,6 +52,27 @@ describe('UnderlinePanels', () => {
     )
 
     expect(screen.getByText('Panel 1')).toHaveClass('test-class')
+  })
+
+  it('forwards refs to the wrapper, tab and panel', () => {
+    const rootRef = createRef<HTMLDivElement>()
+    const tabRef = createRef<HTMLButtonElement>()
+    const panelRef = createRef<HTMLDivElement>()
+    const {unmount} = render(
+      <UnderlinePanels ref={rootRef} aria-label="Select a tab">
+        <UnderlinePanels.Tab ref={tabRef}>Tab 1</UnderlinePanels.Tab>
+        <UnderlinePanels.Panel ref={panelRef}>Panel 1</UnderlinePanels.Panel>
+      </UnderlinePanels>,
+    )
+
+    expect(rootRef.current).toBe(screen.getByRole('tablist').parentElement)
+    expect(rootRef.current).toHaveClass(classes.StyledUnderlineWrapper)
+    expect(tabRef.current).toBe(screen.getByRole('tab', {name: 'Tab 1'}))
+    expect(panelRef.current).toBe(screen.getByRole('tabpanel'))
+    unmount()
+    expect(rootRef.current).toBeNull()
+    expect(tabRef.current).toBeNull()
+    expect(panelRef.current).toBeNull()
   })
 
   it('renders with a custom ID', () => {
