@@ -117,21 +117,23 @@ const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
 
   const anchorRef = useProvidedRefOrCreate(externalAnchorRef)
   const hadAnchor = React.useRef(false)
+  const [, recheckAnchor] = React.useReducer((count: number) => count + 1, 0)
   React.useEffect(() => {
-    function checkAnchor() {
-      const wasMounted = hadAnchor.current
-      hadAnchor.current = !!anchorRef.current?.isConnected
-      if (combinedOpenState && wasMounted && !hadAnchor.current) {
-        onClose('close')
-      }
+    const anchor = anchorRef.current
+    const wasMounted = hadAnchor.current
+    hadAnchor.current = !!anchor?.isConnected
+    if (!combinedOpenState) return
+    if (wasMounted && !hadAnchor.current) {
+      onClose('close')
+      return
     }
+    if (!anchor || !hadAnchor.current) return
 
-    checkAnchor()
-    if (!combinedOpenState || !hadAnchor.current) return
-
-    // The trigger can unmount independently. Watch only its ancestor chain for removals.
-    const observer = new MutationObserver(checkAnchor)
-    for (let parent = anchorRef.current?.parentNode; parent; parent = parent.parentNode) {
+    // The trigger can unmount or move without this menu rendering. Watch only its ancestors and recheck on change.
+    const observer = new MutationObserver(() => {
+      if (anchorRef.current !== anchor || !anchor.isConnected) recheckAnchor()
+    })
+    for (let parent = anchor.parentNode; parent; parent = parent.parentNode) {
       observer.observe(parent, {childList: true})
     }
     return () => observer.disconnect()
