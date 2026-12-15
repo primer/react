@@ -1,9 +1,10 @@
 import type React from 'react'
-import {useCallback, useContext, useEffect, useRef} from 'react'
+import {forwardRef, useCallback, useContext, useEffect, useRef} from 'react'
 import {useAnchoredPosition} from '../hooks'
 import type {OverlayProps} from '../Overlay'
 import Overlay from '../Overlay'
 import type {ComponentProps} from '../utils/types'
+import type {WithSlotMarker} from '../utils/types/Slots'
 import {AutocompleteContext} from './AutocompleteContext'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import VisuallyHidden from '../_VisuallyHidden'
@@ -28,13 +29,14 @@ type AutocompleteOverlayInternalProps = {
 } & Partial<OverlayProps> &
   Pick<React.AriaAttributes, 'aria-labelledby'> // TODO: consider making 'aria-labelledby' required
 
-function AutocompleteOverlay({
-  menuAnchorRef,
-  overlayProps: oldOverlayProps,
-  children,
-  className,
-  ...newOverlayProps
-}: AutocompleteOverlayInternalProps) {
+const AutocompleteOverlay: WithSlotMarker<
+  React.ForwardRefExoticComponent<
+    React.PropsWithoutRef<AutocompleteOverlayInternalProps> & React.RefAttributes<HTMLDivElement>
+  >
+> = forwardRef<HTMLDivElement, AutocompleteOverlayInternalProps>(function AutocompleteOverlay(
+  {menuAnchorRef, overlayProps: oldOverlayProps, children, className, ...newOverlayProps},
+  forwardedRef,
+) {
   const autocompleteContext = useContext(AutocompleteContext)
   if (autocompleteContext === null) {
     throw new Error('AutocompleteContext returned null values')
@@ -61,7 +63,7 @@ function AutocompleteOverlay({
     [showMenu, selectedItemLength],
   )
 
-  const mergedScrollContainerRef = useMergedRefs(scrollContainerRef, floatingElementRef)
+  const mergedScrollContainerRef = useMergedRefs(forwardedRef, useMergedRefs(scrollContainerRef, floatingElementRef))
 
   const closeOptionList = useCallback(() => {
     setShowMenu(false)
@@ -91,7 +93,7 @@ function AutocompleteOverlay({
     // A better way to do this would be to move the hooks to AutocompleteOverlay or somewhere that won't get unmounted.
     <VisuallyHidden aria-hidden="true">{children}</VisuallyHidden>
   )
-}
+})
 
 AutocompleteOverlay.displayName = 'AutocompleteOverlay'
 

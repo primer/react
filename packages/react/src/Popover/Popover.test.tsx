@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
+import {createRef} from 'react'
 import {page, userEvent} from 'vitest/browser'
 import type {PopoverProps} from '../Popover'
 import Popover from '../Popover'
@@ -50,6 +51,13 @@ describe('Popover', () => {
 
     await expect.element(page.getByTestId('popover')).toHaveAttribute('data-component', 'Popover')
     await expect.element(page.getByTestId('content')).toHaveAttribute('data-component', 'Popover.Content')
+  })
+
+  it('forwards the Popover.Content ref to the content element', () => {
+    const ref = createRef<HTMLDivElement>()
+    render(<Popover.Content ref={ref} data-testid="content" />)
+
+    expect(ref.current).toBe(page.getByTestId('content').element())
   })
 
   it('renders both elements as a <div>', () => {

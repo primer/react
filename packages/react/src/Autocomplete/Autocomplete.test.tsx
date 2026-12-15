@@ -542,6 +542,25 @@ describe('Autocomplete', () => {
         </AutocompleteContext.Provider>
       )
     }, classes.Overlay)
+
+    it('forwards the Autocomplete.Overlay ref to the overlay element', async () => {
+      const ref = createRef<HTMLDivElement>()
+      render(
+        <BaseStyles>
+          <Autocomplete>
+            <Autocomplete.Input aria-label={AUTOCOMPLETE_LABEL} />
+            <Autocomplete.Overlay ref={ref}>
+              <Autocomplete.Menu aria-labelledby="autocompleteLabel" items={mockItems} selectedItemIds={[]} />
+            </Autocomplete.Overlay>
+          </Autocomplete>
+        </BaseStyles>,
+      )
+
+      await userEvent.type(page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL}), 'z')
+      await expect.poll(() => ref.current).not.toBeNull()
+
+      expect(ref.current).toBe(document.querySelector('[data-component="Autocomplete.Overlay"]'))
+    })
   })
 
   describe('null context', () => {

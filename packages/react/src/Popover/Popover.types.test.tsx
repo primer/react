@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import Popover from '../Popover'
 
 export function shouldAcceptCallWithNoProps() {
@@ -13,4 +14,13 @@ export function shouldNotAcceptSystemProps() {
       <Popover.Content backgroundColor="paleturquoise" />
     </>
   )
+}
+
+export function contentAcceptsDivRef() {
+  return <Popover.Content ref={createRef<HTMLDivElement>()} />
+}
+
+export function contentRejectsOtherElementRef() {
+  // @ts-expect-error ref must be an HTMLDivElement ref
+  return <Popover.Content ref={createRef<HTMLSpanElement>()} />
 }
