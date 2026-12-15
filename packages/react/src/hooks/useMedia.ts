@@ -1,5 +1,5 @@
 import {useCallback, useContext, useSyncExternalStore} from 'react'
-import {warning} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
 import {MatchMediaContext} from './MatchMediaContext'
 
 /**
@@ -20,6 +20,7 @@ export function useMedia(mediaQueryString: string, defaultState?: boolean) {
   // When the query is provided through `MatchMedia` context, that value always
   // wins and there is nothing external to subscribe to.
   const contextValue = features[mediaQueryString] as boolean | undefined
+  const warning = useWarning()
 
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
@@ -77,7 +78,7 @@ export function useMedia(mediaQueryString: string, defaultState?: boolean) {
     )
 
     return false
-  }, [contextValue, defaultState])
+  }, [contextValue, defaultState, warning])
 
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }

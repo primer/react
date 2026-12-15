@@ -5,7 +5,7 @@ import {Button, IconButton} from '../../Button'
 import {Tooltip} from '../../TooltipV2'
 import type {ButtonProps} from '../../Button'
 import {clsx} from 'clsx'
-import {warning} from '../../utils/warning'
+import {useWarning} from '../hooks/useWarning'
 
 import styles from './TextInputInnerAction.module.css'
 
@@ -71,6 +71,7 @@ const TextInputAction = forwardRef<HTMLButtonElement, TextInputActionProps>(
     forwardedRef,
   ) => {
     const styleProps = {className: clsx(variant === 'invisible' && styles.Invisible, className)}
+    const warning = useWarning()
 
     warning(
       (icon && !ariaLabel) || (!children && !ariaLabel),

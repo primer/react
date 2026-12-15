@@ -1,6 +1,6 @@
 import {clsx} from 'clsx'
-import React, {forwardRef} from 'react'
-import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import React, {forwardRef, useEffect} from 'react'
+import {useInvariant} from '../internal/hooks/useInvariant'
 import {AlertIcon, InfoIcon, StopIcon, CheckCircleIcon, XIcon} from '@primer/octicons-react'
 import {Button, IconButton, type ButtonProps} from '../Button'
 import {VisuallyHidden} from '../VisuallyHidden'
@@ -145,8 +145,9 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
   const titleId = useId()
 
   const visual = leadingVisual ?? icon
+  const invariant = useInvariant()
 
-  useDevOnlyEffect(() => {
+  useEffect(() => {
     if (title) {
       return
     }
@@ -156,13 +157,11 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
       return
     }
 
-    const hasTitle = banner.querySelector('[data-banner-title]')
-    if (!hasTitle) {
-      throw new Error(
-        'Expected a title to be provided to the <Banner> component with the `title` prop or through `<Banner.Title>` but no title was found',
-      )
-    }
-  }, [title])
+    invariant(
+      banner.querySelector('[data-banner-title]'),
+      'Expected a title to be provided to the <Banner> component with the `title` prop or through `<Banner.Title>` but no title was found',
+    )
+  }, [title, invariant])
 
   return (
     <BannerContext.Provider value={{titleId}}>

@@ -6,7 +6,6 @@ function replacementPlugin(env) {
 
 const sharedPlugins = [
   'macros',
-  'dev-expression',
   'add-react-displayname',
   '@babel/plugin-transform-nullish-coalescing-operator',
   '@babel/plugin-transform-optional-chaining',

@@ -5,7 +5,7 @@ import {clsx} from 'clsx'
 import sharedClasses from '../Checkbox/shared.module.css'
 import classes from './Radio.module.css'
 import type {WithSlotMarker} from '../utils/types'
-import {warning} from '../utils/warning'
+import {useWarning} from '../internal/hooks/useWarning'
 
 export type RadioProps = {
   /**
@@ -55,6 +55,7 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): ReactElement<any> => {
     const radioGroupContext = useContext(RadioGroupContext)
+    const warning = useWarning()
     const handleOnChange: ChangeEventHandler<HTMLInputElement> = e => {
       radioGroupContext?.onChange && radioGroupContext.onChange(e)
       onChange && onChange(e)

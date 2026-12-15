@@ -1,16 +1,5 @@
 import {describe, expect, test, vi} from 'vitest'
-import {devError, warning} from '../warning'
-
-describe('devError', () => {
-  test('emits a message to console.error()', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementationOnce(() => {})
-
-    devError('test')
-
-    expect(spy).toHaveBeenCalledWith('test')
-    spy.mockRestore()
-  })
-})
+import {warning} from '../warning'
 
 describe('warning', () => {
   test('emits a message to console.warn() when the condition is `true`', () => {

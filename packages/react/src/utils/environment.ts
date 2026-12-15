@@ -22,4 +22,12 @@ const reactMajorVersion = parseInt(reactVersion[0], 10)
 const EXPERIMENTAL_REACT_VERSION_REGEX = /^0\.0\.0-experimental-[a-f0-9]{8}-\d{8}$/
 const isExperimentalReactVersion = EXPERIMENTAL_REACT_VERSION_REGEX.test(version)
 
-export {canUseDOM, reactMajorVersion, isExperimentalReactVersion}
+/**
+ * Whether this is a development build. Read through a function so tests can
+ * simulate a production build.
+ */
+function isDevelopmentBuild(): boolean {
+  return __DEV__
+}
+
+export {canUseDOM, reactMajorVersion, isExperimentalReactVersion, isDevelopmentBuild}

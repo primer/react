@@ -13,8 +13,9 @@ import React, {
 import type {IconProps} from '@primer/octicons-react'
 import {UnderlineItemList, UnderlineWrapper, UnderlineItem} from '../../internal/components/UnderlineTabbedInterface'
 import {useId} from '../../hooks'
-import {invariant} from '../../utils/invariant'
-import {warning} from '../../utils/warning'
+import {useInvariant} from '../../internal/hooks/useInvariant'
+import {useWarning} from '../../internal/hooks/useWarning'
+import {useStrictMode} from '../../internal/hooks/useDevMode'
 import {useResizeObserver, type ResizeObserverEntry} from '../../hooks/useResizeObserver'
 import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
 import classes from './UnderlinePanels.module.css'
@@ -152,6 +153,9 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
   // We need to always call useId() because React Hooks must be
   // called in the exact same order in every component render
   const parentId = useId(props.id)
+  const strictMode = useStrictMode()
+  const invariant = useInvariant()
+  const warning = useWarning()
 
   const [tabs, tabPanels, tabsHaveIcons, selectedFromProps, tabValues, panelValues] = useMemo(() => {
     // Derived in render (not an effect) to avoid an empty-tablist frame.
@@ -279,7 +283,7 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
     [],
   )
 
-  if (__DEV__) {
+  if (strictMode) {
     const selectedTabs = tabs.filter(tab => {
       const ariaSelected = React.isValidElement(tab) && tab.props['aria-selected']
 

@@ -119,7 +119,6 @@ export default defineConfig([
         plugins: [
           'macros',
           'add-react-displayname',
-          'dev-expression',
           '@babel/plugin-transform-nullish-coalescing-operator',
           '@babel/plugin-transform-optional-chaining',
           [

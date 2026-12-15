@@ -3,7 +3,7 @@ import {useId} from '../hooks/useId'
 import {ListContext, type ActionListProps} from './shared'
 import type {ActionListHeadingProps} from './Heading'
 import {useSlots} from '../hooks/useSlots'
-import {invariant} from '../utils/invariant'
+import {useInvariant} from '../internal/hooks/useInvariant'
 import {clsx} from 'clsx'
 import classes from './ActionList.module.css'
 import groupClasses from './Group.module.css'
@@ -181,6 +181,7 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
   const {groupHeadingId} = React.useContext(GroupContext)
   const trailingActionEnabled = useFeatureFlag(GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG)
   const leadingVisualEnabled = useFeatureFlag(GROUP_HEADING_LEADING_VISUAL_FEATURE_FLAG)
+  const invariant = useInvariant()
 
   // When a feature flag is on, extract the matching
   // ActionList.GroupHeading.LeadingVisual / .TrailingAction child so it renders

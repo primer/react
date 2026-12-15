@@ -20,7 +20,7 @@ import type {OverlayProps} from '../../Overlay/Overlay'
 import {BaseOverlay} from '../../Overlay/Overlay'
 import {heightMap} from '../../Overlay/constants'
 import {InputLabel} from '../../internal/components/InputLabel'
-import {invariant} from '../../utils/invariant'
+import {useInvariant} from '../../internal/hooks/useInvariant'
 import {AriaStatus} from '../../live-region'
 import {useResponsiveValue} from '../../hooks/useResponsiveValue'
 import type {ResponsiveValue} from '../../hooks/useResponsiveValue'
@@ -598,6 +598,7 @@ const SecondaryLink: React.FC<LinkProps> = ({className, ...props}) => {
 const SecondaryCheckbox: React.FC<CheckboxProps> = ({id, children, className, ...props}) => {
   const checkboxId = useId(id)
   const {selectionVariant} = React.useContext(SelectPanelContext)
+  const invariant = useInvariant()
 
   // Checkbox should not be used with instant selection
   invariant(
@@ -647,6 +648,7 @@ export type SelectPanelSecondaryActionProps = {
 
 const SelectPanelSecondaryAction: React.FC<SelectPanelSecondaryActionProps> = ({variant, ...props}) => {
   const insideFooter = React.useContext(FooterContext)
+  const invariant = useInvariant()
   invariant(insideFooter, 'SelectPanel.SecondaryAction is only allowed inside SelectPanel.Footer')
 
   // @ts-ignore TODO

@@ -2,7 +2,7 @@ import React from 'react'
 import deepmerge from 'deepmerge'
 import {ThemeProviderBase} from './internal/components/ThemeProviderBase'
 import {useThemeProvider} from './internal/hooks/useThemeProvider'
-import {devError} from './utils/warning'
+import {useDevMode} from './internal/hooks/useDevMode'
 import defaultTheme from './theme'
 
 export const defaultColorMode = 'day'
@@ -34,9 +34,10 @@ export type ThemeProviderProps = {
 export const ThemeProvider: React.FC<React.PropsWithChildren<ThemeProviderProps>> = ({children, ...props}) => {
   const {parentValue, value} = useThemeProvider(props)
   const theme = parentValue.theme ?? defaultTheme
+  const devMode = useDevMode()
   const {resolvedTheme, resolvedColorScheme} = React.useMemo(
-    () => applyColorScheme(theme, value.colorScheme),
-    [theme, value.colorScheme],
+    () => applyColorScheme(theme, value.colorScheme, devMode),
+    [theme, value.colorScheme, devMode],
   )
 
   const contextValue = React.useMemo(
@@ -58,14 +59,16 @@ export const ThemeProvider: React.FC<React.PropsWithChildren<ThemeProviderProps>
 function applyColorScheme(
   theme: Theme,
   colorScheme: string,
+  devMode: boolean,
 ): {resolvedTheme: Theme; resolvedColorScheme: string | undefined} {
   if (!theme.colorSchemes) {
     return {resolvedTheme: theme, resolvedColorScheme: undefined}
   }
 
   if (!theme.colorSchemes[colorScheme]) {
-    if (__DEV__) {
-      devError(`\`${colorScheme}\` scheme not defined in \`theme.colorSchemes\``)
+    if (devMode) {
+      // eslint-disable-next-line no-console, primer-local/console-warning
+      console.error(`\`${colorScheme}\` scheme not defined in \`theme.colorSchemes\``)
     }
     const defaultColorScheme = Object.keys(theme.colorSchemes)[0]
     return {

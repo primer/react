@@ -1,14 +1,23 @@
-import {useEffect} from 'react'
+// Aliased so `exhaustive-deps` skips this forwarding call. It checks each
+// `useDevOnlyEffect` call site instead, through `additionalEffectHooks` in
+// `eslint.config.mjs`, so callers get the same deps lint as a plain `useEffect`.
+import {useEffect as useForwardedEffect, type DependencyList, type EffectCallback} from 'react'
+import {useDevMode} from './useDevMode'
 
 /**
- * Runs an effect only in development. Selecting the implementation at module
- * initialization avoids conditional Hook calls and uses a no-op in production.
+ * Runs an effect only when dev mode is on (see `useDevMode`). The effect is
+ * always registered so the Hook order does not change when dev mode toggles.
  *
- * `exhaustive-deps` is wired up to also check call sites of this hook via
- * `additionalEffectHooks` in `eslint.config.mjs`, so callers get the same
- * deps lint they would for a plain `useEffect`.
- *
- * @param effect The effect callback to run in development.
+ * @param effect The effect callback to run in dev mode.
  * @param deps Dependency list, same semantics as `useEffect`.
  */
-export const useDevOnlyEffect: typeof useEffect = __DEV__ ? useEffect : () => {}
+export function useDevOnlyEffect(effect: EffectCallback, deps?: DependencyList): void {
+  const devMode = useDevMode()
+  useForwardedEffect(
+    () => {
+      if (!devMode) return
+      return effect()
+    },
+    deps === undefined ? undefined : [devMode, ...deps],
+  )
+}

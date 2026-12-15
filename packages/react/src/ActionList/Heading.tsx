@@ -4,7 +4,7 @@ import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../uti
 import {default as HeadingComponent} from '../Heading'
 import {ListContext} from './shared'
 import {ActionListContainerContext} from './ActionListContainerContext'
-import {invariant} from '../utils/invariant'
+import {useInvariant} from '../internal/hooks/useInvariant'
 import {clsx} from 'clsx'
 import classes from './Heading.module.css'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
@@ -42,6 +42,7 @@ export const Heading = forwardRef(({as, size, children, visuallyHidden = false, 
 
   const {headingId: headingId, variant: listVariant} = React.useContext(ListContext)
   const {container} = React.useContext(ActionListContainerContext)
+  const invariant = useInvariant()
 
   // Semantic <menu>s don't have a place for headers within them, they should be aria-labelledby the menu button's name.
   invariant(
