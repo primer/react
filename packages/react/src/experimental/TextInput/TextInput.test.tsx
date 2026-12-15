@@ -33,6 +33,7 @@ describe('experimental TextInput', () => {
     {leadingVisual: 0, trailingVisual: false, loading: true, loaderPosition: 'leading'},
     {loading: true, loaderText: 'Loading results', loaderPosition: 'trailing'},
     {characterLimit: 3, defaultValue: 'long', validationStatus: 'success'},
+    {characterLimit: 0},
     {trailingAction: <LegacyTextInput.Action aria-label="Search" icon={SearchIcon} />},
   ])('preserves configured DOM for %j', props => {
     const legacy = render(<LegacyTextInput {...props} />)
@@ -129,6 +130,9 @@ describe('experimental TextInput', () => {
     await expect.element(input).toHaveAttribute('aria-required', 'true')
     await expect.element(input).toHaveAttribute('aria-invalid', 'true')
     await expect.poll(() => input.element().getAttribute('aria-describedby')).toContain('matches')
+    const visuals = document.querySelectorAll('[data-component="TextInput.TrailingVisual"]')
+    expect(visuals).toHaveLength(1)
+    expect(visuals[0].id).toBe('matches')
     const ids = input.element().getAttribute('aria-describedby')!.split(' ')
     expect(ids).toContain('extra')
     expect(ids.map(id => document.getElementById(id)?.textContent).join(' ')).toContain('Try again')
@@ -177,13 +181,15 @@ describe('experimental TextInput', () => {
           <p id="help">Enter a query</p>
         </TextInput.Root>
       </FormControl>,
+      {wrapper: ({children}) => <div tabIndex={-1}>{children}</div>},
     )
     const group = container.querySelector<HTMLElement>('[data-component="TextInput.InputGroup"]')!
     const input = page.getByRole('textbox', {name: /Editor/})
     await expect.element(input).toHaveAttribute('aria-invalid', 'true')
     await expect.element(input).toHaveAttribute('aria-describedby', 'help')
     await expect.element(input).toHaveAttribute('aria-required', 'true')
-    await userEvent.click(input)
+    await userEvent.click(page.getByText('Editor', {exact: true}))
+    expect(input.element()).toHaveFocus()
     await expect.element(group).toHaveAttribute('data-focused', 'true')
     expect(input.element()).toBe(editorElement)
     await userEvent.tab()
@@ -371,6 +377,55 @@ describe('experimental TextInput', () => {
     rerender(<Example value="q" />)
     await expect.element(input).toHaveValue(controlled ? 'q' : 'query')
     await expect.element(counter).toHaveTextContent(controlled ? '2 characters remaining' : '2 characters over')
+    if (controlled) {
+      await userEvent.fill(input, 'abcdef')
+      await expect.element(input).toHaveValue('q')
+      await expect.element(counter).toHaveTextContent('2 characters remaining')
+      await expect.element(input).not.toHaveAttribute('aria-invalid')
+    }
+  })
+
+  it('counts the value normalized by a composed input handler', async () => {
+    const {container} = render(
+      <TextInput.Root characterLimit={3}>
+        <TextInput.InputGroup>
+          <TextInput.Input
+            aria-label="Query"
+            onInput={event => {
+              event.currentTarget.value = event.currentTarget.value.slice(0, 3)
+            }}
+          />
+        </TextInput.InputGroup>
+        <TextInput.CharacterCounter />
+      </TextInput.Root>,
+    )
+    const input = page.getByRole('textbox', {name: 'Query'})
+    await userEvent.fill(input, 'abcdef')
+    await expect.element(input).toHaveValue('abc')
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+      .toHaveTextContent('0 characters remaining')
+    await expect.element(input).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('counts controlled values supplied by a render element', async () => {
+    function Example({value}: {value: string}) {
+      return (
+        <TextInput.Root characterLimit={3}>
+          <TextInput.InputGroup>
+            <TextInput.Input aria-label="Query" render={<input value={value} onChange={vi.fn()} />} />
+          </TextInput.InputGroup>
+          <TextInput.CharacterCounter />
+        </TextInput.Root>
+      )
+    }
+    const {container, rerender} = render(<Example value="q" />)
+    const input = page.getByRole('textbox', {name: 'Query'})
+    const counter = container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]')
+    rerender(<Example value="query" />)
+    await expect.element(input).toHaveValue('query')
+    await expect.element(counter).toHaveTextContent('2 characters over')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('derives counter validation and describes only a mounted counter', async () => {
