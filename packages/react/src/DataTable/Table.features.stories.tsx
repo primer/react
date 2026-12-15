@@ -1,11 +1,16 @@
 import preview from '../../.storybook/preview'
+import {DocsPage} from '../../.storybook/docs-json/DocsPage'
 import {useId, useState} from 'react'
 import {Table, type DataTableRowId} from '../DataTable'
+
+// Keep docs.json lookup stable in minified Storybook builds.
+Object.assign(Table, {displayName: 'Table'})
 
 const meta = preview.meta({
   title: 'Experimental/Components/Table/Features',
   component: Table,
   tags: ['autodocs'],
+  parameters: {docs: {page: () => <DocsPage readOnly />}},
 })
 
 const groups = [

@@ -1,6 +1,7 @@
 import React from 'react'
-import {Controls, Description, Primary, Source, Stories, Title, useOf} from '@storybook/addon-docs/blocks'
+import {ArgTypes, Controls, Description, Primary, Source, Stories, Title, useOf} from '@storybook/addon-docs/blocks'
 import {findDocs, findDocsForStory} from './preview'
+import {getDocsPageEntry} from './arg-types'
 
 function componentImport(name: string, importPath: string) {
   return `import {${name.split('.')[0]}} from '${importPath}'`
@@ -9,9 +10,9 @@ function componentImport(name: string, importPath: string) {
 /**
  * Autodocs page that adds the component's docs.json metadata above Storybook's default blocks
  */
-export function DocsPage() {
+export function DocsPage({readOnly = false}: {readOnly?: boolean}) {
   const {preparedMeta} = useOf('meta', ['meta'])
-  const docs = findDocs(preparedMeta.component) ?? findDocsForStory(preparedMeta.id)
+  const docs = getDocsPageEntry(findDocs(preparedMeta.component), findDocsForStory(preparedMeta.id))
 
   return (
     <>
@@ -27,7 +28,7 @@ export function DocsPage() {
       ) : null}
       <Description />
       <Primary />
-      <Controls />
+      {readOnly ? <ArgTypes /> : <Controls />}
       <Stories />
     </>
   )

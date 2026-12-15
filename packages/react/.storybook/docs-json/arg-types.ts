@@ -83,6 +83,18 @@ export function toArgTypes(docs: DocsEntry): StrictArgTypes {
 
 type Component = object
 
+export function getDocsPageEntry(componentDocs: DocsEntry | undefined, storyDocs: DocsEntry | undefined) {
+  if (!componentDocs) return storyDocs
+  if (!storyDocs) return componentDocs
+
+  return {
+    ...componentDocs,
+    status: componentDocs.status ?? storyDocs.status,
+    a11yReviewed: componentDocs.a11yReviewed ?? storyDocs.a11yReviewed,
+    importPath: componentDocs.importPath ?? storyDocs.importPath,
+  }
+}
+
 export function createDocsStoryLookup(entries: DocsEntry[]) {
   const byGroup = new Map<string, DocsEntry | null>()
   for (const entry of entries) {
@@ -133,12 +145,13 @@ export function createDocsLookup(entries: DocsEntry[]) {
     const known = byComponent.get(component)
     if (known) return known
 
-    const {displayName, name, render} = component as {
+    const {displayName, name, render, __docgenInfo} = component as {
       displayName?: string
       name?: string
       render?: {displayName?: string; name?: string}
+      __docgenInfo?: {displayName?: string}
     }
-    const docs = [displayName, name, render?.displayName, render?.name]
+    const docs = [displayName, __docgenInfo?.displayName, name, render?.displayName, render?.name]
       .map(candidate => (candidate ? byName.get(candidate) : undefined))
       .find(candidate => candidate !== undefined)
     if (docs) register(component, docs)

@@ -1,5 +1,11 @@
 import {describe, expect, test} from 'vitest'
-import {createDocsLookup, createDocsStoryLookup, parseStringLiteralUnion, toArgTypes} from './arg-types'
+import {
+  createDocsLookup,
+  createDocsStoryLookup,
+  getDocsPageEntry,
+  parseStringLiteralUnion,
+  toArgTypes,
+} from './arg-types'
 
 describe('parseStringLiteralUnion', () => {
   test('returns the values of a string literal union', () => {
@@ -36,6 +42,17 @@ describe('toArgTypes', () => {
 })
 
 describe('createDocsLookup', () => {
+  test('finds minified components using the preserved docgen display name', () => {
+    const blankslate = {name: 'Blankslate', props: [{name: 'size', type: "'small' | 'medium' | 'large'"}]}
+    const table = {name: 'Table', props: []}
+    const findDocs = createDocsLookup([blankslate, {name: 'DataTable', props: [], subcomponents: [table]}])
+    const minifiedBlankslate = {name: 'a', __docgenInfo: {displayName: 'Blankslate'}}
+    const minifiedTable = {render: {name: 'b'}, __docgenInfo: {displayName: 'Table'}}
+
+    expect(findDocs(minifiedBlankslate)).toBe(blankslate)
+    expect(findDocs(minifiedTable)).toBe(table)
+  })
+
   test('finds forwardRef components by the render function name', () => {
     const Table = {render: function Table() {}}
     const table = {name: 'Table', props: []}
@@ -86,5 +103,29 @@ describe('createDocsStoryLookup', () => {
     expect(findDocs('components-dialog--docs')).toBe(current)
     expect(findDocs('deprecated-components-dialog')).toBe(deprecated)
     expect(findDocs('components-other')).toBeUndefined()
+  })
+})
+
+describe('getDocsPageEntry', () => {
+  test('inherits story metadata while preserving the subcomponent name and props', () => {
+    const table = {name: 'Table', props: [{name: 'cellPadding', type: 'string'}]}
+    const parent = {
+      name: 'DataTable',
+      status: 'alpha',
+      a11yReviewed: '2025-01-08',
+      importPath: '@primer/react/experimental',
+      props: [{name: 'data', type: 'Array<Row>'}],
+    }
+
+    expect(getDocsPageEntry(table, parent)).toMatchObject({
+      ...table,
+      status: parent.status,
+      a11yReviewed: parent.a11yReviewed,
+      importPath: parent.importPath,
+    })
+    expect(getDocsPageEntry({...table, status: 'beta'}, parent)?.status).toBe('beta')
+    expect(getDocsPageEntry(undefined, parent)).toBe(parent)
+    expect(getDocsPageEntry(table, undefined)).toBe(table)
+    expect(getDocsPageEntry(undefined, undefined)).toBeUndefined()
   })
 })
