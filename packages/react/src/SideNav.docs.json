@@ -8,8 +8,7 @@
   "props": [
     {
       "name": "as",
-      "derive": true,
-      "type": "React.ElementType"
+      "derive": true
     },
     {
       "name": "variant",
@@ -25,8 +24,7 @@
     },
     {
       "name": "children",
-      "derive": true,
-      "type": "React.ReactNode"
+      "derive": true
     },
     {
       "name": "aria-label",

@@ -1,3 +1,5 @@
+import preview from '../../.storybook/preview'
+import type {ComponentProps} from 'react'
 import ActionBar from '.'
 import {
   BoldIcon,
@@ -11,16 +13,12 @@ import {
   ListOrderedIcon,
   TasklistIcon,
 } from '@primer/octicons-react'
-import type {Meta, StoryObj} from '@storybook/react-vite'
 
-const meta: Meta<typeof ActionBar> = {
+const meta = preview.meta({
   title: 'Experimental/Components/ActionBar',
-} as Meta<typeof ActionBar>
+})
 
-export default meta
-type Story = StoryObj<typeof ActionBar>
-
-export const Playground: Story = {
+export const Playground = meta.type<{args: ComponentProps<typeof ActionBar>}>().story({
   render: ({'aria-labelledby': _, ...args}) => (
     <ActionBar {...args} aria-label="Toolbar">
       <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
@@ -29,33 +27,35 @@ export const Playground: Story = {
       <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code"></ActionBar.IconButton>
     </ActionBar>
   ),
-}
-Playground.argTypes = {
-  size: {
-    control: {
-      type: 'radio',
+  args: {
+    'aria-label': 'Toolbar',
+    children: null,
+    size: 'medium',
+    flush: false,
+    gap: 'condensed',
+  },
+  argTypes: {
+    size: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'medium', 'large'],
     },
-    options: ['small', 'medium', 'large'],
-  },
-  flush: {
-    control: {
-      type: 'boolean',
+    flush: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    gap: {
+      control: {type: 'radio'},
+      options: ['none', 'condensed'],
+      description: 'Horizontal gap scale between items',
+      table: {defaultValue: {summary: 'condensed'}},
     },
   },
-  gap: {
-    control: {type: 'radio'},
-    options: ['none', 'condensed'],
-    description: 'Horizontal gap scale between items',
-    table: {defaultValue: {summary: 'condensed'}},
-  },
-}
-Playground.args = {
-  size: 'medium',
-  flush: false,
-  gap: 'condensed',
-}
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <ActionBar aria-label="Toolbar">
     <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic"></ActionBar.IconButton>
@@ -73,7 +73,7 @@ export const Default = () => (
       onClick={() => alert('Task List clicked')}
     ></ActionBar.IconButton>
   </ActionBar>
-)
+))
 
 const BoldButton = () => <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
 
@@ -97,18 +97,18 @@ const AdvancedFormattingButtons = () => (
   </>
 )
 
-export const DeepChildTree = () => (
+export const DeepChildTree = meta.story(() => (
   <ActionBar aria-label="Toolbar">
     <FormattingButtons />
     <ActionBar.Divider />
     <AdvancedFormattingButtons />
   </ActionBar>
-)
+))
 
-export const MultipleKeybindingHints = () => (
+export const MultipleKeybindingHints = meta.story(() => (
   <ActionBar aria-label="Toolbar">
     <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold" keybindingHint={['Mod+B', 'Control+B']} />
     <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic" keybindingHint={['Mod+I', 'Control+I']} />
     <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code" keybindingHint="Mod+E" />
   </ActionBar>
-)
+))

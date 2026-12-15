@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React, {useCallback, useRef, useState, type JSX} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import Flash from '../Flash'
 import {Button} from '../Button'
 import Link from '../Link'
@@ -8,9 +8,9 @@ import type {Direction} from '@primer/behaviors'
 import {useFocusZone} from '../hooks/useFocusZone'
 import classes from './FocusZone.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Hooks/useFocusZone',
-} as Meta
+})
 
 const MarginButton = ({children, ...props}: React.ComponentProps<typeof Button>) => (
   <Button className={classes.MarginButton} {...props}>
@@ -18,7 +18,7 @@ const MarginButton = ({children, ...props}: React.ComponentProps<typeof Button>)
   </Button>
 )
 
-export const BasicFocusZone = () => {
+export const BasicFocusZone = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -56,9 +56,9 @@ export const BasicFocusZone = () => {
       </div>
     </>
   )
-}
+})
 
-export const FocusOutBehavior = () => {
+export const FocusOutBehavior = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -107,7 +107,7 @@ export const FocusOutBehavior = () => {
       </div>
     </>
   )
-}
+})
 
 function getSiblingIndex(element: Element) {
   let child: Element | null = element
@@ -118,7 +118,7 @@ function getSiblingIndex(element: Element) {
   return i
 }
 
-export const CustomFocusMovement = () => {
+export const CustomFocusMovement = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -198,9 +198,9 @@ export const CustomFocusMovement = () => {
       </div>
     </>
   )
-}
+})
 
-export const FocusInStrategy = () => {
+export const FocusInStrategy = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -280,9 +280,9 @@ export const FocusInStrategy = () => {
       </div>
     </>
   )
-}
+})
 
-export const SpecialSituations = () => {
+export const SpecialSituations = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -361,9 +361,9 @@ export const SpecialSituations = () => {
       </div>
     </>
   )
-}
+})
 
-export const ChangingSubtree = () => {
+export const ChangingSubtree = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -411,9 +411,9 @@ export const ChangingSubtree = () => {
       </div>
     </>
   )
-}
+})
 
-export const NestedZones = () => {
+export const NestedZones = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -459,9 +459,9 @@ export const NestedZones = () => {
       </div>
     </>
   )
-}
+})
 
-export const ActiveDescendant = () => {
+export const ActiveDescendant = meta.story(() => {
   // Display each key press in the top-right corner of the page as a visual aid
   const [lastKey, setLastKey] = useState('none')
   const reportKey = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -528,4 +528,4 @@ export const ActiveDescendant = () => {
       </div>
     </>
   )
-}
+})

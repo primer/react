@@ -55,8 +55,14 @@ test.describe('Dialog', () => {
             })
 
             // Default state
-            const isDialogOpen = await page.locator('role=dialog').isVisible()
-            if (!isDialogOpen) {
+            if (story.title === 'Default') {
+              // Reopen with a real pointer after the story's play function.
+              await expect(page.getByRole('dialog')).toBeVisible()
+              await page.getByRole('button', {name: 'Close', exact: true}).click()
+              await page.getByRole('button', {name: 'Show dialog'}).click()
+              await page.getByRole('heading', {name: 'My Dialog'}).click()
+              await expect(page.locator('[data-component="Tooltip"]').filter({hasText: 'Close'})).toBeHidden()
+            } else if (!(await page.locator('role=dialog').isVisible())) {
               await page.getByRole('button', {name: 'Show dialog'}).click()
             }
             expect(await page.screenshot({animations: 'disabled'})).toMatchSnapshot(

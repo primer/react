@@ -1,7 +1,7 @@
+import preview from '../../.storybook/preview'
 import {Banner} from '../Banner'
 import {action} from 'storybook/actions'
 import Link from '../Link'
-import type {Meta} from '@storybook/react-vite'
 import {AriaAlert, AriaStatus} from '../live-region'
 import FormControl from '../FormControl'
 import RadioGroup from '../RadioGroup'
@@ -12,14 +12,12 @@ import {useFocus} from '../internal/hooks/useFocus'
 import {PageLayout} from '../PageLayout'
 import classes from './Banner.examples.stories.module.css'
 
-const meta = {
+const meta = preview.meta({
   title: 'Components/Banner/Examples',
   component: Banner,
-} satisfies Meta<typeof Banner>
+})
 
-export default meta
-
-export const WithUserAction = () => {
+export const WithUserAction = meta.story(() => {
   const [hasError, setHasError] = React.useState(false)
   const bannerRef = React.useRef<React.ElementRef<typeof Banner>>(null)
   const focus = useFocus()
@@ -45,9 +43,9 @@ export const WithUserAction = () => {
       </Button>
     </>
   )
-}
+})
 
-export const WithAnnouncement = () => {
+export const WithAnnouncement = meta.story(() => {
   type Choice = 'one' | 'two' | 'three'
   const messages: Map<Choice, string> = new Map([
     ['one', 'This is a message for choice one'],
@@ -88,9 +86,9 @@ export const WithAnnouncement = () => {
       </RadioGroup>
     </>
   )
-}
+})
 
-export const WithCustomHeading = () => {
+export const WithCustomHeading = meta.story(() => {
   return (
     <Banner
       onDismiss={action('onDismiss')}
@@ -107,9 +105,9 @@ export const WithCustomHeading = () => {
       </Banner.Description>
     </Banner>
   )
-}
+})
 
-export const InSidebar = () => {
+export const InSidebar = meta.story(() => {
   return (
     <>
       <PageLayout>
@@ -137,9 +135,9 @@ export const InSidebar = () => {
       </PageLayout>
     </>
   )
-}
+})
 
-export const Multiline = () => {
+export const Multiline = meta.story(() => {
   return (
     <Banner
       onDismiss={action('onDismiss')}
@@ -149,9 +147,9 @@ export const Multiline = () => {
       secondaryAction={<Banner.SecondaryAction>Button</Banner.SecondaryAction>}
     />
   )
-}
+})
 
-export const DismissBanner = () => {
+export const DismissBanner = meta.story(() => {
   const ref = React.useRef<React.ElementRef<'h2'>>(null)
   const [banner, setBanner] = React.useState<React.ComponentPropsWithoutRef<typeof Banner> | null>({
     title: 'Info',
@@ -186,4 +184,4 @@ export const DismissBanner = () => {
       </main>
     </>
   )
-}
+})

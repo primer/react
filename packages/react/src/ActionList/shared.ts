@@ -68,18 +68,35 @@ export type ActionListItemProps<As extends React.ElementType = 'li'> = ExcludeSe
   loading?: boolean
   /**
    * Private API for use internally only. Used by LinkItem to wrap contents in an anchor
+   * @internal
    */
   _PrivateItemWrapper?: React.FC<React.PropsWithChildren<MenuItemProps>>
   /**
    * Private API for use internally only. Adds a tooltip to the interactive item.
+   * @internal
    */
   _PrivateTooltipText?: string
   /**
    * Class name applied to the item's root element.
    */
   className?: string
+  /**
+   * Has no effect on `ActionList.Item`. Accepted so item objects from `FilteredActionList` and `SelectPanel` can be spread onto it.
+   *
+   * @private
+   */
   groupId?: string
+  /**
+   * Has no effect on `ActionList.Item`. Accepted so item objects from `FilteredActionList` and `SelectPanel` can be spread onto it.
+   *
+   * @private
+   */
   renderItem?: (item: React.FC<React.PropsWithChildren<MenuItemProps>>) => React.ReactNode
+  /**
+   * Has no effect on `ActionList.Item`. Accepted so item objects from `FilteredActionList` and `SelectPanel` can be spread onto it.
+   *
+   * @private
+   */
   handleAddItem?: (item: React.FC<React.PropsWithChildren<MenuItemProps>>) => void
   /**
    * Has no effect on `ActionList.Item`. Use `ActionList.LinkItem` to render a link.

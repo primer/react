@@ -1,9 +1,9 @@
+import preview from '../../.storybook/preview'
 import {Button} from '../Button'
 import {Tooltip} from './Tooltip'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import classes from './Tooltip.playground.stories.module.css'
 
-const meta: Meta<typeof Tooltip> = {
+const meta = preview.meta({
   title: 'Components/TooltipV2/Playground',
   component: Tooltip,
 
@@ -26,20 +26,20 @@ const meta: Meta<typeof Tooltip> = {
       control: {type: 'text'},
     },
   },
-}
-
-export default meta
+})
 
 // Description type, north direction by default
-export const Playground: StoryFn = args => {
-  // this is a hack to remove the `type` prop from the args because for this example type label is not a valid choice and violates accessibility
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const {text, type, ...rest} = args
-  return (
-    <div className={classes.TooltipContainer}>
-      <Tooltip text={text} type="description" {...rest}>
-        <Button>Delete</Button>
-      </Tooltip>
-    </div>
-  )
-}
+export const Playground = meta.story({
+  render: args => {
+    // this is a hack to remove the `type` prop from the args because for this example type label is not a valid choice and violates accessibility
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const {text, type, ...rest} = args
+    return (
+      <div className={classes.TooltipContainer}>
+        <Tooltip text={text} type="description" {...rest}>
+          <Button>Delete</Button>
+        </Tooltip>
+      </div>
+    )
+  },
+})

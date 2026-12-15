@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {IconButton, Button} from '../Button'
 import Breadcrumbs from '../Breadcrumbs'
 import Text from '../Text'
@@ -25,16 +25,16 @@ import {PageHeader} from './PageHeader'
 import {Hidden} from '../Hidden'
 import classes from './PageHeader.features.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/PageHeader/Features',
   parameters: {
     layout: 'fullscreen',
     controls: {expanded: true},
   },
   args: {},
-}
+})
 
-export const HasTitleOnly = () => (
+export const HasTitleOnly = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Title">
       <PageHeader.TitleArea>
@@ -42,9 +42,9 @@ export const HasTitleOnly = () => (
       </PageHeader.TitleArea>
     </PageHeader>
   </div>
-)
+))
 
-export const HasLargeTitle = () => (
+export const HasLargeTitle = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Title">
       <PageHeader.TitleArea variant="large">
@@ -52,9 +52,9 @@ export const HasLargeTitle = () => (
       </PageHeader.TitleArea>
     </PageHeader>
   </div>
-)
+))
 
-export const WithLeadingAndTrailingVisuals = () => (
+export const WithLeadingAndTrailingVisuals = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Title">
       <PageHeader.TitleArea>
@@ -68,31 +68,33 @@ export const WithLeadingAndTrailingVisuals = () => (
       </PageHeader.TitleArea>
     </PageHeader>
   </div>
-)
+))
 
-export const WithLeadingVisualHiddenOnRegularViewport = () => (
-  <div className={classes.PaddingContainer}>
-    <PageHeader role="banner" aria-label="Title">
-      <PageHeader.TitleArea>
-        <PageHeader.LeadingVisual hidden={{regular: true}}>
-          <GitPullRequestIcon />
-        </PageHeader.LeadingVisual>
-        <PageHeader.Title>Title</PageHeader.Title>
-        <PageHeader.TrailingVisual>
-          <Label>Beta</Label>
-        </PageHeader.TrailingVisual>
-      </PageHeader.TitleArea>
-    </PageHeader>
-  </div>
-)
-
-WithLeadingVisualHiddenOnRegularViewport.parameters = {
-  viewport: {
-    defaultViewport: 'regular',
+export const WithLeadingVisualHiddenOnRegularViewport = meta.story({
+  render: () => (
+    <div className={classes.PaddingContainer}>
+      <PageHeader role="banner" aria-label="Title">
+        <PageHeader.TitleArea>
+          <PageHeader.LeadingVisual hidden={{regular: true}}>
+            <GitPullRequestIcon />
+          </PageHeader.LeadingVisual>
+          <PageHeader.Title>Title</PageHeader.Title>
+          <PageHeader.TrailingVisual>
+            <Label>Beta</Label>
+          </PageHeader.TrailingVisual>
+        </PageHeader.TitleArea>
+      </PageHeader>
+    </div>
+  ),
+  globals: {
+    viewport: {
+      value: 'medium',
+      isRotated: false,
+    },
   },
-}
+})
 
-export const WithActions = () => (
+export const WithActions = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Title">
       <PageHeader.TitleArea>
@@ -108,9 +110,9 @@ export const WithActions = () => (
       </PageHeader.Actions>
     </PageHeader>
   </div>
-)
+))
 
-export const WithDescriptionSlot = () => (
+export const WithDescriptionSlot = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Add-pageheader-docs">
       <PageHeader.TitleArea>
@@ -126,9 +128,9 @@ export const WithDescriptionSlot = () => (
       </PageHeader.Description>
     </PageHeader>
   </div>
-)
+))
 
-export const WithNavigationSlot = () => (
+export const WithNavigationSlot = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Pull request title">
       <PageHeader.TitleArea>
@@ -152,9 +154,9 @@ export const WithNavigationSlot = () => (
       </PageHeader.Navigation>
     </PageHeader>
   </div>
-)
+))
 
-export const WithCustomNavigation = () => (
+export const WithCustomNavigation = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Pull request title">
       <PageHeader.TitleArea>
@@ -174,9 +176,9 @@ export const WithCustomNavigation = () => (
       </PageHeader.Navigation>
     </PageHeader>
   </div>
-)
+))
 
-export const WithLeadingAndTrailingActions = () => (
+export const WithLeadingAndTrailingActions = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Title">
       <PageHeader.TitleArea>
@@ -190,71 +192,75 @@ export const WithLeadingAndTrailingActions = () => (
       </PageHeader.TrailingAction>
     </PageHeader>
   </div>
-)
+))
 
-export const WithParentLinkAndActionsOfContextArea = () => (
-  <div className={classes.PaddingContainer}>
-    <PageHeader role="banner" aria-label="Title">
-      <PageHeader.TitleArea>
-        <PageHeader.Title>Title</PageHeader.Title>
-      </PageHeader.TitleArea>
-      <PageHeader.ContextArea>
-        <PageHeader.ParentLink href="http://github.com">Parent Link</PageHeader.ParentLink>
+export const WithParentLinkAndActionsOfContextArea = meta.story({
+  render: () => (
+    <div className={classes.PaddingContainer}>
+      <PageHeader role="banner" aria-label="Title">
+        <PageHeader.TitleArea>
+          <PageHeader.Title>Title</PageHeader.Title>
+        </PageHeader.TitleArea>
+        <PageHeader.ContextArea>
+          <PageHeader.ParentLink href="http://github.com">Parent Link</PageHeader.ParentLink>
 
-        <PageHeader.ContextAreaActions>
-          <Button size="small" trailingAction={TriangleDownIcon}>
-            Add File
-          </Button>
-          <IconButton size="small" aria-label="More Options" icon={KebabHorizontalIcon} />
-        </PageHeader.ContextAreaActions>
-      </PageHeader.ContextArea>
-    </PageHeader>
-  </div>
-)
-
-WithParentLinkAndActionsOfContextArea.parameters = {
-  viewport: {
-    defaultViewport: 'small',
+          <PageHeader.ContextAreaActions>
+            <Button size="small" trailingAction={TriangleDownIcon}>
+              Add File
+            </Button>
+            <IconButton size="small" aria-label="More Options" icon={KebabHorizontalIcon} />
+          </PageHeader.ContextAreaActions>
+        </PageHeader.ContextArea>
+      </PageHeader>
+    </div>
+  ),
+  globals: {
+    viewport: {
+      value: 'small',
+      isRotated: false,
+    },
   },
-}
+})
 
-export const WithContextBarAndActionsOfContextArea = () => (
-  <div className={classes.PaddingContainer}>
-    <PageHeader role="banner" aria-label="Title">
-      <PageHeader.TitleArea>
-        <PageHeader.Title>Title</PageHeader.Title>
-      </PageHeader.TitleArea>
-      <PageHeader.ContextArea>
-        <PageHeader.ContextBar>
-          <Breadcrumbs>
-            <Breadcrumbs.Item href="https://github.com/primer/react/tree/main">react</Breadcrumbs.Item>
-            <Breadcrumbs.Item href="https://github.com/primer/react/tree/main/src">src</Breadcrumbs.Item>
-            <Breadcrumbs.Item href="https://github.com/primer/react/tree/main/src/PageHeader">
-              PageHeader
-            </Breadcrumbs.Item>
-            <Breadcrumbs.Item href="https://github.com/primer/react/blob/main/src/PageHeader/PageHeader.tsx">
-              PageHeader.tsx
-            </Breadcrumbs.Item>
-          </Breadcrumbs>
-        </PageHeader.ContextBar>
-        <PageHeader.ContextAreaActions>
-          <Button size="small" leadingVisual={GitBranchIcon}>
-            Main
-          </Button>
-          <IconButton size="small" aria-label="More Options" icon={KebabHorizontalIcon} />
-        </PageHeader.ContextAreaActions>
-      </PageHeader.ContextArea>
-    </PageHeader>
-  </div>
-)
-
-WithContextBarAndActionsOfContextArea.parameters = {
-  viewport: {
-    defaultViewport: 'small',
+export const WithContextBarAndActionsOfContextArea = meta.story({
+  render: () => (
+    <div className={classes.PaddingContainer}>
+      <PageHeader role="banner" aria-label="Title">
+        <PageHeader.TitleArea>
+          <PageHeader.Title>Title</PageHeader.Title>
+        </PageHeader.TitleArea>
+        <PageHeader.ContextArea>
+          <PageHeader.ContextBar>
+            <Breadcrumbs>
+              <Breadcrumbs.Item href="https://github.com/primer/react/tree/main">react</Breadcrumbs.Item>
+              <Breadcrumbs.Item href="https://github.com/primer/react/tree/main/src">src</Breadcrumbs.Item>
+              <Breadcrumbs.Item href="https://github.com/primer/react/tree/main/src/PageHeader">
+                PageHeader
+              </Breadcrumbs.Item>
+              <Breadcrumbs.Item href="https://github.com/primer/react/blob/main/src/PageHeader/PageHeader.tsx">
+                PageHeader.tsx
+              </Breadcrumbs.Item>
+            </Breadcrumbs>
+          </PageHeader.ContextBar>
+          <PageHeader.ContextAreaActions>
+            <Button size="small" leadingVisual={GitBranchIcon}>
+              Main
+            </Button>
+            <IconButton size="small" aria-label="More Options" icon={KebabHorizontalIcon} />
+          </PageHeader.ContextAreaActions>
+        </PageHeader.ContextArea>
+      </PageHeader>
+    </div>
+  ),
+  globals: {
+    viewport: {
+      value: 'small',
+      isRotated: false,
+    },
   },
-}
+})
 
-export const WithActionsThatHaveResponsiveContent = () => (
+export const WithActionsThatHaveResponsiveContent = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Webhooks">
       <PageHeader.TitleArea>
@@ -270,9 +276,9 @@ export const WithActionsThatHaveResponsiveContent = () => (
       </PageHeader.Actions>
     </PageHeader>
   </div>
-)
+))
 
-export const HasBottomBorder = () => (
+export const HasBottomBorder = meta.story(() => (
   <div className={classes.PaddingContainer}>
     <PageHeader role="banner" aria-label="Title" hasBorder>
       <PageHeader.TitleArea>
@@ -280,6 +286,4 @@ export const HasBottomBorder = () => (
       </PageHeader.TitleArea>
     </PageHeader>
   </div>
-)
-
-export default meta
+))

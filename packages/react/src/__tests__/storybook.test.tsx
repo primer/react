@@ -57,32 +57,30 @@ const allowlist = [
   'UnderlineNav2',
 ]
 
-const stories = await Promise.all(
-  glob
-    .sync('src/**/*.stories.tsx', {
-      cwd: ROOT_DIRECTORY,
-    })
-    // Filter out deprecated stories
-    .filter(file => !file.includes('deprecated'))
-    .filter(file =>
-      allowlist.some(
-        component => file.includes(`/${component}.stories.tsx`) || file.includes(`/${component}.features.stories.tsx`),
-      ),
-    )
-    .map(async file => {
-      const filepath = path.join(ROOT_DIRECTORY, file)
-      const type = path.basename(filepath, '.stories.tsx').endsWith('features') ? 'feature' : 'default'
-      const name =
-        type === 'feature' ? path.basename(file, '.features.stories.tsx') : path.basename(file, '.stories.tsx')
+const stories = glob
+  .sync('src/**/*.stories.tsx', {
+    cwd: ROOT_DIRECTORY,
+  })
+  // Filter out deprecated stories
+  .filter(file => !file.includes('deprecated'))
+  .filter(file =>
+    allowlist.some(
+      component => file.includes(`/${component}.stories.tsx`) || file.includes(`/${component}.features.stories.tsx`),
+    ),
+  )
+  .map(file => {
+    const filepath = path.join(ROOT_DIRECTORY, file)
+    const source = fs.readFileSync(filepath, 'utf8')
+    const type = path.basename(filepath, '.stories.tsx').endsWith('features') ? 'feature' : 'default'
+    const name = type === 'feature' ? path.basename(file, '.features.stories.tsx') : path.basename(file, '.stories.tsx')
 
-      return {
-        name,
-        story: await import(filepath),
-        type,
-        relativeFilepath: path.relative(ROOT_DIRECTORY, filepath),
-      }
-    }),
-)
+    return {
+      name,
+      source,
+      type,
+      relativeFilepath: path.relative(ROOT_DIRECTORY, filepath),
+    }
+  })
 
 const components = Object.entries(
   groupBy(stories, ({name}) => {
@@ -91,42 +89,36 @@ const components = Object.entries(
 )
 
 describe.each(components)('%s', (_component, stories) => {
-  for (const {story, type, relativeFilepath} of stories) {
-    describe(`${story.default.title} (${relativeFilepath})`, () => {
-      test('title follows naming convention', () => {
-        // Matches:
-        // - title: 'Components/TreeView'
-        // Does not match:
-        // -  title: 'Component/TreeView/Features'
-        // -  title: 'TreeView'
-        const defaultTitlePattern = /Components\/\w+/
+  for (const {source, type, relativeFilepath} of stories) {
+    const title = source.match(/\btitle:\s*['"]([^'"]+)['"]/i)?.[1]
 
-        // Matches:
-        // - title: 'Components/TreeView/Features'
-        // Does not match:
-        // -  title: 'Component/TreeView'
-        // -  title: 'TreeView'
+    describe(`${title} (${relativeFilepath})`, () => {
+      test('title follows naming convention', () => {
+        const defaultTitlePattern = /Components\/\w+/
         const featureTitlePattern = /Components\/\w+\/Features/
 
-        expect(story.default.title).toMatch(type === 'default' ? defaultTitlePattern : featureTitlePattern)
+        expect(title).toMatch(type === 'default' ? defaultTitlePattern : featureTitlePattern)
       })
 
       if (type === 'default') {
         test('exports a Default story', () => {
-          expect(story.Default).toBeDefined()
+          expect(source).toMatch(/export const Default(?:\s*:\s*[^=\n]+)?\s*=/)
         })
 
         test('Default story does not have `args`', () => {
-          expect(story.Default.args).not.toBeDefined()
+          expect(getDefaultStorySource(source)).not.toMatch(/\bargs\s*:/)
         })
 
         test('Default story does not have `argTypes`', () => {
-          expect(story.Default.argTypes).not.toBeDefined()
+          expect(getDefaultStorySource(source)).not.toMatch(/\bargTypes\s*:/)
         })
 
         test('only exports Default and Playground stories', () => {
-          for (const storyName of Object.keys(story)) {
-            expect(/^Default$|^(.*)Playground$|^default$/.test(storyName)).toBe(true)
+          const storyExports = [...source.matchAll(/export const (\w+)(?:\s*:\s*[^=\n]+)?\s*=/g)].map(
+            ([, name]) => name,
+          )
+          for (const name of storyExports) {
+            expect(/^Default$|^(.*)Playground$|^default$/.test(name)).toBe(true)
           }
         })
       }
@@ -153,3 +145,8 @@ describe.each(jsonFiles)('%s', filepath => {
     expect(fs.existsSync(storyFilepath)).toBe(true)
   })
 })
+
+function getDefaultStorySource(source: string) {
+  const defaultStory = source.match(/export const Default\s*=[\s\S]*?(?=\nexport const |\n$)/)
+  return defaultStory?.[0] ?? ''
+}

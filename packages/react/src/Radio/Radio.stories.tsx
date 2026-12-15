@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {RadioProps} from '.'
 import FormControl from '../FormControl'
 import Radio from '.'
@@ -11,43 +11,46 @@ import {
 
 const excludedControlKeys = ['required', 'value', 'name', 'validationStatus']
 
-export default {
+const meta = preview.type<{args: FormControlArgs<RadioProps>}>().meta({
   title: 'Components/Radio',
   component: Radio,
   parameters: {controls: {exclude: excludedControlKeys}},
-} as Meta
+})
 
-export const Playground = ({value: _value, ...args}: FormControlArgs<RadioProps>) => {
-  const {parentArgs, labelArgs, captionArgs} = getFormControlArgsByChildComponent(args)
+export const Playground = meta.story({
+  render: ({value: _value, ...args}: FormControlArgs<RadioProps>) => {
+    const {parentArgs, labelArgs, captionArgs} = getFormControlArgsByChildComponent(args)
 
-  return (
-    <form>
-      <FormControl {...parentArgs}>
-        <Radio name="default-radio-name" value="default" {...args} />
-        <FormControl.Label {...labelArgs} />
-        {captionArgs.children && <FormControl.Caption {...captionArgs} />}
-      </FormControl>
-    </form>
-  )
-}
-Playground.argTypes = {
-  checked: {
-    control: {
-      type: 'boolean',
-    },
+    return (
+      <form>
+        <FormControl {...parentArgs}>
+          <Radio name="default-radio-name" value="default" {...args} />
+          <FormControl.Label {...labelArgs} />
+          {captionArgs.children && <FormControl.Caption {...captionArgs} />}
+        </FormControl>
+      </form>
+    )
   },
-  ...formControlArgTypesWithoutValidation,
-}
-Playground.args = {
-  checked: false,
-  ...formControlArgs,
-}
+  argTypes: {
+    checked: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    ...formControlArgTypesWithoutValidation,
+  },
+  args: {
+    value: 'default',
+    checked: false,
+    ...formControlArgs,
+  },
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <form>
     <FormControl>
       <Radio name="default-radio-name" value="default" />
       <FormControl.Label>Label</FormControl.Label>
     </FormControl>
   </form>
-)
+))

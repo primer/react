@@ -1,15 +1,15 @@
+import preview from '../.storybook/preview'
 import BaseStyles from './BaseStyles'
-import type {Meta} from '@storybook/react-vite'
 import type {ComponentProps} from './utils/types'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof BaseStyles>}>().meta({
   title: 'Behaviors/BaseStyles/Dev',
   component: BaseStyles,
-} as Meta<ComponentProps<typeof BaseStyles>>
+})
 
-export const Default = () => 'Hello'
+export const Default = meta.story(() => <>Hello</>)
 
-export const WithStyleProps = () => (
+export const WithStyleProps = meta.story(() => (
   <BaseStyles
     style={{
       color: 'red',
@@ -20,4 +20,4 @@ export const WithStyleProps = () => (
   >
     Hello
   </BaseStyles>
-)
+))

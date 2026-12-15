@@ -96,38 +96,6 @@
         {
           "name": "children",
           "derive": true
-        },
-        {
-          "name": "download",
-          "derive": true
-        },
-        {
-          "name": "hrefLang",
-          "derive": true
-        },
-        {
-          "name": "media",
-          "derive": true
-        },
-        {
-          "name": "ping",
-          "derive": true
-        },
-        {
-          "name": "rel",
-          "derive": true
-        },
-        {
-          "name": "target",
-          "derive": true
-        },
-        {
-          "name": "type",
-          "derive": true
-        },
-        {
-          "name": "referrerPolicy",
-          "derive": true
         }
       ],
       "passthrough": {

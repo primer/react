@@ -1,6 +1,7 @@
 import {LogoGithubIcon, StopIcon} from '@primer/octicons-react'
-import {useRef} from 'react'
-import {Button, IconButton} from '../../Button'
+import React, {useRef} from 'react'
+import {Button, IconButton, LinkButton} from '../../Button'
+import type {LinkButtonProps} from '../../Button'
 
 export function shouldAcceptOnlyAChildProp() {
   return <Button>child</Button>
@@ -98,3 +99,83 @@ export function supportsLeadingVisualElement() {
 export function supportsTrailingVisualElement() {
   return <Button trailingVisual={<LogoGithubIcon />}>child</Button>
 }
+
+export function linkButtonAcceptsAllAnchorAttributes() {
+  const props: LinkButtonProps = {
+    href: '/code',
+    target: '_blank',
+    rel: 'noopener',
+    download: 'file.txt',
+    title: 'Code',
+    className: 'link',
+    variant: 'primary',
+  }
+  return <LinkButton {...props}>Code</LinkButton>
+}
+
+export function linkButtonKeepsExistingEventTypes() {
+  return (
+    <LinkButton
+      href="/code"
+      target="_blank"
+      rel="noopener"
+      download="file.txt"
+      onClick={event => {
+        type Event = Expect<Equal<typeof event, React.MouseEvent<HTMLButtonElement>>>
+      }}
+    >
+      Code
+    </LinkButton>
+  )
+}
+
+export function linkButtonAcceptsButtonEventTypesWithAs() {
+  return (
+    <LinkButton
+      as="button"
+      onClick={event => {
+        type Event = Expect<Equal<typeof event, React.MouseEvent<HTMLButtonElement>>>
+      }}
+    >
+      Code
+    </LinkButton>
+  )
+}
+
+const CustomLink = React.forwardRef<
+  HTMLAnchorElement,
+  {to: string; state?: {from: string}; children?: React.ReactNode}
+>(({to, children}, ref) => (
+  <a href={to} ref={ref}>
+    {children}
+  </a>
+))
+
+export function linkButtonKeepsCustomAsPropTypes() {
+  return (
+    <LinkButton as={CustomLink} to="/code" state={{from: 'home'}}>
+      Code
+    </LinkButton>
+  )
+}
+
+export function linkButtonRequiresCustomAsProps() {
+  // @ts-expect-error the custom component requires to
+  return <LinkButton as={CustomLink}>Code</LinkButton>
+}
+
+export function linkButtonTypesRefsFromAs() {
+  return (
+    <>
+      <LinkButton ref={React.createRef<HTMLAnchorElement>()}>Code</LinkButton>
+      <LinkButton as="button" ref={React.createRef<HTMLButtonElement>()}>
+        Code
+      </LinkButton>
+      {/* @ts-expect-error the default element is an anchor */}
+      <LinkButton ref={React.createRef<HTMLButtonElement>()}>Code</LinkButton>
+    </>
+  )
+}
+
+type Expect<T extends true> = T
+type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false

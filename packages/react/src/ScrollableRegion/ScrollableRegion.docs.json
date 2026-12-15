@@ -8,13 +8,11 @@
   "props": [
     {
       "name": "aria-label",
-      "type": "string",
-      "description": "Labels the region when it overflows. Provide either `aria-label` or `aria-labelledby`."
+      "derive": true
     },
     {
       "name": "aria-labelledby",
-      "type": "string",
-      "description": "Id of the element that labels the region when it overflows. Provide either `aria-label` or `aria-labelledby`."
+      "derive": true
     },
     {
       "name": "children",

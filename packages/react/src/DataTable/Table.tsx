@@ -78,11 +78,16 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(function Table(
 
 export type TableHeadProps = React.ComponentPropsWithoutRef<'thead'>
 
-function TableHead({children}: TableHeadProps) {
+function TableHead({children, className, ...rest}: TableHeadProps) {
   return (
     // We need to explicitly pass this role because some ATs and browsers drop table semantics
     // when we use `display: contents` or `display: grid` in the table
-    <thead className={clsx('TableHead', classes.TableHead)} role="rowgroup" data-component="Table.Head">
+    <thead
+      {...rest}
+      className={clsx('TableHead', classes.TableHead, className)}
+      role="rowgroup"
+      data-component="Table.Head"
+    >
       {children}
     </thead>
   )
@@ -94,11 +99,16 @@ function TableHead({children}: TableHeadProps) {
 
 export type TableBodyProps = React.ComponentPropsWithoutRef<'tbody'>
 
-function TableBody({children}: TableBodyProps) {
+function TableBody({children, className, ...rest}: TableBodyProps) {
   return (
     // We need to explicitly pass this role because some ATs and browsers drop table semantics
     // when we use `display: contents` or `display: grid` in the table
-    <tbody className={clsx('TableBody', classes.TableBody)} role="rowgroup" data-component="Table.Body">
+    <tbody
+      {...rest}
+      className={clsx('TableBody', classes.TableBody, className)}
+      role="rowgroup"
+      data-component="Table.Body"
+    >
       {children}
     </tbody>
   )
@@ -439,12 +449,18 @@ export type TableTitleProps = React.PropsWithChildren<
 >
 
 const TableTitle = React.forwardRef<HTMLElement, TableTitleProps>(function TableTitle(
-  {as: Component = 'h2', children, id},
+  {as: Component = 'h2', children, className, id, ...rest},
   ref,
 ) {
   const BaseComponent = Component as React.ElementType
   return (
-    <BaseComponent className={clsx('TableTitle', classes.TableTitle)} id={id} ref={ref} data-component="Table.Title">
+    <BaseComponent
+      {...rest}
+      className={clsx('TableTitle', classes.TableTitle, className)}
+      id={id}
+      ref={ref}
+      data-component="Table.Title"
+    >
       {children}
     </BaseComponent>
   )
@@ -469,9 +485,15 @@ export type TableSubtitleProps = React.PropsWithChildren<
   } & React.HTMLAttributes<HTMLElement>
 >
 
-function TableSubtitle({as: BaseComponent = 'div', children, id}: TableSubtitleProps) {
+function TableSubtitle({as: Component = 'div', children, className, id, ...rest}: TableSubtitleProps) {
+  const BaseComponent = Component as React.ElementType
   return (
-    <BaseComponent className={clsx('TableSubtitle', classes.TableSubtitle)} id={id} data-component="Table.Subtitle">
+    <BaseComponent
+      {...rest}
+      className={clsx('TableSubtitle', classes.TableSubtitle, className)}
+      id={id}
+      data-component="Table.Subtitle"
+    >
       {children}
     </BaseComponent>
   )

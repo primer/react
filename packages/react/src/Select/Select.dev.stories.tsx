@@ -1,14 +1,14 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import FormControl from '../FormControl'
 import Select from './Select'
 import classes from './Select.dev.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Select/Dev',
   component: Select,
-} as Meta
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -22,4 +22,4 @@ export const Default = () => (
       </Select>
     </FormControl>
   </form>
-)
+))

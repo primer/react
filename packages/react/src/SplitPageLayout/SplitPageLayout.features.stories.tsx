@@ -1,16 +1,16 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {Button} from '../Button'
 import Heading from '../Heading'
 import {NavList} from '../NavList'
 import {SplitPageLayout} from '../SplitPageLayout'
 import classes from './SplitPageLayout.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/SplitPageLayout/Features',
   component: SplitPageLayout,
-} as Meta<typeof SplitPageLayout>
+})
 
-export const SettingsPage: StoryFn<typeof SplitPageLayout> = () => (
+export const SettingsPage = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Pane position="start" aria-label="Navigation Pane">
       <NavList aria-label="Main navigation">
@@ -38,9 +38,9 @@ export const SettingsPage: StoryFn<typeof SplitPageLayout> = () => (
       </div>
     </SplitPageLayout.Content>
   </SplitPageLayout>
-)
+))
 
-export const WithSidebarStart: StoryFn<typeof SplitPageLayout> = () => (
+export const WithSidebarStart = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Sidebar padding="none" position="start" aria-label="Inspector sidebar" style={{height: 'auto'}}>
       <div className={classes.SidebarContent}>
@@ -82,9 +82,9 @@ export const WithSidebarStart: StoryFn<typeof SplitPageLayout> = () => (
       <p>Footer content</p>
     </SplitPageLayout.Footer>
   </SplitPageLayout>
-)
+))
 
-export const WithSidebarEnd: StoryFn<typeof SplitPageLayout> = () => (
+export const WithSidebarEnd = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Sidebar padding="none" position="end" aria-label="Inspector sidebar" style={{height: 'auto'}}>
       <div className={classes.SidebarContent}>
@@ -117,9 +117,9 @@ export const WithSidebarEnd: StoryFn<typeof SplitPageLayout> = () => (
       <p>Footer content</p>
     </SplitPageLayout.Footer>
   </SplitPageLayout>
-)
+))
 
-export const WithResizableSidebar: StoryFn<typeof SplitPageLayout> = () => (
+export const WithResizableSidebar = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Sidebar
       padding="none"
@@ -148,9 +148,9 @@ export const WithResizableSidebar: StoryFn<typeof SplitPageLayout> = () => (
       <p>Footer content</p>
     </SplitPageLayout.Footer>
   </SplitPageLayout>
-)
+))
 
-export const WithSidebarAndResizablePane: StoryFn<typeof SplitPageLayout> = () => (
+export const WithSidebarAndResizablePane = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Sidebar
       padding="none"
@@ -186,9 +186,9 @@ export const WithSidebarAndResizablePane: StoryFn<typeof SplitPageLayout> = () =
       <p>Footer content</p>
     </SplitPageLayout.Footer>
   </SplitPageLayout>
-)
+))
 
-export const WithStickySidebar: StoryFn<typeof SplitPageLayout> = () => (
+export const WithStickySidebar = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Sidebar padding="none" sticky position="start" aria-label="Sticky sidebar">
       <div className={classes.SidebarContent}>
@@ -214,9 +214,9 @@ export const WithStickySidebar: StoryFn<typeof SplitPageLayout> = () => (
       <p>Footer content</p>
     </SplitPageLayout.Footer>
   </SplitPageLayout>
-)
+))
 
-export const SidebarFullscreenResponsiveVariant: StoryFn<typeof SplitPageLayout> = () => (
+export const SidebarFullscreenResponsiveVariant = meta.story(() => (
   <SplitPageLayout>
     <SplitPageLayout.Sidebar
       padding="none"
@@ -245,4 +245,4 @@ export const SidebarFullscreenResponsiveVariant: StoryFn<typeof SplitPageLayout>
       <p>Footer content</p>
     </SplitPageLayout.Footer>
   </SplitPageLayout>
-)
+))

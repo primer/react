@@ -10,6 +10,7 @@ import {
   getDefaultElement,
   getPublicSymbols,
   getPublicValueNames,
+  isDerivableSource,
   isThirdPartySource,
   printResolvedType,
   printTypeNode,
@@ -21,6 +22,7 @@ type Logger = signale.Signale<DefaultMethods>
 const {Signale} = signale
 
 export interface TSPropInfo extends DocsPropInfo {
+  required: boolean
   propSymbol: ts.Symbol
   source?: ts.SourceFile
 }
@@ -30,6 +32,10 @@ export interface TSParsedComponentInfo {
   componentPath: string
   componentName: string
   props: Record<string, TSPropInfo | undefined>
+  /** Props declared only by dependencies outside the derivation allowlist (e.g. `@types/react`) */
+  inheritedProps?: string[]
+  /** Props intentionally omitted through `@internal` or `@private` JSDoc tags. */
+  excludedProps?: string[]
   passthrough?: Passthrough
 
   subComponents?: Record<string, TSParsedComponentInfo>
@@ -176,10 +182,15 @@ function getSubComponentsForSymbol(
  * Generic plumbing like a polymorphic `{as?: E}` yields to a concrete declaration of the same prop.
  */
 function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Declaration[]): string | undefined {
-  const concrete = declarations.filter(declaration => !declaresTypeParameter(context.checker, declaration))
+  // Accessors document the readable type, which can differ from the setter's accepted input.
+  const readable = declarations.filter(declaration => !ts.isSetAccessorDeclaration(declaration))
+  const concrete = readable.filter(declaration => !declaresTypeParameter(context.checker, declaration))
   const printed = new Set(
-    (concrete.length > 0 ? concrete : declarations).map(declaration =>
-      (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) && declaration.type
+    (concrete.length > 0 ? concrete : readable).map(declaration =>
+      (ts.isPropertySignature(declaration) ||
+        ts.isPropertyDeclaration(declaration) ||
+        ts.isGetAccessorDeclaration(declaration)) &&
+      declaration.type
         ? printTypeNode(context, declaration.type)
         : undefined,
     ),
@@ -221,8 +232,37 @@ function getJSDocInfo(checker: ts.TypeChecker, prop: ts.Symbol, localDeclaration
   }
 }
 
-function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): Record<string, TSPropInfo> {
+function hasPrivacyTag(node: ts.Node): boolean {
+  return ts.getJSDocTags(node).some(tag => tag.tagName.text === 'internal' || tag.tagName.text === 'private')
+}
+
+function isExcludedDeclaration(declaration: ts.Declaration): boolean {
+  if (hasPrivacyTag(declaration)) {
+    return true
+  }
+
+  const container = declaration.parent
+  if (ts.isInterfaceDeclaration(container)) {
+    return hasPrivacyTag(container)
+  }
+  if (!ts.isTypeLiteralNode(container)) {
+    return false
+  }
+
+  let owner = container.parent
+  while (ts.isParenthesizedTypeNode(owner) || ts.isUnionTypeNode(owner) || ts.isIntersectionTypeNode(owner)) {
+    owner = owner.parent
+  }
+
+  return ts.isTypeAliasDeclaration(owner) && hasPrivacyTag(owner)
+}
+
+type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps' | 'excludedProps'>
+
+function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): ParsedProps {
   const props: Record<string, TSPropInfo> = {}
+  const inheritedProps = new Set<string>()
+  const excludedProps = new Set<string>()
   const checker = program.getTypeChecker()
   const typePrinterContext: TypePrinterContext = {
     checker,
@@ -248,11 +288,17 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
 
     for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
       const declarations = prop.getDeclarations() ?? []
-      // Props only declared by third-party types (e.g. `@types/react`) are skipped, but a prop that is
-      // re-declared locally (e.g. `React.HTMLProps<T> & {value: string}`) is kept via its local declaration.
-      const localDeclarations = declarations.filter(d => !isThirdPartySource(d.getSourceFile()))
+      if (excludedProps.has(prop.getName()) || declarations.some(isExcludedDeclaration)) {
+        excludedProps.add(prop.getName())
+        delete props[prop.getName()]
+        continue
+      }
+
+      // Include local declarations and allowlisted dependency APIs, while keeping native attributes excluded.
+      const localDeclarations = declarations.filter(d => isDerivableSource(d.getSourceFile()))
 
       if (declarations.length > 0 && localDeclarations.length === 0) {
+        inheritedProps.add(prop.getName())
         continue
       }
 
@@ -283,7 +329,11 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
     }
   }
 
-  return props
+  return {
+    props,
+    inheritedProps: [...inheritedProps].filter(name => !(name in props) && !excludedProps.has(name)),
+    excludedProps: [...excludedProps],
+  }
 }
 
 /**
@@ -321,11 +371,7 @@ function getComponentNodeForSymbol(checker: ts.TypeChecker, componentSymbol: ts.
   return declaration
 }
 
-function getPropTypeForComponent(
-  log: Logger,
-  program: ts.Program,
-  componentSymbol: ts.Symbol,
-): Record<string, TSPropInfo> {
+function getPropTypeForComponent(log: Logger, program: ts.Program, componentSymbol: ts.Symbol): ParsedProps {
   const checker = program.getTypeChecker()
 
   const componentNode = getComponentNodeForSymbol(checker, componentSymbol)
@@ -347,16 +393,16 @@ function parseComponentExport(
     publicSymbols: getPublicSymbols(program, componentFile),
     publicValueNames: getPublicValueNames(program, componentFile),
   }
-  const propsType = getPropTypeForComponent(log, program, exportedComponent)
+  const parsedProps = getPropTypeForComponent(log, program, exportedComponent)
   const subComponents = getSubComponentsForSymbol(log, program, exportedComponent)
 
-  log.debug(`Extracted props for ${componentName}: ${Object.keys(propsType).join(', ')}`)
+  log.debug(`Extracted props for ${componentName}: ${Object.keys(parsedProps.props).join(', ')}`)
 
   return {
     sourceFile: componentFile,
     componentPath: docsBasePath,
     componentName,
-    props: propsType,
+    ...parsedProps,
     passthrough: getPassthrough(
       passthroughContext,
       componentName,
@@ -364,14 +410,14 @@ function parseComponentExport(
     ),
     subComponents: Object.fromEntries(
       Object.entries(subComponents).map(([name, node]) => {
-        const subComponentType = getPropTypesForNode(log, program, node)
+        const subComponentProps = getPropTypesForNode(log, program, node)
         return [
           name,
           {
             sourceFile: componentFile,
             componentPath: docsBasePath,
             componentName: [componentName, name].join('.'),
-            props: subComponentType,
+            ...subComponentProps,
             passthrough: getPassthrough(passthroughContext, [componentName, name].join('.'), node),
           },
         ]

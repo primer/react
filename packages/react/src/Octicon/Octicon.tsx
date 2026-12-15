@@ -7,7 +7,9 @@ import React from 'react'
 export type OcticonProps = {
   /** The [Octicon](https://primer.style/octicons/) icon component to render. */
   icon: React.ElementType
-  /** Passed through to the icon component. */
+  /**
+   * Passed through to the icon component. Has no effect on icons from `@primer/octicons-react`, which always render an `<svg>`.
+   */
   as?: React.ElementType
 } & IconProps
 

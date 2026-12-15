@@ -181,6 +181,11 @@ test.describe('AnchoredOverlay', () => {
             const overlayButton = page.getByRole('button', {name: buttonName}).first()
             await overlayButton.click()
 
+            if (story.title === 'Portal Inside Scrolling Element') {
+              const scrollingRegion = page.locator('table').locator('..')
+              await expect(scrollingRegion.getByRole('dialog', {name: 'User Card Overlay'})).toBeVisible()
+            }
+
             // for the dev stories, we intentionally change the content after the overlay is open to test that it repositions correctly
             if (story.waitForText) await page.getByText(story.waitForText).waitFor()
             await waitForImages(page)

@@ -1,4 +1,4 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {SegmentedControlIconButtonProps} from './SegmentedControlIconButton'
 import SegmentedControlIconButton from './SegmentedControlIconButton'
 import {SegmentedControl} from '.'
@@ -6,16 +6,20 @@ import {EyeIcon, FileCodeIcon, PeopleIcon} from '@primer/octicons-react'
 
 const icons = {FileCodeIcon, EyeIcon, PeopleIcon}
 
-export default {
+const meta = preview.type<{args: SegmentedControlIconButtonProps}>().meta({
   title: 'Components/SegmentedControl/SegmentedControl.IconButton',
   component: SegmentedControlIconButton,
   args: {
+    'aria-label': 'Icon label',
     icon: FileCodeIcon,
     selected: false,
     defaultSelected: false,
     disabled: false,
   },
   argTypes: {
+    'aria-label': {
+      control: false,
+    },
     icon: {
       control: 'select',
       options: Object.keys(icons),
@@ -40,8 +44,8 @@ export default {
       )
     },
   ],
-} as Meta<typeof SegmentedControlIconButton>
+})
 
-export const Playground: StoryFn<SegmentedControlIconButtonProps> = args => (
-  <SegmentedControlIconButton {...args} aria-label="Icon label" />
-)
+export const Playground = meta.story({
+  render: args => <SegmentedControlIconButton {...args} aria-label="Icon label" />,
+})

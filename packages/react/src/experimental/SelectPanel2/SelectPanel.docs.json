@@ -112,11 +112,7 @@
           "name": "children",
           "derive": true
         }
-      ],
-      "passthrough": {
-        "element": "Button",
-        "url": "/react/Button"
-      }
+      ]
     },
     {
       "name": "SelectPanel.Header",
@@ -144,11 +140,7 @@
           "name": "loading",
           "derive": true
         }
-      ],
-      "passthrough": {
-        "element": "TextInput",
-        "url": "/react/TextInput"
-      }
+      ]
     },
     {
       "name": "SelectPanel.Footer",

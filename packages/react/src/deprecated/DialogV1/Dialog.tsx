@@ -33,9 +33,13 @@ function DialogHeader({children, className, as: Component = 'div', ...rest}: Dia
 }
 
 type InternalDialogProps = {
+  /** Whether or not the dialog is open */
   isOpen?: boolean
+  /** Function that will be called when the dialog is closed */
   onDismiss?: () => void
+  /** Element inside of the `Dialog` you'd like to be focused when the Dialog is opened. If nothing is passed to `initialFocusRef` the close button is focused. */
   initialFocusRef?: React.RefObject<HTMLElement | null>
+  /** The element to restore focus back to after the `Dialog` is closed */
   returnFocusRef?: React.RefObject<HTMLElement | null>
   as?: React.ElementType
 } & StyledDialogBaseProps &

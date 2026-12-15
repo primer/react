@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {Button, IconButton} from '../Button'
 import Label from '../Label'
 import {GitBranchIcon, PencilIcon, SidebarExpandIcon} from '@primer/octicons-react'
@@ -6,17 +6,15 @@ import classes from './PageHeader.dev.stories.module.css'
 
 import {PageHeader} from './PageHeader'
 
-const meta: Meta<typeof PageHeader> = {
+const meta = preview.meta({
   title: 'Components/PageHeader/Dev',
   parameters: {
     layout: 'fullscreen',
     controls: {expanded: true},
   },
-}
+})
 
-export default meta
-
-export const LargeVariantWithMultilineTitle = () => (
+export const LargeVariantWithMultilineTitle = meta.story(() => (
   <div className={classes.Container}>
     <PageHeader
       role="banner"
@@ -46,4 +44,4 @@ export const LargeVariantWithMultilineTitle = () => (
       </PageHeader.Actions>
     </PageHeader>
   </div>
-)
+))

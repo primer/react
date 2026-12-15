@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {useRef, useState} from 'react'
 import type {ComponentProps} from '../utils/types'
 import {ActionMenu} from './ActionMenu'
@@ -6,12 +6,12 @@ import {ActionList} from '../ActionList'
 import {Button} from '../Button'
 import {Dialog} from '../Dialog'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof ActionMenu>}>().meta({
   title: 'Components/ActionMenu/Dev',
   component: ActionMenu,
-} as Meta<ComponentProps<typeof ActionMenu>>
+})
 
-export const WithCss = () => (
+export const WithCss = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button className="testCustomClassnameColor">Open menu</ActionMenu.Button>
     <ActionMenu.Overlay width="medium" className="testCustomClassnameBorder">
@@ -36,7 +36,7 @@ export const WithCss = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
 /**
  * Reproduces a bug where switching the anchor DOM element (via unmount/remount)
@@ -45,7 +45,7 @@ export const WithCss = () => (
  *
  * https://github.com/github/primer/issues/6616
  */
-export const AnchorElementReplacement = () => {
+export const AnchorElementReplacement = meta.story(() => {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [anchorKey, setAnchorKey] = useState(0)
@@ -82,9 +82,9 @@ export const AnchorElementReplacement = () => {
       </ActionMenu>
     </div>
   )
-}
+})
 
-export const RightAlignedWithLargeSubmenus = () => {
+export const RightAlignedWithLargeSubmenus = meta.story(() => {
   const submenuItems = Array.from({length: 30}, (_, i) => `Item ${i + 1}`)
 
   return (
@@ -140,9 +140,9 @@ export const RightAlignedWithLargeSubmenus = () => {
       </ActionMenu>
     </div>
   )
-}
+})
 
-export const WithinDialog = () => {
+export const WithinDialog = meta.story(() => {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   return (
@@ -167,4 +167,4 @@ export const WithinDialog = () => {
       )}
     </div>
   )
-}
+})

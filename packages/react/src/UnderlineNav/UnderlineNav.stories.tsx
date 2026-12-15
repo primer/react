@@ -1,10 +1,10 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {UnderlineNav} from './index'
 import {UnderlineNavItem} from './UnderlineNavItem'
 
 const excludedControlKeys = ['as', 'align', 'afterSelect']
 
-const meta: Meta<typeof UnderlineNav> = {
+const meta = preview.meta({
   title: 'Components/UnderlineNav',
   component: UnderlineNav,
   parameters: {
@@ -16,6 +16,9 @@ const meta: Meta<typeof UnderlineNav> = {
     },
   },
   argTypes: {
+    children: {
+      control: false,
+    },
     'aria-label': {
       type: {
         name: 'string',
@@ -32,15 +35,14 @@ const meta: Meta<typeof UnderlineNav> = {
     },
   },
   args: {
+    children: null,
     'aria-label': 'Repository',
     loadingCounters: false,
     variant: 'inset',
   },
-}
+})
 
-export default meta
-
-export const Default: StoryFn<typeof UnderlineNav> = () => {
+export const Default = meta.story(() => {
   const children = ['Code', 'Pull requests', 'Actions', 'Projects', 'Wiki']
   return (
     <UnderlineNav aria-label="Repository">
@@ -51,17 +53,22 @@ export const Default: StoryFn<typeof UnderlineNav> = () => {
       ))}
     </UnderlineNav>
   )
-}
+})
 
-export const Playground: StoryFn<typeof UnderlineNav> = args => {
-  const children = ['Code', 'Pull requests', 'Actions', 'Projects', 'Wiki']
-  return (
-    <UnderlineNav {...args}>
-      {children.map((child: string, index: number) => (
-        <UnderlineNavItem key={index} href="#" aria-current={index === 0 ? 'page' : undefined}>
-          {child}
-        </UnderlineNavItem>
-      ))}
-    </UnderlineNav>
-  )
-}
+export const Playground = meta.story({
+  args: {
+    children: null,
+  },
+  render: args => {
+    const children = ['Code', 'Pull requests', 'Actions', 'Projects', 'Wiki']
+    return (
+      <UnderlineNav {...args}>
+        {children.map((child: string, index: number) => (
+          <UnderlineNavItem key={index} href="#" aria-current={index === 0 ? 'page' : undefined}>
+            {child}
+          </UnderlineNavItem>
+        ))}
+      </UnderlineNav>
+    )
+  },
+})

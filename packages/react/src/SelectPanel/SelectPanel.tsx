@@ -29,6 +29,13 @@ import type {ButtonProps, LinkButtonProps} from '../Button/types'
 import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
+import type {SelectPanelSingleSelection, SelectPanelMultiSelection, InitialLoadingType} from './types'
+import {
+  isMultiSelectVariant,
+  areItemsEqual,
+  doesItemsIncludeItem,
+  getSelectedItems,
+} from '../internal/selectPanelSelection'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -59,29 +66,7 @@ async function announceLoading() {
   await announceText('Loading.')
 }
 
-interface SelectPanelSingleSelection {
-  /**
-   * The selected item, or an array of selected items for multi-select. Passing an array makes the panel multi-select.
-   */
-  selected: ItemInput | undefined
-  /**
-   * Called with the new selection when the selected item(s) change.
-   */
-  onSelectedChange: (selected: ItemInput | undefined) => void
-}
-
-interface SelectPanelMultiSelection {
-  /**
-   * The selected item, or an array of selected items for multi-select. Passing an array makes the panel multi-select.
-   */
-  selected: ItemInput[]
-  /**
-   * Called with the new selection when the selected item(s) change.
-   */
-  onSelectedChange: (selected: ItemInput[]) => void
-}
-
-export type InitialLoadingType = 'spinner' | 'skeleton'
+export type {InitialLoadingType} from './types'
 export type SelectPanelSecondaryAction =
   | React.ReactElement<typeof SecondaryButton>
   | React.ReactElement<typeof SecondaryLink>
@@ -224,38 +209,12 @@ export type SelectPanelProps = SelectPanelBaseProps &
   (SelectPanelSingleSelection | SelectPanelMultiSelection) &
   SelectPanelVariantProps
 
-function isMultiSelectVariant(
-  selected: SelectPanelSingleSelection['selected'] | SelectPanelMultiSelection['selected'],
-): selected is SelectPanelMultiSelection['selected'] {
-  return Array.isArray(selected)
-}
-
 const focusZoneSettings: Partial<FocusZoneHookSettings> = {
   // Let FilteredActionList handle focus zone
   disabled: true,
 }
 
 const closeButtonProps = {'aria-label': 'Cancel and close'}
-
-const areItemsEqual = (itemA: ItemInput, itemB: ItemInput) => {
-  // prefer checking equivality by item.id
-  if (typeof itemA.id !== 'undefined') return itemA.id === itemB.id
-  else return itemA === itemB
-}
-
-const doesItemsIncludeItem = (items: ItemInput[], item: ItemInput) => {
-  return items.some(i => areItemsEqual(i, item))
-}
-
-const getSelectedItems = (
-  selected: SelectPanelSingleSelection['selected'] | SelectPanelMultiSelection['selected'],
-): ItemInput[] => {
-  if (isMultiSelectVariant(selected)) {
-    return selected
-  }
-
-  return selected ? [selected] : []
-}
 
 const defaultRenderAnchor: NonNullable<SelectPanelProps['renderAnchor']> = props => {
   const {children, ...rest} = props
@@ -290,6 +249,7 @@ function Panel({
   height,
   width,
   id,
+  anchorId: externalAnchorId,
   message,
   notice,
   onCancel,
@@ -379,7 +339,8 @@ function Panel({
   const shouldOrderSelectedFirst =
     useFeatureFlag('primer_react_select_panel_order_selected_at_top') && showSelectedOptionsFirst
   const {isReferenced, labelId} = useFormControlContext()
-  const selectedValueId = id ? `${id}-selected-value` : undefined
+  const anchorId = externalAnchorId ?? id
+  const selectedValueId = anchorId ? `${anchorId}-selected-value` : undefined
 
   // Single select modals work differently, they have an intermediate state where the user has selected an item but
   // has not yet confirmed the selection. This is the only time the user can cancel the selection.
@@ -1028,7 +989,7 @@ function Panel({
         focusZoneSettings={focusZoneSettings}
         height={height}
         width={width}
-        anchorId={id}
+        anchorId={anchorId}
         variant={usingFullScreenOnNarrow ? {regular: 'anchored', narrow: 'fullscreen'} : undefined}
         pinPosition={!height}
         className={classes.Overlay}

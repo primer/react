@@ -135,19 +135,11 @@
     },
     {
       "name": "Banner.PrimaryAction",
-      "props": [],
-      "passthrough": {
-        "element": "Button",
-        "url": "/react/Button"
-      }
+      "props": []
     },
     {
       "name": "Banner.SecondaryAction",
-      "props": [],
-      "passthrough": {
-        "element": "Button",
-        "url": "/react/Button"
-      }
+      "props": []
     }
   ]
 }
