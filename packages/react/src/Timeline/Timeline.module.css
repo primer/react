@@ -21,6 +21,9 @@
 
       &:where([data-condensed])::before {
         top: var(--base-size-12);
+
+        /* The clipped rail starts 4px below the top of the badge. */
+        --timeline-rail-gap-start: calc(-1 * var(--base-size-4));
       }
 
       &:where([data-condensed]) .TimelineItemAvatar {
@@ -68,6 +71,20 @@
       padding-bottom: var(--base-size-16);
     }
 
+    /* Cut the gap in the rail so the surface behind the badge shows through. */
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to a direct child in this CSS Module */
+    &:has(> .TimelineBadgeWrapper)::before {
+      --timeline-rail-gap-start: calc(var(--base-size-4) + var(--base-size-8));
+      --timeline-rail-gap-end: calc(var(--timeline-rail-gap-start) + 16px);
+
+      mask-image: linear-gradient(
+        to bottom,
+        #000 var(--timeline-rail-gap-start),
+        transparent var(--timeline-rail-gap-start) var(--timeline-rail-gap-end),
+        #000 var(--timeline-rail-gap-end)
+      );
+    }
+
     .TimelineBadge {
       height: 16px;
       margin-top: var(--base-size-8);
@@ -75,6 +92,10 @@
       color: var(--fgColor-muted);
       background-color: var(--bgColor-default);
       border: 0;
+    }
+
+    > :where(.TimelineBadgeWrapper) > .TimelineBadge {
+      background-color: transparent;
     }
 
     .TimelineItemAvatar {
