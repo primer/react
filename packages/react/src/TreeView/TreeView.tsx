@@ -296,6 +296,26 @@ export type TreeViewItemProps<As extends React.ElementType = 'li'> = Distributiv
     as?: As
   }
 
+/** Calls `handler` and reports whether it called `event.preventDefault()`, even if the event was already prevented. */
+function callAndDetectPreventDefault<E extends React.SyntheticEvent>(
+  handler: ((event: E) => void) | undefined,
+  event: E,
+): boolean {
+  if (!handler) return false
+  let prevented = false
+  const preventDefault = event.preventDefault
+  event.preventDefault = () => {
+    prevented = true
+    preventDefault.call(event)
+  }
+  try {
+    handler(event)
+  } finally {
+    event.preventDefault = preventDefault
+  }
+  return prevented
+}
+
 const ItemImpl = fixedForwardRef(
   <As extends React.ElementType = 'li'>(
     {
@@ -473,10 +493,12 @@ const ItemImpl = fixedForwardRef(
         onClick={(event: React.MouseEvent<HTMLElement>) => {
           if (consumerFirstSelect) {
             // The consumer onClick runs first and can call preventDefault() to skip selection. A click that a
-            // descendant already prevented, such as a link inside the item, still selects.
-            const preventedBeforeClick = event.defaultPrevented
-            onClick?.(event as React.MouseEvent<never>)
-            if (preventedBeforeClick || !event.defaultPrevented) {
+            // descendant already prevented, such as a link inside the item, still selects. A callback passed as
+            // both onClick and onSelect runs once, as onSelect.
+            const consumerPrevented =
+              (onClick as unknown) !== onSelect &&
+              callAndDetectPreventDefault(onClick, event as React.MouseEvent<never>)
+            if (!consumerPrevented) {
               if (onSelect) {
                 onSelect(event)
               } else {

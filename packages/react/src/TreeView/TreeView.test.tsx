@@ -556,21 +556,53 @@ describe('Markup', () => {
       expect(received).toEqual(calls)
     })
 
-    it('calls onSelect when a link inside the item prevents the default action', async () => {
-      const onSelect = vi.fn()
+    it.each([
+      {flag: false, consumerPrevents: false, selectCalls: 1},
+      {flag: true, consumerPrevents: false, selectCalls: 1},
+      {flag: true, consumerPrevents: true, selectCalls: 0},
+    ])(
+      'calls onSelect $selectCalls times when a link inside the item prevents the default action ($flag flag, consumer prevents: $consumerPrevents)',
+      async ({flag, consumerPrevents, selectCalls}) => {
+        const onSelect = vi.fn()
+        render(
+          <FeatureFlags flags={{primer_react_consumer_first_select_handlers: flag}}>
+            <TreeView aria-label="Test tree">
+              <TreeView.Item
+                id="item-1"
+                onSelect={onSelect}
+                onClick={(event: React.MouseEvent) => {
+                  if (consumerPrevents) event.preventDefault()
+                }}
+              >
+                <a href="#file" onClick={event => event.preventDefault()}>
+                  Item 1
+                </a>
+              </TreeView.Item>
+            </TreeView>
+          </FeatureFlags>,
+        )
+
+        await userEvent.click(page.getByText('Item 1'))
+
+        expect(onSelect).toHaveBeenCalledTimes(selectCalls)
+      },
+    )
+
+    it('calls a callback passed as both onClick and onSelect once with primer_react_consumer_first_select_handlers', async () => {
+      const onAction = vi.fn()
       render(
-        <TreeView aria-label="Test tree">
-          <TreeView.Item id="item-1" onSelect={onSelect}>
-            <a href="#file" onClick={event => event.preventDefault()}>
+        <FeatureFlags flags={{primer_react_consumer_first_select_handlers: true}}>
+          <TreeView aria-label="Test tree">
+            <TreeView.Item id="item-1" onClick={onAction} onSelect={onAction}>
               Item 1
-            </a>
-          </TreeView.Item>
-        </TreeView>,
+            </TreeView.Item>
+          </TreeView>
+        </FeatureFlags>,
       )
 
-      await userEvent.click(page.getByText('Item 1'))
+      await userEvent.click(page.getByRole('treeitem', {name: 'Item 1'}))
 
-      expect(onSelect).toHaveBeenCalledTimes(1)
+      expect(onAction).toHaveBeenCalledTimes(1)
     })
 
     it('calls onSelect when the polymorphic element is clicked', async () => {
