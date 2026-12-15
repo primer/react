@@ -67,8 +67,8 @@ const testTokenComponent = (Component: React.ComponentType<React.PropsWithChildr
     'makes the remove button keyboard focusable for an interactive "%s" token',
     async as => {
       const onRemove = vi.fn()
-      HTMLRender(<Component as={as} href="#" text="token" onRemove={onRemove} />)
-      const removeButton = page.getByRole('button', {name: 'Remove token'})
+      HTMLRender(<Component as={as} href="#" text="label" onRemove={onRemove} />)
+      const removeButton = page.getByRole('button', {name: 'Remove label', exact: true})
       await expect.element(removeButton).toBeInTheDocument()
       expect(removeButton.element().getAttribute('tabindex')).not.toEqual('-1')
       expect(removeButton.element().closest('[aria-hidden="true"]')).toBeNull()
