@@ -111,16 +111,17 @@ export const WithAllActions = meta.story(() => (
   </Blankslate>
 ))
 
-export const WithAllActionsNarrow = meta.story({
-  ...WithAllActions.input,
-  decorators: [
-    Story => (
-      <div className={classes.Narrow}>
-        <Story />
-      </div>
-    ),
-  ],
-})
+export const WithAllActionsNarrow = meta.story(() => (
+  <div className={classes.Narrow}>
+    <Blankslate>
+      <Blankslate.Heading>Get started with your project</Blankslate.Heading>
+      <Blankslate.Description>Create a repository now, or come back to this later.</Blankslate.Description>
+      <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+      <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+      <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+    </Blankslate>
+  </div>
+))
 
 export const WithBorder = meta.story(() => (
   <Blankslate border>

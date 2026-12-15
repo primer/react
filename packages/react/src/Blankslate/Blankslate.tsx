@@ -82,6 +82,7 @@ function groupButtonActions(children: React.ReactNode) {
   }
 
   // Keep custom content and repeated actions in their original order.
+  // eslint-disable-next-line @eslint-react/no-children-to-array -- Group adjacent action slots while preserving React's keys for nested arrays.
   for (const child of Children.toArray(children)) {
     if (isSlot(child, PrimaryAction) || isSlot(child, DefaultAction)) {
       buttons.push(child)
