@@ -109,11 +109,11 @@ function usePaginationPages({
 }
 
 export type PaginationProps = {
-  /** Class name for custom styling */
+  /** Class name for custom styling on the navigation element. */
   className?: string
   /** The total number of pages. */
   pageCount: number
-  /** The currently selected page. */
+  /** The currently selected page (1-based). */
   currentPage: number
   /** Called with event and page number when a page is clicked. */
   onPageChange?: (e: React.MouseEvent, n: number) => void
@@ -134,22 +134,30 @@ export type PaginationProps = {
    * @default 2
    */
   surroundingPageCount?: number
-  /** Provide a custom component or render prop to render each page link within the component. */
+  /** Render each page link with a custom element. The callback receives the link props and page number. */
   renderPage?: (props: PageProps) => React.ReactNode
 }
 
-function Pagination({
-  className,
-  pageCount,
-  currentPage,
-  onPageChange = noop,
-  hrefBuilder = defaultHrefBuilder,
-  marginPageCount = 1,
-  showPages = true,
-  surroundingPageCount = 2,
-  renderPage,
-  ...rest
-}: PaginationProps) {
+const Pagination: React.ForwardRefExoticComponent<
+  PaginationProps & {
+    /** Ref forwarded to the navigation element. */
+    ref?: React.RefAttributes<HTMLElement>['ref']
+  }
+> = React.forwardRef<HTMLElement, PaginationProps>(function Pagination(
+  {
+    className,
+    pageCount,
+    currentPage,
+    onPageChange = noop,
+    hrefBuilder = defaultHrefBuilder,
+    marginPageCount = 1,
+    showPages = true,
+    surroundingPageCount = 2,
+    renderPage,
+    ...rest
+  },
+  ref,
+) {
   const pageElements = usePaginationPages({
     pageCount,
     currentPage,
@@ -167,6 +175,7 @@ function Pagination({
       aria-label="Pagination"
       data-component="Pagination"
       {...rest}
+      ref={ref}
     >
       <div
         className={classes.TablePaginationSteps}
@@ -176,7 +185,7 @@ function Pagination({
       </div>
     </nav>
   )
-}
+})
 
 function noop() {}
 

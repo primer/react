@@ -42,6 +42,32 @@ export const Default = meta.story(() => {
   )
 })
 
+export const DefaultWithParts = meta.story({
+  name: 'Default (With Parts)',
+  render: function Render() {
+    const [currentPage, setCurrentPage] = useState(5)
+    const pageCount = 10
+    const visiblePages = [...new Set([1, currentPage, pageCount])]
+
+    return (
+      <Pagination.Root
+        pageCount={pageCount}
+        currentPage={currentPage}
+        onCurrentPageChange={change => setCurrentPage(change.currentPage)}
+      >
+        <Pagination.Previous as="button" />
+        <Pagination.Pages>
+          {visiblePages.flatMap((number, index) => [
+            index > 0 && number - visiblePages[index - 1] > 1 ? <Pagination.Ellipsis key={`before-${number}`} /> : null,
+            <Pagination.Page key={number} as="button" page={number} />,
+          ])}
+        </Pagination.Pages>
+        <Pagination.Next as="button" />
+      </Pagination.Root>
+    )
+  },
+})
+
 export const Playground = meta.story({
   render: ({showPages, ...args}) => {
     return (

@@ -4,23 +4,42 @@ import {clsx} from 'clsx'
 import {Button} from '../Button'
 import {useControllableState} from '../hooks/useControllableState'
 import {viewportRanges, type ResponsiveValue} from '../hooks/useResponsiveValue'
-import {buildComponentData, buildPaginationModel, defaultHrefBuilder} from './model'
+import {RenderPart} from '../internal/components/RenderPart'
 import {
-  useRenderPaginationPart,
-  type PaginationPartComponent,
-  type PaginationPartProps,
-  type PartOptions,
-} from './PaginationPart'
+  getRenderElementProps,
+  resolveRenderProp,
+  type PartRenderProp,
+  type PolymorphicRenderComponent,
+  type PolymorphicRenderProps,
+} from '../internal/utils/renderPart'
+import {mergeProps} from '../utils/mergeProps'
+import {buildComponentData, buildPaginationModel, defaultHrefBuilder} from './model'
 import classes from './Pagination.module.css'
 
 type ShowPages = boolean | ResponsiveValue<boolean>
 type PaginationState = {currentPage: number; pageCount: number}
 type PaginationLinkState = PaginationState & {page: number; disabled: boolean}
+type EllipsisState = Record<string, never>
+
+type RenderProps = React.HTMLAttributes<HTMLElement> & {
+  ref?: React.RefCallback<HTMLElement>
+  'data-component'?: string
+}
+type PagesRenderProps = RenderProps & {'data-hidden-viewport-ranges'?: string}
+type LinkRenderProps = RenderProps &
+  Pick<React.AnchorHTMLAttributes<HTMLElement>, 'href' | 'rel'> &
+  Pick<React.ButtonHTMLAttributes<HTMLElement>, 'disabled' | 'type'>
+
+type PartProps<Props, State> = Omit<Props, 'ref'> & {
+  as?: React.ElementType
+  render?: PartRenderProp<Props, State>
+}
 
 export type PaginationCurrentPageChange = {
   currentPage: number
   reason: 'previous-page' | 'next-page' | 'page'
   event: React.MouseEvent
+  /** Stops the proposed page change and link navigation when called synchronously. */
   cancel(): void
 }
 
@@ -29,56 +48,89 @@ type RootOptions = {
   pageCount: number
   /** The selected page (1-based), when controlled. */
   currentPage?: number
-  /** Initial selected page when uncontrolled. */
+  /**
+   * Initial selected page when uncontrolled.
+   * @default 1
+   */
   defaultCurrentPage?: number
-  /** Called before the selected page changes. Call `cancel()` to stop the change and link navigation. */
+  /** Called with the proposed page, click event, and reason before the selected page changes. Call `cancel()` synchronously to stop the change and navigation. */
   onCurrentPageChange?: (change: PaginationCurrentPageChange) => void
   /** Called with the click event and page number. Use `event.preventDefault()` to prevent link navigation only. */
   onPageChange?: (event: React.MouseEvent, page: number) => void
   /** Builds the href for each page link. Defaults to `#<page number>`. */
   hrefBuilder?: (page: number) => string
-  /** Number of pages to always show at each end of `Pagination.Pages`. */
+  /**
+   * Number of pages to always show at each end of `Pagination.Pages`.
+   * @default 1
+   */
   marginPageCount?: number
-  /** Number of pages to display on each side of the current page in `Pagination.Pages`. */
+  /**
+   * Number of pages to display on each side of the current page in `Pagination.Pages`.
+   * @default 2
+   */
   surroundingPageCount?: number
-  /** Whether `Pagination.Pages` is shown, optionally by viewport range. */
+  /**
+   * Whether `Pagination.Pages` is shown, optionally by viewport range.
+   * @default true
+   */
   showPages?: ShowPages
+  /** Controls or other content in the navigation landmark. Set a distinct `aria-label` if there is more than one pagination landmark. */
   children?: React.ReactNode
 }
 
-type LinkOptions = {children?: React.ReactNode}
-type PageOptions = LinkOptions & {page: number}
-type PagesOptions = {renderPage?: PaginationPageProps['render']}
+type StepOptions = {
+  /** Replaces the default label and chevron. */
+  children?: React.ReactNode
+}
+type PageOptions = {
+  /** The destination page (1-based). The current page receives `aria-current="page"`. */
+  page: number
+  /** Replaces the default page number. Supply an accessible name if the content does not identify the destination. */
+  children?: React.ReactNode
+}
+type PagesOptions = {
+  /** Customize each computed page control with a reusable element or a function receiving its props and state. Previous and Next are separate parts. */
+  renderPage?: PartRenderProp<LinkRenderProps, PaginationLinkState>
+}
+type EllipsisOptions = {
+  /** Replaces the decorative ellipsis, which is hidden from assistive technology. */
+  children?: React.ReactNode
+}
 
-export type PaginationRootProps<As extends React.ElementType = 'nav'> = PaginationPartProps<
+export type PaginationRootProps<As extends React.ElementType = 'nav'> = PolymorphicRenderProps<
   'nav',
   RootOptions,
+  RenderProps,
   PaginationState,
   As
 >
-export type PaginationPreviousProps<As extends React.ElementType = 'a'> = PaginationPartProps<
+export type PaginationPreviousProps<As extends React.ElementType = 'a'> = PolymorphicRenderProps<
   'a',
-  LinkOptions,
+  StepOptions,
+  LinkRenderProps,
   PaginationLinkState,
   As
 >
 export type PaginationNextProps<As extends React.ElementType = 'a'> = PaginationPreviousProps<As>
-export type PaginationPageProps<As extends React.ElementType = 'a'> = PaginationPartProps<
+export type PaginationPageProps<As extends React.ElementType = 'a'> = PolymorphicRenderProps<
   'a',
   PageOptions,
+  LinkRenderProps,
   PaginationLinkState,
   As
 >
-export type PaginationPagesProps<As extends React.ElementType = 'div'> = PaginationPartProps<
+export type PaginationPagesProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
   'div',
   PagesOptions,
+  PagesRenderProps,
   PaginationState,
   As
 >
-export type PaginationEllipsisProps<As extends React.ElementType = 'span'> = PaginationPartProps<
+export type PaginationEllipsisProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
   'span',
-  LinkOptions,
-  Record<never, never>,
+  EllipsisOptions,
+  RenderProps,
+  EllipsisState,
   As
 >
 
@@ -126,9 +178,12 @@ export function PageLabel({
   )
 }
 
-export const PaginationRoot = React.forwardRef<HTMLElement, RootOptions & PartOptions<PaginationState>>(
+export const PaginationRoot = React.forwardRef<HTMLElement, RootOptions & PartProps<RenderProps, PaginationState>>(
   function PaginationRoot(
     {
+      as,
+      render,
+      className,
       pageCount,
       currentPage: controlledPage,
       defaultCurrentPage = 1,
@@ -170,31 +225,35 @@ export const PaginationRoot = React.forwardRef<HTMLElement, RootOptions & PartOp
       onPageChange?.(event, nextPage)
     }
 
-    const root = useRenderPaginationPart(
-      'Pagination',
-      'nav',
-      {
-        className: classes.PaginationContainer,
-        'aria-label': 'Pagination',
-        role: props.as || props.render ? 'navigation' : undefined,
-      },
-      props,
-      state,
-      ref,
-    )
     return (
       <PaginationContext.Provider
         value={{...state, showPages, marginPageCount, surroundingPageCount, hrefBuilder, requestPage}}
       >
-        {root}
+        <RenderPart<RenderProps, PaginationState>
+          aria-label="Pagination"
+          role={as || render ? 'navigation' : undefined}
+          {...props}
+          className={clsx(classes.PaginationContainer, className)}
+          ref={ref}
+          partOptions={{name: 'Pagination.Root', as: as ?? 'nav', render, state}}
+        />
       </PaginationContext.Provider>
     )
   },
-) as PaginationPartComponent<'nav', RootOptions, PaginationState>
+) as PolymorphicRenderComponent<'nav', RootOptions, RenderProps, PaginationState>
 
 function usePaginationLink(
   type: 'PREV' | 'NEXT' | 'NUM',
-  {page, precedesBreak, ...props}: PartOptions<PaginationLinkState> & {page?: number; precedesBreak?: boolean},
+  {
+    as,
+    render,
+    page,
+    precedesBreak,
+    ...props
+  }: PartProps<LinkRenderProps, PaginationLinkState> & {
+    page?: number
+    precedesBreak?: boolean
+  },
   ref: React.Ref<HTMLElement>,
 ) {
   const {currentPage, pageCount, hrefBuilder, requestPage} = usePaginationContext()
@@ -205,15 +264,19 @@ function usePaginationLink(
   const reason = type === 'PREV' ? 'previous-page' : type === 'NEXT' ? 'next-page' : 'page'
   const name = type === 'PREV' ? 'Pagination.Previous' : type === 'NEXT' ? 'Pagination.Next' : 'Pagination.Page'
 
-  const element = React.isValidElement<{as?: React.ElementType; children?: React.ReactNode}>(props.render)
-    ? props.render
-    : undefined
-  const target = element?.type ?? props.as
+  const resolvedRender = resolveRenderProp(render)
+  // eslint-disable-next-line primer-local/element-type-check
+  const element = React.isValidElement(resolvedRender) ? resolvedRender : undefined
+  const elementProps = getRenderElementProps(element) as
+    | {as?: React.ElementType; children?: React.ReactNode}
+    | undefined
+  const target = resolvedRender === undefined ? as : element?.type
   const isNativeButton = target === 'button'
-  const isPrimerButton = target === Button && (element?.props.as ?? 'button') === 'button'
+  const isPrimerButton = target === Button && (elementProps?.as ?? 'button') === 'button'
   const isButton = isNativeButton || isPrimerButton
   const direction = type === 'PREV' ? 'prev' : type === 'NEXT' ? 'next' : undefined
-  const hasCustomChildren = Object.hasOwn(props, 'children') || (element && Object.hasOwn(element.props, 'children'))
+  const hasCustomChildren =
+    Object.hasOwn(props, 'children') || (elementProps && Object.hasOwn(elementProps, 'children'))
 
   function onClick(event: React.MouseEvent) {
     if (disabled) {
@@ -233,9 +296,7 @@ function usePaginationLink(
     onClick,
   )
 
-  return useRenderPaginationPart(
-    name,
-    'a',
+  const linkProps = mergeProps(
     {
       className: clsx(classes.Page, isNativeButton && classes.PartButton, direction && classes.Step),
       children: <PageLabel direction={key}>{content}</PageLabel>,
@@ -250,8 +311,14 @@ function usePaginationLink(
       onClick,
     },
     props,
-    state,
-    ref,
+  )
+
+  return (
+    <RenderPart<LinkRenderProps, PaginationLinkState>
+      {...linkProps}
+      ref={ref}
+      partOptions={{name, as: as ?? 'a', render, state}}
+    />
   )
 }
 
@@ -259,67 +326,79 @@ function emptyHrefBuilder() {
   return undefined
 }
 
-export const PaginationPrevious = React.forwardRef<HTMLElement, PartOptions<PaginationLinkState>>(
+export const PaginationPrevious = React.forwardRef<HTMLElement, PartProps<LinkRenderProps, PaginationLinkState>>(
   function PaginationPrevious(props, ref) {
     return usePaginationLink('PREV', props, ref)
   },
-) as PaginationPartComponent<'a', LinkOptions, PaginationLinkState>
+) as PolymorphicRenderComponent<'a', StepOptions, LinkRenderProps, PaginationLinkState>
 
-export const PaginationNext = React.forwardRef<HTMLElement, PartOptions<PaginationLinkState>>(
+export const PaginationNext = React.forwardRef<HTMLElement, PartProps<LinkRenderProps, PaginationLinkState>>(
   function PaginationNext(props, ref) {
     return usePaginationLink('NEXT', props, ref)
   },
-) as PaginationPartComponent<'a', LinkOptions, PaginationLinkState>
+) as PolymorphicRenderComponent<'a', StepOptions, LinkRenderProps, PaginationLinkState>
 
-const Page = React.forwardRef<HTMLElement, PageOptions & PartOptions<PaginationLinkState> & {precedesBreak?: boolean}>(
-  function PaginationPage(props, ref) {
-    return usePaginationLink('NUM', props, ref)
-  },
-)
+const Page = React.forwardRef<
+  HTMLElement,
+  PageOptions & PartProps<LinkRenderProps, PaginationLinkState> & {precedesBreak?: boolean}
+>(function PaginationPage(props, ref) {
+  return usePaginationLink('NUM', props, ref)
+})
 
-export const PaginationPage = Page as PaginationPartComponent<'a', PageOptions, PaginationLinkState>
+export const PaginationPage = Page as PolymorphicRenderComponent<'a', PageOptions, LinkRenderProps, PaginationLinkState>
 
-export const PaginationPages = React.forwardRef<HTMLElement, PagesOptions & PartOptions<PaginationState>>(
-  function PaginationPages({renderPage, ...props}, ref) {
-    const {currentPage, pageCount, showPages, marginPageCount, surroundingPageCount} = usePaginationContext()
-    const items = buildPaginationModel(
-      pageCount,
-      currentPage,
-      showPages !== false,
-      marginPageCount,
-      surroundingPageCount,
-    ).slice(1, -1)
-    const rendered = useRenderPaginationPart(
-      'Pagination.Pages',
-      'div',
-      {
-        className: classes.Pages,
-        ...{'data-hidden-viewport-ranges': getViewportRangesToHidePages(showPages).join(' ')},
-        children: items.map(item =>
-          item.type === 'BREAK' ? (
-            <PaginationEllipsis key={`break-${item.num}`} />
-          ) : (
-            <Page key={item.num} page={item.num} precedesBreak={item.precedesBreak} render={renderPage} />
-          ),
-        ),
-      },
-      props,
-      {currentPage, pageCount},
-      ref,
+export const PaginationPages = React.forwardRef<
+  HTMLElement,
+  PagesOptions & PartProps<PagesRenderProps, PaginationState>
+>(function PaginationPages({as = 'div', render, renderPage, className, ...props}, ref) {
+  const {currentPage, pageCount, showPages, marginPageCount, surroundingPageCount} = usePaginationContext()
+  const items = buildPaginationModel(
+    pageCount,
+    currentPage,
+    showPages !== false,
+    marginPageCount,
+    surroundingPageCount,
+  ).slice(1, -1)
+  if (!items.length) return null
+
+  const {children, ...rest} = {
+    children: items.map(item =>
+      item.type === 'BREAK' ? (
+        <PaginationEllipsis key={`break-${item.num}`} />
+      ) : (
+        <Page key={item.num} page={item.num} precedesBreak={item.precedesBreak} render={renderPage} />
+      ),
+    ),
+    ...props,
+  }
+
+  return (
+    <RenderPart<PagesRenderProps, PaginationState>
+      data-hidden-viewport-ranges={getViewportRangesToHidePages(showPages).join(' ')}
+      {...rest}
+      className={clsx(classes.Pages, className)}
+      ref={ref}
+      partOptions={{name: 'Pagination.Pages', as, render, state: {currentPage, pageCount}}}
+    >
+      {children}
+    </RenderPart>
+  )
+}) as PolymorphicRenderComponent<'div', PagesOptions, PagesRenderProps, PaginationState>
+
+export const PaginationEllipsis = React.forwardRef<HTMLElement, PartProps<RenderProps, EllipsisState>>(
+  function PaginationEllipsis({as = 'span', render, className, ...props}, ref) {
+    const {children, ...rest} = {children: '…', ...props}
+    return (
+      <RenderPart<RenderProps, EllipsisState>
+        aria-hidden
+        role="presentation"
+        {...rest}
+        className={clsx(classes.Page, className)}
+        ref={ref}
+        partOptions={{name: 'Pagination.Ellipsis', as, render, state: {}}}
+      >
+        {children}
+      </RenderPart>
     )
-    return items.length ? rendered : null
   },
-) as PaginationPartComponent<'div', PagesOptions, PaginationState>
-
-export const PaginationEllipsis = React.forwardRef<HTMLElement, PartOptions<Record<never, never>>>(
-  function PaginationEllipsis(props, ref) {
-    return useRenderPaginationPart(
-      'Pagination.Ellipsis',
-      'span',
-      {className: classes.Page, 'aria-hidden': true, role: 'presentation', children: '…'},
-      props,
-      {},
-      ref,
-    )
-  },
-) as PaginationPartComponent<'span', LinkOptions, Record<never, never>>
+) as PolymorphicRenderComponent<'span', EllipsisOptions, RenderProps, EllipsisState>

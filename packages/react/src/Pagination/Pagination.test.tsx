@@ -33,12 +33,20 @@ describe('Pagination', () => {
   })
 
   it('preserves the configured navigation structure and click contract', async () => {
+    const ref = createRef<HTMLElement>()
     const onPageChange = vi.fn((event: React.MouseEvent) => event.preventDefault())
     HTMLRender(
-      <Pagination pageCount={20} currentPage={10} hrefBuilder={num => `?page=${num}`} onPageChange={onPageChange} />,
+      <Pagination
+        ref={ref}
+        pageCount={20}
+        currentPage={10}
+        hrefBuilder={num => `?page=${num}`}
+        onPageChange={onPageChange}
+      />,
     )
 
     const nav = page.getByRole('navigation', {name: 'Pagination'})
+    expect(ref.current).toBe(nav.element())
     const current = nav.getByRole('link', {name: 'Page 10', exact: true})
     const next = nav.getByRole('link', {name: 'Next Page'})
     const steps = nav.element().firstElementChild
@@ -276,7 +284,7 @@ describe('Pagination parts', () => {
     )
 
     const nav = page.getByRole('navigation', {name: 'Search results'})
-    await expect.element(nav).toHaveAttribute('data-component', 'Pagination')
+    await expect.element(nav).toHaveAttribute('data-component', 'Pagination.Root')
     const link = nav.getByRole('link', {name: 'Older results'})
     await expect.element(link).toHaveAttribute('data-component', 'RouterLink')
     await expect.element(link).toHaveAttribute('href', '?page=1')
@@ -286,8 +294,8 @@ describe('Pagination parts', () => {
     await expect.element(nav.getByText('…')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('merges element and function render props, refs, and handlers, and rejects as with render', async () => {
-    const outerRef = createRef<HTMLButtonElement>()
+  it('merges element and function render props, refs, and handlers', async () => {
+    const outerRef = createRef<HTMLElement>()
     const elementRef = createRef<HTMLButtonElement>()
     const fnRef = createRef<HTMLAnchorElement>()
     const calls: string[] = []
@@ -341,10 +349,15 @@ describe('Pagination parts', () => {
     unmount()
     expect(outerRef.current).toBeNull()
     expect(elementRef.current).toBeNull()
+  })
 
+  it('rejects invalid render targets', () => {
     expect(() => {
-      // @ts-expect-error as and render cannot be used together
-      renderToString(<Pagination.Ellipsis as="i" render={<span />} />)
-    }).toThrow('Pagination.Ellipsis: Pass either `as` or `render`, not both.')
+      // @ts-expect-error Exercise runtime validation of an invalid render prop.
+      renderToString(<Pagination.Ellipsis render="span" />)
+    }).toThrow('Pagination.Ellipsis `render` must be a React element or a render function.')
+    expect(() => renderToString(<Pagination.Ellipsis render={<></>} />)).toThrow(
+      'Pagination.Ellipsis needs an element that accepts props and a ref.',
+    )
   })
 })
