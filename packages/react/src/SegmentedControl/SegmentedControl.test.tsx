@@ -835,12 +835,25 @@ describe('SegmentedControl parts', () => {
     await expect.element(preview).not.toHaveAttribute('aria-current')
   })
 
-  it('rejects simultaneous as and render at runtime', () => {
+  it('uses the render target when as is also supplied at runtime', () => {
+    render(
+      // @ts-expect-error as and render are mutually exclusive
+      <SegmentedControl aria-label="File view" as="ul" render={<ol />} />,
+    )
+    expect(page.getByRole('list', {name: 'File view'}).element().tagName).toBe('OL')
+  })
+
+  it('rejects invalid render targets', () => {
     withExpectedConsoleError(() => {
       expect(() =>
-        // @ts-expect-error as and render are mutually exclusive
-        render(<SegmentedControl aria-label="File view" as="ul" render={<ul />} />),
-      ).toThrow('SegmentedControl parts cannot accept both `as` and `render`.')
+        // @ts-expect-error render requires a React element or function
+        render(<SegmentedControl aria-label="File view" render="ul" />),
+      ).toThrow('SegmentedControl `render` must be a React element or a render function.')
+    })
+    withExpectedConsoleError(() => {
+      expect(() => render(<SegmentedControl aria-label="File view" render={<></>} />)).toThrow(
+        'SegmentedControl needs an element that accepts props and a ref.',
+      )
     })
   })
 

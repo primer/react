@@ -1,9 +1,11 @@
 import type React from 'react'
 import {createContext, useContext, useId, useMemo, useRef} from 'react'
 import type {IconProps} from '@primer/octicons-react'
+import {isElement} from 'react-is'
+import {getRenderElementProps, resolveRenderProp} from '../internal/utils/renderPart'
+import type {PartRenderProp} from '../internal/utils/renderPart'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {mergeProps} from '../utils/mergeProps'
-import {getRenderElementProps} from './SegmentedControlRender'
 
 export type SegmentValue = string | number
 export type SegmentVisual = React.FunctionComponent<React.PropsWithChildren<IconProps>> | React.ReactElement
@@ -20,6 +22,8 @@ export interface SegmentState {
   selected: boolean
   disabled: boolean
 }
+
+export type SegmentRenderProps = React.ComponentPropsWithRef<'button'>
 
 interface SegmentEntry extends SegmentOptions {
   kind: 'segment'
@@ -85,6 +89,7 @@ export function useSegment({
   defaultSelected,
   value,
   onClick,
+  as,
   render,
 }: SegmentOptions & {
   label: string
@@ -92,9 +97,13 @@ export function useSegment({
   disabled?: boolean
   ariaDisabled: unknown
   onClick?: SegmentClick
-  render: unknown
+  as?: React.ElementType
+  render?: PartRenderProp<SegmentRenderProps, SegmentState>
 }) {
-  const targetProps = getRenderElementProps(render)
+  const resolvedRender = resolveRenderProp(render)
+  const element = isElement(resolvedRender) ? resolvedRender : undefined
+  const targetProps = getRenderElementProps(element) as React.ButtonHTMLAttributes<HTMLButtonElement> | undefined
+  const isLink = resolvedRender === undefined ? as === 'a' : element?.type === 'a'
   const isDisabled = Boolean(disabled || isAriaDisabled(ariaDisabled))
   const targetDisabled = Boolean(targetProps?.disabled || isAriaDisabled(targetProps?.['aria-disabled']))
   const entry = useMemo(
@@ -132,5 +141,12 @@ export function useSegment({
     },
     {onClick},
   )
-  return {itemRef, isSelected, props, state: {selected: Boolean(isSelected), disabled: entry.disabled}}
+  return {
+    itemRef,
+    isSelected,
+    isLink,
+    targetProps,
+    props,
+    state: {selected: Boolean(isSelected), disabled: entry.disabled},
+  }
 }

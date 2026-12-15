@@ -3,13 +3,18 @@ import type {ElementType} from 'react'
 import {createPortal} from 'react-dom'
 import {ActionList} from '../ActionList'
 import {IconButton} from '../Button'
+import {RenderPart} from '../internal/components/RenderPart'
+import {
+  resolveRenderProp,
+  type PartRenderProp,
+  type PolymorphicRenderComponent,
+  type PolymorphicRenderProps,
+} from '../internal/utils/renderPart'
 import type {WithSlotMarker} from '../utils/types'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import classes from './SegmentedControl.module.css'
 import {SegmentedControlContext} from './SegmentedControlContext'
 import type {ActionEntry} from './SegmentedControlContext'
-import {useSegmentedControlRender} from './SegmentedControlRender'
-import type {PartProps, PartRender, PolymorphicPart} from './SegmentedControlRender'
 import {mergeProps} from '../utils/mergeProps'
 
 export interface SegmentedControlActionOwnProps {
@@ -27,10 +32,12 @@ export interface SegmentedControlActionOwnProps {
   onClick?: () => void
   /**
    * Whether the action is disabled.
+   * @default false
    */
   disabled?: boolean
   /**
    * Whether the action is in a loading state.
+   * @default false
    */
   loading?: boolean
 }
@@ -40,11 +47,19 @@ interface ActionState {
   loading: boolean
 }
 
-export type SegmentedControlActionProps = PartProps<'button', SegmentedControlActionOwnProps, ActionState>
+type ActionRenderProps = React.ComponentPropsWithRef<'button'>
+
+export type SegmentedControlActionProps<As extends ElementType = 'button'> = PolymorphicRenderProps<
+  'button',
+  SegmentedControlActionOwnProps,
+  ActionRenderProps,
+  ActionState,
+  As
+>
 
 const ActionTargetContext = createContext<{
-  as?: 'button'
-  render?: PartRender<'button', ActionState>
+  as?: ElementType
+  render?: PartRenderProp<ActionRenderProps, ActionState>
   state: ActionState
 }>({state: {disabled: false, loading: false}})
 
@@ -59,7 +74,13 @@ const ActionTarget = React.forwardRef<HTMLButtonElement, React.ComponentPropsWit
       },
       props,
     )
-    return useSegmentedControlRender('button', as, render, targetProps, state, ref)
+    return (
+      <RenderPart
+        {...targetProps}
+        ref={ref}
+        partOptions={{name: 'SegmentedControl.Action', as, render, state, dataComponent: null}}
+      />
+    )
   },
 )
 
@@ -107,7 +128,7 @@ export function SegmentedControlMenuAction({disabled, icon: Icon, label, loading
 const SegmentedControlAction = React.forwardRef<HTMLButtonElement, SegmentedControlActionProps>(
   function SegmentedControlAction(
     {
-      as,
+      as = 'button',
       render,
       disabled,
       icon,
@@ -132,7 +153,11 @@ const SegmentedControlAction = React.forwardRef<HTMLButtonElement, SegmentedCont
     const inline = (
       <div className={classes.ActionItem} data-component="SegmentedControl.Action">
         <ActionTargetContext.Provider
-          value={{as, render, state: {disabled: Boolean(disabled), loading: Boolean(loading)}}}
+          value={{
+            as,
+            render: resolveRenderProp(render),
+            state: {disabled: Boolean(disabled), loading: Boolean(loading)},
+          }}
         >
           <IconButton
             as={ActionTarget}
@@ -141,7 +166,7 @@ const SegmentedControlAction = React.forwardRef<HTMLButtonElement, SegmentedCont
             disabled={disabled}
             icon={icon}
             loading={loading}
-            onClick={() => onClick?.()}
+            onClick={onClick}
             variant="invisible"
             {...rest}
             ref={ref}
@@ -155,7 +180,15 @@ const SegmentedControlAction = React.forwardRef<HTMLButtonElement, SegmentedCont
       ? createPortal(inline, context.inlineActionTarget)
       : null
   },
-) as WithSlotMarker<PolymorphicPart<'button', SegmentedControlActionOwnProps, ActionState, 'button'>>
+) as WithSlotMarker<
+  PolymorphicRenderComponent<
+    'button',
+    SegmentedControlActionOwnProps,
+    ActionRenderProps,
+    ActionState,
+    'button' | Exclude<ElementType, string>
+  >
+>
 
 SegmentedControlAction.displayName = 'SegmentedControl.Action'
 

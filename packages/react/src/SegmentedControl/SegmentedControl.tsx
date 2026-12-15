@@ -5,18 +5,23 @@ import Action, {SegmentedControlMenuAction} from './SegmentedControlAction'
 import Divider from './SegmentedControlDivider'
 import {SegmentedControlContext} from './SegmentedControlContext'
 import type {SegmentClick, SegmentEvent, SegmentValue, SegmentVisual} from './SegmentedControlContext'
-import {getRenderElementProps, useSegmentedControlRender} from './SegmentedControlRender'
-import type {PartProps, PolymorphicPart} from './SegmentedControlRender'
 import {useSegmentedControlRegistry} from './useSegmentedControlRegistry'
 import {ActionList} from '../ActionList'
 import {ActionMenu} from '../ActionMenu'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
+import {useSlots} from '../hooks/useSlots'
+import {RenderPart} from '../internal/components/RenderPart'
 import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes'
+import {
+  getRenderElementProps,
+  resolveRenderProp,
+  type PolymorphicRenderComponent,
+  type PolymorphicRenderProps,
+} from '../internal/utils/renderPart'
 import type {WidthOnlyViewportRangeKeys} from '../utils/types/ViewportRangeKeys'
 import classes from './SegmentedControl.module.css'
 import {mergeProps} from '../utils/mergeProps'
-import {isSlot} from '../utils/is-slot'
 import {warning} from '../utils/warning'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {isElement} from 'react-is'
@@ -30,11 +35,18 @@ export interface SegmentedControlValueChangeDetails {
 }
 
 export interface SegmentedControlRenderState {
+  /** The zero-based index of the selected segment, or -1 if none is selected. */
   selectedIndex: number
+  /** The selected segment's value, if it has one. */
   value: SegmentValue | undefined
 }
 
 export interface SegmentedControlOwnProps {
+  /**
+   * Button, IconButton, Divider, and at most one Action. Parts can be extracted into components or fragments.
+   * Wrappers around list parts must not add DOM outside their list items.
+   */
+  children?: React.ReactNode
   /**
    * Accessible name for the control. Prefer `aria-labelledby` when there is a visible label.
    */
@@ -47,20 +59,33 @@ export interface SegmentedControlOwnProps {
    * The id of an element that describes the control
    */
   'aria-describedby'?: string
-  /** Whether the control fills the width of its parent */
+  /**
+   * Whether the control fills the width of its parent.
+   * @default false
+   */
   fullWidth?: boolean | ResponsiveValue<boolean>
-  /** The handler that gets called when a segment is selected */
+  /**
+   * Called with the activated segment's zero-based index, excluding dividers and actions.
+   * For index-based selection, use `selected` with `onChange` or `defaultSelected` for uncontrolled selection.
+   */
   onChange?: (selectedIndex: number) => void
   /** The selected segment's value when selection is controlled by value. */
   value?: SegmentValue
   /** The initially selected segment's value for uncontrolled selection. */
   defaultValue?: SegmentValue
-  /** Called when activating a segment with a value, before selection changes. */
+  /**
+   * Called when a segment with a value is activated. Use a unique value for each segment.
+   * Call `details.cancel()` to skip the selection update and `onChange` without preventing the event's default behavior.
+   */
   onValueChange?: (details: SegmentedControlValueChangeDetails) => void
-  /** The size of the buttons */
+  /**
+   * The size of the buttons.
+   * @default 'medium'
+   */
   size?: 'small' | 'medium'
   /**
-   * Configure the control's visual treatment or responsive behavior in tight spaces.
+   * Configure the control's visual treatment or responsive behavior. The dropdown is populated after hydration;
+   * the server renders the list.
    *
    * @default 'default'
    */
@@ -72,7 +97,15 @@ export interface SegmentedControlOwnProps {
   className?: string
 }
 
-export type SegmentedControlProps = PartProps<'ul', SegmentedControlOwnProps, SegmentedControlRenderState>
+type SegmentedControlRenderProps = React.ComponentPropsWithRef<'ul'>
+
+export type SegmentedControlProps<As extends React.ElementType = 'ul'> = PolymorphicRenderProps<
+  'ul',
+  SegmentedControlOwnProps,
+  SegmentedControlRenderProps,
+  SegmentedControlRenderState,
+  As
+>
 
 function getValue(value: unknown): SegmentValue | undefined {
   return typeof value === 'string' || typeof value === 'number' ? value : undefined
@@ -83,7 +116,19 @@ function renderIcon(Icon: SegmentVisual | undefined) {
 }
 
 const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function SegmentedControl(
-  {as, render, children, fullWidth, onChange, onValueChange, value, defaultValue, size, variant = 'default', ...rest},
+  {
+    as = 'ul',
+    render,
+    children,
+    fullWidth,
+    onChange,
+    onValueChange,
+    value,
+    defaultValue,
+    size,
+    variant = 'default',
+    ...rest
+  },
   forwardedRef,
 ) {
   const [list, setList] = useState<HTMLUListElement | null>(null)
@@ -149,15 +194,13 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
   }
 
   const hasDropdownVariant = typeof variant === 'object' && Object.values(variant).includes('dropdown')
-  const hasDirectAction = React.Children.toArray(children).some(
-    child => React.isValidElement(child) && isSlot(child, Action),
-  )
+  const [{action: directAction}] = useSlots(children, {action: Action})
+  const hasDirectAction = Boolean(directAction)
   const needsGroup = hasDropdownVariant || hasDirectAction || Boolean(action)
   const showDropdown = hasDropdownVariant && segmentCount > 0
   const listProps = mergeProps(
     {
       className: classes.SegmentedControl,
-      'data-component': 'SegmentedControl',
       'data-size': size,
       'data-dropdown-ready': showDropdown ? '' : undefined,
       ...getResponsiveAttributes('full-width', fullWidth),
@@ -166,22 +209,31 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
     },
     rest,
   )
-  const labels = mergeProps(listProps, getRenderElementProps(render) ?? {})
+  const resolvedRender = resolveRenderProp(render)
+  const targetProps = getRenderElementProps(isElement(resolvedRender) ? resolvedRender : undefined)
+  const labels = mergeProps(listProps, targetProps ?? {})
   const ariaLabel = typeof labels['aria-label'] === 'string' ? labels['aria-label'] : undefined
-  const ariaLabelledby = typeof labels['aria-labelledby'] === 'string' ? labels['aria-labelledby'] : undefined
+  const ariaLabelledby =
+    targetProps && 'aria-label' in targetProps && targetProps['aria-label'] !== undefined
+      ? undefined
+      : labels['aria-labelledby']
   const ariaDescribedby = typeof labels['aria-describedby'] === 'string' ? labels['aria-describedby'] : undefined
   warning(
     !ariaLabel && !ariaLabelledby,
     'Use the `aria-label` or `aria-labelledby` prop to provide an accessible label for assistive technologies',
   )
 
-  const listContent = useSegmentedControlRender(
-    'ul',
-    as,
-    render,
-    listProps,
-    {selectedIndex, value: getValue(selectedSegment?.value)},
-    ref,
+  const listContent = (
+    <RenderPart
+      {...listProps}
+      ref={ref}
+      partOptions={{
+        name: 'SegmentedControl',
+        as,
+        render: resolvedRender,
+        state: {selectedIndex, value: getValue(selectedSegment?.value)},
+      }}
+    />
   )
 
   return (
@@ -248,7 +300,13 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
       )}
     </SegmentedControlContext.Provider>
   )
-}) as PolymorphicPart<'ul', SegmentedControlOwnProps, SegmentedControlRenderState, 'ul' | 'ol'>
+}) as PolymorphicRenderComponent<
+  'ul',
+  SegmentedControlOwnProps,
+  SegmentedControlRenderProps,
+  SegmentedControlRenderState,
+  'ul' | 'ol' | Exclude<React.ElementType, string>
+>
 
 Root.displayName = 'SegmentedControl'
 
