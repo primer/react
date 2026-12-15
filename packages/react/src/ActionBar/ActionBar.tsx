@@ -12,8 +12,8 @@ import styles from './ActionBar.module.css'
 import {clsx} from 'clsx'
 import {useMergedRefs} from '../hooks'
 import {createDescendantRegistry} from '../utils/descendant-registry'
-import {OverflowObserverProvider} from '../internal/components/OverflowObserverProvider'
-import {useIsClipped} from '../internal/hooks/useOverflowObserver'
+import {OverflowObserverProvider} from '../OverflowObserverProvider/OverflowObserverProvider'
+import {useIsClipped} from '../hooks/useOverflowObserver'
 
 const renderIcon = (icon: IconButtonProps['icon']): React.ReactNode =>
   isValidElementType(icon) && typeof icon !== 'string' ? React.createElement(icon) : (icon as React.ReactNode)

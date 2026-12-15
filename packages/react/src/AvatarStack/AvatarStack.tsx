@@ -6,7 +6,7 @@ import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import type {WidthOnlyViewportRangeKeys} from '../utils/types/ViewportRangeKeys'
 import classes from './AvatarStack.module.css'
-import {hasInteractiveNodes} from '../internal/utils/hasInteractiveNodes'
+import {hasInteractiveNodes} from '../utils/hasInteractiveNodes'
 
 const transformChildren = (children: React.ReactNode, shape: AvatarStackProps['shape']) => {
   return React.Children.map(children, child => {

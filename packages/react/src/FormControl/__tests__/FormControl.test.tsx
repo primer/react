@@ -16,7 +16,7 @@ import type {FCWithSlotMarker} from '../../utils/types'
 import {implementsClassName} from '../../utils/testing'
 import classes from '../FormControl.module.css'
 import captionClasses from '../FormControlCaption.module.css'
-import inputClasses from '../../internal/components/InputLabel.module.css'
+import inputClasses from '../../InputLabel/InputLabel.module.css'
 
 const LABEL_TEXT = 'Form control'
 const CAPTION_TEXT = 'Hint text'

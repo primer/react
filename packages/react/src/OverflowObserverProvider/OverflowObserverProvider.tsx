@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, type ReactNode, type RefObject} from 'react'
-import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {OverflowObserverContext, type ObserveFn} from '../hooks/useOverflowObserver'
 
 /**

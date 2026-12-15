@@ -30,12 +30,7 @@ import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
 import type {SelectPanelSingleSelection, SelectPanelMultiSelection, InitialLoadingType} from './types'
-import {
-  isMultiSelectVariant,
-  areItemsEqual,
-  doesItemsIncludeItem,
-  getSelectedItems,
-} from '../internal/selectPanelSelection'
+import {isMultiSelectVariant, areItemsEqual, doesItemsIncludeItem, getSelectedItems} from './selectPanelSelection'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -68,8 +63,7 @@ async function announceLoading() {
 
 export type {InitialLoadingType} from './types'
 export type SelectPanelSecondaryAction =
-  | React.ReactElement<typeof SecondaryButton>
-  | React.ReactElement<typeof SecondaryLink>
+  React.ReactElement<typeof SecondaryButton> | React.ReactElement<typeof SecondaryLink>
 
 interface SelectPanelBaseProps {
   // TODO: Make `title` required in the next major version

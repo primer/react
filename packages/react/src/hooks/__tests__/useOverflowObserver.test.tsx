@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {useRef} from 'react'
 import {act, render} from '@testing-library/react'
 import {page} from 'vitest/browser'
-import {OverflowObserverProvider} from '../../components/OverflowObserverProvider'
+import {OverflowObserverProvider} from '../../OverflowObserverProvider/OverflowObserverProvider'
 import {useIsClipped} from '../useOverflowObserver'
 
 type Entry = Pick<IntersectionObserverEntry, 'target' | 'isIntersecting' | 'intersectionRatio'>

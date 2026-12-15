@@ -1,6 +1,6 @@
 import type React from 'react'
 import {isValidElementType} from 'react-is'
-import {ActionList} from '../../ActionList'
+import {ActionList} from '../ActionList'
 
 export interface ActionListItemContentProps {
   text?: string

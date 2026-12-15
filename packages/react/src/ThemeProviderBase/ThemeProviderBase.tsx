@@ -1,6 +1,6 @@
 import type React from 'react'
-import {ThemeContext} from '../../ThemeContext'
-import type {ThemeProviderProps} from '../../ThemeProvider'
+import {ThemeContext} from '../ThemeContext'
+import type {ThemeProviderProps} from '../ThemeProvider'
 import type {ThemeProviderValue} from '../hooks/useThemeProvider'
 
 export const ThemeProviderBase: React.FC<

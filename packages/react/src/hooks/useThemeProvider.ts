@@ -1,8 +1,8 @@
 import React from 'react'
-import {useSyncedState} from '../../hooks/useSyncedState'
-import type {ThemeContextValue} from '../../ThemeContext'
-import type {ColorMode, ThemeProviderProps} from '../../ThemeProvider'
-import {useTheme} from '../../useTheme'
+import {useSyncedState} from './useSyncedState'
+import type {ThemeContextValue} from '../ThemeContext'
+import type {ColorMode, ThemeProviderProps} from '../ThemeProvider'
+import {useTheme} from '../useTheme'
 
 const defaultColorMode = 'day'
 const defaultDayScheme = 'light'

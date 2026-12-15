@@ -2,8 +2,8 @@ import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import {describe, it, expect} from 'vitest'
 import ValidationAnimationContainer from './ValidationAnimationContainer'
-import {createRenderCounter} from '../../utils/testing/profiler'
-import {implementsClassName} from '../../utils/testing'
+import {createRenderCounter} from '../utils/testing/profiler'
+import {implementsClassName} from '../utils/testing'
 
 describe('ValidationAnimationContainer', () => {
   implementsClassName(props => <ValidationAnimationContainer show {...props} />)

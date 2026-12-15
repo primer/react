@@ -1,6 +1,6 @@
 import type {TextareaHTMLAttributes, ReactElement} from 'react'
 import React, {useCallback, useId, useState} from 'react'
-import {TextInputBaseWrapper} from '../internal/components/TextInputWrapper'
+import {TextInputBaseWrapper} from '../TextInputWrapper/TextInputWrapper'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import classes from './TextArea.module.css'
 import type {WithSlotMarker} from '../utils/types'

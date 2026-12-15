@@ -14,7 +14,7 @@ import {FilteredActionListLoadingTypes, FilteredActionListBodyLoader} from './Fi
 import classes from './FilteredActionList.module.css'
 import Checkbox from '../Checkbox'
 import {ActionListContainerContext} from '../ActionList/ActionListContainerContext'
-import {MappedActionListItem} from '../internal/components/MappedActionListItem'
+import {MappedActionListItem} from '../MappedActionListItem/MappedActionListItem'
 import {useAnnouncements} from './useAnnouncements'
 import {clsx} from 'clsx'
 import {useVirtualizer} from '@tanstack/react-virtual'

@@ -1,7 +1,7 @@
 import {ChevronLeftIcon, ChevronRightIcon} from '@primer/octicons-react'
 import type React from 'react'
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {Button} from '../internal/components/ButtonReset'
+import {Button} from '../ButtonReset/ButtonReset'
 import {AriaStatus} from '../live-region'
 import {VisuallyHidden} from '../VisuallyHidden'
 import {warning} from '../utils/warning'

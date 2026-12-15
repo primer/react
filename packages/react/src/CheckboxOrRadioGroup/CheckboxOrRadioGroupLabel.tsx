@@ -1,10 +1,10 @@
 import React from 'react'
-import VisuallyHidden from '../../../_VisuallyHidden'
+import VisuallyHidden from '../_VisuallyHidden'
 import CheckboxOrRadioGroupContext from './CheckboxOrRadioGroupContext'
 import classes from './CheckboxOrRadioGroup.module.css'
-import {Stack} from '../../../Stack'
+import {Stack} from '../Stack'
 import {clsx} from 'clsx'
-import type {FCWithSlotMarker} from '../../../utils/types'
+import type {FCWithSlotMarker} from '../utils/types'
 
 export type CheckboxOrRadioGroupLabelProps = {
   /** Class name for custom styling */

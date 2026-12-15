@@ -4,8 +4,8 @@ import {useRef, useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {useAnnounce} from '../useAnnounce'
-import {getLiveRegion} from '../../../live-region/__tests__/test-helpers'
-import {createRenderCounter} from '../../../utils/testing/profiler'
+import {getLiveRegion} from '../../live-region/__tests__/test-helpers'
+import {createRenderCounter} from '../../utils/testing/profiler'
 
 describe('useAnnounce', () => {
   beforeEach(() => {

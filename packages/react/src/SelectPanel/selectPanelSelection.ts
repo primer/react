@@ -1,5 +1,5 @@
 import type {ItemInput} from '../FilteredActionList/types'
-import type {SelectPanelMultiSelection, SelectPanelSingleSelection} from '../SelectPanel/types'
+import type {SelectPanelMultiSelection, SelectPanelSingleSelection} from './types'
 
 export function isMultiSelectVariant(
   selected: SelectPanelSingleSelection['selected'] | SelectPanelMultiSelection['selected'],

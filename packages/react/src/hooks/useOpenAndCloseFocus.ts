@@ -1,7 +1,7 @@
 import type React from 'react'
 import {useEffect} from 'react'
 import {iterateFocusableElements} from '@primer/behaviors/utils'
-import {useEffectCallback} from '../internal/hooks/useEffectCallback'
+import {useEffectCallback} from './useEffectCallback'
 
 export type UseOpenAndCloseFocusSettings = {
   initialFocusRef?: React.RefObject<HTMLElement | null>

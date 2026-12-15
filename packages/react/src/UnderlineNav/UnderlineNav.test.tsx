@@ -13,7 +13,7 @@ import {
 
 import {UnderlineNav} from '.'
 import {implementsClassName, withExpectedConsoleError} from '../utils/testing'
-import classes from '../internal/components/UnderlineTabbedInterface.module.css'
+import classes from '../UnderlineTabbedInterface/UnderlineTabbedInterface.module.css'
 import {clsx} from 'clsx'
 import {page, userEvent} from 'vitest/browser'
 import {ReactRouterLikeLink} from '../Pagination/mocks/ReactRouterLink'

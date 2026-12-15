@@ -1,8 +1,8 @@
 import type {IconProps} from '@primer/octicons-react'
 import {AlertFillIcon, CheckCircleFillIcon} from '@primer/octicons-react'
 import type React from 'react'
-import Text from '../../Text'
-import type {FormValidationStatus} from '../../utils/types/FormValidationStatus'
+import Text from '../Text'
+import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import classes from './InputValidation.module.css'
 import {clsx} from 'clsx'
 

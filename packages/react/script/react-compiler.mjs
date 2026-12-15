@@ -28,12 +28,12 @@ const unsupportedPatterns = [
   'src/deprecated/utils/create-slots.tsx',
   'src/experimental/SelectPanel2/SelectPanel.tsx',
   'src/experimental/UnderlinePanels/UnderlinePanels.test.tsx',
+  'src/hooks/__tests__/useFocus.test.tsx',
   'src/hooks/useAnchoredPosition.ts',
   'src/hooks/useFocusTrap.ts',
   'src/hooks/useFocusZone.ts',
   'src/hooks/useOnEscapePress.ts',
   'src/hooks/useResizeObserver.ts',
-  'src/internal/hooks/__tests__/useFocus.test.tsx',
   'src/utils/StressTest.tsx',
   'src/utils/react-compiler-runtime.ts',
 ]

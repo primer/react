@@ -1,5 +1,5 @@
 import React, {type ComponentProps} from 'react'
-import type {FormValidationStatus} from '../../utils/types/FormValidationStatus'
+import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import {clsx} from 'clsx'
 
 import styles from './TextInputWrapper.module.css'

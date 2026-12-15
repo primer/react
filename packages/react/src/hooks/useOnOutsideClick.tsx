@@ -1,6 +1,6 @@
 import type React from 'react'
 import {useEffect, useState} from 'react'
-import {useEffectCallback} from '../internal/hooks/useEffectCallback'
+import {useEffectCallback} from './useEffectCallback'
 
 export type TouchOrMouseEvent = MouseEvent | TouchEvent
 type TouchOrMouseEventCallback = (event: TouchOrMouseEvent) => boolean | undefined

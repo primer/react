@@ -5,7 +5,7 @@ import CheckboxGroup from '.'
 import FormControl from '../FormControl'
 import {describe, expect, it, vi, beforeAll, afterAll} from 'vitest'
 import {implementsClassName} from '../utils/testing'
-import classes from '../internal/components/CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
+import classes from '../CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
 
 describe('CheckboxGroup', () => {
   implementsClassName(

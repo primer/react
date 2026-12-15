@@ -5,7 +5,7 @@ import FormControl from '../FormControl'
 import Radio from '../Radio'
 import {page, userEvent} from 'vitest/browser'
 import {implementsClassName} from '../utils/testing'
-import classes from '../internal/components/CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
+import classes from '../CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
 
 describe('RadioGroup', () => {
   implementsClassName(

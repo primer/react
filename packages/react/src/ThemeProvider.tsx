@@ -1,7 +1,7 @@
 import React from 'react'
 import deepmerge from 'deepmerge'
-import {ThemeProviderBase} from './internal/components/ThemeProviderBase'
-import {useThemeProvider} from './internal/hooks/useThemeProvider'
+import {ThemeProviderBase} from './ThemeProviderBase/ThemeProviderBase'
+import {useThemeProvider} from './hooks/useThemeProvider'
 import defaultTheme from './theme'
 
 export const defaultColorMode = 'day'

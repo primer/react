@@ -8,7 +8,7 @@ import RadioGroup from '../RadioGroup'
 import Radio from '../Radio'
 import {Button} from '../Button'
 import React from 'react'
-import {useFocus} from '../internal/hooks/useFocus'
+import {useFocus} from '../hooks/useFocus'
 import {PageLayout} from '../PageLayout'
 import classes from './Banner.examples.stories.module.css'
 

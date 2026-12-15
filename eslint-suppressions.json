@@ -272,7 +272,7 @@
       "count": 3
     }
   },
-  "packages/react/src/internal/components/CheckboxOrRadioGroup/CheckboxOrRadioGroup.tsx": {
+  "packages/react/src/CheckboxOrRadioGroup/CheckboxOrRadioGroup.tsx": {
     "@eslint-react/no-children-to-array": {
       "count": 1
     },
@@ -283,7 +283,7 @@
       "count": 3
     }
   },
-  "packages/react/src/internal/components/TextInputInnerAction.tsx": {
+  "packages/react/src/TextInputInnerAction/TextInputInnerAction.tsx": {
     "primer-local/console-warning": {
       "count": 1
     }

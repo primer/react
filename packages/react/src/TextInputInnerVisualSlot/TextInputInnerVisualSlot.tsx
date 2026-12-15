@@ -1,7 +1,7 @@
 import type React from 'react'
-import Spinner from '../../Spinner'
+import Spinner from '../Spinner'
 import {clsx} from 'clsx'
-import type {TextInputNonPassthroughProps} from '../../TextInput'
+import type {TextInputNonPassthroughProps} from '../TextInput'
 
 import styles from './TextInputInnerVisualSlot.module.css'
 

@@ -2,10 +2,13 @@
 
 ## Status
 
-| Stage          | State       |
-| -------------- | ----------- |
-| Status         | Accepted ✅ |
-| Implementation | Adopted ✅  |
+| Stage          | State         |
+| -------------- | ------------- |
+| Status         | Deprecated ⛔ |
+| Implementation | Adopted ✅    |
+
+> [!NOTE]
+> This ADR is deprecated. `@primer/react` no longer uses the `./lib-esm/*` wildcard export. The `"exports"` field in `package.json` lists each public entrypoint explicitly, so modules not exported from a public entrypoint are already internal. The `src/internal` folder was removed, and its modules moved into component, `hooks`, and `utils` directories.
 
 ## Context
 

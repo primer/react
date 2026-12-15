@@ -1,7 +1,7 @@
 import {forwardRef} from 'react'
-import {ActionList} from '../../ActionList'
-import {renderActionListItemContent} from './ActionListItemContent'
-import type {ItemInput, RenderItemFn} from '../../FilteredActionList/types'
+import {ActionList} from '../ActionList'
+import {renderActionListItemContent} from '../ActionListItemContent/ActionListItemContent'
+import type {ItemInput, RenderItemFn} from '../FilteredActionList/types'
 
 export const MappedActionListItem = forwardRef<HTMLLIElement, ItemInput & {renderItem?: RenderItemFn}>((item, ref) => {
   // keep backward compatibility for renderItem

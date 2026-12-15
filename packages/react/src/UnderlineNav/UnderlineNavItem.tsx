@@ -1,10 +1,10 @@
 import React, {forwardRef, useRef, useContext} from 'react'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 import {UnderlineNavContext} from './UnderlineNavContext'
-import {UnderlineItem} from '../internal/components/UnderlineTabbedInterface'
+import {UnderlineItem} from '../UnderlineTabbedInterface/UnderlineTabbedInterface'
 import classes from './UnderlineNavItem.module.css'
 import {type UnderlineNavItemOwnProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
-import {useIsClipped} from '../internal/hooks/useOverflowObserver'
+import {useIsClipped} from '../hooks/useOverflowObserver'
 
 export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
   const {

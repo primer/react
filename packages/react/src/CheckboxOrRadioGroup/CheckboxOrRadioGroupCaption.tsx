@@ -1,9 +1,9 @@
 import React from 'react'
-import Text from '../../../Text'
+import Text from '../Text'
 import CheckboxOrRadioGroupContext from './CheckboxOrRadioGroupContext'
 import classes from './CheckboxOrRadioGroup.module.css'
 import {clsx} from 'clsx'
-import type {FCWithSlotMarker} from '../../../utils/types'
+import type {FCWithSlotMarker} from '../utils/types'
 
 type CheckboxOrRadioGroupCaptionProps = React.PropsWithChildren<{
   /** Class name for custom styling */

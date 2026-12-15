@@ -4,9 +4,9 @@ import {page} from 'vitest/browser'
 import Checkbox from '../Checkbox'
 import FormControl from '../FormControl'
 import TextInput from '../TextInput'
-import CheckboxOrRadioGroup from '../internal/components/CheckboxOrRadioGroup'
+import CheckboxOrRadioGroup from '../CheckboxOrRadioGroup'
 import {implementsClassName} from '../utils/testing'
-import classes from '../internal/components/CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
+import classes from '../CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
 
 const INPUT_GROUP_LABEL = 'Choices'
 

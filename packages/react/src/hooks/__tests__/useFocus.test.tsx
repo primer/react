@@ -3,7 +3,7 @@ import React from 'react'
 import {describe, expect, it} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {useFocus} from '../useFocus'
-import {createRenderCounter} from '../../../utils/testing/profiler'
+import {createRenderCounter} from '../../utils/testing/profiler'
 
 describe('useFocus', () => {
   it('focuses the element on the next commit', async () => {

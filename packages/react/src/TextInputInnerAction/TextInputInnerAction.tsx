@@ -1,9 +1,9 @@
 import type React from 'react'
 import {forwardRef} from 'react'
 import type {IconProps} from '@primer/octicons-react'
-import {Button, IconButton} from '../../Button'
-import {Tooltip} from '../../TooltipV2'
-import type {ButtonProps} from '../../Button'
+import {Button, IconButton} from '../Button'
+import {Tooltip} from '../TooltipV2'
+import type {ButtonProps} from '../Button'
 import {clsx} from 'clsx'
 
 import styles from './TextInputInnerAction.module.css'

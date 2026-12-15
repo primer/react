@@ -1,7 +1,7 @@
 import type React from 'react'
 import {useEffect, useRef, type ElementRef} from 'react'
-import {useEffectOnce} from '../internal/hooks/useEffectOnce'
-import {useAnnounce} from '../internal/hooks/useAnnounce'
+import {useEffectOnce} from '../hooks/useEffectOnce'
+import {useAnnounce} from '../hooks/useAnnounce'
 import type {PolymorphicProps} from '../utils/modern-polymorphic'
 
 export type AnnounceProps<As extends React.ElementType> = PolymorphicProps<

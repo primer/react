@@ -1,7 +1,7 @@
 import type React from 'react'
 import type {TooltipDirection} from '../TooltipV2'
 import type {IconProps} from '@primer/octicons-react'
-import type {AnchorSpecificAttributes} from '../internal/types/AnchorAttributes'
+import type {AnchorSpecificAttributes} from '../utils/types/AnchorAttributes'
 
 export type VariantType = 'default' | 'primary' | 'invisible' | 'danger' | 'link'
 

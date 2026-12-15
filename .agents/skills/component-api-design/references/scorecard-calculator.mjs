@@ -389,7 +389,7 @@ export const checks = {
     severity: 'FIX',
     title: 'The component is exported and is not an internal module',
     intent: 'Public API is reachable and internals are not.',
-    pass: 'TypeScript shows the component exported from a public entry (`src/index.ts`, `experimental` or `next`). The check script only grades components outside `src/internal`.',
+    pass: 'TypeScript shows the component exported from a public entry (`src/index.ts`, `experimental` or `next`). Modules not exported from a public entry are internal.',
     gap: 'The component is not exported from a public entry.',
     na: 'Never.',
     sources: [
