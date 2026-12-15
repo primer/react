@@ -38,6 +38,9 @@ describe('toArgTypes', () => {
     expect(argTypes.leadingVisual.table?.type?.summary).toBe('React.ElementType')
     expect(argTypes.leadingVisual.type).toBeUndefined()
     expect(argTypes.leadingVisual.control).toBeUndefined()
+    expect({description: 'An icon before the label.', ...argTypes.leadingVisual}.description).toBe(
+      'An icon before the label.',
+    )
     expect(argTypes.old.description).toBe('**Deprecated.** Use new.')
   })
 })

@@ -67,7 +67,7 @@ export function toArgTypes(docs: DocsEntry): StrictArgTypes {
 
     argTypes[prop.name] = {
       name: prop.name,
-      description,
+      ...(description !== undefined && {description}),
       ...(type && {type: {...type, required: Boolean(prop.required)} as SBType}),
       ...(control && {control}),
       ...(options && {options}),

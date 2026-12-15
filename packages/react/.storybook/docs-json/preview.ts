@@ -9,8 +9,8 @@ export const findDocsForStory = createDocsStoryLookup(docsJson as DocsEntry[])
 const extractDocgenArgTypes = reactParameters.docs.extractArgTypes
 
 /**
- * For components with a docs.json, lists its props, filling gaps from react-docgen. Storybook then layers the story's
- * own `argTypes` on top.
+ * The React argTypes enhancer applies curated props over builder docgen and lets story overrides take precedence.
+ * When the docgen service is enabled, it merges these prepared arg types over its inferred props.
  */
 export function extractArgTypes(component: unknown): StrictArgTypes | null {
   const docgen = extractDocgenArgTypes(component)
