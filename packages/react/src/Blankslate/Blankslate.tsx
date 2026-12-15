@@ -1,10 +1,7 @@
 import {clsx} from 'clsx'
-import {useMemo} from 'react'
 import type React from 'react'
 import {Button} from '../Button'
-import {useFeatureFlag} from '../FeatureFlags'
 import Link from '../Link'
-import {Provider, useBlankslate} from './BlankslateContext'
 import classes from './Blankslate.module.css'
 
 type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
@@ -29,7 +26,7 @@ type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
   spacious?: boolean
 
   /**
-   * Specify the size of this component
+   * Specify the size of this component. The small size is an alias for medium.
    *
    * @default 'medium'
    */
@@ -37,30 +34,19 @@ type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
 }
 
 function Blankslate({border, children, narrow, spacious, className, size = 'medium', ...rest}: BlankslateProps) {
-  const compactDefault = useFeatureFlag('primer_react_blankslate_compact_default')
-  const value = useMemo(() => {
-    return {
-      size,
-      compactDefault,
-    }
-  }, [size, compactDefault])
-
   return (
-    <Provider value={value}>
-      <div {...rest} className={classes.Container}>
-        <div
-          className={clsx(classes.Blankslate, className)}
-          data-component="Blankslate"
-          data-border={border ? '' : undefined}
-          data-narrow={narrow ? '' : undefined}
-          data-spacious={spacious ? '' : undefined}
-          data-compact-default={compactDefault ? '' : undefined}
-          data-size={compactDefault && size === 'small' ? 'medium' : size}
-        >
-          {children}
-        </div>
+    <div {...rest} className={classes.Container}>
+      <div
+        className={clsx(classes.Blankslate, className)}
+        data-component="Blankslate"
+        data-border={border ? '' : undefined}
+        data-narrow={narrow ? '' : undefined}
+        data-spacious={spacious ? '' : undefined}
+        data-size={size === 'small' ? 'medium' : size}
+      >
+        {children}
       </div>
-    </Provider>
+    </div>
   )
 }
 
@@ -120,16 +106,9 @@ type BlankslatePrimaryActionProps =
     }>
 
 function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps) {
-  const {size, compactDefault} = useBlankslate()
   return (
     <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.PrimaryAction">
-      <Button
-        {...props}
-        as={href ? 'a' : 'button'}
-        href={href}
-        variant="primary"
-        size={!compactDefault && size === 'small' ? 'small' : undefined}
-      >
+      <Button {...props} as={href ? 'a' : 'button'} href={href} variant="primary">
         {children}
       </Button>
     </div>

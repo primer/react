@@ -2,40 +2,8 @@ import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {Blankslate} from '../Blankslate'
-import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName} from '../utils/testing'
 import classes from './Blankslate.module.css'
-
-function getCSSStyleRules(): Array<CSSStyleRule> {
-  return Array.from(document.styleSheets).flatMap(sheet => {
-    return Array.from(sheet.cssRules).flatMap(rule => {
-      if (rule instanceof CSSStyleRule) {
-        return [rule]
-      }
-
-      if ('cssRules' in rule) {
-        return Array.from(rule.cssRules as CSSRuleList).filter((nestedRule): nestedRule is CSSStyleRule => {
-          return nestedRule instanceof CSSStyleRule
-        })
-      }
-
-      return []
-    })
-  })
-}
-
-function getSizePadding(size: 'small' | 'medium' | 'large', compactDefault = false) {
-  const rule = getCSSStyleRules().find(cssRule => {
-    return (
-      cssRule.selectorText.includes(`.${classes.Blankslate}`) &&
-      cssRule.selectorText.includes(`data-size="${size}"`) &&
-      cssRule.selectorText.includes('data-compact-default') === compactDefault &&
-      !cssRule.selectorText.includes('data-spacious')
-    )
-  })
-
-  return rule?.style.getPropertyValue('--blankslate-padding').trim()
-}
 
 describe('Blankslate', () => {
   implementsClassName(Blankslate, classes.Blankslate)
@@ -61,43 +29,55 @@ describe('Blankslate', () => {
       .toHaveAttribute('data-spacious', '')
   })
 
-  it('sets reduced padding for small size variant', () => {
+  it('uses the compact size by default', async () => {
     render(<Blankslate>Test content</Blankslate>)
+    const blankslate = page.getByText('Test content', {exact: true})
 
-    expect(getSizePadding('small')).toMatch(/^var\(--base-size-16/)
+    await expect.element(blankslate).toHaveAttribute('data-size', 'medium')
+    await expect.element(blankslate).toHaveStyle({padding: '16px'})
   })
 
-  it('keeps the existing size scale when the compact default feature is disabled', async () => {
+  it('maps the legacy small size to the compact default size', async () => {
     render(<Blankslate size="small">Test content</Blankslate>)
     const blankslate = page.getByText('Test content', {exact: true})
 
-    await expect.element(blankslate).toHaveAttribute('data-size', 'small')
-    await expect.element(blankslate).not.toHaveAttribute('data-compact-default')
+    await expect.element(blankslate).toHaveAttribute('data-size', 'medium')
   })
 
-  it('uses the compact default size scale when the feature is enabled', async () => {
-    render(
-      <FeatureFlags flags={{primer_react_blankslate_compact_default: true}}>
-        <Blankslate>Test content</Blankslate>
-      </FeatureFlags>,
-    )
-    const blankslate = page.getByText('Test content', {exact: true})
+  describe.each([320, 800])('in a %ipx container', width => {
+    it.each([
+      {size: 'small', spacious: false, padding: '16px'},
+      {size: 'medium', spacious: false, padding: '16px'},
+      {size: 'large', spacious: false, padding: '32px'},
+      {size: 'small', spacious: true, padding: '44px 28px'},
+      {size: 'medium', spacious: true, padding: '44px 28px'},
+      {size: 'large', spacious: true, padding: '80px 40px'},
+    ] as const)('preserves compact styles for $size with spacious=$spacious', async ({size, spacious, padding}) => {
+      const {container} = render(
+        <Blankslate size={size} spacious={spacious} style={{width}}>
+          <Blankslate.Visual>
+            <svg aria-hidden="true" width="48" height="48" />
+          </Blankslate.Visual>
+          <Blankslate.Heading>Test heading</Blankslate.Heading>
+          <Blankslate.Description>Test description</Blankslate.Description>
+          <Blankslate.PrimaryAction>Primary action</Blankslate.PrimaryAction>
+          <Blankslate.SecondaryAction href="https://example.com">Secondary action</Blankslate.SecondaryAction>
+        </Blankslate>,
+      )
 
-    await expect.element(blankslate).toHaveAttribute('data-size', 'medium')
-    await expect.element(blankslate).toHaveAttribute('data-compact-default', '')
-    expect(getSizePadding('medium', true)).toMatch(/^var\(--base-size-16/)
-    expect(getSizePadding('large', true)).toMatch(/^var\(--base-size-32/)
-  })
-
-  it('maps the legacy small size to the compact default size when the feature is enabled', async () => {
-    render(
-      <FeatureFlags flags={{primer_react_blankslate_compact_default: true}}>
-        <Blankslate size="small">Test content</Blankslate>
-      </FeatureFlags>,
-    )
-    const blankslate = page.getByText('Test content', {exact: true})
-
-    await expect.element(blankslate).toHaveAttribute('data-size', 'medium')
+      await expect.element(container.querySelector<HTMLElement>('[data-component="Blankslate"]')).toHaveStyle({padding})
+      await expect
+        .element(container.querySelector<HTMLElement>('[data-component="Blankslate.Visual"]'))
+        .toHaveStyle({maxWidth: size === 'large' ? 'none' : '24px', marginBottom: '8px'})
+      await expect.element(page.getByRole('heading', {name: 'Test heading'})).toHaveStyle({margin: '0px 0px 4px'})
+      await expect.element(page.getByText('Test description')).toHaveStyle({margin: '0px'})
+      await expect
+        .element(container.querySelector<HTMLElement>('[data-component="Blankslate.PrimaryAction"]'))
+        .toHaveStyle({marginTop: '16px'})
+      await expect
+        .element(container.querySelector<HTMLElement>('[data-component="Blankslate.SecondaryAction"]'))
+        .toHaveStyle({marginTop: '16px', marginBottom: size === 'large' ? '16px' : '12px'})
+    })
   })
 
   it('renders data-component attributes', async () => {
@@ -201,31 +181,24 @@ describe('Blankslate', () => {
       await expect.element(page.getByRole('button', {name: 'Primary action'})).toBeInTheDocument()
     })
 
-    it('uses the default button size when the compact default feature is enabled', async () => {
-      render(
-        <FeatureFlags flags={{primer_react_blankslate_compact_default: true}}>
-          <Blankslate size="small">
-            <Blankslate.PrimaryAction>Primary action</Blankslate.PrimaryAction>
-          </Blankslate>
-        </FeatureFlags>,
-      )
+    it.each([undefined, 'small', 'medium', 'large'] as const)(
+      'uses the default button and link size for size=%s',
+      async size => {
+        render(
+          <Blankslate size={size}>
+            <Blankslate.PrimaryAction>Primary button</Blankslate.PrimaryAction>
+            <Blankslate.PrimaryAction href="https://example.com">Primary link</Blankslate.PrimaryAction>
+          </Blankslate>,
+        )
 
-      await expect
-        .element(page.getByRole('button', {name: 'Primary action', exact: true}))
-        .toHaveAttribute('data-size', 'medium')
-    })
-
-    it('keeps the small button size when the compact default feature is disabled', async () => {
-      render(
-        <Blankslate size="small">
-          <Blankslate.PrimaryAction>Primary action</Blankslate.PrimaryAction>
-        </Blankslate>,
-      )
-
-      await expect
-        .element(page.getByRole('button', {name: 'Primary action', exact: true}))
-        .toHaveAttribute('data-size', 'small')
-    })
+        await expect
+          .element(page.getByRole('button', {name: 'Primary button', exact: true}))
+          .toHaveAttribute('data-size', 'medium')
+        await expect
+          .element(page.getByRole('link', {name: 'Primary link', exact: true}))
+          .toHaveAttribute('data-size', 'medium')
+      },
+    )
 
     it('should handle click events on the button', async () => {
       const onClick = vi.fn()
