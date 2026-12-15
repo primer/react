@@ -5,6 +5,7 @@ import FormControl from '../FormControl'
 import Radio from '../Radio'
 import {page, userEvent} from 'vitest/browser'
 import {implementsClassName} from '../utils/testing'
+import {createRef} from 'react'
 import classes from '../internal/components/CheckboxOrRadioGroup/CheckboxOrRadioGroup.module.css'
 
 describe('RadioGroup', () => {
@@ -49,6 +50,21 @@ describe('RadioGroup', () => {
     await expect
       .element(document.querySelector<HTMLElement>('[data-component="RadioGroup.Validation"]'))
       .toHaveTextContent('Selection required')
+  })
+
+  it('forwards its ref to the fieldset', () => {
+    const ref = createRef<HTMLFieldSetElement | HTMLDivElement>()
+    render(
+      <RadioGroup ref={ref} name="choices">
+        <RadioGroup.Label>Choices</RadioGroup.Label>
+        <FormControl>
+          <Radio value="one" />
+          <FormControl.Label>Choice one</FormControl.Label>
+        </FormControl>
+      </RadioGroup>,
+    )
+
+    expect(ref.current).toBe(page.getByRole('group').element())
   })
 
   it('renders a disabled group of inputs', async () => {
