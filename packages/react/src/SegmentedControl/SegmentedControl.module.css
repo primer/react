@@ -127,10 +127,22 @@
       }
     }
 
+    &[data-standalone-action] {
+      --segmented-control-action-size: var(--control-medium-size);
+      --segmented-control-full-width-display: inline-flex;
+      --segmented-control-full-width: calc(100% - var(--segmented-control-action-size) - var(--base-size-4));
+
+      vertical-align: middle;
+
+      &[data-size='small'] {
+        --segmented-control-action-size: var(--control-small-size);
+      }
+    }
+
     /* Responsive full-width */
     &[data-full-width='true'] {
-      display: flex;
-      width: 100%;
+      display: var(--segmented-control-full-width-display, flex);
+      width: var(--segmented-control-full-width, 100%);
 
       --segmented-control-icon-width: 100%;
     }
@@ -157,8 +169,8 @@
 
     @media (--viewportRange-narrow) {
       &[data-full-width-narrow='true'] {
-        display: flex;
-        width: 100%;
+        display: var(--segmented-control-full-width-display, flex);
+        width: var(--segmented-control-full-width, 100%);
 
         --segmented-control-icon-width: 100%;
       }
@@ -173,8 +185,8 @@
 
     @media (--viewportRange-regular) {
       &[data-full-width-regular='true'] {
-        display: flex;
-        width: 100%;
+        display: var(--segmented-control-full-width-display, flex);
+        width: var(--segmented-control-full-width, 100%);
 
         --segmented-control-icon-width: 100%;
       }
@@ -189,8 +201,8 @@
 
     @media (--viewportRange-wide) {
       &[data-full-width-wide='true'] {
-        display: flex;
-        width: 100%;
+        display: var(--segmented-control-full-width-display, flex);
+        width: var(--segmented-control-full-width, 100%);
 
         --segmented-control-icon-width: 100%;
       }
@@ -278,7 +290,6 @@
   }
 
   .DropdownGroup {
-    --segmented-control-action-size: 32px;
     --segmented-control-list-flex: 0 1 auto;
 
     display: inline-flex;
@@ -337,10 +348,6 @@
       }
     }
 
-    &[data-size='small'] {
-      --segmented-control-action-size: 28px;
-    }
-
     > .SegmentedControl {
       min-width: 0;
       flex: var(--segmented-control-list-flex);
@@ -350,8 +357,10 @@
   .InlineAction {
     display: flex;
 
-    &[hidden] {
-      display: none;
+    &[data-standalone] {
+      display: inline-flex;
+      margin-inline-start: var(--base-size-4);
+      vertical-align: middle;
     }
 
     &[data-variant='dropdown'] {
@@ -458,12 +467,6 @@
     display: flex;
     align-items: center;
     margin-inline-start: 0;
-  }
-
-  .ActionButton {
-    width: var(--segmented-control-action-size);
-    height: var(--segmented-control-action-size);
-    padding: 0;
   }
 
   .Button {

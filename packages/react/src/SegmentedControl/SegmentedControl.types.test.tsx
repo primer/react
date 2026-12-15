@@ -1,4 +1,4 @@
-import type {ComponentProps} from 'react'
+import {forwardRef, type ComponentProps, type ComponentPropsWithoutRef, type MouseEventHandler} from 'react'
 import {LogoGithubIcon} from '@primer/octicons-react'
 import {SegmentedControl} from './SegmentedControl'
 
@@ -34,5 +34,43 @@ export function rejectsSimultaneousAsAndRender() {
   return (
     // @ts-expect-error as and render are mutually exclusive
     <SegmentedControl aria-label="File view" as="ul" render={<ul />} />
+  )
+}
+
+const CustomList = forwardRef<HTMLOListElement, ComponentPropsWithoutRef<'ol'>>((props, ref) => (
+  <ol {...props} ref={ref} />
+))
+
+export function polymorphicRootWithNumericOnChange() {
+  return (
+    <>
+      <SegmentedControl
+        aria-label="Views"
+        as="ol"
+        onChange={index => {
+          const n: number = index
+          void n
+        }}
+      />
+      <SegmentedControl
+        aria-label="Views"
+        as={CustomList}
+        onChange={index => {
+          const n: number = index
+          void n
+        }}
+      />
+    </>
+  )
+}
+
+export function segmentsWithAnchorClickHandlers(onClick: MouseEventHandler<HTMLAnchorElement>) {
+  return (
+    <SegmentedControl aria-label="Views">
+      <SegmentedControl.Button as="a" href="#preview" onClick={onClick}>
+        Preview
+      </SegmentedControl.Button>
+      <SegmentedControl.IconButton as="a" href="#raw" aria-label="Raw" icon={LogoGithubIcon} onClick={onClick} />
+    </SegmentedControl>
   )
 }

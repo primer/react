@@ -86,6 +86,7 @@ export const SegmentedControlIconButton = React.forwardRef<HTMLButtonElement, Se
       onClick,
       as,
       render,
+      linkProps: rest,
     })
     const hasCustomLabel =
       targetProps?.['aria-label'] !== undefined ||

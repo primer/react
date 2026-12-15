@@ -10,7 +10,7 @@ import {mergeProps} from '../utils/mergeProps'
 export type SegmentValue = string | number
 export type SegmentVisual = React.FunctionComponent<React.PropsWithChildren<IconProps>> | React.ReactElement
 export type SegmentEvent = React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
-export type SegmentClick = React.MouseEventHandler<HTMLButtonElement | HTMLLIElement>
+export type SegmentClick = React.MouseEventHandler<HTMLButtonElement | HTMLAnchorElement | HTMLLIElement>
 
 interface SegmentOptions {
   selected?: boolean
@@ -25,7 +25,11 @@ export interface SegmentState {
 
 export type SegmentRenderProps = React.ComponentPropsWithRef<'button'>
 
-interface SegmentEntry extends SegmentOptions {
+type SegmentLinkProps = Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel'>
+type SegmentTargetProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> &
+  SegmentLinkProps & {onClick?: SegmentClick}
+
+interface SegmentEntry extends SegmentOptions, SegmentLinkProps {
   kind: 'segment'
   label: string
   icon?: SegmentVisual
@@ -56,6 +60,8 @@ interface SegmentedControlContextValue {
   select(id: string, event: SegmentEvent): void
   inlineActionTarget: HTMLDivElement | null
   actionId?: string
+  renderActionInline?: boolean
+  size?: 'small' | 'medium'
   selectedId?: string
   previousId?: string
   ready: boolean
@@ -91,6 +97,7 @@ export function useSegment({
   onClick,
   as,
   render,
+  linkProps,
 }: SegmentOptions & {
   label: string
   icon?: SegmentVisual
@@ -99,13 +106,16 @@ export function useSegment({
   onClick?: SegmentClick
   as?: React.ElementType
   render?: PartRenderProp<SegmentRenderProps, SegmentState>
+  linkProps: object
 }) {
   const resolvedRender = resolveRenderProp(render)
   const element = isElement(resolvedRender) ? resolvedRender : undefined
-  const targetProps = getRenderElementProps(element) as React.ButtonHTMLAttributes<HTMLButtonElement> | undefined
-  const isLink = resolvedRender === undefined ? as === 'a' : element?.type === 'a'
+  const targetProps = getRenderElementProps(element) as SegmentTargetProps | undefined
+  const {href, target, rel} = {...(linkProps as SegmentLinkProps), ...targetProps}
+  const isLink = href !== undefined || (resolvedRender === undefined ? as === 'a' : element?.type === 'a')
   const isDisabled = Boolean(disabled || isAriaDisabled(ariaDisabled))
   const targetDisabled = Boolean(targetProps?.disabled || isAriaDisabled(targetProps?.['aria-disabled']))
+  const targetOnClick = targetProps?.onClick
   const entry = useMemo(
     (): SegmentEntry => ({
       kind: 'segment',
@@ -115,9 +125,25 @@ export function useSegment({
       selected,
       defaultSelected,
       value,
-      onClick,
+      href,
+      target,
+      rel,
+      onClick: href === undefined ? onClick : mergeProps({onClick}, {onClick: targetOnClick}).onClick,
     }),
-    [label, icon, isDisabled, targetDisabled, selected, defaultSelected, value, onClick],
+    [
+      label,
+      icon,
+      isDisabled,
+      targetDisabled,
+      selected,
+      defaultSelected,
+      value,
+      href,
+      target,
+      rel,
+      onClick,
+      targetOnClick,
+    ],
   )
   const {context, id, itemRef} = useSegmentedControlItem(entry)
   const isSelected = context?.ready

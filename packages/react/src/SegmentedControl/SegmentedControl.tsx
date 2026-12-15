@@ -107,7 +107,8 @@ export type SegmentedControlProps<As extends React.ElementType = 'ul'> = Polymor
   SegmentedControlOwnProps,
   SegmentedControlRenderProps,
   SegmentedControlRenderState,
-  As
+  As,
+  'onChange'
 >
 
 function getValue(value: unknown): SegmentValue | undefined {
@@ -154,11 +155,12 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
   }, [list, segmentCount])
 
   const [internalSelection, setInternalSelection] = useState<{id: string; value?: SegmentValue}>()
-  const valueMode = value !== undefined || defaultValue !== undefined || onValueChange !== undefined
+  const [initialDefaultValue] = useState(defaultValue)
+  const valueMode = value !== undefined || initialDefaultValue !== undefined || onValueChange !== undefined
   const uncontrolled = valueMode
     ? value === undefined
     : onChange === undefined || segments.some(segment => segment.defaultSelected !== undefined)
-  const requestedValue = value ?? (internalSelection ? internalSelection.value : defaultValue)
+  const requestedValue = value ?? (internalSelection ? internalSelection.value : initialDefaultValue)
   const allExplicitlyUnselected =
     !valueMode &&
     segments.length > 0 &&
@@ -197,18 +199,21 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
   }
 
   const hasDropdownVariant = typeof variant === 'object' && Object.values(variant).includes('dropdown')
-  const [{action: directAction}] = useSlots(children, {action: Action})
-  const hasDirectAction = Boolean(directAction)
-  const needsGroup = hasDropdownVariant || hasDirectAction || Boolean(action)
+  const [{action: directAction}, childrenWithoutSlots] = useSlots(children, {action: Action})
+  const needsGroup = hasDropdownVariant || Boolean(directAction)
+  const standaloneAction = !needsGroup && Boolean(action)
   const showDropdown = hasDropdownVariant && segmentCount > 0
+  const variantAttributes = getResponsiveAttributes('variant', variant)
+  const actionVariantAttributes = showDropdown ? variantAttributes : undefined
   const listProps = mergeProps(
     {
       className: classes.SegmentedControl,
       'data-size': size,
       'data-dropdown-ready': showDropdown ? '' : undefined,
+      'data-standalone-action': standaloneAction ? '' : undefined,
       ...getResponsiveAttributes('full-width', fullWidth),
-      ...getResponsiveAttributes('variant', variant),
-      children,
+      ...variantAttributes,
+      children: childrenWithoutSlots,
     },
     rest,
   )
@@ -238,25 +243,41 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
       }}
     />
   )
+  const context = {
+    registerItem,
+    registerAction,
+    inlineActionTarget,
+    actionId: action?.id,
+    size,
+    select,
+    selectedId: selectedSegment?.id,
+    previousId: segments[selectedIndex - 1]?.id,
+    ready: segmentCount > 0,
+    initialValue: value ?? initialDefaultValue,
+  }
+  const inlineAction = directAction ? (
+    <div className={classes.InlineAction} {...actionVariantAttributes}>
+      <SegmentedControlContext.Provider value={{...context, renderActionInline: true}}>
+        {directAction}
+      </SegmentedControlContext.Provider>
+    </div>
+  ) : (
+    action && (
+      <div
+        ref={setInlineActionTarget}
+        className={classes.InlineAction}
+        data-standalone={standaloneAction ? '' : undefined}
+        {...actionVariantAttributes}
+      />
+    )
+  )
 
   return (
-    <SegmentedControlContext.Provider
-      value={{
-        registerItem,
-        registerAction,
-        inlineActionTarget,
-        actionId: action?.id,
-        select,
-        selectedId: selectedSegment?.id,
-        previousId: segments[selectedIndex - 1]?.id,
-        ready: segmentCount > 0,
-        initialValue: value ?? defaultValue,
-      }}
-    >
+    <SegmentedControlContext.Provider value={context}>
       {needsGroup ? (
         <div className={classes.DropdownGroup} data-size={size} {...getResponsiveAttributes('full-width', fullWidth)}>
           {showDropdown && (
-            <div className={classes.DropdownContainer} {...getResponsiveAttributes('variant', variant)}>
+            <div className={classes.DropdownContainer} {...variantAttributes}>
               <ActionMenu>
                 <ActionMenu.Button
                   aria-label={ariaLabel && (selectedSegment ? `${selectedSegment.label}, ${ariaLabel}` : ariaLabel)}
@@ -270,6 +291,30 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
                     {items.map(item =>
                       item.kind === 'divider' ? (
                         <ActionList.Divider key={item.id} className={item.className} style={item.style} />
+                      ) : item.href !== undefined ? (
+                        <ActionList.LinkItem
+                          key={item.id}
+                          href={item.href}
+                          target={item.target}
+                          rel={item.rel}
+                          active={item.id === selectedSegment?.id}
+                          aria-checked={item.id === selectedSegment?.id}
+                          aria-disabled={item.disabled || undefined}
+                          // Run before LinkItem's bubble handler dismisses the menu.
+                          onClickCapture={event => {
+                            if (item.disabled) event.preventDefault()
+                            select(item.id, event)
+                            if (!event.defaultPrevented) item.onClick?.(event)
+                          }}
+                          onKeyPress={event => {
+                            if (event.key === ' ') {
+                              event.preventDefault()
+                              event.currentTarget.click()
+                            }
+                          }}
+                        >
+                          {renderIcon(item.icon)} {item.label}
+                        </ActionList.LinkItem>
                       ) : (
                         <ActionList.Item
                           key={item.id}
@@ -291,15 +336,13 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
             </div>
           )}
           {listContent}
-          <div
-            ref={setInlineActionTarget}
-            hidden={!action && !hasDirectAction}
-            className={classes.InlineAction}
-            {...getResponsiveAttributes('variant', variant)}
-          />
+          {inlineAction}
         </div>
       ) : (
-        listContent
+        <>
+          {listContent}
+          {inlineAction}
+        </>
       )}
     </SegmentedControlContext.Provider>
   )
@@ -308,7 +351,8 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
   SegmentedControlOwnProps,
   SegmentedControlRenderProps,
   SegmentedControlRenderState,
-  'ul' | 'ol' | Exclude<React.ElementType, string>
+  'ul' | 'ol' | Exclude<React.ElementType, string>,
+  'onChange'
 > & {
   (props: SegmentedControlDefaultProps): React.ReactElement | null
 }

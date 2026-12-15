@@ -81,6 +81,7 @@ const SegmentedControlButton = React.forwardRef<HTMLButtonElement, SegmentedCont
       onClick,
       as,
       render,
+      linkProps: rest,
     })
     const buttonProps = mergeProps(
       {

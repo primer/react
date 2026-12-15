@@ -162,20 +162,21 @@ const SegmentedControlAction = React.forwardRef<HTMLButtonElement, SegmentedCont
           <IconButton
             as={ActionTarget}
             {...(ariaLabelledby ? {'aria-labelledby': ariaLabelledby} : {'aria-label': ariaLabel ?? label})}
-            className={className ? `${classes.ActionButton} ${className}` : classes.ActionButton}
+            className={className}
             disabled={disabled}
             icon={icon}
             loading={loading}
             onClick={() => onClick?.()}
             variant="invisible"
             {...rest}
+            size={context?.size}
             ref={ref}
           />
         </ActionTargetContext.Provider>
       </div>
     )
 
-    if (!context) return inline
+    if (!context || context.renderActionInline) return inline
     return context.inlineActionTarget && context.actionId === id
       ? createPortal(inline, context.inlineActionTarget)
       : null
