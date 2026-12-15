@@ -64,6 +64,10 @@ npm start
 
 Navigate to http://localhost:6006/ to see Primer react components in your browser ✨
 
+Storybook generates a Docs page from each main story file, such as `Button.stories.tsx`. Keep feature, example, and dev stories separate. If a component only has a feature story file, add `tags: ['autodocs']` to its story metadata to generate its Docs page, as in `Table.features.stories.tsx`.
+
+The Docs preview uses the primary story when it accepts args, or an args-backed `Playground` when the primary story is static. Docs pages without an interactive example show a read-only prop table.
+
 ### Tools we use
 
 - [React](https://reactjs.org/)

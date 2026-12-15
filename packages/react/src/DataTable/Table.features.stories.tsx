@@ -2,9 +2,13 @@ import preview from '../../.storybook/preview'
 import {useId, useState} from 'react'
 import {Table, type DataTableRowId} from '../DataTable'
 
+// Keep docs.json lookup stable in minified Storybook builds.
+Object.assign(Table, {displayName: 'Table'})
+
 const meta = preview.meta({
   title: 'Experimental/Components/Table/Features',
   component: Table,
+  tags: ['autodocs'],
 })
 
 const groups = [

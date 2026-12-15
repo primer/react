@@ -3,9 +3,13 @@ import {BookIcon} from '@primer/octicons-react'
 import {Blankslate} from '../Blankslate'
 import type {ComponentProps} from '../utils/types'
 
+// Keep docs.json lookup stable in minified Storybook builds.
+Object.assign(Blankslate, {displayName: 'Blankslate'})
+
 const meta = preview.meta({
   title: 'Experimental/Components/Blankslate',
   component: Blankslate,
+  tags: ['autodocs'],
   subcomponents: {
     'Blankslate.Visual': Blankslate.Visual,
     'Blankslate.Heading': Blankslate.Heading,
@@ -15,20 +19,22 @@ const meta = preview.meta({
   },
 })
 
-export const Default = meta.story(() => (
-  <Blankslate>
-    <Blankslate.Visual>
-      <BookIcon size="medium" />
-    </Blankslate.Visual>
-    <Blankslate.Heading>Welcome to the mona wiki!</Blankslate.Heading>
-    <Blankslate.Description>
-      Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
-      document software better, together.
-    </Blankslate.Description>
-    <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction>
-    <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction>
-  </Blankslate>
-))
+export const Default = meta.story({
+  render: args => (
+    <Blankslate {...args}>
+      <Blankslate.Visual>
+        <BookIcon size="medium" />
+      </Blankslate.Visual>
+      <Blankslate.Heading>Welcome to the mona wiki!</Blankslate.Heading>
+      <Blankslate.Description>
+        Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
+        document software better, together.
+      </Blankslate.Description>
+      <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction>
+      <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction>
+    </Blankslate>
+  ),
+})
 
 export const Playground = meta
   .type<{args: ComponentProps<typeof Blankslate> & {primaryAction: boolean; secondaryAction: boolean}}>()
@@ -56,12 +62,5 @@ export const Playground = meta
       size: 'medium',
       primaryAction: true,
       secondaryAction: true,
-    },
-    argTypes: {
-      size: {
-        controls: {
-          options: ['small', 'medium', 'large'],
-        },
-      },
     },
   })

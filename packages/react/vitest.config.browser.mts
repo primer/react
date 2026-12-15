@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import {playwright} from '@vitest/browser-playwright'
 import {defineConfig} from '@primer/vitest-config/config'
 import postcssPresetPrimer from 'postcss-preset-primer'
+import {stubPrimerDocsJson} from './.storybook/docs-json/plugin.mjs'
 import {files, isSupported} from './script/react-compiler.mjs'
 
 export default defineConfig({
@@ -14,6 +15,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    stubPrimerDocsJson(),
     react({
       compiler: {
         target: '18',
