@@ -12,7 +12,7 @@ import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../uti
 import {areAllValuesTheSame, haveRegularAndWideSameValue} from '../utils/getBreakpointDeclarations'
 import {warning} from '../utils/warning'
 import {useMergedRefs} from '../hooks'
-import type {AriaRole, FCWithSlotMarker} from '../utils/types'
+import type {AriaRole, WithSlotMarker} from '../utils/types'
 import {mergeProps} from '../utils/mergeProps'
 import {clsx} from 'clsx'
 
@@ -194,13 +194,13 @@ const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageHeader
 // to manage their custom visibility but consumers should be careful if they choose to hide this on narrow viewports.
 // PageHeader.ContextArea Sub Components: PageHeader.ParentLink, PageHeader.ContextBar, PageHeader.ContextAreaActions
 // ---------------------------------------------------------------------
-const ContextArea: FCWithSlotMarker<React.PropsWithChildren<ChildrenPropTypes>> = ({
-  children,
-  className,
-  hidden = hiddenOnRegularAndWide,
-}) => {
+const ContextArea = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(function ContextArea(
+  {children, className, hidden = hiddenOnRegularAndWide},
+  forwardedRef,
+) {
   return (
     <div
+      ref={forwardedRef}
       className={clsx(classes.ContextArea, className)}
       data-component="PageHeader.ContextArea"
       {...getHiddenDataAttributes(hidden)}
@@ -208,7 +208,9 @@ const ContextArea: FCWithSlotMarker<React.PropsWithChildren<ChildrenPropTypes>> 
       {children}
     </div>
   )
-}
+}) as WithSlotMarker<
+  React.ForwardRefExoticComponent<React.PropsWithChildren<ChildrenPropTypes> & React.RefAttributes<HTMLDivElement>>
+>
 
 ContextArea.__SLOT__ = Symbol('PageHeader.ContextArea')
 
@@ -250,13 +252,13 @@ ParentLink.displayName = 'ParentLink'
 // Generic slot for any component above the title region. Use it for custom breadcrumbs and other navigation elements instead of ParentLink.
 // ---------------------------------------------------------------------
 
-const ContextBar: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({
-  children,
-  className,
-  hidden = hiddenOnRegularAndWide,
-}) => {
+const ContextBar = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(function ContextBar(
+  {children, className, hidden = hiddenOnRegularAndWide},
+  forwardedRef,
+) {
   return (
     <div
+      ref={forwardedRef}
       className={clsx(classes.ContextBar, className)}
       data-component="PageHeader.ContextBar"
       {...getHiddenDataAttributes(hidden)}
@@ -264,25 +266,24 @@ const ContextBar: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({
       {children}
     </div>
   )
-}
+})
 
 // ContextAreaActions
 // ---------------------------------------------------------------------
-const ContextAreaActions: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({
-  children,
-  className,
-  hidden = hiddenOnRegularAndWide,
-}) => {
-  return (
-    <div
-      className={clsx(classes.ContextAreaActions, className)}
-      data-component="PageHeader.ContextAreaActions"
-      {...getHiddenDataAttributes(hidden)}
-    >
-      {children}
-    </div>
-  )
-}
+const ContextAreaActions = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(
+  function ContextAreaActions({children, className, hidden = hiddenOnRegularAndWide}, forwardedRef) {
+    return (
+      <div
+        ref={forwardedRef}
+        className={clsx(classes.ContextAreaActions, className)}
+        data-component="PageHeader.ContextAreaActions"
+        {...getHiddenDataAttributes(hidden)}
+      >
+        {children}
+      </div>
+    )
+  },
+)
 
 export type TitleAreaProps = {
   /**
@@ -314,28 +315,33 @@ TitleArea.displayName = 'TitleArea'
 
 // PageHeader.LeadingAction and PageHeader.TrailingAction should only be visible on regular viewports.
 // So they come as hidden on narrow viewports by default and their visibility can be managed by their `hidden` prop.
-const LeadingAction: FCWithSlotMarker<React.PropsWithChildren<ChildrenPropTypes>> = ({
-  children,
-  className,
-  hidden = hiddenOnNarrow,
-}) => {
-  return (
-    <div
-      className={clsx(classes.LeadingAction, className)}
-      data-component="PH_LeadingAction"
-      {...getHiddenDataAttributes(hidden)}
-    >
-      {children}
-    </div>
-  )
-}
+const LeadingAction = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(
+  function LeadingAction({children, className, hidden = hiddenOnNarrow}, forwardedRef) {
+    return (
+      <div
+        ref={forwardedRef}
+        className={clsx(classes.LeadingAction, className)}
+        data-component="PH_LeadingAction"
+        {...getHiddenDataAttributes(hidden)}
+      >
+        {children}
+      </div>
+    )
+  },
+) as WithSlotMarker<
+  React.ForwardRefExoticComponent<React.PropsWithChildren<ChildrenPropTypes> & React.RefAttributes<HTMLDivElement>>
+>
 
 LeadingAction.__SLOT__ = Symbol('PageHeader.LeadingAction')
 
 // This is reserved for only breadcrumbs.
-const Breadcrumbs: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({children, className, hidden = false}) => {
+const Breadcrumbs = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(function Breadcrumbs(
+  {children, className, hidden = false},
+  forwardedRef,
+) {
   return (
     <div
+      ref={forwardedRef}
       className={clsx(classes.Breadcrumbs, className)}
       data-component="PH_Breadcrumbs"
       {...getHiddenDataAttributes(hidden)}
@@ -343,20 +349,23 @@ const Breadcrumbs: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({chil
       {children}
     </div>
   )
-}
+})
 
 // PageHeader.LeadingVisual and PageHeader.TrailingVisual should remain visible on narrow viewports.
-const LeadingVisual: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({children, className, hidden = false}) => {
-  return (
-    <div
-      className={clsx(classes.LeadingVisual, className)}
-      data-component="PH_LeadingVisual"
-      {...getHiddenDataAttributes(hidden)}
-    >
-      {children}
-    </div>
-  )
-}
+const LeadingVisual = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(
+  function LeadingVisual({children, className, hidden = false}, forwardedRef) {
+    return (
+      <div
+        ref={forwardedRef}
+        className={clsx(classes.LeadingVisual, className)}
+        data-component="PH_LeadingVisual"
+        {...getHiddenDataAttributes(hidden)}
+      >
+        {children}
+      </div>
+    )
+  },
+)
 
 // TitleArea owns responsive sizing, so callers cannot override it with Heading's static variant.
 export type TitleProps = Omit<HeadingProps, 'as' | 'variant' | 'hidden' | 'children' | 'className' | 'ref'> & {
@@ -391,52 +400,62 @@ const Title = React.forwardRef<HTMLHeadingElement, React.PropsWithChildren<Title
 Title.displayName = 'Title'
 
 // PageHeader.LeadingVisual and PageHeader.TrailingVisual should remain visible on narrow viewports.
-const TrailingVisual: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({
-  children,
-  className,
-  hidden = false,
-}) => {
-  return (
-    <div
-      className={clsx(classes.TrailingVisual, className)}
-      data-component="PH_TrailingVisual"
-      {...getHiddenDataAttributes(hidden)}
-    >
-      {children}
-    </div>
-  )
-}
+const TrailingVisual = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(
+  function TrailingVisual({children, className, hidden = false}, forwardedRef) {
+    return (
+      <div
+        ref={forwardedRef}
+        className={clsx(classes.TrailingVisual, className)}
+        data-component="PH_TrailingVisual"
+        {...getHiddenDataAttributes(hidden)}
+      >
+        {children}
+      </div>
+    )
+  },
+)
 
-const TrailingAction: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({
-  children,
-  className,
-  hidden = hiddenOnNarrow,
-}) => {
-  return (
-    <div
-      className={clsx(classes.TrailingAction, className)}
-      data-component="PH_TrailingAction"
-      {...getHiddenDataAttributes(hidden)}
-    >
-      {children}
-    </div>
-  )
-}
+const TrailingAction = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(
+  function TrailingAction({children, className, hidden = hiddenOnNarrow}, forwardedRef) {
+    return (
+      <div
+        ref={forwardedRef}
+        className={clsx(classes.TrailingAction, className)}
+        data-component="PH_TrailingAction"
+        {...getHiddenDataAttributes(hidden)}
+      >
+        {children}
+      </div>
+    )
+  },
+)
 
 export type ActionsProps = React.PropsWithChildren<ChildrenPropTypes>
 
-const Actions = ({children, className, hidden = false}: ActionsProps) => {
+const Actions = React.forwardRef<HTMLDivElement, ActionsProps>(function Actions(
+  {children, className, hidden = false},
+  forwardedRef,
+) {
   return (
-    <div className={clsx(classes.Actions, className)} data-component="PH_Actions" {...getHiddenDataAttributes(hidden)}>
+    <div
+      ref={forwardedRef}
+      className={clsx(classes.Actions, className)}
+      data-component="PH_Actions"
+      {...getHiddenDataAttributes(hidden)}
+    >
       {children}
     </div>
   )
-}
+})
 
 // PageHeader.Description: The description area of the header. Visible on all viewports
-const Description: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({children, className, hidden = false}) => {
+const Description = React.forwardRef<HTMLDivElement, React.PropsWithChildren<ChildrenPropTypes>>(function Description(
+  {children, className, hidden = false},
+  forwardedRef,
+) {
   return (
     <div
+      ref={forwardedRef}
       className={clsx(classes.Description, className)}
       data-component="PageHeader.Description"
       {...getHiddenDataAttributes(hidden)}
@@ -444,7 +463,7 @@ const Description: React.FC<React.PropsWithChildren<ChildrenPropTypes>> = ({chil
       {children}
     </div>
   )
-}
+})
 
 export type NavigationProps = {
   /**
@@ -459,14 +478,17 @@ export type NavigationProps = {
 } & ChildrenPropTypes
 
 // PageHeader.Navigation: The local navigation area of the header. Visible on all viewports
-const Navigation: React.FC<React.PropsWithChildren<NavigationProps>> = ({
-  children,
-  className,
-  hidden = false,
-  as: BaseComponent = 'div',
-  'aria-label': ariaLabel,
-  'aria-labelledby': ariaLabelledBy,
-}) => {
+const Navigation = React.forwardRef<HTMLElement, React.PropsWithChildren<NavigationProps>>(function Navigation(
+  {
+    children,
+    className,
+    hidden = false,
+    as: BaseComponent = 'div',
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  },
+  forwardedRef,
+) {
   warning(
     BaseComponent === 'nav' && !ariaLabel && !ariaLabelledBy,
     'Use `aria-label` or `aria-labelledby` prop to provide an accessible label to the `nav` landmark for assistive technology',
@@ -474,6 +496,7 @@ const Navigation: React.FC<React.PropsWithChildren<NavigationProps>> = ({
 
   return (
     <BaseComponent
+      ref={forwardedRef as React.ForwardedRef<HTMLDivElement>}
       // Render `aria-label` and `aria-labelledby` only on `nav` elements
       aria-label={BaseComponent === 'nav' ? ariaLabel : undefined}
       aria-labelledby={BaseComponent === 'nav' ? ariaLabelledBy : undefined}
@@ -484,7 +507,7 @@ const Navigation: React.FC<React.PropsWithChildren<NavigationProps>> = ({
       {children}
     </BaseComponent>
   )
-}
+})
 
 // Based on getBreakpointDeclarations, this function will return the
 // correct data attribute for the given hidden value for CSS modules.

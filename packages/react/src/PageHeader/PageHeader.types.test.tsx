@@ -1,8 +1,24 @@
-import type {Ref} from 'react'
+import {createRef, type Ref} from 'react'
 import {PageHeader} from '../PageHeader'
 
 export function titleAcceptsHeadingRef(ref: Ref<HTMLHeadingElement>) {
   return <PageHeader.Title ref={ref}>Project</PageHeader.Title>
+}
+
+export function partsAcceptElementRefs() {
+  return (
+    <>
+      <PageHeader.ContextArea ref={createRef<HTMLDivElement>()}>Context</PageHeader.ContextArea>
+      <PageHeader.Navigation as="nav" aria-label="Local" ref={createRef<HTMLElement>()}>
+        Navigation
+      </PageHeader.Navigation>
+    </>
+  )
+}
+
+export function partsRejectOtherElementRefs() {
+  // @ts-expect-error ref must be an HTMLDivElement ref
+  return <PageHeader.Description ref={createRef<HTMLButtonElement>()}>Description</PageHeader.Description>
 }
 
 export function titleAcceptsHeadingProps() {
