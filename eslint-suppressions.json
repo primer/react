@@ -1,6 +1,24 @@
 {
+  "packages/react/src/ActionBar/ActionBar.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 3
+    }
+  },
   "packages/react/src/ActionList/Group.tsx": {
     "@eslint-react/no-clone-element": {
+      "count": 1
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 3
+    }
+  },
+  "packages/react/src/ActionList/GroupHeadingTrailingAction.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/ActionList/shared.ts": {
+    "primer-local/no-overlapping-props": {
       "count": 1
     }
   },
@@ -16,6 +34,24 @@
     },
     "primer-local/element-type-check": {
       "count": 9
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 3
+    }
+  },
+  "packages/react/src/Autocomplete/AutocompleteMenu.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Autocomplete/AutocompleteOverlay.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Avatar/Avatar.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
     }
   },
   "packages/react/src/AvatarStack/AvatarStack.tsx": {
@@ -29,6 +65,11 @@
       "count": 1
     },
     "primer-local/element-type-check": {
+      "count": 2
+    }
+  },
+  "packages/react/src/Blankslate/Blankslate.tsx": {
+    "primer-local/no-overlapping-props": {
       "count": 2
     }
   },
@@ -48,6 +89,16 @@
       "count": 2
     }
   },
+  "packages/react/src/Button/LinkButton.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Button/types.ts": {
+    "primer-local/no-overlapping-props": {
+      "count": 3
+    }
+  },
   "packages/react/src/ButtonGroup/ButtonGroup.tsx": {
     "@eslint-react/no-children-map": {
       "count": 1
@@ -59,6 +110,14 @@
     },
     "primer-local/element-type-check": {
       "count": 7
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 6
+    }
+  },
+  "packages/react/src/Checkbox/Checkbox.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
     }
   },
   "packages/react/src/CheckboxGroup/CheckboxGroup.tsx": {
@@ -69,13 +128,61 @@
       "count": 6
     }
   },
+  "packages/react/src/CounterLabel/CounterLabel.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/DataTable/DataTable.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/DataTable/Pagination.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/DataTable/Table.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 8
+    }
+  },
   "packages/react/src/DataTable/useTable.ts": {
     "primer-local/console-warning": {
       "count": 4
     }
   },
+  "packages/react/src/DataTable/utils.ts": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Details/Details.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Dialog/Dialog.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
   "packages/react/src/FilteredActionList/FilteredActionList.tsx": {
     "primer-local/console-warning": {
+      "count": 1
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/FilteredActionList/types.ts": {
+    "primer-local/no-overlapping-props": {
+      "count": 2
+    }
+  },
+  "packages/react/src/Flash/Flash.tsx": {
+    "primer-local/no-overlapping-props": {
       "count": 1
     }
   },
@@ -88,6 +195,11 @@
     },
     "primer-local/element-type-check": {
       "count": 18
+    }
+  },
+  "packages/react/src/FormControl/FormControlLabel.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
     }
   },
   "packages/react/src/Heading/Heading.tsx": {
@@ -126,6 +238,9 @@
     },
     "primer-local/element-type-check": {
       "count": 9
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 2
     }
   },
   "packages/react/src/PageHeader/PageHeader.tsx": {
@@ -134,6 +249,9 @@
     },
     "primer-local/element-type-check": {
       "count": 8
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 1
     }
   },
   "packages/react/src/PageLayout/PageLayout.test.tsx": {
@@ -141,13 +259,34 @@
       "count": 4
     }
   },
+  "packages/react/src/Popover/Popover.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 2
+    }
+  },
   "packages/react/src/ProgressBar/ProgressBar.tsx": {
     "@eslint-react/no-children-to-array": {
       "count": 1
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 2
     }
   },
   "packages/react/src/Radio/Radio.tsx": {
     "primer-local/console-warning": {
+      "count": 1
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/RelativeTime/RelativeTime.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/ScrollableRegion/ScrollableRegion.tsx": {
+    "primer-local/no-overlapping-props": {
       "count": 1
     }
   },
@@ -162,9 +301,44 @@
       "count": 15
     }
   },
+  "packages/react/src/SegmentedControl/SegmentedControlButton.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/SegmentedControl/SegmentedControlIconButton.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Select/Select.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 2
+    }
+  },
+  "packages/react/src/SelectPanel/SelectPanel.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 2
+    }
+  },
+  "packages/react/src/SideNav.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Skeleton/SkeletonBox.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
   "packages/react/src/StateLabel/__tests__/StateLabel.test.tsx": {
     "primer-local/render-tree-snapshot": {
       "count": 16
+    }
+  },
+  "packages/react/src/TabNav/TabNav.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
     }
   },
   "packages/react/src/TextInput/TextInput.test.tsx": {
@@ -177,13 +351,33 @@
       "count": 11
     }
   },
+  "packages/react/src/Textarea/Textarea.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
   "packages/react/src/ThemeProvider.tsx": {
     "primer-local/console-warning": {
       "count": 1
     }
   },
+  "packages/react/src/Timeline/Timeline.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 8
+    }
+  },
   "packages/react/src/Timeline/__tests__/Timeline.test.tsx": {
     "primer-local/render-tree-snapshot": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Token/TokenBase.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/Token/_RemoveTokenButton.tsx": {
+    "primer-local/no-overlapping-props": {
       "count": 1
     }
   },
@@ -196,6 +390,9 @@
     },
     "primer-local/element-type-check": {
       "count": 4
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 1
     }
   },
   "packages/react/src/TreeView/TreeView.tsx": {
@@ -204,6 +401,14 @@
     },
     "primer-local/element-type-check": {
       "count": 4
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
+  "packages/react/src/UnderlineNav/UnderlineNavItemsRegistry.ts": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
     }
   },
   "packages/react/src/UnderlineNav/utils.ts": {
@@ -211,6 +416,11 @@
       "count": 1
     },
     "primer-local/element-type-check": {
+      "count": 1
+    }
+  },
+  "packages/react/src/VisuallyHidden/VisuallyHidden.tsx": {
+    "primer-local/no-overlapping-props": {
       "count": 1
     }
   },
@@ -229,14 +439,27 @@
       "count": 1
     }
   },
+  "packages/react/src/deprecated/ActionList/List.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 2
+    }
+  },
   "packages/react/src/deprecated/DialogV1/Dialog.tsx": {
     "@eslint-react/no-children-to-array": {
+      "count": 1
+    },
+    "primer-local/no-overlapping-props": {
       "count": 1
     }
   },
   "packages/react/src/deprecated/utils/createSlots.test.tsx": {
     "primer-local/render-tree-snapshot": {
       "count": 4
+    }
+  },
+  "packages/react/src/experimental/IssueLabel/IssueLabel.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 3
     }
   },
   "packages/react/src/experimental/SelectPanel2/SelectPanel.tsx": {
@@ -247,6 +470,14 @@
       "count": 1
     },
     "primer-local/element-type-check": {
+      "count": 2
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 2
+    }
+  },
+  "packages/react/src/experimental/Tabs/types.ts": {
+    "primer-local/no-overlapping-props": {
       "count": 2
     }
   },
@@ -262,6 +493,9 @@
     },
     "primer-local/element-type-check": {
       "count": 11
+    },
+    "primer-local/no-overlapping-props": {
+      "count": 4
     }
   },
   "packages/react/src/hooks/useSlots.ts": {
@@ -283,14 +517,32 @@
       "count": 3
     }
   },
+  "packages/react/src/internal/components/InputValidation.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 1
+    }
+  },
   "packages/react/src/internal/components/TextInputInnerAction.tsx": {
     "primer-local/console-warning": {
+      "count": 1
+    },
+    "primer-local/no-overlapping-props": {
       "count": 1
     }
   },
   "packages/react/src/utils/deprecate.tsx": {
     "primer-local/console-warning": {
       "count": 1
+    }
+  },
+  "packages/react/src/utils/form-story-helpers.tsx": {
+    "primer-local/no-overlapping-props": {
+      "count": 2
+    }
+  },
+  "packages/react/src/utils/story-helpers.ts": {
+    "primer-local/no-overlapping-props": {
+      "count": 2
     }
   },
   "packages/react/src/utils/warning.ts": {

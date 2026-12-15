@@ -300,6 +300,22 @@ function Example({children, ...rest}: Props) {
 </td></tr>
 </tbody></table>
 
+When component-owned props overlap inherited props, omit those keys from the
+inherited type before intersecting. Otherwise TypeScript intersects both property
+types, which can unintentionally narrow the component API (for example,
+`string & React.ReactNode` does not accept JSX).
+
+```tsx
+type Props = Omit<React.ComponentPropsWithoutRef<'section'>, 'title'> & {
+  title?: React.ReactNode
+}
+```
+
+The type-aware `primer-local/no-overlapping-props` ESLint rule enforces this for
+intersections in component source, including aliases and identical redeclarations.
+Existing violations are baselined in `eslint-suppressions.json`; new prop types
+must omit overlapping keys explicitly.
+
 #### Merge shared props intentionally
 
 When a component and a consumer can both provide a prop, define how those values
