@@ -149,8 +149,7 @@
         },
         {
           "name": "overlayProps",
-          "derive": true,
-          "deprecated": true
+          "derive": true
         }
       ]
     },

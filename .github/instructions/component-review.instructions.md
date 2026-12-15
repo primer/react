@@ -2,11 +2,12 @@
 applyTo: 'packages/react/src/**/*'
 ---
 
-# ADR-backed component review trial
+# ADR-backed component authoring and review
 
-Apply these rules only to behavior or contracts introduced or expanded by the
-change. Report concrete impact, cite the rule ID, and do not report pre-existing
-migration debt.
+Apply these rules while authoring and reviewing behavior or contracts introduced
+or expanded by the change. During authoring, satisfy each applicable rule before
+requesting review. During review, report concrete impact, cite the rule ID, and
+do not report pre-existing migration debt.
 
 ## `component-review.children-as-api`
 

@@ -30,6 +30,15 @@ jobs:
           STORYBOOK_URL: 'http://172.17.0.1:6006'
         with:
           args: npx playwright test --grep @stress-test"
+      - name: Upload Playwright timings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: playwright-timings-stress
+          path: .playwright/results.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
       - name: Stop storybook
         if: ${{ always() }}
         run: kill ${{ steps.storybook.outputs.pid }}

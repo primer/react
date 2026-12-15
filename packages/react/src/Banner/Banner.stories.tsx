@@ -1,6 +1,6 @@
 import preview from '../../.storybook/preview'
 import Link from '../Link'
-import {Banner} from '../Banner'
+import {Banner} from '..'
 import {PageLayout} from '../PageLayout'
 import {action} from 'storybook/actions'
 import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'

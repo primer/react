@@ -3,6 +3,8 @@ import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
 import {action} from 'storybook/actions'
 import React from 'react'
 import {Banner} from '../Banner'
+import {Banner as StableBanner} from '..'
+import {FeatureFlags} from '../FeatureFlags'
 import Link from '../Link'
 import {Dialog} from '../Dialog'
 import {Stack} from '../Stack'
@@ -401,5 +403,43 @@ export const ActionsLayoutInline = meta.story(() => {
         />
       </Stack>
     </Stack>
+  )
+})
+
+export const WrappingActions = meta.story(() => {
+  return (
+    <Stack style={{maxWidth: '320px'}}>
+      <Banner
+        title="Short action labels"
+        description="Actions that fit stay on one row."
+        actionsLayout="stacked"
+        primaryAction={<Banner.PrimaryAction onClick={action('Primary')}>Upgrade</Banner.PrimaryAction>}
+        secondaryAction={<Banner.SecondaryAction onClick={action('Secondary')}>Compare plans</Banner.SecondaryAction>}
+      />
+      <Banner
+        title="Long action labels"
+        description="Actions that don't fit wrap onto the next row."
+        actionsLayout="stacked"
+        primaryAction={
+          <Banner.PrimaryAction onClick={action('Primary')}>Upgrade to GitHub Enterprise</Banner.PrimaryAction>
+        }
+        secondaryAction={
+          <Banner.SecondaryAction onClick={action('Secondary')}>Compare all available plans</Banner.SecondaryAction>
+        }
+      />
+    </Stack>
+  )
+})
+
+export const WithPartsFlag = meta.story(() => {
+  return (
+    <FeatureFlags flags={{primer_react_banner_parts: true}}>
+      <StableBanner
+        primaryAction={<StableBanner.PrimaryAction onClick={action('Continue')}>Continue</StableBanner.PrimaryAction>}
+      >
+        <StableBanner.Title>Account notice</StableBanner.Title>
+        <StableBanner.Description>Review your account settings.</StableBanner.Description>
+      </StableBanner>
+    </FeatureFlags>
   )
 })

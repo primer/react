@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {calculateAudit, checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {
   checkSourceSha,
-  crossCheckDeterministic,
+  applyDeterministic,
   loadReport,
   markdownText,
   proseText,
@@ -116,11 +116,12 @@ test('links markdown evidence in plain view so line anchors work', () => {
   assert.match(body, /adr-026-parts-based-composition\.md\?plain=1#L110-L117\)/)
 })
 
-test('rejects citations to missing files or lines past the end of a file', async () => {
+test('verifies citations to files, lines and directories', async () => {
   const audit = createAudit()
   const finding = setGap(audit, 'MERGE-REF', 'F-1')
   const files = {'/repo/packages/react/src/TestComponent.tsx': 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl'}
   const readText = async file => {
+    if (file === '/repo/packages/react/src/TooltipV2') throw Object.assign(new Error('dir'), {code: 'EISDIR'})
     if (!(file in files)) throw new Error('missing')
     return files[file]
   }
@@ -132,24 +133,36 @@ test('rejects citations to missing files or lines past the end of a file', async
   await assert.rejects(verifyCitations(report(audit), '/repo', readText), /missing file/)
   finding.citations[0] = {path: '../outside.tsx', line: '1', sha: sourceSha}
   await assert.rejects(verifyCitations(report(audit), '/repo', readText), /outside the repository/)
+
+  finding.citations[0] = {path: 'packages/react/src/TooltipV2', line: '1', sha: sourceSha}
+  await verifyCitations(report(audit), '/repo', readText)
+  finding.citations[0].line = 'directory'
+  assert.match(
+    renderComponentBody({report: report(audit), run: run(1), repoUrl}).body,
+    /\(https:\/\/github\.com\/primer\/react\/tree\/[0-9a-f]{40}\/packages\/react\/src\/TooltipV2\)/,
+  )
 })
 
-test('rejects an audit whose verdicts disagree with the deterministic check script', () => {
+test('applies definite check script verdicts and regrades', () => {
   const audit = createAudit()
   setGap(audit, 'PART-AS', 'F-1')
   const validated = report(audit)
-  assert.doesNotThrow(() =>
-    crossCheckDeterministic(validated, {
-      checks: [
-        {id: 'PART-AS', verdict: 'GAP'},
-        {id: 'PART-DOCS', verdict: 'UNRESOLVED'},
-      ],
-    }),
+  assert.equal(applyDeterministic(validated, {checks: [{id: 'PART-AS', verdict: 'UNRESOLVED'}]}), validated)
+
+  const corrected = applyDeterministic(validated, {
+    directory: 'packages/react/src/TestComponent',
+    checks: [
+      {id: 'PART-AS', verdict: 'N/A', evidence: 'No parts.', reason: 'No parts'},
+      {id: 'STRUCTURE-01', verdict: 'GAP', evidence: 'Component directory is src/Other.'},
+    ],
+  })
+  assert.deepEqual(corrected.corrected, ['PART-AS GAP → N/A', 'STRUCTURE-01 PASS → GAP'])
+  assert.deepEqual(
+    corrected.audit.findings.map(finding => [finding.id, finding.checkId, finding.citations[0].path]),
+    [['script-STRUCTURE-01', 'STRUCTURE-01', 'packages/react/src/TestComponent']],
   )
-  assert.throws(
-    () => crossCheckDeterministic(validated, {checks: [{id: 'PART-AS', verdict: 'PASS'}]}),
-    /PART-AS is GAP in the audit and PASS in the check script/,
-  )
+  assert.equal(corrected.audit.checks.find(row => row.id === 'PART-AS').verdict, 'N/A')
+  assert.notEqual(corrected.grade.score, validated.grade.score)
 })
 
 test('agent text cannot mention users, link issues, or inject HTML, and code spans stay intact', () => {

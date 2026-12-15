@@ -12,6 +12,7 @@ import yargs from 'yargs'
 import {hideBin} from 'yargs/helpers'
 
 export {getTSProgram, parseTypeInfo} from './ts-utils'
+export {lintDocs, getDocsDiagnosticKey, parseDocsBaseline, compareDocsBaseline} from './lint'
 
 export interface PropCompareError {
   name: string
@@ -140,13 +141,17 @@ function mergeDerivedProps(
  */
 function deriveComponentDocs(
   authoredDocs: AuthoredDocsFile,
-  tsInfo: Pick<TSParsedComponentInfo, 'props' | 'passthrough'> | undefined,
+  tsInfo: Pick<TSParsedComponentInfo, 'props' | 'passthrough' | 'excludedProps'> | undefined,
+  inferPassthrough: boolean,
 ): DocsFile {
-  const passthrough = authoredDocs.passthrough ?? tsInfo?.passthrough
+  const passthrough = authoredDocs.passthrough ?? (inferPassthrough ? tsInfo?.passthrough : undefined)
 
   return {
     ...authoredDocs,
-    props: mergeDerivedProps(authoredDocs.props, tsInfo?.props),
+    props: mergeDerivedProps(
+      authoredDocs.props.filter(prop => !tsInfo?.excludedProps?.includes(prop.name)),
+      tsInfo?.props,
+    ),
     ...(passthrough && {passthrough}),
   }
 }
@@ -158,15 +163,20 @@ function getSubcomponentNames(authoredDocs: AuthoredDocsFile): string[] {
 /**
  * Merge TypeScript-derived prop info into the authored docs for every prop marked `derive`
  */
-export function deriveDocs(authoredDocs: AuthoredDocsFile, parsedTSInfo: TSParsedComponentInfo): DocsFile {
+export function deriveDocs(
+  authoredDocs: AuthoredDocsFile,
+  parsedTSInfo: TSParsedComponentInfo,
+  inferPassthrough = true,
+): DocsFile {
   const tsSubComponents = Object.values(parsedTSInfo.subComponents ?? {})
-  const docs: DocsFile = deriveComponentDocs(authoredDocs, parsedTSInfo)
+  const docs: DocsFile = deriveComponentDocs(authoredDocs, parsedTSInfo, inferPassthrough)
 
   if (authoredDocs.subcomponents) {
     docs.subcomponents = authoredDocs.subcomponents.map(sub =>
       deriveComponentDocs(
         sub,
         tsSubComponents.find(tsSub => tsSub.componentName === sub.name),
+        inferPassthrough,
       ),
     )
   }
@@ -179,21 +189,17 @@ export function processDocsFile(docsFilePath: string): DocsFile {
   const authoredDocs: AuthoredDocsFile = JSON.parse(fileContent)
   const printAllSummary = process.env.SHOW_ALL === '1'
 
-  // Check and return early so we don't spend time creating a ts-program when it's not needed
-  const hasInheritedProps =
+  const hasDerivedProps =
     authoredDocs.props.some(p => p.derive) ||
     (authoredDocs.subcomponents ?? []).some(sub => sub.props.some(p => p.derive))
-  if (!hasInheritedProps && !printAllSummary) {
-    return authoredDocs
-  }
-
   const parsedTSInfo = parseTypeInfo(
     path.dirname(docsFilePath),
     authoredDocs.name,
     undefined,
     getSubcomponentNames(authoredDocs),
   )
-  const docs = deriveDocs(authoredDocs, parsedTSInfo)
+  // Privacy tags also apply to handwritten docs; keep passthrough inference opt-in through derivation.
+  const docs = deriveDocs(authoredDocs, parsedTSInfo, hasDerivedProps || printAllSummary)
 
   if (printAllSummary) {
     const summary = createComparisonSummary(docs.props, parsedTSInfo)

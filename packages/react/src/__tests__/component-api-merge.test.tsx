@@ -276,13 +276,40 @@ function accessibility(element: HTMLElement, baseElement: HTMLElement): HarnessR
     }
   }
   const found = roleOf(element)
-  if (!found) return {check: 'ACCESS-01', verdict: 'n/a', detail: 'exposes no role'}
+  // A closed overlay shows no role until it opens, so the check is not measured rather than N/A.
+  if (!found) return {check: 'ACCESS-01', verdict: 'not observed', detail: 'exposes no role the harness can see'}
   if (!namedRoles.has(found.role))
     return {check: 'ACCESS-01', verdict: 'pass', detail: `exposes \`${found.role}\`; ID references resolve`}
   const named = within(baseElement).queryAllByRole(found.role, {name: /\S/}).includes(found.node)
   return named
     ? {check: 'ACCESS-01', verdict: 'pass', detail: `exposes a named \`${found.role}\`; ID references resolve`}
     : {check: 'ACCESS-01', verdict: 'fail', detail: `exposes \`${found.role}\` with no accessible name`}
+}
+
+// `ownClasses` are the classes the target renders without consumer props. A part with none, such as
+// a trigger, only needs to keep the consumer class.
+function mergeClass(element: HTMLElement, ownClasses: string[] | null): HarnessResult {
+  const classes = Array.from(element.classList)
+  if (!classes.includes('consumer-class'))
+    return {check: 'MERGE-CLASS', verdict: 'fail', detail: `class is \`${element.className}\``}
+  if (ownClasses?.length === 0)
+    return {check: 'MERGE-CLASS', verdict: 'pass', detail: 'keeps the consumer class and has no Primer class'}
+  return classes.some(name => name !== 'consumer-class')
+    ? {check: 'MERGE-CLASS', verdict: 'pass', detail: 'keeps Primer and consumer classes'}
+    : {check: 'MERGE-CLASS', verdict: 'fail', detail: `class is \`${element.className}\``}
+}
+
+// `aria-describedby` takes an ID list, so Primer may add its own IDs to the consumer's.
+function mergeStyleAttr(element: HTMLElement): HarnessResult[] {
+  const ids = element.getAttribute('aria-describedby')?.split(/\s+/) ?? []
+  return [
+    element.style.outlineColor === 'rgb(255, 0, 0)'
+      ? {check: 'MERGE-STYLE-ATTR', verdict: 'pass', detail: 'applies the consumer `style`'}
+      : {check: 'MERGE-STYLE-ATTR', verdict: 'fail', detail: 'drops the consumer `style`'},
+    ids.includes('consumer-hint')
+      ? {check: 'MERGE-STYLE-ATTR', verdict: 'pass', detail: 'keeps the consumer ID in `aria-describedby`'}
+      : {check: 'MERGE-STYLE-ATTR', verdict: 'fail', detail: 'drops the consumer ID from `aria-describedby`'},
+  ]
 }
 
 function notRendered(checks: string[], detail: string): HarnessResult[] {
@@ -358,7 +385,6 @@ async function probe(target: Target): Promise<HarnessResult[]> {
   if (element.hasAttribute('data-probe-child'))
     return checks.map(check => ({check, verdict: 'n/a', detail: `${ownElement} and passes props to its child`}))
 
-  const classes = Array.from(element.classList)
   const results: HarnessResult[] = [
     element.getAttribute('data-component') === target.name
       ? {check: 'SELECTOR-01', verdict: 'pass', detail: `renders \`data-component="${target.name}"\``}
@@ -367,12 +393,7 @@ async function probe(target: Target): Promise<HarnessResult[]> {
           verdict: 'fail',
           detail: `renders \`data-component="${element.getAttribute('data-component') ?? ''}"\``,
         },
-    classes.includes('consumer-class') && classes.some(name => name !== 'consumer-class')
-      ? {check: 'MERGE-CLASS', verdict: 'pass', detail: 'keeps Primer and consumer classes'}
-      : {check: 'MERGE-CLASS', verdict: 'fail', detail: `class is \`${element.className}\``},
-    element.style.outlineColor === 'rgb(255, 0, 0)' && element.getAttribute('aria-describedby') === 'consumer-hint'
-      ? {check: 'MERGE-STYLE-ATTR', verdict: 'pass', detail: 'applies consumer style and attributes'}
-      : {check: 'MERGE-STYLE-ATTR', verdict: 'fail', detail: 'drops consumer style or attributes'},
+    ...mergeStyleAttr(element),
     ref.current === element
       ? {check: 'MERGE-REF', verdict: 'pass', detail: 'forwards the consumer ref'}
       : {check: 'MERGE-REF', verdict: 'fail', detail: 'does not forward the consumer ref'},
@@ -398,6 +419,7 @@ async function probe(target: Target): Promise<HarnessResult[]> {
 
   const plain = await renderWith(target, {})
   results.push(
+    mergeClass(element, plain.element ? Array.from(plain.element.classList) : null),
     plain.element ? accessibility(plain.element, plain.baseElement) : notRendered(['ACCESS-01'], 'not on screen')[0],
   )
   plain.unmount()
@@ -479,6 +501,57 @@ describe('harness', () => {
     expect(baseElement.querySelectorAll('[data-probe="consumer"]')).toHaveLength(1)
     expect(baseElement.querySelector('[data-probe="consumer"]')?.textContent).toBe('first')
     unmount()
+  })
+
+  const probeElement = (type: unknown, node: ReactNode) =>
+    probe({name: 'Probe', type, documentsAs: false, story: {label: 'Default', useStory: () => node}})
+  const verdicts = (results: HarnessResult[], check: string) =>
+    results.filter(result => result.check === check).map(({verdict, detail}) => ({verdict, detail}))
+
+  it('only requires the consumer class on a part with no Primer class', async () => {
+    const Trigger = React.forwardRef<HTMLButtonElement, React.ComponentProps<'button'>>((props, ref) => (
+      <button ref={ref} type="button" {...props}>
+        Open
+      </button>
+    ))
+    expect(verdicts(await probeElement(Trigger, <Trigger />), 'MERGE-CLASS')).toEqual([
+      {verdict: 'pass', detail: 'keeps the consumer class and has no Primer class'},
+    ])
+  })
+
+  it('keeps the consumer ID in a merged `aria-describedby` and reports style and attributes separately', async () => {
+    const Field = React.forwardRef<HTMLButtonElement, React.ComponentProps<'button'>>(
+      ({className, style, 'aria-describedby': describedBy, ...props}, ref) => (
+        <>
+          <button
+            ref={ref}
+            type="button"
+            className={['Primer', className].filter(Boolean).join(' ')}
+            aria-describedby={['own-hint', describedBy].filter(Boolean).join(' ')}
+            style={{...style, outlineColor: 'rgb(0, 0, 255)'}}
+            {...props}
+          >
+            Save
+          </button>
+          <span id="own-hint">Hint</span>
+        </>
+      ),
+    )
+    const results = await probeElement(Field, <Field />)
+    expect(verdicts(results, 'MERGE-CLASS')).toEqual([{verdict: 'pass', detail: 'keeps Primer and consumer classes'}])
+    expect(verdicts(results, 'MERGE-STYLE-ATTR')).toEqual([
+      {verdict: 'fail', detail: 'drops the consumer `style`'},
+      {verdict: 'pass', detail: 'keeps the consumer ID in `aria-describedby`'},
+    ])
+  })
+
+  it('reports ACCESS-01 as not observed when the target exposes no role', async () => {
+    const Overlay = React.forwardRef<HTMLDivElement, React.ComponentProps<'div'>>((props, ref) => (
+      <div ref={ref} {...props} />
+    ))
+    expect(verdicts(await probeElement(Overlay, <Overlay />), 'ACCESS-01')).toEqual([
+      {verdict: 'not observed', detail: 'exposes no role the harness can see'},
+    ])
   })
 })
 

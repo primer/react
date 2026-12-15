@@ -237,6 +237,28 @@ Unit tests are included in the `test` job, Playwright tests are included in the 
 The results of the Playwright test run are uploaded at the end of the job and are available
 to download and view locally.
 
+CI also retains native JSON test reports for 30 days to collect timing data for
+future duration-based sharding. No sharding behavior is changed by this collection.
+
+| Workflow                | Artifact                                                           | Contents                                          |
+| :---------------------- | :----------------------------------------------------------------- | :------------------------------------------------ |
+| CI                      | `vitest-timings-react-18`, `vitest-timings-react-19`               | `vitest-timings.json` from Vitest's JSON reporter |
+| Build Reports (VRT/AAT) | `playwright-timings-vrt-<shard>`, `playwright-timings-aat-<shard>` | `results.json` from Playwright's JSON reporter    |
+| vrt (snapshot updates)  | `playwright-timings-snapshots-<shard>`                             | `results.json` from Playwright's JSON reporter    |
+| Stress Tests            | `playwright-timings-stress`                                        | `results.json` from Playwright's JSON reporter    |
+
+Download these artifacts from the workflow run's **Artifacts** section, or use
+`gh run download <run-id> --pattern '*-timings-*' --dir test-timings`.
+Keep each artifact in its own directory so reports from different shards or
+React versions are not overwritten. Vitest reports include file `startTime` and
+`endTime` timestamps and assertion `duration` values; Playwright reports include
+test file names, titles, projects, and each attempt's `duration`, `status`, and
+`retry` index. Durations and timestamp differences are in milliseconds. Use the
+workflow run's commit and artifact name to distinguish environments and shards.
+Uploads run even when tests fail, provided the test runner produced a report;
+an interrupted run may not have one. Existing console, HTML/blob, and flaky-test
+reports are unchanged.
+
 If you notice that `vrt` or `avt` are failing, you can view the report of the
 failing run by visiting the CI workflow, clicking into the job that has failed
 and downloading the relevant report.
