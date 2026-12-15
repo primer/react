@@ -168,13 +168,13 @@
     .TablePaginationSteps[data-hidden-viewport-ranges*='wide'] > *:not(:first-child):not(:last-child) {
       display: none;
     }
-  }
 
-  .TablePaginationSteps[data-hidden-viewport-ranges*='wide'] > *:first-child {
-    margin-inline-end: 0;
-  }
+    .TablePaginationSteps[data-hidden-viewport-ranges*='wide'] > *:first-child {
+      margin-inline-end: 0;
+    }
 
-  .TablePaginationSteps[data-hidden-viewport-ranges*='wide'] > *:last-child {
-    margin-inline-start: 0;
+    .TablePaginationSteps[data-hidden-viewport-ranges*='wide'] > *:last-child {
+      margin-inline-start: 0;
+    }
   }
 }
