@@ -99,6 +99,9 @@ export interface SegmentedControlOwnProps {
 
 type SegmentedControlRenderProps = React.ComponentPropsWithRef<'ul'>
 
+type SegmentedControlDefaultProps = SegmentedControlOwnProps &
+  Omit<React.ComponentPropsWithRef<'ul'>, keyof SegmentedControlOwnProps | 'as' | 'render'>
+
 export type SegmentedControlProps<As extends React.ElementType = 'ul'> = PolymorphicRenderProps<
   'ul',
   SegmentedControlOwnProps,
@@ -306,7 +309,9 @@ const Root = React.forwardRef<HTMLUListElement, SegmentedControlProps>(function 
   SegmentedControlRenderProps,
   SegmentedControlRenderState,
   'ul' | 'ol' | Exclude<React.ElementType, string>
->
+> & {
+  (props: SegmentedControlDefaultProps): React.ReactElement | null
+}
 
 Root.displayName = 'SegmentedControl'
 
