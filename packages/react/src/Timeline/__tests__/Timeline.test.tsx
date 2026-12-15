@@ -141,6 +141,7 @@ describe('Timeline.Body', () => {
       <Timeline>
         <Timeline.Item condensed={condensed}>
           <Timeline.Badge>B</Timeline.Badge>
+          <Timeline.Avatar>A</Timeline.Avatar>
           <Timeline.Body data-testid="with-badge">Event with a badge</Timeline.Body>
         </Timeline.Item>
         <Timeline.Item condensed={condensed} data-testid="item-without-badge">
@@ -166,6 +167,25 @@ describe('Timeline.Break', () => {
 
 describe('Timeline.Actions', () => {
   implementsClassName(Timeline.Actions, classes.TimelineItemActions)
+
+  it.each([false, true])('aligns wrapped actions with the body in a narrow timeline (has badge: %s)', hasBadge => {
+    render(
+      <Timeline style={{width: 320}}>
+        <Timeline.Item condensed>
+          {hasBadge && <Timeline.Badge>B</Timeline.Badge>}
+          <Timeline.Actions>
+            <button type="button">View details</button>
+          </Timeline.Actions>
+          <Timeline.Body>Example event</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>,
+    )
+
+    const body = page.getByText('Example event').element().getBoundingClientRect()
+    const action = page.getByRole('button', {name: 'View details'}).element().getBoundingClientRect()
+    expect(action.top).toBeGreaterThan(body.bottom)
+    expect(action.left).toBeCloseTo(body.left, 0)
+  })
 
   it('renders children', async () => {
     render(
