@@ -54,8 +54,8 @@ export const useMenuInitialFocus = (
       const iterable = iterateFocusableElements(containerRef.current)
 
       if (openingGesture === 'mouse-click') {
-        invariant(anchorRef, 'For focus management, please attach anchorRef')
-        warning(!anchorRef?.current, 'For focus management, please attach anchorRef')
+        invariant(anchorRef, 'For focus management, please provide anchorRef')
+        warning(!anchorRef?.current, 'Menu opened without a mounted trigger')
         anchorRef?.current?.focus()
       } else if (openingGesture && ['ArrowDown', 'Space', 'Enter'].includes(openingGesture)) {
         const firstElement = iterable.next().value

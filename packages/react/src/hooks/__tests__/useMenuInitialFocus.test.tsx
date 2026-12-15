@@ -90,7 +90,7 @@ describe('useMenuInitialFocus', () => {
 
       await expect
         .element(page.getByRole('alert'))
-        .toHaveTextContent('Invariant Violation: For focus management, please attach anchorRef')
+        .toHaveTextContent('Invariant Violation: For focus management, please provide anchorRef')
     } finally {
       errorSpy.mockRestore()
     }
@@ -202,7 +202,7 @@ describe('useMenuInitialFocus', () => {
       await userEvent.click(page.getByRole('button', {name: 'open container'}))
 
       await expect.element(page.getByRole('button', {name: 'first focusable element'})).toBeInTheDocument()
-      expect(warnSpy).toHaveBeenCalledWith('Warning:', 'For focus management, please attach anchorRef')
+      expect(warnSpy).toHaveBeenCalledWith('Warning:', 'Menu opened without a mounted trigger')
     } finally {
       warnSpy.mockRestore()
     }
