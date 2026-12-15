@@ -1,4 +1,5 @@
 import type React from 'react'
+import {createRef} from 'react'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
@@ -53,6 +54,25 @@ describe('LabelGroup', () => {
     )
 
     await expect.element(page.getByRole('list')).toHaveAttribute('data-component', 'LabelGroup')
+  })
+
+  it('forwards the ref to the container with and without truncation', async () => {
+    const ref = createRef<HTMLElement>()
+    const {rerender} = render(
+      <LabelGroup ref={ref}>
+        <Label>One</Label>
+      </LabelGroup>,
+    )
+    expect(ref.current).toBe(page.getByRole('list').element())
+
+    rerender(
+      <LabelGroup ref={ref} visibleChildCount={1}>
+        <Label>One</Label>
+        <Label>Two</Label>
+      </LabelGroup>,
+    )
+    expect(ref.current).toBe(page.getByRole('list').element())
+    await expect.element(page.getByText('+1')).toBeInTheDocument()
   })
 
   it('renders a toggle wrapper with data-component="LabelGroup.Toggle" (li for lists, span for non-lists)', async () => {

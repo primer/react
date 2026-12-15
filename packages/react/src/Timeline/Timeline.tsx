@@ -80,13 +80,16 @@ export type TimelineBadgeProps = {
   variant?: TimelineBadgeVariant
 } & React.ComponentPropsWithoutRef<'div'>
 
-const TimelineBadge = ({className, variant, ...props}: TimelineBadgeProps) => {
-  return (
-    <div className={classes.TimelineBadgeWrapper}>
-      <div {...props} className={clsx(className, classes.TimelineBadge)} data-variant={variant} />
-    </div>
-  )
-}
+/** The ref targets the inner badge `div` that receives `className` and props. */
+const TimelineBadge = React.forwardRef<HTMLDivElement, TimelineBadgeProps>(
+  ({className, variant, ...props}, forwardRef) => {
+    return (
+      <div className={classes.TimelineBadgeWrapper}>
+        <div {...props} className={clsx(className, classes.TimelineBadge)} data-variant={variant} ref={forwardRef} />
+      </div>
+    )
+  },
+)
 
 TimelineBadge.displayName = 'Timeline.Badge'
 
