@@ -23,40 +23,35 @@ that:
 
 ## Decision
 
-Code that is meant for development-only warnings or checks **must** be wrapped within a
-`__DEV__` block.
+Production builds don't run development-only code by default. Since [#9097](https://github.com/primer/react/pull/9097), `__DEV__` compiles to a `process.env.NODE_ENV !== 'production'` check in the published build, so a consumer's production bundle strips it.
+
+Components and hooks use these internal hooks for development-only warnings and checks:
+
+| Hook                 | Use                                                                             |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `useWarning()`       | Returns `warning(condition, message)`, which logs when `condition` is truthy    |
+| `useInvariant()`     | Returns `invariant(condition, message)`, which throws when `condition` is falsy |
+| `useDevMode()`       | Returns whether development-only checks should run during render                |
+| `useDevOnlyEffect()` | Runs an effect only when development-only checks are on                         |
 
 ```tsx
-function ExampleComponent() {
-  if (__DEV__) {
-    // This code only runs in development
-  }
+function ExampleComponent({label}) {
+  const warning = useWarning()
+
+  warning(!label, 'Use the `label` prop to provide an accessible label for assistive technology')
 }
 ```
 
-Under-the-hood, the `__DEV__` block will be compiled to a `NODE_ENV` check so
-that it is stripped when `NODE_ENV` is set to `'production'`.
+Call these hooks unconditionally. `useDevOnlyEffect` always registers its effect and checks dev mode inside it, so the Hook order stays the same.
 
-> **Note**
-> Do not conditionally call hooks within a `__DEV__` block. Call
-> `useDevOnlyEffect` unconditionally for development-only effects; it selects
-> `useEffect` in development and a no-op in production.
+Two feature flags let consumers keep this behavior in production, for example for staff users. Both are off by default.
 
-When a contributor would like to communicate a warning to a developer, they
-should use the `warning()` helper.
+- `primer_react_dev_mode` turns on warnings, development-only effects and invariant throws.
+- `primer_react_strict_mode` turns on invariant throws only, so throwing can roll out separately from logging.
 
-```ts
-warning(condition, 'This is the message that is logged when condition is truth-y')
-```
-
-This helper allows you to provide a `condition`. When the condition is truth-y
-it will emit the message provided. This helper is automatically wrapped in a
-`__DEV__` block and will be removed from production builds.
-
-For more complex conditions, a contributor may combine `console.warn()` with
-`__DEV__` when `warning()` does not suffice.
+Code outside React, such as module-level deprecation notices and `asSlot()`, can't read feature flags. Wrap it in a `__DEV__` block or use the `warning()` helper from `utils/warning`. It always stays development-only.
 
 ### Impact
 
-- Calls to `console.warn()` will be replaced by `warning()` or will be wrapped
-  in a `__DEV__` block
+- Calls to `console.warn()` in components and hooks will be replaced by `useWarning()` or gated by `useDevMode()`
+- Calls to `console.warn()` outside React will be replaced by `warning()` or wrapped in a `__DEV__` block

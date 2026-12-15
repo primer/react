@@ -62,14 +62,16 @@ Whenever you make a call like this, cover both the default and the opt-in path i
 
 ### Dev-mode warnings
 
-A component's compound hook (see `modular-ds-utilities`) should fire a dev-mode warning when no accessible name is provided (neither a title part used, nor `aria-label` passed) or when required structural elements are missing. Use the existing `useDevOnlyEffect` (`packages/react/src/internal/hooks/useDevOnlyEffect.ts`) and the shared `warning` utility rather than hand-rolling either. `useDevOnlyEffect` holds the `__DEV__` guard internally, around the `useEffect` rather than inside it — which is the point, per ADR-012: an inline `process.env.NODE_ENV` check inside a plain `useEffect` still registers and schedules that effect on every production render. Call `useDevOnlyEffect` unconditionally; don't wrap it in a `__DEV__` check of your own.
+A component's compound hook (see `modular-ds-utilities`) should fire a dev-mode warning when no accessible name is provided (neither a title part used, nor `aria-label` passed) or when required structural elements are missing. Use the existing `useDevOnlyEffect` (`packages/react/src/internal/hooks/useDevOnlyEffect.ts`) and the `warning` function from `useWarning()` instead of hand-rolling either. Per ADR-012, both run in development builds and in production when the `primer_react_dev_mode` feature flag is on. Call them unconditionally and don't wrap them in a `__DEV__` check of your own, or the flag can't turn them on.
 
 If the hook already knows whether a title rendered, use that — don't go to the DOM for something you have in state. The `useDialog` sketch in `modular-ds-utilities` has a title part register itself through a callback ref, which gives the hook a `hasTitle` boolean directly:
 
 ```tsx
+const warning = useWarning()
+
 useDevOnlyEffect(() => {
   warning(!hasTitle && !ariaLabel, '<Component>: No accessible name provided. Render a title part, or pass aria-label.')
-}, [hasTitle, ariaLabel])
+}, [hasTitle, ariaLabel, warning])
 ```
 
 A callback ref is not a render-phase side effect — it fires at commit and fires again with `null` on unmount, so the flag stays honest. What you must not do is mutate a ref from inside a prop-getter during render: that never resets when the title unmounts, and it's the version that looks obvious and is wrong.
