@@ -70,7 +70,7 @@ describe('server rendering', () => {
         renderToString(
           <FeatureFlags flags={{primer_react_text_input_parts: flag}}>
             <TextInput type="text" aria-label="Search" placeholder="Search" autoFocus defaultValue="a" />
-            <TextInput aria-label="Name" id="name" required disabled />
+            <TextInput aria-label="Name" id="name" aria-describedby="hint" placeholder="Name" required disabled />
             <TextInput
               id="query"
               aria-label="Query"
