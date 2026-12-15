@@ -13,7 +13,7 @@
     {
       "name": "as",
       "derive": true,
-      "description": "Keeps the configured input's legacy element substitution contract. Use Input.render for custom editors."
+      "description": "The configured TextInput always renders a native input. Use TextInput.Input with as or render to change the element."
     },
     {"name": "block", "derive": true},
     {"name": "contrast", "derive": true},
