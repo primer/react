@@ -534,6 +534,36 @@ describe('ActionMenu', () => {
     expect(itemElement).toBeInTheDocument()
   })
 
+  it('requests closure once when an open menu loses an external anchor that moved between containers', async () => {
+    const onOpenChange = vi.fn()
+    const first = document.createElement('div')
+    const second = document.createElement('div')
+    const anchor = document.createElement('button')
+    document.body.append(first, second)
+    first.append(anchor)
+    try {
+      HTMLRender(
+        <ActionMenu open anchorRef={{current: anchor}} onOpenChange={onOpenChange}>
+          <ActionMenu.Overlay>
+            <ActionList>
+              <ActionList.Item>New file</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>,
+      )
+      await expect.element(page.getByRole('menuitem', {name: 'New file'})).toBeVisible()
+
+      await act(async () => second.append(anchor))
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      await act(async () => anchor.remove())
+      expect(onOpenChange.mock.calls).toEqual([[false]])
+    } finally {
+      first.remove()
+      second.remove()
+    }
+  })
+
   it('should not close Menu if event is prevented', async () => {
     HTMLRender(<Example />)
     const button = page.getByRole('button')

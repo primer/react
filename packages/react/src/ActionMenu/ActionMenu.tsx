@@ -81,6 +81,19 @@ const mergeAnchorHandlers = (anchorProps: React.HTMLAttributes<HTMLElement>, but
   return mergedAnchorProps
 }
 
+function getAncestors(node: Node) {
+  const ancestors: Node[] = []
+  for (let parent = node.parentNode; parent; parent = parent.parentNode) {
+    ancestors.push(parent)
+  }
+  return ancestors
+}
+
+function hasAncestors(node: Node, ancestors: Node[]) {
+  const current = getAncestors(node)
+  return current.length === ancestors.length && current.every((ancestor, index) => ancestor === ancestors[index])
+}
+
 const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
   anchorRef: externalAnchorRef,
   open,
@@ -130,11 +143,12 @@ const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
     if (!anchor || !hadAnchor.current) return
 
     // The trigger can unmount or move without this menu rendering. Watch only its ancestors and recheck on change.
+    const ancestors = getAncestors(anchor)
     const observer = new MutationObserver(() => {
-      if (anchorRef.current !== anchor || !anchor.isConnected) recheckAnchor()
+      if (anchorRef.current !== anchor || !hasAncestors(anchor, ancestors)) recheckAnchor()
     })
-    for (let parent = anchor.parentNode; parent; parent = parent.parentNode) {
-      observer.observe(parent, {childList: true})
+    for (const ancestor of ancestors) {
+      observer.observe(ancestor, {childList: true})
     }
     return () => observer.disconnect()
   })
