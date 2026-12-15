@@ -58,14 +58,14 @@ function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLoo
   const writes = []
   const pagesRead = []
   const issues = {
-    listComments: async ({page, per_page}) => {
+    listComments: async ({page, per_page: perPage}) => {
       if (failOnce === 'listComments') {
         failOnce = undefined
         throw new Error('lookup failed')
       }
       pagesRead.push(page)
       if (headAfterLookup) liveHead = headAfterLookup
-      return [...comments].slice((page - 1) * per_page, page * per_page)
+      return [...comments].slice((page - 1) * perPage, page * perPage)
     },
     createComment: async ({body}) => {
       if (failOnce === 'createComment') {
@@ -76,14 +76,14 @@ function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLoo
       writes.push(['create', created.id])
       comments.push(created)
     },
-    deleteComment: async ({comment_id}) => {
+    deleteComment: async ({comment_id: commentId}) => {
       if (failOnce === 'deleteComment') {
         failOnce = undefined
         throw new Error('delete failed')
       }
-      writes.push(['delete', comment_id])
+      writes.push(['delete', commentId])
       comments.splice(
-        comments.findIndex(entry => entry.id === comment_id),
+        comments.findIndex(entry => entry.id === commentId),
         1,
       )
     },
@@ -126,6 +126,7 @@ function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLoo
         {
           repo: {owner: 'primer', repo: 'react'},
           issue: {number: 1},
+          // eslint-disable-next-line camelcase
           payload: {pull_request: {base: {sha: baseSha}, head: {sha: head}}},
         },
         name =>
