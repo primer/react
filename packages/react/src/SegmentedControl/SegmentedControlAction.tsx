@@ -166,7 +166,7 @@ const SegmentedControlAction = React.forwardRef<HTMLButtonElement, SegmentedCont
             disabled={disabled}
             icon={icon}
             loading={loading}
-            onClick={onClick}
+            onClick={() => onClick?.()}
             variant="invisible"
             {...rest}
             ref={ref}
