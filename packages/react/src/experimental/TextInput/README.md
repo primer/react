@@ -37,7 +37,7 @@ Every rendered part supports `as` and `render`. `as` preserves the selected targ
 
 Render functions receive `{size, validationStatus, disabled, focused, loading, isOverLimit}`. Root owns `value` and `defaultValue` when sharing controlled values with the counter. Native inputs report edits through their existing `onChange` callback; contenteditable targets report edits through `onInput`. Existing callback signatures are unchanged. No cancellable state-change callback is introduced.
 
-Props on a render element merge with Primer's props. Internal handlers run first; a prevented event skips the consumer handler. Class names and refs are combined, styles merge shallowly, and the target's other attributes win. Consumers overriding roles or ARIA attributes own their accessibility.
+Props on a render element merge with Primer's props. Internal handlers run first; a prevented event skips the consumer handler. Class names and refs are combined, styles merge shallowly, and the target's other attributes win. Within `FormControl`, its ID takes precedence on `Input` to keep the label connected. Render functions must forward that ID and the visual parts' IDs to their elements. Consumers overriding roles or ARIA attributes own their accessibility.
 
 ## Custom editor adapters
 
@@ -69,7 +69,7 @@ The focus ring follows focus inside `Input`, including a contenteditable render 
 
 A custom component may return a Fragment containing its tooltip, button and announcement. It must spread the received button props and forward the ref to the real button. The part preserves those siblings and never adds another button. Supplying `aria-label` or `aria-labelledby` on the render element suppresses the part's tooltip. Disabled targets also suppress it.
 
-Render functions own their tooltip and accessible label. Use this form when a target's labeling props differ from native button props. Literal Fragment render targets are rejected by the shared rendering helper because a Fragment cannot receive props or a ref.
+Render functions own their tooltip and accessible label. Use this form when a target's labeling props differ from native button props. Custom targets must forward `aria-disabled` and the returned click handlers to preserve disabled behavior. Literal Fragment render targets are rejected by the shared rendering helper because a Fragment cannot receive props or a ref.
 
 ## Styling and compatibility
 
@@ -77,4 +77,4 @@ Composed parts use `TextInput.InputGroup`, `TextInput.Input`, `TextInput.Leading
 
 The group exposes the existing `data-block`, `data-contrast`, `data-disabled`, `data-focused`, `data-monospace`, `data-size`, `data-validation`, `data-leading-visual`, `data-trailing-visual`, `data-trailing-action` and corresponding `data-no-*` attributes. Visual and action presence is registered when the parts mount. Composed padding and description relationships become available during client mounting; server markup cannot infer parts hidden inside arbitrary wrappers.
 
-Configured usage preserves its wrapper DOM, `.TextInput-wrapper`, `data-component="TextInput"` wrapper, `data-component="input"` control, existing props and forwarded input ref. `TextInputProps` remains an extendable object type. Textarea, Select and TextInputWithTokens continue using the shared wrapper internals.
+Configured usage preserves its wrapper DOM, `.TextInput-wrapper`, `data-component="TextInput"` wrapper, `data-component="input"` control, existing props and forwarded native input ref. Its `className` applies to the wrapper; in composed usage, set `className` on `InputGroup` to style the wrapper. `TextInputProps` remains an extendable object type. Textarea, Select and TextInputWithTokens continue using the shared wrapper internals.

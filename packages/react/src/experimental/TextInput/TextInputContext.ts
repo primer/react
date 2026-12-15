@@ -26,7 +26,9 @@ export const TextInputContext = React.createContext<
         'id' | 'required' | 'aria-describedby' | 'value' | 'defaultValue'
       >
       labelId?: string
+      formControlId?: string
       inputRef: React.MutableRefObject<HTMLElement | null>
+      setInputElement: (element: HTMLElement | null) => void
       setFocused: (focused: boolean) => void
       setLength: (length: number) => void
       register: (key: string, registration: Registration) => () => void

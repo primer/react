@@ -3,7 +3,7 @@ import {clsx} from 'clsx'
 import {AlertFillIcon} from '@primer/octicons-react'
 import {RenderPart} from '../../internal/components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
-import {getRenderElementProps} from '../../internal/utils/renderPart'
+import {getRenderElementProps, resolveRenderProp} from '../../internal/utils/renderPart'
 import TextInputWrapper from '../../internal/components/TextInputWrapper'
 import LegacyAction, {type TextInputActionProps} from '../../internal/components/TextInputInnerAction'
 import TextInputInnerVisualSlot from '../../internal/components/TextInputInnerVisualSlot'
@@ -78,6 +78,28 @@ export function TextInputRootImpl({
     }
   }, [])
   const inputRef = React.useRef<HTMLElement | null>(null)
+  const mounted = React.useRef(false)
+  useIsomorphicLayoutEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const setInputElement = React.useCallback(
+    (element: HTMLElement | null) => {
+      const previous = inputRef.current
+      inputRef.current = element
+      if (!element && previous) {
+        // A ref can detach and reattach to the same focused node during a single commit.
+        queueMicrotask(() => {
+          if (mounted.current && inputRef.current !== previous) {
+            setFocused(inputRef.current?.matches(':focus-within') ?? false)
+          }
+        })
+      }
+    },
+    [setFocused],
+  )
   const leadingId = React.useId()
   const trailingId = React.useId()
   const loadingId = React.useId()
@@ -117,7 +139,9 @@ export function TextInputRootImpl({
           defaultValue,
         },
         inputRef,
+        setInputElement,
         labelId: configured ? undefined : formControl.labelId,
+        formControlId: !configured && formControl.isReferenced ? formControl.id : undefined,
         setFocused,
         setLength,
         register,
@@ -261,25 +285,30 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
   forwardedRef,
 ) {
   const context = useTextInputContext()
-  const {state, options, configured, registrations} = context
+  const {state, options, formControlId, registrations} = context
   const [needsLabel, setNeedsLabel] = React.useState(false)
   const labelRef = React.useCallback((element: HTMLElement | null) => {
     if (element)
       setNeedsLabel(!['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'OUTPUT', 'METER', 'PROGRESS'].includes(element.tagName))
   }, [])
-  const controlRef = useMergedRefs<HTMLElement>(context.inputRef, forwardedRef)
+  const controlRef = useMergedRefs<HTMLElement>(context.setInputElement, forwardedRef)
   const ref = useMergedRefs(controlRef, labelRef)
-  const targetProps =
-    typeof render === 'function'
-      ? undefined
-      : (getRenderElementProps(render) as React.HTMLAttributes<HTMLElement> | undefined)
+  const target = resolveRenderProp(render)
+  const targetElement = typeof target === 'function' ? undefined : target
+  const targetProps = getRenderElementProps(targetElement) as React.HTMLAttributes<HTMLElement> | undefined
+  // Keep the ID referenced by FormControl.Label, even when a render element supplies its own ID.
+  const inputRender =
+    formControlId && targetElement && targetProps && 'id' in targetProps
+      ? // eslint-disable-next-line @eslint-react/no-clone-element
+        React.cloneElement<{id?: string}>(targetElement, {id: formControlId})
+      : render
   const hasLabel =
     props['aria-label'] !== undefined ||
     props['aria-labelledby'] !== undefined ||
     targetProps?.['aria-label'] !== undefined ||
     targetProps?.['aria-labelledby'] !== undefined
   useIsomorphicLayoutEffect(() => {
-    if (!configured && options.characterLimit) {
+    if (options.characterLimit) {
       const input = context.inputRef.current
       const value =
         props.value ??
@@ -291,7 +320,6 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
       context.setLength(String(value).length)
     }
   }, [
-    configured,
     options.characterLimit,
     props.value,
     props.defaultValue,
@@ -301,22 +329,11 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
     context.setLength,
   ])
   const registeredIds = Object.values(registrations).flatMap(part => (part.id ? [part.id] : []))
-  const visualIds = configured
-    ? [configured.leading && context.leadingId, configured.trailing && context.trailingId]
-    : registeredIds
-  const description =
-    clsx(
-      configured && options.characterLimit && context.counterMessageId,
-      context.inputProps['aria-describedby'],
-      describedBy,
-      ...visualIds,
-      configured && state.loading && context.loadingId,
-    ) || undefined
+  const description = clsx(context.inputProps['aria-describedby'], describedBy, ...registeredIds) || undefined
   const inputProps = mergeProps(
     {
       ...context.inputProps,
       'aria-labelledby': needsLabel && !hasLabel ? context.labelId : undefined,
-      required: configured ? undefined : context.inputProps.required,
       disabled: state.disabled,
       type: 'text',
       'aria-required': context.inputProps.required,
@@ -334,47 +351,22 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
     },
     props,
   )
-  const inputClassName = clsx(className, inputClasses.Input, !configured && classes.Input)
   return (
     <RenderPart
-      {...(configured
-        ? inLegacyInputOrder(inputProps, props, description, inputClassName)
-        : {...inputProps, className: inputClassName, 'aria-describedby': description})}
+      {...inputProps}
+      id={formControlId ?? inputProps.id}
+      className={clsx(className, inputClasses.Input, classes.Input)}
+      aria-describedby={description}
       ref={ref}
       partOptions={{
         name: 'TextInput.Input',
         as: Component,
-        render,
+        render: inputRender,
         state,
-        dataComponent: configured ? null : undefined,
       }}
     />
   )
 }) as PolymorphicRenderComponent<'input', object, TextInputInputRenderProps, TextInputState>
-
-const legacyLeadingInputKeys = ['disabled', 'type', 'aria-required', 'aria-invalid', 'value', 'defaultValue']
-const legacyTrailingInputKeys = ['aria-describedby', 'data-component', 'className']
-
-// Matches the stable TextInput's attribute order (fixed props, then the consumer's props in their order) so its
-// server markup is byte-identical.
-function inLegacyInputOrder<P extends object>(
-  merged: P,
-  consumerProps: object,
-  describedBy: string | undefined,
-  className: string,
-): P {
-  const source = merged as Record<string, unknown>
-  const ordered: Record<string, unknown> = {}
-  for (const key of [...legacyLeadingInputKeys, ...Object.keys(consumerProps), ...Object.keys(source)]) {
-    if (!(key in ordered) && !legacyTrailingInputKeys.includes(key)) ordered[key] = source[key]
-  }
-  return {
-    ...ordered,
-    'aria-describedby': describedBy,
-    'data-component': source['data-component'] ?? 'input',
-    className,
-  } as P
-}
 
 export type TextInputVisualProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
   'span',
@@ -397,7 +389,10 @@ function TextInputVisual({
   const context = useTextInputContext()
   const generatedId = React.useId()
   const id = providedId ?? generatedId
-  useRegistration(position, id)
+  const target = resolveRenderProp(render)
+  const targetProps = typeof target === 'function' ? undefined : getRenderElementProps(target)
+  const registeredId = targetProps && 'id' in targetProps ? targetProps.id : id
+  useRegistration(position, typeof registeredId === 'string' ? registeredId : undefined)
   const hasLeading = Object.values(context.registrations).some(part => part.kind === 'leading')
   const loadingPosition = context.options.loaderPosition ?? (hasLeading ? 'leading' : 'trailing')
   const showLoading =
@@ -475,11 +470,13 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
         />
       )
     }
-    // This inspects the explicit render target to preserve its own tooltip.
-    // eslint-disable-next-line primer-local/element-type-check
-    const targetProps = React.isValidElement(render)
-      ? (getRenderElementProps(render) as React.ButtonHTMLAttributes<HTMLButtonElement>)
-      : undefined
+    const target = resolveRenderProp(render)
+    const targetProps = getRenderElementProps(typeof target === 'function' ? undefined : target) as
+      | React.ButtonHTMLAttributes<HTMLButtonElement>
+      | undefined
+    const disabled = targetProps?.disabled ?? props.disabled ?? context?.options.disabled
+    const targetType = target && typeof target !== 'function' ? target.type : (Component ?? 'button')
+    const nativeButton = typeof target !== 'function' && targetType === 'button'
     const element = (
       <RenderPart
         type="button"
@@ -489,6 +486,9 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
         data-no-visuals="true"
         data-icon-only={Boolean(Icon && !props.children)}
         {...props}
+        aria-disabled={!nativeButton && disabled ? true : props['aria-disabled']}
+        onClick={disabled ? event => event.preventDefault() : props.onClick}
+        onAuxClick={disabled ? event => event.preventDefault() : props.onAuxClick}
         ref={ref}
         className={clsx(
           buttonClasses.ButtonBase,
@@ -520,7 +520,7 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
         typeof render !== 'function' &&
         !targetProps?.['aria-label'] &&
         !targetProps?.['aria-labelledby'] &&
-        !(targetProps?.disabled ?? props.disabled ?? context?.options.disabled) ? (
+        !disabled ? (
           <Tooltip text={label} direction={tooltipDirection}>
             {element}
           </Tooltip>
