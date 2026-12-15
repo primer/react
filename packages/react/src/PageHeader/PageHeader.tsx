@@ -477,6 +477,11 @@ export type NavigationProps = {
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
 } & ChildrenPropTypes
 
+type NavigationComponent = <As extends NonNullable<NavigationProps['as']> = 'div'>(
+  props: React.PropsWithChildren<Omit<NavigationProps, 'as'> & {as?: As}> &
+    React.RefAttributes<As extends 'nav' ? HTMLElement : HTMLDivElement>,
+) => React.ReactElement | null
+
 // PageHeader.Navigation: The local navigation area of the header. Visible on all viewports
 const Navigation = React.forwardRef<HTMLElement, React.PropsWithChildren<NavigationProps>>(function Navigation(
   {
@@ -507,7 +512,7 @@ const Navigation = React.forwardRef<HTMLElement, React.PropsWithChildren<Navigat
       {children}
     </BaseComponent>
   )
-})
+}) as NavigationComponent
 
 // Based on getBreakpointDeclarations, this function will return the
 // correct data attribute for the given hidden value for CSS modules.
