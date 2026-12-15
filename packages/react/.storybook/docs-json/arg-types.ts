@@ -95,6 +95,31 @@ export function getDocsPageEntry(componentDocs: DocsEntry | undefined, storyDocs
   }
 }
 
+type DocsStory = {
+  name: string
+  tags: readonly string[]
+  usesMount: boolean
+  parameters: {
+    __isArgsStory?: boolean
+    docs?: {story?: {inline?: boolean}}
+  }
+}
+
+export function selectDocsStories<Story extends DocsStory>(stories: readonly Story[], filterByAutodocs: boolean) {
+  const eligible = filterByAutodocs ? stories.filter(story => story.tags.includes('autodocs')) : stories
+  const firstStory = eligible.at(0)
+  const supportsControls = (story: Story) =>
+    story.parameters.__isArgsStory && !story.usesMount && story.parameters.docs?.story?.inline !== false
+
+  const controlsStory =
+    firstStory && supportsControls(firstStory)
+      ? firstStory
+      : eligible.find(story => story.name === 'Playground' && supportsControls(story))
+  const primary = controlsStory ?? firstStory
+
+  return {primary, controlsStory, remaining: eligible.filter(story => story !== primary && !story.usesMount)}
+}
+
 export function createDocsStoryLookup(entries: DocsEntry[]) {
   const byGroup = new Map<string, DocsEntry | null>()
   for (const entry of entries) {

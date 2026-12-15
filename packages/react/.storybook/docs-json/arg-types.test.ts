@@ -4,6 +4,7 @@ import {
   createDocsStoryLookup,
   getDocsPageEntry,
   parseStringLiteralUnion,
+  selectDocsStories,
   toArgTypes,
 } from './arg-types'
 
@@ -123,9 +124,42 @@ describe('getDocsPageEntry', () => {
       a11yReviewed: parent.a11yReviewed,
       importPath: parent.importPath,
     })
+
     expect(getDocsPageEntry({...table, status: 'beta'}, parent)?.status).toBe('beta')
     expect(getDocsPageEntry(undefined, parent)).toBe(parent)
     expect(getDocsPageEntry(table, undefined)).toBe(table)
     expect(getDocsPageEntry(undefined, undefined)).toBeUndefined()
+  })
+})
+
+describe('selectDocsStories', () => {
+  const staticDefault = {name: 'Default', tags: ['autodocs'], usesMount: false, parameters: {__isArgsStory: false}}
+  const playground = {...staticDefault, name: 'Playground', parameters: {__isArgsStory: true}}
+
+  test('promotes an args-backed Playground once and keeps the static example', () => {
+    expect(selectDocsStories([staticDefault, playground], true)).toEqual({
+      primary: playground,
+      controlsStory: playground,
+      remaining: [staticDefault],
+    })
+  })
+
+  test('keeps an args-backed primary example', () => {
+    const interactiveDefault = {...staticDefault, parameters: {__isArgsStory: true}}
+    expect(selectDocsStories([interactiveDefault, playground], true)).toEqual({
+      primary: interactiveDefault,
+      controlsStory: interactiveDefault,
+      remaining: [playground],
+    })
+  })
+
+  test('falls back to read-only docs when the Playground is excluded or renders in an iframe', () => {
+    expect(selectDocsStories([staticDefault, {...playground, tags: []}], true).controlsStory).toBeUndefined()
+    expect(
+      selectDocsStories(
+        [staticDefault, {...playground, parameters: {__isArgsStory: true, docs: {story: {inline: false}}}}],
+        true,
+      ).controlsStory,
+    ).toBeUndefined()
   })
 })

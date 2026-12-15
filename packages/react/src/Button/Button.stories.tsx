@@ -11,7 +11,7 @@ const meta = preview.meta({
 })
 
 export const Playground = meta.type<{args: ButtonProps}>().story({
-  render: args => <Button {...args}>Button</Button>,
+  render: args => <Button {...args} />,
   args: {
     children: 'Button',
     block: false,
@@ -28,6 +28,7 @@ export const Playground = meta.type<{args: ButtonProps}>().story({
     'aria-disabled': false,
   },
   argTypes: {
+    children: {control: {type: 'text'}},
     'aria-disabled': {
       control: {
         type: 'boolean',
