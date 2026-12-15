@@ -116,6 +116,27 @@ const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
   const menuButtonChildId = React.isValidElement(menuButtonChild) ? menuButtonChild.props.id : undefined
 
   const anchorRef = useProvidedRefOrCreate(externalAnchorRef)
+  const hadAnchor = React.useRef(false)
+  React.useEffect(() => {
+    function checkAnchor() {
+      const wasMounted = hadAnchor.current
+      hadAnchor.current = !!anchorRef.current?.isConnected
+      if (combinedOpenState && wasMounted && !hadAnchor.current) {
+        onClose('close')
+      }
+    }
+
+    checkAnchor()
+    if (!combinedOpenState || !hadAnchor.current) return
+
+    // The trigger can unmount independently. Watch only its ancestor chain for removals.
+    const observer = new MutationObserver(checkAnchor)
+    for (let parent = anchorRef.current?.parentNode; parent; parent = parent.parentNode) {
+      observer.observe(parent, {childList: true})
+    }
+    return () => observer.disconnect()
+  })
+
   const anchorId = useId(menuButtonChildId)
   const anchor: Pick<AnchoredOverlayProps, 'renderAnchor'> = {
     renderAnchor: null,
