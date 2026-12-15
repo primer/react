@@ -190,6 +190,13 @@
   font-size: var(--text-body-size-medium);
   color: var(--fgColor-muted);
   flex: auto;
+
+  /* Without a preceding badge, reserve the badge's inline space (32px badge - 15px rail overlap + 8px gap)
+     so the body aligns with neighboring items that have a badge. */
+  &:where(:not(.TimelineBadgeWrapper + *)) {
+    /* stylelint-disable-next-line primer/spacing */
+    margin-left: calc(var(--base-size-32) - 15px + var(--base-size-8));
+  }
 }
 
 .TimelineBreak {

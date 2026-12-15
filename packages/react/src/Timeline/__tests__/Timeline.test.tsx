@@ -135,6 +135,29 @@ describe('Timeline.Badge', () => {
 
 describe('Timeline.Body', () => {
   implementsClassName(Timeline.Body, classes.TimelineBody)
+
+  it.each([false, true])('aligns with badged items when the item has no badge (condensed: %s)', condensed => {
+    render(
+      <Timeline>
+        <Timeline.Item condensed={condensed}>
+          <Timeline.Badge>B</Timeline.Badge>
+          <Timeline.Body data-testid="with-badge">Event with a badge</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item condensed={condensed} data-testid="item-without-badge">
+          <Timeline.Body data-testid="without-badge">Event without a badge</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>,
+    )
+
+    const withBadge = page.getByTestId('with-badge').element().getBoundingClientRect()
+    const withoutBadge = page.getByTestId('without-badge').element().getBoundingClientRect()
+    expect(withoutBadge.left).toBeCloseTo(withBadge.left, 0)
+
+    const rail = getComputedStyle(page.getByTestId('item-without-badge').element(), '::before')
+    expect(rail.display).toBe('block')
+    expect(rail.top).toBe('0px')
+    expect(rail.bottom).toBe('0px')
+  })
 })
 
 describe('Timeline.Break', () => {
