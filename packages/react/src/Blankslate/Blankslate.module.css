@@ -3,10 +3,18 @@
 }
 
 .Blankslate {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  column-gap: var(--base-size-8);
   /* stylelint-disable-next-line primer/spacing */
   padding: var(--blankslate-padding);
+
+  & > * {
+    flex-basis: 100%;
+    min-width: 0;
+  }
 
   &:where([data-border]) {
     border: var(--borderWidth-thin) solid var(--borderColor-default);
@@ -81,17 +89,18 @@
 
 .Visual {
   color: var(--fgColor-muted);
-  /* This display property exists so that the container matches the size of the inner svg element */
-  display: inline-flex;
+  display: flex;
+  justify-content: center;
   margin-block-end: var(--base-size-8);
-  max-width: var(--blankslate-visual-size);
 
   & svg {
-    width: 100%;
+    width: auto;
+    max-width: var(--blankslate-visual-size);
   }
 }
 
 .Action {
+  text-align: center;
   /* stylelint-disable-next-line primer/typography */
   font: var(--blankslate-description-text);
   margin-block-start: var(--base-size-16);
@@ -120,7 +129,8 @@
   }
 
   .Visual {
-    max-width: var(--base-size-24);
+    --blankslate-visual-size: var(--base-size-24);
+
     margin-bottom: var(--base-size-8);
     color: var(--fgColor-muted);
   }
@@ -184,18 +194,16 @@
 }
 
 .Blankslate:where([data-compact-default][data-size='large']) .Visual {
-  max-width: none;
+  --blankslate-visual-size: none;
 }
 
-.ButtonActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--base-size-8);
+.Blankslate > .ButtonAction {
+  align-self: baseline;
+  flex-basis: auto;
   max-width: 100%;
+  margin-block-start: var(--base-size-16);
 
-  & > .Action {
-    max-width: 100%;
-    margin: 0;
+  & + .ButtonAction {
+    margin-block-start: var(--base-size-8);
   }
 }

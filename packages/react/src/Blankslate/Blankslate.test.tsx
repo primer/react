@@ -317,6 +317,62 @@ describe('Blankslate', () => {
     })
 
     describe('action layout', () => {
+      it('keeps the visual on its own centered row without a heading or description', () => {
+        const {container} = render(
+          <div style={{width: 900}}>
+            <Blankslate size="small">
+              <Blankslate.Visual>
+                <svg width="32" height="32" aria-hidden="true" />
+              </Blankslate.Visual>
+              <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+            </Blankslate>
+          </div>,
+        )
+        const visual = container.querySelector('svg')!.getBoundingClientRect()
+        const root = container.querySelector<HTMLElement>('[data-component="Blankslate"]')!.getBoundingClientRect()
+        const primary = page.getByRole('button', {name: 'Get started'}).element().getBoundingClientRect()
+
+        expect(visual.width).toBe(24)
+        expect(visual.left + visual.width / 2).toBeCloseTo(root.left + root.width / 2, 0)
+        expect(primary.top).toBeGreaterThan(visual.bottom)
+      })
+
+      it.each(['fragment', 'component'])('lays out actions rendered through a %s', wrapper => {
+        function Actions() {
+          return (
+            <>
+              <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+              <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+              <Blankslate.Link href="#">Learn more</Blankslate.Link>
+            </>
+          )
+        }
+
+        render(
+          <Blankslate>
+            <Blankslate.Heading>Empty state</Blankslate.Heading>
+            {wrapper === 'component' ? (
+              <Actions />
+            ) : (
+              <>
+                <Blankslate.PrimaryAction>Get started</Blankslate.PrimaryAction>
+                <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+                <Blankslate.Link href="#">Learn more</Blankslate.Link>
+              </>
+            )}
+          </Blankslate>,
+        )
+
+        const primary = page.getByRole('button', {name: 'Get started'}).element().getBoundingClientRect()
+        const defaultAction = page.getByRole('button', {name: 'Skip for now'}).element().getBoundingClientRect()
+        const link = page.getByRole('link', {name: 'Learn more'}).element().getBoundingClientRect()
+
+        expect(defaultAction.top).toBe(primary.top)
+        expect(defaultAction.left).toBeGreaterThan(primary.right)
+        expect(link.top).toBeGreaterThan(primary.bottom)
+      })
+
       it.each([
         {primary: false, default: false, link: false},
         {primary: false, default: false, link: true},
@@ -360,7 +416,14 @@ describe('Blankslate', () => {
         }
 
         if (combination.link) {
-          await expect.element(page.getByRole('link', {name: 'Learn more'})).toBeVisible()
+          const link = page.getByRole('link', {name: 'Learn more'})
+          const linkBounds = link.element().getBoundingClientRect()
+          const rootBounds = container
+            .querySelector<HTMLElement>('[data-component="Blankslate"]')!
+            .getBoundingClientRect()
+
+          await expect.element(link).toBeVisible()
+          expect(linkBounds.left + linkBounds.width / 2).toBeCloseTo(rootBounds.left + rootBounds.width / 2, 0)
         }
       })
 
@@ -377,6 +440,7 @@ describe('Blankslate', () => {
         const secondary = page.getByRole('button', {name: 'Skip for now'}).element().getBoundingClientRect()
 
         expect(secondary.top).toBeGreaterThan(primary.bottom)
+        expect(secondary.top - primary.bottom).toBe(8)
         expect(container.firstElementChild!.scrollWidth).toBeLessThanOrEqual(240)
       })
 

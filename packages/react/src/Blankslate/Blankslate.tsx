@@ -1,13 +1,11 @@
 import {clsx} from 'clsx'
-import {Children, useMemo} from 'react'
+import {useMemo} from 'react'
 import type React from 'react'
 import {Button} from '../Button'
 import {useFeatureFlag} from '../FeatureFlags'
 import Link from '../Link'
 import {Provider, useBlankslate} from './BlankslateContext'
 import classes from './Blankslate.module.css'
-import {isSlot} from '../utils/is-slot'
-import type {FCWithSlotMarker} from '../utils/types'
 
 type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
   /**
@@ -59,41 +57,11 @@ function Blankslate({border, children, narrow, spacious, className, size = 'medi
           data-compact-default={compactDefault ? '' : undefined}
           data-size={compactDefault && size === 'small' ? 'medium' : size}
         >
-          {groupButtonActions(children)}
+          {children}
         </div>
       </div>
     </Provider>
   )
-}
-
-function groupButtonActions(children: React.ReactNode) {
-  const content: React.ReactNode[] = []
-  let buttons: React.ReactNode[] = []
-
-  const flushButtons = () => {
-    if (buttons.length === 0) return
-
-    content.push(
-      <div key={`button-actions-${content.length}`} className={clsx(classes.Action, classes.ButtonActions)}>
-        {buttons}
-      </div>,
-    )
-    buttons = []
-  }
-
-  // Keep custom content and repeated actions in their original order.
-  // eslint-disable-next-line @eslint-react/no-children-to-array -- Group adjacent action slots while preserving React's keys for nested arrays.
-  for (const child of Children.toArray(children)) {
-    if (isSlot(child, PrimaryAction) || isSlot(child, DefaultAction)) {
-      buttons.push(child)
-    } else {
-      flushButtons()
-      content.push(child)
-    }
-  }
-  flushButtons()
-
-  return content
 }
 
 type BlankslateVisualProps = React.HTMLAttributes<HTMLElement>
@@ -165,7 +133,7 @@ function ButtonAction({
 }) {
   const {size, compactDefault} = useBlankslate()
   return (
-    <div className={clsx('Blankslate-Action', classes.Action)} data-component={componentName}>
+    <div className={clsx('Blankslate-Action', classes.Action, classes.ButtonAction)} data-component={componentName}>
       <Button
         {...props}
         as={href ? 'a' : 'button'}
@@ -182,13 +150,9 @@ function ButtonAction({
 function PrimaryAction(props: BlankslatePrimaryActionProps) {
   return <ButtonAction {...props} variant="primary" componentName="Blankslate.PrimaryAction" />
 }
-PrimaryAction.__SLOT__ = Symbol('Blankslate.PrimaryAction')
-
-const DefaultAction: FCWithSlotMarker<BlankslateDefaultActionProps> = props => {
+function DefaultAction(props: BlankslateDefaultActionProps) {
   return <ButtonAction {...props} variant="default" componentName="Blankslate.DefaultAction" />
 }
-DefaultAction.displayName = 'Blankslate.DefaultAction'
-DefaultAction.__SLOT__ = Symbol('Blankslate.DefaultAction')
 
 type BlankslateLinkProps = React.PropsWithChildren<{
   /** Destination for the link */
