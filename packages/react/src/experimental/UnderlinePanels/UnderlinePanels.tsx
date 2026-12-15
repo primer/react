@@ -422,7 +422,14 @@ const Panel = PanelImpl as unknown as WithSlotMarker<
 
 Panel.displayName = 'UnderlinePanels.Panel'
 
-export default Object.assign(UnderlinePanels, {Panel, Tab})
+/** The ref type follows `as`, defaulting to `HTMLDivElement`. */
+type UnderlinePanelsComponent = <As extends React.ElementType = 'div'>(
+  props: Omit<UnderlinePanelsProps, 'as'> & {as?: As} & React.RefAttributes<
+      React.ComponentRef<React.ElementType extends As ? 'div' : As>
+    >,
+) => React.ReactNode
+
+export default Object.assign(UnderlinePanels as UnderlinePanelsComponent, {Panel, Tab})
 
 Tab.__SLOT__ = Symbol('UnderlinePanels.Tab')
 Panel.__SLOT__ = Symbol('UnderlinePanels.Panel')
