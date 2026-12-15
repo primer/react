@@ -132,6 +132,17 @@ type BlankslatePrimaryActionProps =
       href: string
     }>
 
+type BlankslatePrimaryActionLinkProps = Extract<BlankslatePrimaryActionProps, {href: string}>
+
+type BlankslatePrimaryActionComponent = {
+  (props: BlankslatePrimaryActionLinkProps & React.RefAttributes<HTMLAnchorElement>): React.ReactElement | null
+  (
+    props: Exclude<BlankslatePrimaryActionProps, BlankslatePrimaryActionLinkProps> &
+      React.RefAttributes<HTMLButtonElement>,
+  ): React.ReactElement | null
+  (props: BlankslatePrimaryActionProps): React.ReactElement | null
+}
+
 /** The ref targets the rendered button, or the anchor when `href` is set. */
 const PrimaryAction = forwardRef(function PrimaryAction(
   {children, href, ...props}: BlankslatePrimaryActionProps,
@@ -153,7 +164,7 @@ const PrimaryAction = forwardRef(function PrimaryAction(
       </Button>
     </div>
   )
-})
+}) as BlankslatePrimaryActionComponent
 
 type BlankslateSecondaryActionProps = React.PropsWithChildren<{
   /** Link to complete secondary action */
