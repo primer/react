@@ -583,3 +583,54 @@ describe('TextInput forwarded ref', () => {
     expect(refCallback.mock.calls.some(([el]) => el instanceof HTMLInputElement)).toBe(true)
   })
 })
+
+describe('TextInput `as`', () => {
+  it('renders the inner control as the `as` element and forwards its ref', () => {
+    const ref = createRef<HTMLTextAreaElement>()
+    const {container} = render(<TextInput as="textarea" aria-label="Notes" ref={ref} />)
+    const textarea = container.querySelector('textarea')
+
+    expect(textarea).toBeInTheDocument()
+    expect(textarea).not.toHaveAttribute('as')
+    expect(textarea?.parentElement).toHaveAttribute('data-component', 'TextInput')
+    expect(ref.current).toBe(textarea)
+  })
+
+  it('renders a custom component as the inner control', () => {
+    const CustomInput = React.forwardRef<HTMLInputElement, React.ComponentPropsWithoutRef<'input'>>((props, ref) => (
+      <input ref={ref} data-custom-input="" {...props} />
+    ))
+    const {container} = render(<TextInput as={CustomInput} aria-label="Name" />)
+
+    expect(container.querySelector('input[data-custom-input]')).toHaveAttribute('aria-label', 'Name')
+  })
+
+  it('counts characters from an `as` control that calls `onChange` with its value', async () => {
+    const ValueInput = React.forwardRef<
+      HTMLInputElement,
+      Omit<React.ComponentPropsWithoutRef<'input'>, 'onChange'> & {onChange?: (value: string) => void}
+    >(({onChange, ...props}, ref) => <input ref={ref} {...props} onChange={event => onChange?.(event.target.value)} />)
+    const onChange = vi.fn()
+    render(<TextInput as={ValueInput} aria-label="Name" characterLimit={20} onChange={onChange} />)
+
+    await userEvent.type(page.getByRole('textbox', {name: 'Name'}), 'Hello')
+
+    await expect
+      .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+      .toHaveTextContent('15 characters remaining')
+    expect(onChange).toHaveBeenLastCalledWith('Hello')
+  })
+
+  it('does not throw when the wrapper is clicked and the `as` component has no focus method', async () => {
+    const CustomControl = React.forwardRef<{reset: () => void}, React.ComponentPropsWithoutRef<'input'>>(
+      (props, ref) => {
+        React.useImperativeHandle(ref, () => ({reset: () => {}}))
+        return <input {...props} />
+      },
+    )
+    const {container} = render(<TextInput as={CustomControl} aria-label="Custom" />)
+    const wrapper = container.querySelector<HTMLElement>('[data-component="TextInput"]')
+
+    expect(() => wrapper?.click()).not.toThrow()
+  })
+})
