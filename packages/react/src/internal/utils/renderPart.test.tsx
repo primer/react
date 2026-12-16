@@ -5,7 +5,7 @@ import {page, userEvent} from 'vitest/browser'
 import {clsx} from 'clsx'
 import {RenderPart} from '../components/RenderPart'
 import {mergeProps} from '../../utils/mergeProps'
-import {getElementRef, validateRenderProp, type PartRenderProp} from './renderPart'
+import {getElementRef, getRenderedChildren, validateRenderProp, type PartRenderProp} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
@@ -216,5 +216,18 @@ describe('RenderPart', () => {
     expect(() => validateRenderProp('TestPart', undefined, null)).toThrow(
       'TestPart `render` must be a React element or a render function.',
     )
+  })
+})
+
+describe('getRenderedChildren', () => {
+  it('uses the render element children when it supplies them, including an explicit undefined', () => {
+    expect(getRenderedChildren('part', <div>target</div>)).toBe('target')
+    expect(getRenderedChildren('part', <div>{undefined}</div>)).toBeUndefined()
+  })
+
+  it('keeps the part children for childless render elements and render functions', () => {
+    expect(getRenderedChildren('part', <div />)).toBe('part')
+    expect(getRenderedChildren('part', (props: object) => <div {...props} />)).toBe('part')
+    expect(getRenderedChildren('part', undefined)).toBe('part')
   })
 })
