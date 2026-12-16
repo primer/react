@@ -54,10 +54,42 @@ export function isLabelable(tag: string | undefined) {
   return tag !== undefined && labelableTags.includes(tag.toLowerCase())
 }
 
-/** The length of a native control's value or a custom editor's text. */
+/** The length of a native control's value or a custom editor's text, including its line breaks. */
 export function getInputLength(element: HTMLElement | null) {
   if (!element) return 0
-  return ('value' in element ? String(element.value) : element.textContent).length
+  if ('value' in element) return String(element.value).length
+  return getEditorText(element).length
+}
+
+const blockTags = new Set(
+  'ARTICLE BLOCKQUOTE DIV FIGURE H1 H2 H3 H4 H5 H6 HR LI OL P PRE SECTION TABLE TR UL'.split(' '),
+)
+
+/** An editor's text as the user sees it: blocks are lines, a `<br>` that ends a block only keeps an empty line open, and `aria-hidden` widgets such as placeholders are skipped. */
+function getEditorText(node: Node, endsLine = true): string {
+  let text = ''
+  let previous: {block: boolean; text: string} | undefined
+  for (const child of node.childNodes) {
+    if (child instanceof Element && child.getAttribute('aria-hidden') === 'true') continue
+    const block = blockTags.has(child.nodeName)
+    const childText = getNodeText(child, block)
+    if (previous && (previous.block || (block && previous.text))) text += '\n'
+    text += childText
+    previous = {block, text: childText}
+  }
+  return endsLine && endsWithBreak(node) ? text.slice(0, -1) : text
+}
+
+function getNodeText(node: Node, block: boolean) {
+  if (node.nodeName === 'BR') return '\n'
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
+  return getEditorText(node, block)
+}
+
+function endsWithBreak(node: Node): boolean {
+  const last = node.lastChild
+  if (!last || blockTags.has(last.nodeName)) return false
+  return last.nodeName === 'BR' || endsWithBreak(last)
 }
 
 /** The value a composed input starts with. Input props, then its render element's props, replace Root props even when explicitly `undefined`, like the input's own prop merge. */
