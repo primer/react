@@ -12,6 +12,8 @@ import {CheckboxOrRadioGroupContext} from '../internal/components/CheckboxOrRadi
 import ValidationAnimationContainer from '../internal/components/ValidationAnimationContainer'
 import {useSlots} from '../hooks/useSlots'
 import {useId} from '../hooks/useId'
+import {mergeIdRefs} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 import {FormControlCaption} from './FormControlCaption'
 import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
@@ -81,8 +83,19 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
     const choiceGroupContext = useContext(CheckboxOrRadioGroupContext)
     const disabled = choiceGroupContext.disabled || disabledProp
     const id = useId(idProp)
-    const validationMessageId = slots.validation ? `${id}-validationMessage` : undefined
-    const captionId = slots.caption ? `${id}-caption` : undefined
+    const consistentIdReferences = useConsistentIdReferences()
+    const validationMessageId = slots.validation
+      ? consistentIdReferences
+        ? slots.validation.props.id || `${id}-validationMessage`
+        : // primer_react_consistent_id_references off: references don't follow a consumer id
+          `${id}-validationMessage`
+      : undefined
+    const captionId = slots.caption
+      ? consistentIdReferences
+        ? (slots.caption.props.id ?? `${id}-caption`)
+        : // primer_react_consistent_id_references off: references don't follow a consumer id
+          `${id}-caption`
+      : undefined
     const validationStatus = slots.validation?.props.variant
     const InputComponent = childrenWithoutSlots.find(child =>
       expectedInputComponents.some(
@@ -157,14 +170,17 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                   id: string
                   disabled: boolean
                   required: boolean
-                  ['aria-describedby']: string
+                  ['aria-describedby']?: string
                 }>,
                 {
                   id,
                   disabled,
                   // allow checkboxes to be required
                   required: required && !isRadioInput,
-                  ['aria-describedby']: captionId as string,
+                  ['aria-describedby']: consistentIdReferences
+                    ? mergeIdRefs(inputProps?.['aria-describedby'], captionId)
+                    : // primer_react_consistent_id_references off: the caption replaces a consumer aria-describedby
+                      captionId,
                 },
               )
             : null}
@@ -226,16 +242,28 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
             {React.isValidElement(InputComponent) &&
               React.cloneElement(
                 InputComponent,
-                Object.assign(
-                  {
-                    id,
-                    required,
-                    disabled,
-                    validationStatus,
-                    ['aria-describedby']: [validationMessageId, captionId].filter(Boolean).join(' '),
-                  },
-                  InputComponent.props,
-                ),
+                consistentIdReferences
+                  ? {
+                      id,
+                      required,
+                      disabled,
+                      validationStatus,
+                      ...InputComponent.props,
+                      ['aria-describedby']: mergeIdRefs(
+                        InputComponent.props['aria-describedby'],
+                        validationMessageId,
+                        captionId,
+                      ),
+                    }
+                  : // primer_react_consistent_id_references off: a consumer aria-describedby replaces the caption and validation
+                    {
+                      id,
+                      required,
+                      disabled,
+                      validationStatus,
+                      ['aria-describedby']: [validationMessageId, captionId].filter(Boolean).join(' '),
+                      ...InputComponent.props,
+                    },
               )}
             {childrenWithoutSlots.filter(
               child =>
