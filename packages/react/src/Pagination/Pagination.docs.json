@@ -39,6 +39,10 @@
   "subcomponents": [
     {
       "name": "Pagination.Root",
+      "passthrough": {
+        "element": "nav",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/nav#attributes"
+      },
       "props": [
         {"name": "ref", "derive": true},
         {"name": "pageCount", "derive": true},
@@ -51,54 +55,122 @@
         {"name": "surroundingPageCount", "derive": true},
         {"name": "showPages", "derive": true},
         {"name": "children", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Defaults to `nav` with `aria-label=\"Pagination\"`. Props and `ref` go to the rendered root element; non-`nav` targets receive `role=\"navigation\"`. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the `nav` root element. Function targets receive merged DOM props (including `ref`) and `{currentPage, pageCount}`. Cannot be combined with `as`."
+        }
       ]
     },
     {
       "name": "Pagination.Previous",
+      "passthrough": {
+        "element": "a",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes"
+      },
       "props": [
         {"name": "ref", "derive": true},
         {"name": "children", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Defaults to `a` with `rel=\"prev\"` (props and `ref` go to that element). At the first page, links omit `href` and set `aria-disabled=\"true\"`; `as=\"button\"` renders `type=\"button\"` and native `disabled` at the boundary. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the previous-page control. Function targets receive DOM props (including `ref`) and `{currentPage, pageCount, page, disabled}`. Forward props and `ref`, and keep disabled boundary controls non-activatable. Cannot be combined with `as`."
+        }
       ]
     },
     {
       "name": "Pagination.Next",
+      "passthrough": {
+        "element": "a",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes"
+      },
       "props": [
         {"name": "ref", "derive": true},
         {"name": "children", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Defaults to `a` with `rel=\"next\"` (props and `ref` go to that element). At the last page, links omit `href` and set `aria-disabled=\"true\"`; `as=\"button\"` renders `type=\"button\"` and native `disabled` at the boundary. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the next-page control. Function targets receive DOM props (including `ref`) and `{currentPage, pageCount, page, disabled}`. Forward props and `ref`, and keep disabled boundary controls non-activatable. Cannot be combined with `as`."
+        }
       ]
     },
     {
       "name": "Pagination.Pages",
+      "passthrough": {
+        "element": "div",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes"
+      },
       "props": [
         {"name": "ref", "derive": true},
         {"name": "renderPage", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Defaults to a `div` wrapper around the computed `Pagination.Page` and `Pagination.Ellipsis` controls. Props and `ref` go to the wrapper; `data-hidden-viewport-ranges` reflects `showPages`. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the `div` wrapper around the computed pages. Function targets receive DOM props (including `ref` and `children`) and `{currentPage, pageCount}`. Cannot be combined with `as`."
+        }
       ]
     },
     {
       "name": "Pagination.Page",
+      "passthrough": {
+        "element": "a",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes"
+      },
       "props": [
         {"name": "ref", "derive": true},
         {"name": "page", "derive": true},
         {"name": "children", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Defaults to `a` (props and `ref` go to that element). The active page sets `aria-current=\"page\"`; out-of-range pages omit `href` and set `aria-disabled=\"true\"` (or native `disabled` with `as=\"button\"`). Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the numbered page control. Function targets receive DOM props (including `ref`) and `{currentPage, pageCount, page, disabled}`. Forward props and `ref`. Cannot be combined with `as`."
+        }
       ]
     },
     {
       "name": "Pagination.Ellipsis",
+      "passthrough": {
+        "element": "span",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes"
+      },
       "props": [
         {"name": "ref", "derive": true},
         {"name": "children", "derive": true},
-        {"name": "as", "derive": true},
-        {"name": "render", "derive": true}
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Defaults to a decorative `span` with `aria-hidden=\"true\"` and `role=\"presentation\"`. Props and `ref` go to that element; keep custom targets non-interactive. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the decorative `span` ellipsis. Function targets receive DOM props (including `ref`) and an empty state object. Cannot be combined with `as`."
+        }
       ]
     }
   ]
