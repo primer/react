@@ -28,7 +28,7 @@ Put `Root` directly in `FormControl` to connect the label, caption, and validati
 
 Put visuals and actions directly in `InputGroup`, and `CharacterCounter` directly in `Root`. If you wrap a part in your own component, wrap it with `asSlot` so `InputGroup` and `Root` still find it, for example `asSlot(MatchCount, TextInput.TrailingVisual)`.
 
-Set `characterLimit` on `Root` and place `CharacterCounter` after `InputGroup` to show the count below the border. Pass `value` or `defaultValue` to `Root` so the count is right on the first render, including server rendering, and handle edits on `Input`.
+Set `characterLimit` on `Root` and place `CharacterCounter` after `InputGroup` to show the count below the border. Pass `value` or `defaultValue` to `Root` or `Input`, and handle edits on `Input`.
 
 ## Use a custom editor
 

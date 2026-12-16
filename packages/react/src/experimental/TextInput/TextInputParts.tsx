@@ -67,7 +67,12 @@ export function TextInputRootImpl({
   const formControl = useFormControlContext()
   const [focused, setFocused] = React.useState(false)
   const [length, setLength] = React.useState(() => (configured ? String(defaultValue ?? '').length : undefined))
-  const [slots] = useSlots(children, {counter: TextInputCharacterCounter})
+  const [slots] = useSlots(children, {counter: TextInputCharacterCounter, group: TextInputInputGroup})
+  const [groupSlots] = useSlots(
+    slots.group && getRenderedChildren(slots.group.props.children, slots.group.props.render),
+    {input: TextInputInput},
+  )
+  const authoredValue = value ?? defaultValue ?? getAuthoredValue(groupSlots.input)
   const inputRef = React.useRef<HTMLElement | null>(null)
   const mounted = React.useRef(false)
   useIsomorphicLayoutEffect(() => {
@@ -98,9 +103,7 @@ export function TextInputRootImpl({
   const counterMessageId = React.useId()
   const counter = options.characterLimit
     ? getCharacterCountState(
-        configured && value !== undefined
-          ? String(value).length
-          : (length ?? String(value ?? defaultValue ?? '').length),
+        configured && value !== undefined ? String(value).length : (length ?? String(authoredValue ?? '').length),
         options.characterLimit,
       )
     : undefined
@@ -162,6 +165,25 @@ export const TextInputRoot = Object.assign(
   {displayName: 'TextInput.Root', __SLOT__: LegacyTextInput.__SLOT__},
 )
 
+// RenderPart renders a render element's own children in place of the part's.
+function getRenderedChildren(children: React.ReactNode, render: unknown) {
+  const target = resolveRenderProp(render)
+  const targetProps = typeof target === 'function' ? undefined : getRenderElementProps(target as React.ReactElement)
+  return targetProps && 'children' in targetProps ? (targetProps.children as React.ReactNode) : children
+}
+
+// The value an Input element starts with, so the counter is right before it mounts.
+function getAuthoredValue(
+  element: React.ReactElement<{value?: unknown; defaultValue?: unknown; render?: unknown}> | undefined,
+) {
+  if (!element) return undefined
+  const target = resolveRenderProp(element.props.render)
+  const targetProps = (
+    typeof target === 'function' ? undefined : getRenderElementProps(target as React.ReactElement)
+  ) as {value?: unknown; defaultValue?: unknown} | undefined
+  return targetProps?.value ?? targetProps?.defaultValue ?? element.props.value ?? element.props.defaultValue
+}
+
 // A part's ID comes from its render element, then its own `id`, then the ID Root generated for it.
 function getPartId(element: React.ReactElement<{id?: string; render?: unknown}> | undefined, fallback: string) {
   if (!element) return undefined
@@ -202,7 +224,7 @@ export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputIn
   function TextInputInputGroup({as: Component = 'span', render, className, children, ...props}, ref) {
     const context = useTextInputContext()
     const {state, options, configured} = context
-    const [slots] = useSlots(children, {
+    const [slots] = useSlots(getRenderedChildren(children, render), {
       leading: TextInputLeadingVisual,
       trailing: TextInputTrailingVisual,
       actions: [TextInputTrailingAction, {multiple: true}],
