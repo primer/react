@@ -1,4 +1,13 @@
-import React, {useCallback, useEffect, useRef, useState, type CSSProperties, type SyntheticEvent} from 'react'
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type SyntheticEvent,
+} from 'react'
 import type {ButtonProps} from '../Button'
 import {Button, IconButton} from '../Button'
 import {useMergedRefs, useOnEscapePress} from '../hooks'
@@ -17,6 +26,9 @@ import {clsx} from 'clsx'
 import {useSlots} from '../hooks/useSlots'
 import {useResizeObserver} from '../hooks/useResizeObserver'
 import {DialogContext} from './DialogContext'
+import {useRegisterId, useRegisteredId} from '../internal/hooks/useRegisteredId'
+import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 /* Dialog Version 2 */
 
@@ -58,7 +70,7 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
 /**
  * Props to customize the rendering of the Dialog.
  */
-export interface DialogProps {
+export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role'> {
   'data-component'?: string
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
@@ -282,8 +294,6 @@ const defaultFooterButtons: Array<DialogButtonProps> = []
 // Minimum room needed for body content before forcing footer buttons into horizontal scroll.
 const MIN_BODY_HEIGHT = 48
 
-const DIALOG_CONTEXT_VALUE = Object.freeze({})
-
 const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>((props, forwardedRef) => {
   const {
     'data-component': dataComponentProp,
@@ -303,9 +313,14 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     initialFocusRef,
     className,
     style,
+    children,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
+    ...rest
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
+  const consistentIdReferences = useConsistentIdReferences()
   const autoFocusedFooterButtonRef = useRef<HTMLButtonElement>(null)
   for (const footerButton of footerButtons) {
     if (footerButton.autoFocus) {
@@ -324,7 +339,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     },
     [onClose, lastMouseDownIsBackdrop],
   )
-  const [slots, childrenWithoutSlots] = useSlots(props.children, {
+  const [slots, childrenWithoutSlots] = useSlots(children, {
     body: Dialog.Body,
     header: Dialog.Header,
     footer: Dialog.Footer,
@@ -407,9 +422,48 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
           }),
         )
 
+  // A composed `Dialog.Header` may omit `Dialog.Title` or `Dialog.Subtitle`, so it only references them once they
+  // register. Title and Subtitle register only when that changes the reference, so default headers don't re-render.
+  const [registeredTitleId, registerTitle] = useRegisteredId()
+  const [registeredSubtitleId, registerSubtitle] = useRegisteredId()
+  const hasComposedHeader = Boolean(slots.header)
+  const labelId = registeredTitleId ?? (hasComposedHeader ? undefined : dialogLabelId)
+  const hasSubtitleProp = !hasComposedHeader && Boolean(subtitle)
+  // Custom renderers receive `dialogDescriptionId` and can put it on any element at any time, so keep referencing it.
+  const hasCustomRenderer = Boolean(renderHeader || renderBody || renderFooter)
+  const descriptionId =
+    registeredSubtitleId ??
+    (!hasComposedHeader && (hasSubtitleProp || hasCustomRenderer) ? dialogDescriptionId : undefined)
+  const labelledBy = consistentIdReferences
+    ? resolveLabelledBy({'aria-label': rest['aria-label'], 'aria-labelledby': ariaLabelledBy}, labelId)
+    : // primer_react_consistent_id_references off: consumer labelling isn't forwarded
+      labelId
+  const regionLabelProps = consistentIdReferences
+    ? labelledBy
+      ? {'aria-labelledby': labelledBy}
+      : {'aria-label': rest['aria-label'] as string}
+    : // primer_react_consistent_id_references off: consumer labelling isn't forwarded
+      {'aria-labelledby': dialogLabelId}
+  const describedBy = consistentIdReferences
+    ? mergeIdRefs(ariaDescribedBy, descriptionId)
+    : // primer_react_consistent_id_references off: a consumer aria-describedby isn't forwarded
+      descriptionId
+  // primer_react_consistent_id_references off: HTML attributes aren't forwarded
+  const forwardedProps = consistentIdReferences ? rest : {}
+  const contextValue = useMemo(
+    () => ({
+      titleId: dialogLabelId,
+      subtitleId: dialogDescriptionId,
+      hasComposedHeader,
+      registerTitle,
+      registerSubtitle,
+    }),
+    [dialogLabelId, dialogDescriptionId, hasComposedHeader, registerTitle, registerSubtitle],
+  )
+
   const dataComponent = dataComponentProp ?? 'Dialog'
   return (
-    <DialogContext.Provider value={DIALOG_CONTEXT_VALUE}>
+    <DialogContext.Provider value={contextValue}>
       <Portal>
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
         <div
@@ -423,10 +477,11 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
           }}
         >
           <div
+            {...forwardedProps}
             ref={mergedDialogRef}
             role={role}
-            aria-labelledby={dialogLabelId}
-            aria-describedby={dialogDescriptionId}
+            aria-labelledby={labelledBy}
+            aria-describedby={describedBy}
             aria-modal
             {...positionDataAttributes}
             {...(align && {'data-align': align})}
@@ -442,7 +497,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
             data-component={dataComponent}
           >
             {header}
-            <ScrollableRegion aria-labelledby={dialogLabelId} className={classes.DialogOverflowWrapper}>
+            <ScrollableRegion {...regionLabelProps} className={classes.DialogOverflowWrapper}>
               {body}
             </ScrollableRegion>
             {footer}
@@ -463,21 +518,62 @@ Header.displayName = 'Dialog.Header'
 
 type StyledTitleProps = React.ComponentProps<'h1'>
 
-const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title({className, ...rest}, forwardRef) {
-  // eslint-disable-next-line jsx-a11y/heading-has-content
-  return <h1 ref={forwardRef} className={clsx(className, classes.Title)} {...rest} data-component="Dialog.Title" />
+const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title(
+  {className, id, ...rest},
+  forwardRef,
+) {
+  const context = useContext(DialogContext)
+  const consistentIdReferences = useConsistentIdReferences()
+  const titleId = consistentIdReferences
+    ? (id ?? context?.titleId)
+    : // primer_react_consistent_id_references off: a composed title doesn't label the dialog
+      id
+  useRegisterId(
+    consistentIdReferences && context && (context.hasComposedHeader || titleId !== context.titleId)
+      ? context.registerTitle
+      : undefined,
+    titleId,
+  )
+  return (
+    // eslint-disable-next-line jsx-a11y/heading-has-content
+    <h1
+      ref={forwardRef}
+      className={clsx(className, classes.Title)}
+      {...rest}
+      id={titleId}
+      data-component="Dialog.Title"
+    />
+  )
 })
 Title.displayName = 'Dialog.Title'
 
 type StyledSubtitleProps = React.ComponentProps<'h2'>
 
 const Subtitle = React.forwardRef<HTMLHeadingElement, StyledSubtitleProps>(function Subtitle(
-  {className, ...rest},
+  {className, id, ...rest},
   forwardRef,
 ) {
+  const context = useContext(DialogContext)
+  const consistentIdReferences = useConsistentIdReferences()
+  const subtitleId = consistentIdReferences
+    ? (id ?? context?.subtitleId)
+    : // primer_react_consistent_id_references off: a composed subtitle doesn't describe the dialog
+      id
+  useRegisterId(
+    consistentIdReferences && context && (context.hasComposedHeader || subtitleId !== context.subtitleId)
+      ? context.registerSubtitle
+      : undefined,
+    subtitleId,
+  )
   return (
     // eslint-disable-next-line jsx-a11y/heading-has-content
-    <h2 ref={forwardRef} className={clsx(className, classes.Subtitle)} {...rest} data-component="Dialog.Subtitle" />
+    <h2
+      ref={forwardRef}
+      className={clsx(className, classes.Subtitle)}
+      {...rest}
+      id={subtitleId}
+      data-component="Dialog.Subtitle"
+    />
   )
 })
 Subtitle.displayName = 'Dialog.Subtitle'
@@ -541,30 +637,40 @@ const Buttons: React.FC<
   )
 }
 
-const CloseButton: React.FC<
-  React.PropsWithChildren<{
-    /**
-     * Callback for closing the Dialog
-     */
-    onClose: () => void
+export type DialogCloseButtonProps = Omit<React.ComponentPropsWithoutRef<'button'>, 'children' | 'onClick'> & {
+  /**
+   * Callback for closing the Dialog
+   */
+  onClose: () => void
 
-    /**
-     * Handle key presses on the close button.
-     */
-    onKeyDown?: React.KeyboardEventHandler
-  }>
-> = ({onClose, onKeyDown}) => {
+  /**
+   * Handle key presses on the close button.
+   */
+  onKeyDown?: React.KeyboardEventHandler
+}
+
+const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function CloseButton(
+  {onClose, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest},
+  forwardRef,
+) {
+  const consistentIdReferences = useConsistentIdReferences()
+  const labelProps = ariaLabelledBy ? {'aria-labelledby': ariaLabelledBy} : {'aria-label': ariaLabel ?? 'Close'}
+  const forwardedProps = consistentIdReferences
+    ? {...rest, ...labelProps}
+    : // primer_react_consistent_id_references off: only onKeyDown is forwarded, and the label is always "Close"
+      {onKeyDown: rest.onKeyDown, 'aria-label': 'Close'}
   return (
     <IconButton
       icon={XIcon}
-      aria-label="Close"
-      onClick={onClose}
-      onKeyDown={onKeyDown}
       variant="invisible"
+      {...forwardedProps}
+      ref={forwardRef}
+      onClick={onClose}
       data-component="Dialog.CloseButton"
     />
   )
-}
+})
+CloseButton.displayName = 'Dialog.CloseButton'
 
 /**
  * A dialog is a type of overlay that can be used for confirming actions, asking
