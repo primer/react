@@ -1,6 +1,8 @@
 import React from 'react'
 import type {TextInputNonPassthroughProps} from '../../TextInput/TextInput'
+import type {StyledWrapperProps} from '../../internal/components/TextInputWrapper'
 import type {getCharacterCountState} from '../../utils/character-counter'
+import type {LoadingSide} from './textInputUtils'
 
 /** State supplied to each TextInput render function. */
 export type TextInputState = {
@@ -12,10 +14,15 @@ export type TextInputState = {
   isOverLimit: boolean
 }
 
+export type TextInputRenderProps = React.HTMLAttributes<HTMLElement> & {
+  ref?: React.RefCallback<HTMLElement>
+}
+
 export const TextInputContext = React.createContext<
   | {
       state: TextInputState
       options: TextInputNonPassthroughProps
+      wrapperProps: StyledWrapperProps & {'aria-busy': boolean}
       inputProps: Pick<
         React.ComponentPropsWithoutRef<'input'>,
         'id' | 'required' | 'aria-describedby' | 'value' | 'defaultValue'
@@ -27,7 +34,6 @@ export const TextInputContext = React.createContext<
       setFocused: (focused: boolean) => void
       setLength: (length: number) => void
       hasCounter: boolean
-      configured?: {leading: boolean; trailing: boolean; action: boolean}
       leadingId: string
       trailingId: string
       loadingId: string
@@ -44,7 +50,6 @@ export function useTextInputContext() {
   return context
 }
 
-/** What InputGroup found among its children, for the parts inside it. */
-export const TextInputGroupContext = React.createContext<{hasLeading: boolean; describedBy: string} | undefined>(
-  undefined,
-)
+export const TextInputGroupContext = React.createContext<
+  {loadingSide: LoadingSide | undefined; describedBy: string | undefined; loader: React.ReactNode} | undefined
+>(undefined)

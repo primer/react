@@ -1,6 +1,6 @@
-# TextInput parts
+# TextInput
 
-Use the experimental TextInput parts to put a custom editor, status text, or multiple actions inside the same field. Existing `<TextInput>` calls can stay as they are.
+TextInput supports custom editors, status text, and multiple actions in the field.
 
 ## Find in file
 
@@ -25,6 +25,8 @@ import {TextInput} from '@primer/react/experimental'
 Put `Root` directly in `FormControl` to connect the label, caption, and validation message to the input. Use one `Input` per `Root`. Put `size` and `validationStatus` on `Root`. Inside `FormControl`, set `disabled` and `required` on `FormControl`; outside it, set them on `Root`. Put native input props such as `placeholder` and `onChange` on `Input`.
 
 `InputGroup` draws the border and focus ring. Use `LeadingVisual` and `TrailingVisual` for icons or status text, and `TrailingAction` for buttons. Clicking the group focuses the input. When focus moves to an action, the input's focus ring clears.
+
+If you render a visual with a custom component or render function, pass through `children` so the visual can show its loading spinner.
 
 Put visuals and actions directly in `InputGroup`, and `CharacterCounter` directly in `Root`. If you wrap a part in your own component, wrap it with `asSlot` so `InputGroup` and `Root` still find it, for example `asSlot(MatchCount, TextInput.TrailingVisual)`.
 
