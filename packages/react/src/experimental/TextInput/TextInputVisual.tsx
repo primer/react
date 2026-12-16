@@ -2,8 +2,9 @@ import React from 'react'
 import {clsx} from 'clsx'
 import {RenderPart} from '../../internal/components/RenderPart'
 import TextInputInnerVisualSlot from '../../internal/components/TextInputInnerVisualSlot'
-import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
+import type {PolymorphicRenderProps} from '../../internal/utils/renderPart'
 import {
+  forwardTextInputPart,
   TextInputGroupContext,
   useTextInputContext,
   type TextInputRenderProps,
@@ -27,7 +28,7 @@ function TextInputVisual({
   className,
   ...props
 }: TextInputVisualProps & {position: 'leading' | 'trailing'; forwardedRef: React.ForwardedRef<HTMLSpanElement>}) {
-  const {state, options, leadingId, trailingId} = useTextInputContext()
+  const {state, options} = useTextInputContext()
   const group = React.useContext(TextInputGroupContext)
   return (
     <RenderPart
@@ -47,7 +48,7 @@ function TextInputVisual({
             visualPosition={position}
             hasLoadingIndicator={typeof options.loading === 'boolean'}
             showLoadingIndicator={group?.loadingSide === position}
-            id={position === 'leading' ? leadingId : trailingId}
+            id={position === 'leading' ? group?.leadingId : group?.trailingId}
           >
             {content === 0 ? '0' : content}
           </TextInputInnerVisualSlot>
@@ -59,14 +60,12 @@ function TextInputVisual({
   )
 }
 
-export const TextInputLeadingVisual = React.forwardRef<HTMLSpanElement, TextInputVisualProps>(
-  function TextInputLeadingVisual(props, ref) {
-    return <TextInputVisual {...props} position="leading" forwardedRef={ref} />
-  },
-) as PolymorphicRenderComponent<'span', object, TextInputRenderProps, TextInputState>
+export const TextInputLeadingVisual = forwardTextInputPart<'span'>(function TextInputLeadingVisual(props, ref) {
+  'use memo'
+  return <TextInputVisual {...props} position="leading" forwardedRef={ref} />
+})
 
-export const TextInputTrailingVisual = React.forwardRef<HTMLSpanElement, TextInputVisualProps>(
-  function TextInputTrailingVisual(props, ref) {
-    return <TextInputVisual {...props} position="trailing" forwardedRef={ref} />
-  },
-) as PolymorphicRenderComponent<'span', object, TextInputRenderProps, TextInputState>
+export const TextInputTrailingVisual = forwardTextInputPart<'span'>(function TextInputTrailingVisual(props, ref) {
+  'use memo'
+  return <TextInputVisual {...props} position="trailing" forwardedRef={ref} />
+})
