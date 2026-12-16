@@ -52,6 +52,31 @@
         {"name": "loaderPosition", "derive": true},
         {"name": "loaderText", "derive": true},
         {"name": "characterLimit", "derive": true},
+        {
+          "name": "value",
+          "type": "string | number | readonly string[]",
+          "description": "Controlled value of the input. Used for the character count on the first render and during server rendering."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | number | readonly string[]",
+          "description": "Initial value of an uncontrolled input. Used for the character count on the first render and during server rendering."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "ID for the input. Inside FormControl, the FormControl ID is used."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "description": "Marks the input as required. Inside FormControl, set it on FormControl."
+        },
+        {
+          "name": "aria-describedby",
+          "type": "string",
+          "description": "IDs of extra elements that describe the input. They are merged with FormControl and part IDs."
+        },
         {"name": "children", "derive": true}
       ]
     },
