@@ -3,7 +3,7 @@ import {clsx} from 'clsx'
 import {AlertFillIcon} from '@primer/octicons-react'
 import {RenderPart} from '../../internal/components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
-import {getRenderElementProps, resolveRenderProp} from '../../internal/utils/renderPart'
+import {getElementRef, getRenderElementProps, resolveRenderProp} from '../../internal/utils/renderPart'
 import TextInputWrapper from '../../internal/components/TextInputWrapper'
 import LegacyAction, {type TextInputActionProps} from '../../internal/components/TextInputInnerAction'
 import TextInputInnerVisualSlot from '../../internal/components/TextInputInnerVisualSlot'
@@ -69,7 +69,7 @@ export function TextInputRootImpl({
   const [length, setLength] = React.useState(() => (configured ? String(defaultValue ?? '').length : undefined))
   const [slots] = useSlots(children, {counter: TextInputCharacterCounter, group: TextInputInputGroup})
   const [groupSlots] = useSlots(
-    slots.group && getRenderedChildren(slots.group.props.children, slots.group.props.render),
+    slots.group && splitRenderChildren(slots.group.props.children, slots.group.props.render).children,
     {input: TextInputInput},
   )
   const authoredValue = value ?? defaultValue ?? getAuthoredValue(groupSlots.input)
@@ -165,11 +165,18 @@ export const TextInputRoot = Object.assign(
   {displayName: 'TextInput.Root', __SLOT__: LegacyTextInput.__SLOT__},
 )
 
-// RenderPart renders a render element's own children in place of the part's.
-function getRenderedChildren(children: React.ReactNode, render: unknown) {
-  const target = resolveRenderProp(render)
-  const targetProps = typeof target === 'function' ? undefined : getRenderElementProps(target as React.ReactElement)
-  return targetProps && 'children' in targetProps ? (targetProps.children as React.ReactNode) : children
+// RenderPart renders a render element's own children in place of the part's. Move them into the part so it can add
+// its own nodes around them, and pass on a childless copy of the element with the same key and ref.
+function splitRenderChildren<Render>(children: React.ReactNode, render: Render) {
+  const resolved = resolveRenderProp(render)
+  if (!resolved || typeof resolved === 'function') return {children, render}
+  const target = resolved as React.ReactElement
+  const {children: targetChildren, ...props} = getRenderElementProps(target) as {children?: React.ReactNode}
+  if (!('children' in (target.props as object))) return {children, render}
+  return {
+    children: targetChildren,
+    render: React.createElement(target.type, {...props, key: target.key, ref: getElementRef(target)}) as Render,
+  }
 }
 
 // The value an Input element starts with, so the counter is right before it mounts.
@@ -221,10 +228,14 @@ function clickedOtherControl(event: React.MouseEvent<HTMLElement>, input: HTMLEl
 }
 
 export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputInputGroupProps>(
-  function TextInputInputGroup({as: Component = 'span', render, className, children, ...props}, ref) {
+  function TextInputInputGroup(
+    {as: Component = 'span', render: authoredRender, className, children: authoredChildren, ...props},
+    ref,
+  ) {
+    const {children, render} = splitRenderChildren(authoredChildren, authoredRender)
     const context = useTextInputContext()
     const {state, options, configured} = context
-    const [slots] = useSlots(getRenderedChildren(children, render), {
+    const [slots] = useSlots(children, {
       leading: TextInputLeadingVisual,
       trailing: TextInputTrailingVisual,
       actions: [TextInputTrailingAction, {multiple: true}],
