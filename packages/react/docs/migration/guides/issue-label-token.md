@@ -36,8 +36,20 @@ point to the label itself.
 
 Do not pass `IssueLabel` directly as `TextInputWithTokens`'s `tokenComponent`.
 That integration passes `text` and `onRemove`, not children, so a direct swap
-loses the label text and removal control. Keep `IssueLabelToken` there until you
-can provide and verify an adapter for that contract.
+loses the label text and removal control.
+
+Keeping `tokenComponent={IssueLabelToken}` is an acceptable end state for this
+release: it is still exported and supported in that position. Import it
+directly from `@primer/react` and report it as deferred. You do not need to
+inspect `TextInputWithTokens` internals to keep it.
+
+If you write an adapter, it receives each token object's fields except `id`,
+plus `disabled`, `isSelected`, `onRemove`, `hideRemoveButton`, `size`,
+`tabIndex`, `onFocus`, `onBlur`, `onKeyUp`, `onClick`, and `data-component`.
+Render `text` as the `IssueLabel` children. Spread `tabIndex` and the focus,
+key, and click handlers on one focusable root so arrow-key navigation and
+Backspace removal keep working. Render a separate accessible remove button when
+`onRemove` is set and `hideRemoveButton` is false.
 
 ## Verification
 

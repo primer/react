@@ -8,6 +8,19 @@ description: Use when upgrading @primer/react, planning a version upgrade, or mi
 Upgrade the dependency and migrate affected usage together. Use the consuming
 project's package manager, workspace conventions, and existing checks.
 
+## Choose the path
+
+- **Replace a named API in the installed version** (no version change): open the
+  installed package's `docs/migration/README.md`, read only the matching guide,
+  and go to [Update and migrate](#update-and-migrate) step 3. Skip the upgrade
+  range, changelog, and lockfile steps. If no guide matches, use the API's
+  `@deprecated` notes and the replacement's `dist/docs` props and examples.
+- **Upgrade versions**, or finish an upgrade that already changed versions:
+  follow every section below.
+
+Each guide includes the replacement's mapping, so read the replacement's
+`dist/docs` only for props the guide does not cover.
+
 ## Establish the upgrade range
 
 1. Read the consuming workspace's manifest and lockfile. Record the declared
@@ -70,6 +83,9 @@ project's package manager, workspace conventions, and existing checks.
   existing tooling. Add focused regression coverage for changed behavior.
 - For UI migrations, exercise affected interactions, keyboard/focus behavior,
   responsive layouts, and themes using the project's existing browser setup.
+  If the project has no browser tests, do not install browsers or write ad hoc
+  harnesses; rely on type checks, the build, and the guide's verification list,
+  and report what was not exercised.
 - Review the manifest and lockfile diff for unrelated dependency changes.
 - Report the old and new versions, applied migrations, required remaining work,
   and any checks that could not run. Do not claim a complete upgrade while
