@@ -56,7 +56,7 @@ type StyledTextInputBaseWrapperProps = {
   onClick?: React.MouseEventHandler
   children?: React.ReactNode
   /** @internal */
-  renderWrapper?: (props: React.ComponentPropsWithRef<'span'>) => React.ReactElement
+  renderWrapper?: (props: React.ComponentPropsWithoutRef<'span'>) => React.ReactElement
   /**
    * Sets the width of the input.
    *
@@ -114,7 +114,6 @@ export const TextInputBaseWrapper = React.forwardRef<HTMLElement, StyledTextInpu
     }, [width, minWidth, maxWidth, style])
 
     const wrapperProps = {
-      ref: forwardRef,
       className: clsx(className, styles.TextInputBaseWrapper),
       'data-block': block || undefined,
       'data-contrast': contrast || undefined,
@@ -131,7 +130,7 @@ export const TextInputBaseWrapper = React.forwardRef<HTMLElement, StyledTextInpu
     return renderWrapper ? (
       renderWrapper({...wrapperProps, ...restProps})
     ) : (
-      <span {...wrapperProps} data-component="TextInput" {...restProps} />
+      <span ref={forwardRef} {...wrapperProps} data-component="TextInput" {...restProps} />
     )
   },
 )
