@@ -12,11 +12,6 @@ export type TextInputState = {
   isOverLimit: boolean
 }
 
-export type Registration = {
-  kind: 'leading' | 'trailing' | 'action' | 'counter' | 'loading'
-  id?: string
-}
-
 export const TextInputContext = React.createContext<
   | {
       state: TextInputState
@@ -31,8 +26,7 @@ export const TextInputContext = React.createContext<
       setInputElement: (element: HTMLElement | null) => void
       setFocused: (focused: boolean) => void
       setLength: (length: number) => void
-      register: (key: string, registration: Registration) => () => void
-      registrations: Record<string, Registration>
+      hasCounter: boolean
       configured?: {leading: boolean; trailing: boolean; action: boolean}
       leadingId: string
       trailingId: string
@@ -49,3 +43,8 @@ export function useTextInputContext() {
   if (!context) throw new Error('TextInput parts must be rendered inside TextInput.Root')
   return context
 }
+
+/** What InputGroup found among its children, for the parts inside it. */
+export const TextInputGroupContext = React.createContext<{hasLeading: boolean; describedBy: string} | undefined>(
+  undefined,
+)

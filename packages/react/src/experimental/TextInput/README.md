@@ -26,6 +26,8 @@ Put `Root` directly in `FormControl` to connect the label, caption, and validati
 
 `InputGroup` draws the border and focus ring. Use `LeadingVisual` and `TrailingVisual` for icons or status text, and `TrailingAction` for buttons. Clicking the group focuses the input. When focus moves to an action, the input's focus ring clears.
 
+Put visuals and actions directly in `InputGroup`, and `CharacterCounter` directly in `Root`. If you wrap a part in your own component, wrap it with `asSlot` so `InputGroup` and `Root` still find it, for example `asSlot(MatchCount, TextInput.TrailingVisual)`.
+
 Set `characterLimit` on `Root` and place `CharacterCounter` after `InputGroup` to show the count below the border. Pass `value` or `defaultValue` to `Root` so the count is right on the first render, including server rendering, and handle edits on `Input`.
 
 ## Use a custom editor
