@@ -637,7 +637,7 @@ export const MultipleOverlays = meta.story(() => {
   const close = () => setOpenOverlay(null)
 
   return (
-    <Stack direction="horizontal" gap="normal" align="start" style={{padding: '16px'}}>
+    <Stack direction="horizontal" gap="normal" align="start" wrap="wrap" style={{padding: '16px'}}>
       <AnchoredOverlay
         open={openOverlay === 'render-1'}
         onOpen={open('render-1')}
