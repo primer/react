@@ -219,6 +219,55 @@ describe('RenderPart', () => {
   })
 })
 
+describe('RenderPart part options', () => {
+  it('wraps the children the render element selects, including an explicit undefined', () => {
+    const wrap = (children: React.ReactNode) => <b>{children ?? 'empty'}</b>
+    const {container, rerender} = render(
+      <RenderPart partOptions={{name: 'TestPart', render: <span>target</span>, renderChildren: wrap}}>part</RenderPart>,
+    )
+    expect(container.querySelector('span[data-component="TestPart"] > b')).toHaveTextContent('target')
+    rerender(
+      <RenderPart partOptions={{name: 'TestPart', render: <span>{undefined}</span>, renderChildren: wrap}}>
+        part
+      </RenderPart>,
+    )
+    expect(container.querySelector('span[data-component="TestPart"] > b')).toHaveTextContent('empty')
+    rerender(
+      <RenderPart partOptions={{name: 'TestPart', render: props => <i {...props} />, renderChildren: wrap}}>
+        part
+      </RenderPart>,
+    )
+    expect(container.querySelector('i[data-component="TestPart"] > b')).toHaveTextContent('part')
+  })
+
+  it('keeps the fixed ID over consumer and render element IDs', () => {
+    const {container} = render(
+      <RenderPart
+        id="consumer"
+        partOptions={{name: 'TestPart', render: <span id="target" />, fixedId: 'label-target'}}
+      />,
+    )
+    expect(container.firstElementChild?.id).toBe('label-target')
+  })
+
+  it('joins descriptions only when enabled', () => {
+    const {container, rerender} = render(
+      <RenderPart
+        aria-describedby="part"
+        partOptions={{name: 'TestPart', render: <span aria-describedby="target" />}}
+      />,
+    )
+    expect(container.firstElementChild?.getAttribute('aria-describedby')).toBe('target')
+    rerender(
+      <RenderPart
+        aria-describedby="part"
+        partOptions={{name: 'TestPart', render: <span aria-describedby="target" />, joinDescriptions: true}}
+      />,
+    )
+    expect(container.firstElementChild?.getAttribute('aria-describedby')).toBe('part target')
+  })
+})
+
 describe('getRenderedChildren', () => {
   it('uses the render element children when it supplies them, including an explicit undefined', () => {
     expect(getRenderedChildren('part', <div>target</div>)).toBe('target')
