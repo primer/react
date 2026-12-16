@@ -76,6 +76,28 @@ describe('Autocomplete', () => {
         .toBeInTheDocument()
     })
 
+    it('references the listbox when it has options and the menu otherwise', async () => {
+      const {rerender} = render(
+        <LabelledAutocomplete
+          menuProps={{items: mockItems, selectedItemIds: [], loading: true, ['aria-labelledby']: 'autocompleteLabel'}}
+        />,
+      )
+      const input = page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL})
+      await userEvent.type(input, 'z')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'true')
+      await expect.element(input).toHaveAttribute('aria-controls', 'autocompleteId-menu')
+      await expect.element(input).toHaveAttribute('aria-owns', 'autocompleteId-menu')
+
+      rerender(
+        <LabelledAutocomplete
+          menuProps={{items: mockItems, selectedItemIds: [], ['aria-labelledby']: 'autocompleteLabel'}}
+        />,
+      )
+      await expect.element(input).toHaveAttribute('aria-controls', 'autocompleteId-listbox')
+      await expect.element(input).toHaveAttribute('aria-owns', 'autocompleteId-listbox')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'true')
+    })
+
     it('calls onChange', async () => {
       const onChangeMock = vi.fn()
       render(
@@ -523,6 +545,8 @@ describe('Autocomplete', () => {
         activeDescendantRef: {current: null},
         autocompleteSuggestion: '',
         id: 'test-id',
+        popupId: undefined,
+        registerPopup: () => () => {},
         inputRef: {current: document.createElement('input')},
         inputValue: '',
         isMenuDirectlyActivated: false,

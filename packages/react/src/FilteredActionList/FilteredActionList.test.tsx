@@ -5,6 +5,7 @@ import React from 'react'
 import {FilteredActionList} from '../FilteredActionList'
 import {FilteredActionListBodyLoader, FilteredActionListLoadingTypes} from './FilteredActionListLoaders'
 import {implementsClassName} from '../utils/testing'
+import {FeatureFlags} from '../FeatureFlags'
 import classes from './FilteredActionList.module.css'
 
 const items = [
@@ -23,6 +24,47 @@ describe('FilteredActionList', () => {
     await userEvent.click(page.getByRole('combobox'))
 
     expect(onFocus).toHaveBeenCalledOnce()
+  })
+
+  it('merges consumer input descriptions with the filter description', async () => {
+    render(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <span id="filter-note">Note</span>
+        <FilteredActionList
+          items={items}
+          onFilterChange={vi.fn()}
+          textInputProps={{'aria-describedby': 'filter-note'}}
+        />
+      </FeatureFlags>,
+    )
+    await expect
+      .element(page.getByRole('combobox'))
+      .toHaveAccessibleDescription('Note Items will be filtered as you type')
+  })
+
+  it('lets consumer input descriptions replace the filter description when primer_react_consistent_id_references is off', async () => {
+    render(
+      <>
+        <span id="filter-note">Note</span>
+        <FilteredActionList
+          items={items}
+          onFilterChange={vi.fn()}
+          textInputProps={{'aria-describedby': 'filter-note'}}
+        />
+      </>,
+    )
+    await expect.element(page.getByRole('combobox')).toHaveAccessibleDescription('Note')
+  })
+
+  it('gives each select-all checkbox a unique id', async () => {
+    render(
+      <>
+        <FilteredActionList items={items} onFilterChange={vi.fn()} onSelectAllChange={vi.fn()} />
+        <FilteredActionList items={items} onFilterChange={vi.fn()} onSelectAllChange={vi.fn()} />
+      </>,
+    )
+    const [first, second] = page.getByRole('checkbox', {name: 'Select all'}).elements()
+    expect(first.id).not.toBe(second.id)
   })
 
   it.each([

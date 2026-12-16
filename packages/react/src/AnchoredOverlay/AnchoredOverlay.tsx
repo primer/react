@@ -15,6 +15,7 @@ import {XIcon} from '@primer/octicons-react'
 import classes from './AnchoredOverlay.module.css'
 import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
 import {animateOverlay} from '../internal/animateOverlay'
@@ -304,13 +305,18 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     ...focusTrapSettings,
   })
 
-  const popoverId = useId()
+  const consistentIdReferences = useConsistentIdReferences()
+  const internalPopoverId = useId()
+  const popoverId = consistentIdReferences
+    ? (overlayProps?.id ?? internalPopoverId)
+    : // primer_react_consistent_id_references off: the popover target doesn't follow a consumer id
+      internalPopoverId
   const popoverTargetProps = shouldRenderAsPopover
     ? reactMajorVersion >= 19
       ? {popoverTarget: popoverId}
       : {popovertarget: popoverId}
     : {}
-  const id = popoverId.replaceAll(':', '_') // popoverId can contain colons which are invalid in CSS custom property names, so we replace them with underscores
+  const id = internalPopoverId.replaceAll(':', '_') // popoverId can contain colons which are invalid in CSS custom property names, so we replace them with underscores
   const anchorName = `--anchored-overlay-anchor-${id}`
 
   // Manage `anchor-name` on the anchor independently of `open`/`width` so a
