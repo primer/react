@@ -243,6 +243,9 @@ describe('Timeline', () => {
           <Timeline.Badge data-testid="commit" />
           <Timeline.Body>Commit</Timeline.Body>
         </Timeline.Item>
+        <Timeline.Item condensed>
+          <Timeline.Body>No badge</Timeline.Body>
+        </Timeline.Item>
       </Timeline>,
     )
     const items = page.getByRole('listitem').elements()
@@ -282,6 +285,8 @@ describe('Timeline', () => {
       expect(line.top + line.gapStart).toBeCloseTo(badge(id).top)
       expect(line.top + line.gapEnd).toBeCloseTo(badge(id).bottom)
     }
+    // Without a badge there is nothing to hide, so the incoming line stays whole.
+    expect(rail(items[2]).tailGap).toBe(0)
     probe.remove()
   })
 

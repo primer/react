@@ -267,12 +267,12 @@
       --timeline-rail-gap-start: -8px;
     }
 
-    /* stylelint-disable selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings only (github/github-ui#17224) */
-    &:where(:has(+ [data-condensed]))::before,
-    &:where(:has(+ .TimelineBreak + [data-condensed]))::before {
+    /* stylelint-disable selector-pseudo-class-disallowed-list, selector-max-compound-selectors -- scoped to CSS Module, adjacent siblings with a badge only (github/github-ui#17224) */
+    &:where(:has(+ [data-condensed] > .TimelineBadgeWrapper))::before,
+    &:where(:has(+ .TimelineBreak + [data-condensed] > .TimelineBadgeWrapper))::before {
       --timeline-rail-tail-gap: 8px;
     }
-    /* stylelint-enable selector-pseudo-class-disallowed-list */
+    /* stylelint-enable selector-pseudo-class-disallowed-list, selector-max-compound-selectors */
 
     /* Include the break's height to reach the next badge. */
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings only (github/github-ui#17224) */
