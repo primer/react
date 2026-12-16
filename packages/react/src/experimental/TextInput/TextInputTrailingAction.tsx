@@ -4,9 +4,14 @@ import buttonClasses from '../../Button/ButtonBase.module.css'
 import {RenderPart} from '../../internal/components/RenderPart'
 import LegacyAction, {type TextInputActionProps} from '../../internal/components/TextInputInnerAction'
 import actionClasses from '../../internal/components/TextInputInnerAction.module.css'
-import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
+import type {PolymorphicRenderProps} from '../../internal/utils/renderPart'
 import {Tooltip} from '../../TooltipV2'
-import {TextInputContext, type TextInputRenderProps, type TextInputState} from './TextInputContext'
+import {
+  forwardTextInputPart,
+  TextInputContext,
+  type TextInputRenderProps,
+  type TextInputState,
+} from './TextInputContext'
 import {getCustomActionState} from './textInputUtils'
 import classes from './TextInput.module.css'
 
@@ -33,11 +38,12 @@ const standaloneState: TextInputState = {
 
 const preventDefault = (event: React.SyntheticEvent) => event.preventDefault()
 
-export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextInputTrailingActionProps>(
+export const TextInputTrailingAction = forwardTextInputPart<'button', ActionOwnProps, ActionRenderProps>(
   function TextInputTrailingAction(
     {as: Component, render, icon: Icon, tooltipDirection, className, variant = 'invisible', ...props},
     ref,
   ) {
+    'use memo'
     const context = React.useContext(TextInputContext)
     if (render === undefined && Component === undefined) {
       // Outside a Root, the action is the configured TextInput's `trailingAction` and keeps its markup.
@@ -106,4 +112,4 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
       </span>
     )
   },
-) as PolymorphicRenderComponent<'button', ActionOwnProps, ActionRenderProps, TextInputState>
+)

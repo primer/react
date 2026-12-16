@@ -5,11 +5,12 @@ import {useSlots} from '../../hooks/useSlots'
 import {joinIds} from '../../internal/utils/joinIds'
 import {getRenderedChildren} from '../../internal/utils/renderPart'
 import {getCharacterCountState} from '../../utils/character-counter'
-import {TextInputContext, type TextInputState} from './TextInputContext'
+import {TextInputContext, TextInputCounterContext, type TextInputState} from './TextInputContext'
 import {TextInputCharacterCounter} from './TextInputCharacterCounter'
 import {TextInputInput} from './TextInputInput'
 import {TextInputInputGroup} from './TextInputInputGroup'
 import {getInitialValue} from './textInputUtils'
+import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
 
 /** Root supplies state and relationships without rendering an element. */
 export type TextInputRootProps = Pick<
@@ -33,6 +34,35 @@ export type TextInputRootProps = Pick<
     children?: React.ReactNode
   }
 
+/** Owns the length, so typing re-renders only the parts that read the count. Without a limit it provides nothing. */
+function TextInputCounterProvider({
+  limit,
+  initialLength,
+  hasCounter,
+  onOverLimitChange,
+  children,
+}: {
+  limit: number | undefined
+  initialLength: number
+  hasCounter: boolean
+  onOverLimitChange: (isOverLimit: boolean) => void
+  children: React.ReactNode
+}) {
+  const [length, setLength] = React.useState(initialLength)
+  const messageId = React.useId()
+  const count = limit ? getCharacterCountState(length, limit) : undefined
+  const isOverLimit = count?.isOverLimit ?? false
+  // Root re-renders only when the input crosses the limit.
+  useIsomorphicLayoutEffect(() => onOverLimitChange(isOverLimit), [isOverLimit, onOverLimitChange])
+  return (
+    <TextInputCounterContext.Provider
+      value={count && {count, messageId: hasCounter ? messageId : undefined, setLength}}
+    >
+      {children}
+    </TextInputCounterContext.Provider>
+  )
+}
+
 export const TextInputRoot = Object.assign(
   function TextInputRoot({
     children,
@@ -43,8 +73,9 @@ export const TextInputRoot = Object.assign(
     defaultValue,
     ...options
   }: TextInputRootProps) {
+    'use memo'
     const formControl = useFormControlContext()
-    const [{counter: counterPart, group}] = useSlots(children, {
+    const [{counter, group}] = useSlots(children, {
       counter: TextInputCharacterCounter,
       group: TextInputInputGroup,
     })
@@ -52,8 +83,13 @@ export const TextInputRoot = Object.assign(
     const [{input}] = useSlots(group && getRenderedChildren(group.props.children, group.props.render), {
       input: TextInputInput,
     })
-    const initialValue = getInitialValue({value, defaultValue}, input?.props)
-    const [length, setLength] = React.useState(() => String(initialValue ?? '').length)
+    const limit = options.characterLimit
+    const initialLength = String(getInitialValue({value, defaultValue}, input?.props) ?? '').length
+    const [overLimit, setOverLimit] = React.useState(() =>
+      limit ? getCharacterCountState(initialLength, limit).isOverLimit : false,
+    )
+    // Kept in sync by the counter provider. The initial value lets the server render the error state.
+    const isOverLimit = Boolean(limit) && overLimit
     const [focused, setFocused] = React.useState(false)
     const inputRef = React.useRef<HTMLElement | null>(null)
     const setInputElement = React.useCallback((element: HTMLElement | null) => {
@@ -61,19 +97,13 @@ export const TextInputRoot = Object.assign(
       // A focused input that is replaced or removed doesn't fire blur.
       setFocused(element?.matches(':focus-within') ?? false)
     }, [])
-    const leadingId = React.useId()
-    const trailingId = React.useId()
-    const loadingId = React.useId()
-    const counterId = React.useId()
-    const counterMessageId = React.useId()
-    const counter = options.characterLimit ? getCharacterCountState(length, options.characterLimit) : undefined
     const state: TextInputState = {
       size: options.size ?? 'medium',
-      validationStatus: counter?.isOverLimit ? 'error' : options.validationStatus,
+      validationStatus: isOverLimit ? 'error' : options.validationStatus,
       disabled: options.disabled ?? false,
       focused,
       loading: options.loading ?? false,
-      isOverLimit: counter?.isOverLimit ?? false,
+      isOverLimit,
     }
     return (
       <TextInputContext.Provider
@@ -106,17 +136,16 @@ export const TextInputRoot = Object.assign(
           labelId: formControl.labelId,
           formControlId: formControl.isReferenced ? formControl.id : undefined,
           setFocused,
-          setLength,
-          hasCounter: Boolean(counterPart),
-          leadingId,
-          trailingId,
-          loadingId,
-          counterId,
-          counterMessageId,
-          counter,
         }}
       >
-        {children}
+        <TextInputCounterProvider
+          limit={limit}
+          initialLength={initialLength}
+          hasCounter={Boolean(counter)}
+          onOverLimitChange={setOverLimit}
+        >
+          {children}
+        </TextInputCounterProvider>
       </TextInputContext.Provider>
     )
   },
