@@ -60,9 +60,10 @@ export function getInputLength(element: HTMLElement | null) {
   return ('value' in element ? String(element.value) : element.textContent).length
 }
 
-/** The value a composed input starts with. Input props, even explicit `undefined`, replace Root props, like the input's own prop merge. */
-export function getInitialValue(root: InitialValueProps, input: InitialValueProps | undefined) {
-  const {value, defaultValue} = {...root, ...input}
+/** The value a composed input starts with. Input props, then its render element's props, replace Root props even when explicitly `undefined`, like the input's own prop merge. */
+export function getInitialValue(root: InitialValueProps, input: (InitialValueProps & {render?: unknown}) | undefined) {
+  const target = getRenderElementProps(getRenderElement<InitialValueProps>(input?.render))
+  const {value, defaultValue} = {...root, ...input, ...target}
   return value ?? defaultValue
 }
 

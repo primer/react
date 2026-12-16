@@ -28,17 +28,17 @@ export type TextInputInputProps<As extends React.ElementType = 'input'> = Polymo
 >
 
 /** Focuses a custom editor when its FormControl label is clicked, as a `<label for>` does for native inputs. */
-function useLabelFocus(enabled: boolean, inputRef: React.RefObject<HTMLElement | null>) {
+function useLabelFocus(enabled: boolean, element: HTMLElement | null) {
   const {labelId, formControlId} = useTextInputContext()
   React.useEffect(() => {
-    const root = inputRef.current?.getRootNode()
+    const root = element?.getRootNode()
     if (!enabled || !labelId || !formControlId || !(root instanceof Document || root instanceof ShadowRoot)) return
     const focusEditor = (event: Event) => {
-      if (!event.defaultPrevented && isLabelClick(event.target, labelId, formControlId)) inputRef.current?.focus()
+      if (!event.defaultPrevented && isLabelClick(event.target, labelId, formControlId)) element?.focus()
     }
     root.addEventListener('click', focusEditor)
     return () => root.removeEventListener('click', focusEditor)
-  }, [enabled, labelId, formControlId, inputRef])
+  }, [enabled, labelId, formControlId, element])
 }
 
 /** Keeps the character count in sync with the input, including custom editors and normalized values. */
@@ -70,7 +70,6 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
     options: {characterLimit},
     labelId,
     formControlId,
-    inputRef,
     setInputElement,
     setFocused,
     inputProps: inheritedProps,
@@ -78,10 +77,15 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
     counterMessageId,
   } = useTextInputContext()
   const group = React.useContext(TextInputGroupContext)
-  const ref = useMergedRefs<HTMLElement>(setInputElement, forwardedRef)
   // A `<label for>` can't name custom editors, so they reference the label instead.
   const needsLabel = !isLabelable(getIntrinsicTag(Component, render))
-  useLabelFocus(needsLabel && !state.disabled, inputRef)
+  // State, so a custom editor that mounts its node later still gets the label listener.
+  const [editor, setEditor] = React.useState<HTMLElement | null>(null)
+  const ref = useMergedRefs<HTMLElement>(
+    useMergedRefs<HTMLElement>(setInputElement, needsLabel ? setEditor : null),
+    forwardedRef,
+  )
+  useLabelFocus(needsLabel && !state.disabled, editor)
   const onInput = useInputLength(Boolean(characterLimit))
   const ownLabel = props['aria-label'] ?? props['aria-labelledby']
   const inputProps = mergeProps(
