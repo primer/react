@@ -6,6 +6,9 @@ import {Button, IconButton, type ButtonProps} from '../Button'
 import {VisuallyHidden} from '../VisuallyHidden'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {useId} from '../hooks/useId'
+import {useRegisterId, useRegisteredId, type RegisterId} from '../internal/hooks/useRegisteredId'
+import {resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 import classes from './Banner.module.css'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
@@ -13,6 +16,7 @@ export type BannerVariant = 'critical' | 'info' | 'success' | 'upsell' | 'warnin
 
 type BannerContextValue = {
   titleId: string
+  registerTitle: RegisterId
 }
 
 const BannerContext = React.createContext<BannerContextValue | undefined>(undefined)
@@ -143,6 +147,9 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
   const ref = useMergedRefs(forwardRef, bannerRef)
   const supportsCustomIcon = variant === 'info' || variant === 'upsell'
   const titleId = useId()
+  // A composed `Banner.Title` can set its own id, so follow the id it renders with.
+  const [registeredTitleId, registerTitle] = useRegisteredId()
+  const consistentIdReferences = useConsistentIdReferences()
 
   const visual = leadingVisual ?? icon
 
@@ -165,11 +172,17 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
   }, [title])
 
   return (
-    <BannerContext.Provider value={{titleId}}>
+    <BannerContext.Provider value={{titleId, registerTitle}}>
       <section
         data-component="Banner"
         {...rest}
-        aria-labelledby={labelledBy ?? (label ? undefined : titleId)}
+        aria-labelledby={resolveLabelledBy(
+          {'aria-label': label, 'aria-labelledby': labelledBy},
+          consistentIdReferences
+            ? (registeredTitleId ?? titleId)
+            : // primer_react_consistent_id_references off: the label doesn't follow a consumer id on Banner.Title
+              titleId,
+        )}
         aria-label={labelledBy ? undefined : label}
         className={clsx(className, classes.Banner)}
         data-dismissible={onDismiss ? '' : undefined}
@@ -235,6 +248,7 @@ export function BannerTitle<As extends HeadingElement>(props: BannerTitleProps<A
   const {as: Heading = 'h2', className, children, id, ...rest} = props
   const context = React.useContext(BannerContext)
   const titleId = id ?? context?.titleId
+  useRegisterId(context?.registerTitle, titleId)
 
   return (
     <Heading

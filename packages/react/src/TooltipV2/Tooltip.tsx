@@ -33,6 +33,7 @@ import {
   type PolymorphicRenderProps,
 } from '../internal/utils/renderPart'
 import {TooltipContext} from './TooltipContext'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 
 export type TooltipDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 
@@ -369,23 +370,6 @@ function isInvalidSelectorError(error: unknown): boolean {
       typeof error.message === 'string' &&
       error.message.includes('not a valid selector'),
   )
-}
-
-function mergeAriaDescribedBy(
-  tooltipId: string | undefined,
-  ...existingValues: Array<string | undefined>
-): string | undefined {
-  const existingTokens = existingValues
-    .filter((value): value is string => Boolean(value))
-    .flatMap(value => value.trim().split(/\s+/))
-    .filter(Boolean)
-
-  if (tooltipId) {
-    existingTokens.push(tooltipId)
-  }
-
-  const deduped = Array.from(new Set(existingTokens))
-  return deduped.length > 0 ? deduped.join(' ') : undefined
 }
 
 function useTooltipTriggerValidation(
@@ -987,10 +971,7 @@ function ConfiguredTooltipTrigger({child, forwardedRef}: ConfiguredTooltipTrigge
       {React.cloneElement(child as React.ReactElement<TriggerPropsType>, {
         ...triggerProps,
         ref: mergedTriggerRef,
-        'aria-describedby':
-          context.type === 'description' && accessibleId
-            ? mergeAriaDescribedBy(accessibleId, childProps['aria-describedby'])
-            : childProps['aria-describedby'],
+        'aria-describedby': mergeIdRefs(childProps['aria-describedby'], context.type === 'description' && accessibleId),
         'aria-labelledby': context.type === 'label' && accessibleId ? accessibleId : childProps['aria-labelledby'],
       })}
     </TooltipContext.Provider>

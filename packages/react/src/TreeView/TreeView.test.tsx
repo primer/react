@@ -11,6 +11,7 @@ import {getLiveRegion} from '../live-region/__tests__/test-helpers'
 import {implementsClassName} from '../utils/testing'
 import classes from './TreeView.module.css'
 import {PlatformOverrideProvider} from '../KeybindingHint/platform'
+import {FeatureFlags} from '../FeatureFlags'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -194,6 +195,40 @@ describe('Markup', () => {
     // `aria-describedby="uuid-leading uuid-trailing"` then it computes to a
     // space
     await expect.element(noDescription).toHaveAccessibleDescription(' ')
+  })
+
+  it('merges consumer descriptions with visual descriptions', async () => {
+    render(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <span id="item-note">Note</span>
+        <TreeView aria-label="Test tree">
+          <TreeView.Item id="item-1" aria-describedby="item-note">
+            <TreeView.LeadingVisual label="leading">
+              <svg aria-hidden={true} />
+            </TreeView.LeadingVisual>
+            Item 1
+          </TreeView.Item>
+        </TreeView>
+      </FeatureFlags>,
+    )
+    await expect.element(page.getByLabelText(/Item 1/)).toHaveAccessibleDescription('Note leading')
+  })
+
+  it('ignores consumer descriptions when primer_react_consistent_id_references is off', async () => {
+    render(
+      <>
+        <span id="item-note">Note</span>
+        <TreeView aria-label="Test tree">
+          <TreeView.Item id="item-1" aria-describedby="item-note">
+            <TreeView.LeadingVisual label="leading">
+              <svg aria-hidden={true} />
+            </TreeView.LeadingVisual>
+            Item 1
+          </TreeView.Item>
+        </TreeView>
+      </>,
+    )
+    await expect.element(page.getByLabelText(/Item 1/)).toHaveAccessibleDescription('leading')
   })
 
   it('should not have aria-describedby when no leading or trailing visual', async () => {
