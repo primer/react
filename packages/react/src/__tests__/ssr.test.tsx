@@ -144,7 +144,7 @@ describe('server rendering', () => {
 
   it('finds parts inside an InputGroup render element', () => {
     const html = renderToString(
-      <TextInputParts.Root>
+      <TextInputParts.Root loading loaderText="Searching">
         <TextInputParts.InputGroup
           render={
             <div>
@@ -158,6 +158,9 @@ describe('server rendering', () => {
     expect(html.match(/<div[^>]*data-component="TextInput.InputGroup"[^>]*>/)?.[0]).toContain(
       'data-trailing-visual="true"',
     )
-    expect(html.match(/<input[^>]*aria-describedby="([^"]*)"/)?.[1]).toBe('count')
+    const [visualId, loadingId] = html.match(/<input[^>]*aria-describedby="([^"]*)"/)?.[1].split(' ') ?? []
+    expect(visualId).toBe('count')
+    expect(html).toMatch(new RegExp(`id="${loadingId}"[^>]*>Searching<`))
+    expect(html).toContain('3 of 12')
   })
 })
