@@ -4,6 +4,7 @@ import {render} from '@testing-library/react'
 import {createRef} from 'react'
 import {Card} from '../Card'
 import {implementsClassName} from '../utils/testing'
+import {FeatureFlags} from '../FeatureFlags'
 import classes from './Card.module.css'
 
 const TestIcon = () => <svg data-testid="test-icon" aria-hidden="true" />
@@ -368,6 +369,42 @@ describe('Card', () => {
       await userEvent.tab()
       await expect.element(page.getByRole('button', {name: 'Secondary action'})).toHaveFocus()
     })
+  })
+
+  it('labels a section with the heading it renders', async () => {
+    render(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <Card as="section">
+          <Card.Heading id="structured-heading">Structured</Card.Heading>
+        </Card>
+        <Card as="section">
+          <div>
+            <Card.Heading>Custom</Card.Heading>
+          </div>
+        </Card>
+        <Card as="section">
+          <p>No heading</p>
+        </Card>
+      </FeatureFlags>,
+    )
+    await expect
+      .element(page.getByRole('region', {name: 'Structured'}))
+      .toHaveAttribute('aria-labelledby', 'structured-heading')
+    await expect.element(page.getByRole('region', {name: 'Custom'})).toBeInTheDocument()
+    await expect
+      .element(page.getByText('No heading').element().closest<HTMLElement>('section')!)
+      .not.toHaveAttribute('aria-labelledby')
+  })
+
+  it('keeps the generated heading id when primer_react_consistent_id_references is off', () => {
+    const {container} = render(
+      <Card as="section">
+        <Card.Heading id="structured-heading">Structured</Card.Heading>
+      </Card>,
+    )
+    const section = container.querySelector('section')
+    expect(section).toHaveAttribute('aria-labelledby')
+    expect(section).not.toHaveAttribute('aria-labelledby', 'structured-heading')
   })
 
   it('should render a heading as an h3 element', async () => {
