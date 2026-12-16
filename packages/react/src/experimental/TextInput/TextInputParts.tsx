@@ -19,7 +19,8 @@ import visuallyHiddenClasses from '../../_VisuallyHidden.module.css'
 import textClasses from '../../Text/Text.module.css'
 import {Tooltip} from '../../TooltipV2'
 import {useFormControlContext} from '../../FormControl/_FormControlContext'
-import {TextInputContext, useTextInputContext, type Registration, type TextInputState} from './TextInputContext'
+import {TextInputContext, TextInputGroupContext, useTextInputContext, type TextInputState} from './TextInputContext'
+import {useSlots} from '../../hooks/useSlots'
 import inputClasses from '../../internal/components/UnstyledTextInput.module.css'
 import counterClasses from '../../TextInput/TextInput.module.css'
 import actionClasses from '../../internal/components/TextInputInnerAction.module.css'
@@ -44,7 +45,7 @@ export type TextInputRootProps = Pick<
   | 'maxWidth'
 > &
   Pick<React.ComponentPropsWithoutRef<'input'>, 'id' | 'required' | 'aria-describedby' | 'value' | 'defaultValue'> & {
-    /** Authored parts; optional parts may be wrapped, reordered, or omitted. */
+    /** Authored parts. Put `CharacterCounter` directly in `Root`, or wrap it with `asSlot`. */
     children?: React.ReactNode
   }
 
@@ -66,17 +67,7 @@ export function TextInputRootImpl({
   const formControl = useFormControlContext()
   const [focused, setFocused] = React.useState(false)
   const [length, setLength] = React.useState(() => (configured ? String(defaultValue ?? '').length : undefined))
-  const [registrations, setRegistrations] = React.useState<Record<string, Registration>>({})
-  const register = React.useCallback((key: string, registration: Registration) => {
-    setRegistrations(previous => ({...previous, [key]: registration}))
-    return () => {
-      setRegistrations(previous => {
-        const next = {...previous}
-        delete next[key]
-        return next
-      })
-    }
-  }, [])
+  const [slots] = useSlots(children, {counter: TextInputCharacterCounter})
   const inputRef = React.useRef<HTMLElement | null>(null)
   const mounted = React.useRef(false)
   useIsomorphicLayoutEffect(() => {
@@ -149,8 +140,7 @@ export function TextInputRootImpl({
         formControlId: !configured && formControl.isReferenced ? formControl.id : undefined,
         setFocused,
         setLength,
-        register,
-        registrations,
+        hasCounter: Boolean(slots.counter),
         configured,
         leadingId,
         trailingId,
@@ -172,13 +162,13 @@ export const TextInputRoot = Object.assign(
   {displayName: 'TextInput.Root', __SLOT__: LegacyTextInput.__SLOT__},
 )
 
-function useRegistration(kind: Registration['kind'], id?: string, mounted = true) {
-  const context = React.useContext(TextInputContext)
-  const register = context?.configured ? undefined : context?.register
-  const key = React.useId()
-  useIsomorphicLayoutEffect(() => {
-    if (mounted) return register?.(key, {kind, id})
-  }, [register, key, kind, id, mounted])
+// A part's ID comes from its render element, then its own `id`, then the ID Root generated for it.
+function getPartId(element: React.ReactElement<{id?: string; render?: unknown}> | undefined, fallback: string) {
+  if (!element) return undefined
+  const target = resolveRenderProp(element.props.render as TextInputVisualProps['render'])
+  const targetProps = typeof target === 'function' ? undefined : getRenderElementProps(target)
+  const id = targetProps && 'id' in targetProps ? targetProps.id : (element.props.id ?? fallback)
+  return typeof id === 'string' ? id : undefined
 }
 
 export type TextInputRenderProps = React.HTMLAttributes<HTMLElement> & {
@@ -211,81 +201,93 @@ function clickedOtherControl(event: React.MouseEvent<HTMLElement>, input: HTMLEl
 export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputInputGroupProps>(
   function TextInputInputGroup({as: Component = 'span', render, className, children, ...props}, ref) {
     const context = useTextInputContext()
-    const {state, options, configured, registrations} = context
-    useRegistration('loading', context.loadingId, state.loading)
-    const hasLeading = configured?.leading ?? Object.values(registrations).some(part => part.kind === 'leading')
-    const hasTrailing = configured?.trailing ?? Object.values(registrations).some(part => part.kind === 'trailing')
-    const hasAction = configured?.action ?? Object.values(registrations).some(part => part.kind === 'action')
+    const {state, options, configured} = context
+    const [slots] = useSlots(children, {
+      leading: TextInputLeadingVisual,
+      trailing: TextInputTrailingVisual,
+      actions: [TextInputTrailingAction, {multiple: true}],
+    })
+    const hasLeading = configured?.leading ?? slots.leading !== undefined
+    const hasTrailing = configured?.trailing ?? slots.trailing !== undefined
+    const hasAction = configured?.action ?? Boolean(slots.actions?.length)
+    const describedBy = clsx(
+      getPartId(slots.leading, context.leadingId),
+      getPartId(slots.trailing, context.trailingId),
+      state.loading && context.loadingId,
+    )
     const leadingLoading =
       state.loading && (options.loaderPosition === 'leading' || (options.loaderPosition !== 'trailing' && hasLeading))
     const trailingLoading = state.loading && !leadingLoading
     return (
-      <TextInputWrapper
-        block={options.block}
-        contrast={options.contrast}
-        disabled={options.disabled}
-        monospace={options.monospace}
-        size={options.size}
-        variant={options.variant}
-        width={options.width}
-        minWidth={options.minWidth}
-        maxWidth={options.maxWidth}
-        validationStatus={state.validationStatus}
-        isInputFocused={state.focused}
-        hasLeadingVisual={hasLeading || leadingLoading}
-        hasTrailingVisual={hasTrailing || trailingLoading}
-        hasTrailingAction={hasAction}
-        className={clsx(className, 'TextInput-wrapper', !configured && classes.InputGroup)}
-        renderWrapper={wrapperProps => (
-          <RenderPart
-            {...mergeProps(
-              {
-                // The configured wrapper keeps its `data-component` in the legacy attribute order. RenderPart adds the
-                // composed selector only to targets that can receive it.
-                ...(configured ? wrapperProps : withoutDataComponent(wrapperProps)),
-                'aria-busy': state.loading,
-                'data-composed': configured ? undefined : true,
-                onClick: (event: React.MouseEvent<HTMLElement>) => {
-                  const input = context.inputRef.current
-                  if (!configured && clickedOtherControl(event, input)) return
-                  const type = input?.getAttribute('type')
-                  if (event.target !== input || !['date', 'time', 'datetime-local'].includes(type ?? '')) input?.focus()
+      <TextInputGroupContext.Provider value={{hasLeading, describedBy}}>
+        <TextInputWrapper
+          block={options.block}
+          contrast={options.contrast}
+          disabled={options.disabled}
+          monospace={options.monospace}
+          size={options.size}
+          variant={options.variant}
+          width={options.width}
+          minWidth={options.minWidth}
+          maxWidth={options.maxWidth}
+          validationStatus={state.validationStatus}
+          isInputFocused={state.focused}
+          hasLeadingVisual={hasLeading || leadingLoading}
+          hasTrailingVisual={hasTrailing || trailingLoading}
+          hasTrailingAction={hasAction}
+          className={clsx(className, 'TextInput-wrapper', !configured && classes.InputGroup)}
+          renderWrapper={wrapperProps => (
+            <RenderPart
+              {...mergeProps(
+                {
+                  // The configured wrapper keeps its `data-component` in the legacy attribute order. RenderPart adds the
+                  // composed selector only to targets that can receive it.
+                  ...(configured ? wrapperProps : withoutDataComponent(wrapperProps)),
+                  'aria-busy': state.loading,
+                  'data-composed': configured ? undefined : true,
+                  onClick: (event: React.MouseEvent<HTMLElement>) => {
+                    const input = context.inputRef.current
+                    if (!configured && clickedOtherControl(event, input)) return
+                    const type = input?.getAttribute('type')
+                    if (event.target !== input || !['date', 'time', 'datetime-local'].includes(type ?? ''))
+                      input?.focus()
+                  },
                 },
-              },
-              props,
-            )}
-            ref={ref}
-            partOptions={{
-              name: 'TextInput.InputGroup',
-              as: Component,
-              render,
-              state,
-              dataComponent: configured ? null : undefined,
-            }}
-          />
-        )}
-      >
-        {!configured && state.loading ? (
-          <VisuallyHidden id={context.loadingId}>{options.loaderText ?? 'Loading'}</VisuallyHidden>
-        ) : null}
-        {!configured && leadingLoading && !hasLeading ? (
-          <TextInputInnerVisualSlot
-            componentPrefix={null}
-            visualPosition="leading"
-            hasLoadingIndicator
-            showLoadingIndicator
-          />
-        ) : null}
-        {children}
-        {!configured && trailingLoading && !hasTrailing ? (
-          <TextInputInnerVisualSlot
-            componentPrefix={null}
-            visualPosition="trailing"
-            hasLoadingIndicator
-            showLoadingIndicator
-          />
-        ) : null}
-      </TextInputWrapper>
+                props,
+              )}
+              ref={ref}
+              partOptions={{
+                name: 'TextInput.InputGroup',
+                as: Component,
+                render,
+                state,
+                dataComponent: configured ? null : undefined,
+              }}
+            />
+          )}
+        >
+          {!configured && state.loading ? (
+            <VisuallyHidden id={context.loadingId}>{options.loaderText ?? 'Loading'}</VisuallyHidden>
+          ) : null}
+          {!configured && leadingLoading && !hasLeading ? (
+            <TextInputInnerVisualSlot
+              componentPrefix={null}
+              visualPosition="leading"
+              hasLoadingIndicator
+              showLoadingIndicator
+            />
+          ) : null}
+          {children}
+          {!configured && trailingLoading && !hasTrailing ? (
+            <TextInputInnerVisualSlot
+              componentPrefix={null}
+              visualPosition="trailing"
+              hasLoadingIndicator
+              showLoadingIndicator
+            />
+          ) : null}
+        </TextInputWrapper>
+      </TextInputGroupContext.Provider>
     )
   },
 ) as PolymorphicRenderComponent<'span', object, TextInputRenderProps, TextInputState>
@@ -312,7 +314,8 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
   forwardedRef,
 ) {
   const context = useTextInputContext()
-  const {state, options, formControlId, registrations, inputRef, setLength} = context
+  const {state, options, formControlId, inputRef, setLength} = context
+  const group = React.useContext(TextInputGroupContext)
   const target = resolveRenderProp(render)
   const targetElement = typeof target === 'function' ? undefined : target
   // Server rendering has no ref, so start from the authored element and confirm it once the node mounts.
@@ -365,8 +368,13 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
       setLength(String(controlledValue ?? getInputValue(inputRef.current) ?? '').length)
     }
   })
-  const registeredIds = Object.values(registrations).flatMap(part => (part.id ? [part.id] : []))
-  const description = clsx(context.inputProps['aria-describedby'], describedBy, ...registeredIds) || undefined
+  const description =
+    clsx(
+      context.inputProps['aria-describedby'],
+      describedBy,
+      group?.describedBy,
+      context.hasCounter && options.characterLimit && context.counterMessageId,
+    ) || undefined
   const inputProps = mergeProps(
     {
       ...context.inputProps,
@@ -428,13 +436,8 @@ function TextInputVisual({
   ...props
 }: TextInputVisualProps & {position: 'leading' | 'trailing'; forwardedRef: React.ForwardedRef<HTMLSpanElement>}) {
   const context = useTextInputContext()
-  const generatedId = React.useId()
-  const id = providedId ?? generatedId
-  const target = resolveRenderProp(render)
-  const targetProps = typeof target === 'function' ? undefined : getRenderElementProps(target)
-  const registeredId = targetProps && 'id' in targetProps ? targetProps.id : id
-  useRegistration(position, typeof registeredId === 'string' ? registeredId : undefined)
-  const hasLeading = Object.values(context.registrations).some(part => part.kind === 'leading')
+  const id = providedId ?? (position === 'leading' ? context.leadingId : context.trailingId)
+  const hasLeading = React.useContext(TextInputGroupContext)?.hasLeading ?? false
   const loadingPosition = context.options.loaderPosition ?? (hasLeading ? 'leading' : 'trailing')
   const showLoading =
     context.state.loading &&
@@ -496,7 +499,6 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
     ref,
   ) {
     const context = React.useContext(TextInputContext)
-    useRegistration('action')
     if (render === undefined && Component === undefined) {
       return (
         <LegacyAction
@@ -599,7 +601,6 @@ export const TextInputCharacterCounter = React.forwardRef<HTMLSpanElement, TextI
   function TextInputCharacterCounter({as: Component = 'span', render, className, ...props}, ref) {
     const context = useTextInputContext()
     const {options, state, counter} = context
-    useRegistration('counter', context.counterMessageId, Boolean(options.characterLimit))
     if (!options.characterLimit) return null
     const counterClassName = clsx(
       counterClasses.CharacterCounter,

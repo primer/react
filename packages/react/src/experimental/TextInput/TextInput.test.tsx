@@ -3,7 +3,7 @@ import {render, act} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {SearchIcon} from '@primer/octicons-react'
-import {TextInput as StableTextInput, FormControl} from '../../index'
+import {TextInput as StableTextInput, FormControl, asSlot} from '../../index'
 import {TextInput, FeatureFlags} from '../index'
 import LegacyTextInput, {type TextInputProps} from '../../TextInput/TextInput'
 import {implementsClassName} from '../../utils/testing'
@@ -104,10 +104,10 @@ describe('experimental TextInput', () => {
       .toHaveTextContent('0 characters remaining')
   })
 
-  it('connects wrapped parts to FormControl and tracks the visual description ID', async () => {
-    function Visual({id}: {id: string}) {
+  it('connects asSlot-wrapped parts to FormControl and tracks the visual description ID', async () => {
+    const Visual = asSlot(function Visual({id}: {id: string}) {
       return <TextInput.TrailingVisual render={<span id={id} />}>3 matches</TextInput.TrailingVisual>
-    }
+    }, TextInput.TrailingVisual)
     function Example({visualId}: {visualId?: string}) {
       return (
         <FormControl id="query" required>
