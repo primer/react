@@ -10,11 +10,6 @@
     {"id": "experimental-components-textinput-features--find-bar"}
   ],
   "props": [
-    {
-      "name": "as",
-      "derive": true,
-      "description": "The configured TextInput always renders a native input. Use TextInput.Input with as or render to change the element."
-    },
     {"name": "block", "derive": true},
     {"name": "contrast", "derive": true},
     {"name": "data-component", "derive": true},
