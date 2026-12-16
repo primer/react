@@ -34,6 +34,7 @@ const IGNORED_FILES = [
   'packages/react/src/__tests__/component-api-merge.test.tsx',
   'packages/react/src/FilteredActionList/useAnnouncements.test.tsx',
   'packages/react/src/TreeView/useRovingTabIndex.test.tsx',
+  'packages/react/src/experimental/TextInput/textInputUtils.test.tsx',
 ]
 
 function getAllTestFiles(dir, files = []) {
