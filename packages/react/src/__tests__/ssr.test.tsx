@@ -73,6 +73,7 @@ describe('server rendering', () => {
     ['Root', {defaultValue: 'query'}, {}],
     ['Input', {}, {defaultValue: 'query'}],
     ['Input over Root', {defaultValue: 'q'}, {defaultValue: 'query'}],
+    ['the render element', {}, {render: <input defaultValue="query" />}],
   ])('counts the value from %s in a composed field', (_owner, rootProps, inputProps) => {
     const html = renderToString(
       <TextInputParts.Root characterLimit={3} {...rootProps}>

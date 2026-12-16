@@ -93,6 +93,11 @@ describe('getInitialValue', () => {
     expect(getInitialValue({value: 'root'}, {value: undefined, defaultValue: 'input'})).toBe('input')
     expect(getInitialValue({defaultValue: 'root'}, undefined)).toBe('root')
   })
+
+  it('lets the render element replace Input props', () => {
+    expect(getInitialValue({defaultValue: 'root'}, {render: <input defaultValue="query" />})).toBe('query')
+    expect(getInitialValue({}, {defaultValue: 'input', render: <input value={undefined} />})).toBe('input')
+  })
 })
 
 describe('getCustomActionState', () => {
