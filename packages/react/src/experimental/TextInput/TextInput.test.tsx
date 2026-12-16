@@ -416,6 +416,22 @@ describe('experimental TextInput', () => {
     expect(page.getByRole('button', {name: 'Search', exact: true}).element().querySelector('svg')).not.toBeNull()
   })
 
+  it('lets an explicit undefined disabled prop enable a custom action inside a disabled Root', async () => {
+    const onClick = vi.fn()
+    render(
+      <TextInput.Root disabled>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Value" />
+          <TextInput.TrailingAction as="button" disabled={undefined} onClick={onClick}>
+            Enabled
+          </TextInput.TrailingAction>
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Enabled'}))
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
   it('labels a custom action with its tooltip without repeating the name as a description', async () => {
     render(
       <TextInput.Root>

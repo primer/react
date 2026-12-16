@@ -305,21 +305,26 @@ function getInputValue(element: HTMLElement | null) {
   return element && 'value' in element ? element.value : element?.textContent
 }
 
+const labelableTags = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'OUTPUT', 'METER', 'PROGRESS']
+
 export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputProps>(function TextInputInput(
   {as: Component = 'input', render, className, 'aria-describedby': describedBy, ...props},
   forwardedRef,
 ) {
   const context = useTextInputContext()
   const {state, options, formControlId, registrations, inputRef, setLength} = context
-  const [needsLabel, setNeedsLabel] = React.useState(false)
+  const target = resolveRenderProp(render)
+  const targetElement = typeof target === 'function' ? undefined : target
+  // Server rendering has no ref, so start from the authored element and confirm it once the node mounts.
+  const authoredTag = targetElement ? targetElement.type : target ? undefined : Component
+  const [needsLabel, setNeedsLabel] = React.useState(
+    () => typeof authoredTag !== 'string' || !labelableTags.includes(authoredTag.toUpperCase()),
+  )
   const labelRef = React.useCallback((element: HTMLElement | null) => {
-    if (element)
-      setNeedsLabel(!['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'OUTPUT', 'METER', 'PROGRESS'].includes(element.tagName))
+    if (element) setNeedsLabel(!labelableTags.includes(element.tagName))
   }, [])
   const controlRef = useMergedRefs<HTMLElement>(context.setInputElement, forwardedRef)
   const ref = useMergedRefs(controlRef, labelRef)
-  const target = resolveRenderProp(render)
-  const targetElement = typeof target === 'function' ? undefined : target
   const targetProps = getRenderElementProps(targetElement) as TextInputInputRenderProps | undefined
   const controlledValue =
     targetProps && 'value' in targetProps
@@ -512,7 +517,13 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
     const targetProps = getRenderElementProps(typeof target === 'function' ? undefined : target) as
       | React.ButtonHTMLAttributes<HTMLButtonElement>
       | undefined
-    const disabled = targetProps?.disabled ?? props.disabled ?? context?.options.disabled
+    // Match RenderPart's precedence: an explicit prop, even `undefined`, replaces the inherited value.
+    const disabled =
+      targetProps && 'disabled' in targetProps
+        ? targetProps.disabled
+        : 'disabled' in props
+          ? props.disabled
+          : context?.options.disabled
     const targetType = target && typeof target !== 'function' ? target.type : (Component ?? 'button')
     const nativeButton = typeof target !== 'function' && targetType === 'button'
     const iconOnly = Boolean(Icon && !props.children && !targetProps?.children)
