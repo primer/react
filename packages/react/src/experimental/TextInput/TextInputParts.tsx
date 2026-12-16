@@ -175,7 +175,11 @@ function splitRenderChildren<Render>(children: React.ReactNode, render: Render) 
   if (!('children' in (target.props as object))) return {children, render}
   return {
     children: targetChildren,
-    render: React.createElement(target.type, {...props, key: target.key, ref: getElementRef(target)}) as Render,
+    render: React.createElement(target.type, {
+      ...props,
+      key: target.key ?? undefined,
+      ref: getElementRef(target),
+    }) as Render,
   }
 }
 
