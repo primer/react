@@ -576,6 +576,37 @@ describe('experimental TextInput', () => {
     await expect.element(input).not.toHaveAttribute('aria-describedby')
   })
 
+  it('re-renders only the counted parts while typing under the limit', async () => {
+    const renderVisual = vi.fn((props: React.HTMLAttributes<HTMLElement>) => <span {...props} />)
+    function Example({characterLimit}: {characterLimit?: number}) {
+      return (
+        <TextInput.Root characterLimit={characterLimit}>
+          <TextInput.InputGroup>
+            <TextInput.Input aria-label="Query" />
+            <TextInput.TrailingVisual render={renderVisual}>Hint</TextInput.TrailingVisual>
+          </TextInput.InputGroup>
+          <TextInput.CharacterCounter />
+        </TextInput.Root>
+      )
+    }
+    const {rerender, container} = render(<Example characterLimit={5} />)
+    const input = page.getByRole('textbox', {name: 'Query'})
+    // Focus changes the shared state, so count renders after the input is focused.
+    await userEvent.click(input)
+    await expect.element(input).toHaveFocus()
+    const rendersBeforeTyping = renderVisual.mock.calls.length
+    await userEvent.type(input, 'abc')
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+      .toHaveTextContent('2 characters remaining')
+    expect(renderVisual).toHaveBeenCalledTimes(rendersBeforeTyping)
+    await userEvent.type(input, 'def')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    rerender(<Example />)
+    await expect.element(input).toHaveValue('abcdef')
+    await expect.element(input).not.toHaveAttribute('aria-invalid')
+  })
+
   it('uses the render target when JavaScript callers supply both as and render', async () => {
     render(
       <TextInput.Root>

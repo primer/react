@@ -1,7 +1,8 @@
 import React from 'react'
 import type {TextInputNonPassthroughProps} from '../../TextInput/TextInput'
 import type {StyledWrapperProps} from '../../internal/components/TextInputWrapper'
-import type {getCharacterCountState} from '../../utils/character-counter'
+import {forwardRenderPart, type RenderPartFunction} from '../../internal/utils/renderPart'
+import type {CharacterCountState} from '../../utils/character-counter'
 import type {LoadingSide} from './textInputUtils'
 
 /** State supplied to each TextInput render function. */
@@ -18,6 +19,15 @@ export type TextInputRenderProps = React.HTMLAttributes<HTMLElement> & {
   ref?: React.RefCallback<HTMLElement>
 }
 
+/** `forwardRenderPart` with TextInput's render props and state. */
+export function forwardTextInputPart<
+  DefaultElement extends React.ElementType,
+  OwnProps = object,
+  RenderProps = TextInputRenderProps,
+>(render: RenderPartFunction<DefaultElement, OwnProps, RenderProps, TextInputState>) {
+  return forwardRenderPart<DefaultElement, OwnProps, RenderProps, TextInputState>(render)
+}
+
 export const TextInputContext = React.createContext<
   | {
       state: TextInputState
@@ -32,14 +42,6 @@ export const TextInputContext = React.createContext<
       inputRef: React.MutableRefObject<HTMLElement | null>
       setInputElement: (element: HTMLElement | null) => void
       setFocused: (focused: boolean) => void
-      setLength: (length: number) => void
-      hasCounter: boolean
-      leadingId: string
-      trailingId: string
-      loadingId: string
-      counterId: string
-      counterMessageId: string
-      counter?: ReturnType<typeof getCharacterCountState>
     }
   | undefined
 >(undefined)
@@ -51,5 +53,23 @@ export function useTextInputContext() {
 }
 
 export const TextInputGroupContext = React.createContext<
-  {loadingSide: LoadingSide | undefined; describedBy: string | undefined; loader: React.ReactNode} | undefined
+  | {
+      loadingSide: LoadingSide | undefined
+      describedBy: string | undefined
+      loader: React.ReactNode
+      leadingId: string
+      trailingId: string
+    }
+  | undefined
+>(undefined)
+
+/** Only provided when Root has a `characterLimit`, so typing re-renders just the parts that show the count. */
+export const TextInputCounterContext = React.createContext<
+  | {
+      count: CharacterCountState
+      /** Set when a CharacterCounter part is rendered, so Input references its message. */
+      messageId: string | undefined
+      setLength: (length: number) => void
+    }
+  | undefined
 >(undefined)

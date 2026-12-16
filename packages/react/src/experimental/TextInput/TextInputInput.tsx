@@ -4,10 +4,12 @@ import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {RenderPart} from '../../internal/components/RenderPart'
 import inputClasses from '../../internal/components/UnstyledTextInput.module.css'
 import {joinIds} from '../../internal/utils/joinIds'
-import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
+import type {PolymorphicRenderProps} from '../../internal/utils/renderPart'
 import {mergeProps} from '../../utils/mergeProps'
 import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
 import {
+  forwardTextInputPart,
+  TextInputCounterContext,
   TextInputGroupContext,
   useTextInputContext,
   type TextInputRenderProps,
@@ -42,40 +44,32 @@ function useLabelFocus(enabled: boolean, element: HTMLElement | null) {
 }
 
 /** Keeps the character count in sync with the input, including custom editors and normalized values. */
-function useInputLength(enabled: boolean) {
-  const {inputRef, setLength} = useTextInputContext()
+function useInputLength(setLength: ((length: number) => void) | undefined) {
+  const {inputRef} = useTextInputContext()
   // Controlled values and custom editors update the DOM without an input event.
   useIsomorphicLayoutEffect(() => {
-    if (enabled) setLength(getInputLength(inputRef.current))
+    setLength?.(getInputLength(inputRef.current))
   })
   return React.useCallback(
     (event: React.FormEvent<HTMLElement>) => {
-      if (!enabled) return
+      if (!setLength) return
       const element = event.currentTarget
       // Read the value after the consumer's handlers finish normalizing it.
       queueMicrotask(() => {
         if (inputRef.current === element) setLength(getInputLength(element))
       })
     },
-    [enabled, inputRef, setLength],
+    [inputRef, setLength],
   )
 }
 
-export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputProps>(function TextInputInput(
+export const TextInputInput = forwardTextInputPart<'input', object, TextInputInputRenderProps>(function TextInputInput(
   {as: Component = 'input', render, className, 'aria-describedby': describedBy, ...props},
   forwardedRef,
 ) {
-  const {
-    state,
-    options: {characterLimit},
-    labelId,
-    formControlId,
-    setInputElement,
-    setFocused,
-    inputProps: inheritedProps,
-    hasCounter,
-    counterMessageId,
-  } = useTextInputContext()
+  'use memo'
+  const {state, labelId, formControlId, setInputElement, setFocused, inputProps: inheritedProps} = useTextInputContext()
+  const counter = React.useContext(TextInputCounterContext)
   const group = React.useContext(TextInputGroupContext)
   // A `<label for>` can't name custom editors, so they reference the label instead.
   const needsLabel = !isLabelable(getIntrinsicTag(Component, render))
@@ -86,7 +80,7 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
     forwardedRef,
   )
   useLabelFocus(needsLabel && !state.disabled, editor)
-  const onInput = useInputLength(Boolean(characterLimit))
+  const onInput = useInputLength(counter?.setLength)
   const ownLabel = props['aria-label'] ?? props['aria-labelledby']
   const inputProps = mergeProps(
     {
@@ -114,7 +108,7 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
           inheritedProps['aria-describedby'],
           describedBy,
           group?.describedBy,
-          hasCounter && Boolean(characterLimit) && counterMessageId,
+          counter?.messageId,
         )}
         ref={ref}
         partOptions={{
@@ -130,4 +124,4 @@ export const TextInputInput = React.forwardRef<HTMLInputElement, TextInputInputP
       {group?.loadingSide === 'trailing' && group.loader}
     </>
   )
-}) as PolymorphicRenderComponent<'input', object, TextInputInputRenderProps, TextInputState>
+})
