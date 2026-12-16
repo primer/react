@@ -17,6 +17,11 @@ function contracts() {
   })
   return (
     <>
+      <TextInput ref={inputRef} />
+      {/* @ts-expect-error the configured TextInput always renders an input */}
+      <TextInput as="textarea" />
+      {/* @ts-expect-error the configured TextInput requires an input ref */}
+      <TextInput ref={divRef} />
       <TextInput.Input
         ref={inputRef}
         onChange={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLInputElement>()}
