@@ -83,6 +83,31 @@ describe('experimental TextInput', () => {
     await expect.element(input).not.toHaveAccessibleDescription(/3 matches/)
   })
 
+  it('focuses a custom editor that mounts its node after the first render', async () => {
+    const LateEditor = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & {ready: boolean}>(
+      function LateEditor({ready, ...props}, ref) {
+        return ready ? <div {...props} ref={ref} role="textbox" contentEditable suppressContentEditableWarning /> : null
+      },
+    )
+    function Example({ready}: {ready: boolean}) {
+      return (
+        <FormControl>
+          <FormControl.Label>Late editor</FormControl.Label>
+          <TextInput.Root>
+            <TextInput.InputGroup>
+              <TextInput.Input render={({type: _type, ...props}) => <LateEditor {...props} ready={ready} />} />
+            </TextInput.InputGroup>
+          </TextInput.Root>
+        </FormControl>
+      )
+    }
+    const {rerender} = render(<Example ready={false} />)
+    rerender(<Example ready />)
+    const input = page.getByRole('textbox', {name: 'Late editor'})
+    await userEvent.click(page.getByText('Late editor', {exact: true}))
+    await expect.element(input).toHaveFocus()
+  })
+
   it('tracks a custom editor through a non-DOM ref adapter', async () => {
     type EditorHandle = {view: {contentDOM: HTMLDivElement}}
     const Editor = React.forwardRef<EditorHandle, {contentAttributes: React.HTMLAttributes<HTMLDivElement>}>(
