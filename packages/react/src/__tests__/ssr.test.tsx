@@ -105,11 +105,14 @@ describe('server rendering', () => {
     expect(editor).toContain(`aria-labelledby="${labelId}"`)
   })
 
-  it('counts a Root-owned value in a composed field', () => {
+  it.each([
+    ['Root', {defaultValue: 'query'}, {}],
+    ['Input', {}, {defaultValue: 'query'}],
+  ])('counts a %s-owned value in a composed field', (_owner, rootProps, inputProps) => {
     const html = renderToString(
-      <TextInputParts.Root characterLimit={3} defaultValue="query">
+      <TextInputParts.Root characterLimit={3} {...rootProps}>
         <TextInputParts.InputGroup>
-          <TextInputParts.Input aria-label="Query" />
+          <TextInputParts.Input aria-label="Query" {...inputProps} />
         </TextInputParts.InputGroup>
         <TextInputParts.CharacterCounter />
       </TextInputParts.Root>,
@@ -137,5 +140,24 @@ describe('server rendering', () => {
     expect(describedBy).toContain('leading')
     const counterId = html.match(/id="([^"]*)"[^>]*>You can enter up to/)?.[1]
     expect(describedBy).toContain(counterId)
+  })
+
+  it('finds parts inside an InputGroup render element', () => {
+    const html = renderToString(
+      <TextInputParts.Root>
+        <TextInputParts.InputGroup
+          render={
+            <div>
+              <TextInputParts.Input aria-label="Find" />
+              <TextInputParts.TrailingVisual id="count">3 of 12</TextInputParts.TrailingVisual>
+            </div>
+          }
+        />
+      </TextInputParts.Root>,
+    )
+    expect(html.match(/<div[^>]*data-component="TextInput.InputGroup"[^>]*>/)?.[0]).toContain(
+      'data-trailing-visual="true"',
+    )
+    expect(html.match(/<input[^>]*aria-describedby="([^"]*)"/)?.[1]).toBe('count')
   })
 })
