@@ -117,4 +117,25 @@ describe('server rendering', () => {
     expect(html).toContain('2 characters over')
     expect(html).toContain('aria-invalid="true"')
   })
+
+  it('renders composed layout and descriptions on the server', () => {
+    const html = renderToString(
+      <TextInputParts.Root characterLimit={10}>
+        <TextInputParts.InputGroup>
+          <TextInputParts.LeadingVisual id="leading">Find</TextInputParts.LeadingVisual>
+          <TextInputParts.Input aria-label="Find" />
+          <TextInputParts.TrailingAction icon={XIcon} aria-label="Previous" />
+          <TextInputParts.TrailingAction icon={XIcon} aria-label="Next" />
+        </TextInputParts.InputGroup>
+        <TextInputParts.CharacterCounter />
+      </TextInputParts.Root>,
+    )
+    const group = html.match(/<span[^>]*data-component="TextInput.InputGroup"[^>]*>/)?.[0]
+    expect(group).toContain('data-leading-visual="true"')
+    expect(group).toContain('data-trailing-action="true"')
+    const describedBy = html.match(/<input[^>]*aria-describedby="([^"]*)"/)?.[1].split(' ')
+    expect(describedBy).toContain('leading')
+    const counterId = html.match(/id="([^"]*)"[^>]*>You can enter up to/)?.[1]
+    expect(describedBy).toContain(counterId)
+  })
 })

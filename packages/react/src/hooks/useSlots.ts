@@ -47,9 +47,12 @@ import type {SlotMarker} from '../utils/types'
  *              v
  *          slots[key] = child, slotsFound++
  *
- * Slot config supports two matcher styles:
+ * Slot config supports three matcher styles:
  *   1. Component reference:  { visual: LeadingVisual }
  *   2. Component + test fn:  { block: [Description, props => props.variant === 'block'] }
+ *   3. Every match:          { actions: [TrailingAction, {multiple: true}] }
+ *
+ * A multiple slot collects every matching child, in order, into an array.
  */
 
 // --- Types ---
@@ -58,8 +61,10 @@ import type {SlotMarker} from '../utils/types'
 type Props = any
 type ComponentMatcher = React.ElementType<Props>
 type ComponentAndPropsMatcher = [ComponentMatcher, (props: Props) => boolean]
+type MultipleMatcher = [ComponentMatcher, {multiple: true}]
+type Matcher = ComponentMatcher | ComponentAndPropsMatcher | MultipleMatcher
 
-export type SlotConfig = Record<string, ComponentMatcher | ComponentAndPropsMatcher>
+export type SlotConfig = Record<string, Matcher>
 
 type SlotElements<Config extends SlotConfig> = {
   [Property in keyof Config]: SlotValue<Config, Property>
@@ -67,21 +72,26 @@ type SlotElements<Config extends SlotConfig> = {
 
 type SlotValue<Config, Property extends keyof Config> = Config[Property] extends React.ElementType
   ? React.ReactElement<React.ComponentPropsWithoutRef<Config[Property]>, Config[Property]>
-  : Config[Property] extends readonly [
-        infer ElementType extends React.ElementType,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        infer _testFn,
-      ]
-    ? React.ReactElement<React.ComponentPropsWithoutRef<ElementType>, ElementType>
-    : never
+  : Config[Property] extends readonly [infer ElementType extends React.ElementType, {multiple: true}]
+    ? Array<React.ReactElement<React.ComponentPropsWithoutRef<ElementType>, ElementType>>
+    : Config[Property] extends readonly [
+          infer ElementType extends React.ElementType,
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          infer _testFn,
+        ]
+      ? React.ReactElement<React.ComponentPropsWithoutRef<ElementType>, ElementType>
+      : never
 
 // --- Matching ---
 
 /** Check if a child element matches a slot config entry, either by direct type comparison or slot symbol. */
-function childMatchesSlot(child: React.ReactElement, slotValue: ComponentMatcher | ComponentAndPropsMatcher): boolean {
+function childMatchesSlot(child: React.ReactElement, slotValue: Matcher): boolean {
   if (Array.isArray(slotValue)) {
-    const [component, testFn] = slotValue
-    return (child.type === component || isSlot(child, component as SlotMarker)) && testFn(child.props)
+    const [component, test] = slotValue
+    return (
+      (child.type === component || isSlot(child, component as SlotMarker)) &&
+      (typeof test !== 'function' || test(child.props))
+    )
   }
   return child.type === slotValue || isSlot(child, slotValue as SlotMarker)
 }
@@ -98,11 +108,18 @@ export function useSlots<Config extends SlotConfig>(
   const values = Object.values(config)
   const totalSlots = keys.length
 
-  // Initialize all slot keys to undefined so callers can check `slots.x === undefined`
+  // Initialize all slot keys so callers can check `slots.x === undefined`, or read an empty array for multiple slots
   const slots: Partial<SlotElements<Config>> = {} as Partial<SlotElements<Config>>
+  let singleSlots = 0
   for (let i = 0; i < totalSlots; i++) {
-    slots[keys[i]] = undefined
+    if (isMultiple(values[i])) {
+      slots[keys[i]] = [] as unknown as SlotValue<Config, keyof Config>
+    } else {
+      slots[keys[i]] = undefined
+      singleSlots++
+    }
   }
+  const hasMultiple = singleSlots !== totalSlots
 
   let slotsFound = 0
 
@@ -114,7 +131,7 @@ export function useSlots<Config extends SlotConfig>(
     }
 
     // Short-circuit: all slots filled, no more matching needed
-    if (slotsFound === totalSlots) {
+    if (!hasMultiple && slotsFound === totalSlots) {
       if (__DEV__ && warnIfDuplicate(child, keys, values, totalSlots)) {
         return
       }
@@ -135,6 +152,11 @@ export function useSlots<Config extends SlotConfig>(
 
     const slotKey = keys[matchedIndex]
 
+    if (isMultiple(values[matchedIndex])) {
+      ;(slots[slotKey] as React.ReactElement[]).push(child)
+      return
+    }
+
     // Duplicate: slot already filled by an earlier child
     if (slots[slotKey] !== undefined) {
       if (__DEV__) {
@@ -152,15 +174,15 @@ export function useSlots<Config extends SlotConfig>(
 
 // --- Helpers ---
 
+function isMultiple(slotValue: Matcher): slotValue is MultipleMatcher {
+  return Array.isArray(slotValue) && typeof slotValue[1] !== 'function'
+}
+
 /**
  * Find the first slot config entry matching this child.
  * Returns the config index, or -1 if no match.
  */
-function findMatchingSlot(
-  child: React.ReactElement,
-  values: Array<ComponentMatcher | ComponentAndPropsMatcher>,
-  totalSlots: number,
-): number {
+function findMatchingSlot(child: React.ReactElement, values: Array<Matcher>, totalSlots: number): number {
   for (let i = 0; i < totalSlots; i++) {
     if (childMatchesSlot(child, values[i])) return i
   }
@@ -175,7 +197,7 @@ function findMatchingSlot(
 function warnIfDuplicate(
   child: React.ReactElement,
   keys: Array<string | number | symbol>,
-  values: Array<ComponentMatcher | ComponentAndPropsMatcher>,
+  values: Array<Matcher>,
   totalSlots: number,
 ): boolean {
   for (let i = 0; i < totalSlots; i++) {
@@ -195,7 +217,7 @@ function warnIfDuplicate(
 function warnIfDisplayNameMatchesWithoutMarker(
   child: React.ReactElement,
   keys: Array<string | number | symbol>,
-  values: Array<ComponentMatcher | ComponentAndPropsMatcher>,
+  values: Array<Matcher>,
   totalSlots: number,
 ): void {
   const childType = child.type as {displayName?: string; name?: string} | string | undefined
