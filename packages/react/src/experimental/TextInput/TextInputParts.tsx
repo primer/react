@@ -72,7 +72,7 @@ export function TextInputRootImpl({
     slots.group && splitRenderChildren(slots.group.props.children, slots.group.props.render).children,
     {input: TextInputInput},
   )
-  const authoredValue = value ?? defaultValue ?? getAuthoredValue(groupSlots.input)
+  const authoredValue = getAuthoredValue({value, defaultValue}, groupSlots.input)
   const inputRef = React.useRef<HTMLElement | null>(null)
   const mounted = React.useRef(false)
   useIsomorphicLayoutEffect(() => {
@@ -183,16 +183,20 @@ function splitRenderChildren<Render>(children: React.ReactNode, render: Render) 
   }
 }
 
-// The value an Input element starts with, so the counter is right before it mounts.
+// The value an Input starts with, so the counter is right before it mounts. Input merges Root, then its own props,
+// then its render element's props, and a later prop replaces an earlier one even when it is `undefined`.
 function getAuthoredValue(
+  root: {value?: unknown; defaultValue?: unknown},
   element: React.ReactElement<{value?: unknown; defaultValue?: unknown; render?: unknown}> | undefined,
 ) {
-  if (!element) return undefined
-  const target = resolveRenderProp(element.props.render)
-  const targetProps = (
-    typeof target === 'function' ? undefined : getRenderElementProps(target as React.ReactElement)
-  ) as {value?: unknown; defaultValue?: unknown} | undefined
-  return targetProps?.value ?? targetProps?.defaultValue ?? element.props.value ?? element.props.defaultValue
+  const target = element && resolveRenderProp(element.props.render)
+  const targetProps = typeof target === 'function' ? undefined : getRenderElementProps(target as React.ReactElement)
+  let {value, defaultValue} = root
+  for (const layer of [element?.props, targetProps] as Array<{value?: unknown; defaultValue?: unknown} | undefined>) {
+    if (layer && 'value' in layer) value = layer.value
+    if (layer && 'defaultValue' in layer) defaultValue = layer.defaultValue
+  }
+  return value ?? defaultValue
 }
 
 // A part's ID comes from its render element, then its own `id`, then the ID Root generated for it.
