@@ -509,6 +509,15 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
     const disabled = targetProps?.disabled ?? props.disabled ?? context?.options.disabled
     const targetType = target && typeof target !== 'function' ? target.type : (Component ?? 'button')
     const nativeButton = typeof target !== 'function' && targetType === 'button'
+    const label = props['aria-label']
+    const tooltipLabel =
+      label &&
+      typeof render !== 'function' &&
+      !targetProps?.['aria-label'] &&
+      !targetProps?.['aria-labelledby'] &&
+      !disabled
+        ? label
+        : undefined
     const element = (
       <RenderPart
         type="button"
@@ -518,6 +527,7 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
         data-no-visuals="true"
         data-icon-only={Boolean(Icon && !props.children)}
         {...props}
+        aria-label={tooltipLabel ? undefined : label}
         aria-disabled={!nativeButton && disabled ? true : props['aria-disabled']}
         onClick={disabled ? event => event.preventDefault() : props.onClick}
         onAuxClick={disabled ? event => event.preventDefault() : props.onAuxClick}
@@ -545,15 +555,10 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
         {props.children ?? (Icon ? <Icon /> : null)}
       </RenderPart>
     )
-    const label = props['aria-label']
     return (
       <span className={clsx('TextInput-action', actionClasses.TextInputAction)} data-component="TextInput.Action">
-        {label &&
-        typeof render !== 'function' &&
-        !targetProps?.['aria-label'] &&
-        !targetProps?.['aria-labelledby'] &&
-        !disabled ? (
-          <Tooltip text={label} direction={tooltipDirection}>
+        {tooltipLabel ? (
+          <Tooltip text={tooltipLabel} type="label" direction={tooltipDirection}>
             {element}
           </Tooltip>
         ) : (
