@@ -11,6 +11,8 @@ import VisuallyHidden from '../_VisuallyHidden'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import Text from '../Text'
 import {clsx} from 'clsx'
+import {mergeIdRefs} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 export const DEFAULT_TEXTAREA_ROWS = 7
 export const DEFAULT_TEXTAREA_COLS = 30
@@ -106,6 +108,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ): ReactElement<any> => {
     const characterCountId = useId()
     const characterCountStaticMessageId = useId()
+    const consistentIdReferences = useConsistentIdReferences()
 
     // For uncontrolled usage we track the length of the textarea's content so the
     // character counter can be derived during render rather than synced from an
@@ -165,9 +168,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             }}
             {...rest}
             aria-describedby={
-              characterLimit
-                ? [characterCountStaticMessageId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined
-                : rest['aria-describedby']
+              consistentIdReferences
+                ? mergeIdRefs(rest['aria-describedby'], characterLimit ? characterCountStaticMessageId : undefined)
+                : // primer_react_consistent_id_references off: the character count goes first
+                  mergeIdRefs(characterLimit ? characterCountStaticMessageId : undefined, rest['aria-describedby'])
             }
           />
         </TextInputBaseWrapper>

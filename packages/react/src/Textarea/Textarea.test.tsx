@@ -5,6 +5,7 @@ import {render, fireEvent, act} from '@testing-library/react'
 import {describe, expect, it, vi, beforeEach, afterEach} from 'vitest'
 import classes from './TextArea.module.css'
 import {implementsClassName} from '../utils/testing'
+import {FeatureFlags} from '../FeatureFlags'
 import textInputClasses from '../internal/components/TextInputWrapper.module.css'
 import {SCREEN_READER_DELAY} from '../utils/character-counter'
 import {createRenderCounter} from '../utils/testing/profiler'
@@ -259,6 +260,30 @@ describe('Textarea', () => {
 
       expect(container.textContent).toContain('characters remaining')
       await expect.element(textarea).toHaveAttribute('aria-invalid', 'false')
+    })
+
+    it('lists consumer descriptions before the static message', async () => {
+      render(
+        <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+          <span id="note">Note</span>
+          <Textarea characterLimit={100} aria-describedby="note note" />
+        </FeatureFlags>,
+      )
+      const textarea = page.getByRole('textbox')
+      await expect.element(textarea).toHaveAccessibleDescription('Note You can enter up to 100 characters')
+      expect(textarea.element().getAttribute('aria-describedby')?.split(' ')).toHaveLength(2)
+    })
+
+    it('lists the static message first when primer_react_consistent_id_references is off', async () => {
+      render(
+        <>
+          <span id="note">Note</span>
+          <Textarea characterLimit={100} aria-describedby="note" />
+        </>,
+      )
+      await expect
+        .element(page.getByRole('textbox'))
+        .toHaveAccessibleDescription('You can enter up to 100 characters Note')
     })
 
     it('should have aria-describedby pointing to static message', () => {
