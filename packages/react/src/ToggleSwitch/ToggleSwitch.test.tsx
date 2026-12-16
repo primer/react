@@ -5,6 +5,7 @@ import {render, fireEvent} from '@testing-library/react'
 import ToggleSwitch from './'
 import {implementsClassName} from '../utils/testing'
 import classes from './ToggleSwitch.module.css'
+import {FeatureFlags} from '../FeatureFlags'
 
 const SWITCH_LABEL_TEXT = 'Switch label'
 
@@ -254,6 +255,33 @@ describe('ToggleSwitch', () => {
 
     expect(ref).toHaveBeenCalled()
     expect(ref).toHaveBeenCalledWith(expect.any(HTMLButtonElement))
+  })
+
+  it('only references the loading label while it is visible', async () => {
+    render(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <div id="switchLabel">Notifications</div>
+        <div id="switchNote">Sends email</div>
+        <ToggleSwitch aria-labelledby="switchLabel" aria-describedby="switchNote" />
+      </FeatureFlags>,
+    )
+    await expect.element(page.getByRole('button')).toHaveAttribute('aria-describedby', 'switchNote')
+  })
+
+  it('gives each switch its own loading label', async () => {
+    render(
+      <>
+        <div id="first">First</div>
+        <div id="second">Second</div>
+        <ToggleSwitch aria-labelledby="first" loadingLabelDelay={0} loading />
+        <ToggleSwitch aria-labelledby="second" loadingLabelDelay={0} loading />
+      </>,
+    )
+    const first = page.getByRole('button', {name: 'First'})
+    const second = page.getByRole('button', {name: 'Second'})
+    await expect.element(first).toHaveAttribute('aria-describedby')
+    await expect.element(second).toHaveAttribute('aria-describedby')
+    expect(first.element().getAttribute('aria-describedby')).not.toBe(second.element().getAttribute('aria-describedby'))
   })
 
   it('displays a loading label', async () => {
