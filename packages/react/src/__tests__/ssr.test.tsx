@@ -108,7 +108,8 @@ describe('server rendering', () => {
   it.each([
     ['Root', {defaultValue: 'query'}, {}],
     ['Input', {}, {defaultValue: 'query'}],
-  ])('counts a %s-owned value in a composed field', (_owner, rootProps, inputProps) => {
+    ['Input over Root', {defaultValue: 'q'}, {defaultValue: 'query'}],
+  ])('counts the value from %s in a composed field', (_owner, rootProps, inputProps) => {
     const html = renderToString(
       <TextInputParts.Root characterLimit={3} {...rootProps}>
         <TextInputParts.InputGroup>
