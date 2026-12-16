@@ -17,6 +17,8 @@ import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import {getCharacterCountState, SCREEN_READER_DELAY} from '../utils/character-counter'
 import {AriaStatus} from '../live-region'
 import Text from '../Text'
+import {mergeIdRefs} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 import {useMergedRefs} from '../hooks'
 
 export type TextInputNonPassthroughProps = {
@@ -160,14 +162,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     const leadingVisualId = useId()
     const trailingVisualId = useId()
     const loadingId = useId()
-
-    const inputDescribedBy =
-      clsx(
-        inputProps['aria-describedby'],
-        LeadingVisual && leadingVisualId,
-        TrailingVisual && trailingVisualId,
-        loading && loadingId,
-      ) || undefined
+    const consistentIdReferences = useConsistentIdReferences()
 
     const handleInputFocus = useCallback(
       (e: React.FocusEvent<HTMLInputElement>) => {
@@ -243,9 +238,22 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
             defaultValue={defaultValue}
             {...inputProps}
             aria-describedby={
-              characterLimit
-                ? [characterCountStaticMessageId, inputDescribedBy].filter(Boolean).join(' ') || undefined
-                : inputDescribedBy
+              consistentIdReferences
+                ? mergeIdRefs(
+                    inputProps['aria-describedby'],
+                    LeadingVisual ? leadingVisualId : undefined,
+                    TrailingVisual ? trailingVisualId : undefined,
+                    loading ? loadingId : undefined,
+                    characterLimit ? characterCountStaticMessageId : undefined,
+                  )
+                : // primer_react_consistent_id_references off: the character count goes first
+                  mergeIdRefs(
+                    characterLimit ? characterCountStaticMessageId : undefined,
+                    inputProps['aria-describedby'],
+                    LeadingVisual ? leadingVisualId : undefined,
+                    TrailingVisual ? trailingVisualId : undefined,
+                    loading ? loadingId : undefined,
+                  )
             }
             // TODO: next-major: Remove in favor of data-component="TextInput.Input"
             data-component={dataComponent ?? 'input'}
