@@ -122,6 +122,34 @@ export const CondensedItems = meta.story(() => (
   </Timeline>
 ))
 
+export const CondensedItemsOnMutedSurface = meta.story(() => (
+  <div className={classes.MutedSurface}>
+    <Timeline clipSidebar>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>First event</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>Middle event</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Body>Event without a badge</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>Last event</Timeline.Body>
+      </Timeline.Item>
+    </Timeline>
+  </div>
+))
+
 export const TimelineBreak = meta.story(() => (
   <Timeline>
     <Timeline.Item>
