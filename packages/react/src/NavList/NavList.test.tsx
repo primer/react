@@ -856,14 +856,16 @@ describe('NavList.ShowMoreItem with pages', () => {
   describe('NavList.Group', () => {
     it('renders the group heading outside of the nested list', () => {
       const {container} = render(
-        <NavList>
-          <NavList.Group aria-label="Project templates" data-testid="group">
-            <NavList.GroupHeading as="h2">Project templates</NavList.GroupHeading>
-            <NavList.Item href="#featured">Featured</NavList.Item>
-            <NavList.Item href="#recent">Recent</NavList.Item>
-            <NavList.Item href="#mine">Mine</NavList.Item>
-          </NavList.Group>
-        </NavList>,
+        <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+          <NavList>
+            <NavList.Group aria-label="Project templates" data-testid="group">
+              <NavList.GroupHeading as="h2">Project templates</NavList.GroupHeading>
+              <NavList.Item href="#featured">Featured</NavList.Item>
+              <NavList.Item href="#recent">Recent</NavList.Item>
+              <NavList.Item href="#mine">Mine</NavList.Item>
+            </NavList.Group>
+          </NavList>
+        </FeatureFlags>,
       )
 
       const group = container.querySelector('[data-testid="group"]')
@@ -875,7 +877,8 @@ describe('NavList.ShowMoreItem with pages', () => {
       expect(list?.children).toHaveLength(3)
       expect(list).not.toContainElement(heading)
       expect(heading.parentElement?.parentElement).toBe(group)
-      expect(list).toHaveAttribute('aria-labelledby', heading.id)
+      expect(list).not.toHaveAttribute('aria-labelledby')
+      expect(list).toHaveAttribute('aria-label', 'Project templates')
     })
 
     it('prefers a fragment-wrapped group heading over the title prop', () => {
