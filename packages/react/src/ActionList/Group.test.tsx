@@ -148,6 +148,36 @@ describe('ActionList.Group', () => {
     expect(list).toHaveAttribute('aria-label', 'Animals')
   })
 
+  it('lets aria-label replace the group heading label', async () => {
+    const {container} = HTMLRender(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <ActionList>
+          <ActionList.Group aria-label="Animals" data-test-id="ActionList.Group">
+            <ActionList.GroupHeading as="h2">Group Heading</ActionList.GroupHeading>
+            <ActionList.Item>Item</ActionList.Item>
+          </ActionList.Group>
+        </ActionList>
+      </FeatureFlags>,
+    )
+    const list = container.querySelector(`li[data-test-id='ActionList.Group'] > ul`)
+    expect(list).not.toHaveAttribute('aria-labelledby')
+    expect(list).toHaveAccessibleName('Animals')
+  })
+
+  it('keeps the group heading label when primer_react_consistent_id_references is off', async () => {
+    const {container} = HTMLRender(
+      <ActionList>
+        <ActionList.Group aria-label="Animals" data-test-id="ActionList.Group">
+          <ActionList.GroupHeading as="h2">Group Heading</ActionList.GroupHeading>
+          <ActionList.Item>Item</ActionList.Item>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    const list = container.querySelector(`li[data-test-id='ActionList.Group'] > ul`)
+    expect(list).toHaveAttribute('aria-labelledby')
+    expect(list).toHaveAccessibleName('Group Heading')
+  })
+
   describe('GroupHeading.TrailingAction (behind feature flag)', () => {
     it('renders GroupHeading.TrailingAction as a sibling of the heading element when the feature flag is enabled', async () => {
       HTMLRender(

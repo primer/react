@@ -17,6 +17,9 @@ import {clsx} from 'clsx'
 import {fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
 import {TooltipContext} from '../TooltipV2/TooltipContext'
+import {mergeIdRefs, resolveLabelledBy} from '../internal/utils/idRefs'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
+import {useMergedDescribedBy} from '../internal/hooks/useMergedDescribedBy'
 
 type ActionListSubItemProps = {
   children?: React.ReactNode
@@ -101,11 +104,19 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     groupId: _groupId,
     renderItem: _renderItem,
     handleAddItem: _handleAddItem,
-    ...props
+    ...propsWithIdRefs
   }: ActionListItemProps<As>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   forwardedRef: React.Ref<any>,
 ): JSX.Element => {
+  const consistentIdReferences = useConsistentIdReferences()
+  const {
+    'aria-labelledby': ariaLabelledByProp,
+    'aria-describedby': ariaDescribedByProp,
+    ...propsWithoutIdRefs
+  } = propsWithIdRefs
+  // primer_react_consistent_id_references off: consumer aria-labelledby and aria-describedby replace the item's own
+  const props = consistentIdReferences ? propsWithoutIdRefs : propsWithIdRefs
   const [partialSlots, childrenWithoutSlots] = useSlots(props.children, slotsConfig)
 
   const slots = {description: undefined, ...partialSlots}
@@ -227,22 +238,38 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   // Extract the variant prop value from the description slot component
   const descriptionVariant = slots.description?.props.variant ?? 'inline'
 
-  const hasTrailingVisualSlot = Boolean(slots.trailingVisual)
+  // Without a leading visual, a loading or inactive indicator replaces the trailing visual and renders with the
+  // generated id (see `VisualOrIndicator`).
+  const indicatorReplacesTrailingVisual =
+    Boolean(loading || (showInactiveIndicator && inactiveText)) && !slots.leadingVisual
+  const trailingVisualSlotId = slots.trailingVisual
+    ? indicatorReplacesTrailingVisual
+      ? trailingVisualId
+      : (slots.trailingVisual.props.id ?? trailingVisualId)
+    : undefined
   const hasDescriptionSlot = Boolean(slots.description)
+  const consumerLabel = props['aria-label']
 
-  const ariaLabelledBy = React.useMemo(() => {
-    const parts = [labelId]
-    if (hasTrailingVisualSlot) parts.push(trailingVisualId)
-    return parts.join(' ')
-  }, [labelId, hasTrailingVisualSlot, trailingVisualId])
+  const ariaLabelledBy = React.useMemo(
+    () =>
+      consistentIdReferences
+        ? resolveLabelledBy(
+            {'aria-label': consumerLabel, 'aria-labelledby': ariaLabelledByProp},
+            mergeIdRefs(labelId, trailingVisualSlotId),
+          )
+        : // primer_react_consistent_id_references off
+          mergeIdRefs(labelId, trailingVisualSlotId && trailingVisualId),
+    [consistentIdReferences, consumerLabel, ariaLabelledByProp, labelId, trailingVisualSlotId, trailingVisualId],
+  )
 
-  const ariaDescribedBy = React.useMemo(() => {
-    const parts: string[] = []
-    if (hasDescriptionSlot && descriptionVariant === 'block') parts.push(blockDescriptionId)
-    if (hasDescriptionSlot && descriptionVariant === 'inline') parts.push(inlineDescriptionId)
-    if (inactiveWarningId) parts.push(inactiveWarningId)
-    return parts.length > 0 ? parts.join(' ') : undefined
-  }, [hasDescriptionSlot, descriptionVariant, blockDescriptionId, inlineDescriptionId, inactiveWarningId])
+  const ariaDescribedBy = useMergedDescribedBy(
+    consistentIdReferences ? ariaDescribedByProp : undefined,
+    mergeIdRefs(
+      hasDescriptionSlot && descriptionVariant === 'block' && blockDescriptionId,
+      hasDescriptionSlot && descriptionVariant === 'inline' && inlineDescriptionId,
+      inactiveWarningId,
+    ),
+  )
 
   const menuItemProps = React.useMemo(
     () => ({
