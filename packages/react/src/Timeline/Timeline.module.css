@@ -267,18 +267,16 @@
       --timeline-rail-gap-start: -8px;
     }
 
-    /* stylelint-disable selector-pseudo-class-disallowed-list, selector-max-compound-selectors -- scoped to CSS Module, adjacent siblings with a badge only (github/github-ui#17224) */
-    &:where(:has(+ [data-condensed] > .TimelineBadgeWrapper))::before,
-    &:where(:has(+ .TimelineBreak + [data-condensed] > .TimelineBadgeWrapper))::before {
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings with a badge only (github/github-ui#17224) */
+    &:where(:has(+ [data-condensed] > .TimelineBadgeWrapper))::before {
       --timeline-rail-tail-gap: 8px;
     }
-    /* stylelint-enable selector-pseudo-class-disallowed-list, selector-max-compound-selectors */
 
-    /* Include the break's height to reach the next badge. */
+    /* A break between events means the history stopped and restarted, so
+       the line ends at the badge before it and starts again after it. */
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings only (github/github-ui#17224) */
     &:where(:has(+ .TimelineBreak + .TimelineItem))::before {
-      /* stylelint-disable-next-line primer/spacing -- break height plus half of the fixed 32px badge */
-      bottom: calc(-1 * (var(--base-size-24) + 16px));
+      content: none;
     }
   }
 
@@ -292,9 +290,6 @@
   }
 
   > .TimelineBreak {
-    /* Paint the separator beneath the positioned connector. */
-    position: static;
-    z-index: auto;
     box-sizing: border-box;
     margin-bottom: 0;
   }

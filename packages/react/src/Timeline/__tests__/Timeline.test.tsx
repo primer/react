@@ -137,7 +137,7 @@ describe('Timeline', () => {
     expect(item.getBoundingClientRect().top).toBe(list.getBoundingClientRect().top)
   })
 
-  it('connects badges across comments, mixed densities and a break while the timeline controls the tail', () => {
+  it('connects badges past comments and mixed densities, ends at a break, and lets the timeline control the tail', () => {
     const timeline = (showTrailingConnector: boolean, clipSidebar?: 'end') => (
       <Timeline showTrailingConnector={showTrailingConnector} clipSidebar={clipSidebar}>
         <Timeline.Item>
@@ -176,13 +176,12 @@ describe('Timeline', () => {
     }
 
     expect(items[1].getBoundingClientRect().top).toBe(separator.bottom)
-    // A connector can reach the next badge but be painted behind the break.
-    const badge = page.getByTestId('closed').element().getBoundingClientRect()
-    expect(document.elementFromPoint(badge.left + badge.width / 2, separator.top + separator.height / 2)).toBe(items[0])
-    for (const index of [0, 1]) {
-      expect(line(items[index]).start).toBeCloseTo(centers[index])
-      expect(line(items[index]).end).toBeCloseTo(centers[index + 1])
-    }
+    // A break means the history stopped: no line leaves the badge before it,
+    // and the next line starts at the badge after it.
+    expect(line(items[0]).content).toBe('none')
+    expect(line(items[1]).start).toBeCloseTo(centers[1])
+    expect(line(items[1]).start).toBeGreaterThan(separator.bottom)
+    expect(line(items[1]).end).toBeCloseTo(centers[2])
     expect(line(last).content).toBe('none')
     expect(getComputedStyle(last).paddingBottom).toBe('16px')
 
@@ -227,14 +226,13 @@ describe('Timeline', () => {
     expect(getComputedStyle(item).paddingBottom).toBe('0px')
   })
 
-  it('hides the connector behind transparent condensed badges, including after a break', () => {
+  it('hides the connector behind transparent condensed badges', () => {
     render(
       <Timeline showTrailingConnector>
         <Timeline.Item>
           <Timeline.Badge />
           <Timeline.Body>Closed</Timeline.Body>
         </Timeline.Item>
-        <Timeline.Break />
         <Timeline.Item condensed>
           <Timeline.Badge data-testid="reopened" />
           <Timeline.Body>Reopened</Timeline.Body>
@@ -330,7 +328,6 @@ describe('Timeline', () => {
             <Timeline.Badge data-testid="first" />
             <Timeline.Body>Closed</Timeline.Body>
           </Timeline.Item>
-          <Timeline.Break data-testid="break" />
           <Timeline.Item condensed>
             <Timeline.Badge data-testid="second" />
             <Timeline.Body>Reopened</Timeline.Body>
@@ -339,6 +336,7 @@ describe('Timeline', () => {
             <Timeline.Badge data-testid="third" />
             <Timeline.Body>Active</Timeline.Body>
           </Timeline.Item>
+          <Timeline.Break data-testid="break" />
         </Timeline>,
       )
       const center = (id: string) => {
