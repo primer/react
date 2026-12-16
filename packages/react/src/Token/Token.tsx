@@ -50,6 +50,8 @@ const Token = forwardRef((props, forwardedRef) => {
     ...rest
   } = props
   const hasMultipleActionTargets = isTokenInteractive(props) && Boolean(onRemove) && !hideRemoveButton
+  // When the token renders its own link or button, the remove control is a sibling and must stay keyboard focusable.
+  const hasSeparateRemoveButton = hasMultipleActionTargets && (as === 'a' || as === 'button')
   const onRemoveClick: MouseEventHandler = e => {
     e.stopPropagation()
     onRemove && onRemove()
@@ -88,8 +90,9 @@ const Token = forwardRef((props, forwardedRef) => {
           borderOffset={tokenBorderWidthPx}
           onClick={onRemoveClick}
           size={size}
-          isParentInteractive={isTokenInteractive(props)}
-          aria-hidden={hasMultipleActionTargets ? 'true' : 'false'}
+          isParentInteractive={isTokenInteractive(props) && !hasSeparateRemoveButton}
+          aria-label={hasSeparateRemoveButton && typeof text === 'string' ? `Remove ${text}` : undefined}
+          aria-hidden={hasMultipleActionTargets && !hasSeparateRemoveButton ? 'true' : 'false'}
         />
       ) : null}
     </TokenBase>
