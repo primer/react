@@ -229,12 +229,27 @@ export function resolveRenderProp(render: unknown): unknown {
   return count === 1 ? resolved : render
 }
 
-export function getRenderElementProps(renderElement: React.ReactElement | undefined): object | undefined {
+export function getRenderElement<Props extends object>(render: unknown): React.ReactElement<Props> | undefined {
+  const target = resolveRenderProp(render)
+  // This examines the explicit render target; its component can still be a wrapper.
+  // eslint-disable-next-line primer-local/element-type-check
+  return React.isValidElement<Props>(target) ? target : undefined
+}
+
+export function getRenderElementProps<Props>(
+  renderElement: React.ReactElement<Props> | undefined,
+): Omit<Props, 'ref'> | undefined {
   if (!renderElement) return undefined
   // Copy before deleting so React 18's warning getter for `props.ref` is never read.
-  const props: {ref?: unknown} = {...(renderElement.props as object)}
-  delete props.ref
+  const props = {...renderElement.props}
+  if (typeof props === 'object' && props !== null && 'ref' in props) delete props.ref
   return props
+}
+
+/** The children a part renders. A render element's own `children` replace the part's, matching RenderPart's prop merge. */
+export function getRenderedChildren(children: React.ReactNode, render: unknown): React.ReactNode {
+  const target = getRenderElementProps(getRenderElement<{children?: React.ReactNode}>(render))
+  return target && 'children' in target ? target.children : children
 }
 
 export function validateRenderProp(partName: string, asProp: unknown, render: unknown): void {

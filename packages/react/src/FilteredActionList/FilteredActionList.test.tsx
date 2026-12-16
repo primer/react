@@ -6,7 +6,6 @@ import {FilteredActionList} from '../FilteredActionList'
 import {FilteredActionListBodyLoader, FilteredActionListLoadingTypes} from './FilteredActionListLoaders'
 import {implementsClassName} from '../utils/testing'
 import classes from './FilteredActionList.module.css'
-import {FeatureFlags} from '../experimental'
 
 const items = [
   {text: 'Item 1', id: 1},
@@ -17,13 +16,9 @@ const items = [
 describe('FilteredActionList', () => {
   implementsClassName(props => <FilteredActionList items={items} onFilterChange={vi.fn()} {...props} />, classes.Root)
 
-  it.each([false, true])('calls the input focus handler with TextInput parts flag %s', async enabled => {
+  it('calls the provided input focus handler', async () => {
     const onFocus = vi.fn()
-    render(
-      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
-        <FilteredActionList items={items} onFilterChange={vi.fn()} textInputProps={{onFocus}} />
-      </FeatureFlags>,
-    )
+    render(<FilteredActionList items={items} onFilterChange={vi.fn()} textInputProps={{onFocus}} />)
 
     await userEvent.click(page.getByRole('combobox'))
 

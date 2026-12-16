@@ -104,22 +104,15 @@ export function useSlots<Config extends SlotConfig>(
   config: Config,
 ): [Partial<SlotElements<Config>>, React.ReactNode[]] {
   const rest: React.ReactNode[] = []
-  const keys = Object.keys(config) as Array<keyof Config>
+  const keys = Object.keys(config)
   const values = Object.values(config)
   const totalSlots = keys.length
 
   // Initialize all slot keys so callers can check `slots.x === undefined`, or read an empty array for multiple slots
-  const slots: Partial<SlotElements<Config>> = {} as Partial<SlotElements<Config>>
-  let singleSlots = 0
+  const slots: Record<string, React.ReactElement | React.ReactElement[] | undefined> = {}
   for (let i = 0; i < totalSlots; i++) {
-    if (isMultiple(values[i])) {
-      slots[keys[i]] = [] as unknown as SlotValue<Config, keyof Config>
-    } else {
-      slots[keys[i]] = undefined
-      singleSlots++
-    }
+    slots[keys[i]] = isMultiple(values[i]) ? [] : undefined
   }
-  const hasMultiple = singleSlots !== totalSlots
 
   let slotsFound = 0
 
@@ -130,8 +123,8 @@ export function useSlots<Config extends SlotConfig>(
       return
     }
 
-    // Short-circuit: all slots filled, no more matching needed
-    if (!hasMultiple && slotsFound === totalSlots) {
+    // Multiple slots never fill, so they keep scanning for more matches.
+    if (slotsFound === totalSlots) {
       if (__DEV__ && warnIfDuplicate(child, keys, values, totalSlots)) {
         return
       }
@@ -151,25 +144,26 @@ export function useSlots<Config extends SlotConfig>(
     }
 
     const slotKey = keys[matchedIndex]
+    const slot = slots[slotKey]
 
-    if (isMultiple(values[matchedIndex])) {
-      ;(slots[slotKey] as React.ReactElement[]).push(child)
+    if (Array.isArray(slot)) {
+      slot.push(child)
       return
     }
 
     // Duplicate: slot already filled by an earlier child
-    if (slots[slotKey] !== undefined) {
+    if (slot !== undefined) {
       if (__DEV__) {
         warning(true, `Found duplicate "${String(slotKey)}" slot. Only the first will be rendered.`)
       }
       return
     }
 
-    slots[slotKey] = child as SlotValue<Config, keyof Config>
+    slots[slotKey] = child
     slotsFound++
   })
 
-  return [slots, rest]
+  return [slots as Partial<SlotElements<Config>>, rest]
 }
 
 // --- Helpers ---

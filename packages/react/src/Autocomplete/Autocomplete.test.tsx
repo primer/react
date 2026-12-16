@@ -9,7 +9,6 @@ import BaseStyles from '../BaseStyles'
 import {implementsClassName} from '../utils/testing'
 import classes from './AutocompleteOverlay.module.css'
 import {AutocompleteContext} from './AutocompleteContext'
-import {FeatureFlags} from '../experimental'
 
 const mockItems = [
   {text: 'zero', id: '0'},
@@ -77,15 +76,13 @@ describe('Autocomplete', () => {
         .toBeInTheDocument()
     })
 
-    it.each([false, true])('calls onChange with TextInput parts flag %s', async enabled => {
+    it('calls onChange', async () => {
       const onChangeMock = vi.fn()
       render(
-        <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
-          <LabelledAutocomplete
-            inputProps={{onChange: onChangeMock}}
-            menuProps={{items: mockItems, selectedItemIds: [], ['aria-labelledby']: 'autocompleteLabel'}}
-          />
-        </FeatureFlags>,
+        <LabelledAutocomplete
+          inputProps={{onChange: onChangeMock}}
+          menuProps={{items: mockItems, selectedItemIds: [], ['aria-labelledby']: 'autocompleteLabel'}}
+        />,
       )
       const inputNode = page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL})
       expect(onChangeMock).not.toHaveBeenCalled()

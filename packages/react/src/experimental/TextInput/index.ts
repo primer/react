@@ -1,13 +1,10 @@
 import {TextInput as TextInputImpl} from './TextInput'
-import {
-  TextInputRoot,
-  TextInputInputGroup,
-  TextInputInput,
-  TextInputLeadingVisual,
-  TextInputTrailingVisual,
-  TextInputTrailingAction,
-  TextInputCharacterCounter,
-} from './TextInputParts'
+import {TextInputRoot} from './TextInputRoot'
+import {TextInputInputGroup} from './TextInputInputGroup'
+import {TextInputInput} from './TextInputInput'
+import {TextInputLeadingVisual, TextInputTrailingVisual} from './TextInputVisual'
+import {TextInputTrailingAction} from './TextInputTrailingAction'
+import {TextInputCharacterCounter} from './TextInputCharacterCounter'
 import LegacyTextInput from '../../TextInput/TextInput'
 
 export const TextInput = Object.assign(TextInputImpl, {
@@ -40,11 +37,9 @@ export const TextInput = Object.assign(TextInputImpl, {
 export type {TextInputProps} from './TextInput'
 export type {TextInputActionProps} from '../../TextInput'
 export type {TextInputState} from './TextInputContext'
-export type {
-  TextInputRootProps,
-  TextInputInputGroupProps,
-  TextInputInputProps,
-  TextInputVisualProps,
-  TextInputTrailingActionProps,
-  TextInputCharacterCounterProps,
-} from './TextInputParts'
+export type {TextInputRootProps} from './TextInputRoot'
+export type {TextInputInputGroupProps} from './TextInputInputGroup'
+export type {TextInputInputProps} from './TextInputInput'
+export type {TextInputVisualProps} from './TextInputVisual'
+export type {TextInputTrailingActionProps} from './TextInputTrailingAction'
+export type {TextInputCharacterCounterProps} from './TextInputCharacterCounter'
