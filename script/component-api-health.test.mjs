@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
-import {loadReport, renderSummary} from './component-api-report.mjs'
+import {componentSlug, loadReport, renderSummary} from './component-api-report.mjs'
 import {
   artifactPrefix,
   buildMeta,
@@ -97,6 +97,29 @@ test('lists documented, non-deprecated components that have their own directory'
     mkdirSync(path.join(head, 'packages/react/src/NewThing'), {recursive: true})
     writeFileSync(path.join(head, 'packages/react/src/NewThing/NewThing.docs.json'), '{"name":"NewThing"}')
     assert.deepEqual(await listComponents(head), [{name: 'NewThing', directory: 'packages/react/src/NewThing'}])
+  } finally {
+    rmSync(head, {recursive: true, force: true})
+  }
+})
+
+test('keeps the original grade identity and selects a colliding component by its docs ID', async () => {
+  const head = mkdtempSync(path.join(tmpdir(), 'component-api-head-'))
+  const stable = 'packages/react/src/Banner'
+  const experimental = 'packages/react/src/experimental/Banner'
+  try {
+    mkdirSync(path.join(head, stable), {recursive: true})
+    writeFileSync(path.join(head, stable, 'Banner.docs.json'), '{"name":"Banner","id":"banner","status":"alpha"}')
+    const [original] = await listComponents(head)
+    mkdirSync(path.join(head, experimental), {recursive: true})
+    writeFileSync(
+      path.join(head, experimental, 'Banner.docs.json'),
+      '{"name":"Banner","id":"banner_experimental","status":"draft"}',
+    )
+    const components = await listComponents(head)
+    assert.deepEqual(components, [original, {name: 'banner_experimental', directory: experimental}])
+    const [name] = touchedComponents(components, [`${experimental}/Banner.tsx`])
+    assert.equal(name, 'banner_experimental')
+    assert.notEqual(gradeArtifactName(componentSlug(name)), gradeArtifactName(componentSlug(original.name)))
   } finally {
     rmSync(head, {recursive: true, force: true})
   }

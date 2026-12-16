@@ -4,7 +4,7 @@ import {docsFiles} from './structure.mjs'
 
 // Parts and props for every docs.json from the built @primer/doc-gen
 // (`npm run build --workspace @primer/doc-gen`).
-const importPathEntries = {
+export const importPathEntries = {
   '@primer/react': 'main',
   '@primer/react/experimental': 'experimental',
   '@primer/react/next': 'next',
@@ -150,15 +150,12 @@ export async function runDocGen(repoRoot) {
   return {docGen: '@primer/doc-gen', exports: entryExports(program, repoRoot), components}
 }
 
-// The doc-gen record for a component: the one whose docs.json sits in the component directory
-// (repository-relative), then the one at the main entry.
+// Evidence must come from the selected directory, even if another entry exports the same name.
 export function docGenRecord(docGen, component, componentDir) {
-  const matches = (docGen?.components ?? []).filter(record => record.name === component && !record.error)
   return (
-    matches.find(record => componentDir && record.file.startsWith(`${componentDir}/`)) ??
-    matches.find(record => record.entry === 'main') ??
-    matches[0] ??
-    null
+    docGen?.components?.find(
+      record => record.name === component && !record.error && path.dirname(record.file) === componentDir,
+    ) ?? null
   )
 }
 

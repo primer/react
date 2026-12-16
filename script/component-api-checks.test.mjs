@@ -136,6 +136,44 @@ test('falls back to docs.json parts and flags missing exports', async () => {
   assert.equal((await rows('Hidden'))['EXPORT-01'].verdict, 'NOT MEASURED')
 })
 
+test('checks a colliding docs ID against its own source, doc-gen record, and harness results', async () => {
+  const component = 'banner_experimental'
+  const directory = 'packages/react/src/experimental/Banner'
+  write('Banner/Banner.docs.json', {name: 'Banner', id: 'banner'})
+  write('experimental/Banner/Banner.docs.json', {
+    name: 'Banner',
+    id: component,
+    importPath: '@primer/react/experimental',
+    subcomponents: [{name: 'Banner.Title'}],
+  })
+  const stable = docGenRecord('Banner', {parts: ['Action']})
+  const experimental = docGenRecord('Banner', {
+    file: `${directory}/Banner.docs.json`,
+    entry: 'experimental',
+    parts: ['Title'],
+  })
+  const docGen = {exports: {main: ['Banner'], experimental: ['Banner']}, components: [stable, experimental]}
+  const harnessReport = report([
+    {component: 'Banner', part: 'Banner', results: [{check: 'MERGE-REF', verdict: 'fail', detail: 'was dropped'}]},
+    {component, part: 'Banner', results: [{check: 'MERGE-REF', verdict: 'pass', detail: 'was forwarded'}]},
+  ])
+  const result = await check(component, {docGen, harnessReport})
+  assert.equal(result.component, component)
+  assert.equal(result.directory, directory)
+  assert.equal(result.partsSource, 'doc-gen')
+  assert.deepEqual(result.parts, [{name: 'Title'}])
+  const byId = Object.fromEntries(result.checks.map(row => [row.id, row]))
+  assert.equal(byId['STRUCTURE-01'].verdict, 'PASS')
+  assert.equal(byId['PARTS-STORY'].verdict, 'N/A')
+  assert.equal(byId['API-01'].verdict, 'PASS')
+  assert.equal(byId['EXPORT-01'].evidence, 'Exported from experimental.')
+
+  const fallback = await check(component, {docGen: {exports: {main: ['Banner']}, components: [stable]}})
+  assert.equal(fallback.partsSource, 'docs.json')
+  assert.deepEqual(fallback.parts, [{name: 'Title'}])
+  assert.equal(fallback.checks.find(row => row.id === 'EXPORT-01').verdict, 'GAP')
+})
+
 test('allows slot lookups and flags direct child mapping and disables for review', async () => {
   write('Widget/Widget.tsx', 'const slots = useSlots(children, {icon: Icon})\n')
   assert.equal((await rows('Widget'))['WRAPPER-SAFE'].verdict, 'PASS')

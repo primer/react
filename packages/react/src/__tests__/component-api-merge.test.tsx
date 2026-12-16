@@ -18,7 +18,7 @@ import * as deprecated from '../deprecated'
 // the root and each part docs.json lists, and grades parts from a `Default (With Parts)` story when the
 // component has one, and records what happened in the test's meta. The grader reads the
 // results from the Vitest JSON report, so the tests pass whatever the component does.
-// Set VITE_COMPONENT_API_HARNESS to a comma-separated list of components to grade others.
+// Set VITE_COMPONENT_API_HARNESS to a comma-separated list of component names or scorecard IDs.
 
 type HarnessResult = {
   check: string
@@ -34,6 +34,7 @@ declare module 'vitest' {
 
 type DocsProp = {name: string}
 type Docs = {
+  id?: string
   name: string
   status?: string
   importPath?: string
@@ -60,13 +61,19 @@ const entryPoints: Record<string, Record<string, unknown>> = {
   '@primer/react/deprecated': deprecated,
 }
 
-// The docs file and export the grader plans for: a current docs file wins over a deprecated one
-// with the same name, as in the check script, and its importPath picks the entry point.
 function resolveComponent(component: string, files: Record<string, Docs> = docsFiles) {
-  const matches = Object.entries(files).filter(([, docs]) => docs.name === component)
-  const docsEntry = matches.find(([, docs]) => docs.status !== 'deprecated') ?? matches.at(0)
-  const entry = docsEntry?.[1].importPath ? entryPoints[docsEntry[1].importPath] : undefined
-  const value = (entry ?? entries.find(exports => component in exports))?.[component]
+  const all = Object.keys(files)
+    .sort()
+    .map(file => [file, files[file]] as const)
+  const matches = all.filter(([, docs]) => docs.name === component)
+  const docsEntry =
+    matches.find(([, docs]) => docs.status !== 'deprecated') ??
+    matches.at(0) ??
+    all.find(([, docs]) => docs.id === component && docs.status !== 'deprecated')
+  const docs = docsEntry?.[1]
+  const name = docs?.name ?? component
+  const entry = docs?.importPath ? entryPoints[docs.importPath] : undefined
+  const value = (entry ?? entries.find(exports => name in exports))?.[name]
   return {docsEntry, value: value as Record<string, unknown> | undefined}
 }
 const isComponent = (value: unknown) =>
@@ -173,11 +180,11 @@ async function loadCases(): Promise<Array<StoryCase | {component: string; error:
       const docs = docsEntry[1]
       const documentsAs = (props?: DocsProp[]) => props?.some(prop => prop.name === 'as') ?? false
       const targets: Target[] = [
-        {name: component, type: value, documentsAs: documentsAs(docs.props), story: found.root},
+        {name: docs.name, type: value, documentsAs: documentsAs(docs.props), story: found.root},
       ]
       for (const part of docs.subcomponents ?? []) {
-        const type = value[part.name.slice(component.length + 1)]
-        if (!part.name.startsWith(`${component}.`) || !isComponent(type)) continue
+        const type = value[part.name.slice(docs.name.length + 1)]
+        if (!part.name.startsWith(`${docs.name}.`) || !isComponent(type)) continue
         targets.push({name: part.name, type, documentsAs: documentsAs(part.props), story: partStory})
       }
       return {component, targets}
@@ -476,6 +483,17 @@ describe('harness', () => {
   it('resolves a component from its current docs file and import path', () => {
     const {docsEntry, value} = resolveComponent('Tooltip')
     expect(docsEntry?.[0]).toContain('/TooltipV2/')
+    expect(value).toBe(next.Tooltip)
+  })
+
+  it('resolves a scorecard ID to the matching docs and entry point when two exports share a name', () => {
+    const files = {
+      '../Tooltip/Tooltip.docs.json': {name: 'Tooltip', importPath: '@primer/react/deprecated'},
+      '../TooltipV2/Tooltip.docs.json': {id: 'tooltip_v2', name: 'Tooltip', importPath: '@primer/react/next'},
+    }
+    expect(resolveComponent('Tooltip', files).value).toBe(deprecated.Tooltip)
+    const {docsEntry, value} = resolveComponent('tooltip_v2', files)
+    expect(docsEntry?.[0]).toBe('../TooltipV2/Tooltip.docs.json')
     expect(value).toBe(next.Tooltip)
   })
 
