@@ -157,7 +157,7 @@ export const TrailingAction = meta.story(() => <Button trailingAction={TriangleD
 export const Block = meta.story(() => <Button block>Default</Button>)
 
 export const Disabled = meta.story(() => (
-  <div style={{display: 'flex', flexDirection: 'row', gap: '1rem'}}>
+  <div style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: '1rem'}}>
     <Button disabled>Default</Button>
     <Button variant="primary" disabled>
       Primary
