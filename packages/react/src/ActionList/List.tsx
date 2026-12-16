@@ -11,6 +11,7 @@ import {clsx} from 'clsx'
 import classes from './ActionList.module.css'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useFeatureFlag} from '../FeatureFlags'
+import {useConsistentIdReferences} from '../internal/hooks/useConsistentIdReferences'
 
 const UnwrappedList = <As extends React.ElementType = 'ul'>(
   props: ActionListProps<As>,
@@ -32,6 +33,7 @@ const UnwrappedList = <As extends React.ElementType = 'ul'>(
   })
 
   const headingId = useId()
+  const consistentIdReferences = useConsistentIdReferences()
 
   /** if list is inside a Menu, it will get a role from the Menu */
   const {
@@ -106,7 +108,12 @@ const UnwrappedList = <As extends React.ElementType = 'ul'>(
       <Component
         className={clsx(classes.ActionList, className)}
         role={listRole}
-        aria-labelledby={ariaLabelledBy}
+        aria-labelledby={
+          consistentIdReferences && restProps['aria-label']
+            ? undefined
+            : // primer_react_consistent_id_references off: a consumer aria-label doesn't replace the heading
+              ariaLabelledBy
+        }
         ref={mergedRef}
         data-component="ActionList"
         data-dividers={showDividers}
