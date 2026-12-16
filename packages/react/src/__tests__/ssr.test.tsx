@@ -8,6 +8,8 @@ import Portal from '../Portal'
 import Breadcrumbs from '../Breadcrumbs'
 import TextInput from '../TextInput/TextInputRollout'
 import {FeatureFlags} from '../FeatureFlags'
+import FormControl from '../FormControl'
+import {TextInput as TextInputParts} from '../experimental/TextInput'
 import {SearchIcon, XIcon} from '@primer/octicons-react'
 
 describe('server rendering', () => {
@@ -84,5 +86,35 @@ describe('server rendering', () => {
         ),
       )
     expect(render(true)).toEqual(render(false))
+  })
+
+  it('renders a composed custom editor with its FormControl label', () => {
+    const html = renderToString(
+      <FormControl>
+        <FormControl.Label>Query</FormControl.Label>
+        <TextInputParts.Root>
+          <TextInputParts.InputGroup>
+            <TextInputParts.Input as="div" role="textbox" contentEditable />
+          </TextInputParts.InputGroup>
+        </TextInputParts.Root>
+      </FormControl>,
+    )
+    const labelId = html.match(/<label[^>]* id="([^"]+)"/)?.[1]
+    expect(labelId).toBeDefined()
+    const editor = html.match(/<div[^>]*role="textbox"[^>]*>/)?.[0]
+    expect(editor).toContain(`aria-labelledby="${labelId}"`)
+  })
+
+  it('counts a Root-owned value in a composed field', () => {
+    const html = renderToString(
+      <TextInputParts.Root characterLimit={3} defaultValue="query">
+        <TextInputParts.InputGroup>
+          <TextInputParts.Input aria-label="Query" />
+        </TextInputParts.InputGroup>
+        <TextInputParts.CharacterCounter />
+      </TextInputParts.Root>,
+    )
+    expect(html).toContain('2 characters over')
+    expect(html).toContain('aria-invalid="true"')
   })
 })
