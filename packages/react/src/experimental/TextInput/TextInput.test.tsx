@@ -352,6 +352,20 @@ describe('experimental TextInput', () => {
     await expect.element(page.getByRole('status')).toHaveTextContent('Copied')
   })
 
+  it('labels a custom action with its tooltip without repeating the name as a description', async () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Value" />
+          <TextInput.TrailingAction as="button" icon={SearchIcon} aria-label="Clear" />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    const button = page.getByRole('button', {name: 'Clear', exact: true})
+    await expect.element(button).toBeInTheDocument()
+    await expect.element(button).not.toHaveAccessibleDescription('Clear')
+  })
+
   it.each([
     {owner: 'root', controlled: false},
     {owner: 'root', controlled: true},
