@@ -54,9 +54,10 @@ selection and persistence logic.
 - Replace item children with `items`, using `text`, `leadingVisual`, and other
   supported item fields. Keep domain data in an item's `item` field if needed.
 - Replace `selectionVariant` with the shape of `selected`: an object or
-  `undefined` for single selection, an array for multiple selection. Stable
-  single selection commits immediately; do not assume the experimental
-  single-select save step remains.
+  `undefined` for single selection, an array for multiple selection. With
+  stable single selection, anchored panels commit immediately. For
+  `variant="modal"`, choosing an item stages the selection, Save commits it,
+  and Cancel discards it.
 - Control opening with `open` and `onOpenChange`. Do not simply rename
   `onSubmit`: `onOpenChange` runs for opening and several closing gestures.
   Preserve when changes are saved or discarded, and handle cancellation.
