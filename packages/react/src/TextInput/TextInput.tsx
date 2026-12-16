@@ -3,7 +3,9 @@ import React, {useCallback, useState, useId, useRef} from 'react'
 import {isValidElementType} from 'react-is'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 import {clsx} from 'clsx'
-import {TextInputCounter} from '../internal/components/TextInputCounter'
+import {AlertFillIcon} from '@primer/octicons-react'
+
+import classes from './TextInput.module.css'
 import TextInputInnerVisualSlot from '../internal/components/TextInputInnerVisualSlot'
 import type {Merge} from '../utils/types'
 import type {StyledWrapperProps} from '../internal/components/TextInputWrapper'
@@ -11,7 +13,10 @@ import TextInputWrapper from '../internal/components/TextInputWrapper'
 import TextInputAction from '../internal/components/TextInputInnerAction'
 import UnstyledTextInput from '../internal/components/UnstyledTextInput'
 import VisuallyHidden from '../_VisuallyHidden'
-import {getCharacterCountState} from '../utils/character-counter'
+import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
+import {getCharacterCountState, SCREEN_READER_DELAY} from '../utils/character-counter'
+import {AriaStatus} from '../live-region'
+import Text from '../Text'
 import {useMergedRefs} from '../hooks'
 
 export type TextInputNonPassthroughProps = {
@@ -262,12 +267,31 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
           {trailingAction}
         </TextInputWrapper>
         {characterLimit && (
-          <TextInputCounter
-            limit={characterLimit}
-            counter={counter}
-            id={characterCountId}
-            messageId={characterCountStaticMessageId}
-          />
+          <>
+            {/* The remaining-count message is derived in render and announced
+                (debounced) by AriaStatus via a shared live region, so it never
+                triggers an extra React commit while typing. */}
+            <AriaStatus
+              announceOnShow={false}
+              delayMs={SCREEN_READER_DELAY}
+              className={visuallyHiddenClasses.InternalVisuallyHidden}
+            >
+              {counter?.message}
+            </AriaStatus>
+            <VisuallyHidden id={characterCountStaticMessageId}>
+              You can enter up to {characterLimit} {characterLimit === 1 ? 'character' : 'characters'}
+            </VisuallyHidden>
+            <Text
+              aria-hidden="true"
+              id={characterCountId}
+              size="small"
+              className={clsx(classes.CharacterCounter, isOverLimit && classes['CharacterCounter--error'])}
+              data-component="TextInput.CharacterCounter"
+            >
+              {isOverLimit && <AlertFillIcon size={16} />}
+              {counter?.message}
+            </Text>
+          </>
         )}
       </>
     )
