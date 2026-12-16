@@ -35,6 +35,8 @@ export interface SegmentedControlButtonOwnProps {
   count?: number | string
   /** Identifies this segment when the control uses value-based selection. */
   value?: React.ButtonHTMLAttributes<HTMLButtonElement>['value']
+  /** Class name(s) applied to the interactive button element inside the list item. */
+  className?: string
   /**
    * Called after selection handling, for both the inline button and its responsive menu item.
    * `preventDefault()` skips later render-target handlers and prevents menu dismissal, but does not undo selection.

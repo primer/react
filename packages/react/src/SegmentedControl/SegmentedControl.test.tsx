@@ -824,6 +824,7 @@ describe('SegmentedControl parts', () => {
     const buttonRef = createRef<HTMLButtonElement>()
     const targetButtonRef = createRef<HTMLButtonElement>()
     const calls: string[] = []
+    let shouldCancel = false
     render(
       <SegmentedControl
         aria-label="File view"
@@ -839,7 +840,7 @@ describe('SegmentedControl parts', () => {
           style={{color: 'blue', fontWeight: 600}}
           onClick={event => {
             calls.push('part')
-            event.preventDefault()
+            if (shouldCancel) event.preventDefault()
           }}
           render={
             <button
@@ -867,8 +868,19 @@ describe('SegmentedControl parts', () => {
     expect(buttonRef.current?.style.color).toBe('red')
     expect(buttonRef.current?.style.fontWeight).toBe('600')
     await userEvent.click(raw)
-    expect(calls).toEqual(['change', 'part'])
+    expect(calls).toEqual(['change', 'part', 'target'])
     await expect.element(raw).toHaveAttribute('aria-pressed', 'true')
+    calls.length = 0
+    shouldCancel = true
+    await userEvent.click(raw)
+    expect(calls).toEqual(['change', 'part'])
+
+    const preview = page.getByRole('button', {name: 'Preview'})
+    await userEvent.tab({shift: true})
+    expect(preview.element()).toHaveFocus()
+    await userEvent.keyboard(' ')
+    await expect.element(preview).toHaveAttribute('aria-pressed', 'true')
+    expect(preview.element()).toHaveFocus()
   })
 
   it('preserves list items when composing links, icon buttons, dividers, and actions', async () => {

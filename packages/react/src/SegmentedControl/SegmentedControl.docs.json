@@ -140,6 +140,10 @@
           "derive": true
         },
         {
+          "name": "className",
+          "derive": true
+        },
+        {
           "name": "onClick",
           "derive": true
         },
@@ -238,6 +242,10 @@
     },
     {
       "name": "SegmentedControl.Divider",
+      "passthrough": {
+        "element": "li",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li"
+      },
       "props": [
         {
           "name": "ref",
@@ -265,6 +273,10 @@
     },
     {
       "name": "SegmentedControl.Action",
+      "passthrough": {
+        "element": "button",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
+      },
       "props": [
         {
           "name": "ref",
@@ -279,6 +291,10 @@
           "name": "render",
           "derive": true,
           "description": "Customize the inline action button. On dropdown layouts a separate menu item uses `label`, `icon`, `disabled`, `loading`, and `onClick`. Cannot be combined with `as`."
+        },
+        {
+          "name": "className",
+          "derive": true
         },
         {
           "name": "label",

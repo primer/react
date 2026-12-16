@@ -40,6 +40,10 @@ export interface SegmentedControlActionOwnProps {
    * @default false
    */
   loading?: boolean
+  /**
+   * Class name(s) applied to the inline action button.
+   */
+  className?: string
 }
 
 interface ActionState {
