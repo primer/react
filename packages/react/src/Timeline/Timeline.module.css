@@ -21,6 +21,9 @@
 
       &:where([data-condensed])::before {
         top: var(--base-size-12);
+
+        /* The clipped rail starts 4px below the top of the badge. */
+        --timeline-rail-gap-start: calc(-1 * var(--base-size-4));
       }
 
       &:where([data-condensed]) .TimelineItemAvatar {
@@ -43,10 +46,18 @@
 }
 
 .TimelineItem {
+  --timeline-missing-badge-space: 0px;
+
   position: relative;
   display: flex;
   padding: var(--base-size-16) 0;
   margin-left: var(--base-size-16);
+
+  /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to direct Timeline item children */
+  &:where(:has(> .TimelineBody):not(:has(> .TimelineBadgeWrapper))) {
+    /* 32px badge - 15px rail overlap + 8px gap */
+    --timeline-missing-badge-space: calc(var(--base-size-32) - 15px + var(--base-size-8));
+  }
 
   &::before {
     position: absolute;
@@ -68,6 +79,20 @@
       padding-bottom: var(--base-size-16);
     }
 
+    /* Cut the gap in the rail so the surface behind the badge shows through. */
+    /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to a direct child in this CSS Module */
+    &:has(> .TimelineBadgeWrapper)::before {
+      --timeline-rail-gap-start: calc(var(--base-size-4) + var(--base-size-8));
+      --timeline-rail-gap-end: calc(var(--timeline-rail-gap-start) + 16px);
+
+      mask-image: linear-gradient(
+        to bottom,
+        #000 var(--timeline-rail-gap-start),
+        transparent var(--timeline-rail-gap-start) var(--timeline-rail-gap-end),
+        #000 var(--timeline-rail-gap-end)
+      );
+    }
+
     .TimelineBadge {
       height: 16px;
       margin-top: var(--base-size-8);
@@ -75,6 +100,10 @@
       color: var(--fgColor-muted);
       background-color: var(--bgColor-default);
       border: 0;
+    }
+
+    > :where(.TimelineBadgeWrapper) > .TimelineBadge {
+      background-color: transparent;
     }
 
     .TimelineItemAvatar {
@@ -166,6 +195,8 @@
   max-width: 100%;
   /* stylelint-disable-next-line primer/spacing */
   margin-top: calc(var(--base-size-4) + 1px);
+  /* stylelint-disable-next-line primer/spacing -- match the space occupied by the badge */
+  margin-inline-start: var(--timeline-missing-badge-space, 0);
   font-size: var(--text-body-size-medium);
   color: var(--fgColor-muted);
   flex: auto;
@@ -224,6 +255,8 @@
     /* Reset flex-row auto-push; the wrapped row sits under Body. */
     margin-top: var(--base-size-8);
     margin-left: 0;
+    /* stylelint-disable-next-line primer/spacing -- align wrapped actions with the body */
+    margin-inline-start: var(--timeline-missing-badge-space, 0);
     justify-content: flex-start;
     min-height: 0;
   }

@@ -10,8 +10,10 @@ const meta = preview.meta({
     'Blankslate.Visual': Blankslate.Visual,
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
+    'Blankslate.Actions': Blankslate.Actions,
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
-    'Blankslate.SecondaryAction': Blankslate.SecondaryAction,
+    'Blankslate.DefaultAction': Blankslate.DefaultAction,
+    'Blankslate.Link': Blankslate.Link,
   },
 })
 
@@ -26,14 +28,14 @@ export const Default = meta.story(() => (
       document software better, together.
     </Blankslate.Description>
     <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction>
-    <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more about wikis</Blankslate.Link>
   </Blankslate>
 ))
 
 export const Playground = meta
-  .type<{args: ComponentProps<typeof Blankslate> & {primaryAction: boolean; secondaryAction: boolean}}>()
+  .type<{args: ComponentProps<typeof Blankslate> & {primaryAction: boolean; defaultAction: boolean; link: boolean}}>()
   .story({
-    render: ({primaryAction, secondaryAction, ...rest}) => (
+    render: ({primaryAction, defaultAction, link, ...rest}) => (
       <Blankslate {...rest}>
         <Blankslate.Visual>
           <BookIcon size="medium" />
@@ -43,10 +45,11 @@ export const Playground = meta
           Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
           document software better, together.
         </Blankslate.Description>
-        {primaryAction ? <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction> : null}
-        {secondaryAction ? (
-          <Blankslate.SecondaryAction href="#">Learn more about wikis</Blankslate.SecondaryAction>
-        ) : null}
+        <Blankslate.Actions>
+          {primaryAction ? <Blankslate.PrimaryAction href="#">Create the first page</Blankslate.PrimaryAction> : null}
+          {defaultAction ? <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction> : null}
+          {link ? <Blankslate.Link href="#">Learn more about wikis</Blankslate.Link> : null}
+        </Blankslate.Actions>
       </Blankslate>
     ),
     args: {
@@ -55,7 +58,8 @@ export const Playground = meta
       spacious: false,
       size: 'medium',
       primaryAction: true,
-      secondaryAction: true,
+      defaultAction: false,
+      link: true,
     },
     argTypes: {
       size: {
