@@ -707,3 +707,43 @@ test('single slot config short-circuits after first match', () => {
     ]
   `)
 })
+
+test('multiple slots collect every match in order', () => {
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const calls: Array<
+    ReturnType<typeof useSlots<{a: [typeof TestComponentA, {multiple: true}]; b: typeof TestComponentB}>>
+  > = []
+  const children = [
+    <TestComponentA key="a1">A1</TestComponentA>,
+    <TestComponentB key="b">B</TestComponentB>,
+    <WrappedTestComponentA key="a2" />,
+    <div key="rest">Rest</div>,
+  ]
+
+  function TestComponent() {
+    calls.push(useSlots(children, {a: [TestComponentA, {multiple: true}], b: TestComponentB}))
+    return null
+  }
+
+  render(<TestComponent />)
+
+  const [slots, rest] = calls[0]
+  expect(slots.a).toEqual([children[0], children[2]])
+  expect(slots.b).toBe(children[1])
+  expect(rest).toEqual([children[3]])
+  expect(warnSpy).not.toHaveBeenCalled()
+  warnSpy.mockRestore()
+})
+
+test('multiple slots are empty arrays when nothing matches', () => {
+  const calls: Array<ReturnType<typeof useSlots<{a: [typeof TestComponentA, {multiple: true}]}>>> = []
+
+  function TestComponent() {
+    calls.push(useSlots(<div />, {a: [TestComponentA, {multiple: true}]}))
+    return null
+  }
+
+  render(<TestComponent />)
+
+  expect(calls[0][0].a).toEqual([])
+})
