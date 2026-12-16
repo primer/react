@@ -124,6 +124,57 @@ export const CondensedItems = meta.story(() => (
   </Timeline>
 ))
 
+export const CondensedItemsOnMutedSurface = meta.story(() => (
+  <div className={classes.MutedSurface}>
+    <Timeline clipSidebar>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>First event</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>Middle event</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Body>Event without a badge</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>Last event</Timeline.Body>
+      </Timeline.Item>
+    </Timeline>
+  </div>
+))
+
+export const ItemWithoutBadge = meta.story(() => (
+  <Timeline>
+    <Timeline.Item>
+      <Timeline.Badge>
+        <GitCommitIcon aria-label="Commit" />
+      </Timeline.Badge>
+      <Timeline.Body>Event with a badge</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Item>
+      <Timeline.Body>Event without a badge</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Item condensed>
+      <Timeline.Badge>
+        <GitCommitIcon aria-label="Commit" />
+      </Timeline.Badge>
+      <Timeline.Body>Condensed event with a badge</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Item condensed>
+      <Timeline.Body>Condensed event without a badge</Timeline.Body>
+    </Timeline.Item>
+  </Timeline>
+))
+
 export const TimelineBreak = meta.story(() => (
   <Timeline>
     <Timeline.Item>

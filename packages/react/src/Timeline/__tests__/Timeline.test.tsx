@@ -227,6 +227,64 @@ describe('Timeline', () => {
     expect(getComputedStyle(item).paddingBottom).toBe('0px')
   })
 
+  it('hides the connector behind transparent condensed badges, including after a break', () => {
+    render(
+      <Timeline showTrailingConnector>
+        <Timeline.Item>
+          <Timeline.Badge />
+          <Timeline.Body>Closed</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Break />
+        <Timeline.Item condensed>
+          <Timeline.Badge data-testid="reopened" />
+          <Timeline.Body>Reopened</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item condensed>
+          <Timeline.Badge data-testid="commit" />
+          <Timeline.Body>Commit</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>,
+    )
+    const items = page.getByRole('listitem').elements()
+    const probe = document.body.appendChild(document.createElement('div'))
+    const rail = (item: Element) => {
+      const style = getComputedStyle(item, '::before')
+      const top = item.getBoundingClientRect().top + Number.parseFloat(style.top)
+      // Custom properties keep their calc() text, so let the browser resolve them.
+      const value = (name: string) => {
+        probe.style.marginTop = style.getPropertyValue(name) || '0px'
+        return Number.parseFloat(getComputedStyle(probe).marginTop)
+      }
+      return {
+        top,
+        end: top + Number.parseFloat(style.height),
+        gapStart: value('--timeline-rail-gap-start'),
+        gapEnd: value('--timeline-rail-gap-end'),
+        tailGap: value('--timeline-rail-tail-gap'),
+      }
+    }
+    const badge = (id: string) => page.getByTestId(id).element().getBoundingClientRect()
+
+    // Each line's last segment is cut where it enters the next condensed badge.
+    for (const [index, id] of [
+      [0, 'reopened'],
+      [1, 'commit'],
+    ] as const) {
+      const line = rail(items[index])
+      expect(line.end - line.tailGap).toBeCloseTo(badge(id).top)
+    }
+    // Each condensed line is cut over its own badge, as main does for the legacy rail.
+    for (const [index, id] of [
+      [1, 'reopened'],
+      [2, 'commit'],
+    ] as const) {
+      const line = rail(items[index])
+      expect(line.top + line.gapStart).toBeCloseTo(badge(id).top)
+      expect(line.top + line.gapEnd).toBeCloseTo(badge(id).bottom)
+    }
+    probe.remove()
+  })
+
   it('connects the previous last badge to a newly appended event', () => {
     const timeline = (reopened: boolean) => (
       <Timeline showTrailingConnector={reopened}>
@@ -332,6 +390,30 @@ describe('Timeline.Badge', () => {
 
 describe('Timeline.Body', () => {
   implementsClassName(Timeline.Body, classes.TimelineBody)
+
+  it.each([false, true])('aligns with badged items when the item has no badge (condensed: %s)', condensed => {
+    render(
+      <Timeline>
+        <Timeline.Item condensed={condensed}>
+          <Timeline.Badge>B</Timeline.Badge>
+          <Timeline.Avatar>A</Timeline.Avatar>
+          <Timeline.Body data-testid="with-badge">Event with a badge</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item condensed={condensed} data-testid="item-without-badge">
+          <Timeline.Body data-testid="without-badge">Event without a badge</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>,
+    )
+
+    const withBadge = page.getByTestId('with-badge').element().getBoundingClientRect()
+    const withoutBadge = page.getByTestId('without-badge').element().getBoundingClientRect()
+    expect(withoutBadge.left).toBeCloseTo(withBadge.left, 0)
+
+    const rail = getComputedStyle(page.getByTestId('item-without-badge').element(), '::before')
+    expect(rail.display).toBe('block')
+    expect(rail.top).toBe('0px')
+    expect(rail.bottom).toBe('0px')
+  })
 })
 
 describe('Timeline.Break', () => {
@@ -340,6 +422,25 @@ describe('Timeline.Break', () => {
 
 describe('Timeline.Actions', () => {
   implementsClassName(Timeline.Actions, classes.TimelineItemActions)
+
+  it.each([false, true])('aligns wrapped actions with the body in a narrow timeline (has badge: %s)', hasBadge => {
+    render(
+      <Timeline style={{width: 320}}>
+        <Timeline.Item condensed>
+          {hasBadge && <Timeline.Badge>B</Timeline.Badge>}
+          <Timeline.Actions>
+            <button type="button">View details</button>
+          </Timeline.Actions>
+          <Timeline.Body>Example event</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>,
+    )
+
+    const body = page.getByText('Example event').element().getBoundingClientRect()
+    const action = page.getByRole('button', {name: 'View details'}).element().getBoundingClientRect()
+    expect(action.top).toBeGreaterThan(body.bottom)
+    expect(action.left).toBeCloseTo(body.left, 0)
+  })
 
   it('renders children', async () => {
     render(

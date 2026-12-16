@@ -56,6 +56,11 @@ describe('sorting', () => {
     ])('%s', (_name, options) => {
       expect(options.input.sort(alphanumeric)).toEqual(options.sorted)
     })
+
+    test('equal values compare as equal', () => {
+      expect(alphanumeric('test-123', 'test-123')).toBe(0)
+      expect(alphanumeric('', '')).toBe(0)
+    })
   })
 
   describe('basic', () => {
