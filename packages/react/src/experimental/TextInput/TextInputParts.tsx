@@ -192,6 +192,12 @@ export type TextInputInputGroupProps<As extends React.ElementType = 'span'> = Po
   As
 >
 
+function withoutDataComponent<Props extends object>(props: Props) {
+  const rest: Props & {'data-component'?: string} = {...props}
+  delete rest['data-component']
+  return rest
+}
+
 const interactiveSelector = 'button, a, input, textarea, select, [contenteditable], [tabindex]'
 
 // Clicks on other controls in the group, such as an editor's search field, and in portaled content keep their focus.
@@ -199,7 +205,7 @@ function clickedOtherControl(event: React.MouseEvent<HTMLElement>, input: HTMLEl
   const group = event.currentTarget
   if (!(event.target instanceof Node) || !group.contains(event.target)) return true
   const control = event.target instanceof Element ? event.target.closest(interactiveSelector) : null
-  return control !== null && control !== input && group.contains(control)
+  return control !== null && control !== input && control !== group && group.contains(control)
 }
 
 export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputInputGroupProps>(
@@ -234,8 +240,9 @@ export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputIn
           <RenderPart
             {...mergeProps(
               {
-                ...wrapperProps,
-                'data-component': configured ? 'TextInput' : 'TextInput.InputGroup',
+                // The configured wrapper keeps its `data-component` in the legacy attribute order. RenderPart adds the
+                // composed selector only to targets that can receive it.
+                ...(configured ? wrapperProps : withoutDataComponent(wrapperProps)),
                 'aria-busy': state.loading,
                 'data-composed': configured ? undefined : true,
                 onClick: (event: React.MouseEvent<HTMLElement>) => {
@@ -253,12 +260,14 @@ export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputIn
               as: Component,
               render,
               state,
-              // The configured wrapper props already carry `data-component` in the legacy attribute order.
               dataComponent: configured ? null : undefined,
             }}
           />
         )}
       >
+        {!configured && state.loading ? (
+          <VisuallyHidden id={context.loadingId}>{options.loaderText ?? 'Loading'}</VisuallyHidden>
+        ) : null}
         {!configured && leadingLoading && !hasLeading ? (
           <TextInputInnerVisualSlot
             componentPrefix={null}
@@ -275,9 +284,6 @@ export const TextInputInputGroup = React.forwardRef<HTMLSpanElement, TextInputIn
             hasLoadingIndicator
             showLoadingIndicator
           />
-        ) : null}
-        {!configured && state.loading ? (
-          <VisuallyHidden id={context.loadingId}>{options.loaderText ?? 'Loading'}</VisuallyHidden>
         ) : null}
       </TextInputWrapper>
     )
@@ -509,6 +515,7 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
     const disabled = targetProps?.disabled ?? props.disabled ?? context?.options.disabled
     const targetType = target && typeof target !== 'function' ? target.type : (Component ?? 'button')
     const nativeButton = typeof target !== 'function' && targetType === 'button'
+    const iconOnly = Boolean(Icon && !props.children && !targetProps?.children)
     const label = props['aria-label']
     const tooltipLabel =
       label &&
@@ -525,7 +532,7 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
         data-size="small"
         data-variant={variant}
         data-no-visuals="true"
-        data-icon-only={Boolean(Icon && !props.children)}
+        data-icon-only={iconOnly}
         {...props}
         aria-label={tooltipLabel ? undefined : label}
         aria-disabled={!nativeButton && disabled ? true : props['aria-disabled']}
@@ -534,7 +541,7 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
         ref={ref}
         className={clsx(
           buttonClasses.ButtonBase,
-          Icon && buttonClasses.IconButton,
+          iconOnly && buttonClasses.IconButton,
           variant === 'invisible' && actionClasses.Invisible,
           classes.Action,
           className,
@@ -552,7 +559,7 @@ export const TextInputTrailingAction = React.forwardRef<HTMLButtonElement, TextI
           },
         }}
       >
-        {props.children ?? (Icon ? <Icon /> : null)}
+        {iconOnly && Icon ? <Icon /> : props.children}
       </RenderPart>
     )
     return (

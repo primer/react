@@ -352,6 +352,70 @@ describe('experimental TextInput', () => {
     await expect.element(page.getByRole('status')).toHaveTextContent('Copied')
   })
 
+  it('focuses the input when a visual inside a focusable group is clicked', async () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup tabIndex={-1}>
+          <TextInput.LeadingVisual>Filter</TextInput.LeadingVisual>
+          <TextInput.Input aria-label="Value" />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    await userEvent.click(page.getByText('Filter'))
+    await expect.element(page.getByRole('textbox', {name: 'Value'})).toHaveFocus()
+  })
+
+  it('does not pass the group selector to component render targets', () => {
+    const received = vi.fn()
+    const Group = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(function Group(props, ref) {
+      received(props['data-component' as keyof typeof props])
+      return <span {...props} ref={ref} data-component="Group" />
+    })
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup render={<Group />}>
+          <TextInput.Input aria-label="Value" />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    expect(received).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('keeps the loading announcement from becoming the last child of the group', () => {
+    const {container} = render(
+      <TextInput.Root loading>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Value" />
+          <TextInput.TrailingVisual>Status</TextInput.TrailingVisual>
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    const group = container.querySelector('[data-component="TextInput.InputGroup"]')!
+    expect(group.lastElementChild).toHaveAttribute('data-component', 'TextInput.TrailingVisual')
+  })
+
+  it('renders custom actions with text as text buttons and falls back to the icon when children are empty', () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Value" />
+          <TextInput.TrailingAction as="button" icon={SearchIcon}>
+            Search files
+          </TextInput.TrailingAction>
+          <TextInput.TrailingAction as="button" icon={SearchIcon} aria-label="Search">
+            {false}
+          </TextInput.TrailingAction>
+          <TextInput.TrailingAction icon={SearchIcon} render={<button type="button">Open docs</button>} />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    for (const name of ['Search files', 'Open docs']) {
+      const textAction = page.getByRole('button', {name}).element()
+      expect(textAction.getBoundingClientRect().width).toBeGreaterThan(textAction.getBoundingClientRect().height)
+    }
+    expect(page.getByRole('button', {name: 'Search', exact: true}).element().querySelector('svg')).not.toBeNull()
+  })
+
   it('labels a custom action with its tooltip without repeating the name as a description', async () => {
     render(
       <TextInput.Root>
