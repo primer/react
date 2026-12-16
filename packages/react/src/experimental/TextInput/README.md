@@ -42,9 +42,8 @@ Use `as` to change the element a part renders. Use `render` to supply an element
     <Editor
       readOnly={Boolean(disabled)}
       contentAttributes={props}
-      ref={handle => {
-        if (typeof ref === 'function') ref(handle?.view.contentDOM ?? null)
-      }}
+      // Return the callback's cleanup so React 19 can run it.
+      ref={handle => (typeof ref === 'function' ? ref(handle?.view.contentDOM ?? null) : undefined)}
     />
   )}
 />

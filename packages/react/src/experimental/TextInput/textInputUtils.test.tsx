@@ -84,6 +84,94 @@ describe('getInputLength', () => {
     expect(getInputLength(editor)).toBe(4)
     expect(getInputLength(null)).toBe(0)
   })
+
+  it.each<[string, React.ReactNode, number]>([
+    ['a break between text', ['a', <br key="br" />, 'b'], 3],
+    ['two line elements', [<div key="a">a</div>, <div key="b">b</div>], 3],
+    ['an empty placeholder line', [<br key="br" />], 0],
+    ['a trailing placeholder break', ['a', <br key="br" />], 1],
+    ['paragraphs', [<p key="a">a</p>, <p key="b">b</p>], 3],
+    [
+      'a hidden placeholder',
+      [
+        <div key="line">
+          <span aria-hidden="true">Search</span>
+          <br />
+        </div>,
+      ],
+      0,
+    ],
+    [
+      'an empty inline before a block',
+      [
+        <li key="a">
+          <span contentEditable={false}>
+            <input type="checkbox" aria-label="Done" />
+          </span>
+          <div>a</div>
+        </li>,
+        <li key="b">
+          <span contentEditable={false}>
+            <input type="checkbox" aria-label="Done" />
+          </span>
+          <div>b</div>
+        </li>,
+      ],
+      3,
+    ],
+    [
+      'a break inside formatting',
+      [
+        <p key="p">
+          <strong>
+            a<br />
+          </strong>
+          b
+        </p>,
+      ],
+      3,
+    ],
+    [
+      'adjacent lists',
+      [
+        <ul key="ul">
+          <li>a</li>
+        </ul>,
+        <ol key="ol">
+          <li>b</li>
+        </ol>,
+      ],
+      3,
+    ],
+    [
+      'an empty middle line',
+      [
+        <div key="a">a</div>,
+        <div key="empty">
+          <br />
+        </div>,
+        <div key="b">b</div>,
+      ],
+      4,
+    ],
+    [
+      'a trailing empty line element',
+      [
+        <div key="a">a</div>,
+        <div key="b">
+          <br />
+        </div>,
+      ],
+      2,
+    ],
+  ])('counts the line breaks a user sees with %s', (_case, content, length) => {
+    const editor = mount(
+      <div contentEditable suppressContentEditableWarning>
+        {content}
+      </div>,
+    ).firstElementChild
+    expect(getInputLength(editor instanceof HTMLElement ? editor : null)).toBe(length)
+  })
 })
 
 describe('getInitialValue', () => {
