@@ -169,13 +169,17 @@ function storyRunner(label: string, story: Story, meta: StoryMeta): Runner {
   }
 }
 
-async function loadCases(): Promise<Array<StoryCase | {component: string; error: string}>> {
+// An error case names its root by the docs name, as a loaded case does, so the grader doesn't read it as a part.
+type ErrorCase = {component: string; name: string; error: string}
+
+async function loadCases(names = requested, files = docsFiles): Promise<Array<StoryCase | ErrorCase>> {
   return Promise.all(
-    requested.map(async component => {
-      const {docsEntry, value} = resolveComponent(component)
-      if (!docsEntry || !value) return {component, error: `${component} has no docs.json or export`}
+    names.map(async component => {
+      const {docsEntry, value} = resolveComponent(component, files)
+      const name = docsEntry?.[1].name ?? component
+      if (!docsEntry || !value) return {component, name, error: `${component} has no docs.json or export`}
       const found = await findStories(...docsEntry)
-      if ('error' in found) return {component, error: found.error!}
+      if ('error' in found) return {component, name, error: found.error!}
       const partStory = found.parts ?? found.root
       const docs = docsEntry[1]
       const documentsAs = (props?: DocsProp[]) => props?.some(prop => prop.name === 'as') ?? false
@@ -497,6 +501,13 @@ describe('harness', () => {
     expect(value).toBe(next.Tooltip)
   })
 
+  it('names the root of a case it cannot load by its docs name', async () => {
+    const files = {'../Missing/Missing.docs.json': {id: 'missing_leaf', name: 'Missing'}}
+    expect(await loadCases(['missing_leaf'], files)).toEqual([
+      {component: 'missing_leaf', name: 'Missing', error: 'missing_leaf has no docs.json or export'},
+    ])
+  })
+
   it('keeps consumer props on the first instance when the story re-renders', async () => {
     const Item = (props: React.ComponentProps<'span'>) => <span {...props} />
     // Story hooks run inside the harness's Probe, so this state update re-renders Probe.
@@ -584,7 +595,7 @@ for (const testCase of cases) {
         expect(testCase.error).toBeTypeOf('string')
         task.meta.componentApiHarness = {
           component: testCase.component,
-          part: testCase.component,
+          part: testCase.name,
           results: notRendered([...mergeChecks, 'ACCESS-01'], testCase.error),
         }
       })
