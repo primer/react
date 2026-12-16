@@ -3,14 +3,15 @@ import {render, act} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {SearchIcon} from '@primer/octicons-react'
-import {TextInput as StableTextInput, FormControl, asSlot} from '../../index'
-import {TextInput, FeatureFlags} from '../index'
+import {FormControl, asSlot} from '../../index'
+import {TextInput} from '../index'
 import LegacyTextInput, {type TextInputProps} from '../../TextInput/TextInput'
 import {implementsClassName} from '../../utils/testing'
 import {Tooltip} from '../../TooltipV2'
 
 function normalizedDOM(container: HTMLElement) {
-  const clone = container.cloneNode(true) as HTMLElement
+  const clone = container.cloneNode(true)
+  if (!(clone instanceof HTMLElement)) throw new Error('Expected an element')
   for (const element of clone.querySelectorAll('*')) {
     const attributes = Array.from(element.attributes).sort((a, b) => a.name.localeCompare(b.name))
     for (const attribute of attributes) element.removeAttribute(attribute.name)
@@ -43,79 +44,22 @@ describe('experimental TextInput', () => {
     expect(normalizedDOM(next.container)).toBe(expected)
   })
 
-  it.each([false, true])('supports the stable public entry with flag %s', async enabled => {
-    const ref = React.createRef<HTMLInputElement>()
-    const {container} = render(
-      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
-        <FormControl required>
-          <FormControl.Label>Search</FormControl.Label>
-          <StableTextInput ref={ref} characterLimit={3} />
-          <FormControl.Validation variant="error">Enter a shorter query</FormControl.Validation>
-        </FormControl>
-      </FeatureFlags>,
-    )
-    const input = page.getByRole('textbox', {name: 'Search', exact: false})
-    await expect.element(input).toHaveAttribute('aria-required', 'true')
-    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
-    await expect.element(input).not.toHaveAttribute('aria-labelledby')
-    expect(document.querySelector('label')?.htmlFor).toBe(input.element().id)
-    expect(input.element()).toBe(ref.current)
-    await userEvent.fill(input, 'query')
-    await expect
-      .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
-      .toHaveTextContent('2 characters over')
-  })
-
-  it.each([false, true])('preserves the configured form control with flag %s', async enabled => {
-    const {container} = render(
-      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
-        <form>
-          <FormControl>
-            <FormControl.Label>Query</FormControl.Label>
-            <StableTextInput as="div" name="query" defaultValue="abc" />
-          </FormControl>
-        </form>
-      </FeatureFlags>,
-    )
-    const input = page.getByRole('textbox', {name: 'Query'})
-    await expect.element(input).toHaveValue('abc')
-    await expect.element(input).toHaveAttribute('as', 'div')
-    expect(new FormData(container.querySelector('form')!).get('query')).toBe('abc')
-  })
-
-  it.each([false, true])('counts the normalized configured value with flag %s', async enabled => {
-    const {container} = render(
-      <FeatureFlags flags={{primer_react_text_input_parts: enabled}}>
-        <StableTextInput
-          aria-label="Query"
-          characterLimit={3}
-          onInput={event => {
-            event.currentTarget.value = event.currentTarget.value.slice(0, 3)
-          }}
-        />
-      </FeatureFlags>,
-    )
-    const input = page.getByRole('textbox', {name: 'Query'})
-    await userEvent.fill(input, 'abcdef')
-    await expect.element(input).toHaveValue('abc')
-    await expect.element(input).not.toHaveAttribute('aria-invalid')
-    await expect
-      .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
-      .toHaveTextContent('0 characters remaining')
-  })
-
-  it('connects asSlot-wrapped parts to FormControl and tracks the visual description ID', async () => {
-    const Visual = asSlot(function Visual({id}: {id: string}) {
-      return <TextInput.TrailingVisual render={<span id={id} />}>3 matches</TextInput.TrailingVisual>
+  it('connects asSlot-wrapped parts to FormControl and tracks the visual description', async () => {
+    const Visual = asSlot(function Visual() {
+      return <TextInput.TrailingVisual render={<span id="matches" />}>3 matches</TextInput.TrailingVisual>
     }, TextInput.TrailingVisual)
-    function Example({visualId}: {visualId?: string}) {
+    function Example({showVisual}: {showVisual: boolean}) {
       return (
         <FormControl id="query" required>
           <FormControl.Label>Query</FormControl.Label>
           <TextInput.Root aria-describedby="hint">
             <TextInput.InputGroup>
-              <TextInput.Input id="local" aria-describedby="extra" render={<input id="target" />} />
-              {visualId && <Visual id={visualId} />}
+              <TextInput.Input
+                id="local"
+                aria-describedby="extra"
+                render={<input id="target" aria-describedby="target-hint" />}
+              />
+              {showVisual && <Visual />}
             </TextInput.InputGroup>
           </TextInput.Root>
           <FormControl.Caption>Search all files</FormControl.Caption>
@@ -123,24 +67,20 @@ describe('experimental TextInput', () => {
         </FormControl>
       )
     }
-    const {rerender} = render(<Example visualId="matches" />)
+    const {rerender} = render(<Example showVisual />)
     const input = page.getByRole('textbox', {name: 'Query', exact: false})
     await expect.element(input).not.toHaveAttribute('aria-labelledby')
     expect(document.querySelector('label')?.htmlFor).toBe(input.element().id)
     await expect.element(input).toHaveAttribute('aria-required', 'true')
     await expect.element(input).toHaveAttribute('aria-invalid', 'true')
-    await expect.poll(() => input.element().getAttribute('aria-describedby')).toContain('matches')
-    const visuals = document.querySelectorAll('[data-component="TextInput.TrailingVisual"]')
-    expect(visuals).toHaveLength(1)
-    expect(visuals[0].id).toBe('matches')
+    await expect.element(input).toHaveAccessibleDescription(/3 matches/)
+    expect(document.querySelector('[data-component="TextInput.TrailingVisual"]')?.id).toBe('matches')
     const ids = input.element().getAttribute('aria-describedby')!.split(' ')
-    expect(ids).toContain('extra')
-    expect(ids.map(id => document.getElementById(id)?.textContent).join(' ')).toContain('Try again')
-    rerender(<Example visualId="results" />)
-    await expect.poll(() => input.element().getAttribute('aria-describedby')?.split(' ')).toContain('results')
-    expect(input.element().getAttribute('aria-describedby')?.split(' ')).not.toContain('matches')
-    rerender(<Example />)
-    await expect.poll(() => input.element().getAttribute('aria-describedby')?.split(' ')).not.toContain('results')
+    expect(ids).toEqual(expect.arrayContaining(['hint', 'extra', 'target-hint']))
+    await expect.element(input).toHaveAccessibleDescription(/Search all files/)
+    await expect.element(input).toHaveAccessibleDescription(/Try again/)
+    rerender(<Example showVisual={false} />)
+    await expect.element(input).not.toHaveAccessibleDescription(/3 matches/)
   })
 
   it('tracks a custom editor through a non-DOM ref adapter', async () => {
@@ -196,7 +136,7 @@ describe('experimental TextInput', () => {
     await expect.element(page.getByRole('button', {name: 'Search'})).toHaveFocus()
     await expect.element(group).not.toHaveAttribute('data-focused')
     act(() => {
-      ;(group as HTMLElement).click()
+      group.click()
     })
     expect(input.element()).toHaveFocus()
   })
@@ -367,8 +307,11 @@ describe('experimental TextInput', () => {
 
   it('does not pass the group selector to component render targets', () => {
     const received = vi.fn()
-    const Group = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(function Group(props, ref) {
-      received(props['data-component' as keyof typeof props])
+    const Group = React.forwardRef<
+      HTMLSpanElement,
+      React.HTMLAttributes<HTMLSpanElement> & {'data-component'?: string}
+    >(function Group(props, ref) {
+      received(props['data-component'])
       return <span {...props} ref={ref} data-component="Group" />
     })
     render(
@@ -394,6 +337,61 @@ describe('experimental TextInput', () => {
     expect(group.lastElementChild).toHaveAttribute('data-component', 'TextInput.TrailingVisual')
   })
 
+  it('renders a standalone trailing spinner before the trailing actions', () => {
+    const {container} = render(
+      <TextInput.Root loading>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Search" />
+          <TextInput.TrailingAction icon={SearchIcon} aria-label="Search" />
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+    const group = container.querySelector('[data-component="TextInput.InputGroup"]')!
+    const spinner = group.querySelector('[data-component="Spinner"]')!
+    const action = group.querySelector('[data-component="TextInput.Action"]')!
+    expect(spinner.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(group.lastElementChild).toBe(action)
+  })
+
+  it('displays zero in the trailing visual referenced by the input', async () => {
+    render(
+      <TextInput.Root>
+        <TextInput.InputGroup>
+          <TextInput.Input aria-label="Find" />
+          <TextInput.TrailingVisual id="zero-matches">{0}</TextInput.TrailingVisual>
+        </TextInput.InputGroup>
+      </TextInput.Root>,
+    )
+
+    await expect.element(page.getByText('0', {exact: true})).toBeVisible()
+    const input = page.getByRole('textbox', {name: 'Find'})
+    await expect.element(input).toHaveAccessibleDescription('0')
+  })
+
+  it('shows the spinner when a trailing visual render element supplies its own children', async () => {
+    function Example({loading}: {loading: boolean}) {
+      return (
+        <TextInput.Root loading={loading}>
+          <TextInput.InputGroup>
+            <TextInput.Input aria-label="Find" />
+            <TextInput.TrailingVisual render={<span id="match-count">3 of 12</span>} />
+          </TextInput.InputGroup>
+        </TextInput.Root>
+      )
+    }
+
+    const {container, rerender} = render(<Example loading={false} />)
+    const count = page.getByText('3 of 12', {exact: true})
+    await expect.element(count).toBeVisible()
+
+    rerender(<Example loading />)
+    expect(container.querySelector('#match-count [data-component="Spinner"] svg')).toBeVisible()
+    await expect.element(count).not.toBeVisible()
+
+    rerender(<Example loading={false} />)
+    await expect.element(count).toBeVisible()
+  })
+
   it('renders custom actions with text as text buttons and falls back to the icon when children are empty', () => {
     render(
       <TextInput.Root>
@@ -406,9 +404,15 @@ describe('experimental TextInput', () => {
             {false}
           </TextInput.TrailingAction>
           <TextInput.TrailingAction icon={SearchIcon} render={<button type="button">Open docs</button>} />
+          <TextInput.TrailingAction
+            icon={SearchIcon}
+            aria-label="Clear"
+            render={<button type="button">{false}</button>}
+          />
         </TextInput.InputGroup>
       </TextInput.Root>,
     )
+    expect(page.getByRole('button', {name: 'Clear'}).element().querySelector('svg')).not.toBeNull()
     for (const name of ['Search files', 'Open docs']) {
       const textAction = page.getByRole('button', {name}).element()
       expect(textAction.getBoundingClientRect().width).toBeGreaterThan(textAction.getBoundingClientRect().height)

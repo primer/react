@@ -113,26 +113,26 @@ export const TextInputBaseWrapper = React.forwardRef<HTMLElement, StyledTextInpu
       }
     }, [width, minWidth, maxWidth, style])
 
-    const wrapper = (
-      <span
-        ref={forwardRef}
-        className={clsx(className, styles.TextInputBaseWrapper)}
-        data-block={block || undefined}
-        data-contrast={contrast || undefined}
-        data-disabled={disabled || undefined}
-        data-focused={isInputFocused || undefined}
-        data-monospace={monospace || undefined}
-        data-size={size || undefined}
-        data-trailing-action={hasTrailingAction || undefined}
-        data-no-trailing-action={hasTrailingAction ? undefined : true}
-        data-validation={validationStatus || undefined}
-        data-variant={variant || undefined}
-        style={memoizedStyle}
-        data-component="TextInput"
-        {...restProps}
-      />
+    const wrapperProps = {
+      ref: forwardRef,
+      className: clsx(className, styles.TextInputBaseWrapper),
+      'data-block': block || undefined,
+      'data-contrast': contrast || undefined,
+      'data-disabled': disabled || undefined,
+      'data-focused': isInputFocused || undefined,
+      'data-monospace': monospace || undefined,
+      'data-size': size || undefined,
+      'data-trailing-action': hasTrailingAction || undefined,
+      'data-no-trailing-action': hasTrailingAction ? undefined : true,
+      'data-validation': validationStatus || undefined,
+      'data-variant': variant || undefined,
+      style: memoizedStyle,
+    }
+    return renderWrapper ? (
+      renderWrapper({...wrapperProps, ...restProps})
+    ) : (
+      <span {...wrapperProps} data-component="TextInput" {...restProps} />
     )
-    return renderWrapper ? renderWrapper(wrapper.props) : wrapper
   },
 )
 TextInputBaseWrapper.displayName = 'TextInputBaseWrapper'

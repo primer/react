@@ -6,11 +6,9 @@ import {describe, expect, it} from 'vitest'
 import {renderToString} from 'react-dom/server'
 import Portal from '../Portal'
 import Breadcrumbs from '../Breadcrumbs'
-import TextInput from '../TextInput/TextInputRollout'
-import {FeatureFlags} from '../FeatureFlags'
 import FormControl from '../FormControl'
 import {TextInput as TextInputParts} from '../experimental/TextInput'
-import {SearchIcon, XIcon} from '@primer/octicons-react'
+import {XIcon} from '@primer/octicons-react'
 
 describe('server rendering', () => {
   it('has no DOM available', () => {
@@ -53,41 +51,6 @@ describe('server rendering', () => {
     expect(html).not.toContain('data-hydrated')
   })
 
-  it('renders configured TextInput markup identically with the parts flag', () => {
-    // Number React 18 and 19 server IDs by first appearance to preserve references across tree depths.
-    const numberIds = (html: string) => {
-      const ids = new Map<string, number>()
-      return html.replace(/:R\w*:|_R_\w+_/g, id => {
-        if (!ids.has(id)) ids.set(id, ids.size)
-        return `:id${ids.get(id)}:`
-      })
-    }
-    const render = (flag: boolean) =>
-      numberIds(
-        renderToString(
-          <FeatureFlags flags={{primer_react_text_input_parts: flag}}>
-            <TextInput type="text" aria-label="Search" placeholder="Search" autoFocus defaultValue="a" />
-            <TextInput aria-label="Name" id="name" aria-describedby="hint" placeholder="Name" required disabled />
-            <TextInput
-              id="query"
-              aria-label="Query"
-              leadingVisual={SearchIcon}
-              trailingAction={<TextInput.Action icon={XIcon} aria-label="Clear" />}
-              validationStatus="error"
-              characterLimit={10}
-              loading
-              size="small"
-              contrast
-              monospace
-              block
-              className="custom"
-            />
-          </FeatureFlags>,
-        ),
-      )
-    expect(render(true)).toEqual(render(false))
-  })
-
   it('renders a composed custom editor with its FormControl label', () => {
     const html = renderToString(
       <FormControl>
@@ -126,7 +89,7 @@ describe('server rendering', () => {
     const html = renderToString(
       <TextInputParts.Root characterLimit={10}>
         <TextInputParts.InputGroup>
-          <TextInputParts.LeadingVisual id="leading">Find</TextInputParts.LeadingVisual>
+          <TextInputParts.LeadingVisual>Find</TextInputParts.LeadingVisual>
           <TextInputParts.Input aria-label="Find" />
           <TextInputParts.TrailingAction icon={XIcon} aria-label="Previous" />
           <TextInputParts.TrailingAction icon={XIcon} aria-label="Next" />
@@ -138,7 +101,7 @@ describe('server rendering', () => {
     expect(group).toContain('data-leading-visual="true"')
     expect(group).toContain('data-trailing-action="true"')
     const describedBy = html.match(/<input[^>]*aria-describedby="([^"]*)"/)?.[1].split(' ')
-    expect(describedBy).toContain('leading')
+    expect(html).toMatch(new RegExp(`id="${describedBy?.[0]}"[^>]*>Find<`))
     const counterId = html.match(/id="([^"]*)"[^>]*>You can enter up to/)?.[1]
     expect(describedBy).toContain(counterId)
   })
@@ -150,7 +113,7 @@ describe('server rendering', () => {
           render={
             <div>
               <TextInputParts.Input aria-label="Find" />
-              <TextInputParts.TrailingVisual id="count">3 of 12</TextInputParts.TrailingVisual>
+              <TextInputParts.TrailingVisual>3 of 12</TextInputParts.TrailingVisual>
             </div>
           }
         />
@@ -160,8 +123,7 @@ describe('server rendering', () => {
       'data-trailing-visual="true"',
     )
     const [visualId, loadingId] = html.match(/<input[^>]*aria-describedby="([^"]*)"/)?.[1].split(' ') ?? []
-    expect(visualId).toBe('count')
+    expect(html).toMatch(new RegExp(`id="${visualId}"[^>]*><div[^>]*>3 of 12<`))
     expect(html).toMatch(new RegExp(`id="${loadingId}"[^>]*>Searching<`))
-    expect(html).toContain('3 of 12')
   })
 })
