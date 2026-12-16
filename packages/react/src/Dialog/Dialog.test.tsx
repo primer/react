@@ -516,10 +516,46 @@ describe('Footer button loading states', () => {
       // Unmount first dialog - attribute should still be present
       unmount1()
       expect(document.body.hasAttribute('data-dialog-scroll-disabled')).toBe(true)
+      expect(document.body.style.getPropertyValue('--prc-dialog-scrollgutter')).not.toBe('')
 
       // Unmount second dialog - attribute should be removed
       unmount2()
       expect(document.body.hasAttribute('data-dialog-scroll-disabled')).toBe(false)
+      expect(document.body.style.getPropertyValue('--prc-dialog-scrollgutter')).toBe('')
+    })
+
+    it('releases the scroll lock when the body is removed before unmount', () => {
+      const body = document.body
+      const {unmount} = render(<Dialog onClose={vi.fn()}>Dialog</Dialog>)
+
+      body.remove()
+      try {
+        unmount()
+        expect(body).not.toHaveAttribute('data-dialog-scroll-disabled')
+        expect(body.style.getPropertyValue('--prc-dialog-scrollgutter')).toBe('')
+      } finally {
+        document.body = body
+      }
+    })
+
+    it('releases the original body independently of a dialog on the replacement body', () => {
+      const original = document.body
+      const first = render(<Dialog onClose={vi.fn()}>First</Dialog>)
+
+      document.body = document.createElement('body')
+      try {
+        const second = render(<Dialog onClose={vi.fn()}>Second</Dialog>)
+        first.unmount()
+        expect(original).not.toHaveAttribute('data-dialog-scroll-disabled')
+        expect(original.style.getPropertyValue('--prc-dialog-scrollgutter')).toBe('')
+        expect(document.body).toHaveAttribute('data-dialog-scroll-disabled')
+
+        second.unmount()
+        expect(document.body).not.toHaveAttribute('data-dialog-scroll-disabled')
+        expect(document.body.style.getPropertyValue('--prc-dialog-scrollgutter')).toBe('')
+      } finally {
+        document.body = original
+      }
     })
   })
 
