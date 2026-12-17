@@ -22,7 +22,9 @@ const TextInputInnerVisualSlot: React.FC<
   }>
 > = ({children, hasLoadingIndicator, showLoadingIndicator, visualPosition, id, componentPrefix = 'TextInput'}) => {
   const isLeading = visualPosition === 'leading'
-  if ((!children && !hasLoadingIndicator) || (isLeading && !children && !showLoadingIndicator)) {
+  const isEmpty = !children && (!hasLoadingIndicator || (isLeading && !showLoadingIndicator))
+  // A mounted composed visual may already be referenced by aria-describedby.
+  if (isEmpty && !(componentPrefix === null && id)) {
     return null
   }
   const dataComponent = componentPrefix

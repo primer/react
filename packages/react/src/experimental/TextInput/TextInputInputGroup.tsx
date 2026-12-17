@@ -60,7 +60,7 @@ export const TextInputInputGroup = forwardTextInputPart<'span'>(function TextInp
         hasLeadingVisual={Boolean(leading) || loadingSide === 'leading'}
         hasTrailingVisual={Boolean(trailing) || loadingSide === 'trailing'}
         hasTrailingAction={Boolean(actions?.length)}
-        className={clsx(className, 'TextInput-wrapper', classes.InputGroup)}
+        className={clsx(className, classes.InputGroup)}
         onClick={event => {
           if (!isOtherControlClick(event.target, event.currentTarget, inputRef.current)) {
             focusInputOnClick(event.target, inputRef.current)

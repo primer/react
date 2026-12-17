@@ -180,7 +180,8 @@
   }
 
   & :global(.TextInput-icon) /* stylelint-disable-line selector-class-pattern */,
-  & :global(.TextInput-action)  /* stylelint-disable-line selector-class-pattern */ {
+  & :global(.TextInput-action) /* stylelint-disable-line selector-class-pattern */,
+  & [data-component='TextInput.Action'] {
     align-self: center;
     color: var(--fgColor-muted);
     flex-shrink: 0;

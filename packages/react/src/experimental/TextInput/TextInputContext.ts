@@ -33,10 +33,7 @@ export const TextInputContext = React.createContext<
       state: TextInputState
       options: TextInputNonPassthroughProps
       wrapperProps: StyledWrapperProps & {'aria-busy': boolean}
-      inputProps: Pick<
-        React.ComponentPropsWithoutRef<'input'>,
-        'id' | 'required' | 'aria-describedby' | 'value' | 'defaultValue'
-      >
+      inputProps: Pick<React.ComponentPropsWithoutRef<'input'>, 'id' | 'required' | 'disabled' | 'aria-describedby'>
       labelId?: string
       formControlId?: string
       inputRef: React.MutableRefObject<HTMLElement | null>
@@ -69,7 +66,7 @@ export const TextInputCounterContext = React.createContext<
       count: CharacterCountState
       /** Set when a CharacterCounter part is rendered, so Input references its message. */
       messageId: string | undefined
-      setLength: (length: number) => void
+      setLength?: (length: number) => void
     }
   | undefined
 >(undefined)
