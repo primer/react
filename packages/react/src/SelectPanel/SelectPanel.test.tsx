@@ -1540,18 +1540,35 @@ for (const usingRemoveActiveDescendant of [false, true]) {
     })
 
     describe('As Modal', () => {
-      it('selections render as radios when variant modal and single select', async () => {
+      it('selects and saves a single option without a nested radio input', async () => {
+        const modalItems = items.map((item, index) => ({...item, id: index + 1}))
+        const onSelectedChange = vi.fn()
         renderWithProp(
-          <BasicSelectPanel variant="modal" onCancel={() => {}} selected={undefined} />,
+          <BasicSelectPanel
+            variant="modal"
+            onCancel={() => {}}
+            selected={undefined}
+            items={modalItems}
+            onSelectedChange={onSelectedChange}
+          />,
           usingRemoveActiveDescendant,
         )
 
         await userEvent.click(page.getByText('Select items', {exact: true}))
 
-        expect(page.getByRole('radio', {includeHidden: true}).elements()).toHaveLength(items.length)
+        const listbox = page.getByRole('listbox', {name: 'test title'})
+        const option = listbox.getByRole('option', {name: 'item one'})
+        await expect.element(option).toHaveAttribute('aria-selected', 'false')
+        expect(listbox.element().querySelector('input[type="radio"]')).toBeNull()
+        expect(option.element().querySelector('[data-component="Radio"]')).toHaveAttribute('aria-hidden', 'true')
 
-        await expect.element(page.getByRole('button', {name: 'Save'})).toBeInTheDocument()
-        await expect.element(page.getByRole('button', {name: 'Cancel'})).toBeInTheDocument()
+        if (usingRemoveActiveDescendant) await userEvent.keyboard('{ArrowDown}')
+        await userEvent.keyboard('{Enter}')
+        await expect.element(option).toHaveAttribute('aria-selected', 'true')
+        expect(onSelectedChange).not.toHaveBeenCalled()
+
+        await userEvent.click(page.getByRole('button', {name: 'Save'}))
+        expect(onSelectedChange).toHaveBeenCalledWith(modalItems[0])
       })
       it('save and oncancel buttons are present when variant modal', async () => {
         renderWithProp(<BasicSelectPanel variant="modal" onCancel={() => {}} />, usingRemoveActiveDescendant)
