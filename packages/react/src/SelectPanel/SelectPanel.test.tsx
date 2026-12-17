@@ -1560,13 +1560,24 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         const option = listbox.getByRole('option', {name: 'item one'})
         await expect.element(option).toHaveAttribute('aria-selected', 'false')
         expect(listbox.element().querySelector('input[type="radio"]')).toBeNull()
-        expect(option.element().querySelector('[data-component="Radio"]')).toHaveAttribute('aria-hidden', 'true')
+
+        const getIndicator = () => option.element().querySelector('[data-component="Radio"]')!
+        const getIndicatorBorderWidth = () => Number.parseFloat(getComputedStyle(getIndicator()).borderTopWidth)
+        expect(getIndicator()).toHaveAttribute('aria-hidden', 'true')
+        const uncheckedBorderWidth = getIndicatorBorderWidth()
+        expect(uncheckedBorderWidth).toBeGreaterThan(0)
 
         if (usingRemoveActiveDescendant) await userEvent.keyboard('{ArrowDown}')
         await userEvent.keyboard('{Enter}')
         await expect.element(option).toHaveAttribute('aria-selected', 'true')
+        expect(getIndicatorBorderWidth()).toBeGreaterThan(uncheckedBorderWidth)
         expect(onSelectedChange).not.toHaveBeenCalled()
 
+        await userEvent.click(option)
+        await expect.element(option).toHaveAttribute('aria-selected', 'false')
+        expect(getIndicatorBorderWidth()).toBe(uncheckedBorderWidth)
+
+        await userEvent.click(option)
         await userEvent.click(page.getByRole('button', {name: 'Save'}))
         expect(onSelectedChange).toHaveBeenCalledWith(modalItems[0])
       })
