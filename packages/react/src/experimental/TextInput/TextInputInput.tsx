@@ -46,7 +46,7 @@ function useLabelFocus(enabled: boolean, element: HTMLElement | null) {
 }
 
 /** An uncontrolled native input reports its length. Controlled inputs pass `characterCount` to Root instead. */
-function useInputLength(setLength: ((length: number) => void) | undefined) {
+function useInputLength(input: HTMLElement | null, setLength: ((length: number) => void) | undefined) {
   const {inputRef} = useTextInputContext()
   const syncLength = React.useCallback(() => {
     const input = inputRef.current
@@ -55,13 +55,15 @@ function useInputLength(setLength: ((length: number) => void) | undefined) {
   useIsomorphicLayoutEffect(() => {
     if (!setLength) return
     syncLength()
-    const input = inputRef.current
-    const form = input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ? input.form : null
+    if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return
+    const root = input.getRootNode()
     // The form restores its default values after dispatching the reset event.
-    const onReset = () => requestAnimationFrame(syncLength)
-    form?.addEventListener('reset', onReset)
-    return () => form?.removeEventListener('reset', onReset)
-  }, [inputRef, setLength, syncLength])
+    const onReset = (event: Event) => {
+      if (event.target === input.form) requestAnimationFrame(syncLength)
+    }
+    root.addEventListener('reset', onReset, true)
+    return () => root.removeEventListener('reset', onReset, true)
+  }, [input, setLength, syncLength])
   // Read after the consumer's handlers finish normalizing the value.
   return setLength ? () => queueMicrotask(syncLength) : undefined
 }
@@ -77,10 +79,12 @@ export const TextInputInput = forwardTextInputPart<'input', object, TextInputInp
   // A `<label for>` can't name custom editors, so they reference the label instead.
   const tag = getIntrinsicTag(Component, render)
   const needsLabel = !isLabelable(tag)
-  // State, so a custom editor that mounts its node later still gets the label listener.
-  const [editor, setEditor] = React.useState<HTMLElement | null>(null)
+  const controlled = props.value !== undefined || getRenderElement<{value?: unknown}>(render)?.props.value !== undefined
+  const setLength = controlled ? undefined : counter?.setLength
+  // Follow the mounted node for label clicks and the uncontrolled counter.
+  const [input, setInput] = React.useState<HTMLElement | null>(null)
   const ref = useMergedRefs<HTMLElement>(
-    useMergedRefs<HTMLElement>(setInputElement, needsLabel ? setEditor : null),
+    useMergedRefs<HTMLElement>(setInputElement, needsLabel || setLength ? setInput : null),
     forwardedRef,
   )
   const disabled = inheritedProps.disabled ?? props.disabled
@@ -94,17 +98,16 @@ export const TextInputInput = forwardTextInputPart<'input', object, TextInputInp
     warning(disabledConflict, 'TextInput.Input ignores disabled because the field sets it.')
     warning(requiredConflict, 'TextInput.Input ignores required because the field sets it.')
   }, [disabledConflict, requiredConflict])
-  useLabelFocus(needsLabel && !disabled, editor)
-  const controlled = props.value !== undefined || getRenderElement<{value?: unknown}>(render)?.props.value !== undefined
+  useLabelFocus(needsLabel && !disabled, input)
   // Custom editors have no `value` to count.
-  const missingCount = counter?.setLength !== undefined && (controlled || (editor !== null && !('value' in editor)))
+  const missingCount = counter?.setLength !== undefined && (controlled || (input !== null && !('value' in input)))
   useDevOnlyEffect(() => {
     warning(
       missingCount,
       'TextInput.Root needs `characterCount` when TextInput.Input is controlled or renders a custom editor.',
     )
   }, [missingCount])
-  const onInput = useInputLength(controlled ? undefined : counter?.setLength)
+  const onInput = useInputLength(input, setLength)
   const ownLabel = props['aria-label'] ?? props['aria-labelledby']
   const inputProps = mergeProps(
     {
