@@ -27,6 +27,13 @@ describe('AriaAlert', () => {
     expect(liveRegion.getMessage('assertive')).toBe('test')
   })
 
+  it('forwards the ref to the container element', () => {
+    const ref = React.createRef<HTMLDivElement>()
+    const {container} = render(<AriaAlert ref={ref}>test</AriaAlert>)
+
+    expect(ref.current).toBe(container.firstChild)
+  })
+
   it('should pass additional props to the container element', () => {
     const {container} = render(<AriaAlert data-testid="container">test</AriaAlert>)
 

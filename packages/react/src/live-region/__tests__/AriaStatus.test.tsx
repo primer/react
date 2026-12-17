@@ -61,6 +61,13 @@ describe('AriaStatus', () => {
     expect(liveRegion.getMessage('polite')).toBe('updated message')
   })
 
+  it('forwards the ref to the container element', () => {
+    const ref = React.createRef<HTMLDivElement>()
+    const {container} = render(<AriaStatus ref={ref}>test</AriaStatus>)
+
+    expect(ref.current).toBe(container.firstChild)
+  })
+
   it('should pass additional props to the container element', () => {
     const {container} = render(<AriaStatus data-testid="container">test</AriaStatus>)
 

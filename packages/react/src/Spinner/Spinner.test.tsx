@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import type {SpinnerProps} from '.'
 import Spinner from '.'
 import {act, render, screen} from '@testing-library/react'
@@ -7,6 +8,12 @@ import classes from './Spinner.module.css'
 
 describe('Spinner', () => {
   implementsClassName(Spinner, classes.SpinnerAnimation)
+
+  it('forwards the ref to the svg element', () => {
+    const ref = createRef<SVGSVGElement>()
+    const {container} = render(<Spinner ref={ref} />)
+    expect(ref.current).toBe(container.querySelector('svg'))
+  })
 
   it('should label the spinner with default loading text', async () => {
     const {getByLabelText} = render(<Spinner />)

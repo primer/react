@@ -1,8 +1,9 @@
 import type React from 'react'
-import {useEffect, useRef, type ElementRef} from 'react'
+import {useEffect, useRef, type ElementRef, type ForwardedRef} from 'react'
 import {useEffectOnce} from '../internal/hooks/useEffectOnce'
 import {useAnnounce} from '../internal/hooks/useAnnounce'
-import type {PolymorphicProps} from '../utils/modern-polymorphic'
+import {useMergedRefs} from '../hooks/useMergedRefs'
+import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
 
 export type AnnounceProps<As extends React.ElementType> = PolymorphicProps<
   As,
@@ -35,12 +36,11 @@ export type AnnounceProps<As extends React.ElementType> = PolymorphicProps<
   }
 >
 
-/**
- * `Announce` is a component that will announce the text content of the
- * `children` passed in to screen readers using the given politeness level. It
- * will also announce any changes to the text content of `children`
- */
-export function Announce<As extends React.ElementType = 'div'>(props: AnnounceProps<As>) {
+function AnnounceComponent<As extends React.ElementType = 'div'>(
+  props: AnnounceProps<As>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  forwardedRef: ForwardedRef<any>,
+) {
   const {
     as: BaseComponent = 'div',
     announceOnShow = true,
@@ -51,6 +51,7 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
     ...rest
   } = props
   const ref = useRef<ElementRef<'div'>>(null)
+  const mergedRef = useMergedRefs(ref, forwardedRef)
   const {announce} = useAnnounce(ref, {
     delayMs,
     hidden,
@@ -88,8 +89,15 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
   }, [announce])
 
   return (
-    <BaseComponent {...rest} ref={ref}>
+    <BaseComponent {...rest} ref={mergedRef}>
       {children}
     </BaseComponent>
   )
 }
+
+/**
+ * `Announce` is a component that will announce the text content of the
+ * `children` passed in to screen readers using the given politeness level. It
+ * will also announce any changes to the text content of `children`
+ */
+export const Announce = fixedForwardRef(AnnounceComponent)
