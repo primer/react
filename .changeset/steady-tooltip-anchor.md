@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-Tooltip: Keep the tooltip aligned with its trigger when the trigger moves.
+SegmentedControl: Keep the trailing action tooltip aligned when segments are added or removed.
