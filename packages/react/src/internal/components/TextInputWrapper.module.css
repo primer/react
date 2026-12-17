@@ -2,7 +2,7 @@
   display: inline-flex;
   min-height: var(--base-size-32);
   overflow: hidden;
-  font-size: var(--text-body-size-large);
+  font-size: var(--text-body-size-medium);
   /* stylelint-disable-next-line primer/typography */
   line-height: var(--base-size-20);
   color: var(--fgColor-default);
@@ -88,9 +88,11 @@
     align-self: stretch;
   }
 
-  /* Ensures inputs don't zoom on mobile but are body-font size on desktop */
-  @media screen and (--viewportRange-regular) {
-    font-size: var(--text-body-size-medium);
+  /* Ensures inputs don't zoom on mobile iPhone but retain their size elsewhere */
+  @media screen and (--viewportRange-narrow) {
+    @supports (-webkit-touch-callout: none) {
+      font-size: var(--text-body-size-large);
+    }
   }
 
   --inner-action-size: var(--base-size-24); /* Default size */
@@ -105,12 +107,14 @@
     /* stylelint-disable-next-line primer/spacing */
     padding-bottom: 3px;
     padding-left: var(--base-size-8);
-    font-size: var(--text-body-size-large);
+    font-size: var(--text-body-size-small);
     /* stylelint-disable-next-line primer/typography */
     line-height: var(--base-size-20);
 
-    @media screen and (--viewportRange-regular) {
-      font-size: var(--text-body-size-small);
+    @media screen and (--viewportRange-narrow) {
+      @supports (-webkit-touch-callout: none) {
+        font-size: var(--text-body-size-large);
+      }
     }
   }
 

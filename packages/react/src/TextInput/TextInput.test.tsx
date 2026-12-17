@@ -33,7 +33,7 @@ describe('TextInput', () => {
     await expect.element(container.querySelector<HTMLElement>(':first-child')).toHaveAttribute('data-size', 'large')
   })
 
-  it('uses 16px font size below the regular viewport', async () => {
+  it('only increases narrow-screen font sizes on iOS', async () => {
     const {container} = render(
       <>
         <TextInput name="default" />
@@ -42,11 +42,12 @@ describe('TextInput', () => {
     )
     const [defaultInput, smallInput] = container.querySelectorAll('input')
     const originalViewport = {width: window.innerWidth, height: window.innerHeight}
+    const usesIOSFontSize = CSS.supports('-webkit-touch-callout', 'none')
 
     try {
       await page.viewport(375, 667)
-      await expect.poll(() => getComputedStyle(defaultInput).fontSize).toBe('16px')
-      await expect.poll(() => getComputedStyle(smallInput).fontSize).toBe('16px')
+      await expect.poll(() => getComputedStyle(defaultInput).fontSize).toBe(usesIOSFontSize ? '16px' : '14px')
+      await expect.poll(() => getComputedStyle(smallInput).fontSize).toBe(usesIOSFontSize ? '16px' : '12px')
 
       await page.viewport(1000, 800)
       await expect.poll(() => getComputedStyle(defaultInput).fontSize).toBe('14px')
