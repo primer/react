@@ -2,6 +2,15 @@ import {defineConfig} from 'vitest/config'
 
 export default defineConfig({
   test: {
+    coverage: {
+      include: ['packages/*/src/**/*.{ts,tsx,js,mts,mjs}', 'script/**/*.{ts,mts,js,mjs}'],
+      exclude: [
+        '**/{__tests__,__fixtures__,__mocks__,generated}/**',
+        '**/*.{test,spec,stories,figma,d}.{ts,tsx,js,mts,mjs}',
+      ],
+      reporter: ['text-summary', 'html', 'json-summary'],
+      reportOnFailure: true,
+    },
     projects: [
       {
         test: {
