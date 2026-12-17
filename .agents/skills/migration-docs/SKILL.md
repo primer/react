@@ -39,10 +39,10 @@ For `@primer/react`, use `packages/react/docs/migration/`:
   presenting them as completed migrations.
 - Add or update the row in `README.md` in the same directory. Include the
   version that introduces the change, the affected entrypoint and exports,
-  and a relative link to the guide. Use `**Unreleased**` if the version is
-  not known; do not guess the next version. `npm run version-packages`
-  replaces each `**Unreleased**` marker in `docs/migration` with the released
-  `@primer/react` version.
+  and a relative link to the guide. If the release version is not known, use
+  `>current-version` (for example, `>38.49.0`) with the current
+  `@primer/react` version from `packages/react/package.json`; do not guess
+  the next version.
 
 For another public package, check its documentation and publishing conventions.
 Do not add its guide to the `@primer/react` index or assume that package ships

@@ -16,8 +16,12 @@ their deprecation predates your installed version.
 | 37.19.0            | `@primer/react/experimental` | `SelectPanel`                        | [Replace experimental SelectPanel with stable SelectPanel](guides/select-panel.md) |
 
 The version is when the deprecation or breaking change was introduced, not
-necessarily when the replacement first became available. Deprecation does not
-mean removal; each guide describes the required changes and any interim options.
+necessarily when the replacement first became available. A `>version` entry
+means the change was introduced after that version; it does not identify the
+exact release. Check the changelog when the precise release matters, and do not
+skip an applicable guide solely because your installed version is above that
+bound. Deprecation does not mean removal; each guide describes the required
+changes and any interim options.
 
 This index is not a complete history. Consult the [package changelog](../../CHANGELOG.md)
 for releases not covered here and check the target version's component types and examples.

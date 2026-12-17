@@ -47,9 +47,11 @@ Each guide includes the replacement's mapping, so read the replacement's
 - Match indexed entrypoints and exports against actual imports, re-exports,
   wrappers, props, styles, and tests. Include relevant deprecated usage even
   when its deprecation predates the installed version.
-- Read only applicable guides. Apply them in release order, checking that the
-  final API still exists in the target version. Do not apply **Unreleased**
-  entries unless the chosen target explicitly contains them.
+- Read only applicable guides. A `>version` entry is a lower bound, not an
+  exact release: check the changelog if the timing matters, and do not skip
+  the guide solely because the installed version is above that bound. Apply
+  guides in release order, checking that the final API still exists in the
+  target version.
 - Cite the specific guide or changelog entry behind each migration decision.
   Distinguish required breaking-change fixes from recommended deprecation work.
   Do not invent replacements when no supported migration exists.
