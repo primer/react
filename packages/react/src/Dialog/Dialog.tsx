@@ -4,8 +4,7 @@ import {Button, IconButton} from '../Button'
 import {useMergedRefs, useOnEscapePress} from '../hooks'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import {XIcon} from '@primer/octicons-react'
-import {useFocusZone} from '../hooks/useFocusZone'
-import {FocusKeys} from '@primer/behaviors'
+import {isMacOS, iterateFocusableElements} from '@primer/behaviors/utils'
 import Portal from '../Portal'
 import {useId} from '../hooks/useId'
 import {ScrollableRegion} from '../ScrollableRegion'
@@ -257,13 +256,30 @@ const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
 const DefaultBody: React.FC<React.PropsWithChildren<DialogProps>> = ({children}) => {
   return <Dialog.Body>{children}</Dialog.Body>
 }
+
+const onFooterKeyDown: React.KeyboardEventHandler<HTMLDivElement> = event => {
+  if (event.defaultPrevented || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) {
+    return
+  }
+
+  const items = [...iterateFocusableElements(event.currentTarget)]
+  const index = items.findIndex(item => item === event.target)
+  if (index === -1) {
+    return
+  }
+
+  event.preventDefault()
+  const backward = event.key === 'ArrowLeft'
+  const jumpToEdge = isMacOS() ? event.metaKey : event.ctrlKey
+  const nextIndex = jumpToEdge ? (backward ? 0 : items.length - 1) : index + (backward ? -1 : 1)
+  if (nextIndex >= 0 && nextIndex < items.length && nextIndex !== index) {
+    items[nextIndex].focus()
+  }
+}
+
 const DefaultFooter: React.FC<React.PropsWithChildren<DialogProps>> = ({footerButtons}) => {
-  const {containerRef: footerRef} = useFocusZone({
-    bindKeys: FocusKeys.ArrowHorizontal | FocusKeys.Tab,
-    focusInStrategy: 'closest',
-  })
   return footerButtons ? (
-    <Dialog.Footer ref={footerRef as React.RefObject<HTMLDivElement>}>
+    <Dialog.Footer onKeyDown={onFooterKeyDown}>
       <Dialog.Buttons buttons={footerButtons} />
     </Dialog.Footer>
   ) : null

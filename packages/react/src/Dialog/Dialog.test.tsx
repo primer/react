@@ -219,6 +219,50 @@ describe('Dialog', () => {
     expect(onCloseSecond).not.toHaveBeenCalled()
   })
 
+  it.each(['Escape', 'Enter'])(
+    'returns focus to the footer button after closing a nested dialog with %s',
+    async key => {
+      function Fixture() {
+        const [innerOpen, setInnerOpen] = React.useState(false)
+
+        return (
+          <Dialog
+            title="Outer dialog"
+            onClose={() => {}}
+            footerButtons={[{content: 'Back'}, {content: 'Proceed', onClick: () => setInnerOpen(true)}]}
+          >
+            {innerOpen && <Dialog title="Inner dialog" onClose={() => setInnerOpen(false)} />}
+          </Dialog>
+        )
+      }
+
+      render(<Fixture />, {reactStrictMode: true})
+
+      const outer = page.getByRole('dialog', {name: 'Outer dialog', exact: true})
+      const inner = page.getByRole('dialog', {name: 'Inner dialog', exact: true})
+      const outerClose = outer.getByRole('button', {name: 'Close', exact: true})
+      const back = outer.getByRole('button', {name: 'Back', exact: true})
+      const proceed = outer.getByRole('button', {name: 'Proceed', exact: true})
+      await expect.element(outerClose).toHaveFocus()
+      await userEvent.tab({shift: true})
+      await expect.element(proceed).toHaveFocus()
+      await userEvent.keyboard('{ArrowLeft}')
+      await expect.element(back).toHaveFocus()
+      expect(fireEvent.keyDown(back.element(), {key: 'ArrowLeft'})).toBe(false)
+      await userEvent.tab()
+      await expect.element(proceed).toHaveFocus()
+
+      await userEvent.keyboard('{Enter}')
+      await expect.element(inner.getByRole('button', {name: 'Close', exact: true})).toHaveFocus()
+      await userEvent.keyboard(`{${key}}`)
+
+      await expect.element(inner).not.toBeInTheDocument()
+      await expect.element(proceed).toHaveFocus()
+      await userEvent.tab()
+      await expect.element(outerClose).toHaveFocus()
+    },
+  )
+
   it('changes the <body> style for `overflow` if it is not set to "hidden"', () => {
     document.body.style.overflow = 'scroll'
 

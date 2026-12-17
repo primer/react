@@ -85,6 +85,8 @@ export function useFocusTrap(
     () => {
       if (containerRef.current instanceof HTMLElement) {
         if (!disabled) {
+          // Strict Mode can clean up and re-enable the trap without a render.
+          previousFocusedElement.current ??= containerRef.current.ownerDocument.activeElement
           abortController.current = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
           return () => {
             disableTrap()
