@@ -18,6 +18,7 @@ import UnstyledTextInput from '../internal/components/UnstyledTextInput'
 import TextInputInnerVisualSlot from '../internal/components/TextInputInnerVisualSlot'
 import styles from './TextInputWithTokens.module.css'
 import {clsx} from 'clsx'
+import {mergeIdRefs} from '../internal/utils/idRefs'
 import type {WithSlotMarker} from '../utils/types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -127,12 +128,10 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
     .filter((tokenText): tokenText is string => tokenText !== null)
   const selectedValuesDescription = selectedTokenTexts.length ? `Selected: ${selectedTokenTexts.join(', ')}` : ''
   const shouldExposeSelectedValuesDescription = role === 'combobox' && Boolean(selectedValuesDescription)
-  const ariaDescribedBy = [
+  const ariaDescribedBy = mergeIdRefs(
     ariaDescribedByProp,
-    shouldExposeSelectedValuesDescription ? selectedValuesDescriptionId : undefined,
-  ]
-    .filter(Boolean)
-    .join(' ')
+    shouldExposeSelectedValuesDescription && selectedValuesDescriptionId,
+  )
 
   const {containerRef} = useFocusZone(
     {
@@ -328,7 +327,7 @@ function TextInputWithTokensInnerComponent<TokenComponentType extends AnyReactCo
             className={styles.UnstyledTextInput}
             aria-invalid={validationStatus === 'error' ? 'true' : 'false'}
             role={role}
-            aria-describedby={ariaDescribedBy || undefined}
+            aria-describedby={ariaDescribedBy}
             data-component="TextInputWithTokens.Input"
             {...inputPropsRest}
           />

@@ -5,6 +5,7 @@ import {describe, it, expect, vi, afterEach} from 'vitest'
 import React, {createRef} from 'react'
 import TextInput from '../TextInput'
 import {implementsClassName} from '../utils/testing'
+import {FeatureFlags} from '../FeatureFlags'
 import {SCREEN_READER_DELAY} from '../utils/character-counter'
 import {createRenderCounter} from '../utils/testing/profiler'
 import type {LiveRegionElement} from '@primer/live-region-element'
@@ -279,6 +280,30 @@ describe('TextInput', () => {
     )
     expect(page.getByRole('textbox').element().getAttribute('aria-describedby')).toContain('passedValue')
     await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('value leading trailing')
+  })
+
+  it('lists consumer descriptions first, without duplicates', async () => {
+    render(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <span id="passedValue">value</span>
+        <TextInput leadingVisual="leading" characterLimit={10} aria-describedby="passedValue passedValue" />
+      </FeatureFlags>,
+    )
+    const textbox = page.getByRole('textbox')
+    await expect.element(textbox).toHaveAccessibleDescription('value leading You can enter up to 10 characters')
+    expect(textbox.element().getAttribute('aria-describedby')?.split(' ')).toHaveLength(3)
+  })
+
+  it('lists the character count first when primer_react_consistent_id_references is off', async () => {
+    render(
+      <>
+        <span id="passedValue">value</span>
+        <TextInput leadingVisual="leading" characterLimit={10} aria-describedby="passedValue" />
+      </>,
+    )
+    await expect
+      .element(page.getByRole('textbox'))
+      .toHaveAccessibleDescription('You can enter up to 10 characters value leading')
   })
 
   it('should include the loading indicator as part of the input accessible description', async () => {
