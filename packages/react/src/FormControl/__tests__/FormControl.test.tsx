@@ -1,3 +1,4 @@
+import type React from 'react'
 import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
@@ -17,6 +18,7 @@ import {implementsClassName} from '../../utils/testing'
 import classes from '../FormControl.module.css'
 import captionClasses from '../FormControlCaption.module.css'
 import inputClasses from '../../internal/components/InputLabel.module.css'
+import {FeatureFlags} from '../../FeatureFlags'
 
 const LABEL_TEXT = 'Form control'
 const CAPTION_TEXT = 'Hint text'
@@ -59,7 +61,116 @@ const WrappedValidationComponent: FCWithSlotMarker<object> = () => (
 
 WrappedValidationComponent.__SLOT__ = FormControl.Validation.__SLOT__
 
+function ConsistentIdReferences({children}: {children: React.ReactNode}) {
+  return <FeatureFlags flags={{primer_react_consistent_id_references: true}}>{children}</FeatureFlags>
+}
+
 describe('FormControl', () => {
+  it.each(['checkbox', 'radio'] as const)('merges and deduplicates descriptions for %s inputs', async type => {
+    render(
+      <>
+        <span id="extra-choice">Extra description</span>
+        <FormControl id="choice">
+          <FormControl.Label>Choice</FormControl.Label>
+          {type === 'checkbox' ? (
+            <Checkbox aria-describedby="extra-choice choice-caption extra-choice" />
+          ) : (
+            <Radio name="choice" value="choice" aria-describedby="extra-choice choice-caption extra-choice" />
+          )}
+          <FormControl.Caption>Choice hint</FormControl.Caption>
+        </FormControl>
+      </>,
+      {wrapper: ConsistentIdReferences},
+    )
+    await expect
+      .element(page.getByRole(type, {name: 'Choice'}))
+      .toHaveAttribute('aria-describedby', 'extra-choice choice-caption')
+  })
+
+  it('lets the caption replace a choice input description when primer_react_consistent_id_references is off', async () => {
+    render(
+      <FormControl id="choice">
+        <FormControl.Label>Choice</FormControl.Label>
+        <Checkbox aria-describedby="extra-choice" />
+        <FormControl.Caption>Choice hint</FormControl.Caption>
+      </FormControl>,
+    )
+    await expect
+      .element(page.getByRole('checkbox', {name: 'Choice'}))
+      .toHaveAttribute('aria-describedby', 'choice-caption')
+  })
+
+  it('preserves a choice input description without a caption', async () => {
+    render(
+      <FormControl>
+        <FormControl.Label>Choice</FormControl.Label>
+        <Checkbox aria-describedby="external" />
+      </FormControl>,
+      {wrapper: ConsistentIdReferences},
+    )
+    await expect.element(page.getByRole('checkbox', {name: 'Choice'})).toHaveAttribute('aria-describedby', 'external')
+  })
+
+  it('merges descriptions for a horizontal text input', async () => {
+    render(
+      <FormControl id="horizontal" layout="horizontal">
+        <FormControl.Label>Horizontal</FormControl.Label>
+        <TextInput aria-describedby="external horizontal-caption external" />
+        <FormControl.Caption>Hint</FormControl.Caption>
+      </FormControl>,
+      {wrapper: ConsistentIdReferences},
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Horizontal'}))
+      .toHaveAttribute('aria-describedby', 'external horizontal-caption')
+  })
+
+  it('merges and deduplicates descriptions for vertical inputs', async () => {
+    render(
+      <FormControl id="vertical">
+        <FormControl.Label>Vertical</FormControl.Label>
+        <TextInput aria-describedby="external external" />
+        <FormControl.Caption id="name-caption-X">Vertical hint</FormControl.Caption>
+        <FormControl.Validation id="name-validation-X" variant="error">
+          Invalid
+        </FormControl.Validation>
+      </FormControl>,
+      {wrapper: ConsistentIdReferences},
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Vertical'}))
+      .toHaveAttribute('aria-describedby', 'external name-validation-X name-caption-X')
+  })
+
+  it('preserves consumer description order ahead of generated descriptions', async () => {
+    render(
+      <FormControl id="ordered">
+        <FormControl.Label>Ordered</FormControl.Label>
+        <TextInput aria-describedby="ordered-caption ordered-validationMessage" />
+        <FormControl.Caption>Hint</FormControl.Caption>
+        <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+      </FormControl>,
+      {wrapper: ConsistentIdReferences},
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Ordered'}))
+      .toHaveAttribute('aria-describedby', 'ordered-caption ordered-validationMessage')
+  })
+
+  it('keeps generated validation and caption description order when the input has no descriptions', async () => {
+    render(
+      <FormControl id="generated">
+        <FormControl.Label>Generated</FormControl.Label>
+        <TextInput />
+        <FormControl.Caption>Hint</FormControl.Caption>
+        <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+      </FormControl>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Generated'}))
+      .toHaveAttribute('aria-describedby', 'generated-validationMessage generated-caption')
+  })
+
   implementsClassName(
     props => (
       <FormControl {...props}>

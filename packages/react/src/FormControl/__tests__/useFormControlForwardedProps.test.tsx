@@ -1,9 +1,46 @@
 import type React from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, test} from 'vitest'
+import {page} from 'vitest/browser'
 import FormControl, {useFormControlForwardedProps} from '../../FormControl'
+import {FeatureFlags} from '../../FeatureFlags'
+
+function CustomInput(props: React.ComponentPropsWithoutRef<'input'>) {
+  return <input {...useFormControlForwardedProps(props)} />
+}
 
 describe('useFormControlForwardedProps', () => {
+  test('merges and deduplicates descriptions on a custom input', async () => {
+    render(
+      <FeatureFlags flags={{primer_react_consistent_id_references: true}}>
+        <span id="extra-custom">Extra description</span>
+        <FormControl id="custom">
+          <FormControl.Label>Custom</FormControl.Label>
+          <CustomInput aria-describedby="extra-custom custom-caption extra-custom" />
+          <FormControl.Caption>Custom hint</FormControl.Caption>
+          <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+        </FormControl>
+      </FeatureFlags>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Custom'}))
+      .toHaveAttribute('aria-describedby', 'extra-custom custom-caption custom-validationMessage')
+  })
+
+  test('lets a consumer description replace the caption and validation when primer_react_consistent_id_references is off', async () => {
+    render(
+      <FormControl id="custom">
+        <FormControl.Label>Custom</FormControl.Label>
+        <CustomInput aria-describedby="extra-custom" />
+        <FormControl.Caption>Custom hint</FormControl.Caption>
+        <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+      </FormControl>,
+    )
+    await expect
+      .element(page.getByRole('textbox', {name: 'Custom'}))
+      .toHaveAttribute('aria-describedby', 'extra-custom')
+  })
+
   describe('when used outside FormControl', () => {
     test('returns empty object when no props object passed', () => {
       const calls: Array<ReturnType<typeof useFormControlForwardedProps>> = []
