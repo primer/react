@@ -283,6 +283,9 @@ function usePaginationLink(
       event.preventDefault()
       return
     }
+    if (!isButton && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
+      return
+    }
     requestPage(event, num, reason)
   }
 

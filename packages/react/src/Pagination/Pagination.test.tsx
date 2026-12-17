@@ -200,7 +200,15 @@ describe('Pagination parts', () => {
       </Pagination.Root>,
     )
 
-    await userEvent.click(page.getByRole('link', {name: 'Next Page'}))
+    const nextLink = page.getByRole('link', {name: 'Next Page'})
+    expect(
+      nextLink.element().dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, metaKey: true})),
+    ).toBe(true)
+    expect(onCurrentPageChange).not.toHaveBeenCalled()
+    expect(onPageChange).not.toHaveBeenCalled()
+    onClick.mockClear()
+
+    await userEvent.click(nextLink)
     expect(onCurrentPageChange).toHaveBeenCalledWith(
       expect.objectContaining({
         currentPage: 3,
