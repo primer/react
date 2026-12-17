@@ -19,18 +19,32 @@ export type CheckboxGroupProps = {
   onChange?: (selected: string[], e?: ChangeEvent<HTMLInputElement>) => void
 } & CheckboxOrRadioGroupProps
 
+type FormControlOption = React.ReactElement<{children?: React.ReactNode}>
+
+function getFormControlOptions(children: React.ReactNode, mode: 'list' | 'selection'): (FormControlOption | null)[] {
+  return React.Children.toArray(children).flatMap(child => {
+    if (!React.isValidElement<FormControlOption['props']>(child)) return [null]
+    if (child.type === FormControl || (mode === 'selection' && isSlot(child, FormControl))) return [child]
+    // A fragment adds no DOM wrapper, unlike a component identified by a slot marker.
+    if (mode === 'list' && child.type === React.Fragment) return getFormControlOptions(child.props.children, mode)
+    return [null]
+  })
+}
+
+function canRenderOptionsAsList(children: React.ReactNode): boolean {
+  const options = getFormControlOptions(children, 'list')
+  return options.length > 0 && options.every(Boolean)
+}
+
 const CheckboxGroup: FCWithSlotMarker<React.PropsWithChildren<CheckboxGroupProps>> = ({
   children,
   disabled,
   onChange,
   ...rest
 }) => {
-  const formControlComponentChildren = React.Children.toArray(children)
-    .filter(child => React.isValidElement(child) && (child.type === FormControl || isSlot(child, FormControl)))
-    .map(formControlComponent =>
-      React.isValidElement(formControlComponent) ? formControlComponent.props.children : [],
-    )
-    .flat()
+  const formControlComponentChildren = getFormControlOptions(children, 'selection').flatMap(
+    formControl => formControl?.props.children,
+  )
 
   const checkedCheckboxes = React.Children.toArray(formControlComponentChildren)
     .filter(child => React.isValidElement(child) && (child.type === Checkbox || isSlot(child, Checkbox)))
@@ -66,7 +80,12 @@ const CheckboxGroup: FCWithSlotMarker<React.PropsWithChildren<CheckboxGroupProps
         },
       }}
     >
-      <CheckboxOrRadioGroup data-component="CheckboxGroup" disabled={disabled} {...rest} renderOptionsAsList>
+      <CheckboxOrRadioGroup
+        data-component="CheckboxGroup"
+        disabled={disabled}
+        {...rest}
+        canRenderOptionsAsList={canRenderOptionsAsList}
+      >
         {children}
       </CheckboxOrRadioGroup>
     </CheckboxGroupContext.Provider>

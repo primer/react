@@ -32,7 +32,7 @@
     {
       "name": "children",
       "type": "React.ReactNode",
-      "description": "`CheckboxGroup.Label`, `CheckboxGroup.Caption`, `CheckboxGroup.Validation`, and a `FormControl` for each option."
+      "description": "`CheckboxGroup.Label`, `CheckboxGroup.Caption`, `CheckboxGroup.Validation`, and a `FormControl` for each option. Use `FormControl` children without layout wrappers to expose the options as a list. Fragments are supported."
     },
     {
       "name": "disabled",
