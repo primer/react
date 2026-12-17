@@ -110,6 +110,23 @@ const stories = [
 ] as const
 
 test.describe('Button', () => {
+  test('disabled variants reflow at 320 pixels @aat', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 256})
+    await visit(page, {id: 'components-button-features--disabled'})
+
+    for (const name of ['Default', 'Primary', 'Danger', 'Invisible']) {
+      const button = page.getByRole('button', {name, exact: true})
+      await expect(button).toBeDisabled()
+      await expect(button).toBeVisible()
+    }
+
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      const {clientWidth, scrollWidth} = document.documentElement
+      return scrollWidth > clientWidth
+    })
+    expect(hasHorizontalOverflow).toBe(false)
+  })
+
   test('link variant limits visual button underlines to the label', async ({page}) => {
     await visit(page, {
       id: 'components-button-dev--link-variant-with-underline-preference',

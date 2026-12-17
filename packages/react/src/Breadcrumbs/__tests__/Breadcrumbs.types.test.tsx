@@ -40,3 +40,17 @@ export function shouldAcceptRouterLinkAs() {
     </>
   )
 }
+
+const NavLinkLike: React.FC<{
+  to: string
+  className?: string | ((state: {isActive: boolean}) => string)
+  children?: React.ReactNode
+}> = () => null
+
+export function shouldAcceptStringClassNameFromCustomAs() {
+  return <Breadcrumbs.Item as={NavLinkLike} to="/home" className="custom" />
+}
+
+export function shouldStillAcceptDeprecatedFunctionClassNameFromCustomAs() {
+  return <Breadcrumbs.Item as={NavLinkLike} to="/home" className={({isActive}) => (isActive ? 'active' : '')} />
+}

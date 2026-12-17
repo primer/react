@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   vrt-runner:
-    runs-on: vrt-runner
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || 'vrt-runner' }}
     strategy:
       fail-fast: false
       matrix:

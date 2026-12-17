@@ -135,6 +135,30 @@ describe('Timeline.Badge', () => {
 
 describe('Timeline.Body', () => {
   implementsClassName(Timeline.Body, classes.TimelineBody)
+
+  it.each([false, true])('aligns with badged items when the item has no badge (condensed: %s)', condensed => {
+    render(
+      <Timeline>
+        <Timeline.Item condensed={condensed}>
+          <Timeline.Badge>B</Timeline.Badge>
+          <Timeline.Avatar>A</Timeline.Avatar>
+          <Timeline.Body data-testid="with-badge">Event with a badge</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item condensed={condensed} data-testid="item-without-badge">
+          <Timeline.Body data-testid="without-badge">Event without a badge</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>,
+    )
+
+    const withBadge = page.getByTestId('with-badge').element().getBoundingClientRect()
+    const withoutBadge = page.getByTestId('without-badge').element().getBoundingClientRect()
+    expect(withoutBadge.left).toBeCloseTo(withBadge.left, 0)
+
+    const rail = getComputedStyle(page.getByTestId('item-without-badge').element(), '::before')
+    expect(rail.display).toBe('block')
+    expect(rail.top).toBe('0px')
+    expect(rail.bottom).toBe('0px')
+  })
 })
 
 describe('Timeline.Break', () => {
@@ -143,6 +167,25 @@ describe('Timeline.Break', () => {
 
 describe('Timeline.Actions', () => {
   implementsClassName(Timeline.Actions, classes.TimelineItemActions)
+
+  it.each([false, true])('aligns wrapped actions with the body in a narrow timeline (has badge: %s)', hasBadge => {
+    render(
+      <Timeline style={{width: 320}}>
+        <Timeline.Item condensed>
+          {hasBadge && <Timeline.Badge>B</Timeline.Badge>}
+          <Timeline.Actions>
+            <button type="button">View details</button>
+          </Timeline.Actions>
+          <Timeline.Body>Example event</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>,
+    )
+
+    const body = page.getByText('Example event').element().getBoundingClientRect()
+    const action = page.getByRole('button', {name: 'View details'}).element().getBoundingClientRect()
+    expect(action.top).toBeGreaterThan(body.bottom)
+    expect(action.left).toBeCloseTo(body.left, 0)
+  })
 
   it('renders children', async () => {
     render(

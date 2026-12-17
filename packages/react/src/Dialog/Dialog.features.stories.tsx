@@ -247,10 +247,24 @@ export const ReproMultistepDialogWithConditionalFooter = meta.story({
             {step === 1 ? (
               <Stack gap="spacious" direction="vertical">
                 <Stack direction="horizontal" justify="space-between">
-                  Bug Report <Button onClick={() => setStep(2)}>Choose</Button>
+                  <span id="choose-bug-report-label">Bug Report</span>
+                  <Button
+                    id="choose-bug-report"
+                    aria-labelledby="choose-bug-report choose-bug-report-label"
+                    onClick={() => setStep(2)}
+                  >
+                    Choose
+                  </Button>
                 </Stack>
                 <Stack direction="horizontal" justify="space-between">
-                  Feature request <Button onClick={() => setStep(2)}>Choose</Button>
+                  <span id="choose-feature-request-label">Feature request</span>
+                  <Button
+                    id="choose-feature-request"
+                    aria-labelledby="choose-feature-request choose-feature-request-label"
+                    onClick={() => setStep(2)}
+                  >
+                    Choose
+                  </Button>
                 </Stack>
               </Stack>
             ) : (
