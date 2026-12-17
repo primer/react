@@ -10,6 +10,7 @@ import {
   type TextInputRenderProps,
   type TextInputState,
 } from './TextInputContext'
+import classes from './TextInput.module.css'
 
 export type TextInputVisualProps<As extends React.ElementType = 'span'> = PolymorphicRenderProps<
   'span',
@@ -35,7 +36,7 @@ function TextInputVisual({
       aria-hidden="true"
       {...props}
       ref={forwardedRef}
-      className={clsx('TextInput-icon', className)}
+      className={clsx(classes.Visual, className)}
       partOptions={{
         name: position === 'leading' ? 'TextInput.LeadingVisual' : 'TextInput.TrailingVisual',
         as: Component,

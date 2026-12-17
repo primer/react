@@ -54,58 +54,6 @@ export function isLabelable(tag: string | undefined) {
   return tag !== undefined && labelableTags.includes(tag.toLowerCase())
 }
 
-/** The length of a native control's value or a custom editor's text, including its line breaks. */
-export function getInputLength(element: HTMLElement | null) {
-  if (!element) return 0
-  if ('value' in element) return String(element.value).length
-  return getEditorText(element).length
-}
-
-const blockTags = new Set(
-  'ARTICLE BLOCKQUOTE DIV FIGURE H1 H2 H3 H4 H5 H6 HR LI OL P PRE SECTION TABLE TR UL'.split(' '),
-)
-
-/** An editor's text as the user sees it: blocks are lines, a `<br>` that ends a block only keeps an empty line open, and `aria-hidden` widgets such as placeholders are skipped. */
-function getEditorText(node: Node, endsLine = true): string {
-  let text = ''
-  let previous: {block: boolean; text: string} | undefined
-  for (const child of node.childNodes) {
-    if (isHidden(child)) continue
-    const block = blockTags.has(child.nodeName)
-    const childText = getNodeText(child, block)
-    if (previous && (previous.block || (block && previous.text))) text += '\n'
-    text += childText
-    previous = {block, text: childText}
-  }
-  return endsLine && endsWithBreak(node) ? text.slice(0, -1) : text
-}
-
-function getNodeText(node: Node, block: boolean) {
-  if (node.nodeName === 'BR') return '\n'
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
-  return getEditorText(node, block)
-}
-
-function endsWithBreak(node: Node): boolean {
-  let last = node.lastChild
-  while (last && isHidden(last)) last = last.previousSibling
-  if (!last || blockTags.has(last.nodeName)) return false
-  return last.nodeName === 'BR' || endsWithBreak(last)
-}
-
-function isHidden(node: Node) {
-  return node instanceof Element && node.getAttribute('aria-hidden') === 'true'
-}
-
-/** The value a composed input starts with. Input props, then its render element's props, replace Root props even when explicitly `undefined`, like the input's own prop merge. */
-export function getInitialValue(root: InitialValueProps, input: (InitialValueProps & {render?: unknown}) | undefined) {
-  const target = getRenderElementProps(getRenderElement<InitialValueProps>(input?.render))
-  const {value, defaultValue} = {...root, ...input, ...target}
-  return value ?? defaultValue
-}
-
-type InitialValueProps = {value?: unknown; defaultValue?: unknown}
-
 function isEmpty(children: React.ReactNode) {
   return children === undefined || children === null || children === false || children === ''
 }
@@ -134,7 +82,7 @@ export function getCustomActionState({
   const target = getRenderElementProps(getRenderElement<ActionTargetProps>(render))
   const renderedChildren = target && 'children' in target ? target.children : children
   // Render element props win when the part merges them, so they decide the rendered state too.
-  const isDisabled = target && 'disabled' in target ? target.disabled : disabled
+  const isDisabled = target?.disabled ?? disabled
   // Render functions and labelled targets supply their own tooltip.
   const ownsTooltip = typeof render === 'function' || Boolean(target?.['aria-label'] ?? target?.['aria-labelledby'])
   return {

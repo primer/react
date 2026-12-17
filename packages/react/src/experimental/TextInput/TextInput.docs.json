@@ -46,17 +46,12 @@
         {"name": "loading", "derive": true},
         {"name": "loaderPosition", "derive": true},
         {"name": "loaderText", "derive": true},
-        {"name": "characterLimit", "derive": true},
         {
-          "name": "value",
-          "type": "string | number | readonly string[]",
-          "description": "Controlled value of the input. Used for the character count on the first render and during server rendering."
+          "name": "characterLimit",
+          "derive": true,
+          "description": "Sets the limit for validation. Add CharacterCounter to display the remaining count."
         },
-        {
-          "name": "defaultValue",
-          "type": "string | number | readonly string[]",
-          "description": "Initial value of an uncontrolled input. Used for the character count on the first render and during server rendering."
-        },
+        {"name": "characterCount", "derive": true},
         {
           "name": "id",
           "type": "string",
@@ -65,7 +60,7 @@
         {
           "name": "required",
           "type": "boolean",
-          "description": "Marks the input as required. Inside FormControl, set it on FormControl."
+          "description": "Marks the input as required unless FormControl sets its own value."
         },
         {
           "name": "aria-describedby",
@@ -87,6 +82,16 @@
       "name": "TextInput.Input",
       "props": [
         {"name": "ref", "derive": true, "description": "Ref to the focusable input or editor content node."},
+        {
+          "name": "value",
+          "type": "string | number | readonly string[]",
+          "description": "Controlled value of the input."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | number | readonly string[]",
+          "description": "Initial value of an uncontrolled input."
+        },
         {"name": "as", "derive": true},
         {"name": "render", "derive": true}
       ]

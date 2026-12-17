@@ -25,7 +25,7 @@ function normalizedDOM(container: HTMLElement) {
 }
 
 describe('experimental TextInput', () => {
-  implementsClassName(TextInput, 'TextInput-wrapper')
+  implementsClassName(TextInput)
 
   it.each<TextInputProps>([
     {},
@@ -106,6 +106,17 @@ describe('experimental TextInput', () => {
     const input = page.getByRole('textbox', {name: 'Late editor'})
     await userEvent.click(page.getByText('Late editor', {exact: true}))
     await expect.element(input).toHaveFocus()
+  })
+
+  it('disables editing in an intrinsic custom editor', async () => {
+    render(
+      <TextInput.Root disabled>
+        <TextInput.Input render={<div role="textbox" aria-label="Editor" contentEditable />} />
+      </TextInput.Root>,
+    )
+    const editor = page.getByRole('textbox', {name: 'Editor'})
+    await expect.element(editor).toHaveAttribute('aria-disabled', 'true')
+    await expect.element(editor).toHaveAttribute('contenteditable', 'false')
   })
 
   it('tracks a custom editor through a non-DOM ref adapter', async () => {
@@ -445,19 +456,70 @@ describe('experimental TextInput', () => {
     expect(page.getByRole('button', {name: 'Search', exact: true}).element().querySelector('svg')).not.toBeNull()
   })
 
-  it('lets an explicit undefined disabled prop enable a custom action inside a disabled Root', async () => {
+  it.each(['vertical', 'horizontal'] as const)('uses explicit FormControl flags before Root in %s layout', layout => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <FormControl layout={layout} disabled={false} required>
+        <FormControl.Label>Query</FormControl.Label>
+        <TextInput.Root disabled required={false} aria-describedby="hint">
+          <TextInput.InputGroup>
+            <TextInput.Input />
+          </TextInput.InputGroup>
+        </TextInput.Root>
+        <FormControl.Caption>Search all files</FormControl.Caption>
+        <FormControl.Validation variant="error">Try again</FormControl.Validation>
+        <span id="hint">Use filters</span>
+      </FormControl>,
+    )
+    const input = page.getByRole('textbox').element()
+    expect(input).toBeEnabled()
+    expect(input).toBeRequired()
+    expect(input).toHaveAccessibleDescription('Try again Search all files Use filters')
+    expect(warn).toHaveBeenCalledWith('Warning:', expect.stringContaining('FormControl overrides disabled'))
+    expect(warn).toHaveBeenCalledWith('Warning:', expect.stringContaining('FormControl overrides required'))
+    warn.mockRestore()
+  })
+
+  it('ignores conflicting Input flags when Root sets them', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <TextInput.Root disabled required={false}>
+        <TextInput.Input aria-label="Query" disabled={false} required render={<input required />} />
+      </TextInput.Root>,
+    )
+    const input = page.getByRole('textbox').element()
+    expect(input).toBeDisabled()
+    expect(input).not.toBeRequired()
+    expect(input).toHaveAttribute('aria-required', 'false')
+    expect(warn).toHaveBeenCalledWith('Warning:', expect.stringContaining('TextInput.Input ignores disabled'))
+    expect(warn).toHaveBeenCalledWith('Warning:', expect.stringContaining('TextInput.Input ignores required'))
+    warn.mockRestore()
+  })
+
+  it('inherits disabled from Root unless an action explicitly opts out', async () => {
     const onClick = vi.fn()
     render(
-      <TextInput.Root disabled>
+      <TextInput.Root disabled required>
         <TextInput.InputGroup>
           <TextInput.Input aria-label="Value" />
-          <TextInput.TrailingAction as="button" disabled={undefined} onClick={onClick}>
-            Enabled
+          <TextInput.TrailingAction disabled={undefined}>Clear</TextInput.TrailingAction>
+          <TextInput.TrailingAction
+            render={
+              <button type="button" disabled={undefined}>
+                Edit
+              </button>
+            }
+          />
+          <TextInput.TrailingAction as="button" disabled={false} onClick={onClick}>
+            Copy
           </TextInput.TrailingAction>
         </TextInput.InputGroup>
       </TextInput.Root>,
     )
-    await userEvent.click(page.getByRole('button', {name: 'Enabled'}))
+    await expect.element(page.getByRole('textbox')).toHaveAttribute('aria-required', 'true')
+    await expect.element(page.getByRole('button', {name: 'Clear'})).toBeDisabled()
+    await expect.element(page.getByRole('button', {name: 'Edit'})).toBeDisabled()
+    await userEvent.click(page.getByRole('button', {name: 'Copy'}))
     expect(onClick).toHaveBeenCalledOnce()
   })
 
@@ -475,37 +537,79 @@ describe('experimental TextInput', () => {
     await expect.element(button).not.toHaveAccessibleDescription('Clear')
   })
 
-  it.each([
-    {owner: 'root', controlled: false},
-    {owner: 'root', controlled: true},
-    {owner: 'input', controlled: false},
-    {owner: 'input', controlled: true},
-  ])('counts initial and updated values on $owner (controlled: $controlled)', async ({owner, controlled}) => {
-    function Example({value}: {value: string}) {
-      const valueProps = controlled ? {value} : {defaultValue: value}
-      return (
-        <TextInput.Root characterLimit={3} {...(owner === 'root' ? valueProps : {})}>
+  it('counts an uncontrolled Input without characterCount', async () => {
+    const {container} = render(
+      <form>
+        <TextInput.Root characterLimit={3}>
           <TextInput.InputGroup>
-            <TextInput.Input aria-label="Query" {...(owner === 'input' ? valueProps : {})} onChange={vi.fn()} />
+            <TextInput.Input aria-label="Query" defaultValue="query" />
+          </TextInput.InputGroup>
+          <TextInput.CharacterCounter />
+        </TextInput.Root>
+        <button type="reset">Reset</button>
+      </form>,
+    )
+    const counter = container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]')
+    const input = page.getByRole('textbox', {name: 'Query'})
+    await expect.element(counter).toHaveTextContent('2 characters over')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    await userEvent.fill(input, 'q')
+    await expect.element(counter).toHaveTextContent('2 characters remaining')
+    await expect.element(input).not.toHaveAttribute('aria-invalid')
+    await userEvent.click(page.getByRole('button', {name: 'Reset'}))
+    await expect.element(counter).toHaveTextContent('2 characters over')
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it.each([
+    ['Input', {value: 'q', onChange: () => {}}],
+    ['its render element', {render: <input value="q" onChange={() => {}} />}],
+    ['a custom editor', {render: <div role="textbox" contentEditable suppressContentEditableWarning />}],
+  ])('warns once when %s has no characterCount', async (_owner, inputProps) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const {rerender} = render(
+      <TextInput.Root characterLimit={3}>
+        <TextInput.Input aria-label="Query" {...inputProps} />
+      </TextInput.Root>,
+    )
+    rerender(
+      <TextInput.Root characterLimit={3}>
+        <TextInput.Input aria-label="Query" {...inputProps} />
+      </TextInput.Root>,
+    )
+    await expect.poll(() => warn.mock.calls.length).toBe(1)
+    expect(warn).toHaveBeenCalledWith('Warning:', expect.stringContaining('needs `characterCount`'))
+    rerender(
+      <TextInput.Root characterLimit={3} characterCount={1}>
+        <TextInput.Input aria-label="Query" {...inputProps} />
+      </TextInput.Root>,
+    )
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('uses characterCount for the counter and validation until the override is removed', async () => {
+    function Example({count}: {count?: number}) {
+      return (
+        <TextInput.Root characterLimit={3} characterCount={count}>
+          <TextInput.InputGroup>
+            <TextInput.Input aria-label="Query" />
           </TextInput.InputGroup>
           <TextInput.CharacterCounter />
         </TextInput.Root>
       )
     }
-    const {container, rerender} = render(<Example value="query" />)
+    const {container, rerender} = render(<Example count={0} />)
+    const input = page.getByRole('textbox')
     const counter = container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]')
-    const input = page.getByRole('textbox', {name: 'Query'})
-    await expect.element(counter).toHaveTextContent('2 characters over')
+    await userEvent.fill(input, 'query')
+    await expect.element(counter).toHaveTextContent('3 characters remaining')
+    await expect.element(input).not.toHaveAttribute('aria-invalid')
+    rerender(<Example count={4} />)
+    await expect.element(counter).toHaveTextContent('1 character over')
     await expect.element(input).toHaveAttribute('aria-invalid', 'true')
-    rerender(<Example value="q" />)
-    await expect.element(input).toHaveValue(controlled ? 'q' : 'query')
-    await expect.element(counter).toHaveTextContent(controlled ? '2 characters remaining' : '2 characters over')
-    if (controlled) {
-      await userEvent.fill(input, 'abcdef')
-      await expect.element(input).toHaveValue('q')
-      await expect.element(counter).toHaveTextContent('2 characters remaining')
-      await expect.element(input).not.toHaveAttribute('aria-invalid')
-    }
+    rerender(<Example />)
+    await expect.element(counter).toHaveTextContent('2 characters over')
   })
 
   it('counts the value normalized by a composed input handler', async () => {
@@ -529,26 +633,6 @@ describe('experimental TextInput', () => {
       .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
       .toHaveTextContent('0 characters remaining')
     await expect.element(input).not.toHaveAttribute('aria-invalid')
-  })
-
-  it('counts controlled values supplied by a render element', async () => {
-    function Example({value}: {value: string}) {
-      return (
-        <TextInput.Root characterLimit={3}>
-          <TextInput.InputGroup>
-            <TextInput.Input aria-label="Query" render={<input value={value} onChange={vi.fn()} />} />
-          </TextInput.InputGroup>
-          <TextInput.CharacterCounter />
-        </TextInput.Root>
-      )
-    }
-    const {container, rerender} = render(<Example value="q" />)
-    const input = page.getByRole('textbox', {name: 'Query'})
-    const counter = container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]')
-    rerender(<Example value="query" />)
-    await expect.element(input).toHaveValue('query')
-    await expect.element(counter).toHaveTextContent('2 characters over')
-    await expect.element(input).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('derives counter validation and describes only a mounted counter', async () => {

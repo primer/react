@@ -35,34 +35,44 @@ const Editor = React.forwardRef<
 
 export const CustomEditor = meta.story({
   args: {validationStatus: 'error'},
-  render: ({validationStatus}) => (
-    <FormControl required>
-      <FormControl.Label>Search expression</FormControl.Label>
-      <TextInput.Root validationStatus={validationStatus} block>
-        <TextInput.InputGroup>
-          <TextInput.Input
-            onInput={action('Editor input')}
-            render={({ref, type: _type, className: _className, disabled, ...props}) => (
-              <Editor
-                readOnly={Boolean(disabled)}
-                contentAttributes={props}
-                // Return the callback's cleanup so React 19 can run it.
-                ref={handle => (typeof ref === 'function' ? ref(handle?.view.contentDOM ?? null) : undefined)}
-              />
-            )}
-          />
-        </TextInput.InputGroup>
-      </TextInput.Root>
-      {validationStatus === 'error' ? (
-        <FormControl.Validation variant="error">Enter a valid search expression</FormControl.Validation>
-      ) : null}
-    </FormControl>
-  ),
+  render: function CustomEditor({validationStatus}) {
+    const [characterCount, setCharacterCount] = React.useState(0)
+    return (
+      <FormControl required>
+        <FormControl.Label>Search expression</FormControl.Label>
+        <TextInput.Root validationStatus={validationStatus} block characterLimit={80} characterCount={characterCount}>
+          <TextInput.InputGroup>
+            <TextInput.Input
+              onInput={event => {
+                setCharacterCount(event.currentTarget.textContent.length)
+                action('Editor input')(event)
+              }}
+              render={({ref, type: _type, className: _className, disabled, ...props}) => (
+                <Editor
+                  readOnly={Boolean(disabled)}
+                  contentAttributes={props}
+                  // Return the callback's cleanup so React 19 can run it.
+                  ref={handle => (typeof ref === 'function' ? ref(handle?.view.contentDOM ?? null) : undefined)}
+                />
+              )}
+            />
+          </TextInput.InputGroup>
+          <TextInput.CharacterCounter />
+        </TextInput.Root>
+        {validationStatus === 'error' ? (
+          <FormControl.Validation variant="error">Enter a valid search expression</FormControl.Validation>
+        ) : null}
+      </FormControl>
+    )
+  },
   play: async ({canvas, userEvent, args}) => {
     const editor = canvas.getByRole('textbox', {name: /Search expression/})
     await userEvent.click(editor)
     await userEvent.keyboard('path:src')
     await expect(editor).toHaveTextContent('path:src')
+    await expect(
+      canvas.getByText('72 characters remaining', {selector: '[data-component="TextInput.CharacterCounter"]'}),
+    ).toBeVisible()
     if (args.validationStatus === 'error') await expect(editor).toHaveAttribute('aria-invalid', 'true')
   },
 })
@@ -83,10 +93,3 @@ export const FindBar = meta.story(() => (
     </TextInput.Root>
   </FormControl>
 ))
-
-export const Disabled = meta.story({args: {disabled: true, 'aria-label': 'Search files', defaultValue: 'README'}})
-export const Loading = meta.story({args: {loading: true, 'aria-label': 'Search files', loaderText: 'Loading files'}})
-export const Small = meta.story({args: {size: 'small', 'aria-label': 'Search files'}})
-export const Large = meta.story({args: {size: 'large', 'aria-label': 'Search files'}})
-export const ErrorState = meta.story({name: 'Error', args: {validationStatus: 'error', 'aria-label': 'Search files'}})
-export const Success = meta.story({args: {validationStatus: 'success', 'aria-label': 'Search files'}})

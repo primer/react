@@ -68,16 +68,11 @@ describe('server rendering', () => {
     expect(editor).toContain(`aria-labelledby="${labelId}"`)
   })
 
-  it.each([
-    ['Root', {defaultValue: 'query'}, {}],
-    ['Input', {}, {defaultValue: 'query'}],
-    ['Input over Root', {defaultValue: 'q'}, {defaultValue: 'query'}],
-    ['the render element', {}, {render: <input defaultValue="query" />}],
-  ])('counts the value from %s in a composed field', (_owner, rootProps, inputProps) => {
+  it('counts Root characterCount in a composed field', () => {
     const html = renderToString(
-      <TextInputParts.Root characterLimit={3} {...rootProps}>
+      <TextInputParts.Root characterLimit={3} characterCount={5}>
         <TextInputParts.InputGroup>
-          <TextInputParts.Input aria-label="Query" {...inputProps} />
+          <TextInputParts.Input aria-label="Query" defaultValue="q" />
         </TextInputParts.InputGroup>
         <TextInputParts.CharacterCounter />
       </TextInputParts.Root>,

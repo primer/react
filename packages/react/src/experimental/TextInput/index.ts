@@ -7,31 +7,27 @@ import {TextInputTrailingAction} from './TextInputTrailingAction'
 import {TextInputCharacterCounter} from './TextInputCharacterCounter'
 import LegacyTextInput from '../../TextInput/TextInput'
 
+function addSlot<T extends object>(component: T, name: string) {
+  return Object.assign(component, {displayName: name, __SLOT__: Symbol(name)})
+}
+
+const InputGroup = addSlot(TextInputInputGroup, 'TextInput.InputGroup')
+const Input = addSlot(TextInputInput, 'TextInput.Input')
+const LeadingVisual = addSlot(TextInputLeadingVisual, 'TextInput.LeadingVisual')
+const TrailingVisual = addSlot(TextInputTrailingVisual, 'TextInput.TrailingVisual')
+const TrailingAction = addSlot(TextInputTrailingAction, 'TextInput.TrailingAction')
+const CharacterCounter = addSlot(TextInputCharacterCounter, 'TextInput.CharacterCounter')
+
 export const TextInput = Object.assign(TextInputImpl, {
   __SLOT__: LegacyTextInput.__SLOT__,
   Root: TextInputRoot,
-  InputGroup: Object.assign(TextInputInputGroup, {
-    displayName: 'TextInput.InputGroup',
-    __SLOT__: Symbol('TextInput.InputGroup'),
-  }),
-  Input: Object.assign(TextInputInput, {displayName: 'TextInput.Input', __SLOT__: Symbol('TextInput.Input')}),
-  LeadingVisual: Object.assign(TextInputLeadingVisual, {
-    displayName: 'TextInput.LeadingVisual',
-    __SLOT__: Symbol('TextInput.LeadingVisual'),
-  }),
-  TrailingVisual: Object.assign(TextInputTrailingVisual, {
-    displayName: 'TextInput.TrailingVisual',
-    __SLOT__: Symbol('TextInput.TrailingVisual'),
-  }),
-  TrailingAction: Object.assign(TextInputTrailingAction, {
-    displayName: 'TextInput.TrailingAction',
-    __SLOT__: Symbol('TextInput.TrailingAction'),
-  }),
-  Action: TextInputTrailingAction,
-  CharacterCounter: Object.assign(TextInputCharacterCounter, {
-    displayName: 'TextInput.CharacterCounter',
-    __SLOT__: Symbol('TextInput.CharacterCounter'),
-  }),
+  InputGroup,
+  Input,
+  LeadingVisual,
+  TrailingVisual,
+  TrailingAction,
+  Action: TrailingAction,
+  CharacterCounter,
 })
 
 export type {TextInputProps} from './TextInput'
