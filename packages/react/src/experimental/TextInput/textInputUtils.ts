@@ -70,7 +70,7 @@ function getEditorText(node: Node, endsLine = true): string {
   let text = ''
   let previous: {block: boolean; text: string} | undefined
   for (const child of node.childNodes) {
-    if (child instanceof Element && child.getAttribute('aria-hidden') === 'true') continue
+    if (isHidden(child)) continue
     const block = blockTags.has(child.nodeName)
     const childText = getNodeText(child, block)
     if (previous && (previous.block || (block && previous.text))) text += '\n'
@@ -87,9 +87,14 @@ function getNodeText(node: Node, block: boolean) {
 }
 
 function endsWithBreak(node: Node): boolean {
-  const last = node.lastChild
+  let last = node.lastChild
+  while (last && isHidden(last)) last = last.previousSibling
   if (!last || blockTags.has(last.nodeName)) return false
   return last.nodeName === 'BR' || endsWithBreak(last)
+}
+
+function isHidden(node: Node) {
+  return node instanceof Element && node.getAttribute('aria-hidden') === 'true'
 }
 
 /** The value a composed input starts with. Input props, then its render element's props, replace Root props even when explicitly `undefined`, like the input's own prop merge. */
