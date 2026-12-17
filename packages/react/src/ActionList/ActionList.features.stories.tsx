@@ -389,13 +389,11 @@ export const ListboxMultiSelect = meta.story(() => {
     }
   }
   return (
-    <ActionList role="menu" selectionVariant="multiple" aria-label="Projects">
+    <ActionList role="listbox" selectionVariant="multiple" aria-label="Projects" aria-multiselectable="true">
       {projects.map((project, index) => (
         <ActionList.Item
           key={index}
-          role="menuitemcheckbox"
           selected={selectedIndices.includes(index)}
-          aria-checked={selectedIndices.includes(index)}
           onSelect={() => handleSelect(index)}
           disabled={index === 3 ? true : undefined}
         >
