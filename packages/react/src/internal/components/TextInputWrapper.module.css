@@ -2,7 +2,7 @@
   display: inline-flex;
   min-height: var(--base-size-32);
   overflow: hidden;
-  font-size: var(--text-body-size-medium);
+  font-size: var(--text-body-size-large);
   /* stylelint-disable-next-line primer/typography */
   line-height: var(--base-size-20);
   color: var(--fgColor-default);
@@ -105,9 +105,13 @@
     /* stylelint-disable-next-line primer/spacing */
     padding-bottom: 3px;
     padding-left: var(--base-size-8);
-    font-size: var(--text-body-size-small);
+    font-size: var(--text-body-size-large);
     /* stylelint-disable-next-line primer/typography */
     line-height: var(--base-size-20);
+
+    @media screen and (--viewportRange-regular) {
+      font-size: var(--text-body-size-small);
+    }
   }
 
   &:where([data-size='large']) {
