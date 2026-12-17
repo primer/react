@@ -137,7 +137,7 @@ describe('Timeline', () => {
     expect(item.getBoundingClientRect().top).toBe(list.getBoundingClientRect().top)
   })
 
-  it('connects badges past comments and mixed densities, ends at a break, and lets the timeline control the tail', () => {
+  it('connects badges past comments and mixed densities, stops at a break, and lets the timeline control the tail', () => {
     const timeline = (showTrailingConnector: boolean, clipSidebar?: 'end') => (
       <Timeline showTrailingConnector={showTrailingConnector} clipSidebar={clipSidebar}>
         <Timeline.Item>
@@ -176,9 +176,10 @@ describe('Timeline', () => {
     }
 
     expect(items[1].getBoundingClientRect().top).toBe(separator.bottom)
-    // A break means the history stopped: no line leaves the badge before it,
+    // A break means the history stopped: the line runs down to the separator,
     // and the next line starts at the badge after it.
-    expect(line(items[0]).content).toBe('none')
+    expect(line(items[0]).start).toBeCloseTo(centers[0])
+    expect(line(items[0]).end).toBeCloseTo(separator.top)
     expect(line(items[1]).start).toBeCloseTo(centers[1])
     expect(line(items[1]).start).toBeGreaterThan(separator.bottom)
     expect(line(items[1]).end).toBeCloseTo(centers[2])

@@ -273,10 +273,10 @@
     }
 
     /* A break between events means the history stopped and restarted, so
-       the line ends at the badge before it and starts again after it. */
+       the line runs down to the separator and starts again at the next badge. */
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, adjacent siblings only (github/github-ui#17224) */
     &:where(:has(+ .TimelineBreak + .TimelineItem))::before {
-      content: none;
+      bottom: 0;
     }
   }
 

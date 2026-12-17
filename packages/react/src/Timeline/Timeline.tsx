@@ -13,11 +13,11 @@ type StyledTimelineProps = {
   clipSidebar?: boolean | 'start' | 'end' | 'both'
   /**
    * Draws each item's line from its badge to the next badge, past any
-   * comments. A `Timeline.Break` ends the line, which starts again at the
-   * next badge. Also controls the line after the last badge: `true` extends
-   * it past the last item's comment to the bottom of that item, `false`
-   * stops it at the last badge. When omitted, the line runs through every
-   * item as before.
+   * comments. Before a `Timeline.Break` the line runs down to the separator,
+   * then starts again at the next badge. Also controls the line after the
+   * last badge: `true` extends it past the last item's comment to the bottom
+   * of that item, `false` stops it at the last badge. When omitted, the line
+   * runs through every item as before.
    */
   showTrailingConnector?: boolean
   /** Class name for custom styling */
