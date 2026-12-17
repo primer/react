@@ -18,7 +18,7 @@ import classes from '../ActionList/ActionList.module.css'
 import navListClasses from './NavList.module.css'
 import {flushSync} from 'react-dom'
 import {useSlots} from '../hooks/useSlots'
-import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
+import {fixedForwardRef, type DistributiveOmit, type PolymorphicProps} from '../utils/modern-polymorphic'
 import HeadingComponent from '../Heading'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
@@ -143,29 +143,31 @@ Heading.__SLOT__ = Symbol('NavList.Heading')
 // ----------------------------------------------------------------------------
 // NavList.Item
 
+type NavListItemOwnProps = {
+  /** The item's content, including its label, visuals, `NavList.TrailingAction`, and an optional `NavList.SubNav`. */
+  children: React.ReactNode
+  /** The open state of the item when it is initially rendered if the item has a SubNav. */
+  defaultOpen?: boolean
+  /**
+   * The URL that the item navigates to. `href` is passed to the underlying `<a>` element. If `as` is specified, the component may need different props. If the item contains a sub-nav, the item is rendered as a `<button>` and `href` is ignored.
+   */
+  href?: string
+  /**
+   * Set `aria-current` to `"page"` to indicate that the item represents the current page. Set `aria-current` to `"location"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current).
+   *
+   * @default false
+   */
+  'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
+  /** Text to explain why this item is currently inactive and cannot be activated. */
+  inactiveText?: string
+  /** Text shown in a tooltip when the item is hovered or focused. */
+  tooltipText?: string
+}
+
 export type NavListItemProps<As extends React.ElementType = React.ElementType> = PolymorphicProps<
   As,
   'a',
-  {
-    /** The item's content, including its label, visuals, `NavList.TrailingAction`, and an optional `NavList.SubNav`. */
-    children: React.ReactNode
-    /** The open state of the item when it is initially rendered if the item has a SubNav. */
-    defaultOpen?: boolean
-    /**
-     * The URL that the item navigates to. `href` is passed to the underlying `<a>` element. If `as` is specified, the component may need different props. If the item contains a sub-nav, the item is rendered as a `<button>` and `href` is ignored.
-     */
-    href?: string
-    /**
-     * Set `aria-current` to `"page"` to indicate that the item represents the current page. Set `aria-current` to `"location"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current).
-     *
-     * @default false
-     */
-    'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
-    /** Text to explain why this item is currently inactive and cannot be activated. */
-    inactiveText?: string
-    /** Text shown in a tooltip when the item is hovered or focused. */
-    tooltipText?: string
-  }
+  NavListItemOwnProps
 >
 
 const ItemComponent = fixedForwardRef(
@@ -467,15 +469,23 @@ const Group: React.FC<NavListGroupProps> = ({title, children, hideDivider, ...pr
 // ----------------------------------------------------------------------------
 // NavList.GroupExpand
 
-type GroupItem = {
+type GroupItemOwnProps = {
   text: string
   trailingVisual?: Icon | string
   leadingVisual?: Icon
   trailingAction?: ActionListTrailingActionProps
   'data-expand-focus-target'?: string
-} & Omit<NavListItemProps, 'children'>
+}
 
-export type NavListGroupExpandProps = {
+type GroupItemProps<As extends React.ElementType> = GroupItemOwnProps &
+  Omit<NavListItemOwnProps, 'children'> &
+  DistributiveOmit<React.ComponentPropsWithRef<As>, 'as' | 'children' | keyof GroupItemOwnProps>
+
+type GroupItem<As extends React.ElementType = 'a'> =
+  | (GroupItemProps<'a'> & {as?: 'a'})
+  | (As extends 'a' ? never : GroupItemProps<As> & {as: As})
+
+export type NavListGroupExpandProps<As extends React.ElementType = 'a'> = {
   /**
    * Text of the button that shows more items. It is also the button's accessible name.
    *
@@ -491,17 +501,22 @@ export type NavListGroupExpandProps = {
   /**
    * The items to render in the group. Each item takes `text`, optional `leadingVisual`, `trailingVisual`, and `trailingAction`, plus any `NavList.Item` props.
    */
-  items: GroupItem[]
+  items: GroupItem<As>[]
   /**
    * A function that returns a ReactNode to render for each item. If this is not provided, each item renders as a `NavList.Item`.
    */
-  renderItem?: (item: GroupItem) => React.ReactNode
+  renderItem?: (item: GroupItem<As>) => React.ReactNode
 }
 
-export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpandProps>(
-  ({label = 'Show more', pages = 0, items, renderItem, ...props}, forwardedRef) => {
+export const GroupExpand = fixedForwardRef(
+  <As extends React.ElementType = 'a'>(
+    {label = 'Show more', pages = 0, items, renderItem, ...props}: NavListGroupExpandProps<As>,
+    forwardedRef: React.ForwardedRef<HTMLButtonElement>,
+  ) => {
     const [currentPage, setCurrentPage] = React.useState(0)
     const groupId = useId()
+    // GroupExpand validates each item's `as` props at its boundary; widen the inner item to avoid rechecking them here.
+    const InternalItem: React.ElementType = Item
 
     const itemsPerPage = items.length / pages
     const amountToShow = pages === 0 ? items.length : Math.ceil(itemsPerPage * currentPage)
@@ -530,7 +545,7 @@ export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpan
                   })
                 }
                 return (
-                  <Item {...rest} key={index} data-expand-focus-target={focusTarget}>
+                  <InternalItem {...rest} key={index} data-expand-focus-target={focusTarget}>
                     {LeadingVisualIcon ? (
                       <LeadingVisual>
                         <LeadingVisualIcon />
@@ -543,7 +558,7 @@ export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpan
                       </TrailingVisual>
                     ) : null}
                     {trailingAction ? <TrailingAction {...actionProps} icon={icon} label={actionLabel || ''} /> : null}
-                  </Item>
+                  </InternalItem>
                 )
               }
             })}
