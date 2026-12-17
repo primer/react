@@ -537,18 +537,31 @@ describe('experimental TextInput', () => {
     await expect.element(button).not.toHaveAccessibleDescription('Clear')
   })
 
-  it('counts an uncontrolled Input without characterCount', async () => {
-    const {container} = render(
-      <form>
-        <TextInput.Root characterLimit={3}>
-          <TextInput.InputGroup>
-            <TextInput.Input aria-label="Query" defaultValue="query" />
-          </TextInput.InputGroup>
-          <TextInput.CharacterCounter />
-        </TextInput.Root>
-        <button type="reset">Reset</button>
-      </form>,
-    )
+  it('counts an uncontrolled Input after edits, reset, and element replacement', async () => {
+    function Example({multiline = false, form = 'original-form'}) {
+      return (
+        <>
+          <form id="original-form">
+            <button type="reset">Reset</button>
+          </form>
+          <form id="other-form">
+            <button type="reset">Reset other form</button>
+          </form>
+          <TextInput.Root characterLimit={3}>
+            <TextInput.InputGroup>
+              <TextInput.Input
+                as={multiline ? 'textarea' : 'input'}
+                aria-label="Query"
+                defaultValue={multiline ? 'q' : 'query'}
+                form={form}
+              />
+            </TextInput.InputGroup>
+            <TextInput.CharacterCounter />
+          </TextInput.Root>
+        </>
+      )
+    }
+    const {container, rerender} = render(<Example />)
     const counter = container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]')
     const input = page.getByRole('textbox', {name: 'Query'})
     await expect.element(counter).toHaveTextContent('2 characters over')
@@ -559,6 +572,14 @@ describe('experimental TextInput', () => {
     await userEvent.click(page.getByRole('button', {name: 'Reset'}))
     await expect.element(counter).toHaveTextContent('2 characters over')
     await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    rerender(<Example multiline />)
+    await expect.element(counter).toHaveTextContent('2 characters remaining')
+    await expect.element(input).not.toHaveAttribute('aria-invalid')
+    await userEvent.fill(input, 'query')
+    await expect.element(counter).toHaveTextContent('2 characters over')
+    rerender(<Example multiline form="other-form" />)
+    await userEvent.click(page.getByRole('button', {name: 'Reset other form'}))
+    await expect.element(counter).toHaveTextContent('2 characters remaining')
   })
 
   it.each([
