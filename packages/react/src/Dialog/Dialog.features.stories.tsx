@@ -133,13 +133,19 @@ export const WithDirectSubcomponents = meta.story({
         <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
         {isOpen && (
           <Dialog
-            title="My Dialog"
+            title="My dialog"
             subtitle={subtitle ? 'This is a subtitle!' : undefined}
             width={width}
             height={height}
+            renderHeader={({dialogLabelId, title}) => (
+              <Dialog.Header>
+                <Dialog.Title id={dialogLabelId} style={{font: 'inherit'}}>
+                  {title}
+                </Dialog.Title>
+              </Dialog.Header>
+            )}
             onClose={onDialogClose}
           >
-            <Dialog.Header>My dialog</Dialog.Header>
             <Dialog.Body>{lipsum}</Dialog.Body>
             <Dialog.Footer>
               <Dialog.Buttons
