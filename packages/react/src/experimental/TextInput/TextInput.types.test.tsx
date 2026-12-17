@@ -51,6 +51,10 @@ function contracts() {
       <TextInput.Root ref={divRef} />
       {/* @ts-expect-error composed sizing uses size */}
       <TextInput.Root variant="small" />
+      {/* @ts-expect-error Input owns the value */}
+      <TextInput.Root value="query" />
+      {/* @ts-expect-error Input owns the initial value */}
+      <TextInput.Root defaultValue="query" />
     </>
   )
 }

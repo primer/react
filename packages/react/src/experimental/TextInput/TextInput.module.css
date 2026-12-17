@@ -33,6 +33,12 @@
   min-height: var(--base-size-20);
 }
 
+.Visual {
+  align-self: center;
+  color: var(--fgColor-muted);
+  flex-shrink: 0;
+}
+
 .Action:where([data-icon-only='true']) {
   width: var(--inner-action-size);
   height: var(--inner-action-size);

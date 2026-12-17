@@ -4,9 +4,10 @@ import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {RenderPart} from '../../internal/components/RenderPart'
 import inputClasses from '../../internal/components/UnstyledTextInput.module.css'
 import {joinIds} from '../../internal/utils/joinIds'
-import type {PolymorphicRenderProps} from '../../internal/utils/renderPart'
+import {getRenderElement, type PolymorphicRenderProps} from '../../internal/utils/renderPart'
 import {mergeProps} from '../../utils/mergeProps'
 import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
+import {warning} from '../../utils/warning'
 import {
   forwardTextInputPart,
   TextInputCounterContext,
@@ -15,8 +16,9 @@ import {
   type TextInputRenderProps,
   type TextInputState,
 } from './TextInputContext'
-import {getInputLength, getIntrinsicTag, isLabelable, isLabelClick} from './textInputUtils'
+import {getIntrinsicTag, isLabelable, isLabelClick} from './textInputUtils'
 import classes from './TextInput.module.css'
+import {useDevOnlyEffect} from '../../internal/hooks/useDevOnlyEffect'
 
 export type TextInputInputRenderProps = TextInputRenderProps &
   Pick<React.InputHTMLAttributes<HTMLElement>, 'disabled' | 'type' | 'required' | 'value' | 'defaultValue'>
@@ -43,24 +45,25 @@ function useLabelFocus(enabled: boolean, element: HTMLElement | null) {
   }, [enabled, labelId, formControlId, element])
 }
 
-/** Keeps the character count in sync with the input, including custom editors and normalized values. */
+/** An uncontrolled native input reports its length. Controlled inputs pass `characterCount` to Root instead. */
 function useInputLength(setLength: ((length: number) => void) | undefined) {
   const {inputRef} = useTextInputContext()
-  // Controlled values and custom editors update the DOM without an input event.
+  const syncLength = React.useCallback(() => {
+    const input = inputRef.current
+    if (input && 'value' in input) setLength?.(String(input.value).length)
+  }, [inputRef, setLength])
   useIsomorphicLayoutEffect(() => {
-    setLength?.(getInputLength(inputRef.current))
-  })
-  return React.useCallback(
-    (event: React.FormEvent<HTMLElement>) => {
-      if (!setLength) return
-      const element = event.currentTarget
-      // Read the value after the consumer's handlers finish normalizing it.
-      queueMicrotask(() => {
-        if (inputRef.current === element) setLength(getInputLength(element))
-      })
-    },
-    [inputRef, setLength],
-  )
+    if (!setLength) return
+    syncLength()
+    const input = inputRef.current
+    const form = input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ? input.form : null
+    // The form restores its default values after dispatching the reset event.
+    const onReset = () => requestAnimationFrame(syncLength)
+    form?.addEventListener('reset', onReset)
+    return () => form?.removeEventListener('reset', onReset)
+  }, [inputRef, setLength, syncLength])
+  // Read after the consumer's handlers finish normalizing the value.
+  return setLength ? () => queueMicrotask(syncLength) : undefined
 }
 
 export const TextInputInput = forwardTextInputPart<'input', object, TextInputInputRenderProps>(function TextInputInput(
@@ -72,23 +75,43 @@ export const TextInputInput = forwardTextInputPart<'input', object, TextInputInp
   const counter = React.useContext(TextInputCounterContext)
   const group = React.useContext(TextInputGroupContext)
   // A `<label for>` can't name custom editors, so they reference the label instead.
-  const needsLabel = !isLabelable(getIntrinsicTag(Component, render))
+  const tag = getIntrinsicTag(Component, render)
+  const needsLabel = !isLabelable(tag)
   // State, so a custom editor that mounts its node later still gets the label listener.
   const [editor, setEditor] = React.useState<HTMLElement | null>(null)
   const ref = useMergedRefs<HTMLElement>(
     useMergedRefs<HTMLElement>(setInputElement, needsLabel ? setEditor : null),
     forwardedRef,
   )
-  useLabelFocus(needsLabel && !state.disabled, editor)
-  const onInput = useInputLength(counter?.setLength)
+  const disabled = inheritedProps.disabled ?? props.disabled
+  const disabledEditor = disabled && needsLabel && tag !== undefined
+  const required = inheritedProps.required ?? props.required
+  const disabledConflict =
+    inheritedProps.disabled !== undefined && props.disabled !== undefined && props.disabled !== inheritedProps.disabled
+  const requiredConflict =
+    inheritedProps.required !== undefined && props.required !== undefined && props.required !== inheritedProps.required
+  useDevOnlyEffect(() => {
+    warning(disabledConflict, 'TextInput.Input ignores disabled because the field sets it.')
+    warning(requiredConflict, 'TextInput.Input ignores required because the field sets it.')
+  }, [disabledConflict, requiredConflict])
+  useLabelFocus(needsLabel && !disabled, editor)
+  const controlled = props.value !== undefined || getRenderElement<{value?: unknown}>(render)?.props.value !== undefined
+  // Custom editors have no `value` to count.
+  const missingCount = counter?.setLength !== undefined && (controlled || (editor !== null && !('value' in editor)))
+  useDevOnlyEffect(() => {
+    warning(
+      missingCount,
+      'TextInput.Root needs `characterCount` when TextInput.Input is controlled or renders a custom editor.',
+    )
+  }, [missingCount])
+  const onInput = useInputLength(controlled ? undefined : counter?.setLength)
   const ownLabel = props['aria-label'] ?? props['aria-labelledby']
   const inputProps = mergeProps(
     {
       ...inheritedProps,
       ...(needsLabel && ownLabel === undefined ? {'aria-labelledby': labelId} : {}),
-      disabled: state.disabled,
       type: 'text',
-      'aria-required': inheritedProps.required,
+      'aria-required': required,
       'aria-invalid': state.validationStatus === 'error' ? 'true' : undefined,
       onFocus: () => setFocused(true),
       onBlur: (event: React.FocusEvent<HTMLElement>) => {
@@ -116,7 +139,12 @@ export const TextInputInput = forwardTextInputPart<'input', object, TextInputInp
           as: Component,
           render,
           state,
-          fixedId: formControlId,
+          fixedProps: {
+            ...(formControlId !== undefined && {id: formControlId}),
+            ...(disabled !== undefined && {disabled}),
+            ...(required !== undefined && {required}),
+            ...(disabledEditor && {'aria-disabled': true, contentEditable: false}),
+          },
           // FormControl, visual and counter descriptions stay when a render element adds its own.
           joinDescriptions: true,
         }}

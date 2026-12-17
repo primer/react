@@ -1,57 +1,42 @@
 # TextInput
 
-TextInput supports custom editors, status text, and multiple actions in the field.
-
-## Find in file
+Use the [Default (With Parts)] and [Find Bar] stories for native input examples. The [Custom Editor] story shows a contenteditable input with a character counter.
 
 ```tsx
 import {TextInput} from '@primer/react/experimental'
 ```
 
-```tsx
-<FormControl>
-  <FormControl.Label>Find in file</FormControl.Label>
-  <TextInput.Root>
-    <TextInput.InputGroup>
-      <TextInput.Input onChange={handleChange} />
-      <TextInput.TrailingVisual>3 of 12</TextInput.TrailingVisual>
-      <TextInput.TrailingAction icon={ChevronUpIcon} aria-label="Previous match" onClick={previous} />
-      <TextInput.TrailingAction icon={ChevronDownIcon} aria-label="Next match" onClick={next} />
-    </TextInput.InputGroup>
-  </TextInput.Root>
-</FormControl>
-```
+## Parts
 
-Put `Root` directly in `FormControl` to connect the label, caption, and validation message to the input. Use one `Input` per `Root`. Put `size` and `validationStatus` on `Root`. Inside `FormControl`, set `disabled` and `required` on `FormControl`; outside it, set them on `Root`. Put native input props such as `placeholder` and `onChange` on `Input`.
+| Part                              | Use                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Root`                            | Set field options, `disabled`, `required`, and character limits. Put it directly in `FormControl` to connect its label and messages. |
+| `InputGroup`                      | Wrap the input, visuals, and actions. It draws the border and focus ring.                                                            |
+| `Input`                           | Set the value, change handlers, and other native input props. Use one per `Root`.                                                    |
+| `LeadingVisual`, `TrailingVisual` | Show an icon or status text.                                                                                                         |
+| `TrailingAction`                  | Add an action button. Actions inherit the field's disabled state; set `disabled={false}` to keep one enabled. `Action` is an alias.  |
+| `CharacterCounter`                | Show the count below `InputGroup`. Requires `characterLimit` on `Root`.                                                              |
 
-`InputGroup` draws the border and focus ring. Use `LeadingVisual` and `TrailingVisual` for icons or status text, and `TrailingAction` for buttons. Clicking the group focuses the input. When focus moves to an action, the input's focus ring clears.
+`FormControl` wins over `Root` for `disabled` and `required`; `Root` wins over `Input`. Explicit `false` counts. Development builds warn about conflicts. Set field-wide flags on `FormControl` or `Root`.
 
-If you render a visual with a custom component or render function, pass through `children` so the visual can show its loading spinner.
+Uncontrolled native inputs count after mount. Controlled inputs and custom editors need `characterCount` on `Root`; development builds warn when it is missing. This also supplies the initial server-rendered count and drives over-limit validation.
 
-Put visuals and actions directly in `InputGroup`, and `CharacterCounter` directly in `Root`. If you wrap a part in your own component, wrap it with `asSlot` so `InputGroup` and `Root` still find it, for example `asSlot(MatchCount, TextInput.TrailingVisual)`.
+Put parts directly in their parent. To wrap a part, use `asSlot(Wrapper, TextInput.TrailingVisual)` so it remains discoverable. Custom visuals must pass through `children` to support the loading spinner.
 
-Set `characterLimit` on `Root` and place `CharacterCounter` after `InputGroup` to show the count below the border. Pass `value` or `defaultValue` to `Root` or `Input`, and handle edits on `Input`.
+Mount the whole visual conditionally to remove its spacing: `{hasMatches && <TextInput.TrailingVisual>{matchCount}</TextInput.TrailingVisual>}`.
 
 ## Use a custom editor
 
-Use `as` to change the element a part renders. Use `render` to supply an element or a function that receives the part's props and state. Pass one of these props at a time.
-
 ```tsx
-<TextInput.Input
-  render={({ref, type: _type, className: _className, disabled, ...props}) => (
-    <Editor
-      readOnly={Boolean(disabled)}
-      contentAttributes={props}
-      // Return the callback's cleanup so React 19 can run it.
-      ref={handle => (typeof ref === 'function' ? ref(handle?.view.contentDOM ?? null) : undefined)}
-    />
-  )}
-/>
+<TextInput.Root characterLimit={80} characterCount={editorState.doc.length}>
+  <TextInput.InputGroup>
+    <TextInput.Input render={renderEditor} />
+  </TextInput.InputGroup>
+  <TextInput.CharacterCounter />
+</TextInput.Root>
 ```
 
-Here, `Editor` is an adapter that passes the supplied ID, ARIA attributes, and event handlers to the focusable content node. It exposes that node as `view.contentDOM`. Point the part's ref there so clicking the label or the group can focus it. For a contenteditable editor, use `onInput` for edits and map `disabled` to the editor's read-only API. Give the editor `role="textbox"` and use `FormControl.Label` or supply an accessible name.
-
-The adapter skips `type` and `className` because the editor supplies its own styles and padding. Let `InputGroup` draw the focus ring. See the **Custom Editor** story for a working example.
+`render` replaces the element; `as` changes its type. See the [Custom Editor] story for the adapter, refs, and accessibility props.
 
 ## Use an action with its own tooltip
 
@@ -59,10 +44,14 @@ The adapter skips `type` and `className` because the editor supplies its own sty
 <TextInput.TrailingAction render={<CopyButton aria-label="Copy" />} />
 ```
 
-Put the accessible label on `CopyButton` to suppress the built-in tooltip. Forward the props and ref to its button, including `aria-disabled` and the click handlers. If you use a render function, provide the label and tooltip in that function.
+The target's accessible name suppresses the built-in tooltip. Forward the part's props and ref to its button.
 
 ## Style the field
 
-Set `className` on `InputGroup` to style the border or layout. Set it on `Input` to style the control. Each part sets its name as `data-component` on native elements, for example `TextInput.InputGroup`. Render functions receive it in their props and need to forward it. Component targets, such as `render={<CopyButton />}` or `as={Editor}`, don't receive it.
+Set `className` on `InputGroup` for the border and layout, or on `Input` for the control. Native elements get a `data-component` attribute; custom targets don't.
 
-Configured `<TextInput>` still applies `className` to its wrapper and forwards the ref to its native input. `TextInput.Action` remains available as an alias for `TextInput.TrailingAction`.
+Configured `<TextInput>` keeps its existing behavior, including wrapper `className` and the input ref.
+
+[Default (With Parts)]: ./TextInput.stories.tsx
+[Find Bar]: ./TextInput.features.stories.tsx
+[Custom Editor]: ./TextInput.features.stories.tsx

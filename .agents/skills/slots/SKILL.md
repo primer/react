@@ -84,7 +84,7 @@ useSlots(children, {
 })
 ```
 
-Single slot keys produce `ReactElement | undefined`: the first matching child wins, and duplicates emit a dev-mode warning. Multiple slot keys produce an array of every match, which is empty when nothing matches.
+Single slot keys produce `ReactElement | undefined`: the first matching child wins, and duplicates emit a dev-mode warning. Multiple slot keys produce an array of every match in encounter order, or `undefined` when nothing matches.
 
 ## Building a slot sub-component (child component)
 
