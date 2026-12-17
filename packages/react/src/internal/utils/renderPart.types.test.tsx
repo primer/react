@@ -70,6 +70,22 @@ declare const PartWithUnionOwnPropsAndBroadRef: PolymorphicRenderComponent<
 >
 declare const PartWithChildren: PolymorphicRenderComponent<'button', {children?: React.ReactNode}>
 declare const PartWithLabel: PolymorphicRenderComponent<'button', {label: React.ReactNode}>
+declare const PartWithOwnedOnChange: PolymorphicRenderComponent<
+  'ul',
+  {onChange?: (index: number) => void},
+  React.ComponentPropsWithRef<'ul'>,
+  Record<string, never>,
+  'ul' | 'ol',
+  'onChange'
+>
+declare const PartWithoutOwnedOnChange: PolymorphicRenderComponent<
+  'ul',
+  {onChange?: (index: number) => void},
+  React.ComponentPropsWithRef<'ul'>,
+  Record<string, never>,
+  'ul' | 'ol'
+>
+declare const dynamicList: 'ul' | 'ol'
 declare const HeadingPart: PolymorphicRenderComponent<'h2'>
 declare const optionalHeading: 'h2' | 'h3' | 'h4' | undefined
 declare const optionalAnchorOrButton: 'a' | 'button' | undefined
@@ -348,6 +364,30 @@ const cases = [
   () => <Part as={broadElement} className="shared" />,
   // @ts-expect-error A target requiring render cannot receive it through as.
   () => <Part as={RequiresRender} label="Details" />,
+  () => (
+    <PartWithOwnedOnChange
+      as="ol"
+      onChange={index => {
+        expectTypeOf(index).toEqualTypeOf<number>()
+      }}
+    />
+  ),
+  () => (
+    <PartWithOwnedOnChange
+      as={dynamicList}
+      onChange={index => {
+        expectTypeOf(index).toEqualTypeOf<number>()
+      }}
+    />
+  ),
+  () => (
+    // @ts-expect-error OwnedKeys omits the target's native onChange, keeping the part's numeric callback.
+    <PartWithOwnedOnChange as="ol" onChange={(event: React.FormEvent<HTMLOListElement>) => void event} />
+  ),
+  () => (
+    // @ts-expect-error Without OwnedKeys, non-default targets intersect with native onChange.
+    <PartWithoutOwnedOnChange as="ol" onChange={(index: number) => void index} />
+  ),
   // @ts-expect-error A target requiring as cannot receive it through as.
   () => <Part as={RequiresAs} href="/details" />,
   () => <Part as={OptionalRender} label="Details" />,

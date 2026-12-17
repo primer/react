@@ -737,16 +737,28 @@ describe('SegmentedControl parts', () => {
     await expect.element(raw).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('does not change uncontrolled selection when defaultValue changes', async () => {
-    const control = (defaultValue: string) => (
+  it('does not change uncontrolled selection when defaultValue or defaultSelected changes', async () => {
+    const byValue = (defaultValue: string) => (
       <SegmentedControl aria-label="File view" defaultValue={defaultValue}>
         <SegmentedControl.Button value="preview">Preview</SegmentedControl.Button>
         <SegmentedControl.Button value="raw">Raw</SegmentedControl.Button>
       </SegmentedControl>
     )
-    const {rerender} = render(control('raw'))
-    rerender(control('preview'))
+    const {rerender, unmount} = render(byValue('raw'))
+    rerender(byValue('preview'))
     await expect.element(page.getByRole('button', {name: 'Raw'})).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+
+    const byFlag = (rawDefault: boolean) => (
+      <SegmentedControl aria-label="File view">
+        <SegmentedControl.Button defaultSelected={!rawDefault}>Preview</SegmentedControl.Button>
+        <SegmentedControl.Button defaultSelected={rawDefault}>Raw</SegmentedControl.Button>
+      </SegmentedControl>
+    )
+    const {rerender: rerenderFlag} = render(byFlag(true))
+    rerenderFlag(byFlag(false))
+    await expect.element(page.getByRole('button', {name: 'Raw'})).toHaveAttribute('aria-pressed', 'true')
+    await expect.element(page.getByRole('button', {name: 'Preview'})).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('preserves link targets in the responsive dropdown', async () => {

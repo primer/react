@@ -1,5 +1,5 @@
 import type React from 'react'
-import {createContext, useContext, useId, useMemo, useRef} from 'react'
+import {createContext, useContext, useId, useMemo, useRef, useState} from 'react'
 import type {IconProps} from '@primer/octicons-react'
 import {isElement} from 'react-is'
 import {getRenderElementProps, resolveRenderProp} from '../internal/utils/renderPart'
@@ -108,6 +108,7 @@ export function useSegment({
   render?: PartRenderProp<SegmentRenderProps, SegmentState>
   linkProps: object
 }) {
+  const [initialDefaultSelected] = useState(defaultSelected)
   const resolvedRender = resolveRenderProp(render)
   const element = isElement(resolvedRender) ? resolvedRender : undefined
   const targetProps = getRenderElementProps(element) as SegmentTargetProps | undefined
@@ -123,7 +124,7 @@ export function useSegment({
       icon,
       disabled: isDisabled || targetDisabled,
       selected,
-      defaultSelected,
+      defaultSelected: initialDefaultSelected,
       value,
       href,
       target,
@@ -136,7 +137,7 @@ export function useSegment({
       isDisabled,
       targetDisabled,
       selected,
-      defaultSelected,
+      initialDefaultSelected,
       value,
       href,
       target,
@@ -150,7 +151,7 @@ export function useSegment({
     ? context.selectedId === id
     : context?.initialValue !== undefined
       ? value === context.initialValue
-      : defaultSelected || selected
+      : initialDefaultSelected || selected
   const hideSeparator = isSelected || context?.previousId === id
   const props = mergeProps(
     {
