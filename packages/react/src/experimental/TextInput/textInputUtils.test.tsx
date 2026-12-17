@@ -92,6 +92,16 @@ describe('getInputLength', () => {
     ['a trailing placeholder break', ['a', <br key="br" />], 1],
     ['paragraphs', [<p key="a">a</p>, <p key="b">b</p>], 3],
     [
+      'a hidden trailing break',
+      [
+        'abc',
+        <span key="hidden" aria-hidden="true">
+          <br />
+        </span>,
+      ],
+      3,
+    ],
+    [
       'a hidden placeholder',
       [
         <div key="line">
