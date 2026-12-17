@@ -55,6 +55,8 @@ type StyledTextInputBaseWrapperProps = {
   style?: React.CSSProperties
   onClick?: React.MouseEventHandler
   children?: React.ReactNode
+  /** @internal */
+  renderWrapper?: (props: React.ComponentPropsWithoutRef<'span'>) => React.ReactElement
   /**
    * Sets the width of the input.
    *
@@ -97,6 +99,7 @@ export const TextInputBaseWrapper = React.forwardRef<HTMLElement, StyledTextInpu
       width,
       minWidth,
       maxWidth,
+      renderWrapper,
       ...restProps
     },
     forwardRef,
@@ -110,24 +113,24 @@ export const TextInputBaseWrapper = React.forwardRef<HTMLElement, StyledTextInpu
       }
     }, [width, minWidth, maxWidth, style])
 
-    return (
-      <span
-        ref={forwardRef}
-        className={clsx(className, styles.TextInputBaseWrapper)}
-        data-block={block || undefined}
-        data-contrast={contrast || undefined}
-        data-disabled={disabled || undefined}
-        data-focused={isInputFocused || undefined}
-        data-monospace={monospace || undefined}
-        data-size={size || undefined}
-        data-trailing-action={hasTrailingAction || undefined}
-        data-no-trailing-action={hasTrailingAction ? undefined : true}
-        data-validation={validationStatus || undefined}
-        data-variant={variant || undefined}
-        style={memoizedStyle}
-        data-component="TextInput"
-        {...restProps}
-      />
+    const wrapperProps = {
+      className: clsx(className, styles.TextInputBaseWrapper),
+      'data-block': block || undefined,
+      'data-contrast': contrast || undefined,
+      'data-disabled': disabled || undefined,
+      'data-focused': isInputFocused || undefined,
+      'data-monospace': monospace || undefined,
+      'data-size': size || undefined,
+      'data-trailing-action': hasTrailingAction || undefined,
+      'data-no-trailing-action': hasTrailingAction ? undefined : true,
+      'data-validation': validationStatus || undefined,
+      'data-variant': variant || undefined,
+      style: memoizedStyle,
+    }
+    return renderWrapper ? (
+      renderWrapper({...wrapperProps, ...restProps})
+    ) : (
+      <span ref={forwardRef} {...wrapperProps} data-component="TextInput" {...restProps} />
     )
   },
 )

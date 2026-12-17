@@ -735,15 +735,22 @@ test('multiple slots collect every match in order', () => {
   warnSpy.mockRestore()
 })
 
-test('multiple slots are empty arrays when nothing matches', () => {
+test('multiple slots return undefined until the first match', () => {
   const calls: Array<ReturnType<typeof useSlots<{a: [typeof TestComponentA, {multiple: true}]}>>> = []
+  const match = <TestComponentA />
 
-  function TestComponent() {
-    calls.push(useSlots(<div />, {a: [TestComponentA, {multiple: true}]}))
+  function TestComponent({children}: {children: React.ReactNode}) {
+    calls.push(useSlots(children, {a: [TestComponentA, {multiple: true}]}))
     return null
   }
 
-  render(<TestComponent />)
+  const {rerender} = render(
+    <TestComponent>
+      <div />
+    </TestComponent>,
+  )
 
-  expect(calls[0][0].a).toEqual([])
+  expect(calls[0][0].a).toBeUndefined()
+  rerender(<TestComponent>{match}</TestComponent>)
+  expect(calls.at(-1)?.[0].a).toEqual([match])
 })

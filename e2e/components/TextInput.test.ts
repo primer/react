@@ -3,6 +3,33 @@ import {visit} from '../test-helpers/storybook'
 import {themes} from '../test-helpers/themes'
 
 test.describe('TextInput', () => {
+  test.describe('Parts', () => {
+    test('keeps the inset shadow above an opaque custom editor @vrt', async ({page}) => {
+      await visit(page, {id: 'experimental-components-textinput-features--custom-editor'})
+      const input = page.getByRole('textbox')
+      await expect(input).toHaveText('path:src')
+      await page.getByText('Enter a valid search expression', {exact: true}).click()
+      const group = page.locator('[data-component="TextInput.InputGroup"]')
+      await expect(group).not.toHaveAttribute('data-focused')
+      const withShadow = await group.screenshot()
+      const withoutShadow = await group.screenshot({
+        style: '[data-component="TextInput.InputGroup"]::after { box-shadow: none; }',
+      })
+      expect(withShadow).not.toEqual(withoutShadow)
+    })
+
+    for (const id of [
+      'experimental-components-textinput--default-with-parts',
+      'experimental-components-textinput-features--custom-editor',
+      'experimental-components-textinput-features--find-bar',
+    ]) {
+      test(`${id} accessibility @avt`, async ({page}) => {
+        await visit(page, {id})
+        await expect(page).toHaveNoViolations()
+      })
+    }
+  })
+
   test.describe('Default', () => {
     for (const theme of themes) {
       test.describe(theme, () => {

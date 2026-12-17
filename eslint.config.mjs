@@ -72,7 +72,7 @@ const config = defineConfig([
         {
           allowConstantExport: true,
           allowExportNames: ['metadata'],
-          extraHOCs: ['assign', 'fixedForwardRef', 'forwardRenderPart'],
+          extraHOCs: ['assign', 'fixedForwardRef', 'forwardRenderPart', 'forwardTextInputPart'],
         },
       ],
     },

@@ -34,8 +34,11 @@ export type RenderPartProps<RenderProps extends object, State> = Omit<
       dataComponent?: string | null
       /** Wrap the selected children when the part owns surrounding markup. */
       renderChildren?: (children: React.ReactNode) => React.ReactNode
-      /** ID reserved by an external label relationship. */
-      fixedId?: string
+      /** Field attributes that must agree with the surrounding control. */
+      fixedProps?: Pick<
+        React.InputHTMLAttributes<HTMLElement>,
+        'id' | 'disabled' | 'required' | 'aria-disabled' | 'contentEditable'
+      >
       /** Add a render element's `aria-describedby` to the part's, instead of replacing it. */
       joinDescriptions?: boolean
     } & (undefined extends State ? {state?: State} : {state: State})
@@ -65,7 +68,16 @@ function getSelectorProps(
 
 const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, unknown>, 'ref'>>(function RenderPart(
   {
-    partOptions: {name, as: Component = 'div', render, state, dataComponent, renderChildren, fixedId, joinDescriptions},
+    partOptions: {
+      name,
+      as: Component = 'div',
+      render,
+      state,
+      dataComponent,
+      renderChildren,
+      fixedProps,
+      joinDescriptions,
+    },
     ...props
   },
   ref,
@@ -92,7 +104,7 @@ const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, un
     elementProps['aria-describedby'] = joinIds(props['aria-describedby'], renderElementProps['aria-describedby'])
   }
   if (renderChildren) elementProps.children = renderChildren(elementProps.children)
-  if (fixedId !== undefined) elementProps.id = fixedId
+  if (fixedProps) Object.assign(elementProps, fixedProps)
 
   if (renderCallback) return renderCallback(elementProps, state)
   // Cloning the explicit render target is required to merge the part's props and refs onto it.

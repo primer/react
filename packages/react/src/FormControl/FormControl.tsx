@@ -17,6 +17,7 @@ import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
 import FormControlValidation from './_FormControlValidation'
 import {FormControlContextProvider} from './_FormControlContextProvider'
+import {formControlInputSlot} from './_FormControlContext'
 import {warning} from '../utils/warning'
 import classes from './FormControl.module.css'
 import {isSlot} from '../utils/is-slot'
@@ -77,6 +78,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
       TextInputWithTokens,
       Textarea,
       SelectPanel,
+      formControlInputSlot,
     ]
     const choiceGroupContext = useContext(CheckboxOrRadioGroupContext)
     const disabled = choiceGroupContext.disabled || disabledProp
@@ -91,6 +93,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
       ),
     )
     const inputProps = React.isValidElement(InputComponent) && InputComponent.props
+    const readsFieldState = InputComponent && isSlot(InputComponent, formControlInputSlot)
     const isChoiceInput =
       React.isValidElement(InputComponent) &&
       (InputComponent.type === Checkbox ||
@@ -114,11 +117,11 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
         `instead of passing the 'id' prop directly to the input component, it should be passed to the parent component, <FormControl>`,
       )
       warning(
-        inputProps?.disabled,
+        !readsFieldState && inputProps?.disabled,
         `instead of passing the 'disabled' prop directly to the input component, it should be passed to the parent component, <FormControl>`,
       )
       warning(
-        inputProps?.required,
+        !readsFieldState && inputProps?.required,
         `instead of passing the 'required' prop directly to the input component, it should be passed to the parent component, <FormControl>`,
       )
     }
@@ -151,23 +154,25 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
     const InputChildren = (
       <>
         <div className={classes.ControlChoiceInputs}>
-          {React.isValidElement(InputComponent)
-            ? React.cloneElement(
-                InputComponent as React.ReactElement<{
-                  id: string
-                  disabled: boolean
-                  required: boolean
-                  ['aria-describedby']: string
-                }>,
-                {
-                  id,
-                  disabled,
-                  // allow checkboxes to be required
-                  required: required && !isRadioInput,
-                  ['aria-describedby']: captionId as string,
-                },
-              )
-            : null}
+          {readsFieldState
+            ? InputComponent
+            : React.isValidElement(InputComponent)
+              ? React.cloneElement(
+                  InputComponent as React.ReactElement<{
+                    id: string
+                    disabled: boolean
+                    required: boolean
+                    ['aria-describedby']: string
+                  }>,
+                  {
+                    id,
+                    disabled,
+                    // allow checkboxes to be required
+                    required: required && !isRadioInput,
+                    ['aria-describedby']: captionId as string,
+                  },
+                )
+              : null}
           {childrenWithoutSlots.filter(
             child =>
               React.isValidElement(child) &&
@@ -188,6 +193,9 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
         <div className={classes.LabelContainer}>
           {slots.label}
           {slots.caption}
+          {readsFieldState && slots.validation ? (
+            <ValidationAnimationContainer show>{slots.validation}</ValidationAnimationContainer>
+          ) : null}
         </div>
       </>
     )
@@ -200,6 +208,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
           id,
           required,
           validationMessageId,
+          validationStatus,
           isReferenced: !isSelectPanelInput,
           labelId,
         }}
@@ -223,20 +232,22 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
             data-component="FormControl"
           >
             {slots.label}
-            {React.isValidElement(InputComponent) &&
-              React.cloneElement(
-                InputComponent,
-                Object.assign(
-                  {
-                    id,
-                    required,
-                    disabled,
-                    validationStatus,
-                    ['aria-describedby']: [validationMessageId, captionId].filter(Boolean).join(' '),
-                  },
-                  InputComponent.props,
-                ),
-              )}
+            {readsFieldState
+              ? InputComponent
+              : React.isValidElement(InputComponent) &&
+                React.cloneElement(
+                  InputComponent,
+                  Object.assign(
+                    {
+                      id,
+                      required,
+                      disabled,
+                      validationStatus,
+                      ['aria-describedby']: [validationMessageId, captionId].filter(Boolean).join(' '),
+                    },
+                    InputComponent.props,
+                  ),
+                )}
             {childrenWithoutSlots.filter(
               child =>
                 React.isValidElement(child) &&
