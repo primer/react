@@ -13,6 +13,7 @@ import {implementsClassName} from '../utils/testing'
 import {getAnchoredPosition} from '@primer/behaviors'
 import type {AnchorPosition} from '@primer/behaviors'
 import {createRenderCounter} from '../utils/testing/profiler'
+import {ActionList} from '../ActionList'
 
 // Mock getAnchoredPosition to verify displayInViewport is forwarded
 vi.mock('@primer/behaviors', async () => {
@@ -98,6 +99,33 @@ function BasicSelectPanel(passthroughProps: Record<string, unknown>) {
 }
 
 globalThis.Element.prototype.scrollTo = vi.fn()
+
+describe('SelectPanel inline descriptions', () => {
+  it.each(['siddharth-kshetrapal', 'Description with truncation and complex children'])(
+    'keeps the label "%s" from shrinking without exceeding the available width',
+    async text => {
+      render(
+        <BasicSelectPanel
+          open
+          width="small"
+          items={[
+            {
+              text,
+              // eslint-disable-next-line primer-react/direct-slot-children -- FilteredActionList renders children directly inside ActionList.Item.
+              children: <ActionList.Description truncate>Additional description</ActionList.Description>,
+            },
+          ]}
+        />,
+      )
+
+      const label = page.getByText(text, {exact: true})
+      await expect.element(label).toBeVisible()
+      await expect.element(label).toHaveStyle('flex-shrink: 0')
+      const wrapper = label.element().parentElement!
+      expect(label.element().getBoundingClientRect().width).toBeLessThanOrEqual(wrapper.getBoundingClientRect().width)
+    },
+  )
+})
 
 describe('SelectPanel state synchronization', () => {
   const synchronizedItems: ItemInput[] = [

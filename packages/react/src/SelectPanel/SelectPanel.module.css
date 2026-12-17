@@ -93,6 +93,11 @@
      than the Overlay (which would break scrolling the items) */
   height: inherit;
   max-height: inherit;
+
+  & [data-description-variant='inline'] > [data-component='ActionList.Item.Label'] {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
 }
 
 .Message {

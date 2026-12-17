@@ -2,6 +2,7 @@ import {test, expect} from '@playwright/test'
 import {visit} from '../test-helpers/storybook'
 import {themes} from '../test-helpers/themes'
 import {matrix} from '../test-helpers/matrix'
+import {waitForImages} from '../test-helpers/waitForImages'
 
 const scenarios = matrix({
   theme: themes,
@@ -40,6 +41,10 @@ const scenarios = matrix({
       id: 'components-selectpanel-dev--with-css',
       name: 'With Css',
     },
+    {
+      id: 'components-selectpanel-examples--with-long-titles',
+      name: 'With Long Titles',
+    },
   ],
 })
 
@@ -62,6 +67,7 @@ test.describe('SelectPanel', () => {
           await page.keyboard.press('Tab')
           await page.keyboard.press('Enter')
         }
+        await waitForImages(page)
         expect(await page.screenshot({animations: 'disabled', caret: 'hide'})).toMatchSnapshot(
           `SelectPanel.${name}.${theme}.png`,
         )
