@@ -33,6 +33,29 @@ describe('TextInput', () => {
     await expect.element(container.querySelector<HTMLElement>(':first-child')).toHaveAttribute('data-size', 'large')
   })
 
+  it('uses 16px font size below the regular viewport', async () => {
+    const {container} = render(
+      <>
+        <TextInput name="default" />
+        <TextInput name="small" size="small" />
+      </>,
+    )
+    const [defaultInput, smallInput] = container.querySelectorAll('input')
+    const originalViewport = {width: window.innerWidth, height: window.innerHeight}
+
+    try {
+      await page.viewport(375, 667)
+      await expect.poll(() => getComputedStyle(defaultInput).fontSize).toBe('16px')
+      await expect.poll(() => getComputedStyle(smallInput).fontSize).toBe('16px')
+
+      await page.viewport(1000, 800)
+      await expect.poll(() => getComputedStyle(defaultInput).fontSize).toBe('14px')
+      await expect.poll(() => getComputedStyle(smallInput).fontSize).toBe('12px')
+    } finally {
+      await page.viewport(originalViewport.width, originalViewport.height)
+    }
+  })
+
   it('renders block', async () => {
     const {container} = render(<TextInput name="zipcode" block />)
     await expect.element(container.querySelector<HTMLElement>(':first-child')).toHaveAttribute('data-block')
