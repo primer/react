@@ -42,6 +42,13 @@ const stories = [
 ] as const
 
 test.describe('Dialog', () => {
+  test('With Direct Subcomponents has an accessible name @aat', async ({page}) => {
+    await visit(page, {id: 'components-dialog-features--with-direct-subcomponents'})
+    await page.getByRole('button', {name: 'Show dialog'}).click()
+
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('My dialog')
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
