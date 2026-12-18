@@ -407,57 +407,42 @@ describe('SegmentedControl', () => {
     expect(handleChange).toHaveBeenCalledWith(1)
   })
 
-  it('calls segment button onClick if it is passed when using the dropdown variant', async () => {
-    const handleClick = vi.fn()
-    render(
-      <BaseStyles>
-        <SegmentedControl aria-label="File view" variant={{narrow: 'dropdown'}}>
-          {segmentData.map(({label}, index) => (
-            <SegmentedControl.Button selected={index === 0} key={label} onClick={handleClick}>
-              {label}
-            </SegmentedControl.Button>
-          ))}
-        </SegmentedControl>
-      </BaseStyles>,
-    )
-    const button = page.getByRole('button', {name: `${segmentData[0].label}, File view`})
+  it.each([
+    {flag: false, selectedLabel: 'Raw'},
+    {flag: true, selectedLabel: segmentData[0].label},
+  ])(
+    'calls segment button onClick if it is passed when using the dropdown variant ($flag flag)',
+    async ({flag, selectedLabel}) => {
+      const handleClick = vi.fn((event: React.MouseEvent) => event.preventDefault())
+      const handleChange = vi.fn()
+      render(
+        <FeatureFlags flags={{primer_react_consumer_first_select_handlers: flag}}>
+          <BaseStyles>
+            <SegmentedControl aria-label="File view" onChange={handleChange} variant={{narrow: 'dropdown'}}>
+              {segmentData.map(({label}, index) => (
+                <SegmentedControl.Button defaultSelected={index === 0} key={label} onClick={handleClick}>
+                  {label}
+                </SegmentedControl.Button>
+              ))}
+            </SegmentedControl>
+          </BaseStyles>
+        </FeatureFlags>,
+      )
+      const button = page.getByRole('button', {name: `${segmentData[0].label}, File view`})
 
-    await userEvent.click(button)
-    expect(handleClick).not.toHaveBeenCalled()
-    await userEvent.click(page.getByRole('menuitemradio', {name: 'Raw'}))
+      await userEvent.click(button)
+      expect(handleClick).not.toHaveBeenCalled()
+      await userEvent.click(page.getByRole('menuitemradio', {name: 'Raw'}))
 
-    expect(handleClick).toHaveBeenCalled()
-  })
-
-  it('keeps the dropdown open without selecting when a segment onClick prevents the default action', async () => {
-    const handleChange = vi.fn()
-    render(
-      <FeatureFlags flags={{primer_react_consumer_first_select_handlers: true}}>
-        <BaseStyles>
-          <SegmentedControl aria-label="File view" onChange={handleChange} variant={{narrow: 'dropdown'}}>
-            {segmentData.map(({label}, index) => (
-              <SegmentedControl.Button
-                defaultSelected={index === 0}
-                key={label}
-                onClick={(event: React.MouseEvent) => event.preventDefault()}
-              >
-                {label}
-              </SegmentedControl.Button>
-            ))}
-          </SegmentedControl>
-        </BaseStyles>
-      </FeatureFlags>,
-    )
-
-    await userEvent.click(page.getByRole('button', {name: `${segmentData[0].label}, File view`}))
-    await userEvent.click(page.getByRole('menuitemradio', {name: 'Raw'}))
-
-    expect(handleChange).not.toHaveBeenCalled()
-    await expect.element(page.getByRole('menuitemradio', {name: 'Raw'})).toHaveAttribute('aria-checked', 'false')
-    await expect
-      .element(page.getByRole('menuitemradio', {name: segmentData[0].label}))
-      .toHaveAttribute('aria-checked', 'true')
-  })
+      expect(handleClick).toHaveBeenCalled()
+      // With the flag on, preventDefault() in onClick skips onChange and selection. The menu stays open either way.
+      expect(handleChange).toHaveBeenCalledTimes(flag ? 0 : 1)
+      await expect.element(page.getByRole('menu')).toBeInTheDocument()
+      await expect
+        .element(page.getByRole('menuitemradio', {name: selectedLabel}))
+        .toHaveAttribute('aria-checked', 'true')
+    },
+  )
 
   it('renders the action as a labeled menu item after a divider in the dropdown', async () => {
     const handleAddView = vi.fn()
