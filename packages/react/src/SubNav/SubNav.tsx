@@ -3,8 +3,7 @@ import type {To} from 'history'
 import React from 'react'
 
 import styles from './SubNav.module.css'
-import type {WithSlotMarker} from '../utils/types'
-import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
 
 export type SubNavProps = React.ComponentProps<'nav'> & {
   /**
@@ -25,7 +24,11 @@ export type SubNavProps = React.ComponentProps<'nav'> & {
   label?: string
 }
 export type SubNavLinksProps = React.ComponentProps<'div'>
-export type SubNavLinkProps = React.ComponentProps<'a'> & {
+type SubNavLinkOwnProps = {
+  /**
+   * Class name(s) for custom styling.
+   */
+  className?: string
   /**
    * Used when the item is rendered using a component like React Router's `Link`. The path to navigate to.
    */
@@ -35,6 +38,7 @@ export type SubNavLinkProps = React.ComponentProps<'a'> & {
    */
   selected?: boolean
 }
+export type SubNavLinkProps<As extends React.ElementType = 'a'> = PolymorphicProps<As, 'a', SubNavLinkOwnProps>
 
 const SubNav = React.forwardRef<HTMLElement, SubNavProps>(function SubNav(
   {actions, className, children, label, align, full, ...rest},
@@ -70,28 +74,13 @@ SubNavLinks.displayName = 'SubNav.Links'
 
 // SubNav.Link
 
-// `to` is left to the `as` component so its destination type and requiredness apply
-type SubNavLinkOwnProps = Omit<SubNavLinkProps, keyof React.ComponentProps<'a'> | 'to'> & {
-  /**
-   * Class name(s) for custom styling.
-   */
-  className?: string
-  /**
-   * The element or component to render, such as React Router's `Link`.
-   *
-   * @default 'a'
-   */
-  as?: React.ElementType
-}
-
-// Native anchor props come from the `as` element so its ref and event handler types apply. The `SubNavLinkProps`
-// signature keeps spreading a `SubNavLinkProps` object (whose `ref` allows legacy string refs) working. It comes
-// first so prop extraction and docs read the polymorphic signature
-type SubNavLinkComponent = ((props: SubNavLinkProps & {as?: never}) => React.ReactElement | null) &
-  PolymorphicForwardRefComponent<'a', SubNavLinkOwnProps>
-
-const SubNavLink = React.forwardRef<HTMLAnchorElement, SubNavLinkProps & Pick<SubNavLinkOwnProps, 'as'>>(
-  ({as: Component = 'a', children, className, selected, ...rest}, forwardRef) => {
+const SubNavLink = fixedForwardRef(
+  <As extends React.ElementType = 'a'>(
+    props: SubNavLinkProps<As>,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    forwardRef: React.ForwardedRef<any>,
+  ) => {
+    const {as: Component = 'a', children, className, selected, ...rest} = props
     return (
       <Component
         ref={forwardRef}
@@ -105,13 +94,10 @@ const SubNavLink = React.forwardRef<HTMLAnchorElement, SubNavLinkProps & Pick<Su
       </Component>
     )
   },
-) as SubNavLinkComponent
-
-SubNavLink.displayName = 'SubNav.Link'
+)
 
 export default Object.assign(SubNav, {
-  Link: SubNavLink as WithSlotMarker<typeof SubNavLink>,
+  Link: Object.assign(SubNavLink, {displayName: 'SubNav.Link', __SLOT__: Symbol('SubNav.Link')}),
   Links: SubNavLinks,
   __SLOT__: Symbol('SubNav'),
 })
-;(SubNavLink as WithSlotMarker<typeof SubNavLink>).__SLOT__ = Symbol('SubNav.Link')
