@@ -23,6 +23,10 @@ project, but its explicit `include` currently only lists tests in `src/__tests__
 Extend it for script tests, or add and register a Node project if none exists for
 the script directory.
 
+Tests for scripts bundled with skills in `.agents/skills` run in the root
+`skills` project. Follow the [skill conventions](../skill/SKILL.md#write) for
+them.
+
 ## Component tests
 
 Use the following conventions for Primer React component and hook tests in Vitest

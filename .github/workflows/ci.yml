@@ -112,8 +112,6 @@ jobs:
         run: npx turbo run lint:npm
       - name: Check className test coverage
         run: npm run test:classname-coverage
-      - name: Run skill tests
-        run: node --test '.agents/skills/component-api-design/references/*.test.mjs'
       - name: Check react compiler coverage
         run: npx turbo run lint:react-compiler
 

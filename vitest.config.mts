@@ -19,6 +19,13 @@ export default defineConfig({
           environment: 'node',
         },
       },
+      {
+        test: {
+          name: 'skills',
+          include: ['.agents/skills/**/*.test.{ts,mjs}'],
+          environment: 'node',
+        },
+      },
       'packages/*/vitest.config.ts',
       'packages/*/vitest.config.mts',
       'packages/*/vitest.config.browser.ts',

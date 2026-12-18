@@ -1,6 +1,5 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {expect, test} from 'vitest'
 import {
   calculateAudit,
   checkReferences,
@@ -53,9 +52,9 @@ test('score is PASS weight over PASS plus GAP weight, with N/A excluded', () => 
   const result = calculateAudit(audit)
   const total = Object.values(checks).reduce((sum, check) => sum + check.weight, 0)
   const pass = total - checks[first].weight - checks[second].weight
-  assert.equal(result.score, Number(((100 * pass) / (pass + checks[first].weight)).toFixed(1)))
-  assert.equal(result.grade, letterGrade(result.score))
-  assert.equal(result.status, 'complete')
+  expect(result.score).toBe(Number(((100 * pass) / (pass + checks[first].weight)).toFixed(1)))
+  expect(result.grade).toBe(letterGrade(result.score))
+  expect(result.status).toBe('complete')
 })
 
 test('NOT MEASURED and UNRESOLVED are counted next to the score and make it partial', () => {
@@ -69,8 +68,8 @@ test('NOT MEASURED and UNRESOLVED are counted next to the score and make it part
     {verdict: 'UNRESOLVED', reason: 'Conflicting evidence'},
   )
   const result = calculateAudit(audit)
-  assert.equal(result.score, 100)
-  assert.deepEqual([result.status, result.notMeasured, result.unresolved], ['partial', 1, 1])
+  expect(result.score).toBe(100)
+  expect([result.status, result.notMeasured, result.unresolved]).toEqual(['partial', 1, 1])
 })
 
 test('weight-0 candidate checks never move the score or the status', () => {
@@ -82,7 +81,7 @@ test('weight-0 candidate checks never move the score or the status', () => {
     {verdict: 'NOT MEASURED', reason: 'No part shows the order'},
   )
   const result = calculateAudit(audit)
-  assert.deepEqual([result.score, result.status, result.notMeasured], [100, 'complete', 0])
+  expect([result.score, result.status, result.notMeasured]).toEqual([100, 'complete', 0])
 })
 
 test('several GAP rows can share one finding', () => {
@@ -90,7 +89,7 @@ test('several GAP rows can share one finding', () => {
   setGap(audit, scored[0], 'F-1')
   setGap(audit, scored[1], 'F-1')
   audit.findings[0].checkId = scored[0]
-  assert.equal(calculateAudit(audit).sections.reduce((sum, section) => sum + section.findings, 0), 1)
+  expect(calculateAudit(audit).sections.reduce((sum, section) => sum + section.findings, 0)).toBe(1)
 })
 
 test('validation rejects incomplete or inconsistent audits', () => {
@@ -116,7 +115,7 @@ test('validation rejects incomplete or inconsistent audits', () => {
   for (const [mutate, error] of cases) {
     const audit = createAudit()
     mutate(audit)
-    assert.throws(() => calculateAudit(audit), error)
+    expect(() => calculateAudit(audit)).toThrow(error)
   }
 })
 
@@ -124,25 +123,25 @@ test('checkReferences links every check to its catalog line and resolved sources
   const references = checkReferences('a'.repeat(40))
   const catalog = readFileSync(new URL('./scorecard-calculator.mjs', import.meta.url), 'utf8').split('\n')
   const rubric = readFileSync(new URL('./rubric.md', import.meta.url), 'utf8')
-  assert.deepEqual(Object.keys(references).sort(), Object.keys(checks).sort())
+  expect(Object.keys(references).sort()).toEqual(Object.keys(checks).sort())
   for (const reference of Object.values(references)) {
     const line = Number(reference.url.match(/\?plain=1#L(\d+)$/)[1])
-    assert.ok(catalog[line - 1].startsWith(`  '${reference.id}': {`), reference.id)
-    assert.ok(catalog[Number(reference.sectionUrl.match(/#L(\d+)$/)[1]) - 1].startsWith(`  ${reference.section}: '`))
-    assert.equal(reference.rule, checks[reference.id].sources[0].quote)
+    expect(catalog[line - 1], reference.id).toMatch(new RegExp(`^  '${reference.id}': \\{`))
+    expect(catalog[Number(reference.sectionUrl.match(/#L(\d+)$/)[1]) - 1]).toMatch(new RegExp(`^  ${reference.section}: '`))
+    expect(reference.rule).toBe(checks[reference.id].sources[0].quote)
     for (const source of reference.sources) {
-      assert.ok(source.url.startsWith(`https://github.com/primer/react/blob/${'a'.repeat(40)}/${source.path}?plain=1#L`))
+      expect(source.url.startsWith(`https://github.com/primer/react/blob/${'a'.repeat(40)}/${source.path}?plain=1#L`), source.url).toBe(true)
     }
   }
   for (const anchor of [...Object.values(rubricAnchors.classifications), ...Object.values(rubricAnchors.severities)]) {
-    assert.ok(rubric.includes(`<a id="${anchor}"></a>`), anchor)
+    expect(rubric).toContain(`<a id="${anchor}"></a>`)
   }
-  assert.throws(() => checkReferences('main'), /full commit SHA/)
+  expect(() => checkReferences('main')).toThrow(/full commit SHA/)
 })
 
 test('findQuote returns the line range across line breaks', () => {
   const text = 'One\nThe component handler\nruns first.\nTwo'
-  assert.deepEqual(findQuote(text, 'The component handler runs first.'), {start: 2, end: 3})
-  assert.equal(findQuote(text, 'missing'), null)
-  assert.throws(() => resolveSource({doc: 'ADR-026', quote: 'Not in the ADR.'}, () => 'Other text'), /Quote not found in ADR-026/)
+  expect(findQuote(text, 'The component handler runs first.')).toEqual({start: 2, end: 3})
+  expect(findQuote(text, 'missing')).toBeNull()
+  expect(() => resolveSource({doc: 'ADR-026', quote: 'Not in the ADR.'}, () => 'Other text')).toThrow(/Quote not found in ADR-026/)
 })
