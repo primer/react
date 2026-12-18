@@ -122,6 +122,22 @@
     {
       "name": "maxWidth",
       "derive": true
+    },
+    {
+      "name": "monospace",
+      "derive": true
+    },
+    {
+      "name": "loaderText",
+      "derive": true
+    },
+    {
+      "name": "trailingAction",
+      "derive": true
+    },
+    {
+      "name": "characterLimit",
+      "derive": true
     }
   ],
   "passthrough": {
