@@ -1,6 +1,6 @@
 import preview from '../../.storybook/preview'
 import type React from 'react'
-import {useEffect, useRef, useState, type JSX} from 'react'
+import {useEffect, useId, useRef, useState, type JSX} from 'react'
 import {FocusKeys} from '@primer/behaviors'
 import Avatar from '../Avatar'
 import {Dialog} from '../Dialog'
@@ -352,6 +352,7 @@ export const FocusTrapOverrides = meta.story(() => {
 
 export const FocusZoneOverrides = meta.story(() => {
   const [open, setOpen] = useState(false)
+  const instructionsId = useId()
 
   return (
     <AnchoredOverlay
@@ -364,11 +365,12 @@ export const FocusZoneOverrides = meta.story(() => {
         role: 'dialog',
         'aria-modal': true,
         'aria-label': 'Focus Zone Demo Overlay',
+        'aria-describedby': instructionsId,
         className: classes.Overlay,
       }}
       preventOverflow={false}
     >
-      <p>
+      <p id={instructionsId}>
         Use <kbd>J</kbd> and <kbd>K</kbd> keys to move focus.
       </p>
       <Button>First</Button>
