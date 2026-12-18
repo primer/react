@@ -31,12 +31,8 @@ export function shouldAcceptAlternateElementRef() {
 
 export function shouldRejectIncorrectAlternateElementRef() {
   return (
-    <UnderlinePanels
-      as="button"
-      aria-label="Tabs"
-      // @ts-expect-error a button wrapper requires a button ref
-      ref={createRef<HTMLDivElement>()}
-    >
+    // @ts-expect-error a button wrapper requires a button ref
+    <UnderlinePanels as="button" aria-label="Tabs" ref={createRef<HTMLDivElement>()}>
       {null}
     </UnderlinePanels>
   )
