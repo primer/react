@@ -70,6 +70,14 @@ const stories = [
 ] as const
 
 test.describe('FormControl', () => {
+  test('includes the optional indicator in the accessible name @aat', async ({page}) => {
+    await visit(page, {id: 'components-formcontrol-features--custom-required'})
+
+    const optionalInput = page.getByRole('textbox', {name: 'Form Input Label (optional)', exact: true})
+    await expect(optionalInput).toHaveJSProperty('required', false)
+    await expect(optionalInput).not.toHaveAttribute('aria-required', 'true')
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {

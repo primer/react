@@ -3,6 +3,7 @@ import {BookIcon} from '@primer/octicons-react'
 import React from 'react'
 import {Blankslate} from '../Blankslate'
 import {ConfirmationDialog} from '../ConfirmationDialog/ConfirmationDialog'
+import classes from './Blankslate.features.stories.module.css'
 
 const meta = preview.meta({
   title: 'Experimental/Components/Blankslate/Features',
@@ -11,8 +12,10 @@ const meta = preview.meta({
     'Blankslate.Visual': Blankslate.Visual,
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
+    'Blankslate.Actions': Blankslate.Actions,
     'Blankslate.PrimaryAction': Blankslate.PrimaryAction,
-    'Blankslate.SecondaryAction': Blankslate.SecondaryAction,
+    'Blankslate.DefaultAction': Blankslate.DefaultAction,
+    'Blankslate.Link': Blankslate.Link,
   },
 })
 
@@ -66,15 +69,63 @@ export const WithPrimaryActionAsButton = meta.story(() => {
   )
 })
 
-export const WithSecondaryAction = meta.story(() => (
+export const WithLinkOnly = meta.story(() => (
   <Blankslate>
     <Blankslate.Visual>
       <BookIcon size="medium" />
     </Blankslate.Visual>
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
-    <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more</Blankslate.Link>
   </Blankslate>
+))
+
+export const WithDefaultActionAsButton = meta.story(() => (
+  <Blankslate>
+    <Blankslate.Visual>
+      <BookIcon size="medium" />
+    </Blankslate.Visual>
+    <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
+    <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
+    <Blankslate.DefaultAction>Default action</Blankslate.DefaultAction>
+  </Blankslate>
+))
+
+export const WithDefaultActionAsLink = meta.story(() => (
+  <Blankslate>
+    <Blankslate.Visual>
+      <BookIcon size="medium" />
+    </Blankslate.Visual>
+    <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
+    <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
+    <Blankslate.DefaultAction href="#">Default action</Blankslate.DefaultAction>
+  </Blankslate>
+))
+
+export const WithAllActions = meta.story(() => (
+  <Blankslate>
+    <Blankslate.Heading>Get started with your project</Blankslate.Heading>
+    <Blankslate.Description>Create a repository now, or come back to this later.</Blankslate.Description>
+    <Blankslate.Actions>
+      <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+      <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+      <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+    </Blankslate.Actions>
+  </Blankslate>
+))
+
+export const WithAllActionsNarrow = meta.story(() => (
+  <div className={classes.Narrow}>
+    <Blankslate>
+      <Blankslate.Heading>Get started with your project</Blankslate.Heading>
+      <Blankslate.Description>Create a repository now, or come back to this later.</Blankslate.Description>
+      <Blankslate.Actions>
+        <Blankslate.PrimaryAction>Create repository</Blankslate.PrimaryAction>
+        <Blankslate.DefaultAction>Skip for now</Blankslate.DefaultAction>
+        <Blankslate.Link href="#">Learn more about repositories</Blankslate.Link>
+      </Blankslate.Actions>
+    </Blankslate>
+  </div>
 ))
 
 export const WithBorder = meta.story(() => (
@@ -115,7 +166,7 @@ export const SizeSmall = meta.story(() => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
     <Blankslate.PrimaryAction href="#">Primary action</Blankslate.PrimaryAction>
-    <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more</Blankslate.Link>
   </Blankslate>
 ))
 
@@ -127,6 +178,6 @@ export const SizeLarge = meta.story(() => (
     <Blankslate.Heading>Blankslate heading</Blankslate.Heading>
     <Blankslate.Description>Use it to provide information when no dynamic content exists.</Blankslate.Description>
     <Blankslate.PrimaryAction href="#">Primary action</Blankslate.PrimaryAction>
-    <Blankslate.SecondaryAction href="#">Secondary action</Blankslate.SecondaryAction>
+    <Blankslate.Link href="#">Learn more</Blankslate.Link>
   </Blankslate>
 ))

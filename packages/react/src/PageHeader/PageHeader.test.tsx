@@ -44,6 +44,32 @@ describe('PageHeader', () => {
     expect(ref.current).toBe(getByRole('heading', {name: 'Project'}))
   })
 
+  it('only warns about a title with tabIndex when it adds a Tab stop', () => {
+    using warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    function renderHeader(tabIndex: number) {
+      return (
+        <PageHeader>
+          <PageHeader.ContextArea hidden={false}>
+            <a href="/projects">Projects</a>
+          </PageHeader.ContextArea>
+          <PageHeader.TitleArea>
+            <PageHeader.Title tabIndex={tabIndex}>Project</PageHeader.Title>
+          </PageHeader.TitleArea>
+        </PageHeader>
+      )
+    }
+
+    const {rerender} = render(renderHeader(-1))
+    expect(warn).not.toHaveBeenCalled()
+
+    rerender(renderHeader(0))
+    expect(warn).toHaveBeenCalledWith(
+      'Warning:',
+      expect.stringContaining('not to include any interactive items in the PageHeader.TitleArea'),
+    )
+  })
+
   it('renders data-component attributes for PageHeader and exported subcomponents', () => {
     const {container} = render(
       <PageHeader aria-label="Title" role="banner">
