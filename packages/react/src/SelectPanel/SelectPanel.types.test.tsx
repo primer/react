@@ -1,6 +1,26 @@
 import React from 'react'
 import {SelectPanel} from './SelectPanel'
 import type {SelectPanelRootProps} from '../experimental'
+import type {SelectPanelVirtualItem, SelectPanelVirtualization, SelectPanelVirtualState} from '..'
+
+export function acceptsConsumerVirtualization(items: readonly SelectPanelVirtualItem[]) {
+  const virtualization: SelectPanelVirtualization = {
+    items,
+    onRequestVisible: ({value}) => value,
+    getPageValue: ({value}) => value,
+  }
+  return (
+    <SelectPanel.List virtualization={virtualization}>
+      {(state: SelectPanelVirtualState) => <SelectPanel.Item value={state.activeValue ?? 1}>One</SelectPanel.Item>}
+    </SelectPanel.List>
+  )
+}
+
+export function rejectsUntypedVirtualValues() {
+  // @ts-expect-error Virtual values have the same primitive identity contract as Item.
+  const item: SelectPanelVirtualItem = {value: {id: 1}}
+  return item
+}
 
 export function shouldAcceptCallWithNoProps() {
   return (

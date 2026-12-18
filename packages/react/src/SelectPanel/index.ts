@@ -1,4 +1,10 @@
 export {SelectPanel} from './SelectPanel'
+export type {
+  SelectPanelListProps,
+  SelectPanelVirtualItem,
+  SelectPanelVirtualization,
+  SelectPanelVirtualState,
+} from './SelectPanelList.types'
 export {SelectPanelMessage} from './SelectPanelMessage'
 export type {SelectPanelProps} from './SelectPanel'
 export type {

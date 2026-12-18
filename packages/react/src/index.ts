@@ -176,6 +176,10 @@ export {SelectPanel} from './SelectPanel'
 export type {
   SelectPanelProps,
   SelectPanelRootProps,
+  SelectPanelListProps,
+  SelectPanelVirtualItem,
+  SelectPanelVirtualization,
+  SelectPanelVirtualState,
   SelectPanelTriggerProps,
   SelectPanelSearchInputProps,
   SelectPanelOverlayProps,
