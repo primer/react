@@ -11,8 +11,8 @@ import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {useDevOnlyEffect} from '../../internal/hooks/useDevOnlyEffect'
 import {warning} from '../../utils/warning'
 import {RenderPart} from '../../internal/components/RenderPart'
-import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
-import {getRenderElementProps, resolveRenderProp} from '../../internal/utils/renderPart'
+import {forwardRenderPart, getRenderElementProps, resolveRenderProp} from '../../internal/utils/renderPart'
+import type {PolymorphicRenderProps} from '../../internal/utils/renderPart'
 import classes from './Banner.module.css'
 
 export type {BannerState}
@@ -33,88 +33,84 @@ export type BannerRootProps<As extends React.ElementType = 'section'> = Polymorp
   As
 >
 
-export const BannerRootImpl = React.forwardRef<HTMLElement, BannerRootProps>(function BannerRoot(
-  {
-    as: Component = 'section',
-    render,
-    variant = 'info',
-    layout = 'default',
-    actionsLayout = 'default',
-    flush = false,
-    hideTitle = false,
-    hasActions = false,
-    onDismiss,
-    'aria-label': label,
-    'aria-labelledby': labelledBy,
-    className,
-    ...props
-  },
-  forwardedRef,
-) {
-  const titleId = useId()
-  const internalRef = React.useRef<HTMLElement>(null)
-  const ref = useMergedRefs(forwardedRef, internalRef)
-  const state = {
-    variant,
-    layout,
-    actionsLayout,
-    flush,
-    hideTitle,
-    hasActions,
-  }
-
-  useDevOnlyEffect(() => {
-    const root = internalRef.current
-    const renderedLabel = root?.getAttribute('aria-label')
-    const renderedLabelledBy = root?.getAttribute('aria-labelledby')
-    const hasCustomName = renderedLabel || (renderedLabelledBy && renderedLabelledBy !== titleId)
-    const title = root?.querySelector('[data-banner-title]')
-    if (!title && !hasCustomName && !label && !labelledBy) {
-      throw new Error(
-        'Expected a title to be provided to the <Banner> component with the `title` prop or through `<Banner.Title>` but no title was found',
-      )
+export const BannerRoot = forwardRenderPart<'section', RootOwnProps, BannerRenderProps, BannerState>(
+  function BannerRoot(
+    {
+      as: Component = 'section',
+      render,
+      variant = 'info',
+      layout = 'default',
+      actionsLayout = 'default',
+      flush = false,
+      hideTitle = false,
+      hasActions = false,
+      onDismiss,
+      'aria-label': label,
+      'aria-labelledby': labelledBy,
+      className,
+      ...props
+    },
+    forwardedRef,
+  ) {
+    'use memo'
+    const titleId = useId()
+    const internalRef = React.useRef<HTMLElement>(null)
+    const ref = useMergedRefs(forwardedRef, internalRef)
+    const state = {
+      variant,
+      layout,
+      actionsLayout,
+      flush,
+      hideTitle,
+      hasActions,
     }
-    const labelledByIds = renderedLabelledBy?.split(/\s+/) ?? []
-    warning(
-      title?.id && title.id !== titleId && !renderedLabel && !labelledByIds.includes(title.id),
-      'The id "%s" on <Banner.Title> is not referenced by the banner. Pass the same id to `aria-labelledby` on <Banner.Root> so the banner is named by its title.',
-      title?.id,
+
+    useDevOnlyEffect(() => {
+      const root = internalRef.current
+      const renderedLabel = root?.getAttribute('aria-label')
+      const renderedLabelledBy = root?.getAttribute('aria-labelledby')
+      const hasCustomName = renderedLabel || (renderedLabelledBy && renderedLabelledBy !== titleId)
+      const title = root?.querySelector('[data-banner-title]')
+      if (!title && !hasCustomName && !label && !labelledBy) {
+        throw new Error(
+          'Expected a title to be provided to the <Banner> component with the `title` prop or through `<Banner.Title>` but no title was found',
+        )
+      }
+      const labelledByIds = renderedLabelledBy?.split(/\s+/) ?? []
+      warning(
+        title?.id && title.id !== titleId && !renderedLabel && !labelledByIds.includes(title.id),
+        'The id "%s" on <Banner.Title> is not referenced by the banner. Pass the same id to `aria-labelledby` on <Banner.Root> so the banner is named by its title.',
+        title?.id,
+      )
+    }, [label, labelledBy, titleId])
+
+    return (
+      <BannerContext.Provider value={{titleId, state, onDismiss}}>
+        <RenderPart
+          aria-labelledby={labelledBy ?? (label ? undefined : titleId)}
+          aria-label={labelledBy ? undefined : label}
+          tabIndex={-1}
+          data-variant={variant}
+          data-layout={layout}
+          data-actions-layout={actionsLayout}
+          data-flush={flush ? '' : undefined}
+          data-dismissible={onDismiss ? '' : undefined}
+          data-title-hidden={hideTitle ? '' : undefined}
+          data-has-actions={hasActions ? '' : undefined}
+          {...props}
+          ref={ref}
+          className={clsx(classes.Banner, className)}
+          partOptions={{
+            name: 'Banner.Root',
+            as: Component,
+            render,
+            state,
+          }}
+        />
+      </BannerContext.Provider>
     )
-  }, [label, labelledBy, titleId])
-
-  return (
-    <BannerContext.Provider value={{titleId, state, onDismiss}}>
-      <RenderPart
-        aria-labelledby={labelledBy ?? (label ? undefined : titleId)}
-        aria-label={labelledBy ? undefined : label}
-        tabIndex={-1}
-        data-variant={variant}
-        data-layout={layout}
-        data-actions-layout={actionsLayout}
-        data-flush={flush ? '' : undefined}
-        data-dismissible={onDismiss ? '' : undefined}
-        data-title-hidden={hideTitle ? '' : undefined}
-        data-has-actions={hasActions ? '' : undefined}
-        {...props}
-        ref={ref}
-        className={clsx(classes.Banner, className)}
-        partOptions={{
-          name: 'Banner.Root',
-          as: Component,
-          render,
-          state,
-        }}
-      />
-    </BannerContext.Provider>
-  )
-})
-
-export const BannerRoot = BannerRootImpl as PolymorphicRenderComponent<
-  'section',
-  RootOwnProps,
-  BannerRenderProps,
-  BannerState
->
+  },
+)
 
 type StructuralPartProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
   'div',
@@ -161,34 +157,38 @@ export const BannerVisualImpl = React.forwardRef<HTMLDivElement, BannerVisualPro
   )
 })
 
-export const BannerVisual = React.forwardRef<HTMLDivElement, BannerVisualProps>(function BannerVisual(props, ref) {
-  return <BannerVisualImpl {...props} ref={ref} aria-hidden="true" />
-}) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
+export const BannerVisual = forwardRenderPart<'div', object, BannerRenderProps, BannerState>(
+  function BannerVisual(props, ref) {
+    'use memo'
+    return <BannerVisualImpl {...props} ref={ref} aria-hidden="true" />
+  },
+)
 
-export const BannerContainer = React.forwardRef<HTMLDivElement, BannerContainerProps>(function BannerContainer(
+export const BannerContainer = forwardRenderPart<'div', object, BannerRenderProps, BannerState>(
+  function BannerContainer({as: Component = 'div', render, className, ...props}, ref) {
+    'use memo'
+    const {state} = useBannerContext()
+    return (
+      <RenderPart
+        {...props}
+        ref={ref}
+        className={clsx(classes.BannerContainer, className)}
+        partOptions={{
+          name: 'Banner.Container',
+          as: Component,
+          render,
+          state,
+        }}
+      />
+    )
+  },
+)
+
+export const BannerContent = forwardRenderPart<'div', object, BannerRenderProps, BannerState>(function BannerContent(
   {as: Component = 'div', render, className, ...props},
   ref,
 ) {
-  const {state} = useBannerContext()
-  return (
-    <RenderPart
-      {...props}
-      ref={ref}
-      className={clsx(classes.BannerContainer, className)}
-      partOptions={{
-        name: 'Banner.Container',
-        as: Component,
-        render,
-        state,
-      }}
-    />
-  )
-}) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
-
-export const BannerContent = React.forwardRef<HTMLDivElement, BannerContentProps>(function BannerContent(
-  {as: Component = 'div', render, className, ...props},
-  ref,
-) {
+  'use memo'
   const {state} = useBannerContext()
   return (
     <RenderPart
@@ -203,7 +203,7 @@ export const BannerContent = React.forwardRef<HTMLDivElement, BannerContentProps
       }}
     />
   )
-}) as PolymorphicRenderComponent<'div', object, BannerRenderProps, BannerState>
+})
 
 export type BannerCloseRenderProps = BannerRenderProps & React.ButtonHTMLAttributes<HTMLElement>
 
@@ -238,73 +238,76 @@ export type BannerCloseProps<As extends React.ElementType = 'button'> = Polymorp
   As
 >
 
-export const BannerClose = React.forwardRef<HTMLButtonElement, BannerCloseProps>(function BannerClose(
-  {
-    as: Component = 'button',
-    render,
-    className,
-    children,
-    onClick,
-    'aria-label': label,
-    'aria-labelledby': labelledBy,
-    ...props
-  },
-  ref,
-) {
-  const {state, onDismiss} = useBannerContext()
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    onDismiss?.()
-    onClick?.(event)
-  }
-  const nameProps = labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': label ?? 'Dismiss banner'}
-  const {tooltipId} = React.useContext(TooltipContext)
-  const {tooltipId: tooltipIdV1} = React.useContext(TooltipContextV1)
+export const BannerClose = forwardRenderPart<'button', object, BannerCloseRenderProps, BannerState>(
+  function BannerClose(
+    {
+      as: Component = 'button',
+      render,
+      className,
+      children,
+      onClick,
+      'aria-label': label,
+      'aria-labelledby': labelledBy,
+      ...props
+    },
+    ref,
+  ) {
+    'use memo'
+    const {state, onDismiss} = useBannerContext()
+    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      onDismiss?.()
+      onClick?.(event)
+    }
+    const nameProps = labelledBy ? {'aria-labelledby': labelledBy} : {'aria-label': label ?? 'Dismiss banner'}
+    const {tooltipId} = React.useContext(TooltipContext)
+    const {tooltipId: tooltipIdV1} = React.useContext(TooltipContextV1)
 
-  if (render !== undefined) {
-    const tooltipText = tooltipId || tooltipIdV1 ? undefined : getCloseTooltipText(nameProps, props.disabled, render)
-    const closePart = (
-      <RenderPart
-        type="button"
-        {...(tooltipText ? {} : nameProps)}
+    if (render !== undefined) {
+      const tooltipText = tooltipId || tooltipIdV1 ? undefined : getCloseTooltipText(nameProps, props.disabled, render)
+      const closePart = (
+        <RenderPart
+          type="button"
+          {...(tooltipText ? {} : nameProps)}
+          {...props}
+          ref={tooltipText ? undefined : ref}
+          className={clsx(classes.BannerDismiss, className)}
+          onClick={handleClick}
+          data-component="Banner.Close"
+          partOptions={{
+            name: 'Banner.Close',
+            as: Component,
+            render,
+            state,
+          }}
+        >
+          {children === undefined ? <XIcon /> : children}
+        </RenderPart>
+      )
+      return tooltipText ? (
+        <Tooltip ref={ref} text={tooltipText} type="label">
+          {closePart}
+        </Tooltip>
+      ) : (
+        closePart
+      )
+    }
+
+    return (
+      // eslint-disable-next-line primer-react/a11y-remove-disable-tooltip -- Custom triggers own their accessible name and tooltip.
+      <IconButton
+        data-component="Banner.Close"
+        {...nameProps}
         {...props}
-        ref={tooltipText ? undefined : ref}
+        ref={ref}
+        as={Component}
         className={clsx(classes.BannerDismiss, className)}
         onClick={handleClick}
-        data-component="Banner.Close"
-        partOptions={{
-          name: 'Banner.Close',
-          as: Component,
-          render,
-          state,
-        }}
+        icon={XIcon}
+        variant="invisible"
+        unsafeDisableTooltip={typeof Component !== 'string'}
       >
-        {children === undefined ? <XIcon /> : children}
-      </RenderPart>
+        {children}
+      </IconButton>
     )
-    return tooltipText ? (
-      <Tooltip ref={ref} text={tooltipText} type="label">
-        {closePart}
-      </Tooltip>
-    ) : (
-      closePart
-    )
-  }
-
-  return (
-    // eslint-disable-next-line primer-react/a11y-remove-disable-tooltip -- Custom triggers own their accessible name and tooltip.
-    <IconButton
-      data-component="Banner.Close"
-      {...nameProps}
-      {...props}
-      ref={ref}
-      as={Component}
-      className={clsx(classes.BannerDismiss, className)}
-      onClick={handleClick}
-      icon={XIcon}
-      variant="invisible"
-      unsafeDisableTooltip={typeof Component !== 'string'}
-    >
-      {children}
-    </IconButton>
-  )
-}) as PolymorphicRenderComponent<'button', object, BannerCloseRenderProps, BannerState>
+  },
+)
