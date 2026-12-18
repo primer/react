@@ -12,9 +12,7 @@ test('renames root scripts and their references without changing other script di
     for (const directory of ['script', 'packages/example/script', '.github/workflows']) {
       mkdirSync(path.join(root, directory), {recursive: true})
     }
-    for (const file of [tool, 'script/package.json']) {
-      copyFileSync(path.join(import.meta.dirname, '..', file), path.join(root, file))
-    }
+    copyFileSync(path.join(import.meta.dirname, '..', tool), path.join(root, tool))
     const fixtures = {
       'script/example.mts': 'export const value = 1\n',
       'script/example.test.mjs': "import test from 'node:test'\nimport {value} from './example.mts'\n",
@@ -24,7 +22,7 @@ test('renames root scripts and their references without changing other script di
       '.github/workflows/example.lock.yml': 'run: node script/example.mts\n',
       '.github/workflows/notes.md': '[Example](../../script/example.mts)\n',
       'package.json':
-        '{"scripts":{"example":"node ./script/example.mts","nested":"node packages/example/script/example.mts"}}\n',
+        '{"type":"module","scripts":{"example":"node ./script/example.mts","nested":"node packages/example/script/example.mts"}}\n',
     }
     for (const [file, contents] of Object.entries(fixtures)) {
       writeFileSync(path.join(root, file), contents)
@@ -59,7 +57,7 @@ test('renames root scripts and their references without changing other script di
       '[Example](../../script/example.ts)\n',
     )
     expect(readFileSync(path.join(root, 'package.json'), 'utf8')).toBe(
-      '{"scripts":{"example":"node ./script/example.ts","nested":"node packages/example/script/example.mts"}}\n',
+      '{"type":"module","scripts":{"example":"node ./script/example.ts","nested":"node packages/example/script/example.mts"}}\n',
     )
     for (const file of [
       'script/setup',

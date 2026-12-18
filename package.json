@@ -1,6 +1,7 @@
 {
   "name": "primer",
   "private": true,
+  "type": "module",
   "workspaces": [
     "packages/rolldown-plugin-import-css",
     "packages/react",
@@ -33,8 +34,6 @@
     "test:coverage": "vitest run --coverage",
     "test:type-check": "tsc --noEmit",
     "test:update": "npm run test -- -u",
-    "test:classname-coverage": "node script/check-classname-tests.ts",
-    "test:scripts": "vitest run --project scripts",
     "type-check": "tsc --noEmit && turbo run type-check",
     "version-packages": "changeset version && npm install --package-lock-only",
     "release": "npm run build && changeset publish",

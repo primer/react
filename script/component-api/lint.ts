@@ -1,13 +1,46 @@
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
+import type {ESLint, Linter} from 'eslint'
 import {list, row} from './rows.ts'
+import type {Verdict} from './types.ts'
 
 const review = 'A reviewer checks each location against the rule'
 
+type FileKind = 'source' | 'test' | 'css'
+
+interface Outcome {
+  verdict: Verdict
+  reason?: string
+}
+
+interface LabeledRules {
+  rules: Array<string>
+  label: string
+}
+
+interface LintCheck {
+  id: string
+  files: FileKind
+  rules: Array<string>
+  found: Outcome & {label: string}
+  none: Outcome & {evidence: string}
+  noFiles?: Outcome & {evidence: string}
+  pass?: LabeledRules
+  note?: LabeledRules
+}
+
+interface LintMessage {
+  file?: string
+  ruleId: string | null
+  line?: number
+  fatal?: boolean
+  known?: boolean
+  disabled?: boolean
+}
+
 // files: which of the component's files to lint. rules: flagged locations. pass: rules showing the
 // pattern is followed. note: extra evidence. Each outcome maps to a verdict.
-export const lintChecks = [
+export const lintChecks: ReadonlyArray<LintCheck> = [
   {
     id: 'WRAPPER-SAFE',
     files: 'source',
@@ -78,14 +111,15 @@ export const lintChecks = [
   },
 ]
 
-const rulesFor = kind =>
-  lintChecks
+function rulesFor(kind: FileKind) {
+  return lintChecks
     .filter(check => check.files === kind)
     .flatMap(check => [...check.rules, ...(check.pass?.rules ?? []), ...(check.note?.rules ?? [])])
+}
 
 // Component rules come from script/eslint-rules, with the scopes eslint.config.mjs gives them. Hits
 // recorded in eslint-suppressions.json are known violations; disable comments are reported apart.
-async function eslintMessages(repoRoot, files, rules) {
+async function eslintMessages(repoRoot: string, files: Array<string>, rules: ReadonlyArray<string>) {
   if (files.length === 0) return []
   const [{ESLint}, {default: tseslint}, {default: eslintReact}, {default: primerLocal}, {default: componentApi}] =
     await Promise.all([
@@ -103,11 +137,18 @@ async function eslintMessages(repoRoot, files, rules) {
       files: ['**/*.{js,jsx,mjs,ts,tsx}'],
       languageOptions: {parser: tseslint.parser},
       linterOptions: {reportUnusedDisableDirectives: 'off'},
-      plugins: {'@eslint-react': eslintReact, 'primer-local': primerLocal, 'component-api': componentApi},
+      plugins: {
+        // The plugin declares TypeScript-ESLint rule contexts, not ESLint's generic rule context.
+        '@eslint-react': eslintReact as unknown as ESLint.Plugin,
+        'primer-local': primerLocal,
+        'component-api': componentApi,
+      },
       rules: Object.fromEntries(rules.map(rule => [rule, 'error'])),
     },
   })
-  const suppression = message => message.suppressions?.find(item => item.kind)?.kind
+  const suppression = (message: Linter.SuppressedLintMessage) => {
+    return message.suppressions.find(item => item.kind)?.kind
+  }
   return (await eslint.lintFiles(files)).flatMap(result => [
     ...result.messages.map(message => ({...message, file: result.filePath})),
     ...result.suppressedMessages.map(message => ({
@@ -119,7 +160,7 @@ async function eslintMessages(repoRoot, files, rules) {
   ])
 }
 
-async function stylelintMessages(files) {
+async function stylelintMessages(files: Array<string>) {
   if (files.length === 0) return []
   const {default: stylelint} = await import('stylelint')
   const {results} = await stylelint.lint({
@@ -134,22 +175,34 @@ async function stylelintMessages(files) {
   )
 }
 
-function lintRow(check, files, messages, repoRoot) {
+function lintRow(
+  check: LintCheck,
+  files: ReadonlyArray<string>,
+  messages: ReadonlyArray<LintMessage>,
+  repoRoot: string,
+) {
   if (files.length === 0 && check.noFiles)
     return row(check.id, check.noFiles.verdict, check.noFiles.evidence, check.noFiles.reason)
-  const mine = messages.filter(message => files.includes(message.file))
+  const mine = messages.filter(
+    (message): message is LintMessage & {file: string} => message.file !== undefined && files.includes(message.file),
+  )
   if (mine.some(message => message.fatal))
     return row(check.id, 'NOT MEASURED', 'A file did not parse.', 'Lint could not read every file')
-  const at = (rules, {disabled = false, withRule = false} = {}) => [
-    ...new Set(
-      mine
-        .filter(message => rules.includes(message.ruleId) && Boolean(message.disabled) === disabled)
-        .map(message => {
-          const tags = [withRule && message.ruleId, message.known && 'suppressed'].filter(Boolean)
-          return `${path.relative(repoRoot, message.file)}:${message.line}${tags.length ? ` (${tags.join(', ')})` : ''}`
-        }),
-    ),
-  ]
+  const at = (rules: ReadonlyArray<string>, {disabled = false, withRule = false} = {}) => {
+    return [
+      ...new Set(
+        mine
+          .filter(
+            message =>
+              message.ruleId !== null && rules.includes(message.ruleId) && Boolean(message.disabled) === disabled,
+          )
+          .map(message => {
+            const tags = [withRule && message.ruleId, message.known && 'suppressed'].filter(Boolean)
+            return `${path.relative(repoRoot, message.file)}:${message.line}${tags.length ? ` (${tags.join(', ')})` : ''}`
+          }),
+      ),
+    ]
+  }
   const found = at(check.rules, {withRule: check.rules.length > 1})
   const disabled = at(check.rules, {disabled: true, withRule: true})
   const extra = [
@@ -161,12 +214,14 @@ function lintRow(check, files, messages, repoRoot) {
   if (disabled.length > 0)
     return row(check.id, 'UNRESOLVED', `${extra.trim()}`, 'A reviewer checks the reason on each disable comment')
   const passing = check.pass ? at(check.pass.rules) : []
-  if (passing.length > 0) return row(check.id, 'PASS', `${check.pass.label}: ${list(passing, 4)}.${extra}`)
+  if (check.pass && passing.length > 0) {
+    return row(check.id, 'PASS', `${check.pass.label}: ${list(passing, 4)}.${extra}`)
+  }
   return row(check.id, check.none.verdict, `${check.none.evidence}${extra}`, check.none.reason)
 }
 
 // `files` holds the component's source, test and CSS files.
-export async function runLint(repoRoot, files) {
+export async function runLint(repoRoot: string, files: Record<FileKind, Array<string>>) {
   const messages = [
     ...(await eslintMessages(repoRoot, files.source, rulesFor('source'))),
     ...(await eslintMessages(repoRoot, files.test, rulesFor('test'))),

@@ -1,7 +1,7 @@
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 import {test} from 'vitest'
 import assert from 'node:assert/strict'
 import {calculateAudit, checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import type {Audit, Finding} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {
   checkSourceSha,
   applyDeterministic,
@@ -15,13 +15,17 @@ import {
 
 const sourceSha = '2128032dca65a1bd565fe382c2e91c638c6473a4'
 const repoUrl = 'https://github.com/primer/react'
-const candidateId = Object.keys(checks).find(id => checks[id].weight === 0)
+function candidateCheckId() {
+  const id = Object.keys(checks).find(id => checks[id].weight === 0)
+  assert.ok(id)
+  return id
+}
 
-function run(id) {
+function run(id: number) {
   return {url: `${repoUrl}/actions/runs/${id}`, sha: sourceSha}
 }
 
-function createAudit(component = 'TestComponent') {
+function createAudit(component = 'TestComponent'): Audit {
   return {
     component,
     sourceSha,
@@ -30,12 +34,20 @@ function createAudit(component = 'TestComponent') {
   }
 }
 
-function setGap(audit, checkId, findingId, {severity = 'FIX', classification = 'ADR GAP'} = {}) {
-  Object.assign(
-    audit.checks.find(row => row.id === checkId),
-    {verdict: 'GAP', findingId},
-  )
-  const finding = {
+function auditRow(audit: Audit, checkId: string) {
+  const row = audit.checks.find(row => row.id === checkId)
+  assert.ok(row)
+  return row
+}
+
+function setGap(
+  audit: Audit,
+  checkId: string,
+  findingId: string,
+  {severity = 'FIX', classification = 'ADR GAP'}: Partial<Pick<Finding, 'severity' | 'classification'>> = {},
+) {
+  Object.assign(auditRow(audit, checkId), {verdict: 'GAP', findingId})
+  const finding: Finding = {
     id: findingId,
     checkId,
     severity,
@@ -50,7 +62,7 @@ function setGap(audit, checkId, findingId, {severity = 'FIX', classification = '
   return finding
 }
 
-function report(audit) {
+function report(audit: Audit) {
   return loadReport(JSON.stringify(audit))
 }
 
@@ -68,18 +80,13 @@ test('loads one audit, wrapped or bare, and rejects a mismatched source SHA', ()
 })
 
 test('summarizes one to-fix line per finding, by severity, and keeps candidates optional', () => {
+  const candidateId = candidateCheckId()
   const audit = createAudit()
   setGap(audit, 'PART-01', 'F-1')
-  Object.assign(
-    audit.checks.find(row => row.id === 'PART-DOCS'),
-    {verdict: 'GAP', findingId: 'F-1'},
-  )
+  Object.assign(auditRow(audit, 'PART-DOCS'), {verdict: 'GAP', findingId: 'F-1'})
   setGap(audit, 'MIG-01', 'D-1', {severity: 'BLOCK', classification: 'DEFECT'})
   setGap(audit, candidateId, 'C-1')
-  Object.assign(
-    audit.checks.find(row => row.id === 'PART-AS'),
-    {verdict: 'NOT MEASURED', reason: 'No render test ran'},
-  )
+  Object.assign(auditRow(audit, 'PART-AS'), {verdict: 'NOT MEASURED', reason: 'No render test ran'})
 
   const summary = summarizeAudit(audit)
   assert.deepEqual(
@@ -96,11 +103,9 @@ test('summarizes one to-fix line per finding, by severity, and keeps candidates 
   )
   assert.equal(summary.done, false)
 
-  Object.assign(
-    audit.checks.find(row => row.id === 'MERGE-REF'),
-    {verdict: 'GAP', findingId: 'C-1'},
-  )
-  assert.deepEqual(summarizeAudit(audit).toFix.at(-1).checkIds.toSorted(), ['MERGE-REF', candidateId].toSorted())
+  Object.assign(auditRow(audit, 'MERGE-REF'), {verdict: 'GAP', findingId: 'C-1'})
+  const last = summarizeAudit(audit).toFix.at(-1)
+  assert.deepEqual(last?.checkIds.toSorted(), ['MERGE-REF', candidateId].toSorted())
 
   const clean = createAudit()
   setGap(clean, candidateId, 'C-1')
@@ -120,10 +125,16 @@ test('links markdown evidence in plain view so line anchors work', () => {
 test('verifies citations to files, lines and directories', async () => {
   const audit = createAudit()
   const finding = setGap(audit, 'MERGE-REF', 'F-1')
-  const files = {'/repo/packages/react/src/TestComponent.tsx': 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl'}
-  const readText = async file => {
-    if (file === '/repo/packages/react/src/TooltipV2') throw Object.assign(new Error('dir'), {code: 'EISDIR'})
-    if (!(file in files)) throw new Error('missing')
+  const files: Record<string, string> = {
+    '/repo/packages/react/src/TestComponent.tsx': 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl',
+  }
+  const readText = async (file: string) => {
+    if (file === '/repo/packages/react/src/TooltipV2') {
+      throw Object.assign(new Error('dir'), {code: 'EISDIR'})
+    }
+    if (!(file in files)) {
+      throw new Error('missing')
+    }
     return files[file]
   }
   await verifyCitations(report(audit), '/repo', readText)
@@ -148,7 +159,13 @@ test('applies definite check script verdicts and regrades', () => {
   const audit = createAudit()
   setGap(audit, 'PART-AS', 'F-1')
   const validated = report(audit)
-  assert.equal(applyDeterministic(validated, {checks: [{id: 'PART-AS', verdict: 'UNRESOLVED'}]}), validated)
+  assert.equal(
+    applyDeterministic(validated, {
+      directory: 'packages/react/src/TestComponent',
+      checks: [{id: 'PART-AS', verdict: 'UNRESOLVED', evidence: 'Not checked.'}],
+    }),
+    validated,
+  )
 
   const corrected = applyDeterministic(validated, {
     directory: 'packages/react/src/TestComponent',
@@ -162,7 +179,7 @@ test('applies definite check script verdicts and regrades', () => {
     corrected.audit.findings.map(finding => [finding.id, finding.checkId, finding.citations[0].path]),
     [['script-STRUCTURE-01', 'STRUCTURE-01', 'packages/react/src/TestComponent']],
   )
-  assert.equal(corrected.audit.checks.find(row => row.id === 'PART-AS').verdict, 'N/A')
+  assert.equal(auditRow(corrected.audit, 'PART-AS').verdict, 'N/A')
   assert.notEqual(corrected.grade.score, validated.grade.score)
 })
 

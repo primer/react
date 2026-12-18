@@ -1,4 +1,3 @@
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 // Nightly component API health run. Run artifacts are the record: one `component-api-grade-<slug>`
 // artifact per graded component. Each run reads the latest artifacts from earlier runs, grades only
 // components whose inputs changed, and writes a job summary.
@@ -22,6 +21,141 @@ import {
   summarizeAudit,
   verifyCitations,
 } from './component-api-report.ts'
+import type {
+  Decision,
+  FindingItem,
+  GradeChange,
+  GradeSummary,
+  Naming,
+  Report,
+  ResultFinding,
+  SummaryResult,
+} from './component-api-report.ts'
+import type {CheckRow, DocGenOutput, HarnessReport} from './component-api-checks.ts'
+
+type RunChecks = Awaited<ReturnType<typeof loadChecks>>['runChecks']
+type CheckOutput = Awaited<ReturnType<RunChecks>>
+
+interface Component {
+  name: string
+  directory: string
+}
+
+interface Fingerprint {
+  fingerprint: string
+  source: string | null
+  inputs: Record<string, string | null>
+}
+
+interface PreviousMeta extends GradeSummary {
+  fingerprint: string
+  source: string | null
+  gradedAt: string
+  positionalCallbacks?: number
+}
+
+interface Meta extends PreviousMeta, Fingerprint {
+  schema: number
+  component: string
+  slug: string
+  rubricVersion: string
+  runId: string | null
+  runUrl: string | null
+  optional: Array<ResultFinding>
+}
+
+interface PreviousGrade {
+  meta: PreviousMeta
+  directory: string
+  artifactUrl: string
+  runUrl?: string
+}
+
+interface PlanEntry extends Component, Fingerprint {
+  slug: string
+  previous?: PreviousGrade
+  decision: Decision
+  reason: string | null
+}
+
+interface Run {
+  repoUrl: string
+  id: string | null
+  url: string | null
+  sha: string
+  startedAt: string
+  pr?: number
+  sourceSha?: string
+}
+
+interface Plan {
+  run: Run
+  entries: Array<PlanEntry>
+  batch: Array<string>
+  errors: Array<string>
+}
+
+interface State {
+  results: Array<SummaryResult>
+  errors: Array<string>
+  naming: Naming | null
+}
+
+interface CheckVerdict {
+  id: string
+  verdict: string
+}
+
+interface AuditChecks {
+  checks?: ReadonlyArray<CheckVerdict>
+}
+
+interface PreviousAudit extends AuditChecks {
+  audits?: ReadonlyArray<AuditChecks>
+}
+
+interface Artifact {
+  id: number
+  name: string
+  runId: number
+  runUrl: string
+  artifactUrl: string
+}
+
+interface ApiReader {
+  get(endpoint: string): Promise<unknown>
+}
+
+interface WorkflowRunsResponse {
+  workflow_runs: Array<{id: number; event: string; html_url: string}>
+}
+
+interface ArtifactsResponse {
+  artifacts: Array<{id: number; name: string; expired: boolean}>
+}
+
+interface PullRequestResponse {
+  number: number
+  head: {sha: string; repo: {full_name: string} | null}
+}
+
+interface PullRequestFile {
+  filename: string
+  previous_filename?: string
+}
+
+interface PlanOptions {
+  out: string
+  pr?: string
+  components?: string
+  force?: boolean
+  'batch-size'?: string
+}
+
+interface OutputOptions {
+  plan: string
+  out: string
+}
 
 export const artifactPrefix = 'component-api-grade-'
 const harnessFile = 'packages/react/src/__tests__/component-api-merge.test.tsx'
@@ -43,17 +177,17 @@ export const gradingInputs = [
   'script/component-api-checks.ts',
   'script/component-api',
   'script/eslint-rules',
-  'script/package.json',
+  'package.json',
   'eslint.config.mjs',
   'stylelint.config.mjs',
   'script/component-api-report.ts',
 ]
 
-function git(args, cwd = repoRoot) {
+function git(args: ReadonlyArray<string>, cwd = repoRoot) {
   return execFileSync('git', args, {cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim()
 }
 
-function gitObject(revisionPath, cwd, revision = 'HEAD') {
+function gitObject(revisionPath: string, cwd: string, revision = 'HEAD') {
   try {
     return git(['rev-parse', `${revision}:${revisionPath}`], cwd)
   } catch {
@@ -61,9 +195,13 @@ function gitObject(revisionPath, cwd, revision = 'HEAD') {
   }
 }
 
+async function loadChecks() {
+  return import('./component-api-checks.ts')
+}
+
 // Components with a current docs.json entry under `root`, found with this checkout's grader.
-export async function listComponents(root = repoRoot) {
-  const {documentedComponents} = await import(pathToFileURL(path.join(repoRoot, 'script/component-api-checks.ts')).href)
+export async function listComponents(root = repoRoot): Promise<Array<Component>> {
+  const {documentedComponents} = await loadChecks()
   const srcRoot = path.join(root, 'packages/react/src')
   return [...documentedComponents(srcRoot)]
     .filter(([, {status}]) => status !== 'deprecated')
@@ -72,32 +210,45 @@ export async function listComponents(root = repoRoot) {
 }
 
 // What a grade depends on: the component's directory and the shared grading inputs, as Git object IDs.
-export function fingerprintComponent(component, root = repoRoot, sourceRevision = 'HEAD') {
+export function fingerprintComponent(
+  component: Pick<Component, 'directory'>,
+  root = repoRoot,
+  sourceRevision = 'HEAD',
+): Fingerprint {
   const inputs = Object.fromEntries(gradingInputs.map(input => [input, gitObject(input, root)]))
   const source = gitObject(component.directory, root, sourceRevision)
   const fingerprint = createHash('sha256').update(JSON.stringify({source, inputs})).digest('hex')
   return {fingerprint, source, inputs}
 }
 
-function changeReason(current, previous) {
+function changeReason(current: Pick<Fingerprint, 'source'>, previous: Pick<Fingerprint, 'source'> | null) {
   if (!previous) return 'not graded yet'
   if (previous.source !== current.source) return 'source changed'
   return 'rubric or grader changed'
 }
 
 // Never-graded components get up to `newSlots` of each batch. The rest go oldest grade first.
-export function planRun(components, {force = false, batchSize = maxBatchSize, newSlots = 2} = {}) {
+type PlanComponent = Pick<PlanEntry, 'name' | 'fingerprint' | 'source'> & {
+  previous?: {meta: Pick<PreviousMeta, 'fingerprint' | 'source' | 'gradedAt'>}
+}
+
+export function planRun<ComponentInput extends PlanComponent>(
+  components: ReadonlyArray<ComponentInput>,
+  {force = false, batchSize = maxBatchSize, newSlots = 2} = {},
+) {
   assert(
     Number.isInteger(batchSize) && batchSize >= 1 && batchSize <= maxBatchSize,
     `Batch size must be 1-${maxBatchSize}`,
   )
-  const entries = components.map(component => {
+  const entries = components.map<ComponentInput & {decision: Decision; reason: string | null}>(component => {
     const previous = component.previous?.meta ?? null
     const unchanged = previous?.fingerprint === component.fingerprint
     if (unchanged && !force) return {...component, decision: 'unchanged', reason: null}
     return {...component, decision: 'grade', reason: unchanged ? 'forced' : changeReason(component, previous)}
   })
-  const gradedAt = entry => String(entry.previous?.meta?.gradedAt ?? '')
+  const gradedAt = (entry: PlanComponent) => {
+    return String(entry.previous?.meta.gradedAt ?? '')
+  }
   const due = entries.filter(entry => entry.decision === 'grade')
   const fresh = due.filter(entry => !entry.previous).sort((a, b) => a.name.localeCompare(b.name))
   const stale = due
@@ -112,17 +263,17 @@ export function planRun(components, {force = false, batchSize = maxBatchSize, ne
 }
 
 // PR grades use their own prefix, so they never become main's previous grades.
-export function gradeArtifactName(slug, pr) {
+export function gradeArtifactName(slug: string, pr?: number) {
   return `${pr ? 'component-api-pr-grade-' : artifactPrefix}${slug}`
 }
 
-export function touchedComponents(components, files) {
+export function touchedComponents(components: ReadonlyArray<Component>, files: ReadonlyArray<string>) {
   return components
     .filter(component => files.some(file => file.startsWith(`${component.directory}/`)))
     .map(component => component.name)
 }
 
-export function changedChecks(previousAudit, audit) {
+export function changedChecks(previousAudit: PreviousAudit | null, audit: {checks: ReadonlyArray<CheckVerdict>}) {
   const before = new Map(
     ((previousAudit?.audits?.[0] ?? previousAudit)?.checks ?? []).map(row => [row.id, row.verdict]),
   )
@@ -131,20 +282,20 @@ export function changedChecks(previousAudit, audit) {
     .map(row => `${row.id} ${before.get(row.id)} → ${row.verdict}`)
 }
 
-function findingKey(item) {
+function findingKey(item: FindingItem) {
   return [...item.checkIds].sort().join('+')
 }
 
-function metaFindings(items) {
+function metaFindings(items: ReadonlyArray<FindingItem>): Array<ResultFinding> {
   return items.map(item => ({
     key: findingKey(item),
     checkIds: item.checkIds,
-    severity: item.finding?.severity ?? null,
-    title: item.finding?.title ?? null,
+    severity: item.finding.severity,
+    title: item.finding.title,
   }))
 }
 
-export function buildMeta({report, fingerprint, run}) {
+export function buildMeta({report, fingerprint, run}: {report: Report; fingerprint: Fingerprint; run: Run}): Meta {
   const summary = summarizeAudit(report.audit)
   return {
     schema: metaSchema,
@@ -168,7 +319,7 @@ export function buildMeta({report, fingerprint, run}) {
 
 // What changed between two graded results of one component. A finding whose checks now need
 // evidence is not counted as resolved.
-export function compareResults(previous, current) {
+export function compareResults(previous: GradeSummary | null, current: GradeSummary): GradeChange {
   if (!previous) return {kind: 'new', added: current.toFix, resolved: []}
   const before = new Map(previous.toFix.map(item => [item.key, item]))
   const after = new Map(current.toFix.map(item => [item.key, item]))
@@ -180,24 +331,32 @@ export function compareResults(previous, current) {
     statusBefore: previous.status,
     statusAfter: current.status,
     added: current.toFix.filter(item => !before.has(item.key)),
-    resolved: previous.toFix.filter(
-      item => !after.has(item.key) && !(item.checkIds ?? []).some(id => unproven.has(id)),
-    ),
+    resolved: previous.toFix.filter(item => !after.has(item.key) && !item.checkIds.some(id => unproven.has(id))),
   }
 }
 
 // Reads earlier runs of this workflow on the default branch, newest first, and returns the latest
 // unexpired grade artifact for each wanted name.
-export async function findPreviousArtifacts({api, names, branch, maxRuns = 100}) {
+export async function findPreviousArtifacts({
+  api,
+  names,
+  branch,
+  maxRuns = 100,
+}: {
+  api: ApiReader
+  names: ReadonlyArray<string>
+  branch: string
+  maxRuns?: number
+}) {
   const wanted = new Set(names)
-  const found = new Map()
+  const found = new Map<string, Artifact>()
   for (let page = 1; page <= Math.ceil(maxRuns / 50) && found.size < wanted.size; page += 1) {
-    const {workflow_runs: runs} = await api.get(
+    const {workflow_runs: runs} = (await api.get(
       `/actions/workflows/${workflowFile}/runs?branch=${encodeURIComponent(branch)}&status=completed&per_page=50&page=${page}`,
-    )
+    )) as WorkflowRunsResponse
     for (const run of runs) {
       if (!['schedule', 'workflow_dispatch'].includes(run.event)) continue
-      const {artifacts} = await api.get(`/actions/runs/${run.id}/artifacts?per_page=100`)
+      const {artifacts} = (await api.get(`/actions/runs/${run.id}/artifacts?per_page=100`)) as ArtifactsResponse
       for (const artifact of artifacts) {
         if (artifact.expired || !wanted.has(artifact.name) || found.has(artifact.name)) continue
         found.set(artifact.name, {
@@ -215,7 +374,17 @@ export async function findPreviousArtifacts({api, names, branch, maxRuns = 100})
   return found
 }
 
-function createApi({apiUrl, repository, token, fetchImpl = fetch}) {
+function createApi({
+  apiUrl,
+  repository,
+  token,
+  fetchImpl = fetch,
+}: {
+  apiUrl: string
+  repository: string
+  token: string
+  fetchImpl?: typeof fetch
+}) {
   const root = `${apiUrl.replace(/\/$/, '')}/repos/${repository}`
   const headers = {
     Accept: 'application/vnd.github+json',
@@ -223,12 +392,12 @@ function createApi({apiUrl, repository, token, fetchImpl = fetch}) {
     'X-GitHub-Api-Version': '2022-11-28',
   }
   return {
-    async get(endpoint) {
+    async get(endpoint: string): Promise<unknown> {
       const response = await fetchImpl(`${root}${endpoint}`, {headers})
       assert(response.ok, `GET ${endpoint} failed (${response.status})`)
       return response.json()
     },
-    async download(endpoint, file) {
+    async download(endpoint: string, file: string) {
       const response = await fetchImpl(`${root}${endpoint}`, {headers, redirect: 'follow'})
       assert(response.ok, `GET ${endpoint} failed (${response.status})`)
       await writeFile(file, Buffer.from(await response.arrayBuffer()))
@@ -236,41 +405,55 @@ function createApi({apiUrl, repository, token, fetchImpl = fetch}) {
   }
 }
 
-async function readJson(file) {
+async function readJson(file: string): Promise<unknown> {
   return JSON.parse(await readFile(file, 'utf8'))
 }
 
-async function downloadPrevious({api, artifact, directory}) {
+async function downloadPrevious({
+  api,
+  artifact,
+  directory,
+}: {
+  api: ReturnType<typeof createApi>
+  artifact: Artifact
+  directory: string
+}) {
   await mkdir(directory, {recursive: true})
   const zip = path.join(directory, '..', `${artifact.name}.zip`)
   await api.download(`/actions/artifacts/${artifact.id}/zip`, zip)
   execFileSync('unzip', ['-o', '-q', zip, '-d', directory])
   await rm(zip, {force: true})
-  const meta = await readJson(path.join(directory, 'meta.json'))
+  const meta = (await readJson(path.join(directory, 'meta.json'))) as Meta
   assert(meta.schema === metaSchema, `${artifact.name}: unsupported meta schema`)
   return meta
 }
 
-function writeOutput(name, value) {
+function writeOutput(name: string, value: string) {
   if (!process.env.GITHUB_OUTPUT) return
   return appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`)
 }
 
 // Same-repository PRs only: the agent job runs the PR's component code.
-async function readPullRequest(api, number, repository) {
+async function readPullRequest(api: ApiReader, number: string, repository: string) {
   assert(/^\d+$/.test(number), `Invalid PR number: ${number}`)
-  const pr = await api.get(`/pulls/${number}`)
+  const pr = (await api.get(`/pulls/${number}`)) as PullRequestResponse
   assert(pr.head.repo?.full_name === repository, `PR #${number} is from a fork`)
-  const files = []
+  const files: Array<string> = []
   for (let page = 1; page <= 30; page += 1) {
-    const changed = await api.get(`/pulls/${number}/files?per_page=100&page=${page}`)
-    files.push(...changed.flatMap(file => [file.filename, file.previous_filename].filter(Boolean)))
+    const changed = (await api.get(`/pulls/${number}/files?per_page=100&page=${page}`)) as Array<PullRequestFile>
+    files.push(
+      ...changed.flatMap(file => {
+        return [file.filename, file.previous_filename].filter((name): name is string => {
+          return Boolean(name)
+        })
+      }),
+    )
     if (changed.length < 100) break
   }
   return {number: pr.number, sha: pr.head.sha, files}
 }
 
-async function listComponentsAt(sha) {
+async function listComponentsAt(sha: string) {
   git(['fetch', '--no-tags', '--depth=1', 'origin', sha])
   const directory = await mkdtemp(path.join(os.tmpdir(), 'component-api-source-'))
   git(['worktree', 'add', '--detach', directory, sha])
@@ -281,7 +464,7 @@ async function listComponentsAt(sha) {
   }
 }
 
-function runContext(env) {
+function runContext(env: NodeJS.ProcessEnv): Run & {repository: string} {
   const serverUrl = env.GITHUB_SERVER_URL || 'https://github.com'
   const repository = env.GITHUB_REPOSITORY || 'primer/react'
   const repoUrl = `${serverUrl}/${repository}`
@@ -295,7 +478,7 @@ function runContext(env) {
   }
 }
 
-function parseComponentList(value) {
+function parseComponentList(value?: string) {
   if (!value) return null
   const names = value
     .split(',')
@@ -305,7 +488,7 @@ function parseComponentList(value) {
   return names
 }
 
-async function commandPlan(values, env) {
+async function commandPlan(values: PlanOptions, env: NodeJS.ProcessEnv) {
   const out = path.resolve(values.out)
   await mkdir(out, {recursive: true})
   const run = runContext(env)
@@ -316,8 +499,11 @@ async function commandPlan(values, env) {
         token: env.GITHUB_TOKEN,
       })
     : null
-  assert(!values.pr || api, 'GITHUB_TOKEN is required with --pr')
-  const pr = values.pr ? await readPullRequest(api, values.pr, run.repository) : null
+  let pr = null
+  if (values.pr) {
+    assert(api, 'GITHUB_TOKEN is required with --pr')
+    pr = await readPullRequest(api, values.pr, run.repository)
+  }
   if (pr) Object.assign(run, {pr: pr.number, sourceSha: pr.sha})
   const all = pr ? await listComponentsAt(pr.sha) : await listComponents()
   const requested = parseComponentList(values.components) ?? (pr ? touchedComponents(all, pr.files) : null)
@@ -327,7 +513,7 @@ async function commandPlan(values, env) {
   }
   const components = all
     .filter(component => !requested || requested.includes(component.name))
-    .map(component => ({
+    .map<Omit<PlanEntry, 'decision' | 'reason'>>(component => ({
       ...component,
       slug: componentSlug(component.name),
       ...fingerprintComponent(component, repoRoot, run.sourceSha ?? 'HEAD'),
@@ -348,7 +534,7 @@ async function commandPlan(values, env) {
         const meta = await downloadPrevious({api, artifact, directory: path.join(out, directory)})
         component.previous = {meta, directory, artifactUrl: artifact.artifactUrl, runUrl: artifact.runUrl}
       } catch (error) {
-        errors.push(`${component.name}: could not read the last artifact: ${error.message}`)
+        errors.push(`${component.name}: could not read the last artifact: ${errorMessage(error)}`)
       }
     }
   } else {
@@ -359,7 +545,8 @@ async function commandPlan(values, env) {
     force: values.force || Boolean(pr),
     batchSize: Number(values['batch-size'] ?? maxBatchSize),
   })
-  await writeFile(path.join(out, 'plan.json'), `${JSON.stringify({run, entries, batch, errors}, null, 2)}\n`)
+  const plan: Plan = {run, entries, batch, errors}
+  await writeFile(path.join(out, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`)
   await writeOutput('grade_count', String(batch.length))
 
   if (batch.length === 0) {
@@ -379,7 +566,25 @@ async function commandPlan(values, env) {
   for (const error of errors) process.stdout.write(`::warning::${error}\n`)
 }
 
-async function loadGradedReport({name, input, run, runChecks, harnessReport, docGen}) {
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+async function loadGradedReport({
+  name,
+  input,
+  run,
+  runChecks,
+  harnessReport,
+  docGen,
+}: {
+  name: string
+  input: string
+  run: Run
+  runChecks: RunChecks
+  harnessReport?: HarnessReport
+  docGen: DocGenOutput
+}) {
   const base = name.replace(/\s+/g, '-')
   const auditPath = path.join(input, `${base}.audit.json`)
   const skippedPath = path.join(input, `${base}.skipped.md`)
@@ -391,21 +596,23 @@ async function loadGradedReport({name, input, run, runChecks, harnessReport, doc
   assert(report.audit.component === name, `audit is for ${report.audit.component}`)
   checkSourceSha(report, run.sourceSha ?? run.sha)
   await verifyCitations(report, repoRoot)
-  report.checkOutput = await runChecks({component: name, repoRoot, harnessReport, docGen})
+  const checkOutput = await runChecks({component: name, repoRoot, harnessReport, docGen})
   // This job has no dependencies installed, so TYPE-01 comes from the agent job's check step.
   const agentChecksPath = path.join(input, `${base}.checks.json`)
   if (existsSync(agentChecksPath)) {
-    const typeRow = (await readJson(agentChecksPath)).checks?.find(row => row.id === 'TYPE-01')
-    if (typeRow)
-      report.checkOutput.checks = report.checkOutput.checks.map(row => (row.id === 'TYPE-01' ? typeRow : row))
+    const agentChecks = (await readJson(agentChecksPath)) as {checks?: Array<CheckRow>}
+    const typeRow = agentChecks.checks?.find(row => row.id === 'TYPE-01')
+    if (typeRow) {
+      checkOutput.checks = checkOutput.checks.map(row => (row.id === 'TYPE-01' ? typeRow : row))
+    }
   }
-  return {...applyDeterministic(report, report.checkOutput), checkOutput: report.checkOutput}
+  return {...applyDeterministic(report, checkOutput), checkOutput}
 }
 
 // Files in one component's artifact. report.md is the scorecard.
-export function bundleFiles({report, meta, run}) {
+export function bundleFiles({report, meta, run}: {report: Report & {checkOutput?: CheckOutput}; meta: Meta; run: Run}) {
   const {body} = renderComponentBody({report, run, repoUrl: run.repoUrl})
-  const files = {
+  const files: Record<string, string> = {
     'meta.json': `${JSON.stringify(meta, null, 2)}\n`,
     'report.md': `# ${report.audit.component} API health\n\n${body}\n`,
     'audit.json': `${JSON.stringify(report.auditPayload ?? report.audit, null, 2)}\n`,
@@ -416,29 +623,29 @@ export function bundleFiles({report, meta, run}) {
 }
 
 // A repository-wide count from the most recent earlier artifact that recorded it.
-export function lastCount(entries, key) {
+export function lastCount(entries: ReadonlyArray<Pick<PlanEntry, 'previous'>>, key: 'positionalCallbacks') {
   const metas = entries
     .map(entry => entry.previous?.meta)
-    .filter(meta => typeof meta?.[key] === 'number')
+    .filter((meta): meta is PreviousMeta => {
+      return meta != null && typeof meta[key] === 'number'
+    })
     .sort((a, b) => String(b.gradedAt).localeCompare(String(a.gradedAt)))
   return metas[0]?.[key] ?? null
 }
 
-async function commandRecord(values, env) {
+async function commandRecord(values: OutputOptions & {input: string}, env: NodeJS.ProcessEnv) {
   const out = path.resolve(values.out)
-  const plan = await readJson(path.join(values.plan, 'plan.json'))
+  const plan = (await readJson(path.join(values.plan, 'plan.json'))) as Plan
   const run = {...plan.run, ...runContext(env), startedAt: plan.run.startedAt, sha: plan.run.sha}
-  const {runChecks, namingSummary, docsMismatches, positionalCallbacks} = await import(
-    pathToFileURL(path.join(repoRoot, 'script/component-api-checks.ts')).href
-  )
+  const {runChecks, namingSummary, docsMismatches, positionalCallbacks} = await loadChecks()
   const errors = [...plan.errors]
   // The agent job writes the merge harness results as a Vitest JSON report.
   const harnessPath = path.join(values.input, 'harness.json')
-  const harnessReport = existsSync(harnessPath) ? await readJson(harnessPath) : undefined
+  const harnessReport = existsSync(harnessPath) ? ((await readJson(harnessPath)) as HarnessReport) : undefined
   if (!harnessReport) errors.push('No harness report, so harness-backed checks were not cross-checked')
   // The agent job writes doc-gen's parts and props. This job has no TypeScript to compute them.
   const docGenPath = path.join(values.input, 'docgen.json')
-  const docGen = existsSync(docGenPath) ? await readJson(docGenPath) : {components: []}
+  const docGen = existsSync(docGenPath) ? ((await readJson(docGenPath)) as DocGenOutput) : {components: []}
   if (!existsSync(docGenPath)) errors.push('No doc-gen output, so parts and props came from docs.json only')
   const mismatches = docsMismatches(docGen)
   const callbacks = positionalCallbacks(docGen)
@@ -459,21 +666,21 @@ async function commandRecord(values, env) {
   }
   for (const [file, data] of Object.entries(artifacts))
     await writeFile(path.join(out, file), `${JSON.stringify(data, null, 2)}\n`)
-  const results = []
+  const results: Array<SummaryResult> = []
   let slot = 0
   for (const name of plan.batch) {
     const entry = plan.entries.find(item => item.name === name)
     try {
+      assert(entry, `No plan entry for ${name}`)
       const report = await loadGradedReport({name, input: values.input, run, runChecks, harnessReport, docGen})
       const meta = {...buildMeta({report, fingerprint: entry, run}), positionalCallbacks: naming?.positionalCallbacks}
       const change = compareResults(entry.previous?.meta ?? null, meta)
       const previousAudit = path.join(values.plan, entry.previous?.directory ?? '', 'audit.json')
-      if (entry.previous && existsSync(previousAudit))
-        change.checks = changedChecks(await readJson(previousAudit), report.audit)
+      if (entry.previous && existsSync(previousAudit)) {
+        change.checks = changedChecks((await readJson(previousAudit)) as PreviousAudit, report.audit)
+      }
       const addedKeys = new Set(change.added.map(item => item.key))
-      const addedItems = summarizeAudit(report.audit, report.grade).toFix.filter(item =>
-        addedKeys.has(findingKey(item)),
-      )
+      const addedItems = summarizeAudit(report.audit).toFix.filter(item => addedKeys.has(findingKey(item)))
       slot += 1
       const directory = path.join(out, 'bundles', entry.slug)
       await mkdir(directory, {recursive: true})
@@ -488,16 +695,17 @@ async function commandRecord(values, env) {
       }
       results.push({name, slot, meta, change, addedItems, corrected: report.corrected})
     } catch (error) {
-      results.push({name, error: error.message})
+      results.push({name, error: errorMessage(error)})
     }
   }
-  await writeFile(path.join(out, 'state.json'), `${JSON.stringify({results, errors, naming}, null, 2)}\n`)
+  const state: State = {results, errors, naming}
+  await writeFile(path.join(out, 'state.json'), `${JSON.stringify(state, null, 2)}\n`)
 }
 
-async function commandSummarize(values, env) {
+async function commandSummarize(values: OutputOptions, env: NodeJS.ProcessEnv) {
   const out = path.resolve(values.out)
-  const plan = await readJson(path.join(values.plan, 'plan.json'))
-  const {results, errors, naming} = await readJson(path.join(out, 'state.json'))
+  const plan = (await readJson(path.join(values.plan, 'plan.json'))) as Plan
+  const {results, errors, naming} = (await readJson(path.join(out, 'state.json'))) as State
   const run = {...plan.run, ...runContext(env), sha: plan.run.sha}
   for (const result of results) {
     if (!result.slot) continue
@@ -524,8 +732,8 @@ async function commandSummarize(values, env) {
   }
 }
 
-export async function commandPrepare(values) {
-  const {run, batch, entries} = await readJson(path.join(values.plan, 'plan.json'))
+export async function commandPrepare(values: OutputOptions) {
+  const {run, batch, entries} = (await readJson(path.join(values.plan, 'plan.json'))) as Plan
   assert(batch.length >= 1 && batch.length <= maxBatchSize, `Expected 1 to ${maxBatchSize} components`)
   await mkdir(values.out, {recursive: true})
   for (const name of batch) {
@@ -542,9 +750,10 @@ export async function commandPrepare(values) {
 }
 
 // PR runs grade the PR's component code with main's grader and harness.
-async function commandCheckout(values) {
-  const {run} = await readJson(path.join(values.plan, 'plan.json'))
+async function commandCheckout(values: Pick<OutputOptions, 'plan'>) {
+  const {run} = (await readJson(path.join(values.plan, 'plan.json'))) as Plan
   if (!run.pr) return
+  assert(run.sourceSha, 'PR plan is missing the source SHA')
   git(['fetch', '--no-tags', '--depth=1', 'origin', run.sourceSha])
   git(['restore', `--source=${run.sourceSha}`, '--', 'packages/react/src'])
   git(['restore', '--source=HEAD', '--', harnessFile])
@@ -559,7 +768,7 @@ const usage = `Usage:
 
 plan reads earlier artifacts when GITHUB_TOKEN and DEFAULT_BRANCH are set.`
 
-async function main(argv, env) {
+async function main(argv: Array<string>, env: NodeJS.ProcessEnv) {
   const {values, positionals} = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -577,17 +786,24 @@ async function main(argv, env) {
   assert(positionals.length === 1, usage)
   if (command === 'checkout') {
     assert(values.plan, usage)
-    return commandCheckout(values)
+    return commandCheckout({plan: values.plan})
   }
   assert(values.out, usage)
-  if (command === 'plan') return commandPlan(values, env)
+  if (command === 'plan') {
+    return commandPlan({...values, out: values.out}, env)
+  }
   assert(values.plan, usage)
-  if (command === 'prepare') return commandPrepare(values)
+  const output = {plan: values.plan, out: values.out}
+  if (command === 'prepare') {
+    return commandPrepare(output)
+  }
   if (command === 'record') {
     assert(values.input, usage)
-    return commandRecord(values, env)
+    return commandRecord({...output, input: values.input}, env)
   }
-  if (command === 'summarize') return commandSummarize(values, env)
+  if (command === 'summarize') {
+    return commandSummarize(output, env)
+  }
   throw new Error(usage)
 }
 
@@ -595,7 +811,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   try {
     await main(process.argv.slice(2), process.env)
   } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.stderr.write(`${errorMessage(error)}\n`)
     process.exitCode = 1
   }
 }

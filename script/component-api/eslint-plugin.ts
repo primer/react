@@ -1,10 +1,17 @@
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 // Evidence-only rules for the grader. The repo's component rules are in script/eslint-rules/.
-const selectorRule = (message, selectors) => ({
-  meta: {type: 'suggestion', schema: [], messages: {found: message}},
-  create: context =>
-    Object.fromEntries(selectors.map(selector => [selector, node => context.report({node, messageId: 'found'})])),
-})
+import type {Rule} from 'eslint'
+
+function selectorRule(message: string, selectors: ReadonlyArray<string>): Rule.RuleModule {
+  return {
+    meta: {type: 'suggestion', schema: [], messages: {found: message}},
+    create(context) {
+      const report = (node: Rule.Node) => {
+        context.report({node, messageId: 'found'})
+      }
+      return Object.fromEntries(selectors.map(selector => [selector, report]))
+    },
+  }
+}
 
 const snapshotCall =
   "CallExpression[callee.property.name=/^toMatch(Inline)?Snapshot$/][callee.object.callee.name='expect']"

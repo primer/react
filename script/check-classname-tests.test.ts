@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 import {readFileSync, readdirSync, statSync} from 'node:fs'
-import {join} from 'node:path'
+import {join, relative, sep} from 'node:path'
+import {expect, test} from 'vitest'
 
 // Files to ignore from className testing requirement
 const IGNORED_FILES = [
@@ -51,48 +51,27 @@ function getAllTestFiles(dir: string, files: Array<string> = []) {
   return files
 }
 
-function main() {
-  console.log('Checking for implementsClassName in component test files...')
-
+test('component test files include implementsClassName', () => {
   const projectRoot = join(import.meta.dirname, '..')
   const srcDir = join(projectRoot, 'packages/react/src')
   const testFiles = getAllTestFiles(srcDir)
-  const missingTests = []
+  const missingTests: Array<string> = []
 
   for (const testFile of testFiles) {
-    try {
-      // Make path relative to project root for comparison with IGNORED_FILES
-      const relativePath = testFile.replace(`${projectRoot}/`, '')
+    const relativePath = relative(projectRoot, testFile).split(sep).join('/')
+    if (IGNORED_FILES.includes(relativePath)) {
+      continue
+    }
 
-      // Skip files in the ignored list
-      if (IGNORED_FILES.includes(relativePath)) {
-        continue
-      }
+    const content = readFileSync(testFile, 'utf-8')
+    const hasRelativeImport =
+      content.includes("from '../") || content.includes('from "./') || content.includes("from '.")
+    const hasImplementsClassName = content.includes('implementsClassName')
 
-      const content = readFileSync(testFile, 'utf-8')
-
-      // Check if file imports a component (has relative import) and doesn't have implementsClassName
-      const hasRelativeImport =
-        content.includes("from '../") || content.includes('from "./') || content.includes("from '.")
-      const hasImplementsClassName = content.includes('implementsClassName')
-
-      if (hasRelativeImport && !hasImplementsClassName) {
-        missingTests.push(relativePath)
-      }
-    } catch (error) {
-      console.error(`Error reading file ${testFile}:`, error instanceof Error ? error.message : error)
+    if (hasRelativeImport && !hasImplementsClassName) {
+      missingTests.push(relativePath)
     }
   }
 
-  if (missingTests.length > 0) {
-    console.log('❌ The following component test files are missing implementsClassName:')
-    for (const file of missingTests) console.log(file)
-    console.log('')
-    console.log('Please add implementsClassName test to ensure className prop works correctly.')
-    process.exit(1)
-  }
-
-  console.log('✅ All component test files include implementsClassName')
-}
-
-main()
+  expect(missingTests, 'Add an implementsClassName test to each listed file.').toEqual([])
+})

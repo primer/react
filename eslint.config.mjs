@@ -380,7 +380,7 @@ const config = defineConfig([
     },
   },
   {
-    files: ['script/check-classname-tests.ts', 'script/migrate-script-extensions.ts'],
+    files: ['script/migrate-script-extensions.ts'],
     rules: {
       'no-console': 'off',
     },
@@ -389,13 +389,6 @@ const config = defineConfig([
     files: ['script/eslint-rules/rules/__tests__/*.test.ts'],
     rules: {
       'github/unescaped-html-literal': 'off',
-    },
-  },
-  {
-    files: ['script/component-api*.ts', 'script/component-api/**/*.ts', 'script/recommend-integration-tests.test.ts'],
-    rules: {
-      '@typescript-eslint/ban-ts-comment': ['error', {'ts-nocheck': 'allow-with-description'}],
-      '@typescript-eslint/no-unnecessary-condition': 'off',
     },
   },
 

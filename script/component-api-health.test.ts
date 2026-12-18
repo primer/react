@@ -1,13 +1,13 @@
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 import {spawnSync} from 'node:child_process'
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
-import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'vitest'
 import assert from 'node:assert/strict'
 import {checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import type {Audit} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
 import {loadReport, renderSummary} from './component-api-report.ts'
+import type {SummaryResult} from './component-api-report.ts'
 import {
   artifactPrefix,
   buildMeta,
@@ -31,38 +31,52 @@ const run = {
   startedAt: '2026-12-02T07:00:00Z',
 }
 
-function component(name, {fingerprint = `fp-${name}`, source = `src-${name}`, previous} = {}) {
+function component(
+  name: string,
+  {
+    fingerprint = `fp-${name}`,
+    source = `src-${name}`,
+    previous,
+  }: {fingerprint?: string; source?: string; previous?: ReturnType<typeof previousMeta>} = {},
+) {
   return {name, slug: name.toLowerCase(), fingerprint, source, inputs: {}, previous}
 }
 
-function previousMeta(name, overrides = {}) {
+type PreviousMeta = NonNullable<Parameters<typeof compareResults>[0]> & {
+  fingerprint: string
+  source: string
+  gradedAt: string
+}
+
+function previousMeta(name: string, overrides: Partial<PreviousMeta> = {}) {
+  const meta: PreviousMeta = {
+    fingerprint: `fp-${name}`,
+    source: `src-${name}`,
+    gradedAt: '2026-11-01',
+    score: '90.0/100 (A)',
+    status: 'complete',
+    toFix: [],
+    sourceSha: sha,
+    ...overrides,
+  }
   return {
-    meta: {
-      fingerprint: `fp-${name}`,
-      source: `src-${name}`,
-      gradedAt: '2026-11-01',
-      score: '90.0/100 (A)',
-      status: 'complete',
-      toFix: [],
-      sourceSha: sha,
-      ...overrides,
-    },
+    meta,
     artifactUrl: `https://github.com/primer/react/actions/runs/1/artifacts/${name}`,
     directory: `previous/${name}`,
   }
 }
 
-function audit({gaps = []} = {}) {
-  const result = {
+function audit({gaps = []}: {gaps?: ReadonlyArray<string>} = {}): Audit {
+  const result: Audit = {
     component: 'Button',
     sourceSha: sha,
     checks: Object.keys(checks).map(id => ({id, verdict: 'PASS', evidence: `Verified ${id}`})),
     findings: [],
   }
   for (const [index, checkId] of gaps.entries()) {
-    const row = result.checks.find(item => item.id === checkId)
-    row.verdict = 'GAP'
-    row.findingId = `F${index}`
+    const rowIndex = result.checks.findIndex(item => item.id === checkId)
+    assert.ok(rowIndex >= 0)
+    result.checks[rowIndex] = {...result.checks[rowIndex], verdict: 'GAP', findingId: `F${index}`}
     result.findings.push({
       id: `F${index}`,
       classification: 'ADR GAP',
@@ -78,7 +92,7 @@ function audit({gaps = []} = {}) {
   return result
 }
 
-function report(options) {
+function report(options?: Parameters<typeof audit>[0]) {
   return loadReport(JSON.stringify(audit(options)))
 }
 
@@ -90,7 +104,7 @@ test('lists documented, non-deprecated components that have their own directory'
   assert.equal(directories.Tooltip, 'packages/react/src/TooltipV2')
   assert.equal(directories.Tabs, 'packages/react/src/experimental/Tabs')
 
-  const head = mkdtempSync(path.join(tmpdir(), 'component-api-head-'))
+  const head = mkdtempSync(path.join(import.meta.dirname, '.component-api-head-'))
   try {
     mkdirSync(path.join(head, 'packages/react/src/NewThing'), {recursive: true})
     writeFileSync(path.join(head, 'packages/react/src/NewThing/NewThing.docs.json'), '{"name":"NewThing"}')
@@ -120,13 +134,21 @@ test('reserves slots for never-graded components, then grades the oldest grades 
   assert.equal(byName.Link.reason, 'not graded yet')
 
   const forced = planRun(components, {force: true, batchSize: 5})
-  assert.equal(forced.entries.find(entry => entry.name === 'Avatar').reason, 'forced')
+  assert.equal(forced.entries.find(entry => entry.name === 'Avatar')?.reason, 'forced')
   assert.throws(() => planRun(components, {batchSize: 6}), /Batch size/)
 })
 
 test('reports new and fixed findings since the last grade', async () => {
-  const before = buildMeta({report: report({gaps: ['PART-AS', 'MERGE-REF']}), fingerprint: {fingerprint: 'a'}, run})
-  const after = buildMeta({report: report({gaps: ['PART-AS', 'MIG-01']}), fingerprint: {fingerprint: 'b'}, run})
+  const before = buildMeta({
+    report: report({gaps: ['PART-AS', 'MERGE-REF']}),
+    fingerprint: component('Button', {fingerprint: 'a'}),
+    run,
+  })
+  const after = buildMeta({
+    report: report({gaps: ['PART-AS', 'MIG-01']}),
+    fingerprint: component('Button', {fingerprint: 'b'}),
+    run,
+  })
   const change = compareResults(before, after)
   assert.deepEqual(
     change.added.map(item => item.key),
@@ -142,7 +164,7 @@ test('reports new and fixed findings since the last grade', async () => {
 
 test('the summary lists every component with its change since the last run', async () => {
   const graded = report({gaps: ['PART-AS']})
-  const meta = buildMeta({report: graded, fingerprint: {fingerprint: 'b'}, run})
+  const meta = buildMeta({report: graded, fingerprint: component('Button', {fingerprint: 'b'}), run})
   const previous = previousMeta('Button', {score: '100.0/100 (A)'})
   const change = compareResults(previous.meta, meta)
   const summary = renderSummary({
@@ -180,19 +202,20 @@ test('the summary lists every component with its change since the last run', asy
 })
 
 test('finds the newest unexpired artifact per component from scheduled or dispatched runs', async () => {
-  const calls = []
+  const calls: Array<string> = []
   const api = {
-    async get(endpoint) {
+    async get(endpoint: string): Promise<unknown> {
       calls.push(endpoint)
       if (endpoint.startsWith('/actions/workflows/')) {
-        // GitHub REST response fields use snake_case.
-        return JSON.parse(`{"workflow_runs": [
+        const response: unknown = JSON.parse(`{"workflow_runs": [
           {"id": 3, "event": "pull_request", "html_url": "u/3"},
           {"id": 2, "event": "schedule", "html_url": "u/2"},
           {"id": 1, "event": "workflow_dispatch", "html_url": "u/1"}
         ]}`)
+        return response
       }
-      const id = Number(endpoint.match(/runs\/(\d+)/)[1])
+      const id = Number(endpoint.match(/runs\/(\d+)/)?.[1])
+      assert.ok(id === 1 || id === 2)
       return {
         artifacts: {
           2: [
@@ -212,15 +235,15 @@ test('finds the newest unexpired artifact per component from scheduled or dispat
     names: ['component-api-grade-a', 'component-api-grade-b'],
     branch: 'main',
   })
-  assert.equal(found.get('component-api-grade-a').id, 20)
-  assert.equal(found.get('component-api-grade-b').id, 11)
-  assert.equal(found.get('component-api-grade-b').artifactUrl, 'u/1/artifacts/11')
+  assert.equal(found.get('component-api-grade-a')?.id, 20)
+  assert.equal(found.get('component-api-grade-b')?.id, 11)
+  assert.equal(found.get('component-api-grade-b')?.artifactUrl, 'u/1/artifacts/11')
   assert.ok(!calls.some(call => call.includes('runs/3/')))
 })
 
 test('each component artifact has the audit, calculation, meta and scorecard', async () => {
   const graded = report({gaps: ['PART-AS']})
-  const meta = buildMeta({report: graded, fingerprint: {fingerprint: 'b'}, run})
+  const meta = buildMeta({report: graded, fingerprint: component('Button', {fingerprint: 'b'}), run})
   const files = bundleFiles({report: graded, meta, run})
   assert.deepEqual(Object.keys(files).sort(), ['audit.json', 'calculation.json', 'meta.json', 'report.md'])
   assert.match(files['report.md'], /PART-AS/)
@@ -228,10 +251,12 @@ test('each component artifact has the audit, calculation, meta and scorecard', a
 
 test('summarize exits nonzero unless every planned grade was recorded', () => {
   const script = fileURLToPath(new URL('./component-api-health.ts', import.meta.url))
-  const meta = buildMeta({report: report(), fingerprint: {fingerprint: 'b'}, run})
-  const graded = name => ({name, slot: 1, meta, change: compareResults(null, meta), addedItems: []})
-  const summarize = (batch, results) => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'component-api-health-'))
+  const meta = buildMeta({report: report(), fingerprint: component('Button', {fingerprint: 'b'}), run})
+  const graded = (name: string): SummaryResult => {
+    return {name, slot: 1, meta, change: compareResults(null, meta), addedItems: []}
+  }
+  const summarize = (batch: ReadonlyArray<string>, results: ReadonlyArray<SummaryResult>) => {
+    const dir = mkdtempSync(path.join(import.meta.dirname, '.component-api-health-'))
     try {
       const entries = batch.map(name => ({name, slug: name.toLowerCase(), decision: 'grade'}))
       writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries, batch, errors: []}))
@@ -292,7 +317,7 @@ test('PR runs grade touched components, compare checks with main and keep their 
   }
   assert.deepEqual(changedChecks(before, after), ['PART-AS GAP → PASS'])
 
-  const meta = buildMeta({report: report(), fingerprint: {fingerprint: 'b'}, run})
+  const meta = buildMeta({report: report(), fingerprint: component('Button', {fingerprint: 'b'}), run})
   const previous = previousMeta('Button', {score: '80.0/100 (B)'})
   const change = {...compareResults(previous.meta, meta), checks: ['PART-AS GAP → PASS']}
   const summary = renderSummary({
@@ -308,7 +333,7 @@ test('PR runs grade touched components, compare checks with main and keep their 
 })
 
 test('prepare writes the component list, audited source SHA and previous audits', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'component-api-prepare-'))
+  const dir = mkdtempSync(path.join(import.meta.dirname, '.component-api-prepare-'))
   try {
     mkdirSync(path.join(dir, 'previous/button'), {recursive: true})
     writeFileSync(path.join(dir, 'previous/button/audit.json'), '{"checks":[]}')

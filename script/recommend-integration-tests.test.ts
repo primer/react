@@ -1,6 +1,6 @@
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
+import type {ExecFileSyncOptions} from 'node:child_process'
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {tmpdir} from 'node:os'
@@ -19,19 +19,21 @@ const bot = 'github-actions[bot]'
 const recommended = 'integration-tests: recommended'
 const passing = 'integration-tests: passing'
 
-let repo
-let base
-let docsHead
-let firstHead
-let secondHead
-let secondDocsHead
+let repo: string
+let base: string
+let docsHead: string
+let firstHead: string
+let secondHead: string
+let secondDocsHead: string
 
-function git(...args) {
+function git(...args: Array<string>) {
   return execFileSync('git', args, {cwd: repo, encoding: 'utf8'}).trim()
 }
 
-function commit(name, files) {
-  for (const [path, content] of Object.entries(files)) writeFileSync(join(repo, 'packages/react', path), content)
+function commit(name: string, files: Record<string, string>) {
+  for (const [path, content] of Object.entries(files)) {
+    writeFileSync(join(repo, 'packages/react', path), content)
+  }
   git('add', '--all')
   git('-c', 'commit.gpgsign=false', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', name)
   return git('rev-parse', 'HEAD')
@@ -52,25 +54,43 @@ afterAll(() => {
   rmSync(repo, {recursive: true, force: true})
 })
 
-function comment(id, body = marker, login = bot) {
+function comment(id: number, body = marker, login = bot) {
   return {id, body, user: {login}}
 }
 
-function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLookup, failOnce} = {}) {
+type Failure = 'listComments' | 'createComment' | 'deleteComment'
+
+interface MockOptions {
+  labels?: Array<string>
+  comments?: Array<ReturnType<typeof comment>>
+  statuses?: Array<{context: string; state: string; description?: string}>
+  liveHead?: string
+  headAfterLookup?: string
+  failOnce?: Failure
+}
+
+interface Page {
+  page: number
+  per_page: number
+}
+
+function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLookup, failOnce}: MockOptions = {}) {
   let nextId = 1000
-  const writes = []
-  const pagesRead = []
+  const writes: Array<['create' | 'delete', number] | ['label', ...Array<string>]> = []
+  const pagesRead: Array<number> = []
   const issues = {
-    listComments: async ({page, per_page: perPage}) => {
+    listComments: async ({page, per_page: perPage}: Page) => {
       if (failOnce === 'listComments') {
         failOnce = undefined
         throw new Error('lookup failed')
       }
       pagesRead.push(page)
-      if (headAfterLookup) liveHead = headAfterLookup
+      if (headAfterLookup) {
+        liveHead = headAfterLookup
+      }
       return [...comments].slice((page - 1) * perPage, page * perPage)
     },
-    createComment: async ({body}) => {
+    createComment: async ({body}: {body: string}) => {
       if (failOnce === 'createComment') {
         failOnce = undefined
         throw new Error('post failed')
@@ -79,7 +99,7 @@ function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLoo
       writes.push(['create', created.id])
       comments.push(created)
     },
-    deleteComment: async ({comment_id: commentId}) => {
+    deleteComment: async ({comment_id: commentId}: {comment_id: number}) => {
       if (failOnce === 'deleteComment') {
         failOnce = undefined
         throw new Error('delete failed')
@@ -90,7 +110,7 @@ function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLoo
         1,
       )
     },
-    addLabels: async ({labels: added}) => {
+    addLabels: async ({labels: added}: {labels: Array<string>}) => {
       writes.push(['label', ...added])
       labels.push(...added)
     },
@@ -99,32 +119,42 @@ function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLoo
     writes,
     comments,
     pagesRead,
-    run(head, baseSha = base) {
+    async run(head: string, baseSha = base) {
       const github = {
         rest: {
           issues,
           pulls: {
-            get: async () => ({
-              data: {state: 'open', head: {sha: liveHead ?? head}, labels: labels.map(name => ({name}))},
-            }),
+            get: async () => {
+              return {
+                data: {
+                  state: 'open',
+                  head: {sha: liveHead ?? head},
+                  labels: labels.map(name => {
+                    return {name}
+                  }),
+                },
+              }
+            },
           },
           repos: {
-            listCommitStatusesForRef: async ({ref}) => {
+            listCommitStatusesForRef: async ({ref}: {ref: string}) => {
               assert.equal(ref, head)
               return statuses
             },
           },
         },
-        async paginate(method, params) {
-          const all = []
+        async paginate<T>(method: (params: Page) => Promise<Array<T>>, params: Omit<Page, 'page'>) {
+          const all: Array<T> = []
           for (let page = 1; ; page++) {
             const batch = await method({...params, page})
             all.push(...batch)
-            if (batch.length < params.per_page) return all
+            if (batch.length < params.per_page) {
+              return all
+            }
           }
         },
       }
-      return runWorkflow(
+      await runWorkflow(
         github,
         {
           repo: {owner: 'primer', repo: 'react'},
@@ -132,10 +162,16 @@ function mock({labels = [], comments = [], statuses = [], liveHead, headAfterLoo
           // eslint-disable-next-line camelcase
           payload: {pull_request: {base: {sha: baseSha}, head: {sha: head}}},
         },
-        name =>
-          name === 'node:child_process'
-            ? {execFileSync: (program, args, options) => execFileSync(program, args, {...options, cwd: repo})}
-            : require(name),
+        (name: string) => {
+          if (name === 'node:child_process') {
+            return {
+              execFileSync(program: string, args: Array<string>, options: ExecFileSyncOptions) {
+                return execFileSync(program, args, {...options, cwd: repo})
+              },
+            }
+          }
+          return require(name)
+        },
       )
     },
   }
@@ -177,7 +213,9 @@ test('posts before deleting legacy reminders across pages and leaves unrelated c
     ['label', recommended],
   ])
   assert.deepEqual(api.comments.slice(0, -1), unrelated)
-  assert.match(api.comments.at(-1).body, /since the last successful integration test/)
+  const reminder = api.comments.at(-1)
+  assert.ok(reminder)
+  assert.match(reminder.body, /since the last successful integration test/)
 })
 
 test('skips stale runs, current-head integration results, and blocked labels', async () => {
@@ -216,7 +254,7 @@ test('still reminds when the current commit has no completed integration result'
 })
 
 test('a failed lookup or post keeps older reminders and allows a retry', async () => {
-  for (const failOnce of ['listComments', 'createComment']) {
+  for (const failOnce of ['listComments', 'createComment'] as const) {
     const api = mock({comments: [comment(1)], failOnce})
     await assert.rejects(api.run(firstHead), /failed/)
     assert.deepEqual(api.writes, [])

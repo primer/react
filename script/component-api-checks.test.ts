@@ -1,26 +1,31 @@
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 import assert from 'node:assert/strict'
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {afterEach, beforeEach, test} from 'vitest'
 import {docsMismatches, positionalCallbacks, runChecks} from './component-api-checks.ts'
+import type {DocGenOutput, RunChecksOptions} from './component-api-checks.ts'
+import type {DocGenComponent} from './component-api/docgen.ts'
+import type {HarnessEntry, HarnessReport, HarnessResult} from './component-api/harness.ts'
 
-let repoRoot
+let repoRoot: string
 
-function write(relative, contents) {
+function write(relative: string, contents: string | Record<string, unknown>) {
   const file = path.join(repoRoot, 'packages/react/src', relative)
   mkdirSync(path.dirname(file), {recursive: true})
   writeFileSync(file, typeof contents === 'string' ? contents : JSON.stringify(contents))
 }
 
 // A Vitest JSON report with harness results in test meta.
-function report(harness = []) {
+function report(harness: ReadonlyArray<HarnessEntry> = []): HarnessReport {
   return {testResults: [{assertionResults: harness.map(entry => ({meta: {componentApiHarness: entry}}))}]}
 }
 
 // A doc-gen record as runDocGen writes it.
-function docGenRecord(name, {parts = [], props = {}, docsParts = parts, ...rest} = {}) {
+function docGenRecord(
+  name: string,
+  {parts = [], props = {}, docsParts = parts, ...rest}: Partial<Omit<DocGenComponent, 'name'>> = {},
+): DocGenComponent {
   return {
     name,
     file: `packages/react/src/${name}/${name}.docs.json`,
@@ -33,13 +38,16 @@ function docGenRecord(name, {parts = [], props = {}, docsParts = parts, ...rest}
   }
 }
 
-const noDocGen = {components: []}
+const noDocGen: DocGenOutput = {components: []}
 
-function check(component, {harnessReport, docGen = noDocGen} = {}) {
+function check(
+  component: string,
+  {harnessReport, docGen = noDocGen}: Pick<RunChecksOptions, 'harnessReport' | 'docGen'> = {},
+) {
   return runChecks({component, repoRoot, harnessReport, docGen})
 }
 
-async function rows(component, harnessReport, docGen) {
+async function rows(component: string, harnessReport?: HarnessReport, docGen?: DocGenOutput) {
   const result = await check(component, {harnessReport, docGen})
   return Object.fromEntries(result.checks.map(check => [check.id, check]))
 }
@@ -256,7 +264,9 @@ test('maps harness results to check rows', async () => {
     props: [{name: 'as'}],
     subcomponents: [{name: 'Widget.Item', props: [{name: 'as'}]}, {name: 'Widget.Footer'}, {name: 'Widget.Anchor'}],
   })
-  const result = (check, verdict, detail = check) => ({check, verdict, detail})
+  const result = (check: string, verdict: HarnessResult['verdict'], detail = check): HarnessResult => {
+    return {check, verdict, detail}
+  }
   const harness = [
     {
       component: 'Widget',
@@ -301,6 +311,7 @@ test('maps harness results to check rows', async () => {
   assert.equal(checks['SELECTOR-01'].verdict, 'UNRESOLVED')
   assert.match(checks['SELECTOR-01'].evidence, /Widget\.Footer not in the story/)
   assert.equal(checks['ACCESS-01'].verdict, 'UNRESOLVED')
+  assert.ok(checks['ACCESS-01'].reason)
   assert.match(checks['ACCESS-01'].reason, /keyboard and focus/)
   assert.match(checks['API-01'].evidence, /root renders no element/)
   assert.equal(checks['PART-AS'].verdict, 'UNRESOLVED')
@@ -319,12 +330,16 @@ test('maps harness results to check rows', async () => {
   harness[1].results[2] = result('MERGE-HANDLER', 'unresolved', "Primer's handler is not observed")
   const unobserved = (await rows('Widget', report(harness)))['MERGE-HANDLER']
   assert.equal(unobserved.verdict, 'UNRESOLVED')
+  assert.ok(unobserved.reason)
   assert.match(unobserved.reason, /Primer attaches no handler/)
   assert.equal((await rows('Widget', report()))['API-01'].verdict, 'NOT MEASURED')
 
-  const access = verdict => [{component: 'Widget', part: 'Widget', results: [result('ACCESS-01', verdict)]}]
+  const access = (verdict: HarnessResult['verdict']) => {
+    return [{component: 'Widget', part: 'Widget', results: [result('ACCESS-01', verdict)]}]
+  }
   const closed = (await rows('Widget', report(access('not observed'))))['ACCESS-01']
   assert.equal(closed.verdict, 'NOT MEASURED')
+  assert.ok(closed.reason)
   assert.match(closed.reason, /closed overlay/)
   assert.equal((await rows('Widget', report(access('n/a'))))['ACCESS-01'].verdict, 'NOT MEASURED')
 })
@@ -384,7 +399,7 @@ test('lists state callbacks whose first argument is not one object', () => {
     ],
     'Menu.Item': [{name: 'onExpandedChange', type: '(expanded: boolean,\n  event: Event) => void'}],
   }
-  const found = positionalCallbacks({components: [{name: 'Menu', props}]})
+  const found = positionalCallbacks({components: [docGenRecord('Menu', {props})]})
   assert.deepEqual(
     found.map(item => `${item.part}.${item.prop}`),
     ['Menu.Input.onValueChange', 'Menu.Item.onExpandedChange', 'Menu.onOpenChange'],

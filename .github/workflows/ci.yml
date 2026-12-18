@@ -110,8 +110,6 @@ jobs:
         run: npm run lint:docs
       - name: Lint npm packages
         run: npx turbo run lint:npm
-      - name: Check className test coverage
-        run: npm run test:classname-coverage
       - name: Check react compiler coverage
         run: npx turbo run lint:react-compiler
 

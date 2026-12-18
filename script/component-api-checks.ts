@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-nocheck: Migrated from JavaScript without changing its runtime behavior.
 // Deterministic evidence for the component API rubric. See
 // .agents/skills/component-api-design/references/rubric.md#procedure
 import {execFileSync} from 'node:child_process'
@@ -7,8 +6,10 @@ import {readFileSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {renderCatalog} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
-import {docGenRecord, docsMismatches, positionalCallbacks, runDocGen} from './component-api/docgen.ts'
+import {docGenRecord, docsMismatches, positionalCallbacks, runDocGen, usable} from './component-api/docgen.ts'
+import type {DocGenComponent, DocGenOutput, PropDifference} from './component-api/docgen.ts'
 import {applyHarness, checkAs, harnessFile, readHarness} from './component-api/harness.ts'
+import type {HarnessReport} from './component-api/harness.ts'
 import {runLint} from './component-api/lint.ts'
 import {documents, list, ownParts, row} from './component-api/rows.ts'
 import {
@@ -19,14 +20,26 @@ import {
   isTestFile,
   walk,
 } from './component-api/structure.ts'
+import type {ComponentDocs, ComponentEntry, ComponentPart, ComponentProp, DocsMetadata} from './component-api/types.ts'
 
 export {docsMismatches, documentedComponents, harnessFile, positionalCallbacks}
 export {namingSummary} from './component-api/docgen.ts'
+export type {DocGenOutput} from './component-api/docgen.ts'
+export type {HarnessReport} from './component-api/harness.ts'
+export type {CheckRow, Verdict} from './component-api/types.ts'
+
+export interface RunChecksOptions {
+  component: string
+  repoRoot: string
+  typeCheck?: boolean
+  harnessReport?: HarnessReport | null
+  docGen?: DocGenOutput | null
+}
 
 // A docs.json's entries for one component: the root (when the file is named for it) and each
 // `<Component>.<Part>` subcomponent.
-function docsEntries(file, component) {
-  const docs = JSON.parse(readFileSync(file, 'utf8'))
+function docsEntries(file: string, component: string): ComponentDocs | null {
+  const docs: DocsMetadata = JSON.parse(readFileSync(file, 'utf8'))
   const subcomponents = (docs.subcomponents ?? []).filter(sub => sub.name.startsWith(`${component}.`))
   if (docs.name !== component && subcomponents.length === 0) return null
   return {
@@ -39,7 +52,7 @@ function docsEntries(file, component) {
   }
 }
 
-export function readDocs(files, component) {
+export function readDocs(files: ReadonlyArray<string>, component: string) {
   for (const file of files) {
     const docs = docsEntries(file, component)
     if (docs?.docs.name === component) return docs
@@ -48,31 +61,52 @@ export function readDocs(files, component) {
 }
 
 // Parts from doc-gen, or from docs.json subcomponents when doc-gen has no record.
-export function findParts(component, record, docs) {
+export function findParts(
+  component: string,
+  record: DocGenComponent | null,
+  docs: ComponentDocs | null,
+): {source: 'doc-gen' | 'docs.json'; parts: Array<ComponentPart>} {
   if (record) return {source: 'doc-gen', parts: record.parts.map(name => ({name}))}
   const parts = (docs?.entries ?? []).slice(1).map(entry => ({name: entry.name.slice(component.length + 1)}))
   return {source: 'docs.json', parts}
 }
 
-const defined = object => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined))
+function defined(object: ComponentProp) {
+  return Object.fromEntries<unknown>(Object.entries(object).filter(([, value]) => value !== undefined))
+}
 
 // Props for the root and each part. doc-gen (TypeScript) fields win when set and docs.json fills the
 // rest, including props TypeScript declares in node_modules (`ref`, `className`), which doc-gen skips.
-export function componentEntries(component, parts, record, docs) {
+export function componentEntries(
+  component: string,
+  parts: ReadonlyArray<ComponentPart>,
+  record: DocGenComponent | null,
+  docs: ComponentDocs | null,
+): Array<ComponentEntry> {
   const names = [component, ...parts.map(part => `${component}.${part.name}`)]
   for (const entry of docs?.entries ?? []) if (!names.includes(entry.name)) names.push(entry.name)
   return names.map(name => {
     const documented = docs?.entries.find(entry => entry.name === name)?.props ?? []
-    const byName = new Map(documented.map(prop => [prop.name, {...prop, docsType: prop.type}]))
-    for (const prop of record?.props?.[name] ?? []) byName.set(prop.name, {...byName.get(prop.name), ...defined(prop)})
+    const byName = new Map<string, ComponentProp>(documented.map(prop => [prop.name, {...prop, docsType: prop.type}]))
+    for (const prop of record?.props[name] ?? []) {
+      byName.set(prop.name, {...byName.get(prop.name), ...defined(prop), name: prop.name})
+    }
     return {name, props: [...byName.values()]}
   })
 }
 
-const propCount = differences => `${differences.length} prop${differences.length === 1 ? '' : 's'}`
+function propCount(differences: ReadonlyArray<PropDifference>) {
+  return `${differences.length} prop${differences.length === 1 ? '' : 's'}`
+}
 
 // PART-DOCS: every part doc-gen finds has a docs.json entry. doc-gen's prop comparison is evidence.
-export function checkDocs(component, parts, docs, repoRoot, record) {
+export function checkDocs(
+  component: string,
+  parts: ReadonlyArray<ComponentPart>,
+  docs: ComponentDocs | null,
+  repoRoot: string,
+  record: DocGenComponent | null,
+) {
   if (!docs) return row('PART-DOCS', 'GAP', `No docs.json for ${component}.`)
   const file = path.relative(repoRoot, docs.file)
   const documented = new Set(docs.entries.map(entry => entry.name))
@@ -102,15 +136,21 @@ export function checkDocs(component, parts, docs, repoRoot, record) {
 
 // PART-NAMES lists each part and the other components that use the same name. The reviewer
 // compares them with the component's row in the ADR-026 appendix.
-export function checkPartNames(component, parts, docGen) {
+export function checkPartNames(
+  component: string,
+  parts: ReadonlyArray<ComponentPart>,
+  docGen: DocGenOutput | null | undefined,
+) {
   if (parts.length === 0) return row('PART-NAMES', 'N/A', 'No public parts.', 'The component has no parts')
-  const users = name => [
-    ...new Set(
-      (docGen?.components ?? [])
-        .filter(record => record.name !== component && record.parts?.includes(name))
-        .map(record => record.name),
-    ),
-  ]
+  const users = (name: string) => {
+    return [
+      ...new Set(
+        (docGen?.components ?? [])
+          .filter(record => record.name !== component && record.parts?.includes(name))
+          .map(record => record.name),
+      ),
+    ]
+  }
   const described = parts.map(part => {
     const others = users(part.name)
     return `\`${part.name}\` (${others.length ? `also ${list(others, 3)}` : 'only here'})`
@@ -123,7 +163,7 @@ export function checkPartNames(component, parts, docGen) {
   )
 }
 
-export function checkRender(entries) {
+export function checkRender(entries: ReadonlyArray<ComponentEntry>) {
   const documented = entries.filter(entry => documents(entry, 'render')).map(entry => entry.name)
   if (documented.length === 0) return row('PART-RENDER', 'GAP', 'No part has a `render` prop.')
   return row(
@@ -136,7 +176,7 @@ export function checkRender(entries) {
 
 // API-01: no `sx` or `theme` props. The harness adds the root `ref` result, so without it the row is
 // not measured.
-export function checkApiProps(entries) {
+export function checkApiProps(entries: ReadonlyArray<ComponentEntry>) {
   const found = entries.flatMap(entry =>
     entry.props.filter(prop => ['sx', 'theme'].includes(prop.name)).map(prop => `${entry.name}.${prop.name}`),
   )
@@ -145,7 +185,7 @@ export function checkApiProps(entries) {
 }
 
 // EXPORT-01 from the names each public entry exports in TypeScript.
-export function checkExports(component, docGen) {
+export function checkExports(component: string, docGen: DocGenOutput | null | undefined) {
   if (!docGen?.exports) return row('EXPORT-01', 'NOT MEASURED', 'No entry exports from doc-gen.', 'Run doc-gen')
   const found = Object.entries(docGen.exports)
     .filter(([, names]) => names.includes(component))
@@ -154,14 +194,15 @@ export function checkExports(component, docGen) {
   return row('EXPORT-01', 'PASS', `Exported from ${list(found)}.`)
 }
 
-export function checkTypes({run, repoRoot}) {
+export function checkTypes({run, repoRoot}: {run: boolean; repoRoot: string}) {
   if (!run) return row('TYPE-01', 'NOT MEASURED', 'Type check not run.', 'Pass --type-check to run it')
   try {
     execFileSync('npx', ['tsc', '--noEmit', '-p', 'packages/react'], {cwd: repoRoot, stdio: 'pipe'})
     return row('TYPE-01', 'PASS', '`npx tsc --noEmit -p packages/react` exited 0.')
   } catch (error) {
+    const stdout = error && typeof error === 'object' && 'stdout' in error ? error.stdout : undefined
     const firstError =
-      String(error.stdout ?? '')
+      String(stdout ?? '')
         .split('\n')
         .find(Boolean) ?? 'tsc failed'
     return row('TYPE-01', 'GAP', `tsc failed: ${firstError}`)
@@ -169,7 +210,7 @@ export function checkTypes({run, repoRoot}) {
 }
 
 // CHILD-01 is a judgment call. The script lists the content props a reviewer needs to look at.
-export function checkChildren(entries) {
+export function checkChildren(entries: ReadonlyArray<ComponentEntry>) {
   const found = entries.flatMap(entry =>
     entry.props
       // ReactNode, ReactElement or JSX.Element in the TypeScript or documented type
@@ -195,14 +236,25 @@ const booleanConcepts = ['open', 'defaultOpen', 'disabled', 'loading', 'selected
 const sharedConcepts = ['size', 'variant', ...booleanConcepts]
 
 // The values of a string-literal union: 'small' | "medium" gives ['small', 'medium']
-const quoted = type => [...(type ?? '').matchAll(/'([^']+)'|"([^"]+)"/g)].map(match => match[1] ?? match[2])
+function quoted(type: string | undefined) {
+  return [...(type ?? '').matchAll(/'([^']+)'|"([^"]+)"/g)].map(match => match.at(1) ?? match[2])
+}
 // TypeScript can print an alias such as `Size`. Then the docs.json type gives the values.
-const literalValues = prop => (quoted(prop.type).length ? quoted(prop.type) : quoted(prop.docsType))
-const cleanDefault = value => String(value ?? '').replace(/^['"]|['"]$/g, '')
-const normalizeType = type => (type ?? '').replace(/\s+/g, ' ').trim()
+function literalValues(prop: ComponentProp) {
+  const values = quoted(prop.type)
+  return values.length ? values : quoted(prop.docsType)
+}
+
+function cleanDefault(value: string | undefined) {
+  return String(value ?? '').replace(/^['"]|['"]$/g, '')
+}
+
+function normalizeType(type: string | undefined) {
+  return (type ?? '').replace(/\s+/g, ' ').trim()
+}
 
 // Rules from the prop naming guide. Each returns a GAP message.
-function guideViolations(where, prop) {
+function guideViolations(where: string, prop: ComponentProp) {
   const violations = []
   // isOpen, defaultIsOpen
   if (/^(?:is|defaultIs)[A-Z]/.test(prop.name) && normalizeType(prop.type) === 'boolean')
@@ -224,7 +276,7 @@ function guideViolations(where, prop) {
 }
 
 // A boolean concept with a different type from every other component that uses it.
-function peerDifference(where, prop, peers) {
+function peerDifference(where: string, prop: ComponentProp, peers: ReadonlyArray<ComponentProp>) {
   const mine = normalizeType(prop.type)
   if (!booleanConcepts.includes(prop.name) || !mine || mine === 'boolean' || peers.length === 0) return null
   if (peers.every(peer => normalizeType(peer.type) === 'boolean'))
@@ -234,7 +286,11 @@ function peerDifference(where, prop, peers) {
 
 // NAMES-DEFAULTS first pass. Guide violations are a GAP. Differences from other components are
 // listed for a reviewer. The shape of `on*` callbacks belongs to STATE-CALLBACK.
-export function checkNamesDefaults(component, entries, others) {
+export function checkNamesDefaults(
+  component: string,
+  entries: ReadonlyArray<ComponentEntry>,
+  others: ReadonlyArray<ComponentEntry>,
+) {
   if (entries.every(entry => entry.props.length === 0))
     return row('NAMES-DEFAULTS', 'NOT MEASURED', 'No props from doc-gen or docs.json.', 'Nothing to compare')
   const gaps = []
@@ -264,7 +320,7 @@ export function checkNamesDefaults(component, entries, others) {
   return row('NAMES-DEFAULTS', 'PASS', `Shared props on ${component} match the naming guide and other components.`)
 }
 
-function gitSha(repoRoot) {
+function gitSha(repoRoot: string) {
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: repoRoot,
@@ -276,7 +332,7 @@ function gitSha(repoRoot) {
   }
 }
 
-export async function runChecks({component, repoRoot, typeCheck = false, harnessReport, docGen}) {
+export async function runChecks({component, repoRoot, typeCheck = false, harnessReport, docGen}: RunChecksOptions) {
   const srcRoot = path.join(repoRoot, 'packages/react/src')
   const componentDir = findComponentDir(srcRoot, component)
   if (!componentDir)
@@ -294,8 +350,8 @@ export async function runChecks({component, repoRoot, typeCheck = false, harness
   const harness = readHarness(harnessReport, component)
   const {source: partsSource, parts} = findParts(component, record, docs)
   const entries = componentEntries(component, parts, record, docs)
-  const others = (docGen?.components ?? [])
-    .filter(other => other !== record && !other.error)
+  const others = usable(docGen)
+    .filter(other => other !== record)
     .flatMap(other => Object.entries(other.props).map(([name, props]) => ({name, props})))
 
   const lint = await runLint(repoRoot, {source: sourceFiles, test: testFiles, css: cssFiles})
@@ -325,9 +381,13 @@ const repoRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
-  const flag = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null)
-  const readJson = file => (file ? JSON.parse(readFileSync(file, 'utf8')) : undefined)
-  const harnessReport = readJson(flag('--harness'))
+  const flag = (name: string) => {
+    return args.includes(name) ? args[args.indexOf(name) + 1] : null
+  }
+  const readJson = <T>(file: string | null | undefined): T | undefined => {
+    return file ? JSON.parse(readFileSync(file, 'utf8')) : undefined
+  }
+  const harnessReport = readJson<HarnessReport>(flag('--harness'))
   const component = args.find(
     (arg, index) => !arg.startsWith('--') && !['--harness', '--doc-gen'].includes(args[index - 1]),
   )
@@ -341,14 +401,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stdout.write(renderCatalog())
     process.exit(0)
   }
-  const docGen = readJson(flag('--doc-gen')) ?? (await runDocGen(repoRootDir))
-  const commands = {
+  const docGen = readJson<DocGenOutput>(flag('--doc-gen')) ?? (await runDocGen(repoRootDir))
+  const commands: Record<string, (() => unknown) | undefined> = {
     'doc-gen': () => docGen,
     'docs-mismatches': () => docsMismatches(docGen),
     'positional-callbacks': () => positionalCallbacks(docGen),
   }
-  const result = commands[component]
-    ? commands[component]()
+  const command = commands[component]
+  const result = command
+    ? command()
     : await runChecks({
         component,
         repoRoot: repoRootDir,
