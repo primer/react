@@ -35,10 +35,14 @@ for (const [source, target] of renames) {
   destinations.add(target)
 }
 
+function completePathPattern(file: string, allowDotPrefix = false) {
+  const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const prefix = allowDotPrefix ? '(\\./)?' : ''
+  return new RegExp(`(?<![\\w./-])${prefix}${escaped}(?![\\w./-])`, 'g')
+}
+
 const references = [...renames].map(([source, destination]) => {
-  const escaped = source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const pattern = new RegExp(`(?<![\\w./-])(\\./)?${escaped}(?![\\w./-])`, 'g')
-  return {source, destination, pattern}
+  return {source, destination, pattern: completePathPattern(source, true)}
 })
 
 let pending = false
@@ -58,9 +62,10 @@ for (const file of files) {
       return `${prefix ?? ''}${destination}`
     })
     const relative = path.posix.relative(path.posix.dirname(file), source)
-    const specifier = relative.startsWith('.') ? relative : `./${relative}`
-    contents = contents.replaceAll(`'${specifier}'`, `'${specifier.replace(/\.[^.]+$/, '.ts')}'`)
-    contents = contents.replaceAll(`"${specifier}"`, `"${specifier.replace(/\.[^.]+$/, '.ts')}"`)
+    if (relative !== source) {
+      const specifier = relative.startsWith('.') ? relative : `./${relative}`
+      contents = contents.replaceAll(completePathPattern(specifier), specifier.replace(/\.[^.]+$/, '.ts'))
+    }
   }
   if (target && (target.endsWith('.test.ts') || target.endsWith('/__tests__/rule-tester.ts'))) {
     contents = contents.replace("import test from 'node:test'", "import {test} from 'vitest'")

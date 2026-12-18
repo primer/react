@@ -22,6 +22,7 @@ test('renames root scripts and their references without changing other script di
       'packages/example/script/example.mts': 'export const value = 2\n',
       'packages/example/package.json': '{"scripts":{"example":"node ./script/example.mts"}}\n',
       '.github/workflows/example.lock.yml': 'run: node script/example.mts\n',
+      '.github/workflows/notes.md': '[Example](../../script/example.mts)\n',
       'package.json':
         '{"scripts":{"example":"node ./script/example.mts","nested":"node packages/example/script/example.mts"}}\n',
     }
@@ -53,6 +54,9 @@ test('renames root scripts and their references without changing other script di
     expect(run('--write')).toMatchObject({status: 0})
     expect(readFileSync(path.join(root, 'script/example.test.ts'), 'utf8')).toBe(
       "import {test} from 'vitest'\nimport {value} from './example.ts'\n",
+    )
+    expect(readFileSync(path.join(root, '.github/workflows/notes.md'), 'utf8')).toBe(
+      '[Example](../../script/example.ts)\n',
     )
     expect(readFileSync(path.join(root, 'package.json'), 'utf8')).toBe(
       '{"scripts":{"example":"node ./script/example.ts","nested":"node packages/example/script/example.mts"}}\n',
