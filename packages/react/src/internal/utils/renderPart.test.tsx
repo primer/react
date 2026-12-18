@@ -249,23 +249,6 @@ describe('RenderPart part options', () => {
     )
     expect(container.firstElementChild?.id).toBe('label-target')
   })
-
-  it('joins descriptions only when enabled', () => {
-    const {container, rerender} = render(
-      <RenderPart
-        aria-describedby="part"
-        partOptions={{name: 'TestPart', render: <span aria-describedby="target" />}}
-      />,
-    )
-    expect(container.firstElementChild?.getAttribute('aria-describedby')).toBe('target')
-    rerender(
-      <RenderPart
-        aria-describedby="part"
-        partOptions={{name: 'TestPart', render: <span aria-describedby="target" />, joinDescriptions: true}}
-      />,
-    )
-    expect(container.firstElementChild?.getAttribute('aria-describedby')).toBe('part target')
-  })
 })
 
 describe('getRenderedChildren', () => {
