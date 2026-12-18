@@ -95,8 +95,8 @@ export {default as Avatar} from './Avatar'
 export type {AvatarProps} from './Avatar'
 export {default as AvatarStack} from './AvatarStack'
 export type {AvatarStackProps} from './AvatarStack'
-export {Banner} from './Banner'
-export type {BannerProps} from './Banner'
+export {Banner} from './Banner/BannerRollout'
+export type {BannerProps} from './Banner/BannerRollout'
 
 export {default as BranchName} from './BranchName'
 export type {BranchNameProps} from './BranchName'
@@ -226,8 +226,21 @@ export type {
 } from './Timeline'
 export {default as Token, IssueLabelToken} from './Token'
 export type {TokenProps, IssueLabelTokenProps} from './Token'
-export {Tooltip} from './TooltipV2'
-export type {TooltipProps} from './TooltipV2'
+export {Tooltip, TooltipRoot, TooltipTrigger, TooltipPopup} from './TooltipV2'
+export type {
+  TooltipProps,
+  TooltipDirection,
+  TooltipOpenChange,
+  TooltipOpenChangeReason,
+  TooltipOpenChangeHandler,
+  TooltipRootProps,
+  TooltipTriggerProps,
+  TooltipTriggerRenderProps,
+  TooltipTriggerState,
+  TooltipPopupProps,
+  TooltipPopupRenderProps,
+  TooltipPopupState,
+} from './TooltipV2'
 export {default as Truncate} from './Truncate'
 export type {TruncateProps} from './Truncate'
 

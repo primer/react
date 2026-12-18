@@ -22,6 +22,7 @@ type Logger = signale.Signale<DefaultMethods>
 const {Signale} = signale
 
 export interface TSPropInfo extends DocsPropInfo {
+  required: boolean
   propSymbol: ts.Symbol
   source?: ts.SourceFile
 }
@@ -33,6 +34,8 @@ export interface TSParsedComponentInfo {
   props: Record<string, TSPropInfo | undefined>
   /** Props declared only by dependencies outside the derivation allowlist (e.g. `@types/react`) */
   inheritedProps?: string[]
+  /** Props intentionally omitted through `@internal` or `@private` JSDoc tags. */
+  excludedProps?: string[]
   passthrough?: Passthrough
 
   subComponents?: Record<string, TSParsedComponentInfo>
@@ -176,14 +179,24 @@ function getSubComponentsForSymbol(
 /**
  * Print a prop's declared type (see `printTypeNode`). A prop declared several times (e.g. in each variant of a
  * union) only has a declared type when every declaration prints the same; otherwise this returns `undefined`.
+ * Branches forbidding a prop yield to declarations that accept it.
  * Generic plumbing like a polymorphic `{as?: E}` yields to a concrete declaration of the same prop.
  */
 function getDeclaredTypeText(context: TypePrinterContext, declarations: ts.Declaration[]): string | undefined {
   // Accessors document the readable type, which can differ from the setter's accepted input.
   const readable = declarations.filter(declaration => !ts.isSetAccessorDeclaration(declaration))
-  const concrete = readable.filter(declaration => !declaresTypeParameter(context.checker, declaration))
+  const allowed = readable.filter(
+    declaration =>
+      !(
+        (ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) &&
+        declaration.type &&
+        context.checker.getTypeFromTypeNode(declaration.type).flags & ts.TypeFlags.Never
+      ),
+  )
+  const relevant = allowed.length > 0 ? allowed : readable
+  const concrete = relevant.filter(declaration => !declaresTypeParameter(context.checker, declaration))
   const printed = new Set(
-    (concrete.length > 0 ? concrete : readable).map(declaration =>
+    (concrete.length > 0 ? concrete : relevant).map(declaration =>
       (ts.isPropertySignature(declaration) ||
         ts.isPropertyDeclaration(declaration) ||
         ts.isGetAccessorDeclaration(declaration)) &&
@@ -229,11 +242,38 @@ function getJSDocInfo(checker: ts.TypeChecker, prop: ts.Symbol, localDeclaration
   }
 }
 
-type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps'>
+function hasPrivacyTag(node: ts.Node): boolean {
+  return ts.getJSDocTags(node).some(tag => tag.tagName.text === 'internal' || tag.tagName.text === 'private')
+}
+
+function isExcludedDeclaration(declaration: ts.Declaration): boolean {
+  if (hasPrivacyTag(declaration)) {
+    return true
+  }
+
+  const container = declaration.parent
+  if (ts.isInterfaceDeclaration(container)) {
+    return hasPrivacyTag(container)
+  }
+  if (!ts.isTypeLiteralNode(container)) {
+    return false
+  }
+
+  let owner = container.parent
+  while (ts.isParenthesizedTypeNode(owner) || ts.isUnionTypeNode(owner) || ts.isIntersectionTypeNode(owner)) {
+    owner = owner.parent
+  }
+
+  return ts.isTypeAliasDeclaration(owner) && hasPrivacyTag(owner)
+}
+
+type ParsedProps = Pick<TSParsedComponentInfo, 'props' | 'inheritedProps' | 'excludedProps'>
 
 function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts.Node): ParsedProps {
   const props: Record<string, TSPropInfo> = {}
+  let requiredProps: Set<string> | undefined
   const inheritedProps = new Set<string>()
+  const excludedProps = new Set<string>()
   const checker = program.getTypeChecker()
   const typePrinterContext: TypePrinterContext = {
     checker,
@@ -257,8 +297,26 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
 
     const propTypesType = checker.getTypeOfSymbolAtLocation(params[0], componentNode)
 
-    for (const prop of checker.getApparentType(propTypesType).getApparentProperties()) {
+    const signatureProps = checker.getApparentType(propTypesType).getApparentProperties()
+    const requiredInSignature = new Set(
+      signatureProps.filter(prop => !(prop.flags & ts.SymbolFlags.Optional)).map(prop => prop.getName()),
+    )
+    if (requiredProps) {
+      for (const name of requiredProps) {
+        if (!requiredInSignature.has(name)) requiredProps.delete(name)
+      }
+    } else {
+      requiredProps = requiredInSignature
+    }
+
+    for (const prop of signatureProps) {
       const declarations = prop.getDeclarations() ?? []
+      if (excludedProps.has(prop.getName()) || declarations.some(isExcludedDeclaration)) {
+        excludedProps.add(prop.getName())
+        delete props[prop.getName()]
+        continue
+      }
+
       // Include local declarations and allowlisted dependency APIs, while keeping native attributes excluded.
       const localDeclarations = declarations.filter(d => isDerivableSource(d.getSourceFile()))
 
@@ -282,11 +340,19 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
       jsDocInfo.defaultValue ??=
         localDeclarations.length === 1 ? getDefaultElement(checker, localDeclarations[0], resolvedType) : undefined
 
+      if (
+        Object.prototype.hasOwnProperty.call(props, prop.getName()) &&
+        (typeString === 'never' || typeString === 'undefined')
+      ) {
+        // Exclusive overloads must not erase a prop accepted by another signature.
+        continue
+      }
+
       props[prop.getName()] = {
         name: prop.getName(),
         type: typeString,
         propSymbol: prop,
-        required: isRequired,
+        required: false,
         source: propSource,
         ...jsDocInfo,
         ...(deprecated && {deprecated: true}),
@@ -294,7 +360,15 @@ function getPropTypesForNode(log: Logger, program: ts.Program, componentNode: ts
     }
   }
 
-  return {props, inheritedProps: [...inheritedProps].filter(name => !(name in props))}
+  for (const name of requiredProps ?? []) {
+    if (Object.prototype.hasOwnProperty.call(props, name)) props[name].required = true
+  }
+
+  return {
+    props,
+    inheritedProps: [...inheritedProps].filter(name => !(name in props) && !excludedProps.has(name)),
+    excludedProps: [...excludedProps],
+  }
 }
 
 /**
@@ -414,6 +488,7 @@ function getSiblingExportNames(componentName: string, subcomponentNames: string[
 /**
  * Parse the props for a component exported from the component directory's entry file.
  *
+ * A standalone docs entry can name a static component property (`Component.Sub`).
  * Documented subcomponents are matched to static properties on the component (`Component.Sub`). When
  * `subcomponentNames` name another export from the same entry file (`Other` or `Other.Sub`), that export
  * and its static properties are parsed as subcomponents too.
@@ -430,7 +505,9 @@ export function parseTypeInfo(
   })
 
   log.debug(`Looking for first match in: ${docsBasePath}`)
-  const componentFile = getFirstMatchingFile(docsBasePath, componentName)
+  const separator = componentName.indexOf('.')
+  const exportName = separator === -1 ? componentName : componentName.slice(0, separator)
+  const componentFile = getFirstMatchingFile(docsBasePath, exportName)
 
   if (!componentFile) {
     throw new Error(`No source file found for component ${componentName}`)
@@ -445,8 +522,16 @@ export function parseTypeInfo(
     throw new Error(`Unable to retrieve source file for ${componentName}`)
   }
 
-  const exportedComponent = getComponentExport(log, program, sourceFile, componentName)
-  const info = parseComponentExport(log, program, componentFile, docsBasePath, componentName, exportedComponent)
+  const exportedComponent = getComponentExport(log, program, sourceFile, exportName)
+  const info = parseComponentExport(log, program, componentFile, docsBasePath, exportName, exportedComponent)
+
+  if (separator !== -1) {
+    const part = Object.values(info.subComponents ?? {}).find(sub => sub.componentName === componentName)
+    if (!part) {
+      throw new Error(`Component ${componentName} not found in ${componentFile}`)
+    }
+    return part
+  }
 
   const siblingNames = getSiblingExportNames(componentName, subcomponentNames)
   if (siblingNames.length > 0) {
