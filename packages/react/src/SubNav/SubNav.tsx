@@ -3,7 +3,7 @@ import type {To} from 'history'
 import React from 'react'
 
 import styles from './SubNav.module.css'
-import type {WithSlotMarker} from '../utils/types'
+import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
 
 export type SubNavProps = React.ComponentProps<'nav'> & {
   /**
@@ -24,7 +24,11 @@ export type SubNavProps = React.ComponentProps<'nav'> & {
   label?: string
 }
 export type SubNavLinksProps = React.ComponentProps<'div'>
-export type SubNavLinkProps = React.ComponentProps<'a'> & {
+type SubNavLinkOwnProps = {
+  /**
+   * Class name(s) for custom styling.
+   */
+  className?: string
   /**
    * Used when the item is rendered using a component like React Router's `Link`. The path to navigate to.
    */
@@ -34,9 +38,10 @@ export type SubNavLinkProps = React.ComponentProps<'a'> & {
    */
   selected?: boolean
 }
+export type SubNavLinkProps<As extends React.ElementType = 'a'> = PolymorphicProps<As, 'a', SubNavLinkOwnProps>
 
 const SubNav = React.forwardRef<HTMLElement, SubNavProps>(function SubNav(
-  {actions, className, children, label, ...rest},
+  {actions, className, children, label, align, full, ...rest},
   forwardRef,
 ) {
   return (
@@ -45,6 +50,8 @@ const SubNav = React.forwardRef<HTMLElement, SubNavProps>(function SubNav(
       className={clsx(className, 'SubNav', styles.SubNav)}
       aria-label={label}
       {...rest}
+      data-align={align}
+      data-full={full ? '' : undefined}
       data-component="SubNav"
     >
       <div className={clsx('SubNav-body', styles.Body)}>{children}</div>
@@ -67,28 +74,30 @@ SubNavLinks.displayName = 'SubNav.Links'
 
 // SubNav.Link
 
-const SubNavLink = React.forwardRef<HTMLAnchorElement, SubNavLinkProps>(
-  ({children, className, ...rest}, forwardRef) => {
+const SubNavLink = fixedForwardRef(
+  <As extends React.ElementType = 'a'>(
+    props: SubNavLinkProps<As>,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    forwardRef: React.ForwardedRef<any>,
+  ) => {
+    const {as: Component = 'a', children, className, selected, ...rest} = props
     return (
-      <a
+      <Component
         ref={forwardRef}
         className={clsx(className, styles.Link)}
-        data-selected={rest.selected}
-        aria-current={rest.selected}
+        data-selected={selected}
+        aria-current={selected}
         {...rest}
         data-component="SubNav.Link"
       >
         {children}
-      </a>
+      </Component>
     )
   },
 )
 
-SubNavLink.displayName = 'SubNav.Link'
-
 export default Object.assign(SubNav, {
-  Link: SubNavLink as WithSlotMarker<typeof SubNavLink>,
+  Link: Object.assign(SubNavLink, {displayName: 'SubNav.Link', __SLOT__: Symbol('SubNav.Link')}),
   Links: SubNavLinks,
   __SLOT__: Symbol('SubNav'),
 })
-;(SubNavLink as WithSlotMarker<typeof SubNavLink>).__SLOT__ = Symbol('SubNav.Link')
