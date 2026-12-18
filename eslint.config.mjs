@@ -380,12 +380,6 @@ const config = defineConfig([
     },
   },
   {
-    files: ['script/migrate-script-extensions.ts'],
-    rules: {
-      'no-console': 'off',
-    },
-  },
-  {
     files: ['script/eslint-rules/rules/__tests__/*.test.ts'],
     rules: {
       'github/unescaped-html-literal': 'off',
