@@ -18,6 +18,8 @@ import classes from './TextInput.module.css'
 type ActionOwnProps = Omit<TextInputActionProps, keyof React.ComponentPropsWithRef<'button'>> & {
   /** Accessible name and tooltip text. */
   'aria-label'?: string
+  /** Defaults to the field's disabled state. Set `false` to keep the action enabled. */
+  disabled?: boolean
 }
 type ActionRenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & Pick<TextInputRenderProps, 'ref'>
 export type TextInputTrailingActionProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<

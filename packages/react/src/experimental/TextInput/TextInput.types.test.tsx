@@ -40,6 +40,7 @@ function contracts() {
       <TextInput.CharacterCounter render={({ref, ...props}) => <span {...props} ref={ref} />} />
       <TextInput.TrailingAction ref={buttonRef} aria-label="Copy" />
       <TextInput.TrailingAction as="a" href="#" ref={React.createRef<HTMLAnchorElement>()} />
+      <TextInput.TrailingAction as="a" href="#" disabled={false} />
       <TextInput.TrailingAction render={({ref, ...props}) => <button type="button" {...props} ref={ref} />} />
       {/* @ts-expect-error a default input requires an input ref */}
       <TextInput.Input ref={divRef} />
