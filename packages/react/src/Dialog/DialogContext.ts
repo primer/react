@@ -1,3 +1,7 @@
 import React from 'react'
 
-export const DialogContext = React.createContext<object | undefined>(undefined)
+interface DialogContextValue {
+  dialogLabelId: string
+}
+
+export const DialogContext = React.createContext<DialogContextValue | undefined>(undefined)

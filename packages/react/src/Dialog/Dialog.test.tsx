@@ -24,6 +24,48 @@ describe('Dialog', () => {
 
     await expect.element(page.getByRole('alertdialog')).toBeInTheDocument()
   })
+
+  describe('title labeling', () => {
+    it('labels the dialog using its composed header title', () => {
+      render(
+        <Dialog onClose={() => {}} title="Fallback title">
+          <Dialog.Header>
+            <Dialog.Title>Delete file</Dialog.Title>
+          </Dialog.Header>
+          <Dialog.Body>This cannot be undone.</Dialog.Body>
+        </Dialog>,
+      )
+
+      const dialog = page.getByRole('dialog').element()
+      const title = page.getByRole('heading', {name: 'Delete file', exact: true}).element()
+
+      expect(dialog).toHaveAccessibleName('Delete file')
+      expect(title.id).not.toBe('')
+      expect(dialog).toHaveAttribute('aria-labelledby', title.id)
+    })
+
+    it('preserves an explicit title ID', () => {
+      render(
+        <Dialog onClose={() => {}}>
+          <Dialog.Header>
+            <Dialog.Title id="custom-title">Delete file</Dialog.Title>
+          </Dialog.Header>
+        </Dialog>,
+      )
+
+      expect(page.getByRole('heading', {name: 'Delete file', exact: true}).element()).toHaveAttribute(
+        'id',
+        'custom-title',
+      )
+    })
+
+    it('does not assign a dialog ID to a standalone title', () => {
+      render(<Dialog.Title>Standalone title</Dialog.Title>)
+
+      expect(page.getByRole('heading', {name: 'Standalone title', exact: true}).element()).not.toHaveAttribute('id')
+    })
+  })
+
   it('automatically focuses the footer button when `autoFocus` is true', async () => {
     render(
       <Dialog onClose={() => {}} footerButtons={[{buttonType: 'primary', content: 'Footer button', autoFocus: true}]}>
@@ -92,6 +134,7 @@ describe('Dialog', () => {
     expect(dialog.querySelector('[data-component="Dialog.CloseButton"]')).toBeInTheDocument()
     expect(dialog.querySelector('[data-component="Dialog.Body"]')).toBeInTheDocument()
     expect(dialog.querySelector('[data-component="Dialog.Footer"]')).toBeInTheDocument()
+    expect(dialog).toHaveAccessibleName('Title')
   })
 
   it('adds a Dialog-scoped data-component hook for footer buttons (and not for body buttons)', () => {
