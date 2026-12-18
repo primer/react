@@ -144,3 +144,25 @@ it('preserves nested handler priority after rerendering in StrictMode', async ()
   await userEvent.keyboard('{Escape}')
   expect(calls).toEqual([])
 })
+
+it('ignores an Escape that ends an IME composition', () => {
+  const onEscape = vi.fn()
+  const Component = () => {
+    useOnEscapePress(onEscape)
+    return <div>content</div>
+  }
+
+  render(<Component />)
+
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, isComposing: true}))
+  expect(onEscape).not.toHaveBeenCalled()
+
+  // Safari: the keydown that ends the composition has isComposing false and keyCode 229
+  const safariEscape = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})
+  Object.defineProperty(safariEscape, 'keyCode', {value: 229})
+  document.dispatchEvent(safariEscape)
+  expect(onEscape).not.toHaveBeenCalled()
+
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
+  expect(onEscape).toHaveBeenCalledTimes(1)
+})
