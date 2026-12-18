@@ -127,6 +127,16 @@ test.describe('Button', () => {
     expect(hasHorizontalOverflow).toBe(false)
   })
 
+  for (const {id, name} of [
+    {id: 'components-button-features--trailing-counter-with-no-text', name: '3 comments'},
+    {id: 'components-button-features--trailing-counter-with-human-format', name: '3.2k comments'},
+  ]) {
+    test(`icon-only counter example includes the count in its name (${name}) @aat`, async ({page}) => {
+      await visit(page, {id})
+      await expect(page.getByRole('button')).toHaveAccessibleName(name)
+    })
+  }
+
   test('link variant limits visual button underlines to the label', async ({page}) => {
     await visit(page, {
       id: 'components-button-dev--link-variant-with-underline-preference',
