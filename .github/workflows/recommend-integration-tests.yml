@@ -20,45 +20,65 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: '.nvmrc'
+
+      # status-checks.yml uses the same check to report skipped github-ui statuses.
+      - name: Check if integration tests are recommended
+        id: detect
+        run: node script/integration-tests.ts "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
       - name: Add label and comment
         uses: actions/github-script@5c56fde4671bc2d3592fb0f2c5b5bab9ddae03b1
+        env:
+          RECOMMENDED: ${{ steps.detect.outputs.recommended }}
+          FINGERPRINT: ${{ steps.detect.outputs.fingerprint }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const {execFileSync} = require('node:child_process')
-            const {createHash} = require('node:crypto')
             const marker = '<!-- recommend-integration-tests.yml -->'
             const recommended = 'integration-tests: recommended'
             const passing = 'integration-tests: passing'
+            const skipped = 'integration-tests: skipped'
 
             const {base, head} = context.payload.pull_request
-            const ignoredPath = /(^|\/)(__tests__|__snapshots__)(\/|$)|(^|\/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$|\.stories\.tsx$|\.stories\.module\.css$|\.docs\.json$|\.mdx?$/
-            const isSourcePath = path => path !== '' && !ignoredPath.test(path)
-            const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).split('\0')
-            const changedPaths = git('diff', '--name-only', '-z', '--no-renames', `${base.sha}...${head.sha}`, '--', 'packages/react/')
-            if (!changedPaths.some(isSourcePath)) return
+            const issue = {...context.repo, issue_number: context.issue.number}
 
             async function getEligibleLabels() {
               const {data: pull} = await github.rest.pulls.get({...context.repo, pull_number: context.issue.number})
               if (pull.state !== 'open' || pull.head.sha !== head.sha) return
               const labels = pull.labels.map(label => label.name).filter(name => name.startsWith('integration-tests'))
-              if (labels.some(name => name !== recommended && name !== passing)) return
+              if (labels.some(name => name !== recommended && name !== passing && name !== skipped)) return
               return labels
             }
+
+            if (process.env.RECOMMENDED !== 'true') {
+              if (base.ref !== context.payload.repository.default_branch) return
+              const labels = await getEligibleLabels()
+              if (!labels || labels.includes(passing)) return
+              if (labels.includes(recommended)) {
+                await github.rest.issues.removeLabel({...issue, name: recommended})
+              }
+              if (!labels.includes(skipped)) {
+                await github.rest.issues.addLabels({...issue, labels: [skipped]})
+              }
+              return
+            }
+
             if (!await getEligibleLabels()) return
 
-            const issue = {...context.repo, issue_number: context.issue.number}
             const comments = await github.paginate(github.rest.issues.listComments, {...issue, per_page: 100})
             const reminders = comments.filter(comment =>
               comment.user?.login === 'github-actions[bot]' &&
               comment.body?.startsWith(marker)
             )
 
-            // Hash the head's source tree so base updates and docs-only pushes don't invalidate the reminder.
-            const sources = git('ls-tree', '-r', '-z', head.sha, '--', 'packages/react/')
-              .filter(entry => isSourcePath(entry.slice(entry.indexOf('\t') + 1)))
-            const fingerprint = createHash('sha256').update(sources.join('\0')).digest('hex')
-            const header = `${marker}\n<!-- source-tree: ${fingerprint} -->\n`
+            const header = `${marker}\n<!-- source-tree: ${process.env.FINGERPRINT} -->\n`
             const alreadyReminded = reminders.at(-1)?.body.startsWith(header)
             if (!alreadyReminded) {
               // A passing label can belong to an older commit.
@@ -99,4 +119,7 @@ jobs:
             const currentLabels = labels.includes(recommended) ? labels : await getEligibleLabels()
             if (currentLabels && !currentLabels.includes(recommended)) {
               await github.rest.issues.addLabels({...issue, labels: [recommended]})
+            }
+            if (currentLabels?.includes(skipped)) {
+              await github.rest.issues.removeLabel({...issue, name: skipped})
             }

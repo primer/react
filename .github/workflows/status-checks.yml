@@ -11,13 +11,14 @@ on:
     types: [checks_requested]
 
 permissions:
+  contents: read
   issues: write
   pull-requests: write
 
 jobs:
   github-ui:
     runs-on: ubuntu-latest
-    if: "${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'integration-tests: skipped manually')) || github.event_name == 'merge_group' || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null) }}"
+    if: "${{ (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'integration-tests: skipped manually') || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch && github.actor != 'dependabot[bot]' && (github.event.action != 'labeled' || github.event.label.name == 'integration-tests: skipped')))) || github.event_name == 'merge_group' || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null) }}"
     steps:
       - name: Explain integration skip workaround for fork pull requests
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
@@ -25,8 +26,33 @@ jobs:
           echo '::warning title=Fork PR integration skip workaround::This pull request is from a fork. If integration skip statuses cannot be updated, a maintainer can comment .skip-integration-checks on this PR instead.'
           echo 'This pull request is from a fork. If integration skip statuses cannot be updated, a maintainer can comment `.skip-integration-checks` on this PR instead.' >> "$GITHUB_STEP_SUMMARY"
 
+      # Matches the `integration-tests: skipped` label from recommend-integration-tests.yml. Check the
+      # head commit instead of the label, which can be stale after a push. Only PRs into the default
+      # branch qualify, since statuses stay on the head after a PR is retargeted. Dependabot runs
+      # can't read the app's private key.
+      - name: Checkout repository
+        if: "${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'integration-tests: skipped manually') }}"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        if: "${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'integration-tests: skipped manually') }}"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Check if integration tests are recommended
+        id: detect
+        if: "${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'integration-tests: skipped manually') }}"
+        run: node script/integration-tests.ts "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
       - name: Generate token for primer
         id: generate_primer_token
+        if: ${{ github.event_name != 'pull_request' || steps.detect.outputs.recommended != 'true' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: 902635
@@ -37,7 +63,7 @@ jobs:
 
       # Support for reporting on required github-ui status checks on pull requests
       - name: Override status checks for pull request
-        if: "${{ github.event_name == 'pull_request' }}"
+        if: "${{ github.event_name == 'pull_request' && steps.detect.outputs.recommended != 'true' }}"
         run: |
           # Get the timeline event ID for the label being added
           EVENT_ID=$(gh api "/repos/primer/react/issues/$PR_NUMBER/timeline" \
