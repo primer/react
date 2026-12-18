@@ -684,8 +684,10 @@ export type SelectPanelMessageProps = {
       title: string // title is required with size:full
       /**
        * The kind of message. `error` and `warning` show an alert icon, and `empty` is only valid with `size="full"`.
+       *
+       * @default 'warning'
        */
-      variant: 'warning' | 'error' | 'empty' // default: warning
+      variant?: 'warning' | 'error' | 'empty' // default: warning
     }
   | {
       /**
@@ -698,8 +700,10 @@ export type SelectPanelMessageProps = {
       title?: never // title is invalid with size:inline
       /**
        * The kind of message. `error` and `warning` show an alert icon, and `empty` is only valid with `size="full"`.
+       *
+       * @default 'warning'
        */
-      variant: 'warning' | 'error' // variant:empty + size:inline = invalid combination
+      variant?: 'warning' | 'error' // variant:empty + size:inline = invalid combination
     }
 )
 
