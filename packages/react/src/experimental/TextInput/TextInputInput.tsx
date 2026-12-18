@@ -79,7 +79,8 @@ export const TextInputInput = forwardTextInputPart<'input', object, TextInputInp
   // A `<label for>` can't name custom editors, so they reference the label instead.
   const tag = getIntrinsicTag(Component, render)
   const needsLabel = !isLabelable(tag)
-  const controlled = props.value !== undefined || getRenderElement<{value?: unknown}>(render)?.props.value !== undefined
+  const renderElement = getRenderElement<{value?: unknown; 'aria-describedby'?: string}>(render)
+  const controlled = props.value !== undefined || renderElement?.props.value !== undefined
   const setLength = controlled ? undefined : counter?.setLength
   // Follow the mounted node for label clicks and the uncontrolled counter.
   const [input, setInput] = React.useState<HTMLElement | null>(null)
@@ -130,12 +131,6 @@ export const TextInputInput = forwardTextInputPart<'input', object, TextInputInp
       <RenderPart
         {...inputProps}
         className={clsx(className, inputClasses.Input, classes.Input)}
-        aria-describedby={joinIds(
-          inheritedProps['aria-describedby'],
-          describedBy,
-          group?.describedBy,
-          counter?.messageId,
-        )}
         ref={ref}
         partOptions={{
           name: 'TextInput.Input',
@@ -147,9 +142,14 @@ export const TextInputInput = forwardTextInputPart<'input', object, TextInputInp
             ...(disabled !== undefined && {disabled}),
             ...(required !== undefined && {required}),
             ...(disabledEditor && {'aria-disabled': true, contentEditable: false}),
+            'aria-describedby': joinIds(
+              inheritedProps['aria-describedby'],
+              describedBy,
+              group?.describedBy,
+              counter?.messageId,
+              renderElement?.props['aria-describedby'],
+            ),
           },
-          // FormControl, visual and counter descriptions stay when a render element adds its own.
-          joinDescriptions: true,
         }}
       />
       {group?.loadingSide === 'trailing' && group.loader}
