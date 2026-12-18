@@ -17,11 +17,13 @@ import type {WithSlotMarker} from '../utils/types'
 
 export type CheckboxProps = {
   /**
-   * Apply indeterminate visual appearance to the checkbox
+   * Applies an [indeterminate state](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/checkbox#attr-indeterminate) to the checkbox
+   *
+   * @default false
    */
   indeterminate?: boolean
   /**
-   * Apply inactive visual appearance to the checkbox
+   * Modifies the native disabled state of the checkbox
    */
   disabled?: boolean
   /**
@@ -41,8 +43,13 @@ export type CheckboxProps = {
    * Used during form submission and to identify which checkbox inputs are selected
    */
   value?: string
+  /**
+   * Overrides the `data-component` attribute. Used by Primer components that render a checkbox.
+   *
+   * @private
+   */
   'data-component'?: string
-} & Exclude<InputHTMLAttributes<HTMLInputElement>, 'value'>
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'value'>
 
 /**
  * An accessible, native checkbox component

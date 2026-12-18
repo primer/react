@@ -9,32 +9,33 @@
     {
       "name": "aria-label",
       "type": "string",
-      "defaultValue": "",
       "description": "Specifies the aria-label attribute, which is read verbatim by screen readers"
     },
     {
       "name": "icon",
-      "type": "Component",
-      "defaultValue": "",
-      "description": "Checks the input by default in uncontrolled modeName of the [Octicon component](https://primer.style/octicons/) used in the"
+      "derive": true
     },
     {
-      "name": "color",
+      "name": "fill",
       "type": "string",
-      "defaultValue": "",
-      "description": "Sets an override color for the Octicon. Compatible with colors from the [Primer color system](https://primer.style/primitives/colors).\""
+      "defaultValue": "currentColor",
+      "description": "Sets an override color for the Octicon. Compatible with colors from the [Primer color system](https://primer.style/primitives/colors)."
     },
     {
       "name": "size",
-      "type": "number",
+      "type": "number | 'small' | 'medium' | 'large'",
       "defaultValue": "16",
       "description": "Sets the uniform `width` and `height` of the SVG element"
     },
     {
       "name": "verticalAlign",
-      "type": "string",
+      "type": "'middle' | 'text-bottom' | 'text-top' | 'top' | 'unset'",
       "defaultValue": "text-bottom",
       "description": "Sets the `vertical-align` CSS property"
+    },
+    {
+      "name": "as",
+      "derive": true
     }
   ],
   "subcomponents": []

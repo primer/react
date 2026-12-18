@@ -1,16 +1,45 @@
+import preview from '../../../.storybook/preview'
 import {IssueLabel} from '../IssueLabel'
-import type {Meta, StoryObj} from '@storybook/react-vite'
 
-const meta = {
+type IssueLabelStoryArgs = {
+  as?: 'a' | 'button'
+  children?: React.ReactNode
+  fillColor?: `#${string}`
+  href?: string
+  onClick?: React.MouseEventHandler<HTMLButtonElement>
+  variant?:
+    | 'auburn'
+    | 'blue'
+    | 'brown'
+    | 'coral'
+    | 'cyan'
+    | 'gray'
+    | 'green'
+    | 'indigo'
+    | 'lemon'
+    | 'lime'
+    | 'olive'
+    | 'orange'
+    | 'pine'
+    | 'pink'
+    | 'plum'
+    | 'purple'
+    | 'red'
+    | 'teal'
+    | 'yellow'
+}
+
+const meta = preview.type<{args: IssueLabelStoryArgs}>().meta({
   title: 'Experimental/Components/IssueLabel',
   component: IssueLabel,
-} satisfies Meta<typeof IssueLabel>
+  args: {
+    as: undefined,
+  },
+})
 
-export default meta
+export const Default = meta.story(() => <IssueLabel>Issue label</IssueLabel>)
 
-export const Default = () => <IssueLabel>Issue label</IssueLabel>
-
-export const Playground: StoryObj<typeof IssueLabel> = {
+export const Playground = meta.story({
   render: args => <IssueLabel {...args} />,
   args: {
     children: 'Issue label',
@@ -58,4 +87,4 @@ export const Playground: StoryObj<typeof IssueLabel> = {
       },
     },
   },
-}
+})

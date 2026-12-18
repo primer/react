@@ -20,12 +20,8 @@ import {DialogContext} from './DialogContext'
 
 /* Dialog Version 2 */
 
-/**
- * Ref count for data-dialog-scroll-disabled attribute management.
- * Tracks how many dialogs are currently open to know when to remove the attribute.
- * This is client-only: it is only accessed inside useEffect, which never runs on the server.
- */
-let dialogScrollDisabledCount = 0
+// A new body can host dialogs before the previous body's dialogs unmount.
+const dialogScrollLocks = new WeakMap<HTMLElement, {count: number}>()
 
 /**
  * Props that characterize a button to be rendered into the footer of
@@ -62,6 +58,8 @@ export interface DialogProps {
   'data-component'?: string
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
+   *
+   * @default 'Dialog'
    */
   title?: React.ReactNode
 
@@ -113,9 +111,11 @@ export interface DialogProps {
   onClose: (gesture: 'close-button' | 'escape') => void
 
   /**
-   * Default: "dialog". The ARIA role to assign to this dialog.
-   * @see https://www.w3.org/TR/wai-aria-practices-1.1/#dialog_modal
-   * @see https://www.w3.org/TR/wai-aria-practices-1.1/#alertdialog
+   * The ARIA role to assign to this dialog. See
+   * [dialog modal](https://www.w3.org/TR/wai-aria-practices-1.1/#dialog_modal) and
+   * [alert dialog](https://www.w3.org/TR/wai-aria-practices-1.1/#alertdialog).
+   *
+   * @default 'dialog'
    */
   role?: 'dialog' | 'alertdialog'
 
@@ -126,7 +126,10 @@ export interface DialogProps {
    * large: 480px
    * xlarge: 640px
    *
-   * Also accepts any valid CSS width value (e.g. '400px', '80rem').
+   * Also accepts any valid CSS width value (e.g. '400px', '80rem') or a number,
+   * which is interpreted as a pixel width.
+   *
+   * @default 'xlarge'
    */
   width?: DialogWidth
 
@@ -135,11 +138,15 @@ export interface DialogProps {
    * small: 296x480
    * large: 480x640
    * auto: variable based on contents
+   *
+   * @default 'auto'
    */
   height?: DialogHeight
 
   /**
    * The position of the dialog
+   *
+   * @default {narrow: 'center', regular: 'center'}
    */
   position?: 'center' | 'left' | 'right' | ResponsiveValue<'left' | 'right' | 'bottom' | 'fullscreen' | 'center'>
 
@@ -271,8 +278,6 @@ const defaultFooterButtons: Array<DialogButtonProps> = []
 // Minimum room needed for body content before forcing footer buttons into horizontal scroll.
 const MIN_BODY_HEIGHT = 48
 
-const DIALOG_CONTEXT_VALUE = Object.freeze({})
-
 const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>((props, forwardedRef) => {
   const {
     'data-component': dataComponentProp,
@@ -295,6 +300,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
+  const contextValue = React.useMemo(() => ({dialogLabelId}), [dialogLabelId])
   const autoFocusedFooterButtonRef = useRef<HTMLButtonElement>(null)
   for (const footerButton of footerButtons) {
     if (footerButton.autoFocus) {
@@ -340,17 +346,21 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   )
 
   React.useEffect(() => {
-    const scrollbarWidth = window.innerWidth - document.body.clientWidth
+    const body = document.body
+    const scrollbarWidth = window.innerWidth - body.clientWidth
+    const lock = dialogScrollLocks.get(body) ?? {count: 0}
 
-    dialogScrollDisabledCount++
-    document.body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
-    document.body.setAttribute('data-dialog-scroll-disabled', '')
+    lock.count++
+    dialogScrollLocks.set(body, lock)
+    body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
+    body.setAttribute('data-dialog-scroll-disabled', '')
 
     return () => {
-      dialogScrollDisabledCount--
-      if (dialogScrollDisabledCount === 0) {
-        document.body.style.removeProperty('--prc-dialog-scrollgutter')
-        document.body.removeAttribute('data-dialog-scroll-disabled')
+      lock.count--
+      if (lock.count === 0) {
+        dialogScrollLocks.delete(body)
+        body.style.removeProperty('--prc-dialog-scrollgutter')
+        body.removeAttribute('data-dialog-scroll-disabled')
       }
     }
   }, [])
@@ -398,7 +408,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
 
   const dataComponent = dataComponentProp ?? 'Dialog'
   return (
-    <DialogContext.Provider value={DIALOG_CONTEXT_VALUE}>
+    <DialogContext.Provider value={contextValue}>
       <Portal>
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
         <div
@@ -452,9 +462,22 @@ Header.displayName = 'Dialog.Header'
 
 type StyledTitleProps = React.ComponentProps<'h1'>
 
-const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title({className, ...rest}, forwardRef) {
-  // eslint-disable-next-line jsx-a11y/heading-has-content
-  return <h1 ref={forwardRef} className={clsx(className, classes.Title)} {...rest} data-component="Dialog.Title" />
+const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title(
+  {className, id, ...rest},
+  forwardRef,
+) {
+  const context = React.useContext(DialogContext)
+
+  return (
+    // eslint-disable-next-line jsx-a11y/heading-has-content
+    <h1
+      ref={forwardRef}
+      id={id ?? context?.dialogLabelId}
+      className={clsx(className, classes.Title)}
+      {...rest}
+      data-component="Dialog.Title"
+    />
+  )
 })
 Title.displayName = 'Dialog.Title'
 
@@ -486,7 +509,14 @@ const Footer = React.forwardRef<HTMLDivElement, StyledFooterProps>(function Foot
 }) as PolymorphicForwardRefComponent<'div', StyledFooterProps>
 Footer.displayName = 'Dialog.Footer'
 
-const Buttons: React.FC<React.PropsWithChildren<{buttons: DialogButtonProps[]}>> = ({buttons}) => {
+const Buttons: React.FC<
+  React.PropsWithChildren<{
+    /**
+     * The buttons to render in the Dialog footer.
+     */
+    buttons: DialogButtonProps[]
+  }>
+> = ({buttons}) => {
   const providedButtonRef = buttons.find(button => button.autoFocus)?.ref
   const autoFocusRef = useRef<HTMLButtonElement>(null)
   const mergedRef = useMergedRefs(autoFocusRef, providedButtonRef)
@@ -523,10 +553,19 @@ const Buttons: React.FC<React.PropsWithChildren<{buttons: DialogButtonProps[]}>>
   )
 }
 
-const CloseButton: React.FC<React.PropsWithChildren<{onClose: () => void; onKeyDown?: React.KeyboardEventHandler}>> = ({
-  onClose,
-  onKeyDown,
-}) => {
+const CloseButton: React.FC<
+  React.PropsWithChildren<{
+    /**
+     * Callback for closing the Dialog
+     */
+    onClose: () => void
+
+    /**
+     * Handle key presses on the close button.
+     */
+    onKeyDown?: React.KeyboardEventHandler
+  }>
+> = ({onClose, onKeyDown}) => {
   return (
     <IconButton
       icon={XIcon}

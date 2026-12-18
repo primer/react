@@ -25,7 +25,6 @@ const unsupportedPatterns = [
   'src/SelectPanel/SelectPanel.tsx',
   'src/Skeleton/SkeletonBox.figma.tsx',
   'src/TreeView/TreeView.features.stories.tsx',
-  'src/TreeView/TreeView.tsx',
   'src/deprecated/utils/create-slots.tsx',
   'src/experimental/SelectPanel2/SelectPanel.tsx',
   'src/experimental/UnderlinePanels/UnderlinePanels.test.tsx',

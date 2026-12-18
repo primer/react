@@ -2,10 +2,13 @@
 
 ## Status
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | 🚧     |
+| Stage          | State                |
+| -------------- | -------------------- |
+| Status         | Accepted ✅          |
+| Implementation | Adoption awaiting ⏸️ |
+
+> [!NOTE]
+> The decision still applies. Some examples use the `sx` prop, which v38.0.0 removed ([#7032](https://github.com/primer/react/pull/7032)). Read them as illustrations of composition, and use `className` with CSS Modules for style overrides; see [Authoring CSS](../authoring-css.md).
 
 <br/>
 

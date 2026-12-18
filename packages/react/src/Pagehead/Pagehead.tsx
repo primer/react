@@ -10,6 +10,11 @@ const Pagehead = ({as: BaseComponent = 'div', className, ...rest}: PageheadProps
  * @deprecated
  */
 export type PageheadProps = React.ComponentPropsWithoutRef<'div'> & {
+  /**
+   * Sets the underlying HTML tag for the component
+   *
+   * @default 'div'
+   */
   as?: React.ElementType
 }
 export default Pagehead

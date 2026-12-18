@@ -1,21 +1,20 @@
+import preview from '../../.storybook/preview'
 import Link from '../Link'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import type {ComponentProps} from '../utils/types'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Link> & {text: string}}>().meta({
   title: 'Components/Link',
   component: Link,
-} as Meta<ComponentProps<typeof Link> & {text: string}>
+})
 
-export const Playground: StoryFn<ComponentProps<typeof Link> & {text: string}> = ({text, ...args}) => (
-  <Link {...args}>{text}</Link>
-)
+export const Playground = meta.story({
+  render: ({text, ...args}) => <Link {...args}>{text}</Link>,
+  args: {
+    text: 'Link',
+    href: '#',
+    muted: false,
+    inline: false,
+  },
+})
 
-Playground.args = {
-  text: 'Link',
-  href: '#',
-  muted: false,
-  inline: false,
-}
-
-export const Default = () => <Link href="#">Links are great</Link>
+export const Default = meta.story(() => <Link href="#">Links are great</Link>)

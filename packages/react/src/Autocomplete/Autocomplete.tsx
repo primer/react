@@ -46,7 +46,14 @@ const reducer = (state: State, action: Action) => {
   }
 }
 
-const Autocomplete: FCWithSlotMarker<React.PropsWithChildren<{id?: string}>> = ({children, id: idProp}) => {
+const Autocomplete: FCWithSlotMarker<
+  React.PropsWithChildren<{
+    /**
+     * May be used to customize how the ID is set on the text input to be used by ARIA attributes on related elements.
+     */
+    id?: string
+  }>
+> = ({children, id: idProp}) => {
   const activeDescendantRef = useRef<HTMLElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)

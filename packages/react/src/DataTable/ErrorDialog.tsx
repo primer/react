@@ -3,18 +3,19 @@ import {ConfirmationDialog} from '../ConfirmationDialog/ConfirmationDialog'
 
 export type TableErrorDialogProps = React.PropsWithChildren<{
   /**
-   * Provide an optional title for the dialog
+   * The title of the dialog. This is usually a short description of the error.
+   *
    * @default 'Error'
    */
   title?: string
 
   /**
-   * Provide an optional handler to be called when the user confirms to retry
+   * Event handler called when the user clicks the retry button.
    */
   onRetry?: () => void
 
   /**
-   * Provide an optional handler to be called when the user dismisses the dialog
+   * Event handler called when the dialog is dismissed.
    */
   onDismiss?: () => void
 }>

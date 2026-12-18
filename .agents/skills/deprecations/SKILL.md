@@ -24,6 +24,7 @@ Use this skill when a task involves marking a public Primer React API as depreca
 
 - If the deprecated component has a docs page or JSON-backed docs content that supports deprecation guidance, add or update the deprecation guidance and recommended alternative.
 - Follow `contributor-docs/deprecating-components.md`.
+- When consumers should switch to a replacement or otherwise update their code, use the [migration-docs skill](../migration-docs/SKILL.md) to add a bundled guide.
 
 ### Versioning
 

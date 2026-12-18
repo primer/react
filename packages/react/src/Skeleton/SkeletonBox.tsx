@@ -5,7 +5,11 @@ import classes from './SkeletonBox.module.css'
 import skeletonClasses from './skeleton.module.css'
 
 export type SkeletonBoxProps = {
-  /** Height of the skeleton "box". Accepts any valid CSS `height` value. */
+  /**
+   * Height of the skeleton "box". Accepts any valid CSS `height` value.
+   *
+   * @default '1rem'
+   */
   height?: CSSProperties['height']
   /** Width of the skeleton "box". Accepts any valid CSS `width` value. */
   width?: CSSProperties['width']

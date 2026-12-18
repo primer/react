@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useCallback, useEffect, useState, type JSX} from 'react'
+import {useCallback, useEffect, useRef, useState, type JSX} from 'react'
 import type {OverlayProps} from '../Overlay'
 import Overlay from '../Overlay'
 import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
@@ -8,7 +8,7 @@ import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate, useRenderForcingRef} from '../hooks'
 import {useId} from '../hooks/useId'
-import type {AnchorPosition, PositionSettings} from '@primer/behaviors'
+import type {AnchorPosition, AnchorSide, PositionSettings} from '@primer/behaviors'
 import {type ResponsiveValue} from '../hooks/useResponsiveValue'
 import {IconButton, type IconButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
@@ -17,41 +17,39 @@ import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
 import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
+import {animateOverlay} from '../internal/animateOverlay'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
-   * A custom function component used to render the anchor element.
-   * Will receive the selected text as `children` prop when an item is activated.
+   * A custom function component used to render the anchor element. When `renderAnchor` is `null`, `anchorRef` is required.
    */
   renderAnchor: <T extends Omit<React.HTMLAttributes<HTMLElement>, 'aria-label' | 'aria-labelledby'>>(
     props: T,
   ) => JSX.Element
 
   /**
-   * An override to the internal ref that will be spread on to the renderAnchor
+   * An override to the internal ref spread on to the anchor and used to position the overlay. When `renderAnchor` is `null`, use it to position the overlay against an anchor rendered elsewhere.
    */
   anchorRef?: React.RefObject<HTMLElement | null>
 
   /**
-   * An override to the internal id that will be spread on to the renderAnchor
+   * An override to the internal id that is passed to the anchor.
    */
   anchorId?: string
 }
 
 interface AnchoredOverlayPropsWithoutAnchor {
   /**
-   * A custom function component used to render the anchor element.
-   * When renderAnchor is null, an anchorRef is required.
+   * A custom function component used to render the anchor element. When `renderAnchor` is `null`, `anchorRef` is required.
    */
   renderAnchor: null
 
   /**
-   * An override to the internal renderAnchor ref that will be used to position the overlay.
-   * When renderAnchor is null this can be used to make an anchor that is detached from ActionMenu.
+   * An override to the internal ref spread on to the anchor and used to position the overlay. When `renderAnchor` is `null`, use it to position the overlay against an anchor rendered elsewhere.
    */
   anchorRef: React.RefObject<HTMLElement | null>
   /**
-   * An override to the internal id that will be spread on to the renderAnchor
+   * An override to the internal id that is passed to the anchor.
    */
   anchorId?: string
 }
@@ -62,7 +60,7 @@ export type AnchoredOverlayWrapperAnchorProps =
 
 interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'> {
   /**
-   * Determines whether the overlay portion of the component should be shown or not
+   * Determines whether the overlay portion of the component should be shown or not.
    */
   open: boolean
 
@@ -82,12 +80,12 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
   overlayProps?: Partial<OverlayProps>
 
   /**
-   * Settings to apply to the Focus Zone on the internal `Overlay` component.
+   * Settings to apply to the focus trap on the internal `Overlay` component.
    */
   focusTrapSettings?: Partial<FocusTrapHookSettings>
 
   /**
-   * Settings to apply to the Focus Zone on the internal `Overlay` component.
+   * Settings to apply to the focus zone on the internal `Overlay` component.
    */
   focusZoneSettings?: Partial<FocusZoneHookSettings>
 
@@ -96,45 +94,57 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
    */
   className?: string
   /**
-   * preventOverflow Optional. The Overlay width will be adjusted responsively if there is not enough space to display the Overlay.
-   * If `preventOverflow` is `true`, the width of the `Overlay` will not be adjusted.
+   * When `false`, the overlay's width is capped so it fits within the viewport.
+   *
+   * @default true
    */
   preventOverflow?: boolean
   /**
    * If true, the overlay will attempt to prevent position shifting when sitting at the top of the anchor.
+   *
+   * @default false
    */
   pinPosition?: boolean
   /**
-   * Optional prop to set variant for narrow screen sizes
+   * Sets the variant for narrow screen sizes. Use `{narrow: 'fullscreen'}` to show the overlay fullscreen on narrow viewports.
+   *
+   * @default {regular: 'anchored', narrow: 'anchored'}
    */
   variant?: ResponsiveValue<'anchored', 'anchored' | 'fullscreen'>
   /**
-   * An override to the internal position that will be used to position the overlay.
+   * Called with the overlay's new position whenever it changes.
    */
   onPositionChange?: ({position}: {position: AnchorPosition}) => void
   /**
-   * Optional prop to display a close button in the overlay.
+   * Displays a close button in the overlay when `variant.narrow` is `'fullscreen'` and `onClose` is provided.
+   *
+   * @default true
    */
   displayCloseButton?: boolean
   /**
    * Props to be spread on the close button in the overlay.
+   *
+   * @default {}
    */
   closeButtonProps?: Partial<IconButtonProps>
   /**
    * When `"popover"`, uses the Popover API only if the CSS anchor positioning feature flag is enabled
-   * and the browser supports native CSS anchor positioning. Has no effect otherwise. Defaults to `"portal"`.
+   * and the browser supports native CSS anchor positioning. Has no effect otherwise.
+   *
+   * @default 'portal'
    */
   renderAs?: 'portal' | 'popover'
   /**
    * Settings for CSS anchor positioning behavior when CSS anchor positioning is active.
    *
    * `fallbackStrategy` controls CSS fallback behavior:
+   *
    * - `"default"`: use built-in CSS fallback rules.
    * - `"none"`: keep the requested side with no CSS fallbacks.
    * - `"opposite-side"`: only allow fallback to the opposite side.
    *
    * `disable`: When `true`, opts this overlay out of native CSS anchor positioning (and the Popover API)
-   *   even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.
+   * even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.
    */
   cssAnchorPositioningSettings?: {fallbackStrategy?: 'default' | 'none' | 'opposite-side'; disable?: boolean}
 }
@@ -208,6 +218,8 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   }
   const [overlayRef, updateOverlayRef] = useRenderForcingRef<HTMLDivElement>()
   const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null)
+  const openingHandledFor = useRef<HTMLElement | null>(null)
+  const visibility = overlayProps?.visibility ?? 'visible'
   const mergedOverlayRef = useMergedRefs(updateOverlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
   const anchorId = useId(externalAnchorId)
 
@@ -292,13 +304,14 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     ...focusTrapSettings,
   })
 
-  const popoverId = useId()
+  const generatedId = useId()
+  const popoverId = overlayProps?.id ?? generatedId
   const popoverTargetProps = shouldRenderAsPopover
     ? reactMajorVersion >= 19
       ? {popoverTarget: popoverId}
       : {popovertarget: popoverId}
     : {}
-  const id = popoverId.replaceAll(':', '_') // popoverId can contain colons which are invalid in CSS custom property names, so we replace them with underscores
+  const id = generatedId.replaceAll(':', '_') // generated IDs can contain colons, which are invalid in CSS custom property names
   const anchorName = `--anchored-overlay-anchor-${id}`
 
   // Manage `anchor-name` on the anchor independently of `open`/`width` so a
@@ -316,12 +329,16 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   }, [cssAnchorPositioning, anchorElement, anchorName])
 
   useEffect(() => {
+    if (!open || visibility === 'hidden') {
+      openingHandledFor.current = null
+    }
     if (!cssAnchorPositioning || !anchorElement) return
 
     const currentOverlay = overlayRef.current
     const resolvedAnchorName = anchorElement.style.getPropertyValue('anchor-name') || anchorName
 
     let pendingPositionFrame: number | null = null
+    let slideAnimation: Animation | undefined
     if (open && currentOverlay) {
       currentOverlay.style.setProperty('position-anchor', resolvedAnchorName)
 
@@ -340,6 +357,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       // does not force a synchronous layout.
       pendingPositionFrame = requestAnimationFrame(() => {
         pendingPositionFrame = null
+        currentOverlay.style.removeProperty('--anchored-overlay-top-override')
         const fallbackWidth = width ? parseInt(widthMap[width]) : parseInt(widthMap.small)
         const result = getDefaultPosition(anchorElement, currentOverlay, fallbackWidth)
 
@@ -360,6 +378,17 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         } else {
           currentOverlay.style.removeProperty('--anchored-overlay-top-override')
         }
+
+        if (openingHandledFor.current !== currentOverlay && getComputedStyle(currentOverlay).visibility === 'visible') {
+          // Repositioning must not replay an opening, even when its motion was skipped.
+          openingHandledFor.current = currentOverlay
+          // Measure after all placement writes (including CSS fallback flips), before applying a transform.
+          const anchorSide = getResolvedAnchorSide(
+            anchorElement.getBoundingClientRect(),
+            currentOverlay.getBoundingClientRect(),
+          )
+          slideAnimation = animateOverlay(currentOverlay, anchorSide)
+        }
       })
 
       // Only call showPopover when shouldRenderAsPopover is enabled
@@ -376,6 +405,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
 
     return () => {
       if (pendingPositionFrame !== null) cancelAnimationFrame(pendingPositionFrame)
+      slideAnimation?.cancel()
       // The overlay may no longer be in the DOM at this point, so we need to check for its presence before trying to update it.
       if (currentOverlay) {
         currentOverlay.style.removeProperty('position-anchor')
@@ -388,6 +418,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     cssAnchorPositioning,
     shouldRenderAsPopover,
     open,
+    visibility,
     anchorElement,
     overlayElement,
     id,
@@ -465,6 +496,19 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       ) : null}
     </>
   )
+}
+
+function getResolvedAnchorSide(anchor: DOMRect, overlay: DOMRect): AnchorSide | undefined {
+  if (!anchor.width || !anchor.height || !overlay.width || !overlay.height) return
+
+  const vertical =
+    overlay.top >= anchor.bottom ? 'outside-bottom' : overlay.bottom <= anchor.top ? 'outside-top' : undefined
+  const horizontal =
+    overlay.left >= anchor.right ? 'outside-right' : overlay.right <= anchor.left ? 'outside-left' : undefined
+
+  // Fullscreen/overlapping surfaces and diagonally separated rectangles have no unambiguous anchor side.
+  if (vertical && horizontal) return
+  return vertical ?? horizontal
 }
 
 function getDefaultPosition(

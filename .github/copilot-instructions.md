@@ -2,6 +2,24 @@
 
 **ALWAYS reference these instructions first and fallback to search or bash commands only when you encounter unexpected information that does not match the info here.**
 
+## Shared authoring and review rules
+
+Read the applicable files in `.github/instructions/` before authoring or reviewing
+changes. Apply the same rules in both roles. Limit findings to concrete impact
+from introduced or expanded behavior and contracts, not unrelated migration debt.
+
+- Use `component-review.instructions.md` for component contracts and internal module placement.
+- Use `typescript-react.instructions.md` for behavior and regression tests, and `polymorphic-components.instructions.md` for `as` typing.
+- Use `general-coding.instructions.md` for reference checks after renames or status changes.
+- Use `changeset-files.instructions.md` for release notes and `adr.instructions.md` for ADR structure and status changes.
+- For script reviews, use `script-review.instructions.md` to distinguish concrete failures from speculative hardening.
+
+Before pushing, run a review subagent on the complete branch diff against the
+intended base, including uncommitted changes. Give it the same applicable
+instruction files. Address concrete findings before pushing. If review subagents
+are unavailable, report that limitation; do not claim an independent review.
+This step does not authorize a push.
+
 ## User feedback on skills
 
 - When a user explicitly corrects guidance from an active skill or requests a conflicting approach, point out the difference and ask whether it is a one-off exception or a lasting change
@@ -19,7 +37,6 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 - `examples/`: Example applications (nextjs, theming, codesandbox) demonstrating design system usage
 - `packages/react/`: Primary package containing all React components and main development workspace
 - `packages/mcp/`: Model Context Protocol server for AI tools integration
-- `packages/styled-react/`: Legacy styled-components package (being migrated from)
 - `script/`: Repository-wide build and utility scripts
 - `contributor-docs/`: Contributing guidelines, testing docs, and Architecture Decision Records (ADRs)
 
@@ -58,7 +75,7 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 **Linting and formatting:**
 
 - `npm run lint` -- lints JavaScript/TypeScript/Markdown. Takes 73 seconds.
-- `npm run lint:fix` -- auto-fixes linting issues where possible
+- `npm run lint:fix` -- auto-fixes linting issues where possible and prunes stale entries from `eslint-suppressions.json`
 - `npm run lint:css` -- lints CSS files using Stylelint. Takes 6 seconds.
 - `npm run lint:css:fix` -- auto-fixes CSS linting issues
 - `npm run format` -- formats code using Prettier
@@ -155,7 +172,17 @@ npm run lint:fix        # Auto-fix linting issues
 
 ## Storybook
 
-When working on UI components, always use the `primer-storybook` MCP tools to access Storybook's component and documentation knowledge before answering or taking any action. Reference the `.agent/skills/storybook/SKILL.md` file for detailed instructions on using the Storybook MCP effectively and accurately.
+When working on Storybook-backed UI changes, use the official Storybook skills in this order:
+
+1. `/component-docs`: look up existing components, props, and usage examples before editing.
+2. `/write-stories`: write stories for each component created or changed.
+3. `/ui-review`: tell the user how to review visible changes with this skill.
+
+For local Storybook commands and preview-server details, use `.agents/skills/storybook/SKILL.md`.
+
+Storybook's `tools test run` command requires `@storybook/addon-vitest`, which is not configured in this repository. Use the existing unit, accessibility, and visual test workflows instead.
+
+Use `npx --no-install` for local Storybook commands when their packages are installed. Use CFS only when acquiring new packages.
 
 **Story conventions:**
 
@@ -189,5 +216,5 @@ When building, modifying, or wrapping compound components that use child-compone
 When creating a pull request, you MUST:
 
 1. Use the template in `.github/pull_request_template.md` to structure the PR description. Read the template file, fill in all sections appropriately, and include it in the PR body.
-2. Include a changeset file in the PR if the change affects the published package (bug fix, new feature, breaking change, etc.). Create a `.changeset/<descriptive-name>.md` file with the appropriate semver bump type. Reference the `changesets` skill (`.agent/skills/changesets/SKILL.md`) for detailed guidance on file format, choosing the correct bump type, and when a changeset can be skipped.
+2. Include a changeset file in the PR if the change affects the published package (bug fix, new feature, breaking change, etc.). Create a `.changeset/<descriptive-name>.md` file with the appropriate semver bump type. Reference the `changesets` skill (`.agents/skills/changesets/SKILL.md`) for detailed guidance on file format, choosing the correct bump type, and when a changeset can be skipped.
 3. If no changeset is needed (docs-only, test-only, CI/infra changes), add the `skip changeset` label to the pull request to bypass the CI changeset check.

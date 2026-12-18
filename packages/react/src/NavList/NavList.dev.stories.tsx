@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {within, userEvent} from 'storybook/test'
 import React from 'react'
 import {PageLayout} from '../PageLayout'
@@ -6,51 +6,50 @@ import {NavList} from './NavList'
 import {ArrowRightIcon, ArrowLeftIcon, BookIcon, FileDirectoryIcon, SyncIcon, CheckIcon} from '@primer/octicons-react'
 import classes from './NavList.dev.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/NavList/Dev',
   component: NavList,
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export const WithBadExampleOfSubNavAndTrailingAction = () => {
-  return (
-    <PageLayout>
-      <PageLayout.Pane position="start">
-        <NavList>
-          <NavList.Item>
-            <NavList.LeadingVisual>
-              <FileDirectoryIcon />
-            </NavList.LeadingVisual>
-            Item 1
-            <NavList.TrailingAction label="Expand sidebar" icon={ArrowLeftIcon} />
-          </NavList.Item>
-          <NavList.Item>
-            Item 2
-            <NavList.TrailingAction as="a" href="#" label="Some action" icon={ArrowRightIcon} />
-          </NavList.Item>
-          <NavList.Item>
-            Item 3
-            <NavList.TrailingAction label="This is not supported and should not render!!!!!" icon={BookIcon} />
-            <NavList.SubNav>
-              <NavList.Item href="#">
-                Sub item 1
-                <NavList.TrailingAction label="Another action" icon={BookIcon} />
-              </NavList.Item>
-            </NavList.SubNav>
-          </NavList.Item>
-        </NavList>
-      </PageLayout.Pane>
-    </PageLayout>
-  )
-}
+export const WithBadExampleOfSubNavAndTrailingAction = meta.story({
+  render: () => {
+    return (
+      <PageLayout>
+        <PageLayout.Pane position="start">
+          <NavList>
+            <NavList.Item>
+              <NavList.LeadingVisual>
+                <FileDirectoryIcon />
+              </NavList.LeadingVisual>
+              Item 1
+              <NavList.TrailingAction label="Expand sidebar" icon={ArrowLeftIcon} />
+            </NavList.Item>
+            <NavList.Item>
+              Item 2
+              <NavList.TrailingAction as="a" href="#" label="Some action" icon={ArrowRightIcon} />
+            </NavList.Item>
+            <NavList.Item>
+              Item 3
+              <NavList.TrailingAction label="This is not supported and should not render!!!!!" icon={BookIcon} />
+              <NavList.SubNav>
+                <NavList.Item href="#">
+                  Sub item 1
+                  <NavList.TrailingAction label="Another action" icon={BookIcon} />
+                </NavList.Item>
+              </NavList.SubNav>
+            </NavList.Item>
+          </NavList>
+        </PageLayout.Pane>
+      </PageLayout>
+    )
+  },
+  name: 'With SubNav and Trailing Action (Bad example, do not copy)',
+})
 
-WithBadExampleOfSubNavAndTrailingAction.storyName = 'With SubNav and Trailing Action (Bad example, do not copy)'
-
-export default meta
-
-export const WithGroupTitleAndHeading = () => (
+export const WithGroupTitleAndHeading = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -71,7 +70,7 @@ export const WithGroupTitleAndHeading = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
 /**
  * A collapsed parent item whose sub-nav contains the current item shows an
@@ -80,35 +79,36 @@ export const WithGroupTitleAndHeading = () => (
  * active styling for visual regression coverage. This exercises the CSS that
  * replaced `:has(~ .SubGroup [data-active])` with the parent's `data-active`.
  */
-export const CollapsedSubNavWithCurrentItem = () => (
-  <PageLayout>
-    <PageLayout.Pane position="start">
-      <NavList>
-        <NavList.Item href="#">Item 1</NavList.Item>
-        <NavList.Item>
-          Item with current sub-item
-          <NavList.SubNav>
-            <NavList.Item href="#" aria-current="page">
-              Current sub-item
-            </NavList.Item>
-            <NavList.Item href="#">Other sub-item</NavList.Item>
-          </NavList.SubNav>
-        </NavList.Item>
-        <NavList.Item href="#">Item 3</NavList.Item>
-      </NavList>
-    </PageLayout.Pane>
-    <PageLayout.Content></PageLayout.Content>
-  </PageLayout>
-)
+export const CollapsedSubNavWithCurrentItem = meta.story({
+  render: () => (
+    <PageLayout>
+      <PageLayout.Pane position="start">
+        <NavList>
+          <NavList.Item href="#">Item 1</NavList.Item>
+          <NavList.Item>
+            Item with current sub-item
+            <NavList.SubNav>
+              <NavList.Item href="#" aria-current="page">
+                Current sub-item
+              </NavList.Item>
+              <NavList.Item href="#">Other sub-item</NavList.Item>
+            </NavList.SubNav>
+          </NavList.Item>
+          <NavList.Item href="#">Item 3</NavList.Item>
+        </NavList>
+      </PageLayout.Pane>
+      <PageLayout.Content></PageLayout.Content>
+    </PageLayout>
+  ),
+  name: 'Collapsed SubNav With Current Item',
+  play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+    const canvas = within(canvasElement)
+    const parentButton = await canvas.findByRole('button', {name: /Item with current sub-item/i})
+    await userEvent.click(parentButton)
+  },
+})
 
-CollapsedSubNavWithCurrentItem.storyName = 'Collapsed SubNav With Current Item'
-CollapsedSubNavWithCurrentItem.play = async ({canvasElement}: {canvasElement: HTMLElement}) => {
-  const canvas = within(canvasElement)
-  const parentButton = await canvas.findByRole('button', {name: /Item with current sub-item/i})
-  await userEvent.click(parentButton)
-}
-
-export const PreserveAnimationOnSiblingUpdate = () => {
+export const PreserveAnimationOnSiblingUpdate = meta.story(() => {
   const [siblingWorking, setSiblingWorking] = React.useState(false)
   const updateSibling = () => setSiblingWorking(working => !working)
 
@@ -150,4 +150,4 @@ export const PreserveAnimationOnSiblingUpdate = () => {
       </PageLayout.Content>
     </PageLayout>
   )
-}
+})

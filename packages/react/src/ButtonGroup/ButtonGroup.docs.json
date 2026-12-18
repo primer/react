@@ -23,6 +23,14 @@
   "importPath": "@primer/react",
   "props": [
     {
+      "name": "role",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
       "name": "ref",
       "type": "React.RefObject<HTMLDivElement>"
     }

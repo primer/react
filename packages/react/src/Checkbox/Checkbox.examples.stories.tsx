@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import {useRef, useState} from 'react'
 import Checkbox from '../Checkbox'
@@ -5,11 +6,11 @@ import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {action} from 'storybook/actions'
 import FormControl from '../FormControl'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Checkbox/Examples',
-}
+})
 
-export const Controlled = () => {
+export const Controlled = meta.story(() => {
   const [isChecked, setChecked] = useState<boolean>(false)
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -25,9 +26,9 @@ export const Controlled = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const Uncontrolled = () => {
+export const Uncontrolled = meta.story(() => {
   const checkboxRef = useRef<HTMLInputElement | null>(null)
 
   useLayoutEffect(() => {
@@ -44,4 +45,4 @@ export const Uncontrolled = () => {
       </FormControl>
     </form>
   )
-}
+})

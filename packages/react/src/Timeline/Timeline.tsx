@@ -3,7 +3,26 @@ import React from 'react'
 import classes from './Timeline.module.css'
 import type {TimelineBadgeVariants} from './constants'
 
-type StyledTimelineProps = {clipSidebar?: boolean | 'start' | 'end' | 'both'; className?: string}
+type StyledTimelineProps = {
+  /**
+   * Clips the start, end, or both ends (`true` or `'both'`) of the timeline.
+   * When `showTrailingConnector` is set, the line already starts at the first
+   * badge, so `start` has no extra effect, and `end` removes the space and
+   * line below the last badge even if `showTrailingConnector` is `true`.
+   */
+  clipSidebar?: boolean | 'start' | 'end' | 'both'
+  /**
+   * Draws each item's line from its badge to the next badge, past any
+   * comments. Before a `Timeline.Break` the line runs down to the separator,
+   * then starts again at the next badge. Also controls the line after the
+   * last badge: `true` extends it past the last item's comment to the bottom
+   * of that item, `false` stops it at the last badge. When omitted, the line
+   * runs through every item as before.
+   */
+  showTrailingConnector?: boolean
+  /** Class name for custom styling */
+  className?: string
+}
 
 export type TimelineProps = StyledTimelineProps & Omit<React.ComponentPropsWithoutRef<'ol'>, 'role'>
 
@@ -13,26 +32,36 @@ function resolveClipSidebar(clipSidebar: TimelineProps['clipSidebar']): string |
   return undefined
 }
 
-const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>(({clipSidebar, className, ...props}, forwardRef) => {
-  const resolvedClipSidebar = resolveClipSidebar(clipSidebar)
+const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>(
+  ({clipSidebar, showTrailingConnector, className, ...props}, forwardRef) => {
+    const resolvedClipSidebar = resolveClipSidebar(clipSidebar)
 
-  return (
-    // Explicit role restores list semantics in Safari/VoiceOver, which strips
-    // them when list-style: none is applied (WebKit intentional behaviour).
-    // eslint-disable-next-line jsx-a11y/no-redundant-roles
-    <ol
-      {...props}
-      role="list"
-      className={clsx(className, classes.Timeline)}
-      ref={forwardRef}
-      data-clip-sidebar={resolvedClipSidebar}
-    />
-  )
-})
+    return (
+      // Explicit role restores list semantics in Safari/VoiceOver, which strips
+      // them when list-style: none is applied (WebKit intentional behaviour).
+      // eslint-disable-next-line jsx-a11y/no-redundant-roles
+      <ol
+        {...props}
+        role="list"
+        className={clsx(className, classes.Timeline)}
+        ref={forwardRef}
+        data-clip-sidebar={resolvedClipSidebar}
+        // Leaving the prop out keeps the original continuous line, so only
+        // timelines that set it get badge-to-badge connectors.
+        data-trailing-connector={showTrailingConnector}
+      />
+    )
+  },
+)
 
 Timeline.displayName = 'Timeline'
 
-type StyledTimelineItemProps = {condensed?: boolean; className?: string}
+type StyledTimelineItemProps = {
+  /** Reduces vertical padding and removes background from an item's badge. */
+  condensed?: boolean
+  /** Class name for custom styling */
+  className?: string
+}
 
 /**
  * @deprecated Use the `TimelineItemProps` type instead
@@ -59,7 +88,9 @@ TimelineItem.displayName = 'TimelineItem'
 export type TimelineBadgeVariant = (typeof TimelineBadgeVariants)[number]
 
 export type TimelineBadgeProps = {
+  /** Content of the badge, typically an `Octicon`. */
   children?: React.ReactNode
+  /** Class name for custom styling */
   className?: string
   /** The color variant of the badge */
   variant?: TimelineBadgeVariant

@@ -8,6 +8,7 @@ export type BranchNameProps<As extends React.ElementType> = PolymorphicProps<
   As,
   'a',
   {
+    /** Class name(s) for custom styling. */
     className?: string
   }
 >

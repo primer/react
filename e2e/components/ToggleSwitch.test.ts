@@ -46,6 +46,24 @@ const stories = [
 ] as const
 
 test.describe('ToggleSwitch', () => {
+  test('Controlled story updates its live status without moving focus @aat', async ({page}) => {
+    await visit(page, {id: 'components-toggleswitch-features--controlled'})
+    const toggle = page.getByRole('button', {name: 'Notifications', exact: true})
+    const status = page.getByRole('status')
+
+    await expect(status).toHaveText('The switch is off')
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+
+    await page.keyboard.press('Space')
+    await expect(status).toHaveText('The switch is on')
+    await expect(toggle).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('The switch is off')
+    await expect(toggle).toBeFocused()
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {

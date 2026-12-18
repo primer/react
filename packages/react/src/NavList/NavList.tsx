@@ -23,6 +23,8 @@ import HeadingComponent from '../Heading'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {asSlot} from '../utils/as-slot'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
+import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
 
 type HeadingLevels = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
@@ -50,8 +52,13 @@ function levelToHeadingTag(level: number): HeadingLevels {
 // NavList
 
 export type NavListProps = {
+  /** The list content: `NavList.Item`, `NavList.Group`, and `NavList.Divider` elements, plus an optional `NavList.Heading`. */
   children: React.ReactNode
-  /** Disable the gap between items when the item gap feature is enabled. */
+  /**
+   * Disable the gap between items when the item gap feature is enabled.
+   *
+   * @default false
+   */
   disableItemGap?: boolean
 } & React.ComponentProps<'nav'>
 
@@ -93,9 +100,17 @@ Root.displayName = 'NavList'
 // NavList.Heading
 
 export type NavListHeadingProps = {
-  /** Semantic heading level for the NavList. Also sets the default level for child group headings, which render one level deeper. */
+  /**
+   * Semantic heading level for the NavList. Also sets the default level for child group headings, which render one level deeper (h3 under an h2, h4 under an h3). Constrained to h2/h3 so the hierarchy stays shallow.
+   *
+   * @default 'h2'
+   */
   as?: NavListHeadingLevels
-  /** Visually hide the heading while keeping it available to assistive technology. */
+  /**
+   * Visually hide the heading while keeping it available to assistive technology and as the accessible name for the `nav` landmark.
+   *
+   * @default false
+   */
   visuallyHidden?: boolean
 } & React.ComponentPropsWithoutRef<'h2'>
 
@@ -130,24 +145,39 @@ Heading.__SLOT__ = Symbol('NavList.Heading')
 // ----------------------------------------------------------------------------
 // NavList.Item
 
+type NavListItemOwnProps = {
+  /** The item's content, including its label, visuals, `NavList.TrailingAction`, and an optional `NavList.SubNav`. */
+  children: React.ReactNode
+  /** The open state of the item when it is initially rendered if the item has a SubNav. */
+  defaultOpen?: boolean
+  /**
+   * The URL that the item navigates to. `href` is passed to the underlying `<a>` element. If `as` is specified, the component may need different props. If the item contains a sub-nav, the item is rendered as a `<button>` and `href` is ignored.
+   */
+  href?: string
+  /**
+   * Set `aria-current` to `"page"` to indicate that the item represents the current page. Set `aria-current` to `"location"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current).
+   *
+   * @default false
+   */
+  'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
+  /** Text to explain why this item is currently inactive and cannot be activated. */
+  inactiveText?: string
+  /** Text shown in a tooltip when the item is hovered or focused. */
+  tooltipText?: string
+}
+
 export type NavListItemProps<As extends React.ElementType = React.ElementType> = PolymorphicProps<
   As,
   'a',
-  {
-    children: React.ReactNode
-    defaultOpen?: boolean
-    href?: string
-    'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
-    inactiveText?: string
-    tooltipText?: string
-  }
+  NavListItemOwnProps
 >
 
-const ItemComponent = fixedForwardRef(
+const ItemComponent: StringClassNamePolymorphicComponent<'a', NavListItemOwnProps> = fixedForwardRef(
   <As extends React.ElementType = 'a'>(
     {'aria-current': ariaCurrent, children, defaultOpen, tooltipText, as: Component, ...props}: NavListItemProps<As>,
     ref: React.ForwardedRef<unknown>,
   ) => {
+    useFunctionClassNameWarning('NavList.Item', props.className)
     const {depth} = React.useContext(SubNavContext)
 
     // Extract SubNav from children; useSlots also returns `rest` with TrailingAction filtered out.
@@ -292,6 +322,7 @@ function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, tooltipTe
 // NavList.SubNav
 
 export type NavListSubNavProps = {
+  /** The nested `NavList.Item` elements. */
   children: React.ReactNode
 }
 
@@ -307,9 +338,10 @@ const SubNav = React.forwardRef<HTMLUListElement, NavListSubNavProps>(({children
   }
 
   if (depth > 3) {
-    // TODO: write a more informative error message that directs people to rethink their IA
     // eslint-disable-next-line no-console
-    console.error('NavList.SubNav only supports four levels of nesting')
+    console.error(
+      'NavList.SubNav only supports four levels of nesting. Consider flattening your navigation hierarchy or rethinking your information architecture.',
+    )
     return null
   }
 
@@ -369,8 +401,18 @@ TrailingAction.displayName = 'NavList.TrailingAction'
 // NavList.Group
 
 export type NavListGroupProps = React.HTMLAttributes<HTMLLIElement> & {
+  /** A related set of `NavList.Item` elements. */
   children: React.ReactNode
+  /**
+   * The text that gets rendered as the group's heading. Alternatively, you can pass the `NavList.GroupHeading` component as a child of `NavList.Group`.
+   * If both `title` and `NavList.GroupHeading` are passed, `NavList.GroupHeading` will be rendered as the heading.
+   */
   title?: string
+  /**
+   * Whether to hide the divider that is rendered before the group.
+   *
+   * @default false
+   */
   hideDivider?: boolean
 }
 
@@ -439,9 +481,25 @@ type GroupItem = {
 } & Omit<NavListItemProps, 'children'>
 
 export type NavListGroupExpandProps = {
+  /**
+   * Text of the button that shows more items. It is also the button's accessible name.
+   *
+   * @default 'Show more'
+   */
   label?: string
+  /**
+   * The total number of pages, used to calculate the number of items to show at a given time. When `0`, all items are shown on the first click.
+   *
+   * @default 0
+   */
   pages?: number
+  /**
+   * The items to render in the group. Each item takes `text`, optional `leadingVisual`, `trailingVisual`, and `trailingAction`, plus any `NavList.Item` props.
+   */
   items: GroupItem[]
+  /**
+   * A function that returns a ReactNode to render for each item. If this is not provided, each item renders as a `NavList.Item`.
+   */
   renderItem?: (item: GroupItem) => React.ReactNode
 }
 

@@ -1,0 +1,8 @@
+{
+  "name": "NestedComponent",
+  "props": [{"name": "bar", "derive": true}],
+  "subcomponents": [
+    {"name": "NestedComponent.SubComponent", "props": [{"name": "foo", "derive": true}]},
+    {"name": "NestedComponent.SubComponent2", "props": [{"name": "baz", "type": "number", "description": "Authored"}]}
+  ]
+}

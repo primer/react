@@ -17,13 +17,17 @@
   "importPath": "@primer/react",
   "props": [
     {
+      "name": "className",
+      "derive": true
+    },
+    {
       "name": "ref",
       "type": "React.RefObject<HTMLAnchorElement>"
     },
     {
       "name": "as",
-      "type": "React.ElementType",
-      "defaultValue": "\"a\""
+      "derive": true,
+      "defaultValue": "'a'"
     }
   ],
   "subcomponents": []

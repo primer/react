@@ -10,6 +10,8 @@ import {useResizeObserver} from '../hooks/useResizeObserver'
 import {useOnEscapePress} from '../hooks/useOnEscapePress'
 import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
 import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphic'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
+import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
 
 export type BreadcrumbsProps = React.PropsWithChildren<{
   /**
@@ -21,12 +23,14 @@ export type BreadcrumbsProps = React.PropsWithChildren<{
    * By default all overflowing crumbs will "wrap" in the given space taking up extra height.
    * In the "menu" option we'll see the overflowing crumbs as part of a menu like dropdown instead of the root breadcrumb.
    * In "menu-with-root" we see that instead of the root, the menu button will take the place of the next breadcrumb.
+   * @default 'wrap'
    */
   overflow?: 'wrap' | 'menu' | 'menu-with-root'
   /**
    * Controls the visual variant of the breadcrumbs.
    * By default, the breadcrumbs will have a normal appearance.
    * In the "spacious" option, the breadcrumbs will have increased padding and a more relaxed layout.
+   * @default 'normal'
    */
   variant?: 'normal' | 'spacious'
   /**
@@ -365,22 +369,26 @@ const ItemSeparator = () => {
   )
 }
 
-type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = PolymorphicProps<
-  As,
-  'a',
-  {
-    to?: To
-    selected?: boolean
-  }
->
+type BreadcrumbsItemOwnProps = {
+  /** Used when the item is rendered using a component like React Router's `Link`. The path to navigate to. */
+  to?: To
+  /**
+   * Whether this item represents the current page. Sets `aria-current="page"` for accessibility.
+   * @default false
+   */
+  selected?: boolean
+}
 
-const BreadcrumbsItem = fixedForwardRef(
+type StyledBreadcrumbsItemProps<As extends React.ElementType = 'a'> = PolymorphicProps<As, 'a', BreadcrumbsItemOwnProps>
+
+const BreadcrumbsItem: StringClassNamePolymorphicComponent<'a', BreadcrumbsItemOwnProps> = fixedForwardRef(
   <As extends React.ElementType = 'a'>(
     props: StyledBreadcrumbsItemProps<As>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ref: ForwardedRef<any>,
   ) => {
     const {as: Component = 'a', selected, className, ...rest} = props
+    useFunctionClassNameWarning('Breadcrumbs.Item', className)
     return (
       <Component
         className={clsx(className, classes.Item, selected && 'selected')}

@@ -1,16 +1,16 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import TabNav from './TabNav'
 import type {ComponentProps} from '../utils/types'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof TabNav>}>().meta({
   title: 'Deprecated/Components/TabNav/Features',
   component: TabNav,
   subcomponents: {
     'TabNav.Link': TabNav.Link,
   },
-} as Meta<ComponentProps<typeof TabNav>>
+})
 
-export const Selected = () => (
+export const Selected = meta.story(() => (
   <TabNav aria-label="Main">
     <TabNav.Link href="#">Home</TabNav.Link>
     <TabNav.Link href="#" selected>
@@ -18,4 +18,4 @@ export const Selected = () => (
     </TabNav.Link>
     <TabNav.Link href="#">Support</TabNav.Link>
   </TabNav>
-)
+))

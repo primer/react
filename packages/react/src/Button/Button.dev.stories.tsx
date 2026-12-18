@@ -1,12 +1,14 @@
+import preview from '../../.storybook/preview'
 import {SearchIcon, TriangleDownIcon, EyeIcon, HeartFillIcon} from '@primer/octicons-react'
+import {useState} from 'react'
 import {Button, IconButton} from '.'
 import {Stack} from '../Stack'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Button/Dev',
-}
+})
 
-export const InvisibleVariants = () => {
+export const InvisibleVariants = meta.story(() => {
   const count = 4
   return (
     <div style={{display: 'flex', flexDirection: 'row', gap: '1rem'}}>
@@ -29,9 +31,9 @@ export const InvisibleVariants = () => {
       <IconButton icon={TriangleDownIcon} variant="invisible" aria-label="Invisible" />
     </div>
   )
-}
+})
 
-export const DisabledButtonVariants = () => {
+export const DisabledButtonVariants = meta.story(() => {
   return (
     <Stack direction="horizontal">
       <Stack align="start">
@@ -84,9 +86,30 @@ export const DisabledButtonVariants = () => {
       </Stack>
     </Stack>
   )
-}
+})
 
-export const LinkVariantWithUnderlinePreference = () => {
+export const LoadingAnnouncement = meta.story(() => {
+  const [isLoading, setIsLoading] = useState(false)
+
+  return (
+    <Stack gap="normal" align="start">
+      <p>
+        With a screen reader running, activate “Export repository”. The button enters its loading state and announces
+        “Exporting repository”. Reset the loading state to repeat the test.
+      </p>
+      <Stack direction="horizontal">
+        <Button loading={isLoading} loadingAnnouncement="Exporting repository" onClick={() => setIsLoading(true)}>
+          Export repository
+        </Button>
+        <Button disabled={!isLoading} onClick={() => setIsLoading(false)}>
+          Reset loading state
+        </Button>
+      </Stack>
+    </Stack>
+  )
+})
+
+export const LinkVariantWithUnderlinePreference = meta.story(() => {
   return (
     <Stack gap="spacious">
       <Stack gap="condensed" align="start" data-a11y-link-underlines="true">
@@ -113,4 +136,4 @@ export const LinkVariantWithUnderlinePreference = () => {
       </Stack>
     </Stack>
   )
-}
+})

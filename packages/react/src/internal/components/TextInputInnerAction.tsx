@@ -12,17 +12,27 @@ export type TextInputActionProps = Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
   'aria-label' | 'size' | 'tooltipDirection'
 > & {
-  /** @deprecated Text input action buttons should only use icon buttons */
+  /**
+   * Content rendered inside the button.
+   *
+   * @deprecated Text input action buttons should only use icon buttons
+   */
   children?: React.ReactNode
   /** Text that appears in a tooltip. If an icon is passed, this is also used as the label used by assistive technologies. */
   ['aria-label']?: string
-  /** Position of tooltip. If no position is passed or defaults to "n" */
+  /**
+   * Sets where the tooltip renders in relation to the button.
+   *
+   * @default 's'
+   */
   tooltipDirection?: 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'
   /** The icon to render inside the button */
   icon?: React.FunctionComponent<React.PropsWithChildren<IconProps>>
   /**
+   * Determines the styles on the button.
+   *
+   * @default 'invisible'
    * @deprecated Text input action buttons should only use the 'invisible' button variant
-   * Determine's the styles on a button one of 'default' | 'primary' | 'invisible' | 'danger'
    */
   variant?: ButtonProps['variant']
 }

@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | 🚧     |
+| Stage          | State                                                                  |
+| -------------- | ---------------------------------------------------------------------- |
+| Status         | Accepted ✅                                                            |
+| Implementation | In progress in [#9058](https://github.com/primer/react/issues/9058) 🚧 |
 
 ## Context
 

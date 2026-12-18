@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import {
   FilterIcon,
   GearIcon,
@@ -7,7 +8,6 @@ import {
   TypographyIcon,
   VersionsIcon,
 } from '@primer/octicons-react'
-import type {Meta} from '@storybook/react-vite'
 import React from 'react'
 import {ActionList} from '../ActionList'
 import {
@@ -18,7 +18,7 @@ import {
 } from '../FilteredActionList'
 import classes from './FilteredActionList.stories.module.css'
 
-const meta: Meta<typeof FilteredActionList> = {
+const meta = preview.meta({
   title: 'Components/FilteredActionList/Features',
   component: FilteredActionList,
   parameters: {
@@ -26,9 +26,7 @@ const meta: Meta<typeof FilteredActionList> = {
       disable: true,
     },
   },
-} satisfies Meta<typeof FilteredActionList>
-
-export default meta
+})
 
 function getColorCircle(color: string) {
   return function ColorCircle() {
@@ -219,7 +217,7 @@ function useBodyLoaderReady() {
   return true
 }
 
-export function MultiSelectWithSelectAll() {
+export const MultiSelectWithSelectAll = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const [selectedIds, setSelectedIds] = React.useState<string[]>(['bug', 'design'])
 
@@ -258,9 +256,9 @@ export function MultiSelectWithSelectAll() {
       />
     </>
   )
-}
+})
 
-export function SingleSelect() {
+export const SingleSelect = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const [selectedId, setSelectedId] = React.useState('bug')
 
@@ -290,9 +288,9 @@ export function SingleSelect() {
       />
     </>
   )
-}
+})
 
-export function RadioSelect() {
+export const RadioSelect = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const [selectedId, setSelectedId] = React.useState('backend')
 
@@ -322,9 +320,9 @@ export function RadioSelect() {
       />
     </>
   )
-}
+})
 
-export function SelectAllSelected() {
+export const SelectAllSelected = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const [selectedIds, setSelectedIds] = React.useState<string[]>(labelItems.map(item => item.id))
 
@@ -363,9 +361,9 @@ export function SelectAllSelected() {
       />
     </>
   )
-}
+})
 
-export function WithDisabledItems() {
+export const WithDisabledItems = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const visibleItems = labelItems
     .filter(item => item.text.toLowerCase().includes(filter.toLowerCase()))
@@ -392,9 +390,9 @@ export function WithDisabledItems() {
       />
     </>
   )
-}
+})
 
-export function WithGroups() {
+export const WithGroups = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const visibleItems = groupedItems.filter(item => item.text?.toLowerCase().includes(filter.toLowerCase()))
 
@@ -415,9 +413,9 @@ export function WithGroups() {
       />
     </>
   )
-}
+})
 
-export function WithNoResultsMessage() {
+export const WithNoResultsMessage = meta.story(() => {
   const [filter, setFilter] = React.useState('archived')
   const visibleItems = labelItems.filter(item => item.text.toLowerCase().includes(filter.toLowerCase()))
   const hasNoResults = visibleItems.length === 0
@@ -449,9 +447,9 @@ export function WithNoResultsMessage() {
       />
     </>
   )
-}
+})
 
-export function DefaultEmptyState() {
+export const DefaultEmptyState = meta.story(() => {
   return (
     <>
       <h1>Default empty state</h1>
@@ -466,9 +464,9 @@ export function DefaultEmptyState() {
       />
     </>
   )
-}
+})
 
-export function CustomItemRendering() {
+export const CustomItemRendering = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const visibleItems = labelItems
     .filter(item => item.text.toLowerCase().includes(filter.toLowerCase()))
@@ -493,9 +491,9 @@ export function CustomItemRendering() {
       />
     </>
   )
-}
+})
 
-export function LoadingInInput() {
+export const LoadingInInput = meta.story(() => {
   const [filter, setFilter] = React.useState('fea')
   const visibleItems = labelItems.filter(item => item.text.toLowerCase().includes(filter.toLowerCase()))
 
@@ -517,9 +515,9 @@ export function LoadingInInput() {
       />
     </>
   )
-}
+})
 
-export function LoadingWithBodySpinner() {
+export const LoadingWithBodySpinner = meta.story(() => {
   const ready = useBodyLoaderReady()
 
   return (
@@ -538,9 +536,9 @@ export function LoadingWithBodySpinner() {
       />
     </>
   )
-}
+})
 
-export function LoadingWithBodySkeleton() {
+export const LoadingWithBodySkeleton = meta.story(() => {
   const ready = useBodyLoaderReady()
 
   return (
@@ -559,9 +557,9 @@ export function LoadingWithBodySkeleton() {
       />
     </>
   )
-}
+})
 
-export function VirtualizedList() {
+export const VirtualizedList = meta.story(() => {
   const [filter, setFilter] = React.useState('')
   const visibleItems = repositoryItems.filter(item => item.text.toLowerCase().includes(filter.toLowerCase()))
 
@@ -581,4 +579,4 @@ export function VirtualizedList() {
       />
     </>
   )
-}
+})

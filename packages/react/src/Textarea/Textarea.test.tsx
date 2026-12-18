@@ -1,5 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import React from 'react'
+import FormControl from '../FormControl'
 import Textarea from '../Textarea'
 import {render, fireEvent, act} from '@testing-library/react'
 import {describe, expect, it, vi, beforeEach, afterEach} from 'vitest'
@@ -202,14 +203,28 @@ describe('Textarea', () => {
       expect(container.textContent).toContain('100 characters remaining')
     })
 
-    it('derives the counter and validation state from a controlled value', async () => {
-      const {rerender, container} = render(<Textarea characterLimit={10} value="Hello" onChange={() => {}} />)
-      expect(container.textContent).toContain('5 characters remaining')
-      await expect.element(page.getByRole('textbox')).toHaveAttribute('aria-invalid', 'false')
+    it('describes an initially over-limit controlled value alongside the caption', async () => {
+      const renderField = (value: string) => (
+        <FormControl>
+          <FormControl.Label>Bio</FormControl.Label>
+          <Textarea characterLimit={10} value={value} onChange={() => {}} />
+          <FormControl.Caption>Keep it concise</FormControl.Caption>
+        </FormControl>
+      )
+      const {rerender, container} = render(renderField('Hello World!'))
+      const textarea = page.getByRole('textbox', {name: 'Bio'})
 
-      rerender(<Textarea characterLimit={10} value="Hello World!" onChange={() => {}} />)
       expect(container.textContent).toContain('2 characters over')
-      await expect.element(page.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'true')
+      await expect
+        .element(textarea)
+        .toHaveAccessibleDescription('You can enter up to 10 characters Keep it concise 2 characters over')
+
+      rerender(renderField('Hello'))
+
+      expect(container.textContent).toContain('5 characters remaining')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'false')
+      await expect.element(textarea).toHaveAccessibleDescription('You can enter up to 10 characters Keep it concise')
     })
 
     it('should update character count on input', async () => {
@@ -253,12 +268,14 @@ describe('Textarea', () => {
       await userEvent.type(textarea, 'This is a very long text')
       expect(container.textContent).toContain('characters over')
       await expect.element(textarea).toHaveAttribute('aria-invalid', 'true')
+      await expect.element(textarea).toHaveAccessibleDescription('You can enter up to 10 characters 14 characters over')
 
       await userEvent.clear(textarea)
       await userEvent.type(textarea, 'Short text')
 
       expect(container.textContent).toContain('characters remaining')
       await expect.element(textarea).toHaveAttribute('aria-invalid', 'false')
+      await expect.element(textarea).toHaveAccessibleDescription('You can enter up to 10 characters')
     })
 
     it('should have aria-describedby pointing to static message', () => {

@@ -1,14 +1,14 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React from 'react'
 import type {ComponentProps} from '../utils/types'
 import Breadcrumbs from './Breadcrumbs'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Breadcrumbs>}>().meta({
   title: 'Components/Breadcrumbs',
   component: Breadcrumbs,
-} as Meta<ComponentProps<typeof Breadcrumbs>>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <Breadcrumbs>
     <Breadcrumbs.Item href="#">Home</Breadcrumbs.Item>
     <Breadcrumbs.Item href="#">About</Breadcrumbs.Item>
@@ -16,4 +16,4 @@ export const Default = () => (
       Team
     </Breadcrumbs.Item>
   </Breadcrumbs>
-)
+))

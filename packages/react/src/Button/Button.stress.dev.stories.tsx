@@ -1,16 +1,16 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import {StressTest} from '../utils/StressTest'
 import {Button} from '.'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Button>}>().meta({
   title: 'StressTests/Components/Button',
   component: Button,
-} as Meta<ComponentProps<typeof Button>>
+})
 
 const totalIterations = 500
 
-export const LabelUpdate = () => {
+export const LabelUpdate = meta.story(() => {
   return (
     <StressTest
       componentName="Button"
@@ -32,9 +32,9 @@ export const LabelUpdate = () => {
       )}
     />
   )
-}
+})
 
-export const CountUpdate = () => {
+export const CountUpdate = meta.story(() => {
   return (
     <StressTest
       componentName="Button"
@@ -56,4 +56,4 @@ export const CountUpdate = () => {
       )}
     />
   )
-}
+})
