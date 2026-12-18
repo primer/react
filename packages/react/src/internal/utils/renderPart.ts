@@ -91,12 +91,13 @@ type TargetProps<
   DefaultElement extends React.ElementType,
   OwnProps,
   As extends React.ElementType,
+  OwnedKeys extends keyof OwnProps,
   Target extends React.ElementType = [As] extends [never]
     ? DefaultElement
     : React.ElementType extends As
       ? DefaultElement
       : As,
-  OmittedKeys extends PropertyKey = [Target] extends [DefaultElement] ? keyof OwnProps : never,
+  OmittedKeys extends PropertyKey = [Target] extends [DefaultElement] ? keyof OwnProps : OwnedKeys,
 > =
   true extends IsUnion<Target>
     ? SharedTargetProps<Target, OwnProps, OmittedKeys>
@@ -106,8 +107,9 @@ export type PartAsProps<
   DefaultElement extends React.ElementType,
   OwnProps,
   As extends React.ElementType = DefaultElement,
+  OwnedKeys extends keyof OwnProps = never,
 > = OwnProps &
-  TargetProps<DefaultElement, OwnProps, As> &
+  TargetProps<DefaultElement, OwnProps, As, OwnedKeys> &
   RequiredAs<DefaultElement, As> & {
     /**
      * Render the part as a different element or component. Cannot be combined with `render`.
@@ -147,7 +149,10 @@ export type PolymorphicRenderProps<
   RenderProps = React.JSX.LibraryManagedAttributes<DefaultElement, React.ComponentPropsWithRef<DefaultElement>>,
   State = Record<string, never>,
   As extends React.ElementType = DefaultElement,
-> = PartAsProps<DefaultElement, OwnProps, As> | PartRenderElementProps<DefaultElement, OwnProps, RenderProps, State, As>
+  OwnedKeys extends keyof OwnProps = never,
+> =
+  | PartAsProps<DefaultElement, OwnProps, As, OwnedKeys>
+  | PartRenderElementProps<DefaultElement, OwnProps, RenderProps, State, As>
 
 export interface PolymorphicRenderComponent<
   DefaultElement extends React.ElementType,
@@ -155,10 +160,11 @@ export interface PolymorphicRenderComponent<
   RenderProps = React.JSX.LibraryManagedAttributes<DefaultElement, React.ComponentPropsWithRef<DefaultElement>>,
   State = Record<string, never>,
   AllowedAs extends React.ElementType = React.ElementType,
+  OwnedKeys extends keyof OwnProps = never,
 > {
   // Infer the target from `as` only; otherwise use the concrete default overload.
   <As extends AllowedAs = never>(
-    props: PolymorphicRenderProps<DefaultElement, OwnProps, RenderProps, State, As> & {as?: As},
+    props: PolymorphicRenderProps<DefaultElement, OwnProps, RenderProps, State, As, OwnedKeys> & {as?: As},
   ): React.ReactElement | null
   // An object ref to a supertype, such as HTMLElement, can safely receive the default element.
   <Ref extends React.RefObject<unknown>>(

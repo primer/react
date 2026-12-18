@@ -151,17 +151,6 @@
       "count": 1
     }
   },
-  "packages/react/src/SegmentedControl/SegmentedControl.tsx": {
-    "@eslint-react/no-clone-element": {
-      "count": 2
-    },
-    "primer-local/console-warning": {
-      "count": 1
-    },
-    "primer-local/element-type-check": {
-      "count": 15
-    }
-  },
   "packages/react/src/StateLabel/__tests__/StateLabel.test.tsx": {
     "primer-local/render-tree-snapshot": {
       "count": 16

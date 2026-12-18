@@ -330,7 +330,8 @@ const mergeChecks = [
 type Order = 'before' | 'after' | 'unknown'
 function orderSpy() {
   const state: {order: Order} = {order: 'unknown'}
-  const handler = vi.fn((event: React.SyntheticEvent) => {
+  const handler = vi.fn((event?: React.SyntheticEvent) => {
+    if (!event) return
     if (event.isDefaultPrevented() || event.isPropagationStopped()) {
       state.order = 'before'
       return

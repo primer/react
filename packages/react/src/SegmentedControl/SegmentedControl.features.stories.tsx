@@ -4,6 +4,7 @@ import {PlusIcon, EyeIcon, FileCodeIcon, PeopleIcon} from '@primer/octicons-reac
 import {SegmentedControl} from '.'
 import {Button} from '../Button'
 import Text from '../Text'
+import {Tooltip} from '../TooltipV2'
 import classes from './SegmentedControl.features.stories.module.css'
 
 const meta = preview.meta({
@@ -61,6 +62,42 @@ export const Controlled = meta.story(() => {
       <SegmentedControl.Button selected={selectedIndex === 0}>Preview</SegmentedControl.Button>
       <SegmentedControl.Button selected={selectedIndex === 1}>Raw</SegmentedControl.Button>
       <SegmentedControl.Button selected={selectedIndex === 2}>Blame</SegmentedControl.Button>
+    </SegmentedControl>
+  )
+})
+
+function RawViewSegment() {
+  return (
+    <SegmentedControl.Button value="raw" leadingVisual={FileCodeIcon}>
+      Raw
+    </SegmentedControl.Button>
+  )
+}
+
+export const PartsComposition = meta.story(() => {
+  const [view, setView] = useState<string | number>('preview')
+  return (
+    <SegmentedControl
+      aria-label="File view"
+      value={view}
+      onValueChange={({value: next}) => setView(next)}
+      variant={{narrow: 'dropdown', regular: 'default'}}
+    >
+      <SegmentedControl.Button value="preview" leadingVisual={EyeIcon}>
+        Preview
+      </SegmentedControl.Button>
+      <RawViewSegment />
+      <SegmentedControl.Button
+        value="blame"
+        leadingVisual={PeopleIcon}
+        render={props => (
+          <Tooltip text="Show line-by-line authorship">
+            <button type="button" {...props} />
+          </Tooltip>
+        )}
+      >
+        Blame
+      </SegmentedControl.Button>
     </SegmentedControl>
   )
 })
