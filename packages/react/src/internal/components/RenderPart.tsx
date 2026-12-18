@@ -11,7 +11,6 @@ import {
   validateRenderProp,
   type PartRenderProp,
 } from '../utils/renderPart'
-import {joinIds} from '../utils/joinIds'
 
 type DataAttributes = {[key: `data-${string}`]: unknown}
 
@@ -36,8 +35,6 @@ export type RenderPartProps<RenderProps extends object, State> = Omit<
       renderChildren?: (children: React.ReactNode) => React.ReactNode
       /** ID reserved by an external label relationship. */
       fixedId?: string
-      /** Add a render element's `aria-describedby` to the part's, instead of replacing it. */
-      joinDescriptions?: boolean
     } & (undefined extends State ? {state?: State} : {state: State})
     ref?: React.Ref<unknown>
   } & DistributiveOmit<NoInfer<RenderProps>, 'ref'>
@@ -64,10 +61,7 @@ function getSelectorProps(
 }
 
 const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, unknown>, 'ref'>>(function RenderPart(
-  {
-    partOptions: {name, as: Component = 'div', render, state, dataComponent, renderChildren, fixedId, joinDescriptions},
-    ...props
-  },
+  {partOptions: {name, as: Component = 'div', render, state, dataComponent, renderChildren, fixedId}, ...props},
   ref,
 ) {
   validateRenderProp(name, Component, render)
@@ -87,9 +81,6 @@ const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, un
   const elementProps = {
     ...mergeProps({...selectorProps, ...withoutReplacedName(props, renderElementProps)}, renderElementProps),
     ref: mergedRef,
-  }
-  if (joinDescriptions) {
-    elementProps['aria-describedby'] = joinIds(props['aria-describedby'], renderElementProps['aria-describedby'])
   }
   if (renderChildren) elementProps.children = renderChildren(elementProps.children)
   if (fixedId !== undefined) elementProps.id = fixedId
