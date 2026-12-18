@@ -105,11 +105,11 @@ export const TrailingCounter = meta.story(() => {
 })
 
 export const TrailingCounterWithNoText = meta.story(() => (
-  <Button aria-label="Comments" leadingVisual={CommentIcon} count={3} />
+  <Button aria-label="3 comments" leadingVisual={CommentIcon} count={3} />
 ))
 
 export const TrailingCounterWithHumanFormat = meta.story(() => (
-  <Button aria-label="Comments" leadingVisual={CommentIcon} count="3.2k" />
+  <Button aria-label="3.2k comments" leadingVisual={CommentIcon} count="3.2k" />
 ))
 
 export const TrailingCounterAllVariants = meta.story(() => {
