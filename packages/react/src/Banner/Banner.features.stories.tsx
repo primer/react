@@ -190,7 +190,7 @@ export const WithHiddenTitleAndActions = meta.story(() => {
 export const DismissibleWithHiddenTitleAndActions = meta.story(() => {
   return (
     <Banner
-      title="Warning"
+      title="Two-factor authentication required"
       hideTitle
       description={
         <>
