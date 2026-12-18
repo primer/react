@@ -31,7 +31,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-turbo-${{ github.job }}-shard-${{ matrix.shard }}-
             ${{ runner.os }}-turbo-${{ github.job }}-
+      - name: Restore node_modules cache
+        id: node-modules-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+            examples/*/node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('.nvmrc', 'package-lock.json') }}
       - name: Install dependencies
+        if: ${{ steps.node-modules-cache.outputs.cache-hit != 'true' }}
         run: npm ci
       - name: Build storybook
         run: npx turbo run build:storybook --filter=@primer/react -- --test
@@ -69,7 +79,18 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # Required status check. Only depends on the shards so the report merge below
+  # stays off the critical path.
   aat:
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    needs: aat-runner
+    steps:
+      - name: Check aat-runner job status
+        if: ${{ needs.aat-runner.result == 'failure' }}
+        run: exit 1
+
+  aat-report:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     needs: aat-runner
@@ -96,6 +117,3 @@ jobs:
           name: aat
           path: playwright-report
           if-no-files-found: error
-      - name: Check aat-runner job status
-        if: ${{ needs.aat-runner.result == 'failure' }}
-        run: exit 1
