@@ -742,8 +742,8 @@ test('multiple slots collect every match in order', () => {
 
   const [slots, rest] = calls[0]
   expect(slots.a?.map(child => child.type)).toEqual([TestComponentA, WrappedTestComponentA])
-  expect(slots.b?.type).toBe(TestComponentB)
-  expect(rest).toHaveLength(1)
+  expect(slots.b).toBe(children[1])
+  expect(rest).toEqual([children[3]])
   expect(warnSpy).not.toHaveBeenCalled()
   warnSpy.mockRestore()
 })
@@ -759,6 +759,8 @@ test('multiple slots render without key warnings', () => {
   const {container} = render(
     <TestComponent>
       <TestComponentA>One</TestComponentA>
+      {null}
+      {false}
       <TestComponentA>Two</TestComponentA>
       {[<TestComponentA key="x">Three</TestComponentA>]}
       {[<TestComponentA key="x">Four</TestComponentA>]}
@@ -768,6 +770,23 @@ test('multiple slots render without key warnings', () => {
   expect(container.textContent).toBe('OneTwoThreeFour')
   expect(errorSpy).not.toHaveBeenCalled()
   errorSpy.mockRestore()
+})
+
+test('multiple slots read iterator children once', () => {
+  const calls: Array<ReturnType<typeof useSlots<{a: [typeof TestComponentA, {multiple: true}]}>>> = []
+
+  const children = [<TestComponentA key="one" />, <div key="rest" />].values()
+
+  function TestComponent() {
+    calls.push(useSlots(children as unknown as React.ReactNode, {a: [TestComponentA, {multiple: true}]}))
+    return null
+  }
+
+  render(<TestComponent />)
+
+  const [slots, rest] = calls[0]
+  expect(slots.a).toHaveLength(1)
+  expect(rest).toHaveLength(1)
 })
 
 test('multiple slots are empty arrays when nothing matches', () => {

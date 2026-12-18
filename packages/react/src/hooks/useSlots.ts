@@ -115,12 +115,7 @@ export function useSlots<Config extends SlotConfig>(
 
   let slotsFound = 0
 
-  // Multiple slots render their matches as an array, so children need keys scoped to their position in `children`.
-  // eslint-disable-next-line @eslint-react/no-children-to-array
-  const childList = hasMultiple ? React.Children.toArray(children) : children
-
-  // eslint-disable-next-line github/array-foreach
-  React.Children.forEach(childList, child => {
+  const visit = (child: React.ReactNode, keyedChild?: React.ReactNode) => {
     if (!React.isValidElement(child)) {
       rest.push(child)
       return
@@ -150,7 +145,7 @@ export function useSlots<Config extends SlotConfig>(
     const slot = slots[slotKey]
 
     if (Array.isArray(slot)) {
-      slot.push(child)
+      slot.push(keyedChild as React.ReactElement)
       return
     }
 
@@ -164,7 +159,26 @@ export function useSlots<Config extends SlotConfig>(
 
     slots[slotKey] = child
     slotsFound++
-  })
+  }
+
+  if (hasMultiple) {
+    // Multiple slots render their matches as an array, so they take the copy `map` keys by position in `children`.
+    // `map` skips the children it passes as null, and it walks `children` once so one-shot iterators still work.
+    const visited: React.ReactNode[] = []
+    const keyedChildren =
+      // eslint-disable-next-line @eslint-react/no-children-map
+      React.Children.map(children, child => {
+        visited.push(child)
+        return child
+      }) ?? []
+    let keyedIndex = 0
+    for (const child of visited) {
+      visit(child, child != null ? keyedChildren[keyedIndex++] : undefined)
+    }
+  } else {
+    // eslint-disable-next-line github/array-foreach
+    React.Children.forEach(children, child => visit(child))
+  }
 
   return [slots as Partial<SlotElements<Config>>, rest]
 }
