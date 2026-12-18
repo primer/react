@@ -192,6 +192,109 @@ test.describe('Button', () => {
     await expect(preferenceOffVisualLabel).toHaveCSS('text-decoration-line', 'none')
   })
 
+  test('only adjusts the last keybinding hint in a sequence @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-sequence',
+    })
+
+    const chords = page.locator('[data-component="trailingVisual"] [data-kbd-chord]')
+
+    await expect(chords).toHaveCount(2)
+    await expect(chords.first()).toHaveCSS('margin-inline-end', '0px')
+    await expect(chords.last()).toHaveCSS('margin-inline-end', '-6px')
+  })
+
+  test('only offsets the final separately wrapped keybinding hint @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-separate-hints',
+    })
+
+    const chords = page.locator('[data-component="trailingVisual"] [data-kbd-chord]')
+
+    await expect(chords).toHaveCount(2)
+    await expect(chords.first()).toHaveCSS('margin-inline-end', '0px')
+    await expect(chords.last()).toHaveCSS('margin-inline-end', '-6px')
+  })
+
+  test('offsets a keybinding hint inside nested wrappers @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-nested-wrappers',
+    })
+
+    const chord = page.locator('[data-component="trailingVisual"] [data-kbd-chord]')
+
+    await expect(chord).toHaveCount(1)
+    await expect(chord).toHaveCSS('margin-inline-end', '-6px')
+  })
+
+  test('preserves keybinding hint spacing with visually hidden siblings @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-with-hidden-siblings',
+    })
+
+    const trailingVisual = page.locator('[data-component="trailingVisual"]')
+    const directHint = trailingVisual.locator(':scope > [data-component="KeybindingHint"]')
+    const chord = directHint.locator('[data-kbd-chord]')
+
+    await expect(directHint).toHaveCount(1)
+    await expect(chord).toHaveCount(1)
+    await expect(chord).toHaveCSS('margin-inline-end', '-6px')
+  })
+
+  test('preserves normal spacing when a trailing action follows a keybinding hint @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-with-trailing-action',
+    })
+
+    const button = page.locator('[data-component="Button"]')
+    const chord = button.locator('[data-component="trailingVisual"] [data-kbd-chord]')
+    const trailingAction = button.locator('[data-component="trailingAction"]')
+
+    await expect(chord).toHaveCount(1)
+    await expect(trailingAction).toHaveCount(1)
+    await expect(chord).toHaveCSS('margin-inline-end', '0px')
+  })
+
+  test('preserves end spacing for link variant keybinding hints @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-link',
+    })
+
+    const button = page.locator('[data-component="Button"][data-variant="link"]')
+    const chord = button.locator('[data-kbd-chord]')
+
+    await expect(chord).toHaveCount(1)
+    await expect(button).toHaveCSS('padding-inline-end', '0px')
+    await expect(chord).toHaveCSS('margin-inline-end', '6px')
+  })
+
+  test('preserves end spacing for large link variant keybinding hints @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-link-large',
+    })
+
+    const button = page.locator('[data-component="Button"][data-variant="link"]')
+    const chord = button.locator('[data-kbd-chord]')
+
+    await expect(button).toHaveAttribute('data-size', 'large')
+    await expect(button).toHaveCSS('padding-inline-end', '0px')
+    await expect(chord).toHaveCSS('margin-inline-end', '8px')
+  })
+
+  test('uses condensed padding for icon-only counter hint @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-button-features--keybinding-hint-icon-only-counter',
+    })
+
+    const button = page.locator('[data-component="Button"][data-icon-only-counter="true"]')
+    const chord = button.locator('[data-kbd-chord]')
+
+    await expect(button).toHaveCount(1)
+    await expect(chord).toHaveCount(1)
+    await expect(button).toHaveCSS('padding-inline-end', '8px')
+    await expect(chord).toHaveCSS('margin-inline-end', '-2px')
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
