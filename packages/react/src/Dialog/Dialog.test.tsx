@@ -169,13 +169,46 @@ describe('Dialog', () => {
   it('calls `onClose` when keying "Escape"', async () => {
     const onClose = vi.fn()
 
-    render(<Dialog onClose={onClose}>Pay attention to me</Dialog>)
+    render(
+      <Dialog onClose={onClose}>
+        <Button>Dialog action</Button>
+      </Dialog>,
+    )
 
+    await userEvent.click(page.getByRole('button', {name: 'Dialog action'}))
     expect(onClose).not.toHaveBeenCalled()
 
     await userEvent.keyboard('{Escape}')
 
     expect(onClose).toHaveBeenCalledWith('escape')
+  })
+
+  it('dismisses the close button tooltip before dismissing the dialog with Escape', async () => {
+    const onClose = vi.fn()
+    render(
+      <Dialog onClose={onClose}>
+        <Button>Dialog action</Button>
+      </Dialog>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Dialog action'}))
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+
+    const dialog = page.getByRole('dialog')
+    const closeButton = dialog.getByRole('button', {name: 'Close', exact: true})
+    const tooltip = dialog.getByText('Close', {exact: true})
+    await expect.element(closeButton).toHaveFocus()
+    await expect.element(tooltip).toBeVisible()
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(onClose).not.toHaveBeenCalled()
+    await expect.element(tooltip).not.toBeVisible()
+    expect(closeButton.element()).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('escape')
   })
 
   it('calls `onClose` with a single "Escape" keypress when multiple dialogs can be opened', async () => {
@@ -212,11 +245,13 @@ describe('Dialog', () => {
       </>,
     )
 
-    await userEvent.click(page.getByRole('button', {name: 'Dialog 1', exact: true}))
+    const firstTrigger = page.getByRole('button', {name: 'Dialog 1', exact: true})
+    await userEvent.click(firstTrigger)
     await userEvent.keyboard('{Escape}')
 
     expect(onCloseFirst).toHaveBeenCalled()
     expect(onCloseSecond).not.toHaveBeenCalled()
+    await expect.element(firstTrigger).toHaveFocus()
   })
 
   it('changes the <body> style for `overflow` if it is not set to "hidden"', () => {
