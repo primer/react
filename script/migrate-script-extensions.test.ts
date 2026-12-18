@@ -22,6 +22,7 @@ test('renames root scripts and their references without changing other script di
       '.github/workflows/example.lock.yml': 'run: node script/example.mts\n',
       '.github/workflows/notes.md': '[Example](../../script/example.mts)\n',
       '.agents/skills/example/SKILL.md': 'Run `node script/example.mts`.\n',
+      '.agents/skills/example/tool.test.mjs': "import test from 'node:test'\n",
       'package.json':
         '{"type":"module","scripts":{"example":"node ./script/example.mts","nested":"node packages/example/script/example.mts"}}\n',
     }
@@ -57,6 +58,9 @@ test('renames root scripts and their references without changing other script di
     expect(readFileSync(path.join(root, '.github/workflows/notes.md'), 'utf8')).toBe(
       '[Example](../../script/example.ts)\n',
     )
+    expect(readFileSync(path.join(root, '.agents/skills/example/SKILL.md'), 'utf8')).toBe(
+      'Run `node script/example.ts`.\n',
+    )
     expect(readFileSync(path.join(root, 'package.json'), 'utf8')).toBe(
       '{"type":"module","scripts":{"example":"node ./script/example.ts","nested":"node packages/example/script/example.mts"}}\n',
     )
@@ -65,7 +69,7 @@ test('renames root scripts and their references without changing other script di
       'packages/example/script/example.mts',
       'packages/example/package.json',
       '.github/workflows/example.lock.yml',
-      '.agents/skills/example/SKILL.md',
+      '.agents/skills/example/tool.test.mjs',
     ] as const) {
       expect(readFileSync(path.join(root, file), 'utf8')).toBe(fixtures[file])
     }

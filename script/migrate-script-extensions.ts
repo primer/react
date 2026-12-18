@@ -48,10 +48,7 @@ const references = [...renames].map(([source, destination]) => {
 let pending = false
 for (const file of files) {
   const target = renames.get(file)
-  if (
-    !target &&
-    (!/\.(?:[cm]?[jt]sx?|md|json|ya?ml)$/.test(file) || /\.lock\.yml$/.test(file) || file.startsWith('.agents/'))
-  ) {
+  if (!target && (!/\.(?:[cm]?[jt]sx?|md|json|ya?ml)$/.test(file) || /\.lock\.yml$/.test(file))) {
     continue
   }
   const original = readFileSync(path.join(root, file), 'utf8')
