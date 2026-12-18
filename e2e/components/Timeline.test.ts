@@ -34,6 +34,14 @@ const stories: ReadonlyArray<{title: string; id: string; threshold?: number}> = 
     id: 'components-timeline-features--timeline-break',
   },
   {
+    title: 'Connector After',
+    id: 'components-timeline-features--connector-after',
+  },
+  {
+    title: 'Connector Details',
+    id: 'components-timeline-features--connector-details',
+  },
+  {
     title: 'Badge Variants',
     id: 'components-timeline-features--badge-variants',
   },

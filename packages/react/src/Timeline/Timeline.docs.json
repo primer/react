@@ -23,6 +23,12 @@
       "id": "components-timeline-features--timeline-break"
     },
     {
+      "id": "components-timeline-features--connector-after"
+    },
+    {
+      "id": "components-timeline-features--connector-details"
+    },
+    {
       "id": "components-timeline-features--badge-variants"
     },
     {
@@ -39,6 +45,10 @@
   "props": [
     {
       "name": "clipSidebar",
+      "derive": true
+    },
+    {
+      "name": "showTrailingConnector",
       "derive": true
     },
     {
