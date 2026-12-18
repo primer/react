@@ -22,7 +22,8 @@ test('renames root scripts and their references without changing other script di
       '.github/workflows/example.lock.yml': 'run: node script/example.mts\n',
       '.github/workflows/notes.md': '[Example](../../script/example.mts)\n',
       '.agents/skills/example/SKILL.md': 'Run `node script/example.mts`.\n',
-      '.agents/skills/example/tool.test.mjs': "import test from 'node:test'\n",
+      '.agents/skills/example/tool.test.mjs':
+        "import test from 'node:test'\nconst command = 'node script/example.mts'\n",
       'package.json':
         '{"type":"module","scripts":{"example":"node ./script/example.mts","nested":"node packages/example/script/example.mts"}}\n',
     }

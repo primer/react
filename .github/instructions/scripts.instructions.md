@@ -9,4 +9,4 @@ applyTo: 'script/**'
 - Run CLI entry points with `node script/<name>.ts`. Use TypeScript syntax that Node can erase without a build step.
 - Write colocated `*.test.ts` files with Vitest. The root `scripts` project runs them in Node as part of `npm test`. Run just those tests with `npm test -- --run --project scripts`.
 - Keep shell and Ruby helpers in their native formats.
-- These rules apply only to the root `script/` folder. Scripts bundled with skills in `.agents/skills` keep their own format and test runner. When a root script is renamed, update references to it everywhere, including skill docs.
+- These rules apply only to the root `script/` folder. Scripts bundled with skills in `.agents/skills` keep their own format and test runner. When a root script is renamed, update references to it in docs, including skill docs, but do not edit scripts in `.agents/skills`.

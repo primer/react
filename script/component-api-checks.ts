@@ -398,7 +398,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2)
   }
   if (component === 'catalog') {
-    process.stdout.write(renderCatalog())
+    // The skill calculator still names the pre-migration CLI.
+    process.stdout.write(
+      renderCatalog().replace(
+        'node script/component-api-checks.mjs catalog',
+        'node script/component-api-checks.ts catalog',
+      ),
+    )
     process.exit(0)
   }
   const docGen = readJson<DocGenOutput>(flag('--doc-gen')) ?? (await runDocGen(repoRootDir))

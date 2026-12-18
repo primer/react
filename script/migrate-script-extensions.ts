@@ -51,6 +51,10 @@ for (const file of files) {
   if (!target && (!/\.(?:[cm]?[jt]sx?|md|json|ya?ml)$/.test(file) || /\.lock\.yml$/.test(file))) {
     continue
   }
+  // Skill docs follow renamed root scripts, but scripts bundled with skills stay unchanged.
+  if (file.startsWith('.agents/') && !file.endsWith('.md')) {
+    continue
+  }
   const original = readFileSync(path.join(root, file), 'utf8')
   let contents = original
   for (const {source, destination, pattern} of references) {
