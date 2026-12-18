@@ -1,8 +1,6 @@
 [
   "packages/react/src/ActionBar/ActionBar.docs.json:ActionBar.Button:variant:missing-docs:",
   "packages/react/src/ActionBar/ActionBar.docs.json:ActionBar.IconButton:variant:missing-docs:",
-  "packages/react/src/ActionList/ActionList.docs.json:ActionList.GroupHeading:size:missing-docs:",
-  "packages/react/src/ActionList/ActionList.docs.json:ActionList.GroupHeading:visuallyHidden:missing-docs:",
   "packages/react/src/ActionMenu/ActionMenu.docs.json:ActionMenu.Button:alignContent:missing-docs:",
   "packages/react/src/ActionMenu/ActionMenu.docs.json:ActionMenu.Button:as:missing-docs:",
   "packages/react/src/ActionMenu/ActionMenu.docs.json:ActionMenu.Button:block:missing-docs:",
