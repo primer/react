@@ -5,7 +5,7 @@ import {FlatCompat} from '@eslint/eslintrc'
 import js from '@eslint/js'
 import eslintReact from '@eslint-react/eslint-plugin'
 import vitest from '@vitest/eslint-plugin'
-import primerLocal from './script/eslint-rules/index.mjs'
+import primerLocal from './script/eslint-rules/index.ts'
 import {defineConfig, globalIgnores} from 'eslint/config'
 import githubPlugin from 'eslint-plugin-github'
 import storybook from 'eslint-plugin-storybook'
@@ -52,7 +52,7 @@ const config = defineConfig([
     '**/.next/**/*',
     'dist/**/*',
     '**/dist/**/*',
-    'script/**/*.ts',
+    'script/component-status-project/**',
     '**/*.module.css.d.ts',
     '**/.playwright/**',
   ]),
@@ -378,6 +378,25 @@ const config = defineConfig([
       'import/no-dynamic-require': 'off',
       'import/no-unresolved': 'off',
       '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    files: ['script/check-classname-tests.ts', 'script/migrate-script-extensions.ts'],
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
+    files: ['script/eslint-rules/rules/__tests__/*.test.ts'],
+    rules: {
+      'github/unescaped-html-literal': 'off',
+    },
+  },
+  {
+    files: ['script/component-api*.ts', 'script/component-api/**/*.ts', 'script/recommend-integration-tests.test.ts'],
+    rules: {
+      '@typescript-eslint/ban-ts-comment': ['error', {'ts-nocheck': 'allow-with-description'}],
+      '@typescript-eslint/no-unnecessary-condition': 'off',
     },
   },
 

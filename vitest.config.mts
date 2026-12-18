@@ -3,7 +3,7 @@ import {defineConfig} from 'vitest/config'
 export default defineConfig({
   test: {
     coverage: {
-      include: ['packages/*/src/**/*.{ts,tsx,js,mts,mjs}', 'script/**/*.{ts,mts,js,mjs}'],
+      include: ['packages/*/src/**/*.{ts,tsx,js,mts,mjs}', 'script/**/*.ts'],
       exclude: [
         '**/{__tests__,__fixtures__,__mocks__,generated}/**',
         '**/*.{test,spec,stories,figma,d}.{ts,tsx,js,mts,mjs}',
@@ -15,7 +15,7 @@ export default defineConfig({
       {
         test: {
           name: 'scripts',
-          include: ['script/**/*.test.mts'],
+          include: ['script/**/*.test.ts', '.agents/skills/component-api-design/references/*.test.mjs'],
           environment: 'node',
         },
       },
