@@ -106,14 +106,21 @@ export function useSlots<Config extends SlotConfig>(
 
   // Initialize all slot keys so callers can check `slots.x === undefined`, or read an empty array for multiple slots
   const slots: Record<string, React.ReactElement | React.ReactElement[] | undefined> = {}
+  let hasMultiple = false
   for (let i = 0; i < totalSlots; i++) {
-    slots[keys[i]] = isMultiple(values[i]) ? [] : undefined
+    const multiple = isMultiple(values[i])
+    hasMultiple ||= multiple
+    slots[keys[i]] = multiple ? [] : undefined
   }
 
   let slotsFound = 0
 
+  // Multiple slots render their matches as an array, so children need keys scoped to their position in `children`.
+  // eslint-disable-next-line @eslint-react/no-children-to-array
+  const childList = hasMultiple ? React.Children.toArray(children) : children
+
   // eslint-disable-next-line github/array-foreach
-  React.Children.forEach(children, child => {
+  React.Children.forEach(childList, child => {
     if (!React.isValidElement(child)) {
       rest.push(child)
       return
