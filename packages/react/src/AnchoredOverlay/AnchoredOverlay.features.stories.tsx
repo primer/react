@@ -336,8 +336,16 @@ export const FocusTrapOverrides = meta.story(() => {
       focusZoneSettings={{disabled: true}}
       preventOverflow={false}
     >
-      <Button>First button</Button>
-      <Button ref={initialFocusRef}>Initial focus</Button>
+      {/* Safari needs an explicit role when list markers are hidden. */}
+      {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+      <ul role="list" style={{listStyle: 'none', margin: 0, padding: 0}}>
+        <li>
+          <Button>First button</Button>
+        </li>
+        <li>
+          <Button ref={initialFocusRef}>Initial focus</Button>
+        </li>
+      </ul>
     </AnchoredOverlay>
   )
 })
