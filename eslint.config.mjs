@@ -380,6 +380,12 @@ const config = defineConfig([
     },
   },
   {
+    files: ['script/check-classname-tests.ts'],
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
     files: ['script/eslint-rules/rules/__tests__/*.test.ts'],
     rules: {
       'github/unescaped-html-literal': 'off',

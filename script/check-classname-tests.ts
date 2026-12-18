@@ -1,6 +1,5 @@
 import {readFileSync, readdirSync, statSync} from 'node:fs'
 import {join, relative, sep} from 'node:path'
-import {expect, test} from 'vitest'
 
 // Files to ignore from className testing requirement
 const IGNORED_FILES = [
@@ -51,7 +50,9 @@ function getAllTestFiles(dir: string, files: Array<string> = []) {
   return files
 }
 
-test('component test files include implementsClassName', () => {
+function main() {
+  console.log('Checking for implementsClassName in component test files...')
+
   const projectRoot = join(import.meta.dirname, '..')
   const srcDir = join(projectRoot, 'packages/react/src')
   const testFiles = getAllTestFiles(srcDir)
@@ -73,5 +74,17 @@ test('component test files include implementsClassName', () => {
     }
   }
 
-  expect(missingTests, 'Add an implementsClassName test to each listed file.').toEqual([])
-})
+  if (missingTests.length > 0) {
+    console.log('❌ The following component test files are missing implementsClassName:')
+    for (const file of missingTests) {
+      console.log(file)
+    }
+    console.log('')
+    console.log('Please add implementsClassName test to ensure className prop works correctly.')
+    process.exit(1)
+  }
+
+  console.log('✅ All component test files include implementsClassName')
+}
+
+main()

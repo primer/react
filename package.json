@@ -31,6 +31,7 @@
     "lint:fix": "npm run lint -- --fix --prune-suppressions",
     "lint:md": "markdownlint-cli2 \"**/*.{md,mdx}\" \"!.github\" \"!.changeset\" \"!.agent\" \"!.agents\" \"!**/node_modules/**\" \"!**/CHANGELOG.md\"",
     "test": "vitest",
+    "test:classname-coverage": "node script/check-classname-tests.ts",
     "test:coverage": "vitest run --coverage",
     "test:type-check": "tsc --noEmit",
     "test:update": "npm run test -- -u",
