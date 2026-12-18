@@ -1,5 +1,5 @@
 import {render} from '@testing-library/react'
-import {expect, test, vi} from 'vitest'
+import {expect, expectTypeOf, test, vi} from 'vitest'
 import type React from 'react'
 import {useSlots} from '../useSlots'
 import {withExpectedConsoleWarning} from '../../utils/testing'
@@ -706,6 +706,19 @@ test('single slot config short-circuits after first match', () => {
       ],
     ]
   `)
+})
+
+test('conditional slot matchers can return an element or an array', () => {
+  function TestComponent({multiple}: {multiple: boolean}) {
+    const [slots] = useSlots(<TestComponentA />, {
+      a: multiple ? [TestComponentA, {multiple: true}] : [TestComponentA, () => true],
+    })
+    type SlotElement = React.ReactElement<TestComponentAProps, typeof TestComponentA>
+    expectTypeOf(slots.a).toEqualTypeOf<SlotElement | SlotElement[] | undefined>()
+    return null
+  }
+
+  render(<TestComponent multiple />)
 })
 
 test('multiple slots collect every match in order', () => {
