@@ -65,6 +65,7 @@
   "files": [
     "dist",
     "docs/AGENTS.md",
+    "docs/migration",
     "generated",
     "CHANGELOG.md"
   ],
