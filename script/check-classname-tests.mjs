@@ -33,6 +33,7 @@ const IGNORED_FILES = [
   // Component API grader harness that checks prop merging across all components
   'packages/react/src/__tests__/component-api-merge.test.tsx',
   'packages/react/src/FilteredActionList/useAnnouncements.test.tsx',
+  'packages/react/src/SelectPanel/useSelectPanel.test.tsx',
   'packages/react/src/TreeView/useRovingTabIndex.test.tsx',
 ]
 

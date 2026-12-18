@@ -71,6 +71,8 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   }
   const currentVariant = useResponsiveValue(responsiveVariant, 'anchored')
   const positionedByViewport = currentVariant !== 'anchored'
+
+  // Warn during development if the open panel has no name for screen readers.
   useDevOnlyEffect(() => {
     const element = overlayRef.current
     if (!state.open || !element) return
@@ -92,7 +94,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     if (!state.open || !parentInputRef || !parentAnchorRef) return
     const anchor = anchorRef.current
     return () => {
-      // Only restore after closing or unmounting, not after a rejected controlled close.
+      // Wait for the DOM update before restoring focus. Keep focus here if the parent refuses to close this panel.
       queueMicrotask(() => restoreParentFocus(anchor, overlayRef, parentInputRef, parentAnchorRef))
     }
   }, [state.open, anchorRef, parentInputRef, parentAnchorRef])
@@ -117,15 +119,85 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     event.preventDefault()
   }
   const handleClickOutside = (event: TouchOrMouseEvent) => {
+    const document = overlayRef.current?.ownerDocument
+    if (!positionedByViewport && document && event.type === 'mousedown') {
+      // Closing on mousedown must not let the rest of that gesture activate the page behind the panel.
+      const gesture = new AbortController()
+      const options = {capture: true, signal: gesture.signal}
+      document.addEventListener(
+        'click',
+        click => {
+          if (click.detail === 0) return
+          click.preventDefault()
+          click.stopPropagation()
+          gesture.abort()
+        },
+        options,
+      )
+      document.addEventListener('mouseup', () => setTimeout(() => gesture.abort()), options)
+      document.addEventListener('pointercancel', () => gesture.abort(), options)
+      document.addEventListener(
+        'mousedown',
+        next => {
+          if (next !== event) gesture.abort()
+        },
+        options,
+      )
+      event.stopPropagation()
+    }
     if (overlayProps?.onClickOutside) overlayProps.onClickOutside(event)
     else handleClose('click-outside')
-    // The shared outside-click registry otherwise continues through parent overlays.
+    // Stop this click from closing parent panels too.
     event.preventDefault()
+  }
+
+  const anchoredOverlayProps: AnchoredOverlayProps = {
+    width: 'medium',
+    displayCloseButton: false,
+    ...props,
+    className,
+    open: state.open,
+    renderAnchor,
+    anchorRef,
+    cssAnchorPositioningSettings: {
+      ...cssAnchorPositioningSettings,
+      // Modal, fullscreen, and bottom-sheet layouts use the viewport, not the trigger.
+      disable: positionedByViewport || cssAnchorPositioningSettings?.disable,
+    },
+    onOpen: handleOpen,
+    onClose: handleClose,
+    variant: {
+      regular: 'anchored',
+      narrow: responsiveVariant.narrow === 'fullscreen' ? 'fullscreen' : 'anchored',
+    },
+    focusZoneSettings: {disabled: true},
+    focusTrapSettings: {
+      initialFocusRef: state.inputRef,
+      ...(positionedByViewport ? {disabled: !state.open} : {}),
+      ...focusTrapSettings,
+    },
+    overlayProps: {
+      role: 'dialog',
+      'aria-modal': true,
+      'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
+      'aria-describedby': state.describedBy,
+      initialFocusRef: state.inputRef,
+      ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
+      ...overlayProps,
+      id: panelId,
+      ignoreClickRefs: [anchorRef, ...(overlayProps?.ignoreClickRefs ?? [])],
+      ...{'data-variant': currentVariant},
+      className: clsx(classes.Overlay, overlayProps?.className ?? className),
+      ref,
+      onEscape: handleEscape,
+      onClickOutside: handleClickOutside,
+    },
   }
 
   return (
     <>
-      {state.open ? (
+      {/* Keep the backdrop in the same portal root as the panel, outside the surrounding page layout. */}
+      {state.open && positionedByViewport ? (
         <Portal containerName={overlayProps?.portalContainerName}>
           <div
             aria-hidden="true"
@@ -135,46 +207,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
           />
         </Portal>
       ) : null}
-      <AnchoredOverlay
-        width="medium"
-        displayCloseButton={false}
-        {...props}
-        className={className}
-        open={state.open}
-        renderAnchor={renderAnchor}
-        anchorRef={anchorRef}
-        cssAnchorPositioningSettings={{
-          ...cssAnchorPositioningSettings,
-          disable: positionedByViewport || cssAnchorPositioningSettings?.disable,
-        }}
-        onOpen={handleOpen}
-        onClose={handleClose}
-        variant={{
-          regular: 'anchored',
-          narrow: responsiveVariant.narrow === 'fullscreen' ? 'fullscreen' : 'anchored',
-        }}
-        focusZoneSettings={{disabled: true}}
-        focusTrapSettings={{
-          initialFocusRef: state.inputRef,
-          ...(positionedByViewport ? {disabled: !state.open} : {}),
-          ...focusTrapSettings,
-        }}
-        overlayProps={{
-          id: panelId,
-          role: 'dialog',
-          'aria-modal': true,
-          'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
-          'aria-describedby': state.describedBy,
-          initialFocusRef: state.inputRef,
-          ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
-          ...overlayProps,
-          ...{'data-variant': currentVariant},
-          className: clsx(classes.Overlay, overlayProps?.className ?? className),
-          ref,
-          onEscape: handleEscape,
-          onClickOutside: handleClickOutside,
-        }}
-      >
+      <AnchoredOverlay {...anchoredOverlayProps}>
         <SelectPanelDialogContext.Provider value={true}>
           <FormControlContext.Provider value={null}>{children}</FormControlContext.Provider>
         </SelectPanelDialogContext.Provider>

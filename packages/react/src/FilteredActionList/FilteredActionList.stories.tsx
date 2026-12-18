@@ -38,15 +38,17 @@ const items = [
 ]
 
 export const Default = meta.story(() => {
+  const instructionsId = React.useId()
   const [filter, setFilter] = React.useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
 
   return (
     <>
       <h1>Filtered Action List</h1>
-      <div>Please select labels that describe your issue:</div>
+      <div id={instructionsId}>Please select labels that describe your issue:</div>
       <FilteredActionList
         placeholderText="Filter Labels"
+        actionListProps={{'aria-labelledby': instructionsId}}
         items={filteredItems}
         onFilterChange={setFilter}
         className={classes.FilteredActionListContainer}

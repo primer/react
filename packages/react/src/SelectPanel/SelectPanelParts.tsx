@@ -33,6 +33,7 @@ export interface SelectPanelRootProps extends Omit<SelectPanelStateOptions, 'isI
 }
 
 export const SelectPanelRoot: React.FC<SelectPanelRootProps> = ({children, ...options}) => {
+  // Create shared state for this panel and keep the parent panel available for nested panels.
   const parent = React.useContext(SelectPanelContext)
   const state = useSelectPanel(options)
   return (
@@ -133,6 +134,7 @@ export const SelectPanelTitle = React.forwardRef<HTMLElement, React.ComponentPro
     const {titleId, setLabelledBy} = useSelectPanelContext()
     const inDialog = React.useContext(SelectPanelDialogContext)
     const id = suppliedId ?? titleId
+    // Register the title so the panel and list can use it as their accessible name.
     const registerTitle = React.useCallback(
       (node: HTMLElement | null) => setLabelledBy(node ? id : undefined),
       [id, setLabelledBy],
@@ -204,6 +206,7 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
           onKeyDown?.(event)
           if (event.defaultPrevented || event.nativeEvent.isComposing) return
           if (activeDescendant) {
+            // Keep focus in the search input while the list handles option navigation.
             state.collectionKeyDownRef.current?.(event)
             if (event.key === 'Enter') event.preventDefault()
             return
@@ -255,6 +258,7 @@ export const SelectPanelList = React.forwardRef<HTMLUListElement, React.Componen
         className={clsx(classes.List, className)}
         onMouseDown={event => {
           props.onMouseDown?.(event)
+          // Keep mouse selection from moving focus out of the search input.
           if (isListboxInputAvailable(input) && !event.defaultPrevented && event.target instanceof Element) {
             const option = event.target.closest('[role="option"]')
             if (option?.closest('[role="listbox"]') === event.currentTarget) {
@@ -524,9 +528,14 @@ function SelectPanelItemActionDialog({
   )
 }
 
-export const SelectPanelGroup: React.FC<ActionListGroupProps & {label: string}> = ({label, children, ...props}) => (
-  <ActionList.Group {...props}>
-    <ActionList.GroupHeading>{label}</ActionList.GroupHeading>
+export const SelectPanelGroup: React.FC<ActionListGroupProps & {label: string}> = ({
+  label,
+  children,
+  variant,
+  ...props
+}) => (
+  <ActionList.Group {...props} variant={variant}>
+    <ActionList.GroupHeading variant={variant}>{label}</ActionList.GroupHeading>
     {children}
   </ActionList.Group>
 )
