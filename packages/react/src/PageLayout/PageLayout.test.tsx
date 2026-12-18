@@ -1,6 +1,7 @@
 import {describe, it, expect, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {act, render} from '@testing-library/react'
+import {createRef} from 'react'
 import 'react-intersection-observer/test-utils'
 import {viewportRanges} from '../hooks/useResponsiveValue'
 import {PageLayout} from './PageLayout'
@@ -122,6 +123,27 @@ describe('PageLayout', async () => {
     expect(container.querySelector('[data-component="PageLayout.Footer"]')).toBeInTheDocument()
     expect(container.querySelector('[data-component="PageLayout.HorizontalDivider"]')).toBeInTheDocument()
     expect(container.querySelector('[data-component="PageLayout.VerticalDivider"]')).toBeInTheDocument()
+  })
+
+  it('forwards refs to the root, header, content and footer elements', () => {
+    const rootRef = createRef<HTMLDivElement>()
+    const headerRef = createRef<HTMLElement>()
+    const contentRef = createRef<HTMLElement>()
+    const footerRef = createRef<HTMLElement>()
+    const {container} = render(
+      <PageLayout ref={rootRef} className="root">
+        <PageLayout.Header ref={headerRef}>Header</PageLayout.Header>
+        <PageLayout.Content ref={contentRef} as="div">
+          Content
+        </PageLayout.Content>
+        <PageLayout.Footer ref={footerRef}>Footer</PageLayout.Footer>
+      </PageLayout>,
+    )
+
+    expect(rootRef.current).toBe(container.querySelector('.root[data-component="PageLayout"]'))
+    expect(headerRef.current).toBe(container.querySelector('header[data-component="PageLayout.Header"]'))
+    expect(contentRef.current).toBe(container.querySelector('div[data-component="PageLayout.Content"]'))
+    expect(footerRef.current).toBe(container.querySelector('footer[data-component="PageLayout.Footer"]'))
   })
 
   it('renders data-component for DragHandle when pane is resizable', () => {

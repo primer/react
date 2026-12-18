@@ -376,6 +376,24 @@ describe('PageHeader forwarded ref', () => {
     expect(refCallback.mock.calls.some(([el]) => el instanceof HTMLDivElement)).toBe(true)
   })
 
+  it.each<[string, React.ElementType, string]>([
+    ['ContextArea', PageHeader.ContextArea, 'PageHeader.ContextArea'],
+    ['ContextBar', PageHeader.ContextBar, 'PageHeader.ContextBar'],
+    ['ContextAreaActions', PageHeader.ContextAreaActions, 'PageHeader.ContextAreaActions'],
+    ['LeadingAction', PageHeader.LeadingAction, 'PH_LeadingAction'],
+    ['Breadcrumbs', PageHeader.Breadcrumbs, 'PH_Breadcrumbs'],
+    ['LeadingVisual', PageHeader.LeadingVisual, 'PH_LeadingVisual'],
+    ['TrailingVisual', PageHeader.TrailingVisual, 'PH_TrailingVisual'],
+    ['TrailingAction', PageHeader.TrailingAction, 'PH_TrailingAction'],
+    ['Actions', PageHeader.Actions, 'PH_Actions'],
+    ['Description', PageHeader.Description, 'PageHeader.Description'],
+    ['Navigation', PageHeader.Navigation, 'PH_Navigation'],
+  ])('forwards the %s ref to its rendered element', (_name, Part, dataComponent) => {
+    const ref = React.createRef<HTMLElement>()
+    const {container} = render(<Part ref={ref}>Content</Part>)
+    expect(ref.current).toBe(container.querySelector(`[data-component="${dataComponent}"]`))
+  })
+
   it('forwards the TitleArea ref object', () => {
     const ref = React.createRef<HTMLDivElement>()
     render(
