@@ -106,7 +106,7 @@ const TabNavLink = React.forwardRef(function TabNavLink(
       role="tab"
       tabIndex={-1}
       aria-selected={selected ? true : undefined}
-      className={clsx('TabNav-item', styles.TabNavLink, selected && 'selected', selected && styles.Selected, className)}
+      className={clsx(styles.TabNavLink, selected && 'selected', selected && styles.Selected, className)}
       {...rest}
       data-component="TabNav.Link"
     />
