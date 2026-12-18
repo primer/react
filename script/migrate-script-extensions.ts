@@ -27,11 +27,19 @@ if (!['--dry-run', '--write', '--check'].includes(mode)) {
   throw new Error('Usage: node script/migrate-script-extensions.ts [--dry-run|--write|--check]')
 }
 
+const destinations = new Set<string>()
 for (const [source, target] of renames) {
-  if (existsSync(path.join(root, target))) {
-    throw new Error(`Cannot rename ${source}: ${target} already exists`)
+  if (destinations.has(target) || existsSync(path.join(root, target))) {
+    throw new Error(`Cannot rename ${source}: ${target} is already in use`)
   }
+  destinations.add(target)
 }
+
+const references = [...renames].map(([source, destination]) => {
+  const escaped = source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(`(?<![\\w./-])(\\./)?${escaped}(?![\\w./-])`, 'g')
+  return {source, destination, pattern}
+})
 
 let pending = false
 for (const file of files) {
@@ -41,8 +49,14 @@ for (const file of files) {
   }
   const original = readFileSync(path.join(root, file), 'utf8')
   let contents = original
-  for (const [source, destination] of renames) {
-    contents = contents.replaceAll(source, destination)
+  for (const {source, destination, pattern} of references) {
+    contents = contents.replaceAll(pattern, (match, prefix: string | undefined) => {
+      const directory = path.posix.dirname(file)
+      if (directory !== '.' && existsSync(path.join(root, directory, source))) {
+        return match
+      }
+      return `${prefix ?? ''}${destination}`
+    })
     const relative = path.posix.relative(path.posix.dirname(file), source)
     const specifier = relative.startsWith('.') ? relative : `./${relative}`
     contents = contents.replaceAll(`'${specifier}'`, `'${specifier.replace(/\.[^.]+$/, '.ts')}'`)

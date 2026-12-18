@@ -52,7 +52,6 @@ const config = defineConfig([
     '**/.next/**/*',
     'dist/**/*',
     '**/dist/**/*',
-    'script/component-status-project/**',
     '**/*.module.css.d.ts',
     '**/.playwright/**',
   ]),

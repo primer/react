@@ -1,11 +1,9 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
+import fm from 'front-matter'
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const fm = require('front-matter') // FIXME after this bugfix is merged https://github.com/jxson/front-matter/pull/77
-
-const sourceDirectory = path.resolve(__dirname, '../../docs/content/')
-const outputDir = path.resolve(__dirname, '../../dist/')
+const sourceDirectory = path.resolve(import.meta.dirname, '../../docs/content/')
+const outputDir = path.resolve(import.meta.dirname, '../../dist/')
 
 type ComponentStatus = {
   [component: string]: string
@@ -18,8 +16,8 @@ type ComponentStatus = {
  * @param dir Absolute path to directory containing files
  * @returns A promise that resolves to an array containing outcome of file front-matter extraction
  */
-function getComponentStatuses(filenames: string[], dir: string) {
-  const promises: Promise<ComponentStatus | null>[] = []
+function getComponentStatuses(filenames: Array<string>, dir: string) {
+  const promises: Array<Promise<ComponentStatus | null>> = []
 
   const handleCallback = (
     filename: string,
@@ -27,12 +25,14 @@ function getComponentStatuses(filenames: string[], dir: string) {
     reject: (value: unknown) => void,
   ) => {
     fs.readFile(path.resolve(dir, filename), 'utf-8', (err, content) => {
-      if (err) return reject(err)
+      if (err) {
+        return reject(err)
+      }
 
       if (fm.test(content)) {
         const {
           attributes: {title, status},
-        } = fm(content)
+        } = fm<{title: string; status?: string}>(content)
 
         if (status) {
           return resolve({[title]: status})
@@ -76,7 +76,7 @@ async function readFiles(dir: string) {
         {},
       )
   } catch (err) {
-    throw new Error(`error reading files: ${err}`)
+    throw new Error(`error reading files: ${err}`, {cause: err})
   }
 }
 
@@ -93,8 +93,8 @@ async function build() {
 
     fs.writeFileSync(`${outputDir}/component-status.json`, JSON.stringify(componentStatuses))
   } catch (error) {
-    throw new Error(`error building component status object: ${error}`)
+    throw new Error(`error building component status object: ${error}`, {cause: error})
   }
 }
 
-build()
+await build()
