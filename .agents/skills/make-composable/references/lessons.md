@@ -1,10 +1,11 @@
 # Table of contents
 
-- [Scope and source](#scope-and-source), L:9
-- [Migration lessons](#migration-lessons), L:17
-- [Native behavior boundaries](#native-behavior-boundaries), L:32
-- [Do not copy blindly](#do-not-copy-blindly), L:52
-- [Pagination starting point](#pagination-starting-point), L:83
+- [Scope and source](#scope-and-source), L:10
+- [Migration lessons](#migration-lessons), L:18
+- [Choosing boundaries](#choosing-boundaries), L:33
+- [Native behavior boundaries](#native-behavior-boundaries), L:73
+- [Do not copy blindly](#do-not-copy-blindly), L:108
+- [Pagination starting point](#pagination-starting-point), L:139
 
 ## Scope and source
 
@@ -29,7 +30,52 @@ Use the [composition contract](https://github.com/primer/react/blob/9bd04fa1b690
 and adjacent composition/capabilities/compatibility tests as evidence, not a
 template requiring every part or feature in the next component.
 
+## Choosing boundaries
+
+Not every presentational part needs a base counterpart. Before adding one, ask:
+
+- **Does it own behavior or accessibility wiring?** Interaction, ID registration,
+  or a structural constraint may justify a base part; a layout wrapper alone does not.
+- **Does the foundation already exist?** Reuse Primer primitives, hooks, and
+  `@primer/behaviors`. Consolidate established accessibility patterns instead of
+  implementing parallel versions for each component.
+- **Can it stay visually neutral?** Avoid opinionated spacing, colors, typography,
+  or layout. Add Primer presentation above it. Use only necessary browser resets,
+  following the
+  [base reset convention](../../modular-ds-base-components/SKILL.md#css-reset-convention).
+- **Is a component the right shape?** A pure calculation may need only a
+  function; stateful behavior may warrant a hook. Do not manufacture every API type.
+
+A title registering an accessible-name relationship is not merely decorative:
+plain consumer markup does not automatically register itself through context.
+Judge the responsibility, not the element's tag.
+
+When a hook and base component both exist, share one behavior implementation:
+the component binds it to JSX. A hook is not mandatory, and a public hook needs
+a demonstrated consumer need. Surface uncertain boundaries before expanding APIs.
+
+Use Base UI as inspiration, not an API template. Derive parts, names, props, and
+behavior from Primer conventions, the existing contract, and demonstrated
+consumer needs. Favor accessible parts, consumer-owned structure, explicit
+state, and customization at the actual DOM node. Keep Primer styling, naming,
+and existing APIs; composability does not require a Base UI dependency or a
+matching API.
+
+- Follow the parts contract linked from [the migration checklist](../SKILL.md):
+  rendered parts support `as` to change the element type and `render` to attach
+  behavior to a consumer-supplied element. Preserve existing customization APIs.
+- Forward supported DOM props and merge refs, handlers, classes, and styles
+  deliberately. Check the actual helpers: Base UI and Primer differ in handler
+  ordering and cancellation. Never assume a spread or `cloneElement` preserves behavior.
+- Preserve existing exports; follow local conventions for additions, prefer
+  flat exports in new areas, and keep context private.
+
 ## Native behavior boundaries
+
+For each custom mechanism, ask: **what could we delete, who would own it instead,
+and which compatibility test proves the replacement?** Prefer browser behavior
+when it meets the required semantics and support; do not rebuild it just to
+expose it as a part.
 
 The [native ownership matrix](https://github.com/primer/react/blob/9bd04fa1b6909ac06ca053e84f380e270500b2a5/packages/react/src/SelectPanel/platform/NativeHosting.md)
 is the useful pattern: record browser, Primer, and consumer responsibilities.
@@ -44,6 +90,16 @@ is the useful pattern: record browser, Primer, and consumer responsibilities.
 Native command reconciliation in this experiment uses a task, not a microtask,
 because consumer cancellation and the browser default action must settle first.
 This is an event-ordering lesson, not permission to add timeouts everywhere.
+
+Native does not mean policy-free. Assign one owner per responsibility:
+`showModal()` handles modality; a non-modal popover does not. Naming, controlled
+state, dismissal, scroll locking, and positioning still need explicit ownership.
+Test browser-initiated transitions when controlled state accepts **and rejects**
+them. Keep optional invokers and anchored-dismissal policy out of core state.
+Use capability checks and narrow fallbacks rather than two competing owners.
+Use actual DOM relationships where relevant, including `button.form`,
+`ownerDocument`, and callback-ref registration for mounted title/description IDs.
+Account for portals, nesting, conditional parts, and SSR; avoid global DOM probing.
 
 `platform/configuredNativeCompatibility.ts` retains the compatibility host for
 legacy Dialog nesting and unsupported focus/positioning options. Reuse existing
@@ -83,6 +139,39 @@ positioning; do not recreate it merely to force every case onto a native host.
 ## Pagination starting point
 
 Illustrative design questions, **not an existing or prescribed API**:
+
+Keep the configured API working:
+
+```tsx
+function PaginationExample({pageCount}: {pageCount: number}) {
+   const [page, setPage] = React.useState(1)
+
+   function handlePageChange(event: React.MouseEvent, nextPage: number) {
+     event.preventDefault()
+     setPage(nextPage)
+   }
+
+   return <Pagination currentPage={page} pageCount={pageCount} onPageChange={handlePageChange} />
+}
+```
+
+Hypothetical parts—not current Primer exports or a settled Pagination proposal—
+could allow consumers to choose structure without forking navigation behavior:
+
+```tsx
+<PaginationRoot currentPage={page} pageCount={pageCount} onPageChange={handlePageChange}>
+   <nav aria-label="Results pages">
+     <PaginationPrevious />
+     <span>
+       Page {page} of {pageCount}
+     </span>
+     <PaginationNext />
+   </nav>
+</PaginationRoot>
+```
+
+The configured version should compose the same foundations. A table footer could
+also reuse page-range calculation without needing Pagination's context or markup.
 
 1. Preserve today's Pagination props, page numbering, labels, callbacks, and
    navigation semantics after inspecting its actual implementation and consumers.
