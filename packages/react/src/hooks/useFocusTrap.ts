@@ -3,6 +3,12 @@ import {focusTrap} from '@primer/behaviors'
 import {useProvidedRefOrCreate} from './useProvidedRefOrCreate'
 import {useOnOutsideClick} from './useOnOutsideClick'
 
+let focusRestorationTarget: HTMLElement | undefined
+
+export function isRestoringFocusTo(element: Element): boolean {
+  return focusRestorationTarget === element
+}
+
 export interface FocusTrapHookSettings {
   /**
    * Ref that will be used for the trapping container. If not provided, one will
@@ -66,18 +72,34 @@ export function useFocusTrap(
     previousFocusedElement.current = document.activeElement
   }
 
-  // This function removes the event listeners that enable the focus trap and restores focus
-  // to the previously-focused element (if necessary).
-  function disableTrap() {
-    abortController.current?.abort()
-    if (settings?.allowOutsideClick && outsideClicked) {
-      return
+  function getRestoreTarget() {
+    if (settings?.allowOutsideClick && outsideClicked) return
+
+    const explicitTarget = settings?.returnFocusRef?.current
+    if (explicitTarget instanceof HTMLElement) {
+      return {element: explicitTarget, clearPrevious: false}
     }
-    if (settings?.returnFocusRef && settings.returnFocusRef.current instanceof HTMLElement) {
-      settings.returnFocusRef.current.focus()
-    } else if (settings?.restoreFocusOnCleanUp && previousFocusedElement.current instanceof HTMLElement) {
-      previousFocusedElement.current.focus()
-      previousFocusedElement.current = null
+
+    const implicitTarget = previousFocusedElement.current
+    if (settings?.restoreFocusOnCleanUp && implicitTarget instanceof HTMLElement) {
+      return {element: implicitTarget, clearPrevious: true}
+    }
+  }
+
+  function disableTrap() {
+    const previousTarget = focusRestorationTarget
+    focusRestorationTarget = getRestoreTarget()?.element
+    try {
+      // Aborting a nested trap can focus the parent trap before focus is restored below.
+      abortController.current?.abort()
+      const target = getRestoreTarget()
+      if (target) {
+        focusRestorationTarget = target.element
+        target.element.focus()
+        if (target.clearPrevious) previousFocusedElement.current = null
+      }
+    } finally {
+      focusRestorationTarget = previousTarget
     }
   }
 
@@ -85,6 +107,8 @@ export function useFocusTrap(
     () => {
       if (containerRef.current instanceof HTMLElement) {
         if (!disabled) {
+          // Strict Mode can clean up and re-enable the trap without a render.
+          previousFocusedElement.current ??= containerRef.current.ownerDocument.activeElement
           abortController.current = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
           return () => {
             disableTrap()
