@@ -16,6 +16,7 @@ import {FormControlCaption} from './FormControlCaption'
 import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
 import FormControlValidation from './_FormControlValidation'
+import {mergeDescribedBy} from './_FormControlContext'
 import {FormControlContextProvider} from './_FormControlContextProvider'
 import {warning} from '../utils/warning'
 import classes from './FormControl.module.css'
@@ -164,7 +165,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                   disabled,
                   // allow checkboxes to be required
                   required: required && !isRadioInput,
-                  ['aria-describedby']: captionId as string,
+                  ['aria-describedby']: mergeDescribedBy(inputProps['aria-describedby'], captionId),
                 },
               )
             : null}
@@ -235,6 +236,13 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                     ['aria-describedby']: [validationMessageId, captionId].filter(Boolean).join(' '),
                   },
                   InputComponent.props,
+        {
+          ['aria-describedby']: mergeDescribedBy(
+            InputComponent.props['aria-describedby'],
+            validationMessageId,
+            captionId,
+          ),
+        },
                 ),
               )}
             {childrenWithoutSlots.filter(
