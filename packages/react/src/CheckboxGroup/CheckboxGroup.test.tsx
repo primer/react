@@ -68,12 +68,12 @@ describe('CheckboxGroup', () => {
       .toBeInTheDocument()
   })
 
-  it('forwards refs to the fieldset and its parts', () => {
+  it('forwards refs to the fieldset, or the root div without a label, and its parts', () => {
     const groupRef = createRef<HTMLFieldSetElement | HTMLDivElement>()
     const labelRef = createRef<HTMLSpanElement>()
     const captionRef = createRef<HTMLSpanElement>()
     const validationRef = createRef<HTMLSpanElement>()
-    const {container} = render(
+    const {container, rerender} = render(
       <CheckboxGroup ref={groupRef}>
         <CheckboxGroup.Label ref={labelRef}>Choices</CheckboxGroup.Label>
         <CheckboxGroup.Caption ref={captionRef}>Help text</CheckboxGroup.Caption>
@@ -92,24 +92,17 @@ describe('CheckboxGroup', () => {
     expect(labelRef.current).toBe(container.querySelector('[data-component="CheckboxGroup.Label"]'))
     expect(captionRef.current).toBe(container.querySelector('[data-component="CheckboxGroup.Caption"]'))
     expect(validationRef.current).toBe(container.querySelector('[data-component="CheckboxGroup.Validation"]'))
-  })
 
-  it('forwards its ref to the root div when labelled with aria-labelledby', () => {
-    const ref = createRef<HTMLFieldSetElement | HTMLDivElement>()
-    const {container} = render(
-      <>
-        <h2 id="choices-heading">Choices</h2>
-        <CheckboxGroup ref={ref} aria-labelledby="choices-heading">
-          <FormControl>
-            <Checkbox value="one" />
-            <FormControl.Label>Choice one</FormControl.Label>
-          </FormControl>
-        </CheckboxGroup>
-      </>,
+    rerender(
+      <CheckboxGroup ref={groupRef} aria-labelledby="choices-heading">
+        <FormControl>
+          <Checkbox value="one" />
+          <FormControl.Label>Choice one</FormControl.Label>
+        </FormControl>
+      </CheckboxGroup>,
     )
-
-    expect(ref.current).toBe(container.querySelector('[data-component="CheckboxGroup"]'))
-    expect(ref.current?.tagName).toBe('DIV')
+    expect(groupRef.current).toBe(container.querySelector('[data-component="CheckboxGroup"]'))
+    expect(groupRef.current?.tagName).toBe('DIV')
   })
 
   it('renders a disabled group of inputs', async () => {
