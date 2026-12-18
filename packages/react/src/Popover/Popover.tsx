@@ -3,6 +3,7 @@ import classes from './Popover.module.css'
 import type {HTMLProps} from 'react'
 import React, {useRef} from 'react'
 import {useOnEscapePress, useOnOutsideClick} from '../hooks'
+import {useMergedRefs} from '../hooks/useMergedRefs'
 
 // Stable empty array reference to avoid unnecessary re-renders
 const EMPTY_IGNORE_CLICK_REFS: React.RefObject<HTMLElement>[] = []
@@ -102,16 +103,12 @@ export type PopoverContentProps = {
   ignoreClickRefs?: React.RefObject<HTMLElement>[]
 } & HTMLProps<HTMLDivElement>
 
-const PopoverContent: React.FC<React.PropsWithChildren<PopoverContentProps>> = ({
-  className,
-  width = 'small',
-  height = 'fit-content',
-  onClickOutside,
-  onEscape,
-  ignoreClickRefs,
-  ...props
-}) => {
-  const divRef = useRef(null)
+const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(function PopoverContent(
+  {className, width = 'small', height = 'fit-content', onClickOutside, onEscape, ignoreClickRefs, ...props},
+  forwardedRef,
+) {
+  const divRef = useRef<HTMLDivElement>(null)
+  const mergedRef = useMergedRefs(forwardedRef, divRef)
   const open = React.useContext(PopoverContext)
 
   const outsideClickHandler = onClickOutside ?? (() => {})
@@ -134,7 +131,7 @@ const PopoverContent: React.FC<React.PropsWithChildren<PopoverContentProps>> = (
 
   return (
     <div
-      ref={divRef}
+      ref={mergedRef}
       data-component="Popover.Content"
       data-width={width}
       data-height={height}
@@ -142,7 +139,7 @@ const PopoverContent: React.FC<React.PropsWithChildren<PopoverContentProps>> = (
       {...props}
     />
   )
-}
+})
 
 PopoverContent.displayName = 'Popover.Content'
 
