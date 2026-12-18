@@ -183,3 +183,24 @@ test.describe('PageLayout sticky panes', () => {
     }
   })
 })
+
+test.describe('PageLayout Backward Compatibility Test', () => {
+  for (const width of [1280, 375]) {
+    test(`reads regions in visual order at ${width}px @aat`, async ({page}) => {
+      await page.setViewportSize({width, height: 900})
+      await visit(page, {id: 'components-pagelayout-responsive-variants--backward-compatibility-test'})
+
+      const regions = page.locator('[class*="Placeholder"]')
+      await expect(regions).toHaveText([/^Header/, /^Pane/, /^Content/, /^Footer/])
+
+      const boxes = await regions.evaluateAll(elements =>
+        elements.map((element, index) => {
+          const {top, left} = element.getBoundingClientRect()
+          return {index, top, left}
+        }),
+      )
+      const visualOrder = [...boxes].sort((a, b) => a.top - b.top || a.left - b.left).map(box => box.index)
+      expect(visualOrder).toEqual(boxes.map(box => box.index))
+    })
+  }
+})
