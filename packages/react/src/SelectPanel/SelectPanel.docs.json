@@ -252,6 +252,21 @@
   ],
   "subcomponents": [
     {
+      "name": "SelectPanel.List",
+      "props": [
+        {
+          "name": "virtualization",
+          "type": "SelectPanelVirtualization",
+          "description": "Opt into consumer-owned virtualization with the full filtered items, onRequestVisible({value}), and getPageValue({value, direction}) based on the consumer's row geometry."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode | ((state: SelectPanelVirtualState) => ReactNode)",
+          "description": "Render options directly, or use the virtual state to keep activeValue and pendingValue mounted alongside the visible window."
+        }
+      ]
+    },
+    {
       "name": "SelectPanel.SecondaryActionButton",
       "props": []
     },
