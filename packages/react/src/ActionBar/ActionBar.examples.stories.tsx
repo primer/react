@@ -39,7 +39,7 @@ const meta = preview.type<{args: CommentBoxProps}>().meta({
 })
 
 export const WithGroups = meta.story(() => (
-  <ActionBar aria-label="Toolbar">
+  <ActionBar aria-label="Formatting tools">
     <ActionBar.Group>
       <>
         <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
@@ -63,7 +63,7 @@ export const WithGroups = meta.story(() => (
 ))
 
 export const SmallActionBar = meta.story(() => (
-  <ActionBar size="small" aria-label="Toolbar">
+  <ActionBar size="small" aria-label="Formatting tools">
     <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code"></ActionBar.IconButton>
@@ -75,7 +75,7 @@ export const SmallActionBar = meta.story(() => (
 ))
 
 export const WithTextButtons = meta.story(() => (
-  <ActionBar aria-label="Toolbar">
+  <ActionBar aria-label="File actions">
     <ActionBar.Button>Save</ActionBar.Button>
     <ActionBar.Button leadingVisual={FileAddedIcon}>Add file</ActionBar.Button>
     <ActionBar.Button leadingVisual={SearchIcon}>Search</ActionBar.Button>
@@ -91,7 +91,7 @@ export const GapScale = meta.story(() => (
       <Text as="p" style={{marginBottom: 4}}>
         gap=&quot;none&quot;
       </Text>
-      <ActionBar aria-label="Toolbar gap none" gap="none">
+      <ActionBar aria-label="Formatting tools, gap none" gap="none">
         <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold" />
         <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic" />
         <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code" />
@@ -101,7 +101,7 @@ export const GapScale = meta.story(() => (
       <Text as="p" style={{marginBottom: 4}}>
         gap=&quot;condensed&quot; (default)
       </Text>
-      <ActionBar aria-label="Toolbar gap condensed" gap="condensed">
+      <ActionBar aria-label="Formatting tools, gap condensed" gap="condensed">
         <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold" />
         <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic" />
         <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code" />
@@ -111,7 +111,7 @@ export const GapScale = meta.story(() => (
 ))
 
 export const WithDisabledItems = meta.story(() => (
-  <ActionBar aria-label="Toolbar">
+  <ActionBar aria-label="Formatting tools">
     <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code"></ActionBar.IconButton>
@@ -182,7 +182,7 @@ export const ActionBarWithMenuTrigger = meta.story(() => {
 
   return (
     <div>
-      <ActionBar aria-label="Toolbar">
+      <ActionBar aria-label="Formatting tools">
         <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
         <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic"></ActionBar.IconButton>
         <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code"></ActionBar.IconButton>
@@ -367,7 +367,7 @@ const menuHeadings: ActionBarMenuItemProps = {
 }
 
 export const WithMenus = meta.story(() => (
-  <ActionBar aria-label="Toolbar">
+  <ActionBar aria-label="Formatting tools">
     <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<LinkIcon />} aria-label="Link"></ActionBar.IconButton>
