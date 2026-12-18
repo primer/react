@@ -15,7 +15,7 @@ environment setup, and commands.
 Cover the behavior of files in `script/` directories with Vitest tests. Run them
 in a Node-configured Vitest project (`environment: 'node'`), not a browser
 project. Ensure the Node project's `include` patterns discover the tests and
-that the root `vitest.config.mts` includes the project, so `npm test` runs them.
+that the root `vitest.config.ts` includes the project, so `npm test` runs them.
 Exclude the tests from browser projects if their patterns would include them.
 
 For example, `packages/react/vitest.config.mts` is the React package's Node

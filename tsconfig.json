@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["@types/**/*.ts", "script/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"]
+  "include": ["@types/**/*.ts", "script/**/*.ts", "e2e/**/*.ts", "playwright.config.ts", "vitest.config.ts"]
 }
