@@ -2,6 +2,8 @@ import type React from 'react'
 import {forwardRef, useCallback} from 'react'
 import type {DialogButtonProps, DialogWidth, DialogHeight} from '../Dialog'
 import {Dialog} from '../Dialog'
+import {useSlots} from '../hooks/useSlots'
+import classes from './ConfirmationDialog.module.css'
 
 /**
  * Props to customize the ConfirmationDialog.
@@ -9,7 +11,8 @@ import {Dialog} from '../Dialog'
 export interface ConfirmationDialogProps {
   /**
    * This callback is invoked when a gesture to close the dialog is performed.
-   * The first argument indicates the gesture.
+   * The first argument indicates the gesture. `close-button` is only emitted
+   * when legacy content overrides the default footer.
    */
   onClose: (gesture: 'confirm' | 'close-button' | 'cancel' | 'escape') => void
 
@@ -19,14 +22,14 @@ export interface ConfirmationDialogProps {
   title: React.ReactNode
 
   /**
-   * The text to use for the cancel button.
+   * The content for the cancel action. Null, boolean, or blank string values use the default label.
    *
    * @default 'Cancel'
    */
   cancelButtonContent?: React.ReactNode
 
   /**
-   * The text to use for the confirm button.
+   * The content for the confirmation action. Null, boolean, or blank string values use the default label.
    *
    * @default 'OK'
    */
@@ -92,10 +95,19 @@ export interface ConfirmationDialogProps {
 
 type Props = React.PropsWithChildren<ConfirmationDialogProps>
 
+function getActionContent(content: React.ReactNode, fallback: string): React.ReactNode {
+  if (content == null || typeof content === 'boolean' || (typeof content === 'string' && content.trim() === '')) {
+    return fallback
+  }
+
+  return content
+}
+
 /**
  * A ConfirmationDialog is a special kind of dialog with more rigid behavior. It
  * is used to confirm a user action. ConfirmationDialogs always have exactly
- * two buttons: one to cancel the action and one to confirm it. No custom
+ * two buttons: one to cancel the action and one to confirm it. The cancel
+ * action also serves as the visible way to dismiss the dialog. No custom
  * rendering capabilities are provided for ConfirmationDialog. The ref targets
  * the dialog element.
  */
@@ -125,19 +137,21 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
   const buttonToFocus =
     overrideButtonFocus !== undefined ? overrideButtonFocus : isConfirmationDangerous ? 'cancel' : 'confirm'
   const cancelButton: DialogButtonProps = {
-    content: cancelButtonContent,
+    content: getActionContent(cancelButtonContent, 'Cancel'),
     onClick: onCancelButtonClick,
     autoFocus: buttonToFocus === 'cancel',
     loading: cancelButtonLoading,
   }
   const confirmButton: DialogButtonProps = {
-    content: confirmButtonContent,
+    content: getActionContent(confirmButtonContent, 'OK'),
     buttonType: confirmButtonType,
     onClick: onConfirmButtonClick,
     autoFocus: buttonToFocus === 'confirm',
     loading: confirmButtonLoading,
   }
   const footerButtons = [cancelButton, confirmButton]
+  // Keep the default Close button if a legacy footer replaces the Cancel action.
+  const [{footer: customFooter}] = useSlots(children, {footer: Dialog.Footer})
   return (
     <Dialog
       ref={ref}
@@ -146,6 +160,17 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
       title={title}
       footerButtons={footerButtons}
       role="alertdialog"
+      renderHeader={
+        customFooter
+          ? undefined
+          : ({dialogLabelId, title}) => (
+              <Dialog.Header className={classes.Header}>
+                <Dialog.Title className={classes.Title} id={dialogLabelId}>
+                  {title ?? 'Dialog'}
+                </Dialog.Title>
+              </Dialog.Header>
+            )
+      }
       width={width}
       height={height}
       className={className}

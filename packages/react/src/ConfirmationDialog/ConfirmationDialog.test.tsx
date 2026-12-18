@@ -7,6 +7,7 @@ import {createRef, useCallback, useRef, useState} from 'react'
 import {ActionMenu} from '../deprecated/ActionMenu'
 import BaseStyles from '../BaseStyles'
 import {Button} from '../Button'
+import {Dialog} from '../Dialog'
 import {ConfirmationDialog} from './ConfirmationDialog'
 import {useConfirm} from './useConfirm'
 import {Stack} from '../Stack'
@@ -162,11 +163,88 @@ describe('ConfirmationDialog', () => {
     await expect.element(page.getByRole('alertdialog')).toHaveAttribute('data-component', 'ConfirmationDialog')
   })
 
+  it('renders a small title without a close button or header divider', async () => {
+    render(
+      <BaseStyles>
+        <ConfirmationDialog title="Confirm" onClose={() => {}}>
+          Test content
+        </ConfirmationDialog>
+      </BaseStyles>,
+    )
+
+    const dialog = page.getByRole('alertdialog')
+    const title = page.getByRole('heading', {name: 'Confirm'})
+    await expect.element(dialog.getByRole('button', {name: 'Close'})).not.toBeInTheDocument()
+    expect(getComputedStyle(title.element()).fontSize).toBe('16px')
+    expect(getComputedStyle(dialog.element().querySelector('[data-component="Dialog.Header"]')!).boxShadow).toBe('none')
+  })
+
+  it('keeps 16px between the title and body content', async () => {
+    render(
+      <BaseStyles>
+        <ConfirmationDialog title="Confirm" onClose={() => {}}>
+          <div>Test content</div>
+        </ConfirmationDialog>
+      </BaseStyles>,
+    )
+
+    const title = page.getByRole('heading', {name: 'Confirm'})
+    const content = page.getByText('Test content')
+    await expect
+      .poll(() => content.element().getBoundingClientRect().top - title.element().getBoundingClientRect().bottom)
+      .toBeCloseTo(16)
+  })
+
+  it('keeps the Close button when a custom footer replaces the Cancel action', async () => {
+    const onClose = vi.fn()
+    render(
+      <BaseStyles>
+        <ConfirmationDialog title="Confirm" onClose={onClose}>
+          <Dialog.Footer>
+            <button type="button">Custom footer action</button>
+          </Dialog.Footer>
+        </ConfirmationDialog>
+      </BaseStyles>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Custom footer action'})).toBeVisible()
+    await userEvent.click(page.getByRole('button', {name: 'Close', exact: true}))
+    expect(onClose).toHaveBeenCalledWith('close-button')
+  })
+
+  it('uses default action names when provided labels are empty', async () => {
+    render(
+      <BaseStyles>
+        <ConfirmationDialog title="Confirm" onClose={() => {}} cancelButtonContent=" " confirmButtonContent={null}>
+          Test content
+        </ConfirmationDialog>
+      </BaseStyles>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Cancel'})).toBeInTheDocument()
+    await expect.element(page.getByRole('button', {name: 'OK'})).toBeInTheDocument()
+  })
+
   it('focuses the primary action when opened and the confirmButtonType is not set', async () => {
     render(<Basic />)
     await userEvent.click(page.getByText('Show dialog'))
     await expect.element(page.getByRole('button', {name: 'Primary'})).toHaveFocus()
     await expect.element(page.getByRole('button', {name: 'Secondary'})).not.toHaveFocus()
+  })
+
+  it('reports Escape as the dismissal gesture', async () => {
+    const onClose = vi.fn()
+    render(
+      <BaseStyles>
+        <ConfirmationDialog title="Confirm" onClose={onClose}>
+          Test content
+        </ConfirmationDialog>
+      </BaseStyles>,
+    )
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(onClose).toHaveBeenCalledWith('escape')
   })
 
   it('focuses the primary action when opened and the confirmButtonType is not danger', async () => {
