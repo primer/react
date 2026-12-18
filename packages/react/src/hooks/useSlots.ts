@@ -53,6 +53,7 @@ import type {SlotMarker} from '../utils/types'
  *   3. Every match:          { actions: [TrailingAction, {multiple: true}] }
  *
  * A multiple slot collects every matching child, in order, into an array.
+ * Any slot with no matches is undefined.
  */
 
 // --- Types ---
@@ -104,14 +105,12 @@ export function useSlots<Config extends SlotConfig>(
   const values = Object.values(config)
   const totalSlots = keys.length
 
-  // Initialize all slot keys so callers can check `slots.x === undefined`, or read an empty array for multiple slots
+  // Keep unmatched keys present, with an undefined value.
   const slots: Record<string, React.ReactElement | React.ReactElement[] | undefined> = {}
-  let hasMultiple = false
-  for (let i = 0; i < totalSlots; i++) {
-    const multiple = isMultiple(values[i])
-    hasMultiple ||= multiple
-    slots[keys[i]] = multiple ? [] : undefined
+  for (const key of keys) {
+    slots[key] = undefined
   }
+  const hasMultiple = values.some(isMultiple)
 
   let slotsFound = 0
 
@@ -146,6 +145,11 @@ export function useSlots<Config extends SlotConfig>(
 
     if (Array.isArray(slot)) {
       slot.push(keyedChild as React.ReactElement)
+      return
+    }
+
+    if (isMultiple(values[matchedIndex])) {
+      slots[slotKey] = [keyedChild as React.ReactElement]
       return
     }
 

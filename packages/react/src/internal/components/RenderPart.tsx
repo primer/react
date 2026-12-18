@@ -33,8 +33,11 @@ export type RenderPartProps<RenderProps extends object, State> = Omit<
       dataComponent?: string | null
       /** Wrap the selected children when the part owns surrounding markup. */
       renderChildren?: (children: React.ReactNode) => React.ReactNode
-      /** ID reserved by an external label relationship. */
-      fixedId?: string
+      /** Attributes that replace consumer and render element values, such as a field's FormControl state. */
+      fixedProps?: Pick<
+        React.InputHTMLAttributes<HTMLElement>,
+        'id' | 'disabled' | 'required' | 'aria-disabled' | 'aria-describedby' | 'contentEditable'
+      >
     } & (undefined extends State ? {state?: State} : {state: State})
     ref?: React.Ref<unknown>
   } & DistributiveOmit<NoInfer<RenderProps>, 'ref'>
@@ -61,7 +64,7 @@ function getSelectorProps(
 }
 
 const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, unknown>, 'ref'>>(function RenderPart(
-  {partOptions: {name, as: Component = 'div', render, state, dataComponent, renderChildren, fixedId}, ...props},
+  {partOptions: {name, as: Component = 'div', render, state, dataComponent, renderChildren, fixedProps}, ...props},
   ref,
 ) {
   validateRenderProp(name, Component, render)
@@ -83,7 +86,7 @@ const RenderPartImpl = React.forwardRef<unknown, Omit<RenderPartProps<object, un
     ref: mergedRef,
   }
   if (renderChildren) elementProps.children = renderChildren(elementProps.children)
-  if (fixedId !== undefined) elementProps.id = fixedId
+  if (fixedProps) Object.assign(elementProps, fixedProps)
 
   if (renderCallback) return renderCallback(elementProps, state)
   // Cloning the explicit render target is required to merge the part's props and refs onto it.
