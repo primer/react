@@ -22,10 +22,9 @@ const maxInputLength = 60_000
 const maxEvidenceLength = 160
 
 export function componentSlug(component) {
-  // Letters, digits, spaces, periods and hyphens, up to 80 characters.
   assert(
-    typeof component === 'string' && /^[A-Za-z0-9][A-Za-z0-9 .-]{0,79}$/.test(component.trim()),
-    'Component name must contain only letters, numbers, spaces, periods, and hyphens',
+    typeof component === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$/.test(component.trim()),
+    'Component name must contain only letters, numbers, spaces, periods, underscores, and hyphens',
   )
   const normalized = component.trim().replace(/\s+/g, ' ')
   // Runs of anything other than lowercase letters and digits become one hyphen.

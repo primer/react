@@ -6,14 +6,20 @@ import {readFileSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {renderCatalog} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
-import {docGenRecord, docsMismatches, positionalCallbacks, runDocGen} from './component-api/docgen.mjs'
+import {
+  docGenRecord,
+  docsMismatches,
+  importPathEntries,
+  positionalCallbacks,
+  runDocGen,
+} from './component-api/docgen.mjs'
 import {applyHarness, checkAs, harnessFile, readHarness} from './component-api/harness.mjs'
 import {runLint} from './component-api/lint.mjs'
 import {documents, list, ownParts, row} from './component-api/rows.mjs'
 import {
   checkStructure,
   documentedComponents,
-  findComponentDir,
+  findComponent,
   isSourceFile,
   isTestFile,
   walk,
@@ -144,12 +150,14 @@ export function checkApiProps(entries) {
 }
 
 // EXPORT-01 from the names each public entry exports in TypeScript.
-export function checkExports(component, docGen) {
+export function checkExports(component, docGen, importPath) {
   if (!docGen?.exports) return row('EXPORT-01', 'NOT MEASURED', 'No entry exports from doc-gen.', 'Run doc-gen')
+  const expectedEntry = importPathEntries[importPath]
   const found = Object.entries(docGen.exports)
-    .filter(([, names]) => names.includes(component))
+    .filter(([entry, names]) => (!expectedEntry || entry === expectedEntry) && names.includes(component))
     .map(([entry]) => entry)
-  if (found.length === 0) return row('EXPORT-01', 'GAP', `${component} is not exported from a public entry.`)
+  if (found.length === 0)
+    return row('EXPORT-01', 'GAP', `${component} is not exported from ${expectedEntry ?? 'a public entry'}.`)
   return row('EXPORT-01', 'PASS', `Exported from ${list(found)}.`)
 }
 
@@ -277,9 +285,9 @@ function gitSha(repoRoot) {
 
 export async function runChecks({component, repoRoot, typeCheck = false, harnessReport, docGen}) {
   const srcRoot = path.join(repoRoot, 'packages/react/src')
-  const componentDir = findComponentDir(srcRoot, component)
-  if (!componentDir)
-    throw new Error(`No component directory for ${component} under ${path.relative(repoRoot, srcRoot)}`)
+  const selected = findComponent(srcRoot, component)
+  if (!selected) throw new Error(`No component directory for ${component} under ${path.relative(repoRoot, srcRoot)}`)
+  const {dir: componentDir, name} = selected
   docGen ??= await runDocGen(repoRoot)
   const files = walk(componentDir)
   const sourceFiles = files.filter(isSourceFile)
@@ -287,28 +295,28 @@ export async function runChecks({component, repoRoot, typeCheck = false, harness
   const cssFiles = files.filter(file => file.endsWith('.module.css') && !file.endsWith('.stories.module.css'))
   const docs = readDocs(
     files.filter(file => file.endsWith('.docs.json')),
-    component,
+    name,
   )
-  const record = docGenRecord(docGen, component, path.relative(repoRoot, componentDir))
+  const record = docGenRecord(docGen, name, path.relative(repoRoot, componentDir))
   const harness = readHarness(harnessReport, component)
-  const {source: partsSource, parts} = findParts(component, record, docs)
-  const entries = componentEntries(component, parts, record, docs)
+  const {source: partsSource, parts} = findParts(name, record, docs)
+  const entries = componentEntries(name, parts, record, docs)
   const others = (docGen?.components ?? [])
     .filter(other => other !== record && !other.error)
     .flatMap(other => Object.entries(other.props).map(([name, props]) => ({name, props})))
 
   const lint = await runLint(repoRoot, {source: sourceFiles, test: testFiles, css: cssFiles})
   const checks = [
-    checkDocs(component, parts, docs, repoRoot, record),
-    checkPartNames(component, parts, docGen),
+    checkDocs(name, parts, docs, repoRoot, record),
+    checkPartNames(name, parts, docGen),
     checkChildren(entries),
-    checkAs(component, parts, entries, harness),
+    checkAs(name, parts, entries, harness),
     checkRender(entries),
     checkApiProps(entries),
-    checkNamesDefaults(component, entries, others),
-    checkTypes({run: typeCheck, repoRoot}),
-    checkExports(component, docGen),
-    checkStructure(srcRoot, componentDir, component),
+    checkNamesDefaults(name, entries, others),
+    typeof typeCheck === 'object' ? typeCheck : checkTypes({run: typeCheck, repoRoot}),
+    checkExports(name, docGen, selected.sharedName ? docs?.docs.importPath : undefined),
+    checkStructure(srcRoot, componentDir, name),
   ]
   return {
     component,
@@ -316,7 +324,7 @@ export async function runChecks({component, repoRoot, typeCheck = false, harness
     directory: path.relative(repoRoot, componentDir),
     parts,
     partsSource,
-    checks: [...applyHarness(checks, component, harness), ...lint],
+    checks: [...applyHarness(checks, name, harness), ...lint],
   }
 }
 
@@ -328,16 +336,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const readJson = file => (file ? JSON.parse(readFileSync(file, 'utf8')) : undefined)
   const harnessReport = readJson(flag('--harness'))
   const component = args.find(
-    (arg, index) => !arg.startsWith('--') && !['--harness', '--doc-gen'].includes(args[index - 1]),
+    (arg, index) =>
+      !arg.startsWith('--') && !['--harness', '--doc-gen', '--type-check-result'].includes(args[index - 1]),
   )
   if (!component) {
     process.stderr.write(
-      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|docs-mismatches|positional-callbacks> [--type-check] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
+      'Usage: node script/component-api-checks.mjs <Component|catalog|doc-gen|docs-mismatches|positional-callbacks|type-check> [--type-check | --type-check-result <type-check.json>] [--harness <vitest-report.json>] [--doc-gen <doc-gen.json>]\n',
     )
     process.exit(2)
   }
   if (component === 'catalog') {
     process.stdout.write(renderCatalog())
+    process.exit(0)
+  }
+  // TYPE-01 checks the whole package, so a batch runs it once and passes the row to each component.
+  if (component === 'type-check') {
+    process.stdout.write(`${JSON.stringify(checkTypes({run: true, repoRoot: repoRootDir}), null, 2)}\n`)
     process.exit(0)
   }
   const docGen = readJson(flag('--doc-gen')) ?? (await runDocGen(repoRootDir))
@@ -351,7 +365,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     : await runChecks({
         component,
         repoRoot: repoRootDir,
-        typeCheck: args.includes('--type-check'),
+        typeCheck: readJson(flag('--type-check-result')) ?? args.includes('--type-check'),
         harnessReport,
         docGen,
       })

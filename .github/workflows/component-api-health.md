@@ -158,9 +158,10 @@ steps:
       harness=()
       if [ -s "$dir/harness.json" ]; then harness=(--harness "$dir/harness.json"); fi
       node script/component-api-checks.mjs doc-gen > "$dir/docgen.json"
+      node script/component-api-checks.mjs type-check > "$dir/type-check.json"
       node -e 'for (const name of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).components) console.log(name)' "$dir/components.json" |
         while IFS= read -r name; do
-          node script/component-api-checks.mjs "$name" --type-check --doc-gen "$dir/docgen.json" "${harness[@]}" > "$dir/${name// /-}.checks.json"
+          node script/component-api-checks.mjs "$name" --type-check-result "$dir/type-check.json" --doc-gen "$dir/docgen.json" "${harness[@]}" > "$dir/${name// /-}.checks.json"
         done
   - name: Write the check catalog
     run: node script/component-api-checks.mjs catalog > /tmp/gh-aw/agent/component-api-grades/catalog.md
@@ -292,14 +293,15 @@ max-ai-credits: 3K
 
 Files are in `/tmp/gh-aw/agent/component-api-grades/`. `NAME` is the component name with spaces replaced by hyphens.
 
-| File                 | Contents                                                     |
-| :------------------- | :----------------------------------------------------------- |
-| `components.json`    | `components` to grade, in order, and the audited `sourceSha` |
-| `catalog.md`         | Every check with its pass, gap and N/A criteria              |
-| `NAME.checks.json`   | Results of rubric procedure step 2, already run              |
-| `NAME.previous.json` | The last audit from `main`, when there is one                |
-| `docgen.json`        | Parts and props of every component                           |
+| File                 | Contents                                                         |
+| :------------------- | :--------------------------------------------------------------- |
+| `components.json`    | `components` to grade, in order, and the audited `sourceSha`     |
+| `catalog.md`         | Every check with its pass, gap and N/A criteria                  |
+| `NAME.checks.json`   | Results of rubric procedure step 2, already run                  |
+| `NAME.previous.json` | The last audit from `main`, when there is one                    |
+| `NAME.diff`          | The component's changes since that audit, when only they changed |
+| `docgen.json`        | Parts and props of every component                               |
 
-Grade the components one at a time, in order. Use `sourceSha` as the audited SHA. If `NAME.previous.json` exists, start from its verdicts and change one only with new evidence, cited in that row. Run tests from the repository root, and don't build while tests run.
+Grade the components one at a time, in order. Use `sourceSha` as the audited SHA. Treat the verdicts in `NAME.previous.json` as hints. If `NAME.diff` exists, carry a row forward only when nothing in the diff could change its verdict, and re-check the rest at `sourceSha`. Without `NAME.diff`, re-check every row. Never copy the previous audit file or only change its SHAs. Run tests from the repository root, and don't build while tests run.
 
 Write `NAME.audit.json`, or `NAME.skipped.md` with one sentence saying why. Then call `record_component_api_grades` once with the names you wrote audits for, or `noop` with a one-line reason if there are none.
