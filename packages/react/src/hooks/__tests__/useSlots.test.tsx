@@ -741,11 +741,33 @@ test('multiple slots collect every match in order', () => {
   render(<TestComponent />)
 
   const [slots, rest] = calls[0]
-  expect(slots.a).toEqual([children[0], children[2]])
-  expect(slots.b).toBe(children[1])
-  expect(rest).toEqual([children[3]])
+  expect(slots.a?.map(child => child.type)).toEqual([TestComponentA, WrappedTestComponentA])
+  expect(slots.b?.type).toBe(TestComponentB)
+  expect(rest).toHaveLength(1)
   expect(warnSpy).not.toHaveBeenCalled()
   warnSpy.mockRestore()
+})
+
+test('multiple slots render without key warnings', () => {
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  function TestComponent({children}: React.PropsWithChildren) {
+    const [slots] = useSlots(children, {a: [TestComponentA, {multiple: true}]})
+    return <>{slots.a}</>
+  }
+
+  const {container} = render(
+    <TestComponent>
+      <TestComponentA>One</TestComponentA>
+      <TestComponentA>Two</TestComponentA>
+      {[<TestComponentA key="x">Three</TestComponentA>]}
+      {[<TestComponentA key="x">Four</TestComponentA>]}
+    </TestComponent>,
+  )
+
+  expect(container.textContent).toBe('OneTwoThreeFour')
+  expect(errorSpy).not.toHaveBeenCalled()
+  errorSpy.mockRestore()
 })
 
 test('multiple slots are empty arrays when nothing matches', () => {
