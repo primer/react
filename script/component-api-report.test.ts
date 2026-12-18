@@ -1,7 +1,7 @@
 import {test} from 'vitest'
 import assert from 'node:assert/strict'
-import {calculateAudit, checks} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
-import type {Audit, Finding} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import {calculateAudit, checks} from './component-api/scorecard.ts'
+import type {Audit, Finding} from './component-api/scorecard.ts'
 import {
   checkSourceSha,
   applyDeterministic,

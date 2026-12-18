@@ -15,7 +15,7 @@ export default defineConfig({
       {
         test: {
           name: 'scripts',
-          include: ['script/**/*.test.ts', '.agents/skills/component-api-design/references/*.test.mjs'],
+          include: ['script/**/*.test.ts'],
           environment: 'node',
         },
       },

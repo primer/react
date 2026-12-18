@@ -75,7 +75,7 @@ Run from the repository root; no running Storybook server is required:
 ```bash
 npm run lint:storybook
 npm run lint:storybook -- 'packages/react/src/Button/*.stories.tsx'
-npx vitest run --project scripts script/lint-storybook.test.ts
+npx vitest run --project scripts script/lint-storybook.test.mts
 ```
 
 The opt-in linter checks story extensions, file/title naming, required component
@@ -87,7 +87,7 @@ are outside its scope.
 
 The daily Migration Status workflow reports each in-scope file as migrated or
 not migrated based on these checks, and lists excluded files separately. Run
-`node script/storybook-migration-status.ts` locally to generate the report.
+`node script/storybook-migration-status.mts` locally to generate the report.
 
 Keep meta, args, and argTypes statically readable (inline objects or local
 variables, including `as` / `satisfies`). The linter does not execute imported

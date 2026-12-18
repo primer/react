@@ -110,6 +110,8 @@ jobs:
         run: npm run lint:docs
       - name: Lint npm packages
         run: npx turbo run lint:npm
+      - name: Run skill tests
+        run: node --test '.agents/skills/component-api-design/references/*.test.mjs'
       - name: Check react compiler coverage
         run: npx turbo run lint:react-compiler
 
@@ -144,7 +146,7 @@ jobs:
       - name: Run tests defined in vitest
         uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
         env:
-          # Scorecard tests read Git objects from the host-owned checkout.
+          # Script tests read Git objects from the host-owned checkout.
           GIT_CONFIG_COUNT: '1'
           GIT_CONFIG_KEY_0: safe.directory
           GIT_CONFIG_VALUE_0: /github/workspace

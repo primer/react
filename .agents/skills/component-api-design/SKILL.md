@@ -16,4 +16,4 @@ description: Use when designing a Primer React component API, reviewing an API-c
 | :------------------------------------------------------- | :------------------------------------------------------------------------------------- |
 | [Rubric](./references/rubric.md)                         | Grading a component or an API-changing diff, or tracing a check to its ADR source.     |
 | [Calculator](./references/scorecard-calculator.mjs)      | Validating and scoring audit JSON, and getting rule and ADR source links for a report. |
-| [Check script](../../../script/component-api-checks.ts) | Producing deterministic rows and evidence for a component.                             |
+| [Check script](../../../script/component-api-checks.mjs) | Producing deterministic rows and evidence for a component.                             |

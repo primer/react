@@ -9,7 +9,7 @@ test('renames root scripts and their references without changing other script di
   const tool = 'script/migrate-script-extensions.ts'
   try {
     execFileSync('git', ['init', '-q', root])
-    for (const directory of ['script', 'packages/example/script', '.github/workflows']) {
+    for (const directory of ['script', 'packages/example/script', '.github/workflows', '.agents/skills/example']) {
       mkdirSync(path.join(root, directory), {recursive: true})
     }
     copyFileSync(path.join(import.meta.dirname, '..', tool), path.join(root, tool))
@@ -21,6 +21,7 @@ test('renames root scripts and their references without changing other script di
       'packages/example/package.json': '{"scripts":{"example":"node ./script/example.mts"}}\n',
       '.github/workflows/example.lock.yml': 'run: node script/example.mts\n',
       '.github/workflows/notes.md': '[Example](../../script/example.mts)\n',
+      '.agents/skills/example/SKILL.md': 'Run `node script/example.mts`.\n',
       'package.json':
         '{"type":"module","scripts":{"example":"node ./script/example.mts","nested":"node packages/example/script/example.mts"}}\n',
     }
@@ -64,6 +65,7 @@ test('renames root scripts and their references without changing other script di
       'packages/example/script/example.mts',
       'packages/example/package.json',
       '.github/workflows/example.lock.yml',
+      '.agents/skills/example/SKILL.md',
     ] as const) {
       expect(readFileSync(path.join(root, file), 'utf8')).toBe(fixtures[file])
     }

@@ -16,16 +16,8 @@ import {
   rubricUrl,
   rubricVersion,
   severities,
-} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
-import type {
-  Audit,
-  Citation,
-  Classification,
-  Finding,
-  Grade,
-  Severity,
-  Verdict,
-} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+} from './component-api/scorecard.ts'
+import type {Audit, Citation, Classification, Finding, Grade, Severity, Verdict} from './component-api/scorecard.ts'
 
 export interface Report {
   audit: Audit

@@ -9,7 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
 import {fileURLToPath, pathToFileURL} from 'node:url'
-import {assert, rubricVersion} from '../.agents/skills/component-api-design/references/scorecard-calculator.mjs'
+import {assert, rubricVersion} from './component-api/scorecard.ts'
 import {
   checkSourceSha,
   componentSlug,
