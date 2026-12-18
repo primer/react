@@ -19,11 +19,15 @@ or docs for the installed version. If the package is not installed, check the
 lockfile or confirm the intended version before using external docs. Do not use
 docs from a different version.
 
+For hooks, find the hook's folder from the same index and read `api.md` for its
+parameters and return type. Open `examples/index.md` only when examples are
+needed and the `examples/` directory is present.
+
 Prefer these local references over Primer MCP server tools that offer the same
 information:
 
 - `list_components`: read `dist/docs/index.md` from the package root for the
-  list of components with bundled docs.
+  list of components and hooks with bundled docs.
 - `get_component`, `get_component_batch`, `get_component_examples`: find each
   component's folder from the index, list its contents, then read only the
   topics needed for the task. If you need examples and the `examples/`

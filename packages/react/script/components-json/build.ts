@@ -1,27 +1,17 @@
-import {generate} from '@babel/generator'
-import {parse} from '@babel/parser'
-import {traverse} from '@babel/core'
-import type {
-  ArrowFunctionExpression,
-  FunctionDeclaration,
-  FunctionExpression,
-  Identifier,
-  ObjectExpression,
-} from '@babel/types'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
 import Ajv from 'ajv'
-import {pascalCase, kebabCase} from 'change-case'
+import {kebabCase} from 'change-case'
 import glob from 'fast-glob'
 import fs from 'fs'
 import {processDocsFile} from '@primer/doc-gen'
 import keyBy from 'lodash.keyby'
-import prettier from '@prettier/sync'
 import chalk from 'chalk'
 import type {LintError} from 'markdownlint'
 import {lint as mdLint} from 'markdownlint/sync'
 import componentSchema from './component.schema.json'
 import outputSchema from './output.schema.json'
+import {getStoryName, getStorySourceCode} from './story-source'
 
 const args = parseArgs({
   options: {
@@ -242,106 +232,6 @@ fs.writeFileSync('generated/components.json', JSON.stringify(data, null, 2))
 console.log(
   `Successfully built "generated/components.json" from ${docsFiles.length} files matching "src/**/*.docs.json"`,
 )
-
-// -----------------------------------------------------------------------------
-// Helper functions
-// -----------------------------------------------------------------------------
-
-/**
- * Returns an object mapping story names to their source code
- *
- * @example
- * getStorySourceCode('src/components/Button/Button.stories.tsx')
- * // {Default: '<Button>Button</Button>'}
- */
-function getStorySourceCode(filepath: string) {
-  if (!fs.existsSync(filepath)) {
-    return {}
-  }
-
-  const code = fs.readFileSync(filepath, 'utf-8')
-
-  const ast = parse(code, {
-    sourceType: 'module',
-    plugins: ['jsx', 'typescript'],
-  })
-
-  const stories: Record<string, string> = {}
-
-  traverse(ast, {
-    ExportNamedDeclaration(path) {
-      const varDeclaration = path.node.declaration
-
-      let id: Identifier | null = null
-      let func: ArrowFunctionExpression | FunctionDeclaration | FunctionExpression | null = null
-
-      if (varDeclaration?.type === 'VariableDeclaration') {
-        id = varDeclaration.declarations[0].id as Identifier
-        const init = varDeclaration.declarations[0].init
-        if (init?.type === 'ArrowFunctionExpression') {
-          func = init
-        } else if (init?.type === 'ObjectExpression') {
-          func = getRenderFunction(init)
-        } else if (
-          init?.type === 'CallExpression' &&
-          init.callee.type === 'MemberExpression' &&
-          init.callee.property.type === 'Identifier' &&
-          init.callee.property.name === 'story'
-        ) {
-          const storyConfig = init.arguments.at(0)
-          if (storyConfig?.type === 'ArrowFunctionExpression' || storyConfig?.type === 'FunctionExpression') {
-            func = storyConfig
-          } else if (storyConfig?.type === 'ObjectExpression') {
-            func = getRenderFunction(storyConfig)
-          }
-        }
-      } else if (varDeclaration?.type === 'FunctionDeclaration') {
-        id = varDeclaration.id as Identifier
-        func = varDeclaration
-      }
-
-      if (!id || !func) {
-        return
-      }
-
-      const code = prettier
-        .format(generate(func).code, {
-          parser: 'typescript',
-          singleQuote: true,
-          trailingComma: 'all',
-          semi: false,
-        })
-        .trim()
-        .replace(/;$/, '')
-        .replace(/^;/, '')
-
-      const name = id.name
-      stories[name] = code
-    },
-  })
-
-  return stories
-}
-
-function getStoryName(id: string) {
-  const parts = id.split('--')
-  return pascalCase(parts[parts.length - 1])
-}
-
-function getRenderFunction(storyObject: ObjectExpression) {
-  const renderProperty = storyObject.properties.find(property => {
-    return property.type === 'ObjectProperty' && property.key.type === 'Identifier' && property.key.name === 'render'
-  })
-
-  if (renderProperty?.type === 'ObjectProperty') {
-    const renderFunction = renderProperty.value
-    if (renderFunction.type === 'ArrowFunctionExpression' || renderFunction.type === 'FunctionExpression') {
-      return renderFunction
-    }
-  }
-
-  return null
-}
 
 function getStoryIds(docs: Component, storyNames: string[]) {
   const ids = storyNames.map(

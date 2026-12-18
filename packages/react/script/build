@@ -14,8 +14,8 @@ npx rolldown -c
 # Build components.json file for documentation
 npm run build:components.json
 
-# Build agent docs from components.json
-npm run build:agent-docs
-
 # Build hooks.json file for documentation
 npm run build:hooks.json
+
+# Build agent docs from components.json and hooks.json
+npm run build:agent-docs
