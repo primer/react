@@ -2,7 +2,6 @@ import type React from 'react'
 import {forwardRef, useCallback} from 'react'
 import type {DialogButtonProps, DialogWidth, DialogHeight} from '../Dialog'
 import {Dialog} from '../Dialog'
-import {useSlots} from '../hooks/useSlots'
 import classes from './ConfirmationDialog.module.css'
 
 /**
@@ -11,15 +10,15 @@ import classes from './ConfirmationDialog.module.css'
 export interface ConfirmationDialogProps {
   /**
    * This callback is invoked when a gesture to close the dialog is performed.
-   * The first argument indicates the gesture. `close-button` is only emitted
-   * when legacy content overrides the default footer.
+   * The first argument indicates the gesture. `close-button` is retained for
+   * compatibility but is not emitted because ConfirmationDialog has no close button.
    */
   onClose: (gesture: 'confirm' | 'close-button' | 'cancel' | 'escape') => void
 
   /**
-   * The title of the ConfirmationDialog. This is usually a brief question.
+   * The plain-text title of the ConfirmationDialog. This is usually a brief question.
    */
-  title: React.ReactNode
+  title: string
 
   /**
    * The content for the cancel action. Null, boolean, or blank string values use the default label.
@@ -150,8 +149,6 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
     loading: confirmButtonLoading,
   }
   const footerButtons = [cancelButton, confirmButton]
-  // Keep the default Close button if a legacy footer replaces the Cancel action.
-  const [{footer: customFooter}] = useSlots(children, {footer: Dialog.Footer})
   return (
     <Dialog
       ref={ref}
@@ -160,22 +157,18 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
       title={title}
       footerButtons={footerButtons}
       role="alertdialog"
-      renderHeader={
-        customFooter
-          ? undefined
-          : ({dialogLabelId, title}) => (
-              <Dialog.Header className={classes.Header}>
-                <Dialog.Title className={classes.Title} id={dialogLabelId}>
-                  {title ?? 'Dialog'}
-                </Dialog.Title>
-              </Dialog.Header>
-            )
-      }
+      renderHeader={({dialogLabelId, title}) => (
+        <Dialog.Header className={classes.Header}>
+          <Dialog.Title className={classes.Title} id={dialogLabelId}>
+            {title ?? 'Dialog'}
+          </Dialog.Title>
+        </Dialog.Header>
+      )}
       width={width}
       height={height}
       className={className}
     >
-      {children}
+      <Dialog.Body>{children}</Dialog.Body>
     </Dialog>
   )
 })
