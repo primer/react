@@ -131,6 +131,12 @@ describe('Timeline.Badge', () => {
     const {container} = render(<Timeline.Badge />)
     expect(container.querySelector(`.${classes.TimelineBadge}`)).not.toHaveAttribute('data-variant')
   })
+
+  it('forwards the ref to the badge element', () => {
+    const ref = createRef<HTMLDivElement>()
+    const {container} = render(<Timeline.Badge ref={ref} />)
+    expect(ref.current).toBe(container.querySelector(`.${classes.TimelineBadge}`))
+  })
 })
 
 describe('Timeline.Body', () => {

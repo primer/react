@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
+import {createRef} from 'react'
 import Details from '..'
 import useDetails from '../../hooks/useDetails'
 import {Button} from '../../Button'
@@ -18,6 +19,27 @@ describe('Details', () => {
     classes.Details,
   )
   implementsClassName(Details.Summary)
+  it('forwards the Summary ref to the summary element', () => {
+    const summaryRef = createRef<HTMLElement>()
+    const buttonRef = createRef<HTMLElement>()
+    const {container, rerender} = render(
+      <Details>
+        <Details.Summary ref={summaryRef}>Summary</Details.Summary>
+      </Details>,
+    )
+    expect(summaryRef.current).toBe(page.getByText('Summary', {exact: true}).element())
+    expect(summaryRef.current?.tagName).toBe('SUMMARY')
+
+    rerender(
+      <Details>
+        <Details.Summary as={Button} ref={buttonRef}>
+          Summary
+        </Details.Summary>
+      </Details>,
+    )
+    expect(buttonRef.current).toBe(container.querySelector('summary'))
+  })
+
   it('Toggles when you click outside', async () => {
     const Component = () => {
       const {getDetailsProps} = useDetails({closeOnOutsideClick: true})

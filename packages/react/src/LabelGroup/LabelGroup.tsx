@@ -6,6 +6,7 @@ import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button, IconButton} from '../Button'
 import {clsx} from 'clsx'
 import classes from './LabelGroup.module.css'
+import {useMergedRefs} from '../hooks/useMergedRefs'
 
 export type LabelGroupProps = {
   /**
@@ -117,14 +118,13 @@ const OverlayToggle: React.FC<
   ) : null
 
 // TODO: reduce re-renders
-const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
-  children,
-  visibleChildCount,
-  overflowStyle = 'overlay',
-  as: Component = 'ul',
-  className,
-}) => {
+/** The ref targets the container element (`ul` by default). */
+const LabelGroup = React.forwardRef<HTMLElement, React.PropsWithChildren<LabelGroupProps>>(function LabelGroup(
+  {children, visibleChildCount, overflowStyle = 'overlay', as: Component = 'ul', className},
+  forwardedRef,
+) {
   const containerRef = React.useRef<HTMLElement>(null)
+  const mergedRef = useMergedRefs(forwardedRef, containerRef)
   const collapseButtonRef = React.useRef<HTMLButtonElement>(null)
   const firstHiddenIndexRef = React.useRef<number | undefined>(undefined)
   const [visibilityMap, setVisibilityMap] = React.useState<Record<string, boolean>>({})
@@ -265,7 +265,6 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   // We need to keep track of this so we can focus the first hidden child when the overflow is shown inline.
   React.useEffect(() => {
     // If we're using an overlay, we don't need to keep track of the first hidden index.
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (overflowStyle === 'overlay') {
       return
     }
@@ -278,7 +277,6 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   // We need to keep track of this so we can focus the first hidden child when the overflow is shown inline.
   React.useEffect(() => {
     // If we're using an overlay, we don't need to focus the first child that was previously hidden.
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (overflowStyle === 'overlay') {
       return
     }
@@ -305,7 +303,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   // If truncation is enabled, we need to render based on truncation logic.
   return visibleChildCount ? (
     <Component
-      ref={containerRef}
+      ref={mergedRef}
       data-overflow={overflowStyle === 'inline' && isOverflowShown ? 'inline' : undefined}
       data-list={isList || undefined}
       className={clsx(className, classes.Container)}
@@ -352,6 +350,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
     </Component>
   ) : (
     <Component
+      ref={mergedRef}
       data-overflow="inline"
       data-list={isList || undefined}
       className={clsx(className, classes.Container)}
@@ -364,7 +363,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
         : children}
     </Component>
   )
-}
+})
 
 LabelGroup.displayName = 'LabelGroup'
 
