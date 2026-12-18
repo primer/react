@@ -127,8 +127,12 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
         // aria-labelledby is needed because the accessible name becomes unset when the button is in a loading state.
         // We only set it when the button is in a loading state because it will supersede the aria-label when the screen
         // reader announces the button name.
+        // A caller-provided aria-label already names the button, so we leave it in place while loading.
+        // A whitespace-only aria-label is ignored by accessible-name computation, so it does not count.
         aria-labelledby={
-          loading ? [`${uuid}-label`, ariaLabelledBy].filter(labelID => Boolean(labelID)).join(' ') : ariaLabelledBy
+          loading && !rest['aria-label']?.trim()
+            ? [`${uuid}-label`, ariaLabelledBy].filter(labelID => Boolean(labelID)).join(' ')
+            : ariaLabelledBy
         }
         id={id}
         // @ts-ignore temporary disable as we migrate to css modules, until we remove PolymorphicForwardRefComponent
