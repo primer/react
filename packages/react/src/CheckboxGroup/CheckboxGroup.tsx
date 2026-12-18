@@ -10,7 +10,6 @@ import FormControl from '../FormControl'
 import Checkbox from '../Checkbox/Checkbox'
 import {CheckboxGroupContext} from './CheckboxGroupContext'
 import {isSlot} from '../utils/is-slot'
-import type {FCWithSlotMarker} from '../utils/types'
 
 export type CheckboxGroupProps = {
   /**
@@ -19,12 +18,10 @@ export type CheckboxGroupProps = {
   onChange?: (selected: string[], e?: ChangeEvent<HTMLInputElement>) => void
 } & CheckboxOrRadioGroupProps
 
-const CheckboxGroup: FCWithSlotMarker<React.PropsWithChildren<CheckboxGroupProps>> = ({
-  children,
-  disabled,
-  onChange,
-  ...rest
-}) => {
+const CheckboxGroup = React.forwardRef<
+  HTMLFieldSetElement | HTMLDivElement,
+  React.PropsWithChildren<CheckboxGroupProps>
+>(function CheckboxGroup({children, disabled, onChange, ...rest}, ref) {
   const formControlComponentChildren = React.Children.toArray(children)
     .filter(child => React.isValidElement(child) && (child.type === FormControl || isSlot(child, FormControl)))
     .map(formControlComponent =>
@@ -66,12 +63,12 @@ const CheckboxGroup: FCWithSlotMarker<React.PropsWithChildren<CheckboxGroupProps
         },
       }}
     >
-      <CheckboxOrRadioGroup data-component="CheckboxGroup" disabled={disabled} {...rest}>
+      <CheckboxOrRadioGroup ref={ref} data-component="CheckboxGroup" disabled={disabled} {...rest}>
         {children}
       </CheckboxOrRadioGroup>
     </CheckboxGroupContext.Provider>
   )
-}
+})
 
 export {CheckboxGroupContext}
 

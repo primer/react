@@ -1,6 +1,7 @@
 import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
+import {createRef} from 'react'
 import Autocomplete from '../../Autocomplete'
 import Checkbox from '../../Checkbox'
 import CheckboxGroup from '../../CheckboxGroup'
@@ -125,6 +126,54 @@ describe('FormControl', () => {
 
     const leadingVisual = container.querySelector<HTMLElement>('[data-component="FormControl.LeadingVisual"]')
     await expect.element(leadingVisual).toBeInTheDocument()
+  })
+
+  it.each(['label', 'legend', 'span'] as const)('forwards the label ref to the rendered %s', as => {
+    const ref = createRef<HTMLElement>()
+    const {container} = render(
+      <FormControl>
+        <FormControl.Label as={as} ref={ref}>
+          {LABEL_TEXT}
+        </FormControl.Label>
+        <TextInput />
+      </FormControl>,
+    )
+
+    expect(ref.current).toBe(container.querySelector('[data-component="FormControl.Label"]'))
+    expect(ref.current?.tagName).toBe(as.toUpperCase())
+  })
+
+  it('forwards refs to the caption and validation elements', () => {
+    const captionRef = createRef<HTMLSpanElement>()
+    const validationRef = createRef<HTMLSpanElement>()
+    const {container} = render(
+      <FormControl>
+        <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+        <TextInput />
+        <FormControl.Caption ref={captionRef}>{CAPTION_TEXT}</FormControl.Caption>
+        <FormControl.Validation ref={validationRef} variant="error">
+          {ERROR_TEXT}
+        </FormControl.Validation>
+      </FormControl>,
+    )
+
+    expect(captionRef.current).toBe(container.querySelector('[data-component="FormControl.Caption"]'))
+    expect(validationRef.current).toBe(container.querySelector('[data-component="FormControl.Validation"]'))
+  })
+
+  it('forwards the leading visual ref to its container', () => {
+    const ref = createRef<HTMLDivElement>()
+    const {container} = render(
+      <FormControl>
+        <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+        <Checkbox />
+        <FormControl.LeadingVisual ref={ref}>
+          <MarkGithubIcon aria-label="Icon label" />
+        </FormControl.LeadingVisual>
+      </FormControl>,
+    )
+
+    expect(ref.current).toBe(container.querySelector('[data-component="FormControl.LeadingVisual"]'))
   })
 
   describe('vertically stacked layout (default)', () => {

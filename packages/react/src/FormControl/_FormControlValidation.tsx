@@ -1,8 +1,8 @@
-import type React from 'react'
+import React from 'react'
 import InputValidation from '../internal/components/InputValidation'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import {useFormControlContext} from './_FormControlContext'
-import type {FCWithSlotMarker} from '../utils/types'
+import type {WithSlotMarker} from '../utils/types'
 
 export type FormControlValidationProps = {
   /**
@@ -23,26 +23,27 @@ export type FormControlValidationProps = {
   style?: React.CSSProperties
 }
 
-const FormControlValidation: FCWithSlotMarker<React.PropsWithChildren<FormControlValidationProps>> = ({
-  children,
-  className,
-  variant,
-  id,
-  style,
-}) => {
-  const {validationMessageId} = useFormControlContext()
-  return (
-    <InputValidation
-      className={className}
-      validationStatus={variant}
-      id={id || validationMessageId || ''}
-      style={style}
-      data-component="FormControl.Validation"
-    >
-      {children}
-    </InputValidation>
-  )
-}
+const FormControlValidation = React.forwardRef<HTMLSpanElement, React.PropsWithChildren<FormControlValidationProps>>(
+  function FormControlValidation({children, className, variant, id, style}, ref) {
+    const {validationMessageId} = useFormControlContext()
+    return (
+      <InputValidation
+        ref={ref}
+        className={className}
+        validationStatus={variant}
+        id={id || validationMessageId || ''}
+        style={style}
+        data-component="FormControl.Validation"
+      >
+        {children}
+      </InputValidation>
+    )
+  },
+) as WithSlotMarker<
+  React.ForwardRefExoticComponent<
+    React.PropsWithChildren<FormControlValidationProps> & React.RefAttributes<HTMLSpanElement>
+  >
+>
 
 FormControlValidation.__SLOT__ = Symbol('FormControl.Validation')
 
