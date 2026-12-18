@@ -345,6 +345,28 @@ describe('ActionList.Item', () => {
     expect(options).toHaveLength(4)
   })
 
+  it('exposes the checked radio when a standalone item does not have option semantics', async () => {
+    HTMLRender(
+      <ActionList selectionVariant="radio">
+        <ActionList.Item selected>Item 1</ActionList.Item>
+      </ActionList>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Item 1'}).getByRole('radio')).toBeChecked()
+  })
+
+  it('exposes the checked radio when an option overrides its selection state', async () => {
+    HTMLRender(
+      <ActionList role="listbox" selectionVariant="radio">
+        <ActionList.Item selected aria-selected={undefined}>
+          Item 1
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    await expect.element(page.getByRole('option', {name: 'Item 1'}).getByRole('radio')).toBeChecked()
+  })
+
   it('should add `aria-describedby` to items with a description', async () => {
     HTMLRender(
       <ActionList>
