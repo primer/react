@@ -67,20 +67,16 @@ type Matcher = ComponentMatcher | ComponentAndPropsMatcher | MultipleMatcher
 export type SlotConfig = Record<string, Matcher>
 
 type SlotElements<Config extends SlotConfig> = {
-  [Property in keyof Config]: SlotValue<Config, Property>
+  [Property in keyof Config]: SlotValue<Config[Property]>
 }
 
-type SlotValue<Config, Property extends keyof Config> = Config[Property] extends React.ElementType
-  ? React.ReactElement<React.ComponentPropsWithoutRef<Config[Property]>, Config[Property]>
-  : Config[Property] extends readonly [infer ElementType extends React.ElementType, {multiple: true}]
-    ? Array<React.ReactElement<React.ComponentPropsWithoutRef<ElementType>, ElementType>>
-    : Config[Property] extends readonly [
-          infer ElementType extends React.ElementType,
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          infer _testFn,
-        ]
-      ? React.ReactElement<React.ComponentPropsWithoutRef<ElementType>, ElementType>
-      : never
+type SlotValue<Match extends Matcher> = Match extends React.ElementType
+  ? React.ReactElement<React.ComponentPropsWithoutRef<Match>, Match>
+  : Match extends readonly [infer ElementType extends React.ElementType, infer Options]
+    ? Options extends {multiple: true}
+      ? Array<React.ReactElement<React.ComponentPropsWithoutRef<ElementType>, ElementType>>
+      : React.ReactElement<React.ComponentPropsWithoutRef<ElementType>, ElementType>
+    : never
 
 // --- Matching ---
 
