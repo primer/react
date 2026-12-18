@@ -99,6 +99,18 @@ const stories: Array<{title: string; id: string; setup: (page: Page) => Promise<
 ]
 
 test.describe('Autocomplete', () => {
+  test('@aat describes the combobox with a custom overlay menu anchor', async ({page}) => {
+    await visit(page, {id: 'components-autocomplete-features--custom-overlay-menu-anchor'})
+
+    await page.keyboard.press('Tab')
+
+    const combobox = page.getByRole('combobox', {name: 'Default label'})
+    await expect(combobox).toBeFocused()
+    await expect(combobox).toHaveAccessibleDescription(
+      'The overlay menu position is anchored to the div with the black border instead of to the text input',
+    )
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
