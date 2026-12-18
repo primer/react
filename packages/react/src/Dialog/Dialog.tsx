@@ -107,6 +107,8 @@ export interface DialogProps {
    * an Escape key press, clicking the backdrop, or clicking the "X" in the top-right corner). The
    * gesture argument indicates the gesture that was used to close the dialog
    * ('close-button' or 'escape').
+   * If the close button tooltip is visible, the first Escape press dismisses
+   * the tooltip without calling `onClose`.
    */
   onClose: (gesture: 'close-button' | 'escape') => void
 
@@ -228,20 +230,6 @@ const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
   const onCloseClick = useCallback(() => {
     onClose('close-button')
   }, [onClose])
-  const onCloseKeyDown = useCallback<React.KeyboardEventHandler>(
-    event => {
-      if (event.key === 'Escape') {
-        // When the close button is focused its tooltip is open, and the
-        // tooltip's own Escape handler (registered on `document`) would
-        // otherwise swallow this keypress. Handle Escape here and stop it from
-        // reaching the document-level handler so the dialog closes on the first
-        // press while keeping the tooltip fully functional.
-        event.stopPropagation()
-        onClose('escape')
-      }
-    },
-    [onClose],
-  )
   return (
     <Dialog.Header>
       <div className={classes.HeaderInner}>
@@ -249,7 +237,7 @@ const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
           <Dialog.Title id={dialogLabelId}>{title ?? 'Dialog'}</Dialog.Title>
           {subtitle && <Dialog.Subtitle id={dialogDescriptionId}>{subtitle}</Dialog.Subtitle>}
         </div>
-        <Dialog.CloseButton onClose={onCloseClick} onKeyDown={onCloseKeyDown} />
+        <Dialog.CloseButton onClose={onCloseClick} />
       </div>
     </Dialog.Header>
   )
