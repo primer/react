@@ -242,7 +242,7 @@ export function createLinks(rubricSha?: string | null, repoUrl = 'https://github
       return pinned && id ? catalogUrl(rubricSha, id) : null
     },
     rubric: `${repoUrl}/blob/${pinned ? rubricSha : 'main'}/${rubricPath}`,
-    adr: documentUrl('ADR-026'),
+    adr: documentUrl('ADR-026', pinned ? rubricSha : 'main'),
   }
 }
 

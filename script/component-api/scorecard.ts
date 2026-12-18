@@ -10,7 +10,7 @@ import {
   rubricUrl as untypedRubricUrl,
   documentUrl as untypedDocumentUrl,
   catalogUrl as untypedCatalogUrl,
-  readPinnedDocument as untypedReadPinnedDocument,
+  readSourceDocument as untypedReadSourceDocument,
   findQuote as untypedFindQuote,
   resolveSource as untypedResolveSource,
   checkReferences as untypedCheckReferences,
@@ -85,7 +85,6 @@ interface Source {
 
 interface Document {
   path: string
-  sha: string
 }
 
 interface LineRange {
@@ -94,6 +93,7 @@ interface LineRange {
 }
 
 export interface ResolvedSource extends Source, Document {
+  sha: string
   lines: string
   url: string
 }
@@ -138,11 +138,11 @@ interface ScorecardCalculator {
   }
   severities: ReadonlyArray<Severity>
   rubricUrl(rubricSha: string, anchor: string): string
-  documentUrl(doc: string): string
+  documentUrl(doc: string, ref?: string): string
   catalogUrl(rubricSha: string, key: string | number): string
-  readPinnedDocument(document: Document): string
+  readSourceDocument(document: Document): string
   findQuote(text: string, quote: string): LineRange | null
-  resolveSource(source: Source, readDocument?: ReadDocument): ResolvedSource
+  resolveSource(source: Source, readDocument?: ReadDocument, ref?: string): ResolvedSource
   checkReferences(rubricSha: string, readDocument?: ReadDocument): Partial<Record<string, CheckReference>>
   renderCatalog(readDocument?: ReadDocument): string
   assert(condition: unknown, message: string): asserts condition
@@ -164,7 +164,7 @@ const untypedCalculator = {
   rubricUrl: untypedRubricUrl,
   documentUrl: untypedDocumentUrl,
   catalogUrl: untypedCatalogUrl,
-  readPinnedDocument: untypedReadPinnedDocument,
+  readSourceDocument: untypedReadSourceDocument,
   findQuote: untypedFindQuote,
   resolveSource: untypedResolveSource,
   checkReferences: untypedCheckReferences,
@@ -188,7 +188,7 @@ export const {
   rubricUrl,
   documentUrl,
   catalogUrl,
-  readPinnedDocument,
+  readSourceDocument,
   findQuote,
   resolveSource,
   checkReferences,

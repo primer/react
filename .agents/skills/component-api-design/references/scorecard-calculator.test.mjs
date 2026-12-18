@@ -130,6 +130,9 @@ test('checkReferences links every check to its catalog line and resolved sources
     assert.ok(catalog[line - 1].startsWith(`  '${reference.id}': {`), reference.id)
     assert.ok(catalog[Number(reference.sectionUrl.match(/#L(\d+)$/)[1]) - 1].startsWith(`  ${reference.section}: '`))
     assert.equal(reference.rule, checks[reference.id].sources[0].quote)
+    for (const source of reference.sources) {
+      assert.ok(source.url.startsWith(`https://github.com/primer/react/blob/${'a'.repeat(40)}/${source.path}?plain=1#L`))
+    }
   }
   for (const anchor of [...Object.values(rubricAnchors.classifications), ...Object.values(rubricAnchors.severities)]) {
     assert.ok(rubric.includes(`<a id="${anchor}"></a>`), anchor)
