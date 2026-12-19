@@ -47,13 +47,18 @@ export function useThemeProvider(props: ThemeProviderProps): {
   return {parentValue, value}
 }
 
+function getSystemColorModeQuery(): MediaQueryList | undefined {
+  return typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : undefined
+}
+
 function subscribeToSystemColorMode(callback: () => void) {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  const media = window?.matchMedia?.('(prefers-color-scheme: dark)')
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  media?.addEventListener('change', callback)
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  return () => media?.removeEventListener('change', callback)
+  const media = getSystemColorModeQuery()
+  if (typeof media?.addEventListener !== 'function' || typeof media.removeEventListener !== 'function') {
+    return () => {}
+  }
+
+  media.addEventListener('change', callback)
+  return () => media.removeEventListener('change', callback)
 }
 
 function useSystemColorMode() {
@@ -61,6 +66,5 @@ function useSystemColorMode() {
 }
 
 function getSystemColorMode(): ColorMode {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  return window?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'night' : 'day'
+  return getSystemColorModeQuery()?.matches ? 'night' : 'day'
 }
