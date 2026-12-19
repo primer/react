@@ -1,5 +1,43 @@
 # @primer/react
 
+## 38.51.0
+
+### Minor Changes
+
+- [#9110](https://github.com/primer/react/pull/9110) [`84fb250`](https://github.com/primer/react/commit/84fb250b409c470fc244caa40c364122f8281a2c) Thanks [@adierkens](https://github.com/adierkens)! - Link, NavList.Item, UnderlineNav.Item, Breadcrumbs.Item: Deprecate a function `className` from a custom `as` component, which is ignored, and warn in development. The next major version requires a string.
+
+- [#8841](https://github.com/primer/react/pull/8841) [`aa0661f`](https://github.com/primer/react/commit/aa0661fc3b785d73b918e76c8d5267552891b92e) Thanks [@TylerJDev](https://github.com/TylerJDev)! - SelectPanel: Add composable parts for building custom selection panels with shared state and keyboard navigation. Existing message rendering remains the default, with new message layouts and announcements available through an opt-in flag.
+
+- [#9122](https://github.com/primer/react/pull/9122) [`b3fc50b`](https://github.com/primer/react/commit/b3fc50b35b2232c68b7dd78ccbad72f8e2ac6997) Thanks [@BranonConor](https://github.com/BranonConor)! - Timeline: Add `showTrailingConnector` to connect each badge to the next one and choose whether the line continues after the last badge. Existing timelines are unchanged when the prop is omitted.
+
+### Patch Changes
+
+- [#8841](https://github.com/primer/react/pull/8841) [`aa0661f`](https://github.com/primer/react/commit/aa0661fc3b785d73b918e76c8d5267552891b92e) Thanks [@TylerJDev](https://github.com/TylerJDev)! - AnchoredOverlay: Honor the supplied overlay ID in native popover mode so trigger references resolve correctly.
+
+- [#8528](https://github.com/primer/react/pull/8528) [`cfacb85`](https://github.com/primer/react/commit/cfacb852f3656dea87927830ada8fa20aec0cf4a) Thanks [@siddharthkp](https://github.com/siddharthkp)! - Button: Ensure loading state messages are announced when entering loading, including in React Strict Mode
+
+- [#9184](https://github.com/primer/react/pull/9184) [`812664d`](https://github.com/primer/react/commit/812664d2de7be7423523f15c5a1cfa4e13ee56a7) Thanks [@tay1orjones](https://github.com/tay1orjones)! - DataTable: Keep header actions in view at narrow widths.
+
+- [#9167](https://github.com/primer/react/pull/9167) [`f142a65`](https://github.com/primer/react/commit/f142a65356abeda1ac9dcf3229ea3d770db66845) Thanks [@adierkens](https://github.com/adierkens)! - Dialog: Fix scroll lock cleanup when the page body is removed or replaced while a dialog is open.
+
+- [#9132](https://github.com/primer/react/pull/9132) [`5870e7f`](https://github.com/primer/react/commit/5870e7f240471a389a96592f5f2acdb1a2c33668) Thanks [@adierkens](https://github.com/adierkens)! - useFocusTrap: Avoid an error when rendering components such as Dialog on the server.
+
+- [#9174](https://github.com/primer/react/pull/9174) [`edb48ce`](https://github.com/primer/react/commit/edb48cedea24e7201e3f5f231998b0d495e91d80) Thanks [@llastflowers](https://github.com/llastflowers)! - update Dialog to auto-label dialogs from composed titles
+
+- [#8799](https://github.com/primer/react/pull/8799) [`117db1b`](https://github.com/primer/react/commit/117db1ba10c1d364585bcf19afe113c508fc4501) Thanks [@nemo-crypto](https://github.com/nemo-crypto)! - Discard stale overflow measurements when an item stops being observed.
+
+- [#9165](https://github.com/primer/react/pull/9165) [`62d58d9`](https://github.com/primer/react/commit/62d58d9e36c11ed08934f3deee07fda521e40593) Thanks [@joshblack](https://github.com/joshblack)! - PageHeader: Fix the focus order warning for titles with `tabIndex={-1}`.
+
+- [#8841](https://github.com/primer/react/pull/8841) [`aa0661f`](https://github.com/primer/react/commit/aa0661fc3b785d73b918e76c8d5267552891b92e) Thanks [@TylerJDev](https://github.com/TylerJDev)! - SelectPanel: Prevent an unexpected React warning when used inside FormControl.
+
+- [#8841](https://github.com/primer/react/pull/8841) [`aa0661f`](https://github.com/primer/react/commit/aa0661fc3b785d73b918e76c8d5267552891b92e) Thanks [@TylerJDev](https://github.com/TylerJDev)! - SelectPanel: Fix modal panels appearing partially offscreen when fullscreen behavior is enabled on narrow viewports.
+
+- [#9172](https://github.com/primer/react/pull/9172) [`8075ec0`](https://github.com/primer/react/commit/8075ec04c61eb467b6373b5c41af19b56c0db1a5) Thanks [@nishchayg9775](https://github.com/nishchayg9775)! - TextInput, Textarea, and Select: Use 16px text on narrow iOS viewports to prevent focus zoom, preserving existing sizes elsewhere.
+
+- [#9182](https://github.com/primer/react/pull/9182) [`dbe3fa4`](https://github.com/primer/react/commit/dbe3fa48aa2736dba50d93638ae3e1d4a0d95d5b) Thanks [@tay1orjones](https://github.com/tay1orjones)! - Textarea: Include the over-limit character count in the field's accessible description.
+
+- [#9148](https://github.com/primer/react/pull/9148) [`779091b`](https://github.com/primer/react/commit/779091bd3eae1420eca60b6d4113d0fd4d517975) Thanks [@tay1orjones](https://github.com/tay1orjones)! - Token, IssueLabelToken: Make the remove button keyboard focusable when the token is a link or button.
+
 ## 38.50.0
 
 ### Minor Changes
