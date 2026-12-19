@@ -1,0 +1,9 @@
+.Header {
+  padding: var(--base-size-16);
+  padding-bottom: 0;
+  box-shadow: none;
+}
+
+.Header .Title {
+  font-size: var(--text-title-size-small);
+}
