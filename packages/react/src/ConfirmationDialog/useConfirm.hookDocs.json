@@ -19,9 +19,9 @@
       "properties": [
         {
           "name": "title",
-          "type": "React.ReactNode",
+          "type": "string",
           "required": true,
-          "description": "The title of the ConfirmationDialog. This is usually a brief question."
+          "description": "The plain-text title of the ConfirmationDialog. This is usually a brief question."
         },
         {
           "name": "content",
