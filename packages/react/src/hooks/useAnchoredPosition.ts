@@ -56,8 +56,15 @@ export function useAnchoredPosition(
   const enabled = settings?.enabled ?? true
   const savedOnPositionChange = React.useRef(settings?.onPositionChange)
   const [position, setPosition] = React.useState<AnchorPosition | undefined>(undefined)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [_, setPrevHeight] = React.useState<number | undefined>(undefined)
+  const positionRef = React.useRef<AnchorPosition | undefined>(undefined)
+  const heights = React.useMemo(() => new WeakMap<Element, number>(), [])
+  const restoreFrame = React.useRef<number | null>(null)
+  const cancelHeightRestore = React.useCallback(() => {
+    if (restoreFrame.current !== null) {
+      cancelAnimationFrame(restoreFrame.current)
+      restoreFrame.current = null
+    }
+  }, [])
 
   const topPositionChanged = (prevPosition: AnchorPosition | undefined, newPosition: AnchorPosition) => {
     return (
@@ -68,51 +75,64 @@ export function useAnchoredPosition(
     )
   }
 
-  const updateElementHeight = () => {
-    let heightUpdated = false
-    setPrevHeight(prevHeight => {
-      // if the element is trying to shrink in height, restore to old height to prevent it from jumping
-      if (prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
-        requestAnimationFrame(() => {
-          ;(floatingElementRef.current as HTMLElement).style.height = `${prevHeight}px`
-        })
-        heightUpdated = true
+  const restorePreviousHeight = (element: Element, reposition: () => void) => {
+    const prevHeight = heights.get(element)
+    if (
+      !prevHeight ||
+      prevHeight <= element.clientHeight ||
+      !('style' in element) ||
+      !(element.style instanceof CSSStyleDeclaration)
+    ) {
+      return false
+    }
+
+    const style = element.style
+    restoreFrame.current = requestAnimationFrame(() => {
+      restoreFrame.current = null
+      if (floatingElementRef.current !== element) return
+      style.height = `${prevHeight}px`
+      const restoredHeight = element.clientHeight
+      if (restoredHeight < prevHeight) {
+        // A height constraint can prevent the overlay from regaining its previous height.
+        heights.set(element, restoredHeight)
+        reposition()
       }
-      return prevHeight
     })
-    return heightUpdated
+    return true
   }
 
   const updatePosition = React.useCallback(
-    () => {
+    function updatePosition() {
+      cancelHeightRestore()
       if (!enabled) return
       if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
-        const newPosition = getAnchoredPosition(floatingElementRef.current, anchorElementRef.current, settings)
-        setPosition(prev => {
-          if (settings?.pinPosition && topPositionChanged(prev, newPosition)) {
-            const anchorTop = anchorElementRef.current?.getBoundingClientRect().top ?? 0
-            const elementStillFitsOnTop = anchorTop > (floatingElementRef.current?.clientHeight ?? 0)
+        const element = floatingElementRef.current
+        const newPosition = getAnchoredPosition(element, anchorElementRef.current, settings)
+        const previous = positionRef.current
+        if (settings?.pinPosition && topPositionChanged(previous, newPosition)) {
+          const anchorTop = anchorElementRef.current.getBoundingClientRect().top
+          const elementStillFitsOnTop = anchorTop > element.clientHeight
 
-            if (elementStillFitsOnTop && updateElementHeight()) {
-              return prev
-            }
+          if (elementStillFitsOnTop && restorePreviousHeight(element, updatePosition)) {
+            return
           }
+        }
 
-          if (prev && prev.anchorSide === newPosition.anchorSide) {
-            // if the position hasn't changed, don't update
-            savedOnPositionChange.current?.(newPosition)
-          }
+        if (previous?.anchorSide === newPosition.anchorSide) {
+          savedOnPositionChange.current?.(newPosition)
+        }
 
-          return newPosition
-        })
+        heights.set(element, element.clientHeight)
+        positionRef.current = newPosition
+        setPosition(newPosition)
       } else {
+        positionRef.current = undefined
         setPosition(undefined)
         savedOnPositionChange.current?.(undefined)
       }
-      setPrevHeight(floatingElementRef.current?.clientHeight)
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
-    [floatingElementRef, anchorElementRef, enabled, ...dependencies],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [floatingElementRef, anchorElementRef, cancelHeightRestore, enabled, heights, ...dependencies],
   )
 
   useLayoutEffect(() => {
@@ -130,7 +150,8 @@ export function useAnchoredPosition(
       hasMountedRef.current = true
       updatePosition()
     }
-  }, [updatePosition, floatingElementRef, anchorElementRef])
+    return cancelHeightRestore
+  }, [updatePosition, floatingElementRef, anchorElementRef, cancelHeightRestore])
 
   React.useEffect(() => {
     if (!hasMountedRef.current) {
