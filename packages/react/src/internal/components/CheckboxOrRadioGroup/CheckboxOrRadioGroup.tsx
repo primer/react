@@ -5,6 +5,7 @@ import CheckboxOrRadioGroupCaption from './CheckboxOrRadioGroupCaption'
 import CheckboxOrRadioGroupLabel from './CheckboxOrRadioGroupLabel'
 import CheckboxOrRadioGroupValidation from './CheckboxOrRadioGroupValidation'
 import CheckboxOrRadioGroupContext from './CheckboxOrRadioGroupContext'
+import CheckboxGroupListContext from './CheckboxGroupListContext'
 import VisuallyHidden from '../../../_VisuallyHidden'
 import {useSlots} from '../../../hooks/useSlots'
 import classes from './CheckboxOrRadioGroup.module.css'
@@ -43,7 +44,9 @@ export type CheckboxOrRadioGroupProps = {
   'data-component'?: string
 }
 
-const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGroupProps>> = ({
+type InternalGroupProps = CheckboxOrRadioGroupProps & {canRenderOptionsAsList?: (options: React.ReactNode) => boolean}
+
+const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<InternalGroupProps>> = ({
   'aria-labelledby': ariaLabelledby,
   children,
   disabled = false,
@@ -51,6 +54,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
   required = false,
   className,
   'data-component': dataComponentProp,
+  canRenderOptionsAsList,
 }) => {
   const [slots, rest] = useSlots(children, {
     caption: CheckboxOrRadioGroupCaption,
@@ -64,6 +68,15 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
   const validationMessageId = validationChild ? `${id}-validationMessage` : undefined
   const captionId = captionChild ? `${id}-caption` : undefined
   const requiredMessageId = required ? `${id}-requiredMessage` : undefined
+  const options = React.Children.toArray(rest).filter(child => React.isValidElement(child))
+  const showList = canRenderOptionsAsList?.(options) ?? false
+  // Keep the options under the same DOM parent when the list role changes.
+  const labelOuterGroup = !labelChild && Boolean(canRenderOptionsAsList)
+  const groupAttributes = {
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': [validationMessageId, captionId, requiredMessageId].filter(Boolean).join(' '),
+    role: 'group',
+  }
 
   if (!labelChild && !ariaLabelledby) {
     // eslint-disable-next-line no-console
@@ -91,11 +104,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
           data-component={dataComponentProp}
           className={clsx(className, classes.GroupFieldset)}
           data-validation={validationChild ? '' : undefined}
-          {...(labelChild
-            ? {
-                disabled,
-              }
-            : {})}
+          {...(labelChild ? {disabled} : labelOuterGroup ? groupAttributes : {})}
         >
           {labelChild ? (
             /*
@@ -125,16 +134,11 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
 
           <div
             className={classes.Body}
-            {...(!labelChild
-              ? {
-                  ['aria-labelledby']: ariaLabelledby,
-                  ['aria-describedby']: [validationMessageId, captionId, requiredMessageId].filter(Boolean).join(' '),
-                  as: 'div',
-                  role: 'group',
-                }
-              : {})}
+            {...(labelChild || labelOuterGroup
+              ? {role: showList ? 'list' : undefined}
+              : {...groupAttributes, as: 'div'})}
           >
-            {React.Children.toArray(rest).filter(child => React.isValidElement(child))}
+            <CheckboxGroupListContext.Provider value={showList}>{options}</CheckboxGroupListContext.Provider>
           </div>
         </Component>
         {validationChild && (
