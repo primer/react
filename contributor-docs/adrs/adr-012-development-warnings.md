@@ -38,10 +38,9 @@ Under-the-hood, the `__DEV__` block will be compiled to a `NODE_ENV` check so
 that it is stripped when `NODE_ENV` is set to `'production'`.
 
 > **Note**
-> Contributors may wrap hooks within a `__DEV__` block even though hooks are not
-> meant to be called conditionally. This is because the `__DEV__` check can be
-> considered constant in that it will always be true or false for the
-> environment (development or production).
+> Do not conditionally call hooks within a `__DEV__` block. Call
+> `useDevOnlyEffect` unconditionally for development-only effects; it selects
+> `useEffect` in development and a no-op in production.
 
 When a contributor would like to communicate a warning to a developer, they
 should use the `warning()` helper.
