@@ -1,3 +1,4 @@
+import type React from 'react'
 import {describe, expect, it} from 'vitest'
 import Select from '.'
 import {render} from '@testing-library/react'
@@ -9,6 +10,33 @@ describe('Select', () => {
   implementsClassName(Select, classes.TextInputWrapper)
   implementsClassName(Select.Option)
   implementsClassName(Select.OptGroup)
+
+  it('renders the `as` component as the inner control', () => {
+    const CustomSelect = (props: React.ComponentProps<'select'>) => <select data-custom-select="" {...props} />
+    const {container} = render(<Select as={CustomSelect} aria-label="Choice" />)
+
+    expect(container.querySelector('[data-component="TextInput"] > select[data-custom-select]')).toBeInTheDocument()
+  })
+
+  it('applies `width`, `minWidth` and `maxWidth` to the wrapper', () => {
+    const {container} = render(<Select aria-label="Choice" width={200} minWidth={100} maxWidth={300} />)
+
+    expect(container.querySelector('[data-component="TextInput"]')).toHaveStyle({
+      width: '200px',
+      minWidth: '100px',
+      maxWidth: '300px',
+    })
+  })
+
+  it('renders the select in the monospace font with `monospace`', () => {
+    const {container} = render(
+      <div style={{'--fontStack-monospace': 'monospace-test-font'} as React.CSSProperties}>
+        <Select aria-label="Choice" monospace />
+      </div>,
+    )
+
+    expect(getComputedStyle(container.querySelector('select')!).fontFamily).toBe('monospace-test-font')
+  })
 
   it('renders data-component attributes', async () => {
     render(
