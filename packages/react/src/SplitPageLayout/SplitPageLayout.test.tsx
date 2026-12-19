@@ -2,6 +2,7 @@ import {describe, it, expect} from 'vitest'
 import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import 'react-intersection-observer/test-utils'
+import {createRef} from 'react'
 import {SplitPageLayout} from '../SplitPageLayout/SplitPageLayout'
 import {implementsClassName} from '../utils/testing'
 
@@ -37,6 +38,31 @@ describe('SplitPageLayout', () => {
     await expect
       .element(container.querySelector<HTMLElement>('[data-component="SplitPageLayout.Footer"]'))
       .toBeInTheDocument()
+  })
+
+  it('forwards refs to the rendered elements', () => {
+    const rootRef = createRef<HTMLDivElement>()
+    const headerRef = createRef<HTMLElement>()
+    const contentRef = createRef<HTMLElement>()
+    const paneRef = createRef<HTMLDivElement>()
+    const sidebarRef = createRef<HTMLDivElement>()
+    const footerRef = createRef<HTMLElement>()
+    const {container} = render(
+      <SplitPageLayout ref={rootRef}>
+        <SplitPageLayout.Header ref={headerRef}>Header</SplitPageLayout.Header>
+        <SplitPageLayout.Content ref={contentRef}>Content</SplitPageLayout.Content>
+        <SplitPageLayout.Pane ref={paneRef}>Pane</SplitPageLayout.Pane>
+        <SplitPageLayout.Sidebar ref={sidebarRef}>Sidebar</SplitPageLayout.Sidebar>
+        <SplitPageLayout.Footer ref={footerRef}>Footer</SplitPageLayout.Footer>
+      </SplitPageLayout>,
+    )
+
+    expect(rootRef.current).toBe(container.querySelector('[data-component="SplitPageLayout"]'))
+    expect(headerRef.current).toBe(container.querySelector('[data-component="SplitPageLayout.Header"]'))
+    expect(contentRef.current).toBe(container.querySelector('[data-component="SplitPageLayout.Content"]'))
+    expect(paneRef.current).toBe(container.querySelector('[data-component="SplitPageLayout.Pane"]'))
+    expect(sidebarRef.current).toBe(container.querySelector('[data-component="SplitPageLayout.Sidebar"]'))
+    expect(footerRef.current).toBe(container.querySelector('[data-component="SplitPageLayout.Footer"]'))
   })
 
   it('renders Pane with a custom ID', async () => {

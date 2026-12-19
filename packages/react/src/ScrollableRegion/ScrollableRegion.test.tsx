@@ -1,5 +1,6 @@
 import {describe, expect, test, beforeEach, afterEach} from 'vitest'
 import {act, render, screen} from '@testing-library/react'
+import {createRef} from 'react'
 import {ScrollableRegion} from '../ScrollableRegion'
 import {implementsClassName} from '../utils/testing'
 import classes from './ScrollableRegion.module.css'
@@ -79,6 +80,21 @@ describe('ScrollableRegion', () => {
     )
 
     expect(screen.getByTestId('container')).toHaveAttribute('data-component', 'ScrollableRegion')
+  })
+
+  test('forwards its ref to the region and keeps overflow detection', () => {
+    const ref = createRef<HTMLDivElement>()
+    render(
+      <ScrollableRegion ref={ref} aria-label="Example label" data-testid="container">
+        Example content
+      </ScrollableRegion>,
+    )
+
+    const container = screen.getByTestId('container')
+    expect(ref.current).toBe(container)
+
+    triggerResize(container, {scrollHeight: 500})
+    expect(container).toHaveAttribute('role', 'region')
   })
 
   test('does not render with region props when overflow is absent', () => {
