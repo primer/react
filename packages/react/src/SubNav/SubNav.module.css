@@ -1,6 +1,21 @@
 .SubNav {
   display: flex;
   justify-content: space-between;
+
+  /* Links move to the right and actions stay on the opposite side */
+  &:where([data-align='right']) {
+    flex-direction: row-reverse;
+  }
+}
+
+.SubNav:where([data-full]) .Body,
+.SubNav:where([data-full]) .Links,
+.SubNav:where([data-full]) .Link {
+  flex: 1;
+}
+
+.SubNav:where([data-full]) .Link {
+  justify-content: center;
 }
 
 .Body {
@@ -42,13 +57,13 @@
   border-bottom: var(--borderWidth-thin) solid var(--borderColor-default);
   align-items: center;
 
-  &:first-of-type {
+  &:first-child {
     border-left: var(--borderWidth-thin) solid var(--borderColor-default);
     border-top-left-radius: var(--borderRadius-medium);
     border-bottom-left-radius: var(--borderRadius-medium);
   }
 
-  &:last-of-type {
+  &:last-child {
     border-top-right-radius: var(--borderRadius-medium);
     border-bottom-right-radius: var(--borderRadius-medium);
   }
