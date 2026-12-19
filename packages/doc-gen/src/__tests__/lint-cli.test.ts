@@ -18,7 +18,7 @@ let baselinePath: string
 
 beforeAll(() => {
   root = mkdtempSync(path.join(tmpdir(), 'primer-docs-lint-'))
-  script = path.join(root, 'script/lint-docs.mts')
+  script = path.join(root, 'script/lint-docs.ts')
   baselinePath = path.join(root, 'script/docgen-baseline.json')
   const docsFile = path.join(root, docsPath)
   const docGenPackage = path.join(root, 'script/node_modules/@primer/doc-gen')
@@ -26,7 +26,8 @@ beforeAll(() => {
   mkdirSync(docGenPackage, {recursive: true})
   mkdirSync(path.dirname(docsFile), {recursive: true})
   symlinkSync(path.join(repository, 'node_modules'), path.join(root, 'node_modules'), 'junction')
-  copyFileSync(path.join(repository, 'script/lint-docs.mts'), script)
+  copyFileSync(path.join(repository, 'script/lint-docs.ts'), script)
+  writeFileSync(path.join(root, 'package.json'), JSON.stringify({type: 'module'}))
   writeFileSync(path.join(root, 'tsconfig.json'), JSON.stringify({compilerOptions: {types: [], noLib: true}}))
   writeFileSync(
     path.join(path.dirname(docsFile), 'Example.tsx'),
