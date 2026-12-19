@@ -27,6 +27,21 @@ interface FormControlForwardedProps extends Pick<FormControlProps, 'disabled' | 
 }
 
 /**
+ * Merge `aria-describedby` values into a single space-separated list of ids,
+ * preserving order and removing duplicates and empty values. Returns
+ * `undefined` when there are no ids, so the attribute is omitted entirely.
+ */
+export function mergeAriaDescribedBy(...values: Array<string | undefined>): string | undefined {
+  const ids = values
+    .filter((value): value is string => Boolean(value))
+    .flatMap(value => value.trim().split(/\s+/))
+    .filter(Boolean)
+
+  const deduped = Array.from(new Set(ids))
+  return deduped.length > 0 ? deduped.join(' ') : undefined
+}
+
+/**
  * Make any component compatible with `FormControl`'s automatic wiring up of accessibility attributes & validation by
  * reading the props from this hook and merging them with the passed-in props. If used outside of `FormControl`, this
  * hook has no effect.
@@ -38,11 +53,18 @@ export function useFormControlForwardedProps<P>(externalProps: P): P & FormContr
   const context = useContext(FormControlContext)
   if (!context) return externalProps as P & FormControlForwardedProps
 
+  const externalAriaDescribedBy = (externalProps as {'aria-describedby'?: string} | null | undefined)?.[
+    'aria-describedby'
+  ]
+
   return {
     disabled: context.disabled,
     id: context.id,
     required: context.required,
-    ['aria-describedby']: [context.validationMessageId, context.captionId].filter(Boolean).join(' ') || undefined,
     ...externalProps,
+    // Merge rather than let either side win, so a consumer-supplied
+    // `aria-describedby` does not drop the caption/validation ids (and
+    // vice versa).
+    ['aria-describedby']: mergeAriaDescribedBy(externalAriaDescribedBy, context.validationMessageId, context.captionId),
   }
 }
