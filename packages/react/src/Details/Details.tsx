@@ -3,6 +3,7 @@ import {warning} from '../utils/warning'
 import {clsx} from 'clsx'
 import classes from './Details.module.css'
 import {useMergedRefs} from '../hooks/useMergedRefs'
+import {fixedForwardRef} from '../utils/modern-polymorphic'
 
 const Root = React.forwardRef<HTMLDetailsElement, DetailsProps>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,15 +53,33 @@ export type SummaryProps<As extends React.ElementType> = {
   children?: React.ReactNode
 } & React.ComponentPropsWithoutRef<React.ElementType extends As ? As : 'summary'>
 
-function Summary<As extends React.ElementType>({as, children, ...props}: SummaryProps<As>) {
+// Custom components receive `as="summary"`, so they render a summary element.
+type SummaryElement<As extends React.ElementType> = React.ElementType extends As
+  ? HTMLElement
+  : As extends keyof React.JSX.IntrinsicElements
+    ? React.ComponentRef<As>
+    : HTMLElement
+
+function SummaryImpl<As extends React.ElementType>(
+  {as, children, ...props}: SummaryProps<As>,
+  ref: React.ForwardedRef<SummaryElement<As>>,
+) {
   const Component = as ?? 'summary'
   return (
-    <Component as={Component === 'summary' ? null : 'summary'} {...props} data-component="Details.Summary">
+    <Component
+      as={Component === 'summary' ? null : 'summary'}
+      {...props}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ref={ref as React.ForwardedRef<any>}
+      data-component="Details.Summary"
+    >
       {children}
     </Component>
   )
 }
-Summary.displayName = 'Summary'
+
+/** The ref targets the rendered summary element (`summary` by default). */
+const Summary = Object.assign(fixedForwardRef(SummaryImpl), {displayName: 'Summary'})
 
 export {Summary}
 

@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
+import {createRef} from 'react'
 import AvatarStack from '.'
 import {implementsClassName} from '../utils/testing'
 import classes from './AvatarStack.module.css'
@@ -93,6 +94,17 @@ describe('AvatarStack', () => {
       </AvatarStack>,
     )
     await expect.element(container.querySelector<HTMLElement>('[tabindex="0"]')).not.toBeInTheDocument()
+  })
+
+  it('forwards the ref to the outermost element', () => {
+    const ref = createRef<HTMLSpanElement>()
+    const {container} = render(
+      <AvatarStack ref={ref}>
+        <img src="https://avatars.githubusercontent.com/u/7143434?v=4" alt="" />
+        <img src="https://avatars.githubusercontent.com/github" alt="" />
+      </AvatarStack>,
+    )
+    expect(ref.current).toBe(container.querySelector('[data-component="AvatarStack"]'))
   })
 
   it('should support `style` prop on the outermost element', async () => {

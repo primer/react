@@ -1,5 +1,6 @@
 import {clsx} from 'clsx'
 import type React from 'react'
+import {forwardRef} from 'react'
 import classes from './IssueLabel.module.css'
 import {readableColor} from 'color2k'
 
@@ -67,18 +68,21 @@ type IssueLabelAsProps<As extends React.ElementType> = {
 
 type IssueLabelProps<As extends React.ElementType> = SpanProps | LinkProps | ButtonProps | IssueLabelAsProps<As>
 
-function IssueLabel(props: SpanProps): React.ReactNode
-function IssueLabel(props: LinkProps): React.ReactNode
-function IssueLabel(props: ButtonProps): React.ReactNode
-function IssueLabel<As extends React.ElementType>(props: IssueLabelAsProps<As>): React.ReactNode
-function IssueLabel<As extends React.ElementType>({
-  children,
-  className,
-  fillColor,
-  style,
-  variant = 'gray',
-  ...props
-}: IssueLabelProps<As>): React.ReactNode {
+type IssueLabelComponent = {
+  (props: SpanProps & React.RefAttributes<HTMLSpanElement>): React.ReactNode
+  (props: LinkProps & React.RefAttributes<HTMLAnchorElement>): React.ReactNode
+  (props: ButtonProps & React.RefAttributes<HTMLButtonElement>): React.ReactNode
+  <As extends React.ElementType>(
+    props: IssueLabelAsProps<As> & React.RefAttributes<React.ComponentRef<As>>,
+  ): React.ReactNode
+}
+
+/** The ref targets the rendered `span`, `a`, `button` or `as` element. */
+const IssueLabel = forwardRef(function IssueLabel<As extends React.ElementType>(
+  {children, className, fillColor, style, variant = 'gray', ...props}: IssueLabelProps<As>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ref: React.ForwardedRef<any>,
+): React.ReactNode {
   const sharedProps = {
     className: clsx(className, classes.IssueLabel),
     'data-variant': fillColor ? undefined : variant,
@@ -94,7 +98,7 @@ function IssueLabel<As extends React.ElementType>({
   if ('as' in props && props.as) {
     const {as: BaseComponent, ...rest} = props
     return (
-      <BaseComponent {...rest} {...sharedProps}>
+      <BaseComponent {...rest} {...sharedProps} ref={ref}>
         {children}
       </BaseComponent>
     )
@@ -102,7 +106,7 @@ function IssueLabel<As extends React.ElementType>({
 
   if ('href' in props) {
     return (
-      <a {...props} {...sharedProps}>
+      <a {...props} {...sharedProps} ref={ref}>
         {children}
       </a>
     )
@@ -110,18 +114,18 @@ function IssueLabel<As extends React.ElementType>({
 
   if ('onClick' in props) {
     return (
-      <button type="button" {...props} {...sharedProps}>
+      <button type="button" {...props} {...sharedProps} ref={ref}>
         {children}
       </button>
     )
   }
 
   return (
-    <span {...props} {...sharedProps}>
+    <span {...props} {...sharedProps} ref={ref}>
       {children}
     </span>
   )
-}
+}) as IssueLabelComponent
 
 export {IssueLabel}
 export type {IssueLabelProps, Hex}

@@ -112,3 +112,13 @@ export function shouldNotAcceptSystemProps() {
     </>
   )
 }
+
+export function shouldAcceptBadgeRef() {
+  return (
+    <>
+      <Timeline.Badge ref={createRef<HTMLDivElement>()} />
+      {/* @ts-expect-error ref must be an HTMLDivElement ref */}
+      <Timeline.Badge ref={createRef<HTMLSpanElement>()} />
+    </>
+  )
+}
