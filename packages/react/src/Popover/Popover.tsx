@@ -109,6 +109,7 @@ const PopoverContent: React.FC<React.PropsWithChildren<PopoverContentProps>> = (
   onClickOutside,
   onEscape,
   ignoreClickRefs,
+  overflow,
   ...props
 }) => {
   const divRef = useRef(null)
@@ -138,6 +139,7 @@ const PopoverContent: React.FC<React.PropsWithChildren<PopoverContentProps>> = (
       data-component="Popover.Content"
       data-width={width}
       data-height={height}
+      data-overflow={overflow}
       className={clsx(className, classes.PopoverContent)}
       {...props}
     />

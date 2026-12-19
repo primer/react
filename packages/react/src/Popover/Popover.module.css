@@ -252,4 +252,20 @@
   &:where([data-height='auto']) {
     height: auto;
   }
+
+  &:where([data-overflow='auto']) {
+    overflow: auto;
+  }
+
+  &:where([data-overflow='hidden']) {
+    overflow: hidden;
+  }
+
+  &:where([data-overflow='scroll']) {
+    overflow: scroll;
+  }
+
+  &:where([data-overflow='visible']) {
+    overflow: visible;
+  }
 }
