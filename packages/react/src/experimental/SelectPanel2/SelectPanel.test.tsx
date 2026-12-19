@@ -214,3 +214,11 @@ describe('SelectPanel', () => {
     await expect.element(buttonByRole).not.toHaveAttribute('aria-label', 'Assign label, Select Panel Label')
   })
 })
+
+describe('SelectPanel.Message', () => {
+  it('defaults `variant` to warning', () => {
+    const {container} = render(<SelectPanel.Message>Something went wrong</SelectPanel.Message>)
+
+    expect(container.querySelector('[data-variant]')).toHaveAttribute('data-variant', 'warning')
+  })
+})
