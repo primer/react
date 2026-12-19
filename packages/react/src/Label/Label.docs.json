@@ -42,6 +42,9 @@
     },
     {
       "id": "components-label-features--as-button"
+    },
+    {
+      "id": "components-label-features--trailing-action"
     }
   ],
   "importPath": "@primer/react",
@@ -58,6 +61,10 @@
       "name": "as",
       "derive": true,
       "defaultValue": "'span'"
+    },
+    {
+      "name": "trailingAction",
+      "derive": true
     }
   ],
   "subcomponents": []
