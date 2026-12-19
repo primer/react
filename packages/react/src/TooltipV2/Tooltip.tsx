@@ -32,7 +32,7 @@ import {
   type PolymorphicRenderComponent,
   type PolymorphicRenderProps,
 } from '../internal/utils/renderPart'
-import {TooltipContext} from './TooltipContext'
+import {TooltipAnchorLayoutContext, TooltipContext} from './TooltipContext'
 
 export type TooltipDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 
@@ -521,6 +521,7 @@ function TooltipRootImpl({
     pendingOpenRef.current = isOpen
   })
 
+  const anchorLayoutVersion = useContext(TooltipAnchorLayoutContext)
   const syncingPopoverRef = useRef(false)
   const externallyClosedRef = useRef(false)
   const direction = configuredDirection ?? popup?.direction ?? 's'
@@ -545,9 +546,12 @@ function TooltipRootImpl({
           triggerEl,
           directionToPosition[direction],
         )
+        // The polyfill keeps this popup inside its scrollable containing block.
+        const offsetParent =
+          anchorLayoutVersion !== undefined && popupEl.classList.contains(':popover-open') ? popupEl.offsetParent : null
         setCalculatedDirection(positionToDirection[`${anchorSide}-${anchorAlign}`] ?? direction)
-        popupEl.style.setProperty('--tooltip-top', `${top}px`)
-        popupEl.style.setProperty('--tooltip-left', `${left}px`)
+        popupEl.style.setProperty('--tooltip-top', `${top + (offsetParent?.scrollTop ?? 0)}px`)
+        popupEl.style.setProperty('--tooltip-left', `${left + (offsetParent?.scrollLeft ?? 0)}px`)
       } else if (externallyClosedRef.current) {
         externallyClosedRef.current = false
       } else if (popupEl.matches(':popover-open')) {
@@ -561,7 +565,7 @@ function TooltipRootImpl({
         throw error
       }
     }
-  }, [partPopupEl, partTriggerEl, visible, direction])
+  }, [partPopupEl, partTriggerEl, visible, direction, anchorLayoutVersion])
 
   const clearPendingOpenTimeout = useCallback(() => {
     if (openTimeoutRef.current !== null) {
