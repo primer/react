@@ -159,3 +159,15 @@ export const Default = meta.story(() => (
     <SegmentedControl.Button>Blame</SegmentedControl.Button>
   </SegmentedControl>
 ))
+
+export const DefaultWithParts = meta.story({
+  name: 'Default (With Parts)',
+  render: () => (
+    <SegmentedControl aria-label="File view">
+      <SegmentedControl.Button defaultSelected>Preview</SegmentedControl.Button>
+      <SegmentedControl.Divider />
+      <SegmentedControl.IconButton aria-label="Raw" icon={FileCodeIcon} />
+      <SegmentedControl.Action label="Add view" icon={PlusIcon} />
+    </SegmentedControl>
+  ),
+})

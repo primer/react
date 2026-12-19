@@ -14,6 +14,9 @@
       "id": "components-segmentedcontrol-features--controlled"
     },
     {
+      "id": "components-segmentedcontrol-features--parts-composition"
+    },
+    {
       "id": "components-segmentedcontrol-features--variant-narrow-hide-labels"
     },
     {
@@ -42,7 +45,29 @@
     }
   ],
   "importPath": "@primer/react",
+  "passthrough": {
+    "element": "ul",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul"
+  },
   "props": [
+    {
+      "name": "children",
+      "derive": true
+    },
+    {
+      "name": "ref",
+      "derive": true
+    },
+    {
+      "name": "as",
+      "derive": true,
+      "description": "The list defaults to `ul`; use `ol` or a custom component to change it. Custom targets must render a semantic list and forward props and ref. Cannot be combined with `render`."
+    },
+    {
+      "name": "render",
+      "derive": true,
+      "description": "Customize the list and forward its props, children, and ref. State contains `selectedIndex` (-1 when no segment is selected) and `value`. Cannot be combined with `as`."
+    },
     {
       "name": "aria-label",
       "derive": true
@@ -64,6 +89,18 @@
       "derive": true
     },
     {
+      "name": "value",
+      "derive": true
+    },
+    {
+      "name": "defaultValue",
+      "derive": true
+    },
+    {
+      "name": "onValueChange",
+      "derive": true
+    },
+    {
       "name": "variant",
       "derive": true
     },
@@ -79,7 +116,37 @@
   "subcomponents": [
     {
       "name": "SegmentedControl.Button",
+      "passthrough": {
+        "element": "button",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
+      },
       "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true,
+          "description": "The interactive element inside the list item defaults to `button`. Intrinsic anchors use `aria-current` instead of `aria-pressed`. Custom targets must forward props and ref and preserve interactive semantics. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Customize the interactive element inside the list item and forward its props, children, and ref. The responsive menu uses the part's props, not the custom target. Cannot be combined with `as`."
+        },
+        {
+          "name": "value",
+          "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
+        },
+        {
+          "name": "onClick",
+          "derive": true
+        },
         {
           "name": "children",
           "derive": true
@@ -112,7 +179,37 @@
     },
     {
       "name": "SegmentedControl.IconButton",
+      "passthrough": {
+        "element": "button",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
+      },
       "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true,
+          "description": "The interactive element inside the list item and tooltip defaults to `button`. Intrinsic anchors use `aria-current` instead of `aria-pressed`. Custom targets must forward props and ref and preserve interactive semantics. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Customize the interactive element and forward its props, children, and ref to preserve the tooltip and interaction. The responsive menu uses the part's `aria-label` and `icon`. Cannot be combined with `as`."
+        },
+        {
+          "name": "onClick",
+          "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
+        },
+        {
+          "name": "value",
+          "derive": true
+        },
         {
           "name": "aria-label",
           "derive": true
@@ -145,7 +242,25 @@
     },
     {
       "name": "SegmentedControl.Divider",
+      "passthrough": {
+        "element": "li",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li"
+      },
       "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true,
+          "description": "The decorative divider defaults to `li` and is hidden from assistive technology. Custom targets must render a list item and forward its props and ref. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Customize the inline divider list item. The responsive menu renders its own divider. Cannot be combined with `as`."
+        },
         {
           "name": "className",
           "derive": true
@@ -158,7 +273,29 @@
     },
     {
       "name": "SegmentedControl.Action",
+      "passthrough": {
+        "element": "button",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
+      },
       "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true,
+          "description": "The inline action defaults to `button`. Custom targets must forward props and ref and preserve button behavior. Cannot be combined with `render`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Customize the inline action button. On dropdown layouts a separate menu item uses `label`, `icon`, `disabled`, `loading`, and `onClick`. Cannot be combined with `as`."
+        },
+        {
+          "name": "className",
+          "derive": true
+        },
         {
           "name": "label",
           "derive": true
