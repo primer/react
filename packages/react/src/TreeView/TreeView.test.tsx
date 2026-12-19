@@ -6,6 +6,7 @@ import {renderToString} from 'react-dom/server'
 import {hydrateRoot, type Root} from 'react-dom/client'
 import type {SubTreeState} from './TreeView'
 import {TreeView} from './TreeView'
+import {FeatureFlags} from '../FeatureFlags'
 import {GearIcon} from '@primer/octicons-react'
 import {getLiveRegion} from '../live-region/__tests__/test-helpers'
 import {implementsClassName} from '../utils/testing'
@@ -515,6 +516,93 @@ describe('Markup', () => {
 
       expect(ref.current).not.toBeNull()
       expect(ref.current?.tagName).toBe('A')
+    })
+
+    it.each([
+      {name: 'calls onClick before onSelect', flag: true, preventDefault: false, calls: ['onClick', 'onSelect']},
+      {
+        name: 'skips onSelect when onClick prevents the default action',
+        flag: true,
+        preventDefault: true,
+        calls: ['onClick'],
+      },
+      {
+        name: 'drops onClick with primer_react_consumer_first_select_handlers off',
+        flag: false,
+        preventDefault: true,
+        calls: ['onSelect'],
+      },
+    ])('$name', async ({flag, preventDefault, calls}) => {
+      const received: string[] = []
+      render(
+        <FeatureFlags flags={{primer_react_consumer_first_select_handlers: flag}}>
+          <TreeView aria-label="Test tree">
+            <TreeView.Item
+              id="item-1"
+              onClick={(event: React.MouseEvent) => {
+                received.push('onClick')
+                if (preventDefault) event.preventDefault()
+              }}
+              onSelect={() => received.push('onSelect')}
+            >
+              Item 1
+            </TreeView.Item>
+          </TreeView>
+        </FeatureFlags>,
+      )
+
+      await userEvent.click(page.getByRole('treeitem', {name: 'Item 1'}))
+
+      expect(received).toEqual(calls)
+    })
+
+    it.each([
+      {flag: false, consumerPrevents: false, selectCalls: 1},
+      {flag: true, consumerPrevents: false, selectCalls: 1},
+      {flag: true, consumerPrevents: true, selectCalls: 0},
+    ])(
+      'calls onSelect $selectCalls times when a link inside the item prevents the default action ($flag flag, consumer prevents: $consumerPrevents)',
+      async ({flag, consumerPrevents, selectCalls}) => {
+        const onSelect = vi.fn()
+        render(
+          <FeatureFlags flags={{primer_react_consumer_first_select_handlers: flag}}>
+            <TreeView aria-label="Test tree">
+              <TreeView.Item
+                id="item-1"
+                onSelect={onSelect}
+                onClick={(event: React.MouseEvent) => {
+                  if (consumerPrevents) event.preventDefault()
+                }}
+              >
+                <a href="#file" onClick={event => event.preventDefault()}>
+                  Item 1
+                </a>
+              </TreeView.Item>
+            </TreeView>
+          </FeatureFlags>,
+        )
+
+        await userEvent.click(page.getByText('Item 1'))
+
+        expect(onSelect).toHaveBeenCalledTimes(selectCalls)
+      },
+    )
+
+    it('calls a callback passed as both onClick and onSelect once with primer_react_consumer_first_select_handlers', async () => {
+      const onAction = vi.fn()
+      render(
+        <FeatureFlags flags={{primer_react_consumer_first_select_handlers: true}}>
+          <TreeView aria-label="Test tree">
+            <TreeView.Item id="item-1" onClick={onAction} onSelect={onAction}>
+              Item 1
+            </TreeView.Item>
+          </TreeView>
+        </FeatureFlags>,
+      )
+
+      await userEvent.click(page.getByRole('treeitem', {name: 'Item 1'}))
+
+      expect(onAction).toHaveBeenCalledTimes(1)
     })
 
     it('calls onSelect when the polymorphic element is clicked', async () => {

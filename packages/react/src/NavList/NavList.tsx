@@ -23,6 +23,7 @@ import HeadingComponent from '../Heading'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {asSlot} from '../utils/as-slot'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
 import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
 
@@ -200,6 +201,7 @@ const ItemComponent: StringClassNamePolymorphicComponent<'a', NavListItemOwnProp
           defaultOpen={defaultOpen}
           tooltipText={tooltipText}
           style={{'--subitem-depth': depth} as React.CSSProperties}
+          onClick={props.onClick as React.MouseEventHandler<HTMLElement> | undefined}
         >
           {childrenWithoutSubNavOrTrailingAction}
         </ItemWithSubNav>
@@ -240,6 +242,7 @@ type ItemWithSubNavProps = {
   defaultOpen?: boolean
   tooltipText?: string
   style: React.CSSProperties
+  onClick?: React.MouseEventHandler<HTMLElement>
 }
 
 const ItemWithSubNavContext = React.createContext<{buttonId: string; subNavId: string; isOpen: boolean}>({
@@ -270,9 +273,18 @@ function hasCurrentNavItem(node: React.ReactNode): boolean {
   return React.Children.toArray(node.props.children).some(hasCurrentNavItem)
 }
 
-function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, tooltipText, style}: ItemWithSubNavProps) {
+function ItemWithSubNav({
+  children,
+  subNav,
+  depth: _depth,
+  defaultOpen,
+  tooltipText,
+  style,
+  onClick,
+}: ItemWithSubNavProps) {
   const buttonId = useId()
   const subNavId = useId()
+  const consumerFirstSelect = useConsumerFirstSelectHandlers()
 
   // We have to use recursion to check if the current nav item is part of the subnav before initial render
   // which is why we can't use the querySelector on the ref as it will cause the parent item to blink during first render.
@@ -301,6 +313,8 @@ function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, tooltipTe
         aria-expanded={isOpen}
         aria-controls={subNavId}
         active={!isOpen && containsCurrentItem}
+        // primer_react_consumer_first_select_handlers off: a consumer onClick on an item with a SubNav is dropped.
+        {...(consumerFirstSelect ? {onClick} : undefined)}
         onSelect={() => setIsOpen(open => !open)}
         style={style}
         data-component="NavList.Item"

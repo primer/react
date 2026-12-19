@@ -32,6 +32,7 @@ import {isSlot} from '../utils/is-slot'
 import type {FCWithSlotMarker} from '../utils/types'
 import {AriaStatus} from '../live-region'
 import {fixedForwardRef, type DistributiveOmit} from '../utils/modern-polymorphic'
+import {useConsumerFirstSelectHandlers} from '../internal/hooks/useConsumerFirstSelectHandlers'
 
 // ----------------------------------------------------------------------------
 // Context
@@ -295,6 +296,26 @@ export type TreeViewItemProps<As extends React.ElementType = 'li'> = Distributiv
     as?: As
   }
 
+/** Calls `handler` and reports whether it called `event.preventDefault()`, even if the event was already prevented. */
+function callAndDetectPreventDefault<E extends React.SyntheticEvent>(
+  handler: ((event: E) => void) | undefined,
+  event: E,
+): boolean {
+  if (!handler) return false
+  let prevented = false
+  const preventDefault = event.preventDefault
+  event.preventDefault = () => {
+    prevented = true
+    preventDefault.call(event)
+  }
+  try {
+    handler(event)
+  } finally {
+    event.preventDefault = preventDefault
+  }
+  return prevented
+}
+
 const ItemImpl = fixedForwardRef(
   <As extends React.ElementType = 'li'>(
     {
@@ -311,10 +332,12 @@ const ItemImpl = fixedForwardRef(
       'aria-labelledby': ariaLabelledby,
       secondaryActions,
       as: Component,
+      onClick,
       ...restProps
     }: TreeViewItemProps<As>,
     ref: React.ForwardedRef<unknown>,
   ) => {
+    const consumerFirstSelect = useConsumerFirstSelectHandlers()
     // When `as` is provided (and resolves to something other than the default
     // `'li'`), we render the polymorphic element as the `role="treeitem"` and
     // wrap it in an `<li role="none">` so the markup remains valid (a
@@ -468,10 +491,27 @@ const ItemImpl = fixedForwardRef(
         }}
         onBlur={() => setIsFocused(false)}
         onClick={(event: React.MouseEvent<HTMLElement>) => {
-          if (onSelect) {
-            onSelect(event)
+          if (consumerFirstSelect) {
+            // The consumer onClick runs first and can call preventDefault() to skip selection. A click that a
+            // descendant already prevented, such as a link inside the item, still selects. A callback passed as
+            // both onClick and onSelect runs once, as onSelect.
+            const consumerPrevented =
+              (onClick as unknown) !== onSelect &&
+              callAndDetectPreventDefault(onClick, event as React.MouseEvent<never>)
+            if (!consumerPrevented) {
+              if (onSelect) {
+                onSelect(event)
+              } else {
+                toggle(event)
+              }
+            }
           } else {
-            toggle(event)
+            // primer_react_consumer_first_select_handlers off: a consumer onClick is dropped.
+            if (onSelect) {
+              onSelect(event)
+            } else {
+              toggle(event)
+            }
           }
           event.stopPropagation()
         }}

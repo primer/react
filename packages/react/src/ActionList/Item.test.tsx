@@ -4,9 +4,14 @@ import {render as HTMLRender, fireEvent, act} from '@testing-library/react'
 import React, {type JSX} from 'react'
 import {ActionList} from '.'
 import {AnchoredOverlay} from '../AnchoredOverlay'
+import {ActionMenu} from '../ActionMenu'
+import {FeatureFlags} from '../FeatureFlags'
 import {BookIcon} from '@primer/octicons-react'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionList.module.css'
+
+const renderWithConsumerFirstSelect = (ui: React.ReactElement) =>
+  HTMLRender(<FeatureFlags flags={{primer_react_consumer_first_select_handlers: true}}>{ui}</FeatureFlags>)
 
 function SimpleActionList(): JSX.Element {
   return (
@@ -91,6 +96,222 @@ describe('ActionList.Item', () => {
     await userEvent.keyboard(' ')
     await expect.element(options[0]).toHaveAttribute('aria-selected', 'false')
     await expect.element(options[1]).toHaveAttribute('aria-selected', 'true')
+  })
+  describe('onClick and onSelect with primer_react_consumer_first_select_handlers', () => {
+    function MenuWithItem(props: React.ComponentProps<typeof ActionList.Item>) {
+      return (
+        <ActionMenu>
+          <ActionMenu.Button>Open menu</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList>
+              <ActionList.Item {...props}>Item</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      )
+    }
+
+    async function clickMenuItem() {
+      await userEvent.click(page.getByRole('button', {name: 'Open menu'}))
+      await userEvent.click(page.getByRole('menuitem', {name: 'Item', exact: true}))
+    }
+
+    it.each([
+      {name: 'listbox option', listRole: 'listbox', itemRole: 'option', queryRole: 'option'},
+      {name: 'default button item', listRole: undefined, itemRole: undefined, queryRole: 'button'},
+    ] as const)(
+      'should call onClick and then onSelect when a $name is clicked',
+      async ({listRole, itemRole, queryRole}) => {
+        const calls: string[] = []
+        renderWithConsumerFirstSelect(
+          <ActionList role={listRole}>
+            <ActionList.Item
+              role={itemRole}
+              onClick={() => calls.push('onClick')}
+              onSelect={() => calls.push('onSelect')}
+            >
+              Item
+            </ActionList.Item>
+          </ActionList>,
+        )
+
+        await userEvent.click(page.getByRole(queryRole, {name: 'Item', exact: true}))
+
+        expect(calls).toEqual(['onClick', 'onSelect'])
+      },
+    )
+    it('should call a callback passed as both onClick and onSelect once', async () => {
+      const onAction = vi.fn()
+      renderWithConsumerFirstSelect(
+        <ActionList role="listbox">
+          <ActionList.Item role="option" onSelect={onAction} onClick={onAction}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+      expect(onAction).toHaveBeenCalledTimes(1)
+    })
+    it('should skip onSelect when onClick prevents the default action', async () => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn((event: React.MouseEvent<HTMLElement>) => event.preventDefault())
+      renderWithConsumerFirstSelect(
+        <ActionList role="listbox">
+          <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+      expect(onClick).toHaveBeenCalledTimes(1)
+      expect(onSelect).not.toHaveBeenCalled()
+    })
+    it.each([
+      {name: 'with onClick', withOnClick: true},
+      {name: 'without onClick', withOnClick: false},
+    ])('should not select a list item $name when its trailing action is clicked', async ({withOnClick}) => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn()
+      renderWithConsumerFirstSelect(
+        <ActionList role="list">
+          <ActionList.Item onSelect={onSelect} {...(withOnClick ? {onClick} : {})}>
+            Item
+            <ActionList.TrailingAction icon={BookIcon} label="Action" />
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      await userEvent.click(page.getByRole('button', {name: 'Action', exact: true}))
+
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(onClick).toHaveBeenCalledTimes(withOnClick ? 1 : 0)
+    })
+    it.each([
+      {name: 'disabled', props: {disabled: true}},
+      {name: 'inactive', props: {inactiveText: 'Unavailable'}},
+      {name: 'loading', props: {loading: true}},
+    ])('should not call onClick or onSelect on a $name item', ({props}) => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn()
+      renderWithConsumerFirstSelect(
+        <ActionList role="listbox">
+          <ActionList.Item role="option" {...props} onSelect={onSelect} onClick={onClick}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      fireEvent.click(page.getByRole('option').element())
+
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(onClick).not.toHaveBeenCalled()
+    })
+    it('should close an enclosing menu when an item with onClick is clicked', async () => {
+      const onClick = vi.fn()
+      renderWithConsumerFirstSelect(<MenuWithItem onClick={onClick} />)
+
+      await clickMenuItem()
+
+      expect(onClick).toHaveBeenCalledTimes(1)
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+    })
+    it('should keep an enclosing menu open when closeOnSelect is false', async () => {
+      const onSelect = vi.fn()
+      renderWithConsumerFirstSelect(<MenuWithItem onSelect={onSelect} closeOnSelect={false} />)
+
+      await clickMenuItem()
+
+      expect(onSelect).toHaveBeenCalledTimes(1)
+      await expect.element(page.getByRole('menu')).toBeInTheDocument()
+    })
+    it.each([
+      {name: 'keeps the menu open', ariaHasPopup: 'dialog', menuOpen: true},
+      {name: 'closes the menu', ariaHasPopup: 'false', menuOpen: false},
+    ] as const)(
+      'should default closeOnSelect for an item with onClick and aria-haspopup="$ariaHasPopup" so it $name',
+      async ({ariaHasPopup, menuOpen}) => {
+        renderWithConsumerFirstSelect(<MenuWithItem onClick={vi.fn()} aria-haspopup={ariaHasPopup} />)
+
+        await clickMenuItem()
+
+        if (menuOpen) await expect.element(page.getByRole('menu')).toBeInTheDocument()
+        else await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+      },
+    )
+    it('should close an enclosing menu when an item has aria-haspopup and only onSelect', async () => {
+      renderWithConsumerFirstSelect(<MenuWithItem onSelect={vi.fn()} aria-haspopup="dialog" />)
+
+      await clickMenuItem()
+
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+    })
+    it('should open an overlay anchored to an item whose onSelect prevents the default action', async () => {
+      const onSelect = vi.fn((event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) =>
+        event.preventDefault(),
+      )
+      function AnchorItem() {
+        const [open, setOpen] = React.useState(false)
+        return (
+          <ActionList role="menu">
+            <AnchoredOverlay
+              open={open}
+              onOpen={() => setOpen(true)}
+              onClose={() => setOpen(false)}
+              renderAnchor={anchorProps => (
+                <ActionList.Item {...anchorProps} role="menuitem" onSelect={onSelect}>
+                  Select a repository
+                </ActionList.Item>
+              )}
+            >
+              <div>Picker</div>
+            </AnchoredOverlay>
+          </ActionList>
+        )
+      }
+      renderWithConsumerFirstSelect(<AnchorItem />)
+
+      await userEvent.click(page.getByRole('menuitem', {name: 'Select a repository'}))
+
+      await expect.element(page.getByText('Picker')).toBeInTheDocument()
+      expect(onSelect).toHaveBeenCalledTimes(1)
+    })
+  })
+  describe('onClick and onSelect with primer_react_consumer_first_select_handlers off', () => {
+    it('should let onClick replace onSelect on click', async () => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn()
+      HTMLRender(
+        <ActionList role="listbox">
+          <ActionList.Item role="option" onSelect={onSelect} onClick={onClick}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      await userEvent.click(page.getByRole('option', {name: 'Item', exact: true}))
+
+      expect(onClick).toHaveBeenCalledTimes(1)
+      expect(onSelect).not.toHaveBeenCalled()
+    })
+    it('should call onClick on a disabled item', () => {
+      const onClick = vi.fn()
+      HTMLRender(
+        <ActionList role="listbox">
+          {/* eslint-disable-next-line primer-react/prefer-action-list-item-onselect */}
+          <ActionList.Item role="option" disabled onClick={onClick}>
+            Item
+          </ActionList.Item>
+        </ActionList>,
+      )
+
+      fireEvent.click(page.getByRole('option').element())
+
+      expect(onClick).toHaveBeenCalledTimes(1)
+    })
   })
   it('should skip onSelect on disabled items', async () => {
     HTMLRender(<SingleSelectListStory />)

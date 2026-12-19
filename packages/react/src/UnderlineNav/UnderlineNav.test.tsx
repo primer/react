@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 import type React from 'react'
-import {render} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 import {
   CodeIcon,
   IssueOpenedIcon,
@@ -12,11 +12,15 @@ import {
 } from '@primer/octicons-react'
 
 import {UnderlineNav} from '.'
+import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName, withExpectedConsoleError} from '../utils/testing'
 import classes from '../internal/components/UnderlineTabbedInterface.module.css'
 import {clsx} from 'clsx'
 import {page, userEvent} from 'vitest/browser'
 import {ReactRouterLikeLink} from '../Pagination/mocks/ReactRouterLink'
+
+const renderWithConsumerFirstSelect = (ui: React.ReactElement) =>
+  render(<FeatureFlags flags={{primer_react_consumer_first_select_handlers: true}}>{ui}</FeatureFlags>)
 
 const ResponsiveUnderlineNav = ({
   selectedItemText = 'Code',
@@ -145,25 +149,50 @@ describe('UnderlineNav', () => {
     expect(onSelect).toHaveBeenCalledTimes(1)
   })
 
-  it('fires onSelect on keypress', async () => {
+  it.each([
+    {flag: false, enterCalls: 2},
+    {flag: true, enterCalls: 1},
+  ])('fires onSelect on keypress ($flag flag)', async ({flag, enterCalls}) => {
     const onSelect = vi.fn()
     render(
-      <UnderlineNav aria-label="Test Navigation">
-        <UnderlineNav.Item onSelect={onSelect}>Item 1</UnderlineNav.Item>
-        <UnderlineNav.Item onSelect={onSelect}>Item 2</UnderlineNav.Item>
-        <UnderlineNav.Item aria-current="page" onSelect={onSelect}>
-          Item 3
-        </UnderlineNav.Item>
-      </UnderlineNav>,
+      <FeatureFlags flags={{primer_react_consumer_first_select_handlers: flag}}>
+        <UnderlineNav aria-label="Test Navigation">
+          <UnderlineNav.Item onSelect={onSelect}>Item 1</UnderlineNav.Item>
+          <UnderlineNav.Item onSelect={onSelect}>Item 2</UnderlineNav.Item>
+          <UnderlineNav.Item aria-current="page" onSelect={onSelect}>
+            Item 3
+          </UnderlineNav.Item>
+        </UnderlineNav>
+      </FeatureFlags>,
     )
     const item = page.getByRole('link', {name: /\bItem 1$/})
     await userEvent.tab() // tab into the story, this should focus on the first link
     await expect.element(item).toHaveFocus()
+    // With the flag off, Enter calls onSelect from both keydown and the native click.
     await userEvent.keyboard('{Enter}')
-    // Enter keypress fires both click and keypress events
-    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onSelect).toHaveBeenCalledTimes(enterCalls)
     await userEvent.keyboard(' ') // space
-    expect(onSelect).toHaveBeenCalledTimes(3)
+    expect(onSelect).toHaveBeenCalledTimes(enterCalls + 1)
+  })
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('fires onSelect once for %s on a button item', async (_name, key) => {
+    const onSelect = vi.fn()
+    renderWithConsumerFirstSelect(
+      <UnderlineNav aria-label="Test Navigation">
+        <UnderlineNav.Item as="button" onSelect={onSelect}>
+          Item 1
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+    page
+      .getByRole('button', {name: /\bItem 1$/})
+      .element()
+      .focus()
+    await userEvent.keyboard(key)
+    expect(onSelect).toHaveBeenCalledOnce()
   })
 
   it('respects counter prop', async () => {
@@ -342,4 +371,164 @@ describe('Keyboard Navigation', () => {
     // focus should be on the next item
     await expect.element(nextItem).toHaveFocus()
   })
+})
+
+describe('Event handlers', () => {
+  function renderOverflowNavigation(
+    itemProps: Pick<React.ComponentProps<typeof UnderlineNav.Item>, 'onClick' | 'onSelect'>,
+  ) {
+    renderWithConsumerFirstSelect(
+      <div style={{width: 160}}>
+        <UnderlineNav aria-label="Repository">
+          {Array.from({length: 8}, (_, index) => (
+            <UnderlineNav.Item key={index} {...(index === 7 ? itemProps : {})}>
+              Item number {index}
+            </UnderlineNav.Item>
+          ))}
+        </UnderlineNav>
+      </div>,
+    )
+  }
+
+  it('lets the consumer onClick replace onSelect with primer_react_consumer_first_select_handlers off', () => {
+    const onSelect = vi.fn()
+    const onClick = vi.fn()
+    render(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item onClick={onClick} onSelect={onSelect}>
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+
+    fireEvent.click(page.getByRole('link', {name: /\bCode$/}).element())
+
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  async function clickOverflowedItem() {
+    await userEvent.click(page.getByRole('button', {name: /more/i}))
+    fireEvent.click(page.getByRole('menu').getByRole('menuitem', {name: 'Item number 7'}).element())
+  }
+
+  it('calls the consumer onClick before onSelect', () => {
+    const calls: string[] = []
+    renderWithConsumerFirstSelect(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item onClick={() => calls.push('consumer')} onSelect={() => calls.push('primer')}>
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+
+    fireEvent.click(page.getByRole('link', {name: /\bCode$/}).element())
+
+    expect(calls).toEqual(['consumer', 'primer'])
+  })
+
+  it('calls the consumer onClick before onSelect for overflowed items', async () => {
+    const calls: string[] = []
+    renderOverflowNavigation({
+      onClick: () => calls.push('consumer'),
+      onSelect: () => calls.push('primer'),
+    })
+
+    await clickOverflowedItem()
+
+    expect(calls).toEqual(['consumer', 'primer'])
+  })
+
+  it('calls a callback passed as both onClick and onSelect once', () => {
+    const onAction = vi.fn()
+    renderWithConsumerFirstSelect(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item onClick={onAction} onSelect={onAction}>
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+
+    fireEvent.click(page.getByRole('link', {name: /\bCode$/}).element())
+
+    expect(onAction).toHaveBeenCalledOnce()
+  })
+
+  it('calls the consumer onKeyDown before onSelect for Space activation', () => {
+    const calls: string[] = []
+    renderWithConsumerFirstSelect(
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item onKeyDown={() => calls.push('consumer')} onSelect={() => calls.push('primer')}>
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>,
+    )
+
+    fireEvent.keyDown(page.getByRole('link', {name: /\bCode$/}).element(), {key: ' '})
+
+    expect(calls).toEqual(['consumer', 'primer'])
+  })
+
+  it.each([
+    {method: 'preventDefault', selectCalls: 0},
+    {method: 'stopPropagation', selectCalls: 1},
+  ] as const)(
+    'calls onSelect $selectCalls times for clicks when the consumer calls $method',
+    ({method, selectCalls}) => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn((event: React.MouseEvent<HTMLAnchorElement>) => event[method]())
+      renderWithConsumerFirstSelect(
+        <UnderlineNav aria-label="Repository">
+          <UnderlineNav.Item onClick={onClick} onSelect={onSelect}>
+            Code
+          </UnderlineNav.Item>
+        </UnderlineNav>,
+      )
+
+      fireEvent.click(page.getByRole('link', {name: /\bCode$/}).element())
+
+      expect(onClick).toHaveBeenCalledOnce()
+      expect(onSelect).toHaveBeenCalledTimes(selectCalls)
+    },
+  )
+
+  it.each([
+    {method: 'preventDefault', selectCalls: 0},
+    {method: 'stopPropagation', selectCalls: 1},
+  ] as const)(
+    'calls onSelect $selectCalls times for overflowed items when the consumer calls $method',
+    async ({method, selectCalls}) => {
+      const onSelect = vi.fn()
+      const onClick = vi.fn((event: React.MouseEvent<HTMLAnchorElement>) => event[method]())
+      renderOverflowNavigation({onClick, onSelect})
+
+      await clickOverflowedItem()
+
+      expect(onClick).toHaveBeenCalledOnce()
+      expect(onSelect).toHaveBeenCalledTimes(selectCalls)
+    },
+  )
+
+  it.each([
+    {method: 'preventDefault', selectCalls: 0},
+    {method: 'stopPropagation', selectCalls: 1},
+  ] as const)(
+    'calls onSelect $selectCalls times for Space activation when the consumer calls $method',
+    ({method, selectCalls}) => {
+      const onSelect = vi.fn()
+      const onKeyDown = vi.fn((event: React.KeyboardEvent<HTMLAnchorElement>) => event[method]())
+      renderWithConsumerFirstSelect(
+        <UnderlineNav aria-label="Repository">
+          <UnderlineNav.Item onKeyDown={onKeyDown} onSelect={onSelect}>
+            Code
+          </UnderlineNav.Item>
+        </UnderlineNav>,
+      )
+
+      fireEvent.keyDown(page.getByRole('link', {name: /\bCode$/}).element(), {key: ' '})
+
+      expect(onKeyDown).toHaveBeenCalledOnce()
+      expect(onSelect).toHaveBeenCalledTimes(selectCalls)
+    },
+  )
 })
