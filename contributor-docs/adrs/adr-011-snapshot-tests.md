@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage          | State                                                                  |
-| -------------- | ---------------------------------------------------------------------- |
-| Status         | Accepted ✅                                                            |
-| Implementation | In progress in [#9058](https://github.com/primer/react/issues/9058) 🚧 |
+| Stage          | State       |
+| -------------- | ----------- |
+| Status         | Accepted ✅ |
+| Implementation | Adopted ✅  |
 
 ## Context
 
@@ -77,9 +77,7 @@ it('renders an element with role="link"', () => {
 
 ### Impact
 
-This decision will impact our test suite in two ways:
+This decision impacted our test suite in two ways:
 
-- Tests with calls to `toMatchSnapshot()` may need to be removed if the snapshot
-  test is capturing the render tree
-- The `behavesAsComponent` helper, which uses `toMatchSnapshot` under-the-hood,
-  will need to be updated to no longer include a snapshot test
+- Legacy component render-tree `toMatchSnapshot()` assertions have been replaced with targeted assertions, and the `primer-local/render-tree-snapshot` ESLint rule prevents new catch-all render snapshots from being added
+- The legacy `behavesAsComponent` helper, which previously ran a snapshot test under the hood, has been removed

@@ -90,8 +90,6 @@ primer-react/
 │  │  ├─ __tests__/                           // If you have a single test file, no need for a folder
 |  |  |  ├─ Breadcrumbs.test.tsx              // Unit tests
 │  │  |  ├─ Breadcrumbs.types.test.tsx        // Type tests
-│  │  |  ├─ __snapshots__/                    // Snapshots
-│  │  |  |  ├─ Breadcrumbs.test.tsx.snap
 │  │  ├─ Breadcrumbs.docs.json                // Component metadata to be used in docs
 ```
 

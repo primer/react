@@ -13,7 +13,7 @@ describe('PageLayout', async () => {
   implementsClassName(PageLayout, classes.PageLayoutRoot)
 
   await page.viewport(1280, 800)
-  it('renders default layout', () => {
+  it('renders default layout', async () => {
     const {container} = render(
       <PageLayout>
         <PageLayout.Header>Header</PageLayout.Header>
@@ -22,7 +22,24 @@ describe('PageLayout', async () => {
         <PageLayout.Footer>Footer</PageLayout.Footer>
       </PageLayout>,
     )
-    expect(container).toMatchSnapshot()
+
+    const root = container.querySelector<HTMLElement>('[data-component="PageLayout"]')
+    expect(root?.style.getPropertyValue('--spacing')).toBe('var(--spacing-normal)')
+    expect(container.querySelector<HTMLElement>(`.${classes.PageLayoutWrapper}`)).toHaveAttribute(
+      'data-width',
+      'xlarge',
+    )
+
+    await expect.element(page.getByRole('banner')).toHaveTextContent('Header')
+    await expect.element(page.getByRole('main')).toHaveTextContent('Content')
+    await expect.element(page.getByRole('contentinfo')).toHaveTextContent('Footer')
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="PageLayout.Pane"]'))
+      .toHaveTextContent('Pane')
+
+    const paneWrapper = container.querySelector<HTMLElement>(`.${classes.PaneWrapper}`)
+    expect(paneWrapper).toHaveAttribute('data-position', 'end')
+    expect(container.querySelector<HTMLElement>(`.${classes.Content}`)).toHaveAttribute('data-width', 'full')
   })
 
   it('renders condensed layout', () => {
@@ -34,7 +51,17 @@ describe('PageLayout', async () => {
         <PageLayout.Footer>Footer</PageLayout.Footer>
       </PageLayout>,
     )
-    expect(container).toMatchSnapshot()
+
+    const root = container.querySelector<HTMLElement>('[data-component="PageLayout"]')
+    const header = container.querySelector<HTMLElement>('[data-component="PageLayout.Header"]')
+    const footer = container.querySelector<HTMLElement>('[data-component="PageLayout.Footer"]')
+    const paneWrapper = container.querySelector<HTMLElement>(`.${classes.PaneWrapper}`)
+
+    expect(root?.style.getPropertyValue('--spacing')).toBe('var(--spacing-condensed)')
+    expect(header?.style.getPropertyValue('--spacing')).toBe('var(--spacing-condensed)')
+    expect(footer?.style.getPropertyValue('--spacing')).toBe('var(--spacing-condensed)')
+    expect(paneWrapper?.style.getPropertyValue('--spacing-row')).toBe('var(--spacing-condensed)')
+    expect(paneWrapper?.style.getPropertyValue('--spacing-column')).toBe('var(--spacing-condensed)')
   })
 
   it('renders with dividers', () => {
@@ -50,7 +77,28 @@ describe('PageLayout', async () => {
         <PageLayout.Footer dividerWhenNarrow="line">Footer</PageLayout.Footer>
       </PageLayout>,
     )
-    expect(container).toMatchSnapshot()
+
+    const headerDivider = container.querySelector<HTMLElement>(`.${classes.HeaderHorizontalDivider}`)
+    expect(headerDivider).toHaveAttribute('data-variant-regular', 'line')
+    expect(headerDivider).toHaveAttribute('data-variant-narrow', 'filled')
+
+    const paneWrapper = container.querySelector<HTMLElement>(`.${classes.PaneWrapper}`)
+    expect(paneWrapper).toHaveAttribute('data-position', 'start')
+
+    const paneHorizontalDivider = container.querySelector<HTMLElement>(`.${classes.PaneHorizontalDivider}`)
+    expect(paneHorizontalDivider).toHaveAttribute('data-position', 'start')
+    expect(paneHorizontalDivider).toHaveAttribute('data-variant-regular', 'line')
+    expect(paneHorizontalDivider).toHaveAttribute('data-variant-narrow', 'filled')
+
+    const paneVerticalDivider = container.querySelector<HTMLElement>(`.${classes.PaneVerticalDivider}`)
+    expect(paneVerticalDivider).toHaveAttribute('data-position', 'start')
+    expect(paneVerticalDivider).toHaveAttribute('data-variant-narrow', 'none')
+    expect(paneVerticalDivider).toHaveAttribute('data-variant-regular', 'line')
+    expect(paneVerticalDivider).toHaveAttribute('data-variant-wide', 'line')
+
+    const footerDivider = container.querySelector<HTMLElement>(`.${classes.FooterHorizontalDivider}`)
+    expect(footerDivider).toHaveAttribute('data-variant-regular', 'none')
+    expect(footerDivider).toHaveAttribute('data-variant-narrow', 'line')
   })
 
   it('renders pane in different position when narrow', () => {
@@ -62,7 +110,18 @@ describe('PageLayout', async () => {
         <PageLayout.Footer>Footer</PageLayout.Footer>
       </PageLayout>,
     )
-    expect(container).toMatchSnapshot()
+
+    const paneWrapper = container.querySelector<HTMLElement>(`.${classes.PaneWrapper}`)
+    expect(paneWrapper).toHaveAttribute('data-position-regular', 'end')
+    expect(paneWrapper).toHaveAttribute('data-position-narrow', 'start')
+
+    const paneHorizontalDivider = container.querySelector<HTMLElement>(`.${classes.PaneHorizontalDivider}`)
+    expect(paneHorizontalDivider).toHaveAttribute('data-position-regular', 'end')
+    expect(paneHorizontalDivider).toHaveAttribute('data-position-narrow', 'start')
+
+    const paneVerticalDivider = container.querySelector<HTMLElement>(`.${classes.PaneVerticalDivider}`)
+    expect(paneVerticalDivider).toHaveAttribute('data-position-regular', 'end')
+    expect(paneVerticalDivider).toHaveAttribute('data-position-narrow', 'start')
   })
 
   // The test suite can't compute styles so skipping

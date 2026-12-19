@@ -37,7 +37,13 @@ describe('Breadcrumbs.Item', () => {
   })
 
   it('respects the "selected" prop', () => {
-    const {container} = HTMLRender(<Breadcrumbs.Item selected />)
-    expect(container.firstChild).toMatchSnapshot()
+    const {container, rerender} = HTMLRender(<Breadcrumbs.Item selected />)
+    const item = container.firstChild as HTMLElement
+    expect(item).toHaveAttribute('aria-current', 'page')
+    expect(item).toHaveClass('selected')
+
+    rerender(<Breadcrumbs.Item />)
+    expect(item).not.toHaveAttribute('aria-current')
+    expect(item).not.toHaveClass('selected')
   })
 })

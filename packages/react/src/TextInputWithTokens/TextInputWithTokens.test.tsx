@@ -10,6 +10,7 @@ import TextInputWithTokens from '../TextInputWithTokens'
 import {MarkGithubIcon} from '@primer/octicons-react'
 import {implementsClassName} from '../utils/testing'
 import classes from './TextInputWithTokens.module.css'
+import removeTokenButtonClasses from '../Token/_RemoveTokenButton.module.css'
 
 const mockTokens = [
   {text: 'zero', id: 0},
@@ -48,19 +49,29 @@ afterEach(() => {
 describe('TextInputWithTokens', () => {
   implementsClassName(props => <TextInputWithTokens {...props} tokens={[]} />, classes.TextInputWrapper)
 
-  it('renders without tokens', () => {
+  it('renders without tokens', async () => {
     const onRemoveMock = vi.fn()
-    expect(render(<TextInputWithTokens tokens={[]} onTokenRemove={onRemoveMock} />)).toMatchSnapshot()
+    const {container} = render(<TextInputWithTokens tokens={[]} onTokenRemove={onRemoveMock} />)
+    await expect.element(page.getByRole('textbox')).toBeInTheDocument()
+    expect(container.querySelectorAll('[data-component="TextInputWithTokens.Token"]')).toHaveLength(0)
   })
 
-  it('renders as block layout', () => {
+  it('renders as block layout', async () => {
     const onRemoveMock = vi.fn()
-    expect(render(<TextInputWithTokens block tokens={[]} onTokenRemove={onRemoveMock} />)).toMatchSnapshot()
+    const {container} = render(<TextInputWithTokens block tokens={[]} onTokenRemove={onRemoveMock} />)
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInputWithTokens"]'))
+      .toHaveAttribute('data-block', 'true')
   })
 
-  it('renders with tokens', () => {
+  it('renders with tokens', async () => {
     const onRemoveMock = vi.fn()
-    expect(render(<TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} />)).toMatchSnapshot()
+    const {container} = render(<TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} />)
+    const renderedTokens = container.querySelectorAll('[data-component="TextInputWithTokens.Token"]')
+    expect(renderedTokens).toHaveLength(mockTokens.length)
+    for (const token of mockTokens) {
+      await expect.element(page.getByText(token.text, {exact: false})).toBeInTheDocument()
+    }
   })
 
   it('announces selected token values when used as a combobox', () => {
@@ -90,153 +101,207 @@ describe('TextInputWithTokens', () => {
 
   it('renders with tokens using a custom token component', () => {
     const onRemoveMock = vi.fn()
-    expect(
-      render(<TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} tokenComponent={IssueLabelToken} />),
-    ).toMatchSnapshot()
+    const {container} = render(
+      <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} tokenComponent={IssueLabelToken} />,
+    )
+    const renderedTokens = container.querySelectorAll<HTMLElement>('[data-component="TextInputWithTokens.Token"]')
+    expect(renderedTokens).toHaveLength(mockTokens.length)
+    for (const tokenEl of renderedTokens) {
+      expect(tokenEl).toHaveAttribute('data-has-remove-button', 'true')
+      expect(tokenEl.style.getPropertyValue('--label-r')).not.toBe('')
+    }
   })
 
-  it('renders at a maximum height when specified', () => {
+  it('renders at a maximum height when specified', async () => {
     const onRemoveMock = vi.fn()
-    expect(
-      render(<TextInputWithTokens maxHeight="20px" tokens={mockTokens} onTokenRemove={onRemoveMock} />),
-    ).toMatchSnapshot()
+    const {container} = render(
+      <TextInputWithTokens maxHeight="20px" tokens={mockTokens} onTokenRemove={onRemoveMock} />,
+    )
+    const wrapper = container.querySelector<HTMLElement>('[data-component="TextInputWithTokens"]')
+    await expect.element(wrapper).toHaveStyle({maxHeight: '20px'})
+    await expect.element(wrapper).toHaveAttribute('data-token-wrapping', 'true')
   })
 
-  it('renders tokens on a single line when specified', () => {
+  it('renders tokens on a single line when specified', async () => {
     const onRemoveMock = vi.fn()
-    expect(
-      render(<TextInputWithTokens preventTokenWrapping tokens={mockTokens} onTokenRemove={onRemoveMock} />),
-    ).toMatchSnapshot()
+    const {container} = render(
+      <TextInputWithTokens preventTokenWrapping tokens={mockTokens} onTokenRemove={onRemoveMock} />,
+    )
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInputWithTokens"]'))
+      .toHaveAttribute('data-token-wrapping', 'true')
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-prevent-token-wrapping]'))
+      .toHaveAttribute('data-prevent-token-wrapping', 'true')
   })
 
-  it('renders tokens at the specified sizes', () => {
+  it.each([
+    {tokenSize: 'small', expectedInputSize: 'small'},
+    {tokenSize: 'medium', expectedInputSize: 'small'},
+    {tokenSize: 'large', expectedInputSize: 'medium'},
+    {tokenSize: 'xlarge', expectedInputSize: 'medium'},
+  ] as const)('renders tokens at the $tokenSize size', ({tokenSize, expectedInputSize}) => {
+    expect(Object.keys(tokenSizes)).toContain(tokenSize)
     const onRemoveMock = vi.fn()
-    const tokenSizeKeys = Object.keys(tokenSizes)
-    for (const tokenSizeKey of tokenSizeKeys) {
-      expect(
-        render(
-          <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} size={tokenSizeKey as TokenSizeKeys} />,
-        ),
-      ).toMatchSnapshot()
+    const {container} = render(
+      <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} size={tokenSize as TokenSizeKeys} />,
+    )
+    const wrapper = container.querySelector<HTMLElement>('[data-component="TextInputWithTokens"]')
+    expect(wrapper).toHaveAttribute('data-size', expectedInputSize)
+
+    const renderedTokens = container.querySelectorAll<HTMLElement>('[data-component="TextInputWithTokens.Token"]')
+    expect(renderedTokens).toHaveLength(mockTokens.length)
+    for (const tokenEl of renderedTokens) {
+      expect(tokenEl).toHaveAttribute('data-size', tokenSize)
     }
   })
 
   it('renders tokens without a remove button when specified', () => {
     const onRemoveMock = vi.fn()
-    expect(
-      render(<TextInputWithTokens hideTokenRemoveButtons tokens={mockTokens} onTokenRemove={onRemoveMock} />),
-    ).toMatchSnapshot()
+    const {container, rerender} = render(
+      <TextInputWithTokens hideTokenRemoveButtons tokens={mockTokens} onTokenRemove={onRemoveMock} />,
+    )
+    const renderedTokens = container.querySelectorAll<HTMLElement>('[data-component="TextInputWithTokens.Token"]')
+    expect(renderedTokens).toHaveLength(mockTokens.length)
+    for (const tokenEl of renderedTokens) {
+      expect(tokenEl).toHaveAttribute('data-is-remove-btn', 'false')
+      expect(tokenEl.querySelector(`.${removeTokenButtonClasses.TokenButton}`)).toBeNull()
+    }
+
+    rerender(<TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} />)
+    for (const tokenEl of container.querySelectorAll<HTMLElement>('[data-component="TextInputWithTokens.Token"]')) {
+      expect(tokenEl).toHaveAttribute('data-is-remove-btn', 'true')
+      expect(tokenEl.querySelector(`.${removeTokenButtonClasses.TokenButton}`)).toBeInTheDocument()
+    }
   })
 
-  it('renders a truncated set of tokens', () => {
+  it('renders a truncated set of tokens', async () => {
     const onRemoveMock = vi.fn()
-    expect(
-      render(<TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} visibleTokenCount={2} />),
-    ).toMatchSnapshot()
+    const {container} = render(
+      <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} visibleTokenCount={2} />,
+    )
+    expect(container.querySelectorAll('[data-component="TextInputWithTokens.Token"]')).toHaveLength(2)
+    await expect.element(page.getByText('zero', {exact: false})).toBeInTheDocument()
+    await expect.element(page.getByText('one', {exact: false})).toBeInTheDocument()
+    await expect
+      .element(container.querySelector<HTMLElement>('[data-component="TextInputWithTokens.OverflowCount"]'))
+      .toHaveTextContent('+6')
   })
 
-  it('renders a leadingVisual and trailingVisual', () => {
+  it('renders a leadingVisual and trailingVisual', async () => {
     const onRemoveMock = vi.fn()
-    expect(
-      render(
-        <TextInputWithTokens
-          leadingVisual={MarkGithubIcon}
-          trailingVisual={MarkGithubIcon}
-          tokens={mockTokens}
-          onTokenRemove={onRemoveMock}
-        />,
-      ),
-    ).toMatchSnapshot()
+    const {container} = render(
+      <TextInputWithTokens
+        leadingVisual={MarkGithubIcon}
+        trailingVisual={MarkGithubIcon}
+        tokens={mockTokens}
+        onTokenRemove={onRemoveMock}
+      />,
+    )
+    const wrapper = container.querySelector<HTMLElement>('[data-component="TextInputWithTokens"]')
+    await expect.element(wrapper).toHaveAttribute('data-leading-visual', 'true')
+    await expect.element(wrapper).toHaveAttribute('data-trailing-visual', 'true')
+    await expect
+      .element(container.querySelector<SVGElement>('[data-component="TextInputWithTokens.LeadingVisual"] svg'))
+      .toBeInTheDocument()
+    await expect
+      .element(container.querySelector<SVGElement>('[data-component="TextInputWithTokens.TrailingVisual"] svg'))
+      .toBeInTheDocument()
   })
 
-  it('renders with a loading indicator', () => {
-    vi.useFakeTimers()
+  it.each([
+    {label: 'auto without visuals', props: {}, expectedSlot: 'trailing'},
+    {label: 'leading without visuals', props: {loaderPosition: 'leading' as const}, expectedSlot: 'leading'},
+    {label: 'trailing without visuals', props: {loaderPosition: 'trailing' as const}, expectedSlot: 'trailing'},
+    {label: 'auto with leadingVisual', props: {leadingVisual: MarkGithubIcon}, expectedSlot: 'leading'},
+    {
+      label: 'leading with leadingVisual',
+      props: {leadingVisual: MarkGithubIcon, loaderPosition: 'leading' as const},
+      expectedSlot: 'leading',
+    },
+    {
+      label: 'trailing with leadingVisual',
+      props: {leadingVisual: MarkGithubIcon, loaderPosition: 'trailing' as const},
+      expectedSlot: 'trailing',
+    },
+    {label: 'auto with trailingVisual', props: {trailingVisual: MarkGithubIcon}, expectedSlot: 'trailing'},
+    {
+      label: 'leading with trailingVisual',
+      props: {trailingVisual: MarkGithubIcon, loaderPosition: 'leading' as const},
+      expectedSlot: 'leading',
+    },
+    {
+      label: 'trailing with trailingVisual',
+      props: {trailingVisual: MarkGithubIcon, loaderPosition: 'trailing' as const},
+      expectedSlot: 'trailing',
+    },
+    {
+      label: 'auto with both visuals and small size',
+      props: {size: 'small' as const, leadingVisual: MarkGithubIcon, trailingVisual: MarkGithubIcon},
+      expectedSlot: 'leading',
+    },
+    {
+      label: 'leading with both visuals',
+      props: {leadingVisual: MarkGithubIcon, trailingVisual: MarkGithubIcon, loaderPosition: 'leading' as const},
+      expectedSlot: 'leading',
+    },
+    {
+      label: 'trailing with both visuals and large size',
+      props: {
+        size: 'large' as const,
+        leadingVisual: MarkGithubIcon,
+        trailingVisual: MarkGithubIcon,
+        loaderPosition: 'trailing' as const,
+      },
+      expectedSlot: 'trailing',
+    },
+  ])('renders a loading indicator ($label)', async ({props, expectedSlot}) => {
     const onRemoveMock = vi.fn()
-    expect(
-      render(
-        <>
-          <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading />
+    const {container} = render(
+      <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading {...props} />,
+    )
 
-          <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading loaderPosition="leading" />
+    const leadingSpinner = container.querySelector<SVGElement>(
+      '[data-component="TextInputWithTokens.LeadingVisual"] [data-component="Spinner"] svg',
+    )
+    const trailingSpinner = container.querySelector<SVGElement>(
+      '[data-component="TextInputWithTokens.TrailingVisual"] [data-component="Spinner"] svg',
+    )
+    const leadingIcon = container.querySelector<SVGElement>(
+      '[data-component="TextInputWithTokens.LeadingVisual"] svg.octicon-mark-github',
+    )
+    const trailingIcon = container.querySelector<SVGElement>(
+      '[data-component="TextInputWithTokens.TrailingVisual"] svg.octicon-mark-github',
+    )
 
-          <TextInputWithTokens tokens={mockTokens} onTokenRemove={onRemoveMock} loading loaderPosition="trailing" />
+    const hasLeadingVisual = 'leadingVisual' in props
+    const hasTrailingVisual = 'trailingVisual' in props
 
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-            loaderPosition="leading"
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-            loaderPosition="trailing"
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            trailingVisual={MarkGithubIcon}
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="leading"
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="trailing"
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            size="small"
-            leadingVisual={MarkGithubIcon}
-            trailingVisual={MarkGithubIcon}
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            leadingVisual={MarkGithubIcon}
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="leading"
-          />
-
-          <TextInputWithTokens
-            tokens={mockTokens}
-            onTokenRemove={onRemoveMock}
-            loading
-            size="large"
-            leadingVisual={MarkGithubIcon}
-            trailingVisual={MarkGithubIcon}
-            loaderPosition="trailing"
-          />
-        </>,
-      ),
-    ).toMatchSnapshot()
+    if (expectedSlot === 'leading') {
+      await expect.element(leadingSpinner).toBeVisible()
+      if (hasLeadingVisual) {
+        await expect.element(leadingIcon).toBeInTheDocument()
+        await expect.element(leadingIcon).not.toBeVisible()
+      }
+      if (trailingSpinner) {
+        await expect.element(trailingSpinner).not.toBeVisible()
+      }
+      if (hasTrailingVisual) {
+        await expect.element(trailingIcon).toBeVisible()
+      }
+    } else {
+      await expect.element(trailingSpinner).toBeVisible()
+      if (hasTrailingVisual) {
+        await expect.element(trailingIcon).toBeInTheDocument()
+        await expect.element(trailingIcon).not.toBeVisible()
+      }
+      if (leadingSpinner) {
+        await expect.element(leadingSpinner).not.toBeVisible()
+      }
+      if (hasLeadingVisual) {
+        await expect.element(leadingIcon).toBeVisible()
+      }
+    }
   })
 
   it('focuses the previous token when keying ArrowLeft', async () => {

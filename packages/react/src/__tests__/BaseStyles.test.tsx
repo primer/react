@@ -13,9 +13,12 @@ describe('BaseStyles', () => {
     await expect.element(page.getByText('Hello', {exact: true})).toHaveAttribute('data-component', 'BaseStyles')
   })
 
-  it('has default styles', () => {
-    const {container} = render(<BaseStyles>Hello</BaseStyles>)
-    expect(container).toMatchSnapshot()
+  it('renders default element and attributes', async () => {
+    render(<BaseStyles>Hello</BaseStyles>)
+    const baseStyles = page.getByText('Hello', {exact: true})
+    expect(baseStyles.element().tagName).toBe('DIV')
+    await expect.element(baseStyles).toHaveClass(classes.BaseStyles)
+    await expect.element(baseStyles).toHaveAttribute('data-portal-root', 'true')
   })
 
   it.todo('respects styling props', async () => {

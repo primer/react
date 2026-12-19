@@ -17,18 +17,25 @@ describe('CircleBadge', () => {
   })
 
   it('respects the inline prop', () => {
-    const {container} = HTMLRender(<CircleBadge inline />)
-    expect(container.firstChild).toMatchSnapshot()
+    const {container, rerender} = HTMLRender(<CircleBadge inline />)
+    const badge = container.firstChild as HTMLElement
+    expect(badge).toHaveAttribute('data-inline', '')
+    expect(badge).toHaveStyle({width: '96px', height: '96px'})
+
+    rerender(<CircleBadge />)
+    expect(badge).not.toHaveAttribute('data-inline')
   })
 
   it('respects the variant prop', () => {
     const {container} = HTMLRender(<CircleBadge variant="large" />)
-    expect(container.firstChild).toMatchSnapshot()
+    const badge = container.firstChild as HTMLElement
+    expect(badge).toHaveStyle({width: '128px', height: '128px'})
   })
 
   it('uses the size prop to override the variant prop', () => {
     const {container} = HTMLRender(<CircleBadge variant="large" size={20} />)
-    expect(container.firstChild).toMatchSnapshot()
+    const badge = container.firstChild as HTMLElement
+    expect(badge).toHaveStyle({width: '20px', height: '20px'})
   })
 
   it('applies title', async () => {
