@@ -8,6 +8,7 @@ import {ActionList} from '../ActionList'
 import type {DialogProps, DialogWidth, DialogHeight} from './Dialog'
 import {Dialog} from './Dialog'
 import classes from './Dialog.stories.module.css'
+import {fn} from 'storybook/test'
 
 /* Dialog Version 2 */
 
@@ -200,6 +201,42 @@ export const StressTest = meta.story({
                 Hello world
               </Dialog>
             )}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+})
+
+export const ParagraphSubtitle = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(true)
+    const onClose = fn<DialogProps['onClose']>()
+    const onDialogClose = useCallback(
+      (gesture: 'close-button' | 'escape') => {
+        onClose(gesture)
+        setIsOpen(false)
+      },
+      [onClose],
+    )
+
+    return (
+      <>
+        {!isOpen && <Button onClick={() => setIsOpen(true)}>Show dialog</Button>}
+        {isOpen && (
+          <Dialog
+            onClose={onDialogClose}
+            renderHeader={({dialogLabelId, dialogDescriptionId, onClose: closeDialog}) => (
+              <Dialog.Header>
+                <Dialog.Title id={dialogLabelId}>Delete repository?</Dialog.Title>
+                <Dialog.Subtitle as="p" id={dialogDescriptionId}>
+                  This permanently deletes the repository and its contents.
+                </Dialog.Subtitle>
+                <Dialog.CloseButton onClose={() => closeDialog('close-button')} />
+              </Dialog.Header>
+            )}
+          >
+            <Dialog.Body>There is no way to recover this repository.</Dialog.Body>
           </Dialog>
         )}
       </>

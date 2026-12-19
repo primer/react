@@ -137,6 +137,37 @@ describe('Dialog', () => {
     expect(dialog).toHaveAccessibleName('Title')
   })
 
+  it('renders the subtitle as an h2 by default', () => {
+    render(<Dialog subtitle="This cannot be undone." onClose={() => {}} />)
+
+    expect(page.getByRole('heading', {name: 'This cannot be undone.'}).element().tagName).toBe('H2')
+  })
+
+  it('renders a paragraph subtitle that describes the dialog', () => {
+    const ref = React.createRef<HTMLParagraphElement>()
+    render(
+      <Dialog
+        onClose={() => {}}
+        renderHeader={({dialogLabelId, dialogDescriptionId}) => (
+          <Dialog.Header>
+            <Dialog.Title id={dialogLabelId}>Delete file?</Dialog.Title>
+            <Dialog.Subtitle as="p" id={dialogDescriptionId} className="warning" ref={ref}>
+              This cannot be undone.
+            </Dialog.Subtitle>
+          </Dialog.Header>
+        )}
+      />,
+    )
+
+    const dialog = page.getByRole('dialog', {name: 'Delete file?'}).element()
+    const subtitle = page.getByText('This cannot be undone.', {exact: true}).element()
+    expect(subtitle.tagName).toBe('P')
+    expect(ref.current).toBe(subtitle)
+    expect(subtitle).toHaveClass(classes.Subtitle, 'warning')
+    expect(subtitle).toHaveAttribute('data-component', 'Dialog.Subtitle')
+    expect(dialog).toHaveAccessibleDescription('This cannot be undone.')
+  })
+
   it('adds a Dialog-scoped data-component hook for footer buttons (and not for body buttons)', () => {
     render(
       <Dialog

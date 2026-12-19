@@ -150,7 +150,14 @@
     },
     {
       "name": "Dialog.Subtitle",
-      "props": []
+      "props": [
+        {
+          "name": "as",
+          "derive": true,
+          "defaultValue": "'h2'",
+          "description": "Use a paragraph when the subtitle describes the dialog without introducing a section."
+        }
+      ]
     },
     {
       "name": "DialogButtonProps",
