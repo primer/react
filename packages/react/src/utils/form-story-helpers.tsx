@@ -5,14 +5,14 @@ import type {ComponentProps} from './types'
 import type {ArgTypes} from '@storybook/react'
 import type {InputType} from 'storybook/internal/csf'
 
-type CheckboxOrRadioGroupWrapperArgs = ComponentProps<typeof CheckboxGroup>
-type CheckboxOrRadioGroupLabelArgs = ComponentProps<typeof CheckboxGroup.Label> & {
+type CheckboxOrRadioGroupWrapperArgs = Omit<ComponentProps<typeof CheckboxGroup>, 'ref'>
+type CheckboxOrRadioGroupLabelArgs = Omit<ComponentProps<typeof CheckboxGroup.Label>, 'ref'> & {
   labelChildren?: React.ReactNode
 }
-type CheckboxOrRadioGroupCaptionArgs = ComponentProps<typeof CheckboxGroup.Caption> & {
+type CheckboxOrRadioGroupCaptionArgs = Omit<ComponentProps<typeof CheckboxGroup.Caption>, 'ref'> & {
   captionChildren?: React.ReactNode
 }
-type CheckboxOrRadioGroupValidationMessageArgs = ComponentProps<typeof CheckboxGroup.Validation> & {
+type CheckboxOrRadioGroupValidationMessageArgs = Omit<ComponentProps<typeof CheckboxGroup.Validation>, 'ref'> & {
   validationChildren?: React.ReactNode
 }
 export type CheckboxOrRadioGroupArgs = CheckboxOrRadioGroupWrapperArgs &
@@ -21,9 +21,13 @@ export type CheckboxOrRadioGroupArgs = CheckboxOrRadioGroupWrapperArgs &
   CheckboxOrRadioGroupValidationMessageArgs
 
 type FormControlParentArgs = Pick<ComponentProps<typeof FormControl>, 'required' | 'disabled'>
-type FormControlLabelArgs = Omit<ComponentProps<typeof FormControl.Label>, 'as'> & {labelChildren?: React.ReactNode}
-type FormControlCaptionArgs = ComponentProps<typeof FormControl.Caption> & {captionChildren?: React.ReactNode}
-type FormControlValidationMessageArgs = ComponentProps<typeof FormControl.Validation> & {
+type FormControlLabelArgs = Omit<ComponentProps<typeof FormControl.Label>, 'as' | 'ref'> & {
+  labelChildren?: React.ReactNode
+}
+type FormControlCaptionArgs = Omit<ComponentProps<typeof FormControl.Caption>, 'ref'> & {
+  captionChildren?: React.ReactNode
+}
+type FormControlValidationMessageArgs = Omit<ComponentProps<typeof FormControl.Validation>, 'ref'> & {
   validationChildren?: React.ReactNode
 }
 export type FormControlArgs<TInputProps = unknown> = FormControlParentArgs &
