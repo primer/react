@@ -170,6 +170,31 @@ export interface PolymorphicRenderComponent<
   displayName?: string
 }
 
+export type RenderPartFunction<
+  DefaultElement extends React.ElementType,
+  OwnProps = object,
+  RenderProps = React.JSX.LibraryManagedAttributes<DefaultElement, React.ComponentPropsWithRef<DefaultElement>>,
+  State = Record<string, never>,
+> = React.ForwardRefRenderFunction<
+  React.ComponentRef<DefaultElement>,
+  PolymorphicRenderProps<DefaultElement, OwnProps, RenderProps, State>
+>
+
+/**
+ * `forwardRef` for a part that takes `as` and `render`. The ref is typed by the default element.
+ * React Compiler only infers components passed to `forwardRef` itself, so start the render function with `'use memo'`.
+ */
+export function forwardRenderPart<
+  DefaultElement extends React.ElementType,
+  OwnProps = object,
+  RenderProps = React.JSX.LibraryManagedAttributes<DefaultElement, React.ComponentPropsWithRef<DefaultElement>>,
+  State = Record<string, never>,
+>(render: RenderPartFunction<DefaultElement, OwnProps, RenderProps, State>) {
+  // `forwardRef` can't express the `as` and `render` overloads, so the casts live here.
+  const component: unknown = React.forwardRef(render as React.ForwardRefRenderFunction<unknown, object>)
+  return component as PolymorphicRenderComponent<DefaultElement, OwnProps, RenderProps, State>
+}
+
 export function getElementRef<T extends Element = HTMLElement>(element: React.ReactElement): React.Ref<T> | undefined {
   const ref =
     reactMajorVersion > 18
@@ -229,12 +254,27 @@ export function resolveRenderProp(render: unknown): unknown {
   return count === 1 ? resolved : render
 }
 
-export function getRenderElementProps(renderElement: React.ReactElement | undefined): object | undefined {
+export function getRenderElement<Props extends object>(render: unknown): React.ReactElement<Props> | undefined {
+  const target = resolveRenderProp(render)
+  // This examines the explicit render target; its component can still be a wrapper.
+  // eslint-disable-next-line primer-local/element-type-check
+  return React.isValidElement<Props>(target) ? target : undefined
+}
+
+export function getRenderElementProps<Props>(
+  renderElement: React.ReactElement<Props> | undefined,
+): Omit<Props, 'ref'> | undefined {
   if (!renderElement) return undefined
   // Copy before deleting so React 18's warning getter for `props.ref` is never read.
-  const props: {ref?: unknown} = {...(renderElement.props as object)}
-  delete props.ref
+  const props = {...renderElement.props}
+  if (typeof props === 'object' && props !== null && 'ref' in props) delete props.ref
   return props
+}
+
+/** The children a part renders. A render element's own `children` replace the part's, matching RenderPart's prop merge. */
+export function getRenderedChildren(children: React.ReactNode, render: unknown): React.ReactNode {
+  const target = getRenderElementProps(getRenderElement<{children?: React.ReactNode}>(render))
+  return target && 'children' in target ? target.children : children
 }
 
 export function validateRenderProp(partName: string, asProp: unknown, render: unknown): void {

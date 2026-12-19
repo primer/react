@@ -5,7 +5,7 @@ import {page, userEvent} from 'vitest/browser'
 import {clsx} from 'clsx'
 import {RenderPart} from '../components/RenderPart'
 import {mergeProps} from '../../utils/mergeProps'
-import {getElementRef, validateRenderProp, type PartRenderProp} from './renderPart'
+import {getElementRef, getRenderedChildren, validateRenderProp, type PartRenderProp} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
@@ -216,5 +216,50 @@ describe('RenderPart', () => {
     expect(() => validateRenderProp('TestPart', undefined, null)).toThrow(
       'TestPart `render` must be a React element or a render function.',
     )
+  })
+})
+
+describe('RenderPart part options', () => {
+  it('wraps the children the render element selects, including an explicit undefined', () => {
+    const wrap = (children: React.ReactNode) => <b>{children ?? 'empty'}</b>
+    const {container, rerender} = render(
+      <RenderPart partOptions={{name: 'TestPart', render: <span>target</span>, renderChildren: wrap}}>part</RenderPart>,
+    )
+    expect(container.querySelector('span[data-component="TestPart"] > b')).toHaveTextContent('target')
+    rerender(
+      <RenderPart partOptions={{name: 'TestPart', render: <span>{undefined}</span>, renderChildren: wrap}}>
+        part
+      </RenderPart>,
+    )
+    expect(container.querySelector('span[data-component="TestPart"] > b')).toHaveTextContent('empty')
+    rerender(
+      <RenderPart partOptions={{name: 'TestPart', render: props => <i {...props} />, renderChildren: wrap}}>
+        part
+      </RenderPart>,
+    )
+    expect(container.querySelector('i[data-component="TestPart"] > b')).toHaveTextContent('part')
+  })
+
+  it('keeps the fixed ID over consumer and render element IDs', () => {
+    const {container} = render(
+      <RenderPart
+        id="consumer"
+        partOptions={{name: 'TestPart', render: <span id="target" />, fixedId: 'label-target'}}
+      />,
+    )
+    expect(container.firstElementChild?.id).toBe('label-target')
+  })
+})
+
+describe('getRenderedChildren', () => {
+  it('uses the render element children when it supplies them, including an explicit undefined', () => {
+    expect(getRenderedChildren('part', <div>target</div>)).toBe('target')
+    expect(getRenderedChildren('part', <div>{undefined}</div>)).toBeUndefined()
+  })
+
+  it('keeps the part children for childless render elements and render functions', () => {
+    expect(getRenderedChildren('part', <div />)).toBe('part')
+    expect(getRenderedChildren('part', (props: object) => <div {...props} />)).toBe('part')
+    expect(getRenderedChildren('part', undefined)).toBe('part')
   })
 })
