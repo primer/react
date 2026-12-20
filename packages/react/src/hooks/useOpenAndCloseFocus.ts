@@ -18,28 +18,27 @@ export function useOpenAndCloseFocus({
   preventFocusOnOpen,
   preventFocusOnClose,
 }: UseOpenAndCloseFocusSettings): void {
-  const restoreFocus = useEffectCallback((element: HTMLElement | null) => {
+  const restoreFocus = useEffectCallback((originalTarget: HTMLElement | null) => {
     if (!preventFocusOnClose) {
-      element?.focus()
+      const target = returnFocusRef.current ?? originalTarget
+      target?.focus()
     }
   })
 
   useEffect(() => {
-    // If focus should be applied on open, apply focus to correct element,
-    // either the initialFocusRef if given, otherwise the first focusable element
-    if (!preventFocusOnOpen) {
-      if (initialFocusRef && initialFocusRef.current) {
-        initialFocusRef.current.focus()
-      } else if (containerRef.current) {
-        const firstItem = iterateFocusableElements(containerRef.current).next().value
-        firstItem?.focus()
-      }
+    const container = containerRef.current
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Portals attach after render, including controlled opens.
+    if (!preventFocusOnOpen && container?.isConnected) {
+      const target = initialFocusRef?.current ?? iterateFocusableElements(container).next().value
+      target?.focus()
     }
+  }, [containerRef, initialFocusRef, preventFocusOnOpen])
 
-    // If returnFocusRef element is rendered, apply focus
+  // Becoming visible or changing the initial target isn't a close.
+  useEffect(() => {
     const returnFocusRefCurrent = returnFocusRef.current
     return function () {
       restoreFocus(returnFocusRefCurrent)
     }
-  }, [initialFocusRef, returnFocusRef, containerRef, preventFocusOnOpen, restoreFocus])
+  }, [returnFocusRef, restoreFocus])
 }

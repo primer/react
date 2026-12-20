@@ -288,17 +288,14 @@ const Panel: React.FC<SelectPanelProps> = ({
   )
 
   /* Anchored */
-  const {position} = useAnchoredPosition(
-    {
-      anchorElementRef: anchorRef,
-      floatingElementRef: dialogRef,
-      side: 'outside-bottom',
-      align: 'start',
-      ...anchoredPositionSettings,
-    },
-    // eslint-disable-next-line react-hooks/refs
-    [internalOpen, anchorRef.current, dialogRef.current],
-  )
+  const {position} = useAnchoredPosition({
+    anchorElementRef: anchorRef,
+    floatingElementRef: dialogRef,
+    side: 'outside-bottom',
+    align: 'start',
+    ...anchoredPositionSettings,
+    enabled: internalOpen && currentVariant === 'anchored',
+  })
 
   /*
     We want to cancel and close the panel when user clicks outside.

@@ -83,6 +83,27 @@ describe('SelectPanel core composition', () => {
     await expect.element(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('keeps focus on the same option when a fullscreen picker becomes anchored', async () => {
+    await page.viewport(390, 844)
+    render(<Picker focusStrategy="roving" />)
+    const trigger = page.getByRole('button', {name: 'Choose fruit', exact: true})
+    await userEvent.click(trigger)
+    const panel = page.getByRole('dialog', {name: 'Fruit', exact: true})
+    await expect.element(panel).toHaveAttribute('data-variant', 'fullscreen')
+    await userEvent.keyboard('{ArrowDown}')
+    const option = page.getByRole('option', {name: 'Apple', exact: true}).element()
+    expect(option).toHaveFocus()
+
+    await page.viewport(1200, 800)
+    await expect.element(panel).toHaveAttribute('data-variant', 'anchored')
+    await expect
+      .poll(() => panel.element().getBoundingClientRect().top - trigger.element().getBoundingClientRect().bottom)
+      .toBe(4)
+    expect(option).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(trigger).toHaveFocus()
+  })
+
   it.each(['active-descendant', 'roving'] as const)('navigates and selects with %s focus', async focusStrategy => {
     const onSelectedChange = vi.fn()
     render(<Picker focusStrategy={focusStrategy} onSelectedChange={onSelectedChange} />)

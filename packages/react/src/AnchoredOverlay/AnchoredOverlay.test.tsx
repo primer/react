@@ -1,5 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import {createRef, useCallback, useRef, useState} from 'react'
+import {renderToString} from 'react-dom/server'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
@@ -351,6 +352,52 @@ describe('AnchoredOverlay opening motion', () => {
   })
 })
 
+it.each([
+  {native: false, renderAs: 'portal'},
+  {native: true, renderAs: 'portal'},
+  {native: true, renderAs: 'popover'},
+] as const)(
+  'honors the initial trap target on every opening ($renderAs, native=$native)',
+  async ({native, renderAs}) => {
+    const onFirstFocus = vi.fn()
+    function Example() {
+      const [open, setOpen] = useState(false)
+      const initialFocusRef = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAnchor={props => <Button {...props}>Open panel</Button>}
+            renderAs={renderAs}
+            focusTrapSettings={{initialFocusRef}}
+            focusZoneSettings={{disabled: true}}
+          >
+            <button type="button" onFocus={onFirstFocus}>
+              First
+            </button>
+            <button type="button" ref={initialFocusRef}>
+              Initial
+            </button>
+          </AnchoredOverlay>
+        </FeatureFlags>
+      )
+    }
+
+    render(<Example />)
+    const trigger = page.getByRole('button', {name: 'Open panel'})
+    for (const gesture of ['click', 'click', 'ArrowDown']) {
+      if (gesture === 'click') await userEvent.click(trigger)
+      else await userEvent.keyboard('{ArrowDown}')
+      await expect.element(page.getByRole('button', {name: 'Initial'})).toHaveFocus()
+      expect(onFirstFocus).not.toHaveBeenCalled()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(trigger).toHaveFocus()
+    }
+  },
+)
+
 describe.each([true, false])(
   'AnchoredOverlay (primer_react_css_anchor_positioning=%s)',
   (withCSSAnchorPositioningFeatureFlag: boolean) => {
@@ -525,6 +572,40 @@ describe.each([true, false])(
 )
 
 describe('AnchoredOverlay scroll/resize cascade', () => {
+  it('moves the panel without rerendering the trigger or detaching the forwarded ref', async () => {
+    const renderTrigger = vi.fn()
+    const panelRef = vi.fn()
+    render(
+      <AnchoredOverlay
+        open
+        renderAnchor={props => {
+          renderTrigger()
+          return (
+            <button type="button" {...props}>
+              Anchor
+            </button>
+          )
+        }}
+        overlayProps={{role: 'dialog', ref: panelRef}}
+      >
+        <button type="button">Content</button>
+      </AnchoredOverlay>,
+    )
+
+    const anchor = page.getByRole('button', {name: 'Anchor'}).element()
+    const panel = page.getByRole('dialog').element()
+    const left = panel.getBoundingClientRect().left
+    renderTrigger.mockClear()
+    panelRef.mockClear()
+    anchor.style.marginLeft = '32px'
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    await expect.poll(() => panel.getBoundingClientRect().left).toBe(left + 32)
+    expect(renderTrigger).not.toHaveBeenCalled()
+    expect(panelRef).not.toHaveBeenCalled()
+  })
+
   it('does not re-render after close when window scrolls (closed-overlay listeners detached)', async () => {
     // Before the `enabled: open` fix, useAnchoredPosition kept its scroll
     // listeners attached while the overlay was closed. The first scroll event
@@ -672,6 +753,57 @@ describe('AnchoredOverlay feature flag specific behavior', () => {
       const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
       expect(anchor).toHaveAttribute('popovertarget')
       expect(anchor!.getAttribute('popovertarget')).toBe(overlay!.getAttribute('id'))
+    })
+
+    it.each([
+      {mode: 'native popover', flag: true},
+      {mode: 'JavaScript-positioned portal', flag: false},
+    ])('focuses an initially open $mode after hydration', async ({flag}) => {
+      const ui = (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: flag}}>
+          <AnchoredOverlay
+            open
+            renderAs="popover"
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+            overlayProps={{_PrivateDisablePortal: true}}
+          >
+            <button type="button">Inside</button>
+          </AnchoredOverlay>
+        </FeatureFlags>
+      )
+      const container = document.createElement('div')
+      // The browser build of the server renderer warns about layout effects in React 18.
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        container.innerHTML = renderToString(ui)
+        expect(
+          errors.mock.calls.every(([message]) =>
+            String(message).includes('useLayoutEffect does nothing on the server'),
+          ),
+        ).toBe(true)
+      } finally {
+        errors.mockRestore()
+      }
+      const trigger = container.querySelector('button')
+      expect(trigger).not.toHaveAttribute('popovertarget')
+      document.body.appendChild(container)
+      // The panel must become interactive without waiting for a resize notification.
+      const observe = vi.spyOn(ResizeObserver.prototype, 'observe').mockImplementation(() => {})
+      try {
+        render(ui, {container, hydrate: true})
+        expect(trigger).toBeInTheDocument()
+        if (flag) {
+          const panel = container.querySelector('[popover="manual"]')
+          expect(trigger).toHaveAttribute('popovertarget', panel?.id)
+        }
+        await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
+      } finally {
+        observe.mockRestore()
+      }
     })
 
     it('should not set popover attribute on overlay when renderAs is "portal"', () => {

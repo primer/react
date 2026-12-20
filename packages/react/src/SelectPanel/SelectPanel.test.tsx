@@ -128,8 +128,26 @@ it.each([undefined, 'error'] as const)(
 )
 
 describe('SelectPanel modal positioning', () => {
+  it('focuses the filter without first focusing the modal close button', async () => {
+    await page.viewport(1012, 768)
+    const inputRef = React.createRef<HTMLInputElement>()
+    const targets: EventTarget[] = []
+    render(
+      <BasicSelectPanel
+        variant="modal"
+        onCancel={() => {}}
+        inputRef={inputRef}
+        overlayProps={{onFocusCapture: (event: React.FocusEvent) => targets.push(event.target)}}
+      />,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Select items', exact: true}))
+    await expect.element(page.getByPlaceholder('Filter items')).toHaveFocus()
+    expect(targets).toEqual([inputRef.current])
+  })
+
   it('fills narrow viewports and restores centered positioning when resized', async () => {
     await page.viewport(375, 768)
+    vi.mocked(getAnchoredPosition).mockClear()
     render(
       <FeatureFlags flags={{primer_react_select_panel_fullscreen_on_narrow: true}}>
         <BasicSelectPanel variant="modal" onCancel={() => {}} />
@@ -153,6 +171,7 @@ describe('SelectPanel modal positioning', () => {
     await expect
       .poll(() => dialog.element().getBoundingClientRect())
       .toMatchObject({x: 0, y: 0, width: 375, height: 768})
+    expect(getAnchoredPosition).not.toHaveBeenCalled()
   })
 
   it.each([

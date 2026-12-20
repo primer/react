@@ -86,9 +86,7 @@ describe('FilteredActionList', () => {
         loading: true,
         loadingType: FilteredActionListLoadingTypes.bodySpinner,
       }
-      const {rerender, container} = render(<FilteredActionList {...props} />)
-      // The body loader needs the mounted scroll container, so it appears on the next render
-      rerender(<FilteredActionList {...props} />)
+      const {container} = render(<FilteredActionList {...props} />)
 
       const combobox = page.getByRole('combobox')
 

@@ -1,6 +1,6 @@
 import React from 'react'
 import {clsx} from 'clsx'
-import {AnchoredOverlay, type AnchoredOverlayProps} from '../AnchoredOverlay'
+import {InternalAnchoredOverlay, type AnchoredOverlayProps} from '../AnchoredOverlay/AnchoredOverlay'
 import {FormControlContext} from '../FormControl/_FormControlContext'
 import type {TouchOrMouseEvent} from '../hooks/useOnOutsideClick'
 import {useResponsiveValue} from '../hooks/useResponsiveValue'
@@ -53,7 +53,6 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   focusTrapSettings,
   variant,
   className,
-  cssAnchorPositioningSettings,
   ...props
 }) => {
   const state = useSelectPanelContext()
@@ -159,11 +158,6 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     open: state.open,
     renderAnchor,
     anchorRef,
-    cssAnchorPositioningSettings: {
-      ...cssAnchorPositioningSettings,
-      // Modal, fullscreen, and bottom-sheet layouts use the viewport, not the trigger.
-      disable: positionedByViewport || cssAnchorPositioningSettings?.disable,
-    },
     onOpen: handleOpen,
     onClose: handleClose,
     variant: {
@@ -173,7 +167,6 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     focusZoneSettings: {disabled: true},
     focusTrapSettings: {
       initialFocusRef: state.inputRef,
-      ...(positionedByViewport ? {disabled: !state.open} : {}),
       ...focusTrapSettings,
     },
     overlayProps: {
@@ -182,7 +175,6 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
       'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
       'aria-describedby': state.describedBy,
       initialFocusRef: state.inputRef,
-      ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
       ...overlayProps,
       id: panelId,
       ignoreClickRefs: [anchorRef, ...(overlayProps?.ignoreClickRefs ?? [])],
@@ -207,11 +199,11 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
           />
         </Portal>
       ) : null}
-      <AnchoredOverlay {...anchoredOverlayProps}>
+      <InternalAnchoredOverlay {...anchoredOverlayProps} positionedByViewport={positionedByViewport}>
         <SelectPanelDialogContext.Provider value={true}>
           <FormControlContext.Provider value={null}>{children}</FormControlContext.Provider>
         </SelectPanelDialogContext.Provider>
-      </AnchoredOverlay>
+      </InternalAnchoredOverlay>
     </>
   )
 }
