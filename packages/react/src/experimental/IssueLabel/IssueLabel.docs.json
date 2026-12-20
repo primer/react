@@ -18,8 +18,7 @@
   "props": [
     {
       "name": "as",
-      "derive": true,
-      "required": false
+      "derive": true
     },
     {
       "name": "className",
@@ -35,13 +34,11 @@
     },
     {
       "name": "href",
-      "derive": true,
-      "required": false
+      "derive": true
     },
     {
       "name": "onClick",
-      "derive": true,
-      "required": false
+      "derive": true
     }
   ],
   "subcomponents": []

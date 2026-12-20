@@ -1,6 +1,6 @@
 import preview from '../../.storybook/preview'
 import type React from 'react'
-import {useEffect, useRef, useState, type JSX} from 'react'
+import {useEffect, useId, useRef, useState, type JSX} from 'react'
 import {FocusKeys} from '@primer/behaviors'
 import Avatar from '../Avatar'
 import {Dialog} from '../Dialog'
@@ -16,10 +16,48 @@ import type {PlaygroundArgs} from './AnchoredOverlay.stories'
 import {LocationIcon, RepoIcon} from '@primer/octicons-react'
 import {Stack} from '../Stack/Stack'
 import classes from './AnchoredOverlay.features.stories.module.css'
+import {FeatureFlags} from '../FeatureFlags'
+import {expect, screen} from 'storybook/test'
 
 const meta = preview.type<{args: PlaygroundArgs}>().meta({
   title: 'Components/AnchoredOverlay/Features',
   component: AnchoredOverlay,
+})
+
+export const OpeningMotionAtViewportEdge = meta.story({
+  render: () => {
+    const [open, setOpen] = useState(false)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+        <p>Open the overlay near the bottom edge. It should slide down into its flipped position above the anchor.</p>
+        <AnchoredOverlay
+          open={open}
+          onOpen={() => setOpen(true)}
+          onClose={() => setOpen(false)}
+          side="outside-bottom"
+          width="small"
+          height="xsmall"
+          renderAnchor={props => (
+            <Button {...props} className={classes.OpeningMotionTrigger}>
+              Open overlay
+            </Button>
+          )}
+          overlayProps={{role: 'dialog', 'aria-label': 'Opening motion'}}
+        >
+          <div className={classes.PlaygroundCell}>
+            The browser flips this overlay above its anchor.
+            <Button onClick={() => setOpen(false)}>Close overlay</Button>
+          </div>
+        </AnchoredOverlay>
+      </FeatureFlags>
+    )
+  },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Open overlay'}))
+    await expect(screen.getByRole('dialog', {name: 'Opening motion'})).toBeVisible()
+    await userEvent.click(screen.getByRole('button', {name: 'Close overlay'}))
+    await expect(screen.queryByRole('dialog', {name: 'Opening motion'})).not.toBeInTheDocument()
+  },
 })
 
 const hoverCard = (
@@ -298,14 +336,23 @@ export const FocusTrapOverrides = meta.story(() => {
       focusZoneSettings={{disabled: true}}
       preventOverflow={false}
     >
-      <Button>First button</Button>
-      <Button ref={initialFocusRef}>Initial focus</Button>
+      {/* Safari needs an explicit role when list markers are hidden. */}
+      {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+      <ul role="list" style={{listStyle: 'none', margin: 0, padding: 0}}>
+        <li>
+          <Button>First button</Button>
+        </li>
+        <li>
+          <Button ref={initialFocusRef}>Initial focus</Button>
+        </li>
+      </ul>
     </AnchoredOverlay>
   )
 })
 
 export const FocusZoneOverrides = meta.story(() => {
   const [open, setOpen] = useState(false)
+  const instructionsId = useId()
 
   return (
     <AnchoredOverlay
@@ -318,11 +365,12 @@ export const FocusZoneOverrides = meta.story(() => {
         role: 'dialog',
         'aria-modal': true,
         'aria-label': 'Focus Zone Demo Overlay',
+        'aria-describedby': instructionsId,
         className: classes.Overlay,
       }}
       preventOverflow={false}
     >
-      <p>
+      <p id={instructionsId}>
         Use <kbd>J</kbd> and <kbd>K</kbd> keys to move focus.
       </p>
       <Button>First</Button>
@@ -599,7 +647,7 @@ export const MultipleOverlays = meta.story(() => {
   const close = () => setOpenOverlay(null)
 
   return (
-    <Stack direction="horizontal" gap="normal" align="start" style={{padding: '16px'}}>
+    <Stack direction="horizontal" gap="normal" align="start" wrap="wrap" style={{padding: '16px'}}>
       <AnchoredOverlay
         open={openOverlay === 'render-1'}
         onOpen={open('render-1')}

@@ -158,13 +158,6 @@ function FilesPageExample() {
   return (
     <div className={classes.PaddingContainer}>
       <PageHeader role="banner" aria-label="PageHeader.tsx">
-        <PageHeader.TitleArea className={classes.FileTitleArea}>
-          <Text className={classes.FilePathText}>/</Text>
-          <PageHeader.Title as="h1" className={classes.FileTitle}>
-            PageHeader.tsx
-          </PageHeader.Title>
-        </PageHeader.TitleArea>
-
         <PageHeader.ContextArea>
           <PageHeader.ParentLink href="/">Files</PageHeader.ParentLink>
           <PageHeader.ContextAreaActions>
@@ -238,10 +231,14 @@ function FilesPageExample() {
             <Breadcrumbs.Item href="https://github.com/primer/react/tree/main/src/PageHeader">
               PageHeader
             </Breadcrumbs.Item>
-            {/* The last item of the breadcrumb is usually has "selected" prop and it renders as a plain text. We are not leveraging this here because the title
-          (last item of the breacdrumb component) is a heading and it is should be the first dom element in the page to avoid any interactive content before the heading (A11y feedback.) */}
           </Breadcrumbs>
         </PageHeader.Breadcrumbs>
+        <PageHeader.TitleArea className={classes.FileTitleArea}>
+          <Text className={classes.FilePathText}>/</Text>
+          <PageHeader.Title as="h1" className={classes.FileTitle}>
+            PageHeader.tsx
+          </PageHeader.Title>
+        </PageHeader.TitleArea>
         <PageHeader.TrailingAction>
           <IconButton size="small" variant="invisible" aria-label="Copy to clipboard" icon={CopyIcon} />
         </PageHeader.TrailingAction>

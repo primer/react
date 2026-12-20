@@ -9,7 +9,7 @@ import Heading from '../Heading'
 import type {OverlayProps} from '../Overlay'
 import type {TextInputProps} from '../TextInput'
 import type {ItemProps, ItemInput} from './'
-import {SelectPanelMessage} from './SelectPanelMessage'
+import {ComposableSelectPanelMessage, SelectPanelMessage} from './SelectPanelMessage'
 
 import {Button, IconButton, LinkButton} from '../Button'
 import {useProvidedRefOrCreate} from '../hooks'
@@ -29,6 +29,29 @@ import type {ButtonProps, LinkButtonProps} from '../Button/types'
 import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
+import type {SelectPanelSingleSelection, SelectPanelMultiSelection, InitialLoadingType} from './types'
+import {
+  isMultiSelectVariant,
+  areItemsEqual,
+  doesItemsIncludeItem,
+  getSelectedItems,
+} from '../internal/selectPanelSelection'
+import {
+  SelectPanelRoot,
+  SelectPanelTrigger,
+  SelectPanelOverlay,
+  SelectPanelContent,
+  SelectPanelHeader,
+  SelectPanelTitle,
+  SelectPanelDescription,
+  SelectPanelSearchInput,
+  SelectPanelList,
+  SelectPanelItem,
+  SelectPanelGroup,
+  SelectPanelFooter,
+} from './SelectPanelParts'
+import {SelectPanelCloseButton} from './SelectPanelCloseButton'
+import {SelectPanelLoading} from './SelectPanelLoading'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -59,29 +82,7 @@ async function announceLoading() {
   await announceText('Loading.')
 }
 
-interface SelectPanelSingleSelection {
-  /**
-   * The selected item, or an array of selected items for multi-select. Passing an array makes the panel multi-select.
-   */
-  selected: ItemInput | undefined
-  /**
-   * Called with the new selection when the selected item(s) change.
-   */
-  onSelectedChange: (selected: ItemInput | undefined) => void
-}
-
-interface SelectPanelMultiSelection {
-  /**
-   * The selected item, or an array of selected items for multi-select. Passing an array makes the panel multi-select.
-   */
-  selected: ItemInput[]
-  /**
-   * Called with the new selection when the selected item(s) change.
-   */
-  onSelectedChange: (selected: ItemInput[]) => void
-}
-
-export type InitialLoadingType = 'spinner' | 'skeleton'
+export type {InitialLoadingType} from './types'
 export type SelectPanelSecondaryAction =
   | React.ReactElement<typeof SecondaryButton>
   | React.ReactElement<typeof SecondaryLink>
@@ -224,38 +225,12 @@ export type SelectPanelProps = SelectPanelBaseProps &
   (SelectPanelSingleSelection | SelectPanelMultiSelection) &
   SelectPanelVariantProps
 
-function isMultiSelectVariant(
-  selected: SelectPanelSingleSelection['selected'] | SelectPanelMultiSelection['selected'],
-): selected is SelectPanelMultiSelection['selected'] {
-  return Array.isArray(selected)
-}
-
 const focusZoneSettings: Partial<FocusZoneHookSettings> = {
   // Let FilteredActionList handle focus zone
   disabled: true,
 }
 
 const closeButtonProps = {'aria-label': 'Cancel and close'}
-
-const areItemsEqual = (itemA: ItemInput, itemB: ItemInput) => {
-  // prefer checking equivality by item.id
-  if (typeof itemA.id !== 'undefined') return itemA.id === itemB.id
-  else return itemA === itemB
-}
-
-const doesItemsIncludeItem = (items: ItemInput[], item: ItemInput) => {
-  return items.some(i => areItemsEqual(i, item))
-}
-
-const getSelectedItems = (
-  selected: SelectPanelSingleSelection['selected'] | SelectPanelMultiSelection['selected'],
-): ItemInput[] => {
-  if (isMultiSelectVariant(selected)) {
-    return selected
-  }
-
-  return selected ? [selected] : []
-}
 
 const defaultRenderAnchor: NonNullable<SelectPanelProps['renderAnchor']> = props => {
   const {children, ...rest} = props
@@ -306,6 +281,11 @@ function Panel({
   cssAnchorPositioningSettings,
   ...listProps
 }: SelectPanelProps): JSX.Element {
+  // FormControl injects validationStatus, which is not a valid list attribute.
+  if ('validationStatus' in listProps) {
+    delete listProps.validationStatus
+  }
+
   const titleId = useId()
   const subtitleId = useId()
   const [filterValue, setInternalFilterValue] = useProvidedStateOrCreate(externalFilterValue, undefined, '')
@@ -1004,7 +984,8 @@ function Panel({
           }
         : {}),
       style: {
-        transform: variant === 'modal' ? 'translate(-50%, -50%)' : undefined,
+        transform:
+          variant === 'modal' && currentResponsiveVariant !== 'fullscreen' ? 'translate(-50%, -50%)' : undefined,
         ...(isKeyboardVisible
           ? {
               maxHeight: availablePanelHeight !== undefined ? `${availablePanelHeight}px` : 'auto',
@@ -1013,7 +994,17 @@ function Panel({
       } as React.CSSProperties,
       onKeyDown: preventBubbling,
     }),
-    [titleId, subtitle, subtitleId, overlayProps, variant, isKeyboardVisible, availablePanelHeight, preventBubbling],
+    [
+      titleId,
+      subtitle,
+      subtitleId,
+      overlayProps,
+      variant,
+      currentResponsiveVariant,
+      isKeyboardVisible,
+      availablePanelHeight,
+      preventBubbling,
+    ],
   )
 
   return (
@@ -1215,5 +1206,19 @@ export const SelectPanel = Object.assign(Panel, {
   __SLOT__: Symbol('SelectPanel'),
   SecondaryActionButton: SecondaryButton,
   SecondaryActionLink: SecondaryLink,
-  Message: SelectPanelMessage,
+  Root: SelectPanelRoot,
+  Trigger: SelectPanelTrigger,
+  Overlay: SelectPanelOverlay,
+  Content: SelectPanelContent,
+  Header: SelectPanelHeader,
+  Title: SelectPanelTitle,
+  Description: SelectPanelDescription,
+  SearchInput: SelectPanelSearchInput,
+  List: SelectPanelList,
+  Item: SelectPanelItem,
+  Group: SelectPanelGroup,
+  Footer: SelectPanelFooter,
+  CloseButton: SelectPanelCloseButton,
+  Loading: SelectPanelLoading,
+  Message: ComposableSelectPanelMessage,
 })

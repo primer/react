@@ -1,6 +1,7 @@
 import path from 'path'
 import {describe, it, expect} from 'vitest'
 import {parseTypeInfo} from '../ts-utils'
+import {deriveDocs} from '../index'
 
 const directory = path.resolve(import.meta.dirname)
 const FIXTURE_PATH = path.join(directory, 'fixtures')
@@ -47,6 +48,19 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     expect(info.subComponents?.SubComponent2.props.baz).toMatchObject({name: 'baz', type: 'number', required: true})
   })
 
+  it('extracts props for a standalone compound part without the parent props', () => {
+    const info = parseTypeInfo(FIXTURE_PATH, 'NestedComponent.SubComponent')
+    expect(info.componentName).toBe('NestedComponent.SubComponent')
+    expect(info.props.foo).toMatchObject({name: 'foo', type: 'string', required: true})
+    expect(info.props).not.toHaveProperty('bar')
+  })
+
+  it('rejects a nonexistent compound part', () => {
+    expect(() => parseTypeInfo(FIXTURE_PATH, 'NestedComponent.Missing')).toThrow(
+      'Component NestedComponent.Missing not found',
+    )
+  })
+
   describe('prop types', () => {
     const info = parseTypeInfo(FIXTURE_PATH, 'DeclaredTypes')
     const typeOf = (name: string) => info.props[name]?.type
@@ -85,6 +99,25 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     it('derives the default element of a polymorphic `as`', () => {
       expect(info.subComponents?.Polymorphic.props.as?.defaultValue).toBe('"div"')
       expect(info.subComponents?.ConditionalPolymorphic.props.as?.defaultValue).toBe('"section"')
+    })
+
+    it('keeps accepted props when another overload forbids them', () => {
+      const props = info.subComponents?.Overloaded.props
+      expect(props?.as).toMatchObject({type: 'React.ElementType', required: false})
+      expect(props?.render).toMatchObject({type: 'React.ReactElement', required: false})
+    })
+
+    it('requires a prop only when every overload requires it', () => {
+      const props = info.subComponents?.OptionalOverload.props
+      expect(props?.label).toMatchObject({type: 'string', required: false})
+      expect(props?.title).toMatchObject({type: 'string', required: true})
+    })
+
+    it('ignores never constraints from mutually exclusive union branches', () => {
+      expect(info.subComponents?.ExclusivePolymorphic.props.as).toMatchObject({
+        type: 'React.ElementType',
+        required: false,
+      })
     })
 
     it('marks props with a `@deprecated` tag', () => {
@@ -143,6 +176,70 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     it('expands internal aliases in props declared in each union variant', () => {
       expect(typeOf('mode')).toBe("'neutral' | 'danger'")
     })
+  })
+
+  describe('dependency props', () => {
+    const info = parseTypeInfo(FIXTURE_PATH, 'DependencyProps')
+
+    it('derives props declared by Primer behaviors', () => {
+      expect(info.props.align).toMatchObject({type: "'start' | 'center' | 'end'", required: false})
+      expect(info.props.anchorOffset).toMatchObject({type: 'number', required: false})
+      expect(info.inheritedProps).not.toContain('align')
+    })
+
+    it('derives relative-time accessor types and expands their aliases', () => {
+      expect(info.props.datetime).toMatchObject({type: 'string', required: false})
+      expect(info.props.date).toMatchObject({type: 'Date | null', required: false})
+      expect(info.props.format?.type).toBe("'auto' | 'micro' | 'elapsed' | 'duration' | 'relative' | 'datetime'")
+      expect(info.props.precision?.type).toBe(
+        '"day" | "hour" | "millisecond" | "minute" | "month" | "second" | "week" | "year"',
+      )
+      expect(info.props.noTitle?.type).toBe('boolean')
+      expect(info.props.onRelativeTimeUpdated?.type).toBe('((event: RelativeTimeUpdatedEvent) => void) | null')
+    })
+
+    it('keeps React and other dependency props excluded', () => {
+      expect(info.props).not.toHaveProperty('id')
+      expect(info.props).not.toHaveProperty('fill')
+      expect(info.inheritedProps).toEqual(expect.arrayContaining(['id', 'fill']))
+    })
+
+    it('preserves component-specific documentation overrides for dependency props', () => {
+      const docs = deriveDocs(
+        {
+          name: 'DependencyProps',
+          props: [
+            {
+              name: 'align',
+              derive: true,
+              required: false,
+              defaultValue: "'start'",
+              description: 'Align the overlay with its anchor.',
+            },
+          ],
+        },
+        info,
+      )
+
+      expect(docs.props[0]).toMatchObject({
+        type: "'start' | 'center' | 'end'",
+        defaultValue: "'start'",
+        description: 'Align the overlay with its anchor.',
+      })
+    })
+  })
+
+  it('excludes private props and props declared by internal types, including through Pick', () => {
+    const info = parseTypeInfo(FIXTURE_PATH, 'Visibility')
+
+    expect(Object.keys(info.props).sort()).toEqual(['label', 'legacy', 'publicLabel'])
+    expect(info.props.legacy?.deprecated).toBe(true)
+    expect(info.excludedProps).toEqual(
+      expect.arrayContaining(['internalState', 'privateState', 'inheritedInternal', 'inheritedPrivate']),
+    )
+    expect(info.inheritedProps).not.toContain('internalState')
+    expect(Object.keys(info.subComponents?.Part.props ?? {})).toEqual(['visible'])
+    expect(info.subComponents?.Part.excludedProps).toEqual(['hidden'])
   })
 
   describe('passthrough', () => {

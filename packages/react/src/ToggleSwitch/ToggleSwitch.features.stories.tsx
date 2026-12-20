@@ -158,7 +158,9 @@ export const Controlled = meta.story(() => {
         </span>
         <ToggleSwitch onClick={onClick} onChange={handleSwitchChange} checked={isOn} aria-labelledby="switchLabel" />
       </div>
-      <p>The switch is {isOn ? 'on' : 'off'}</p>
+      <p role="status" aria-atomic="true">
+        The switch is {isOn ? 'on' : 'off'}
+      </p>
     </>
   )
 })

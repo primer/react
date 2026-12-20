@@ -6,6 +6,7 @@ import {describe, expect, it} from 'vitest'
 import {renderToString} from 'react-dom/server'
 import Portal from '../Portal'
 import Breadcrumbs from '../Breadcrumbs'
+import {Dialog} from '../Dialog/Dialog'
 
 describe('server rendering', () => {
   it('has no DOM available', () => {
@@ -46,5 +47,9 @@ describe('server rendering', () => {
     expect(html).toMatch(/<li[^>]*data-overflow-menu=""[^>]*hidden=""/)
     expect(html).toContain('data-narrow-collapse')
     expect(html).not.toContain('data-hydrated')
+  })
+
+  it('renders Dialog without reading the focused element', () => {
+    expect(() => renderToString(<Dialog onClose={() => {}}>content</Dialog>)).not.toThrow()
   })
 })

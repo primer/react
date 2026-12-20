@@ -1,6 +1,8 @@
 import {clsx} from 'clsx'
 import React, {type ForwardedRef, type ElementRef} from 'react'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
+import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
 import {useMergedRefs} from '../hooks'
 import classes from './Link.module.css'
 import type {ComponentProps} from '../utils/types'
@@ -36,6 +38,7 @@ export const UnwrappedLink = <As extends React.ElementType = 'a'>(
   const {as: Component = 'a', className, inline, muted, hoverColor: _hoverColor, ...restProps} = props
   const innerRef = React.useRef<ElementRef<As>>(null)
   const mergedRef = useMergedRefs(ref, innerRef)
+  useFunctionClassNameWarning('Link', className)
 
   useDevOnlyEffect(() => {
     if (
@@ -65,7 +68,7 @@ export const UnwrappedLink = <As extends React.ElementType = 'a'>(
   )
 }
 
-const LinkComponent = fixedForwardRef(UnwrappedLink)
+const LinkComponent: StringClassNamePolymorphicComponent<'a', StyledLinkProps> = fixedForwardRef(UnwrappedLink)
 
 const Link = Object.assign(LinkComponent, {displayName: 'Link'})
 

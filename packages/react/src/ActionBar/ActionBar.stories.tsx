@@ -20,7 +20,7 @@ const meta = preview.meta({
 
 export const Playground = meta.type<{args: ComponentProps<typeof ActionBar>}>().story({
   render: ({'aria-labelledby': _, ...args}) => (
-    <ActionBar {...args} aria-label="Toolbar">
+    <ActionBar {...args} aria-label="Formatting tools">
       <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
       <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic"></ActionBar.IconButton>
       <ActionBar.Divider />
@@ -28,7 +28,7 @@ export const Playground = meta.type<{args: ComponentProps<typeof ActionBar>}>().
     </ActionBar>
   ),
   args: {
-    'aria-label': 'Toolbar',
+    'aria-label': 'Formatting tools',
     children: null,
     size: 'medium',
     flush: false,
@@ -56,7 +56,7 @@ export const Playground = meta.type<{args: ComponentProps<typeof ActionBar>}>().
 })
 
 export const Default = meta.story(() => (
-  <ActionBar aria-label="Toolbar">
+  <ActionBar aria-label="Formatting tools">
     <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic"></ActionBar.IconButton>
     <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code"></ActionBar.IconButton>
@@ -98,7 +98,7 @@ const AdvancedFormattingButtons = () => (
 )
 
 export const DeepChildTree = meta.story(() => (
-  <ActionBar aria-label="Toolbar">
+  <ActionBar aria-label="Formatting tools">
     <FormattingButtons />
     <ActionBar.Divider />
     <AdvancedFormattingButtons />
@@ -106,7 +106,7 @@ export const DeepChildTree = meta.story(() => (
 ))
 
 export const MultipleKeybindingHints = meta.story(() => (
-  <ActionBar aria-label="Toolbar">
+  <ActionBar aria-label="Formatting tools">
     <ActionBar.IconButton icon={<BoldIcon />} aria-label="Bold" keybindingHint={['Mod+B', 'Control+B']} />
     <ActionBar.IconButton icon={<ItalicIcon />} aria-label="Italic" keybindingHint={['Mod+I', 'Control+I']} />
     <ActionBar.IconButton icon={<CodeIcon />} aria-label="Code" keybindingHint="Mod+E" />
