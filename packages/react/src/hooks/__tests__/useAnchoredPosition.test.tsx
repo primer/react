@@ -340,6 +340,23 @@ describe('re-render behavior', () => {
     expect(readTop()).toBe(topBefore)
   })
 
+  it('keeps the gap to the anchor when a height cap stops the pinned height from being restored', async () => {
+    await renderSettled({side: 'outside-top', floatingHeight: 100, pinPosition: true})
+    const anchor = page.getByTestId('anchor').element()
+    const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
+    expect(gap()).toBe(4)
+
+    getFloating().style.maxHeight = '50px'
+
+    await expect.poll(gap).toBe(4)
+    expect(getFloating().clientHeight).toBe(50)
+
+    getFloating().style.maxHeight = ''
+
+    await expect.poll(() => getFloating().clientHeight).toBe(100)
+    await expect.poll(gap).toBe(4)
+  })
+
   it('does not pin a reopened floating element to the height of the previous one', async () => {
     const {rerender, onPositionChange, onCommit} = await renderSettled({
       side: 'outside-top',

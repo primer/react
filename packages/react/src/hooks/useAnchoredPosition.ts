@@ -70,6 +70,8 @@ export function useAnchoredPosition(
   }
 
   const pinFrameRef = React.useRef<number | undefined>(undefined)
+  // A pending frame can outlive the render that scheduled it, so it repositions with the current settings.
+  const latestUpdatePositionRef = React.useRef<(() => void) | undefined>(undefined)
   // The height a scheduled restore will apply, so further shrinks before the frame runs keep targeting it.
   const pendingRestoreRef = React.useRef<{element: Element; height: number} | undefined>(undefined)
 
@@ -92,6 +94,12 @@ export function useAnchoredPosition(
         // The element may have been replaced or unmounted, or may have grown back, while the frame was pending.
         if (floatingElementRef.current === element && element.clientHeight < targetHeight) {
           ;(element as HTMLElement).style.height = `${targetHeight}px`
+          // A constraint such as max-height can keep it shorter. Its size may not change, so no observer
+          // fires, and the held position would leave a gap. Recording the actual height stops it holding again.
+          if (element.clientHeight < targetHeight) {
+            prevHeightRef.current = {element, height: element.clientHeight}
+            latestUpdatePositionRef.current?.()
+          }
         }
       })
       return true
@@ -175,6 +183,10 @@ export function useAnchoredPosition(
   useLayoutEffect(() => {
     savedOnPositionChange.current = settings?.onPositionChange
   }, [settings?.onPositionChange])
+
+  useLayoutEffect(() => {
+    latestUpdatePositionRef.current = updatePosition
+  }, [updatePosition])
 
   // Defer the first updatePosition to useEffect when the overlay is closed on
   // mount, avoiding paint-blocking cascading setState. If the overlay is already
