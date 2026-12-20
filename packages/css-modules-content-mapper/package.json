@@ -1,0 +1,28 @@
+{
+  "name": "@primer/css-modules-content-mapper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
+  "typescript": {
+    "contentMapper": {
+      "exec": [
+        "node",
+        "index.ts"
+      ],
+      "extensions": [
+        ".module.css"
+      ],
+      "compilerOptions": [],
+      "dynamicConfig": false
+    }
+  },
+  "dependencies": {
+    "css-modules-content-mapper": "^1.0.1"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

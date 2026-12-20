@@ -731,13 +731,7 @@ SubTree.__SLOT__ = Symbol('TreeView.SubTree')
 
 const SkeletonItem = () => {
   return (
-    <span
-      className={clsx(
-        classes.TreeViewSkeletonItemContainerStyle,
-        classes.TreeViewItemSkeleton,
-        'PRIVATE_TreeView-item-skeleton',
-      )}
-    >
+    <span className={clsx(classes.TreeViewSkeletonItemContainerStyle, 'PRIVATE_TreeView-item-skeleton')}>
       <SkeletonAvatar size={16} square />
       <SkeletonText className={classes.TreeItemSkeletonTextStyles} />
     </span>

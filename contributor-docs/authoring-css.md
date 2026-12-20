@@ -18,6 +18,11 @@ Import the new CSS file into the component TSX file.
 import classes from './Button.module.css'
 ```
 
+The React workspace uses a TypeScript content mapper to check CSS Module class
+names. Run `npm run type-check --workspace @primer/react` to enable it. In an
+editor, use TypeScript 7 and allow the workspace content mapper to run. The build
+still generates CSS declarations for tools that use the TypeScript 6 API.
+
 ### Reference CSS classes
 
 Reference CSS classes in the component TSX file using the `classes` object.

@@ -83,18 +83,18 @@ export const TrailingAction = forwardRef(
             icon={icon}
             variant="invisible"
             tooltipDirection={tooltipDirection}
+            // @ts-expect-error StyledButton wants both Anchor and Button props
             href={href}
             loading={loading}
             data-loading={Boolean(loading)}
-            // @ts-expect-error StyledButton wants both Anchor and Button refs
             ref={forwardedRef}
             className={classes.TrailingActionButton}
             {...props}
           />
         ) : (
-          // @ts-expect-error shhh
           <Button
             variant="invisible"
+            // @ts-expect-error StyledButton wants both Anchor and Button props
             as={as}
             href={href}
             loading={loading}

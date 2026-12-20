@@ -376,7 +376,7 @@ export const checks = {
     severity: 'FIX',
     title: 'Public types compile',
     intent: 'Public types compile.',
-    pass: '`npx tsc --noEmit -p packages/react` exits 0.',
+    pass: '`npm run type-check --workspace @primer/react` exits 0.',
     gap: 'The type check fails.',
     na: 'Never.',
     sources: [{doc: 'ADR-001', quote: 'We will rewrite Primer React components in TypeScript.'}],

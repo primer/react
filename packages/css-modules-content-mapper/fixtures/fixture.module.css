@@ -1,0 +1,11 @@
+.Root {
+  display: flex;
+
+  .Nested {
+    display: block;
+  }
+}
+
+:global(.External) {
+  display: block;
+}
