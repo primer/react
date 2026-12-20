@@ -1,7 +1,7 @@
 import React from 'react'
 import {focusTrap} from '@primer/behaviors'
 import {useProvidedRefOrCreate} from './useProvidedRefOrCreate'
-import {useOnOutsideClick} from './useOnOutsideClick'
+import {useOutsideClickSubscription} from './useOnOutsideClick'
 
 export interface FocusTrapHookSettings {
   /**
@@ -52,63 +52,47 @@ export function useFocusTrap(
   settings?: FocusTrapHookSettings,
   dependencies: React.DependencyList = [],
 ): {containerRef: React.RefObject<HTMLElement | null>; initialFocusRef: React.RefObject<HTMLElement | null>} {
-  const [outsideClicked, setOutsideClicked] = React.useState(false)
   const containerRef = useProvidedRefOrCreate(settings?.containerRef)
   const initialFocusRef = useProvidedRefOrCreate(settings?.initialFocusRef)
-  const disabled = settings?.disabled
-  const abortController = React.useRef<AbortController>()
-  const previousFocusedElement = React.useRef<Element | null>(null)
+  const disabled = settings?.disabled ?? false
+  const releaseTrap = React.useRef<(() => void) | undefined>(undefined)
+  const subscribe = useOutsideClickSubscription({
+    containerRef,
+    onClickOutside: () => {
+      if (settings?.allowOutsideClick) releaseTrap.current?.()
+    },
+  })
 
-  // If we are enabling a focus trap and haven't already stored the previously focused element
-  // go ahead an do that so we can restore later when the trap is disabled.
-  // eslint-disable-next-line react-hooks/refs
-  if (!previousFocusedElement.current && !disabled && typeof document !== 'undefined') {
-    previousFocusedElement.current = document.activeElement
-  }
-
-  // This function removes the event listeners that enable the focus trap and restores focus
-  // to the previously-focused element (if necessary).
-  function disableTrap() {
-    abortController.current?.abort()
-    if (settings?.allowOutsideClick && outsideClicked) {
-      return
-    }
-    if (settings?.returnFocusRef && settings.returnFocusRef.current instanceof HTMLElement) {
-      settings.returnFocusRef.current.focus()
-    } else if (settings?.restoreFocusOnCleanUp && previousFocusedElement.current instanceof HTMLElement) {
-      previousFocusedElement.current.focus()
-      previousFocusedElement.current = null
-    }
-  }
+  // Capture before children can autofocus during the commit.
+  const previousFocusedElement =
+    !disabled && settings?.restoreFocusOnCleanUp && typeof document !== 'undefined' ? document.activeElement : null
 
   React.useEffect(
     () => {
-      if (containerRef.current instanceof HTMLElement) {
-        if (!disabled) {
-          abortController.current = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
-          return () => {
-            disableTrap()
-          }
-        } else {
-          disableTrap()
+      if (disabled || !(containerRef.current instanceof HTMLElement)) return
+
+      const controller = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
+      const unsubscribe = subscribe()
+      releaseTrap.current = () => {
+        releaseTrap.current = undefined
+        unsubscribe()
+        controller?.abort()
+      }
+
+      return () => {
+        // An allowed outside click already released this trap. Don't steal focus back.
+        if (!releaseTrap.current) return
+        releaseTrap.current()
+        if (settings?.returnFocusRef?.current) {
+          settings.returnFocusRef.current.focus()
+        } else if (previousFocusedElement instanceof HTMLElement) {
+          previousFocusedElement.focus()
         }
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [containerRef, initialFocusRef, disabled, ...dependencies],
+    [containerRef, initialFocusRef, disabled, subscribe, ...dependencies],
   )
-  useOnOutsideClick({
-    containerRef: containerRef as React.RefObject<HTMLDivElement>,
-    onClickOutside: () => {
-      setOutsideClicked(true)
-      if (settings?.allowOutsideClick) {
-        // eslint-disable-next-line react-hooks/immutability
-        if (settings.returnFocusRef) settings.returnFocusRef = undefined
-        settings.restoreFocusOnCleanUp = false
-        abortController.current?.abort()
-      }
-    },
-  })
 
   return {containerRef, initialFocusRef}
 }

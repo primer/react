@@ -7,6 +7,7 @@ import Autocomplete from '../Autocomplete'
 import type {AutocompleteMenuInternalProps, AutocompleteMenuItem} from '../Autocomplete/AutocompleteMenu'
 import BaseStyles from '../BaseStyles'
 import {implementsClassName} from '../utils/testing'
+import {createRenderCounter} from '../utils/testing/profiler'
 import classes from './AutocompleteOverlay.module.css'
 import {AutocompleteContext} from './AutocompleteContext'
 
@@ -517,6 +518,32 @@ describe('Autocomplete', () => {
     })
   })
   describe('Autocomplete.Overlay', () => {
+    it('stops positioning on scroll after Escape without moving focus from the input', async () => {
+      const [Wrap, counter] = createRenderCounter()
+      render(
+        <Wrap>
+          <LabelledAutocomplete
+            menuProps={{items: mockItems, selectedItemIds: [], 'aria-labelledby': 'autocompleteLabel'}}
+          />
+        </Wrap>,
+      )
+
+      const input = page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL})
+      await userEvent.click(input)
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'true')
+      await userEvent.keyboard('{Escape}')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'false')
+      counter.reset()
+      await act(async () => {
+        window.dispatchEvent(new Event('scroll'))
+        await new Promise(requestAnimationFrame)
+      })
+
+      expect(input.element()).toHaveFocus()
+      expect(counter.updateCount).toBe(0)
+    })
+
     implementsClassName(props => {
       // Create a context with showMenu set to true
       const mockContext = {
