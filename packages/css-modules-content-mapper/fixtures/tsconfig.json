@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": []
+  },
+  "contentMappers": [{"package": "@primer/css-modules-content-mapper"}],
+  "include": ["fixture.ts"]
+}

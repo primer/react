@@ -2,9 +2,9 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "typeRoots": ["../../node_modules/@types", "./node_modules/@types", "./@types"],
-    "plugins": [{"name": "typescript-plugin-css-modules"}]
+    "typeRoots": ["../../node_modules/@types", "./node_modules/@types", "./@types"]
   },
+  "contentMappers": [{"package": "@primer/css-modules-content-mapper"}],
   "include": [
     "@types/**/*.ts",
     "src/**/*.js",

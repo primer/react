@@ -9,6 +9,7 @@ import type {LiveRegionElement} from '@primer/live-region-element'
 import {IconButton} from '../Button'
 import {ArrowLeftIcon} from '@primer/octicons-react'
 import classes from './SelectPanel.test.module.css'
+import selectPanelClasses from './SelectPanel.module.css'
 import {implementsClassName} from '../utils/testing'
 import {getAnchoredPosition} from '@primer/behaviors'
 import type {AnchorPosition} from '@primer/behaviors'
@@ -407,7 +408,7 @@ describe('SelectPanel state synchronization', () => {
 
 for (const usingRemoveActiveDescendant of [false, true]) {
   describe('SelectPanel', () => {
-    implementsClassName(props => <BasicSelectPanel open {...props} />, classes.FilteredActionList)
+    implementsClassName(props => <BasicSelectPanel open {...props} />, selectPanelClasses.FilteredActionList)
     it('should render an anchor to open the select panel using `placeholder`', async () => {
       renderWithProp(<BasicSelectPanel />)
 

@@ -260,7 +260,7 @@ export const AllVariants = meta.story(() => {
 
   return (
     <>
-      <Text className={classes.TextTitleMediumBold}>Showcase of all the SelectPanel variants</Text>
+      <Text>Showcase of all the SelectPanel variants</Text>
       <br />
       <Text>
         Test the different interactions below to see how the SelectPanel behaves in different selection and anchoring
