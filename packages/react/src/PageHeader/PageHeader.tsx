@@ -125,7 +125,7 @@ const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageHeader
         ['a', 'button'].some(selector => element.matches(selector)) ||
         (element.hasAttribute('role') && element.getAttribute('role') === 'button') ||
         (element.hasAttribute('link') && element.getAttribute('role') === 'link') ||
-        element.hasAttribute('tabindex')
+        (element.hasAttribute('tabindex') && element.tabIndex >= 0)
       )
     }
 

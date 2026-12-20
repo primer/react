@@ -20,12 +20,8 @@ import {DialogContext} from './DialogContext'
 
 /* Dialog Version 2 */
 
-/**
- * Ref count for data-dialog-scroll-disabled attribute management.
- * Tracks how many dialogs are currently open to know when to remove the attribute.
- * This is client-only: it is only accessed inside useEffect, which never runs on the server.
- */
-let dialogScrollDisabledCount = 0
+// A new body can host dialogs before the previous body's dialogs unmount.
+const dialogScrollLocks = new WeakMap<HTMLElement, {count: number}>()
 
 /**
  * Props that characterize a button to be rendered into the footer of
@@ -282,8 +278,6 @@ const defaultFooterButtons: Array<DialogButtonProps> = []
 // Minimum room needed for body content before forcing footer buttons into horizontal scroll.
 const MIN_BODY_HEIGHT = 48
 
-const DIALOG_CONTEXT_VALUE = Object.freeze({})
-
 const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>((props, forwardedRef) => {
   const {
     'data-component': dataComponentProp,
@@ -306,6 +300,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
+  const contextValue = React.useMemo(() => ({dialogLabelId}), [dialogLabelId])
   const autoFocusedFooterButtonRef = useRef<HTMLButtonElement>(null)
   for (const footerButton of footerButtons) {
     if (footerButton.autoFocus) {
@@ -351,17 +346,21 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   )
 
   React.useEffect(() => {
-    const scrollbarWidth = window.innerWidth - document.body.clientWidth
+    const body = document.body
+    const scrollbarWidth = window.innerWidth - body.clientWidth
+    const lock = dialogScrollLocks.get(body) ?? {count: 0}
 
-    dialogScrollDisabledCount++
-    document.body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
-    document.body.setAttribute('data-dialog-scroll-disabled', '')
+    lock.count++
+    dialogScrollLocks.set(body, lock)
+    body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
+    body.setAttribute('data-dialog-scroll-disabled', '')
 
     return () => {
-      dialogScrollDisabledCount--
-      if (dialogScrollDisabledCount === 0) {
-        document.body.style.removeProperty('--prc-dialog-scrollgutter')
-        document.body.removeAttribute('data-dialog-scroll-disabled')
+      lock.count--
+      if (lock.count === 0) {
+        dialogScrollLocks.delete(body)
+        body.style.removeProperty('--prc-dialog-scrollgutter')
+        body.removeAttribute('data-dialog-scroll-disabled')
       }
     }
   }, [])
@@ -409,7 +408,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
 
   const dataComponent = dataComponentProp ?? 'Dialog'
   return (
-    <DialogContext.Provider value={DIALOG_CONTEXT_VALUE}>
+    <DialogContext.Provider value={contextValue}>
       <Portal>
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
         <div
@@ -463,9 +462,22 @@ Header.displayName = 'Dialog.Header'
 
 type StyledTitleProps = React.ComponentProps<'h1'>
 
-const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title({className, ...rest}, forwardRef) {
-  // eslint-disable-next-line jsx-a11y/heading-has-content
-  return <h1 ref={forwardRef} className={clsx(className, classes.Title)} {...rest} data-component="Dialog.Title" />
+const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title(
+  {className, id, ...rest},
+  forwardRef,
+) {
+  const context = React.useContext(DialogContext)
+
+  return (
+    // eslint-disable-next-line jsx-a11y/heading-has-content
+    <h1
+      ref={forwardRef}
+      id={id ?? context?.dialogLabelId}
+      className={clsx(className, classes.Title)}
+      {...rest}
+      data-component="Dialog.Title"
+    />
+  )
 })
 Title.displayName = 'Dialog.Title'
 

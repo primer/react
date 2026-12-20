@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status                                                              |
-| -------- | ------------------------------------------------------------------- |
-| Approved | ✅                                                                  |
-| Adopted  | 🚧, remaining work in: https://github.com/github/primer/issues/4892 |
+| Stage          | State                                                            |
+| -------------- | ---------------------------------------------------------------- |
+| Status         | Accepted ✅                                                      |
+| Implementation | Adopted ✅ in [#7230](https://github.com/primer/react/pull/7230) |
 
 ## Context
 

@@ -1,16 +1,15 @@
 .HeaderAndLayout {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(var(--base-size-64), 1fr);
+  gap: var(--base-size-24);
   padding: var(--base-size-24);
-  width: 100%;
+  min-height: min-content;
 }
 
 .ScrollingRegion {
-  position: absolute;
-  inset: 96px 24px 24px;
+  position: relative;
   overflow: scroll;
   /* stylelint-disable-next-line color-named */
   background-color: powderblue;
@@ -31,6 +30,12 @@
 
 .PlaygroundCell {
   margin: var(--base-size-8);
+}
+
+.OpeningMotionTrigger {
+  position: fixed;
+  bottom: var(--base-size-16);
+  left: 50%;
 }
 
 .Overlay {

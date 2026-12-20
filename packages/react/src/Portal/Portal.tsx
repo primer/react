@@ -1,32 +1,9 @@
-import React, {useContext, useSyncExternalStore} from 'react'
+import React, {useContext} from 'react'
 import {createPortal} from 'react-dom'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
+import {useIsClientRender} from '../internal/hooks/useIsClientRender'
 import {PortalContext} from './PortalContext'
 import {DEFAULT_PORTAL_CONTAINER_NAME, ensureDefaultPortal, getPortalRoot} from './portalRoot'
-
-const subscribe = () => () => {}
-const getSnapshot = () => true
-const getServerSnapshot = () => false
-
-/**
- * Returns `true` only when React is rendering on the client, and not as part of
- * hydrating server-rendered markup.
- *
- * `Portal` needs this because React's server renderer throws when it encounters a
- * portal, and portaled content is never part of the server-rendered markup.
- *
- * `useSyncExternalStore` is used rather than a `useEffect`/`useState` "is mounted"
- * flag because it only defers the portal for the renders that need it: it returns
- * `false` while server rendering and for the hydration pass (keeping hydration
- * consistent with the server markup), but `true` from the very first render of a
- * client-only render. That way client-rendered portals — the overwhelmingly common
- * case for overlays, dialogs and menus — still mount their children in the same
- * commit as the `Portal` itself, so refs into portaled content are populated by the
- * time the parent's layout effects run.
- */
-function useIsClientRender() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
-}
 
 export interface PortalProps {
   /**
@@ -50,6 +27,10 @@ export const Portal: React.FC<React.PropsWithChildren<PortalProps>> = ({
   containerName: _containerName,
 }) => {
   const {portalContainerName} = useContext(PortalContext)
+  // React's server renderer throws on a portal, and portaled content is never part
+  // of the server markup. Client-only renders still mount the children in the same
+  // commit as the `Portal`, so refs into them are set when the parent's layout
+  // effects run.
   const isClientRender = useIsClientRender()
 
   // `onMount` is read from a ref so that it is not part of the effect below's

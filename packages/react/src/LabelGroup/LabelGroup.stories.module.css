@@ -1,4 +1,6 @@
 .ResizableContainer {
+  box-sizing: border-box;
+  max-width: 100%;
   /* stylelint-disable-next-line color-named */
   outline: 1px solid black;
   overflow: auto;
