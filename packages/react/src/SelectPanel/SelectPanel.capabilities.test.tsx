@@ -7,6 +7,7 @@ import {BookIcon} from '@primer/octicons-react'
 import axe from 'axe-core'
 import {ActionList} from '../ActionList'
 import FormControl from '../FormControl'
+import {implementsClassName} from '../utils/testing'
 import {SelectPanel, type SelectPanelRootProps, type SelectPanelValue} from '.'
 
 const items = [
@@ -598,6 +599,20 @@ describe('SelectPanel nested layers', () => {
   })
 
   describe('SelectPanel item secondary actions', () => {
+    implementsClassName(({className}) => (
+      <SelectPanel.Root>
+        <SelectPanel.List aria-label="Fruit">
+          <SelectPanel.Item
+            value="apple"
+            className={className}
+            secondaryActions={[{label: 'Apple details', icon: BookIcon, onClick: vi.fn()}]}
+          >
+            Apple
+          </SelectPanel.Item>
+        </SelectPanel.List>
+      </SelectPanel.Root>
+    ))
+
     it('has no WCAG A/AA violations or focusable descendants in options with pointer actions', async () => {
       render(
         <BaseStyles>

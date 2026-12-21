@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom'
 import {fireEvent, render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
+import {implementsClassName} from '../utils/testing'
 import {
   SelectPanelBackButton,
   SelectPanelCancelButton,
@@ -24,6 +25,14 @@ const actions = [
 ]
 
 describe('SelectPanel actions', () => {
+  describe.each(actions)('$name', ({Component}) => {
+    implementsClassName(({className}) => (
+      <SelectPanelRoot>
+        <Component className={className} />
+      </SelectPanelRoot>
+    ))
+  })
+
   it('supports an externally labelled close action', () => {
     render(
       <SelectPanelRoot>
@@ -319,6 +328,12 @@ describe('SelectPanel actions', () => {
 })
 
 describe('SelectPanel.Form', () => {
+  implementsClassName(({className}) => (
+    <SelectPanelRoot>
+      <SelectPanelForm className={className} />
+    </SelectPanelRoot>
+  ))
+
   it('runs the consumer handler first, prevents navigation, and submits explicitly', () => {
     const calls: string[] = []
     const ref = React.createRef<HTMLFormElement>()

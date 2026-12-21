@@ -5,6 +5,7 @@ import {page, userEvent} from 'vitest/browser'
 import type {ComponentProps} from 'react'
 import axe from 'axe-core'
 import BaseStyles from '../BaseStyles'
+import {implementsClassName} from '../utils/testing'
 import {SelectPanel, type SelectPanelRootProps} from '.'
 import {CustomLayout, ExplicitApplyCancel, ResponsiveImmediateSelection} from './SelectPanel.composition.stories'
 
@@ -47,6 +48,8 @@ const input = () => page.getByRole('combobox', {name: 'Filter fruit', exact: tru
 const option = (name: string) => page.getByRole('option', {name, exact: true})
 
 describe('SelectPanel focus strategies', () => {
+  implementsClassName(({className}) => <FocusPicker listProps={{className}} />)
+
   it('defaults to a combobox that activates the first result with Enter without moving DOM focus', async () => {
     const onSelectedChange = vi.fn()
     render(<FocusPicker onSelectedChange={onSelectedChange} />)
