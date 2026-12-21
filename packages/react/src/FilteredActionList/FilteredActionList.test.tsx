@@ -96,6 +96,23 @@ describe('FilteredActionList', () => {
     })
   })
 
+  it('sizes a skeleton that replaces a populated list to the list it replaces', async () => {
+    const manyItems = Array.from({length: 12}, (_, i) => ({text: `Item ${i}`, id: i}))
+    const props = {items: manyItems, onFilterChange: vi.fn()}
+    const {container, rerender} = render(<FilteredActionList {...props} />)
+    const body = container.querySelector<HTMLElement>(`.${classes.Container}`)!
+    const listHeight = body.clientHeight
+    expect(listHeight).toBeGreaterThan(5 * 24)
+
+    rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
+    // Remeasuring a body that fits its content must not shrink it to the minimum.
+    rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
+    await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
+    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(
+      Math.floor(listHeight / 24),
+    )
+  })
+
   describe('data-component attributes', () => {
     it('renders FilteredActionList with data-component attribute', () => {
       const {container} = render(<FilteredActionList items={items} onFilterChange={vi.fn()} />)

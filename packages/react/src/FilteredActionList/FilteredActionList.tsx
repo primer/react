@@ -321,11 +321,28 @@ export function FilteredActionList({
   const showBodyLoader = loading && loadingType.appearsInBody
   const sizesBodyLoader = showBodyLoader && loadingType === FilteredActionListLoadingTypes.bodySkeleton
   const [bodyLoaderHeight, setBodyLoaderHeight] = useState(0)
+  const [sizedBodyLoader, setSizedBodyLoader] = useState(false)
+  if (sizesBodyLoader !== sizedBodyLoader) {
+    setSizedBodyLoader(sizesBodyLoader)
+    // Start from the height of the list the skeleton replaces. It is unmounted once the skeleton renders.
+    if (sizesBodyLoader) setBodyLoaderHeight(scrollContainerRef.current?.clientHeight ?? 0)
+  }
   // Measure after each render while loading, since the panel can resize. A portal connects its host after
   // descendants' layout effects, so measure again once effects run.
   const measureBodyLoader = () => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- The height comes from the mounted body.
-    if (sizesBodyLoader) setBodyLoaderHeight(scrollContainerRef.current?.clientHeight ?? 0)
+    const body = scrollContainerRef.current
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The height comes from the mounted body.
+    if (!sizesBodyLoader || !body) return
+    // A body sized to the skeleton would shrink it on every measurement, so keep the height it started with.
+    const skeleton = body.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')
+    const rows = skeleton?.firstElementChild
+    if (skeleton && rows) {
+      const {paddingTop, paddingBottom} = getComputedStyle(skeleton)
+      const contentHeight = rows.getBoundingClientRect().height + parseFloat(paddingTop) + parseFloat(paddingBottom)
+      if (Math.abs(skeleton.getBoundingClientRect().height - contentHeight) < 1) return
+    }
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- The height comes from the mounted body.
+    setBodyLoaderHeight(body.clientHeight)
   }
   useLayoutEffect(measureBodyLoader)
   useEffect(measureBodyLoader, [sizesBodyLoader])
