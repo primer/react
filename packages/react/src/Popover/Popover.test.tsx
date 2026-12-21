@@ -1,6 +1,8 @@
+import '@primer/primitives/dist/css/functional/size/z-index.css'
 import {describe, expect, it, vi} from 'vitest'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
+import {useState} from 'react'
 import type {PopoverProps} from '../Popover'
 import Popover from '../Popover'
 import classes from './Popover.module.css'
@@ -57,6 +59,57 @@ describe('Popover', () => {
     render(<Popover.Content data-testid="content" />)
     expect(page.getByTestId('popover').element().tagName).toEqual('DIV')
     expect(page.getByTestId('content').element().tagName).toEqual('DIV')
+  })
+
+  it('can be dismissed when a later sticky sibling overlaps it', async () => {
+    function OverlappingPopover() {
+      const [open, setOpen] = useState(true)
+
+      return (
+        <div style={{display: 'grid', isolation: 'isolate'}}>
+          <Popover data-testid="popover" open={open} relative style={{gridArea: '1 / 1'}}>
+            <Popover.Content>
+              <button type="button" onClick={() => setOpen(false)}>
+                Dismiss
+              </button>
+            </Popover.Content>
+          </Popover>
+          <div
+            data-testid="sticky-toolbar"
+            style={{gridArea: '1 / 1', position: 'sticky', top: 0, zIndex: 'var(--zIndex-sticky)'}}
+          >
+            Toolbar
+          </div>
+        </div>
+      )
+    }
+
+    render(<OverlappingPopover />)
+    const dismiss = page.getByRole('button', {name: 'Dismiss'})
+    const toolbar = page.getByTestId('sticky-toolbar').element()
+    const buttonRect = dismiss.element().getBoundingClientRect()
+    const toolbarRect = toolbar.getBoundingClientRect()
+    const buttonCenterX = buttonRect.left + buttonRect.width / 2
+    const buttonCenterY = buttonRect.top + buttonRect.height / 2
+
+    expect(getComputedStyle(toolbar).zIndex).toBe('100')
+    expect(toolbarRect.left).toBeLessThan(buttonCenterX)
+    expect(toolbarRect.right).toBeGreaterThan(buttonCenterX)
+    expect(toolbarRect.top).toBeLessThan(buttonCenterY)
+    expect(toolbarRect.bottom).toBeGreaterThan(buttonCenterY)
+
+    await userEvent.click(dismiss, {timeout: 1000})
+    await expect.element(page.getByTestId('popover')).not.toBeVisible()
+  })
+
+  it('uses stacking layer 100 when the popover token is absent', () => {
+    const {getByTestId} = render(<Popover data-testid="popover" open />)
+    const popover = getByTestId('popover')
+    popover.style.setProperty('--zIndex-popover', 'initial')
+
+    const style = getComputedStyle(popover)
+    expect(style.getPropertyValue('--zIndex-popover')).toBe('')
+    expect(style.zIndex).toBe('100')
   })
 
   it('calls onEscape when the popover is open', async () => {
