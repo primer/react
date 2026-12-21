@@ -820,6 +820,100 @@ describe('re-render behavior', () => {
     expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-top'}))
   })
 
+  it('notifies a side flip that a second recompute in the same frame measures again', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, onPositionChange, recompute} = await renderSuspending({containerHeight: 800, floatingHeight: 100})
+    onPositionChange.mockClear()
+    anchor.style.top = '750px'
+    act(() => {
+      recompute()
+      recompute()
+    })
+    await nextFrames(5)
+
+    expect(onPositionChange).toHaveBeenCalledTimes(1)
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-top', top: 646}))
+  })
+
+  describe('a recompute from a descendant layout effect in the commit that changes the settings', () => {
+    const renderWithDescendantRecompute = async (recomputeFrom: 'document observer' | 'window resize') => {
+      const recomputeFromObserver = captureDocumentObserver()
+      const recompute = () =>
+        recomputeFrom === 'document observer' ? recomputeFromObserver() : window.dispatchEvent(new Event('resize'))
+      // Descendant layout effects run before the hook's own effects in the same commit.
+      const Recompute = ({token}: {token: number}) => {
+        React.useLayoutEffect(() => {
+          if (token) recompute()
+        }, [token])
+        return null
+      }
+      const Owner = ({
+        token,
+        enabled,
+        anchorOffset,
+        onPositionChange,
+      }: {
+        token: number
+        enabled: boolean
+        anchorOffset: number
+        onPositionChange: (position?: AnchorPosition) => void
+      }) => {
+        const floatingElementRef = React.useRef<HTMLDivElement>(null)
+        const anchorElementRef = React.useRef<HTMLDivElement>(null)
+        const {position} = useAnchoredPosition({
+          floatingElementRef,
+          anchorElementRef,
+          onPositionChange,
+          enabled,
+          anchorOffset,
+        })
+        return (
+          <div style={{position: 'relative', height: 400}}>
+            <div ref={anchorElementRef} style={{position: 'absolute', top: 100, width: 100, height: 20}} />
+            <div
+              data-testid="floating"
+              ref={floatingElementRef}
+              style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 50}}
+            >
+              <Recompute token={token} />
+            </div>
+          </div>
+        )
+      }
+      const first = vi.fn()
+      const {rerender} = render(<Owner token={0} enabled anchorOffset={4} onPositionChange={first} />)
+      await expect.poll(() => getFloating().offsetTop).toBe(124)
+      await nextFrames(5)
+      first.mockClear()
+      return {first, rerender: (props: React.ComponentProps<typeof Owner>) => rerender(<Owner {...props} />)}
+    }
+
+    it.each(['document observer', 'window resize'] as const)(
+      'calls the new callback with the new settings (%s)',
+      async recomputeFrom => {
+        const {first, rerender} = await renderWithDescendantRecompute(recomputeFrom)
+        const second = vi.fn()
+        act(() => rerender({token: 1, enabled: true, anchorOffset: 36, onPositionChange: second}))
+        await nextFrames(5)
+
+        expect(first).not.toHaveBeenCalled()
+        // Once for the descendant's recompute and once for the hook's own recompute with the new settings.
+        expect(second.mock.calls.map(([position]) => position?.top)).toEqual([156, 156])
+      },
+    )
+
+    it.each(['document observer', 'window resize'] as const)(
+      'does not recompute once disabled (%s)',
+      async recomputeFrom => {
+        const {first, rerender} = await renderWithDescendantRecompute(recomputeFrom)
+        act(() => rerender({token: 1, enabled: false, anchorOffset: 36, onPositionChange: first}))
+        await nextFrames(5)
+
+        expect(first).not.toHaveBeenCalled()
+      },
+    )
+  })
+
   it('restores the pinned height instead of moving when an outside-top overlay shrinks', async () => {
     await renderSettled({side: 'outside-top', floatingHeight: 100, pinPosition: true})
     const topBefore = readTop()
