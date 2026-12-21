@@ -92,18 +92,59 @@ it('restores the original opener when restoration is enabled during an activatio
   expect(opener).toHaveFocus()
 })
 
-it('only skips restoration for the activation that ended with an allowed outside click', async () => {
-  function Example({disabled}: {disabled: boolean}) {
+it('ends restoration when the trap disappears, before the user starts editing elsewhere', async () => {
+  function Example({disabled = false, visible = false}) {
     const containerRef = useRef<HTMLDivElement>(null)
+    useFocusTrap({containerRef, disabled, restoreFocusOnCleanUp: true}, [visible])
+    return (
+      <>
+        <input aria-label="Opener" />
+        {visible && (
+          <div ref={containerRef}>
+            <input aria-label="Inside" />
+          </div>
+        )}
+        <input aria-label="Editor" />
+      </>
+    )
+  }
+
+  const {rerender} = render(<Example disabled />)
+  const opener = page.getByRole('textbox', {name: 'Opener'})
+  const editor = page.getByRole('textbox', {name: 'Editor'})
+  await userEvent.click(opener)
+  rerender(<Example visible />)
+  expect(page.getByRole('textbox', {name: 'Inside'}).element()).toHaveFocus()
+  rerender(<Example />)
+  expect(opener.element()).toHaveFocus()
+
+  await userEvent.click(editor)
+  await userEvent.keyboard('a')
+  rerender(<Example disabled />)
+  await userEvent.keyboard('b')
+  expect(editor.element()).toHaveValue('ab')
+  expect(opener.element()).toHaveValue('')
+})
+
+it.each(['stable', 'dependency', 'initial ref'])('keeps a trap released until re-enabled (%s)', async change => {
+  const onInsideFocus = vi.fn()
+  function Example({disabled, updated = false}: {disabled: boolean; updated?: boolean}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const initial = useRef<HTMLButtonElement>(null)
     const returnFocusRef = useRef<HTMLButtonElement>(null)
-    useFocusTrap({containerRef, returnFocusRef, disabled, allowOutsideClick: true})
+    const initialFocusRef = updated && change === 'initial ref' ? initial : undefined
+    useFocusTrap({containerRef, initialFocusRef, returnFocusRef, disabled, allowOutsideClick: true}, [
+      updated && change === 'dependency',
+    ])
     return (
       <>
         <button type="button" ref={returnFocusRef}>
           Return
         </button>
         <div ref={containerRef}>
-          <button type="button">Inside</button>
+          <button type="button" ref={initial} onFocus={onInsideFocus}>
+            Inside
+          </button>
         </div>
         <button type="button">Outside</button>
       </>
@@ -115,7 +156,11 @@ it('only skips restoration for the activation that ended with an allowed outside
   const outside = page.getByRole('button', {name: 'Outside'})
   await expect.element(inside).toHaveFocus()
   await userEvent.click(outside)
-  rerender(<Example disabled />)
+  expect(outside.element()).toHaveFocus()
+  onInsideFocus.mockClear()
+  rerender(<Example disabled={false} updated />)
+  expect(onInsideFocus).not.toHaveBeenCalled()
+  rerender(<Example disabled updated />)
   expect(outside.element()).toHaveFocus()
 
   rerender(<Example disabled={false} />)

@@ -64,12 +64,24 @@ export function useFocusTrap(
   }, [returnFocusRef, restoreFocusOnCleanUp])
 
   const releaseTrap = React.useRef<(() => void) | undefined>(undefined)
-  const activation = React.useRef<{opener: Element | null} | null>(null)
+  const activation = React.useRef<{opener: Element | null} | 'released' | null>(null)
+  const endActivation = React.useCallback(() => {
+    const active = activation.current
+    activation.current = null
+    if (!active || active === 'released') return
+    const {returnFocusRef, restoreFocusOnCleanUp} = restoration.current
+    if (returnFocusRef?.current) {
+      returnFocusRef.current.focus()
+    } else if (restoreFocusOnCleanUp && active.opener instanceof HTMLElement) {
+      active.opener.focus()
+    }
+  }, [])
+
   const subscribe = useOutsideClickSubscription({
     containerRef,
     onClickOutside: () => {
       if (settings?.allowOutsideClick) {
-        activation.current = null
+        activation.current = 'released'
         releaseTrap.current?.()
       }
     },
@@ -80,7 +92,11 @@ export function useFocusTrap(
 
   React.useEffect(
     () => {
-      if (disabled || !(containerRef.current instanceof HTMLElement)) return
+      if (disabled || activation.current === 'released') return
+      if (!(containerRef.current instanceof HTMLElement)) {
+        endActivation()
+        return
+      }
 
       activation.current ??= {opener: previousFocusedElement}
       const controller = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
@@ -94,24 +110,14 @@ export function useFocusTrap(
       return () => releaseTrap.current?.()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [containerRef, initialFocusRef, disabled, subscribe, ...dependencies],
+    [containerRef, initialFocusRef, disabled, subscribe, endActivation, ...dependencies],
   )
 
-  // Changing dependencies restarts the listeners, not the activation.
+  // Restarting the listeners on a mounted trap must not reset an outside-click release.
   React.useEffect(() => {
     if (disabled) return
-    return () => {
-      if (!activation.current) return
-      const {opener} = activation.current
-      activation.current = null
-      const {returnFocusRef, restoreFocusOnCleanUp} = restoration.current
-      if (returnFocusRef?.current) {
-        returnFocusRef.current.focus()
-      } else if (restoreFocusOnCleanUp && opener instanceof HTMLElement) {
-        opener.focus()
-      }
-    }
-  }, [disabled])
+    return endActivation
+  }, [disabled, endActivation])
 
   return {containerRef, initialFocusRef}
 }
