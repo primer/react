@@ -1,5 +1,5 @@
 import {mkdir, writeFile} from 'node:fs/promises'
-import {dirname, relative} from 'node:path'
+import {dirname, relative, sep} from 'node:path'
 import type {Reporter, TestModule} from 'vitest/node'
 
 export default class FlakyTestReporter implements Reporter {
@@ -15,7 +15,7 @@ export default class FlakyTestReporter implements Reporter {
 
         tests.push({
           project: test.project.name,
-          file: relative(process.cwd(), module.moduleId),
+          file: relative(process.cwd(), module.moduleId).split(sep).join('/'),
           name: test.fullName,
           line: test.location?.line,
           retryCount: diagnostic.retryCount,

@@ -205,7 +205,7 @@ export async function listComponents(root = repoRoot): Promise<Array<Component>>
   const srcRoot = path.join(root, 'packages/react/src')
   return [...documentedComponents(srcRoot)]
     .filter(([, {status}]) => status !== 'deprecated')
-    .map(([name, {dir}]) => ({name, directory: path.relative(root, dir)}))
+    .map(([name, {dir}]) => ({name, directory: path.relative(root, dir).split(path.sep).join('/')}))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 

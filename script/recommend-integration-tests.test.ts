@@ -9,7 +9,7 @@ import {afterAll, beforeAll, test} from 'vitest'
 import {compileFunction} from 'node:vm'
 
 const workflow = new URL('../.github/workflows/recommend-integration-tests.yml', import.meta.url)
-const script = readFileSync(workflow, 'utf8').split('          script: |\n')[1]
+const script = readFileSync(workflow, 'utf8').split(/^ {10}script: \|\r?\n/m)[1]
 const runWorkflow = compileFunction(`return (async () => {\n${script}\n})()`, ['github', 'context', 'require'], {
   filename: workflow.pathname,
 })
