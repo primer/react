@@ -548,7 +548,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   )
   // A trap that starts on content added after opening can focus it before the focus zone registers it. The zone then
   // resets its own current element to tabindex -1, leaving the trap without a tabbable target.
-  const rovingTrap = trapEnabled && !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantControl
+  const rovingTrap = trapEnabled && !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus
   useEffect(() => {
     const focused = document.activeElement
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
