@@ -4,6 +4,10 @@ import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useProvidedRefOrCreate} from './useProvidedRefOrCreate'
 import {useOutsideClickSubscription} from './useOnOutsideClick'
 
+type Activation =
+  | {status: 'trapping'; container: HTMLElement; opener: Element | null; controller: AbortController | undefined}
+  | {status: 'released'; container: HTMLElement}
+
 export interface FocusTrapHookSettings {
   /**
    * Ref that will be used for the trapping container. If not provided, one will
@@ -37,7 +41,7 @@ export interface FocusTrapHookSettings {
    */
   returnFocusRef?: React.RefObject<HTMLElement | null>
   /**
-   * If true, it should allow focus to escape the trap when clicking outside of the trap container and mark it as disabled.
+   * Allow a click outside the container to release focus for this activation.
    *
    * Overrides restoreFocusOnCleanUp and returnFocusRef
    */
@@ -63,12 +67,11 @@ export function useFocusTrap(
     restoration.current = {returnFocusRef, restoreFocusOnCleanUp}
   }, [returnFocusRef, restoreFocusOnCleanUp])
 
-  const releaseTrap = React.useRef<(() => void) | undefined>(undefined)
-  const activation = React.useRef<{opener: Element | null} | 'released' | null>(null)
+  const activation = React.useRef<Activation | null>(null)
   const endActivation = React.useCallback(() => {
     const active = activation.current
     activation.current = null
-    if (!active || active === 'released') return
+    if (active?.status !== 'trapping') return
     const {returnFocusRef, restoreFocusOnCleanUp} = restoration.current
     if (returnFocusRef?.current) {
       returnFocusRef.current.focus()
@@ -80,9 +83,10 @@ export function useFocusTrap(
   const subscribe = useOutsideClickSubscription({
     containerRef,
     onClickOutside: () => {
-      if (settings?.allowOutsideClick) {
-        activation.current = 'released'
-        releaseTrap.current?.()
+      const active = activation.current
+      if (settings?.allowOutsideClick && active?.status === 'trapping') {
+        activation.current = {status: 'released', container: active.container}
+        active.controller?.abort()
       }
     },
   })
@@ -92,22 +96,24 @@ export function useFocusTrap(
 
   React.useEffect(
     () => {
-      if (disabled || activation.current === 'released') return
-      if (!(containerRef.current instanceof HTMLElement)) {
+      if (disabled) return
+      const container = containerRef.current
+      if (!(container instanceof HTMLElement)) {
         endActivation()
         return
       }
 
-      activation.current ??= {opener: previousFocusedElement}
-      const controller = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
+      // Releasing focus leaves the container open. Clicks inside it must still stop at this layer.
+      const active = activation.current
+      if (active?.status === 'released' && active.container === container) return subscribe()
+      const opener = active?.status === 'trapping' ? active.opener : previousFocusedElement
+      const controller = focusTrap(container, initialFocusRef.current ?? undefined)
+      activation.current = {status: 'trapping', container, opener, controller}
       const unsubscribe = subscribe()
-      releaseTrap.current = () => {
-        releaseTrap.current = undefined
+      return () => {
         unsubscribe()
         controller?.abort()
       }
-
-      return () => releaseTrap.current?.()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [containerRef, initialFocusRef, disabled, subscribe, endActivation, ...dependencies],

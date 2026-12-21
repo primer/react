@@ -1,20 +1,23 @@
 import {act, render} from '@testing-library/react'
-import {useRef} from 'react'
+import {useRef, useState} from 'react'
+import {flushSync} from 'react-dom'
 import {expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {useFocusTrap} from '../useFocusTrap'
 import {useOnOutsideClick} from '../useOnOutsideClick'
 
-it('only shields the parent from clicks inside an active trap', async () => {
+it('shields the parent from clicks inside an enabled trap even after releasing focus', async () => {
   const onClickOutside = vi.fn()
-  function Example({disabled}: {disabled: boolean}) {
+  function Example({disabled, revision = 0}: {disabled: boolean; revision?: number}) {
     const parent = useRef<HTMLDivElement>(null)
     const child = useRef<HTMLDivElement>(null)
     useOnOutsideClick({containerRef: parent, onClickOutside})
-    useFocusTrap({containerRef: child, disabled})
+    useFocusTrap({containerRef: child, disabled, allowOutsideClick: true}, [revision])
     return (
       <>
-        <div ref={parent} />
+        <div ref={parent}>
+          <button type="button">Parent</button>
+        </div>
         <div ref={child}>
           <button type="button">Child</button>
         </div>
@@ -28,6 +31,15 @@ it('only shields the parent from clicks inside an active trap', async () => {
   expect(onClickOutside).toHaveBeenCalledTimes(1)
 
   rerender(<Example disabled={false} />)
+  await userEvent.click(button)
+  expect(onClickOutside).toHaveBeenCalledTimes(1)
+
+  const parent = page.getByRole('button', {name: 'Parent'})
+  await userEvent.click(parent)
+  expect(parent.element()).toHaveFocus()
+  await userEvent.click(button)
+  expect(onClickOutside).toHaveBeenCalledTimes(1)
+  rerender(<Example disabled={false} revision={1} />)
   await userEvent.click(button)
   expect(onClickOutside).toHaveBeenCalledTimes(1)
 
@@ -124,6 +136,69 @@ it('ends restoration when the trap disappears, before the user starts editing el
   await userEvent.keyboard('b')
   expect(editor.element()).toHaveValue('ab')
   expect(opener.element()).toHaveValue('')
+})
+
+it.each(['removed', 'replaced'])('traps focus again after a released container is %s', async change => {
+  function Example({version}: {version: number}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    useFocusTrap({containerRef, allowOutsideClick: true, restoreFocusOnCleanUp: true}, [version])
+    return (
+      <>
+        {version > 0 && (
+          <div key={version} ref={containerRef}>
+            <input aria-label="Inside" />
+          </div>
+        )}
+        <input aria-label="Outside" />
+      </>
+    )
+  }
+
+  const {rerender} = render(<Example version={1} />)
+  const inside = page.getByRole('textbox', {name: 'Inside'})
+  const outside = page.getByRole('textbox', {name: 'Outside'})
+  expect(inside.element()).toHaveFocus()
+  await userEvent.click(outside)
+  if (change === 'removed') rerender(<Example version={0} />)
+  expect(outside.element()).toHaveFocus()
+  rerender(<Example version={2} />)
+  expect(inside.element()).toHaveFocus()
+  await userEvent.keyboard('{Tab}')
+  expect(inside.element()).toHaveFocus()
+  rerender(<Example version={0} />)
+  expect(outside.element()).toHaveFocus()
+})
+
+it('traps focus on reopen when another outside click handler closes synchronously', async () => {
+  function Example() {
+    const [open, setOpen] = useState(true)
+    const containerRef = useRef<HTMLDivElement>(null)
+    useFocusTrap({containerRef, disabled: !open, allowOutsideClick: true})
+    useOnOutsideClick({containerRef, onClickOutside: () => flushSync(() => setOpen(false))})
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Open
+        </button>
+        {open && (
+          <div ref={containerRef}>
+            <input aria-label="Inside" />
+          </div>
+        )}
+        <button type="button">Outside</button>
+      </>
+    )
+  }
+
+  render(<Example />)
+  const inside = page.getByRole('textbox', {name: 'Inside'})
+  expect(inside.element()).toHaveFocus()
+  await userEvent.click(page.getByRole('button', {name: 'Outside'}))
+  expect(inside.query()).not.toBeInTheDocument()
+  await userEvent.click(page.getByRole('button', {name: 'Open'}))
+  expect(inside.element()).toHaveFocus()
+  await userEvent.keyboard('{Tab}')
+  expect(inside.element()).toHaveFocus()
 })
 
 it.each(['stable', 'dependency', 'initial ref'])('keeps a trap released until re-enabled (%s)', async change => {
