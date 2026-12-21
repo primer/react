@@ -1108,9 +1108,11 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
       })
 
-      it('sizes the first loading skeleton to the panel body', async () => {
-        renderWithProp(
-          <LoadingSelectPanel initialLoadingType="skeleton" height="medium" />,
+      it('sizes the loading skeleton to the panel body, including after a resize', async () => {
+        // A new items array would end the initial load.
+        const noItems: SelectPanelProps['items'] = []
+        const {rerender} = renderWithProp(
+          <LoadingSelectPanel initialLoadingType="skeleton" height="medium" items={noItems} />,
           usingRemoveActiveDescendant,
         )
 
@@ -1119,7 +1121,12 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         const skeleton = page.getByTestId('filtered-action-list-skeleton')
         await expect.element(skeleton).toBeInTheDocument()
         const body = skeleton.element().closest('[data-component="FilteredActionList.Skeleton"]')!.parentElement!
-        expect(body.clientHeight).toBeGreaterThan(3 * 24)
+        const mediumHeight = body.clientHeight
+        expect(mediumHeight).toBeGreaterThan(3 * 24)
+        expect(skeleton.element().children).toHaveLength(Math.floor(mediumHeight / 24))
+
+        rerender(<LoadingSelectPanel initialLoadingType="skeleton" height="large" items={noItems} />)
+        expect(body.clientHeight).toBeGreaterThan(mediumHeight)
         expect(skeleton.element().children).toHaveLength(Math.floor(body.clientHeight / 24))
       })
 

@@ -321,12 +321,13 @@ export function FilteredActionList({
   const showBodyLoader = loading && loadingType.appearsInBody
   const sizesBodyLoader = showBodyLoader && loadingType === FilteredActionListLoadingTypes.bodySkeleton
   const [bodyLoaderHeight, setBodyLoaderHeight] = useState(0)
-  // A portal connects its host after descendants' layout effects, so measure again once effects run.
+  // Measure after each render while loading, since the panel can resize. A portal connects its host after
+  // descendants' layout effects, so measure again once effects run.
   const measureBodyLoader = () => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- The height comes from the mounted body.
     if (sizesBodyLoader) setBodyLoaderHeight(scrollContainerRef.current?.clientHeight ?? 0)
   }
-  useLayoutEffect(measureBodyLoader, [sizesBodyLoader])
+  useLayoutEffect(measureBodyLoader)
   useEffect(measureBodyLoader, [sizesBodyLoader])
   // The list is not rendered while the body shows a loader or a message, so the input must not reference it
   const isListRendered = !showBodyLoader && !message
