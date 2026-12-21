@@ -85,4 +85,44 @@ describe('Label', () => {
       await expect.element(page.getByRole('button', {name: 'Clickable'})).toHaveAttribute('aria-disabled', 'true')
     })
   })
+
+  describe('trailingAction', () => {
+    it('does not render a trailing action by default', () => {
+      render(<Label>Default</Label>)
+
+      expect(page.getByTestId('trailing-action').query()).toBeNull()
+    })
+
+    it('renders an element type as the trailing action', async () => {
+      const TrailingIcon = () => <svg data-testid="trailing-action" aria-hidden="true" />
+      render(<Label trailingAction={TrailingIcon}>Default</Label>)
+
+      await expect.element(page.getByTestId('trailing-action')).toBeInTheDocument()
+    })
+
+    it('renders a rendered element as the trailing action', async () => {
+      render(<Label trailingAction={<svg data-testid="trailing-action" aria-hidden="true" />}>Default</Label>)
+
+      await expect.element(page.getByTestId('trailing-action')).toBeInTheDocument()
+    })
+
+    it('renders a string as the trailing action text instead of treating it as a component', async () => {
+      render(<Label trailingAction="icon">Default</Label>)
+
+      await expect.element(page.getByText('icon')).toBeInTheDocument()
+    })
+
+    it('renders a falsy number like 0 as the trailing action', async () => {
+      render(<Label trailingAction={0}>Default</Label>)
+
+      await expect.element(page.getByText('0')).toBeInTheDocument()
+    })
+
+    it('renders the trailing action inside a data-component="trailingAction" wrapper', async () => {
+      render(<Label trailingAction={<svg data-testid="trailing-action" aria-hidden="true" />}>Default</Label>)
+
+      const wrapper = page.getByTestId('trailing-action').element().closest('[data-component="trailingAction"]')
+      expect(wrapper).not.toBeNull()
+    })
+  })
 })

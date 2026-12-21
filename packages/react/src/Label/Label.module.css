@@ -41,6 +41,12 @@
     }
   }
 
+  & :where([data-component='trailingAction']) {
+    display: flex;
+    margin-left: var(--base-size-2);
+    margin-right: calc(var(--base-size-4) * -1);
+  }
+
   &:where([data-size='small']) {
     height: var(--base-size-20);
     padding: 0 var(--base-size-6);

@@ -1,6 +1,7 @@
 import {clsx} from 'clsx'
 import classes from './Label.module.css'
 import React from 'react'
+import {isValidElementType} from 'react-is'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
 export type LabelProps = {
@@ -16,6 +17,10 @@ export type LabelProps = {
    * @default 'small'
    */
   size?: LabelSizeKeys
+  /**
+   * An element or icon to render after the label's content, such as a dropdown caret
+   */
+  trailingAction?: React.ElementType | React.ReactNode
 }
 
 export type LabelColorOptions =
@@ -33,7 +38,15 @@ export type LabelColorOptions =
 type LabelSizeKeys = 'small' | 'large'
 
 const Label = React.forwardRef(function Label(
-  {as: Component = 'span', size = 'small', variant = 'default', className, ...rest},
+  {
+    as: Component = 'span',
+    size = 'small',
+    variant = 'default',
+    className,
+    trailingAction: TrailingAction,
+    children,
+    ...rest
+  },
   ref,
 ) {
   const isButton = (Component as unknown as string) === 'button'
@@ -45,7 +58,18 @@ const Label = React.forwardRef(function Label(
       ref={ref}
       {...(isButton ? {type: 'button', ...rest} : rest)}
       data-component="Label"
-    />
+    >
+      {children}
+      {TrailingAction !== undefined && TrailingAction !== null && TrailingAction !== false && (
+        <span data-component="trailingAction">
+          {typeof TrailingAction !== 'string' && isValidElementType(TrailingAction) ? (
+            <TrailingAction />
+          ) : (
+            TrailingAction
+          )}
+        </span>
+      )}
+    </Component>
   )
 }) as PolymorphicForwardRefComponent<'span', LabelProps>
 
