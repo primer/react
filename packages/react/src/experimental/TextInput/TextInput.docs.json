@@ -121,6 +121,7 @@
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "aria-label", "derive": true},
+        {"name": "disabled", "derive": true},
         {"name": "icon", "derive": true}
       ]
     },
@@ -133,6 +134,7 @@
         {"name": "as", "derive": true},
         {"name": "render", "derive": true},
         {"name": "aria-label", "derive": true},
+        {"name": "disabled", "derive": true},
         {"name": "icon", "derive": true}
       ]
     },
