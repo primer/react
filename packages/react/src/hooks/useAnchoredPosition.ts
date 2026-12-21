@@ -119,14 +119,27 @@ export function useAnchoredPosition(
     return false
   }
 
-  const floatingObserverRef = React.useRef<{observer: ResizeObserver; element: Element | null} | undefined>(undefined)
+  // Each floating element gets its own observer. A removed element's observer stays connected until it reports
+  // the removal, which recomputes the position, as it did when the observer was only replaced on a later render.
+  type FloatingObservation = {element: Element | null; observer?: ResizeObserver; retired: Set<ResizeObserver>}
+  const floatingObservationRef = React.useRef<FloatingObservation | undefined>(undefined)
   const observeFloatingElement = () => {
-    const observation = floatingObserverRef.current
+    const observation = floatingObservationRef.current
     const element = floatingElementRef.current
     if (!observation || observation.element === element) return
-    if (observation.element) observation.observer.unobserve(observation.element)
+    if (observation.observer) {
+      if (observation.element?.isConnected) observation.observer.disconnect()
+      else observation.retired.add(observation.observer)
+    }
     observation.element = element
-    if (element) observation.observer.observe(element)
+    observation.observer = undefined
+    if (!element) return
+    const observer = new ResizeObserver(() => {
+      latestUpdatePositionRef.current?.()
+      if (observation.retired.delete(observer)) observer.disconnect()
+    })
+    observer.observe(element)
+    observation.observer = observer
   }
 
   const updatePosition = React.useCallback(
@@ -241,11 +254,11 @@ export function useAnchoredPosition(
   // unchanged position does not render again, so the observed element is checked after every commit and recompute.
   useLayoutEffect(() => {
     if (!enabled || typeof ResizeObserver !== 'function') return
-    const observation = {observer: new ResizeObserver(() => latestUpdatePositionRef.current?.()), element: null}
-    floatingObserverRef.current = observation
+    const observation: FloatingObservation = {element: null, retired: new Set()}
+    floatingObservationRef.current = observation
     return () => {
-      observation.observer.disconnect()
-      floatingObserverRef.current = undefined
+      floatingObservationRef.current = undefined
+      for (const observer of [...observation.retired, observation.observer]) observer?.disconnect()
     }
   }, [enabled])
   useLayoutEffect(observeFloatingElement)
@@ -254,37 +267,34 @@ export function useAnchoredPosition(
   // so listen for window resizes to reposition on viewport changes.
   React.useEffect(() => {
     if (!enabled) return
-    let frame: number | undefined
+    let scheduler: ResizeObserver | undefined
     // The latest settings, as an event dispatched from a layout effect can run before this effect sees new ones.
     const update = () => latestUpdatePositionRef.current?.()
-    const recomputeIfMissed = () => {
-      frame = undefined
-      // Without both elements there is no position to update.
-      if (!floatingElementRef.current || !anchorElementRef.current) return
-      if (computedViewportRef.current !== viewportSize()) update()
-    }
     const handleResize = (event: Event) => {
       // A dispatched event is an explicit request that no observer reports.
-      if (!event.isTrusted) {
+      if (!event.isTrusted || typeof ResizeObserver !== 'function') {
         update()
         return
       }
-      if (frame !== undefined) cancelAnimationFrame(frame)
-      frame = undefined
       // A viewport change that resizes an observed element is also reported by its observer, before or after this
       // event. Recomputing for both would call onPositionChange twice, and the second call would report a side that
       // had just flipped. So recompute only if nothing has at this viewport size once this frame's observers have
-      // reported. They report after its animation frame callbacks, so the check waits for the next frame's.
-      if (computedViewportRef.current === viewportSize()) return
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(recomputeIfMissed)
+      // reported. An observer created now reports its first size in the same frame, after the existing ones.
+      if (scheduler || computedViewportRef.current === viewportSize()) return
+      scheduler = new ResizeObserver(() => {
+        scheduler?.disconnect()
+        scheduler = undefined
+        // Without both elements there is no position to update.
+        if (!floatingElementRef.current || !anchorElementRef.current) return
+        if (computedViewportRef.current !== viewportSize()) update()
       })
+      scheduler.observe(document.documentElement)
     }
     // eslint-disable-next-line github/prefer-observers -- the observers do not fire for every viewport size change
     window.addEventListener('resize', handleResize)
     return () => {
       window.removeEventListener('resize', handleResize)
-      if (frame !== undefined) cancelAnimationFrame(frame)
+      scheduler?.disconnect()
     }
   }, [enabled, floatingElementRef, anchorElementRef])
 

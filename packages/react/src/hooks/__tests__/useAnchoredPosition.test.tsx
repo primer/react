@@ -199,7 +199,7 @@ const Fixture = ({
     onPositionChange,
   })
   return (
-    <div style={{position: 'relative', display: 'flow-root'}}>
+    <div data-testid="wrapper" data-top={position?.top} style={{position: 'relative', display: 'flow-root'}}>
       <div data-testid="spacer" style={{height: 0}} />
       <div
         data-testid="anchor"
@@ -499,6 +499,38 @@ describe('re-render behavior', () => {
     expect(errors).toEqual([])
   })
 
+  it('clears the position and notifies once when the floating element is removed', async () => {
+    const {rerender, onPositionChange, onCommit} = await renderSettled({})
+    await nextFrames(5)
+    onPositionChange.mockClear()
+
+    rerender(<Harness floatingMounted={false} onPositionChange={onPositionChange} onCommit={onCommit} />)
+    await expect.poll(() => onPositionChange.mock.calls.length).toBe(1)
+    await nextFrames(5)
+
+    expect(onPositionChange.mock.calls).toEqual([[undefined]])
+    expect(page.getByTestId('wrapper').element().getAttribute('data-top')).toBeNull()
+  })
+
+  it('keeps the gap to the anchor while the viewport height changes continuously', async () => {
+    await page.viewport(1000, 800)
+    await renderSettled({side: 'outside-top', anchorStyle: {position: 'fixed', bottom: 20, marginTop: 0}})
+    const anchor = page.getByTestId('anchor').element()
+    const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
+    await expect.poll(gap).toBe(4)
+
+    const gaps: number[] = []
+    for (let height = 790; height >= 600; height -= 10) {
+      await page.viewport(1000, height)
+      await nextFrames(1)
+      gaps.push(gap())
+    }
+
+    // The position follows within a frame of each step rather than once the resizing stops.
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(-6)
+    await expect.poll(gap).toBe(4)
+  })
+
   it('keeps following a replacement floating element that renders at the same position', async () => {
     const {rerender, onPositionChange, onCommit} = await renderSettled({
       side: 'outside-top',
@@ -508,6 +540,7 @@ describe('re-render behavior', () => {
     const anchor = page.getByTestId('anchor').element()
     const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
     const first = getFloating()
+    await nextFrames(5)
 
     rerender(
       <Harness
@@ -519,9 +552,12 @@ describe('re-render behavior', () => {
       />,
     )
     expect(getFloating()).not.toBe(first)
+    const callsBefore = onPositionChange.mock.calls.length
     // Lets the observers report the replacement before the new element changes size.
     await nextFrames(5)
     expect(gap()).toBe(4)
+    // Once for the removed element and once for its replacement.
+    expect(onPositionChange.mock.calls.length - callsBefore).toBe(2)
 
     getFloating().style.height = '50px'
     await expect.poll(gap).toBe(4)
