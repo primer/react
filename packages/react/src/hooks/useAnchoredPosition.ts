@@ -2,6 +2,7 @@ import React from 'react'
 import {getAnchoredPosition} from '@primer/behaviors'
 import type {AnchorPosition, PositionSettings} from '@primer/behaviors'
 import {useProvidedRefOrCreate} from './useProvidedRefOrCreate'
+import {useResizeObserver} from './useResizeObserver'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 /**
@@ -23,38 +24,6 @@ function getScrollableAncestors(element: Element): Array<Element | Window> {
   }
   scrollables.push(window)
   return scrollables
-}
-
-// An element observed for size changes, with its layout size when the observer last reported.
-type SizeObservation = {observer: ResizeObserver; element: Element | null; size?: string}
-
-// The border box size from layout. Unlike getBoundingClientRect, transforms do not change it, and neither do they fire the observer.
-function layoutSize(element: Element) {
-  return element instanceof HTMLElement ? `${element.offsetWidth}x${element.offsetHeight}` : undefined
-}
-
-function createSizeObservation(onResize: () => void): SizeObservation {
-  const observation: SizeObservation = {
-    element: null,
-    observer: new ResizeObserver(() => {
-      if (observation.element) observation.size = layoutSize(observation.element)
-      onResize()
-    }),
-  }
-  return observation
-}
-
-function observeSize(observation: SizeObservation, element: Element | null) {
-  if (observation.element === element) return
-  if (observation.element) observation.observer.unobserve(observation.element)
-  observation.element = element
-  observation.size = undefined
-  if (element) observation.observer.observe(element, {box: 'border-box'})
-}
-
-// Whether the observer has a change to its element's size still to report.
-function hasPendingResize(observation: SizeObservation | undefined) {
-  return !!observation?.element && layoutSize(observation.element) !== observation.size
 }
 
 function viewportSize() {
@@ -254,56 +223,61 @@ export function useAnchoredPosition(
     }
   }, [updatePosition])
 
-  // Watches the document element, so content above the anchor that shifts it is picked up even though no scroll event fires.
-  const documentObservationRef = React.useRef<SizeObservation | undefined>(undefined)
-  useLayoutEffect(() => {
-    if (!enabled || typeof ResizeObserver !== 'function') return
-    const observation = createSizeObservation(() => latestUpdatePositionRef.current?.())
-    observeSize(observation, document.documentElement)
-    documentObservationRef.current = observation
-    return () => {
-      observation.observer.disconnect()
-      documentObservationRef.current = undefined
-    }
-  }, [enabled])
+  useResizeObserver(updatePosition, undefined, [], enabled) // watches for changes in window size
 
   // Watches for changes in floating element size. The ref still holds a replaced element during render, and an
   // unchanged position does not render again, so the observed element is checked after every commit instead.
-  const floatingObservationRef = React.useRef<SizeObservation | undefined>(undefined)
+  const floatingObserverRef = React.useRef<{observer: ResizeObserver; element: Element | null} | undefined>(undefined)
   useLayoutEffect(() => {
     if (!enabled || typeof ResizeObserver !== 'function') return
-    const observation = createSizeObservation(() => latestUpdatePositionRef.current?.())
-    floatingObservationRef.current = observation
+    const observation = {observer: new ResizeObserver(() => latestUpdatePositionRef.current?.()), element: null}
+    floatingObserverRef.current = observation
     return () => {
       observation.observer.disconnect()
-      floatingObservationRef.current = undefined
+      floatingObserverRef.current = undefined
     }
   }, [enabled])
   useLayoutEffect(() => {
-    if (floatingObservationRef.current) observeSize(floatingObservationRef.current, floatingElementRef.current)
+    const observation = floatingObserverRef.current
+    const element = floatingElementRef.current
+    if (!observation || observation.element === element) return
+    if (observation.element) observation.observer.unobserve(observation.element)
+    observation.element = element
+    if (element) observation.observer.observe(element)
   })
 
   // The document element only resizes with the viewport height when the page is as tall as the viewport,
   // so listen for window resizes to reposition on viewport changes.
   React.useEffect(() => {
     if (!enabled) return
+    let frame: number | undefined
+    const recomputeIfMissed = () => {
+      frame = undefined
+      if (computedViewportRef.current !== viewportSize()) updatePosition()
+    }
     const handleResize = (event: Event) => {
-      // A viewport change that resizes an observed element is also reported by its observer, before or after
-      // this event. Recomputing for both would call onPositionChange twice, and the second call would report a
-      // side that had just flipped. A dispatched event is an explicit request that no observer reports.
-      if (
-        event.isTrusted &&
-        (computedViewportRef.current === viewportSize() ||
-          hasPendingResize(documentObservationRef.current) ||
-          hasPendingResize(floatingObservationRef.current))
-      ) {
+      // A dispatched event is an explicit request that no observer reports.
+      if (!event.isTrusted) {
+        updatePosition()
         return
       }
-      updatePosition()
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      frame = undefined
+      // A viewport change that resizes an observed element is also reported by its observer, before or after this
+      // event. Recomputing for both would call onPositionChange twice, and the second call would report a side that
+      // had just flipped. So recompute only if nothing has at this viewport size once this frame's observers have
+      // reported. They report after its animation frame callbacks, so the check waits for the next frame's.
+      if (computedViewportRef.current === viewportSize()) return
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(recomputeIfMissed)
+      })
     }
     // eslint-disable-next-line github/prefer-observers -- the observers do not fire for every viewport size change
     window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      if (frame !== undefined) cancelAnimationFrame(frame)
+    }
   }, [enabled, updatePosition])
 
   // Caches the scrollable-ancestor walk (which calls getComputedStyle on every

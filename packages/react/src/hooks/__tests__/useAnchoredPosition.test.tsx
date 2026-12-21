@@ -2,7 +2,7 @@ import {render, waitFor, act} from '@testing-library/react'
 import {it, expect, vi, describe, beforeEach, afterEach} from 'vitest'
 import {page} from 'vitest/browser'
 import React, {startTransition} from 'react'
-import {flushSync} from 'react-dom'
+import {createPortal, flushSync} from 'react-dom'
 import type {ProfilerOnRenderCallback} from 'react'
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {useAnchoredPosition} from '../../hooks/useAnchoredPosition'
@@ -303,6 +303,53 @@ describe('re-render behavior', () => {
     await expect.poll(() => Number(readTop())).toBe(topBefore + 100)
   })
 
+  it('repositions when document padding shifts the anchor without resizing the document border box', async () => {
+    const root = document.documentElement
+    // Positioned at the top of the page, so document padding moves the anchor but not the overlay's containing block.
+    const layer = document.createElement('div')
+    layer.style.position = 'absolute'
+    layer.style.top = '0'
+    layer.style.left = '0'
+    const PortalFixture = () => {
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef})
+      return (
+        <>
+          <div ref={anchorElementRef} style={{marginTop: 100, width: 100, height: 20}} />
+          {createPortal(
+            <div
+              data-testid="floating"
+              ref={floatingElementRef}
+              data-top={position?.top}
+              style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 50}}
+            />,
+            layer,
+          )}
+        </>
+      )
+    }
+    document.body.append(layer)
+    root.style.boxSizing = 'border-box'
+    root.style.height = '2000px'
+    try {
+      const {unmount} = render(<PortalFixture />)
+      await expect.poll(readTop).not.toBeNull()
+      await nextFrames(5)
+      const topBefore = Number(readTop())
+
+      root.style.paddingTop = '40px'
+
+      await expect.poll(() => Number(readTop())).toBe(topBefore + 40)
+      unmount()
+    } finally {
+      layer.remove()
+      root.style.boxSizing = ''
+      root.style.height = ''
+      root.style.paddingTop = ''
+    }
+  })
+
   it('repositions when the floating element size changes', async () => {
     await renderSettled({side: 'outside-top'})
     const topBefore = Number(readTop())
@@ -350,20 +397,27 @@ describe('re-render behavior', () => {
     expect(onPositionChange.mock.calls.length - callsBefore).toBe(1)
   })
 
-  it('recomputes once when a viewport change resizes the floating element but not the document', async () => {
-    await page.viewport(1000, 800)
-    const {onPositionChange} = await renderSettled({})
-    getFloating().style.height = '20vh'
-    await expect.poll(() => getFloating().offsetHeight).toBe(160)
-    await nextFrames(5)
-    const callsBefore = onPositionChange.mock.calls.length
+  it.each([
+    {change: 'by whole pixels', height: '20vh', viewportHeight: 600, floatingHeight: 120},
+    // The rounded offsetHeight stays at 80
+    {change: 'by a fraction of a pixel', height: '10vh', viewportHeight: 799, floatingHeight: 79.9},
+  ])(
+    'recomputes once when a viewport change resizes the floating element $change but not the document',
+    async ({height, viewportHeight, floatingHeight}) => {
+      await page.viewport(1000, 800)
+      const {onPositionChange} = await renderSettled({})
+      getFloating().style.height = height
+      await expect.poll(() => getFloating().getBoundingClientRect().height).toBeGreaterThan(50)
+      await nextFrames(5)
+      const callsBefore = onPositionChange.mock.calls.length
 
-    await page.viewport(1000, 600)
+      await page.viewport(1000, viewportHeight)
 
-    await expect.poll(() => getFloating().offsetHeight).toBe(120)
-    await nextFrames(5)
-    expect(onPositionChange.mock.calls.length - callsBefore).toBe(1)
-  })
+      await expect.poll(() => getFloating().getBoundingClientRect().height).toBeCloseTo(floatingHeight, 1)
+      await nextFrames(5)
+      expect(onPositionChange.mock.calls.length - callsBefore).toBe(1)
+    },
+  )
 
   it('keeps following a replacement floating element that renders at the same position', async () => {
     const {rerender, onPositionChange, onCommit} = await renderSettled({
