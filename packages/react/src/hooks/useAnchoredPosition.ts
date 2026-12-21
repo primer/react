@@ -119,9 +119,21 @@ export function useAnchoredPosition(
     return false
   }
 
+  const floatingObserverRef = React.useRef<{observer: ResizeObserver; element: Element | null} | undefined>(undefined)
+  const observeFloatingElement = () => {
+    const observation = floatingObserverRef.current
+    const element = floatingElementRef.current
+    if (!observation || observation.element === element) return
+    if (observation.element) observation.observer.unobserve(observation.element)
+    observation.element = element
+    if (element) observation.observer.observe(element)
+  }
+
   const updatePosition = React.useCallback(
     () => {
       if (!enabled) return
+      // A child can replace the floating element without rendering this component, so no commit re-targets it.
+      observeFloatingElement()
       // A restore scheduled while pinned must not undo the height once pinning is turned off.
       if (!settings?.pinPosition) cancelPinFrame()
       // Captured before the ref is updated below: state updaters can run later, during render.
@@ -226,8 +238,7 @@ export function useAnchoredPosition(
   useResizeObserver(updatePosition, undefined, [], enabled) // watches for changes in window size
 
   // Watches for changes in floating element size. The ref still holds a replaced element during render, and an
-  // unchanged position does not render again, so the observed element is checked after every commit instead.
-  const floatingObserverRef = React.useRef<{observer: ResizeObserver; element: Element | null} | undefined>(undefined)
+  // unchanged position does not render again, so the observed element is checked after every commit and recompute.
   useLayoutEffect(() => {
     if (!enabled || typeof ResizeObserver !== 'function') return
     const observation = {observer: new ResizeObserver(() => latestUpdatePositionRef.current?.()), element: null}
@@ -237,14 +248,7 @@ export function useAnchoredPosition(
       floatingObserverRef.current = undefined
     }
   }, [enabled])
-  useLayoutEffect(() => {
-    const observation = floatingObserverRef.current
-    const element = floatingElementRef.current
-    if (!observation || observation.element === element) return
-    if (observation.element) observation.observer.unobserve(observation.element)
-    observation.element = element
-    if (element) observation.observer.observe(element)
-  })
+  useLayoutEffect(observeFloatingElement)
 
   // The document element only resizes with the viewport height when the page is as tall as the viewport,
   // so listen for window resizes to reposition on viewport changes.
@@ -255,6 +259,8 @@ export function useAnchoredPosition(
     const update = () => latestUpdatePositionRef.current?.()
     const recomputeIfMissed = () => {
       frame = undefined
+      // Without both elements there is no position to update.
+      if (!floatingElementRef.current || !anchorElementRef.current) return
       if (computedViewportRef.current !== viewportSize()) update()
     }
     const handleResize = (event: Event) => {
@@ -280,7 +286,7 @@ export function useAnchoredPosition(
       window.removeEventListener('resize', handleResize)
       if (frame !== undefined) cancelAnimationFrame(frame)
     }
-  }, [enabled])
+  }, [enabled, floatingElementRef, anchorElementRef])
 
   // Caches the scrollable-ancestor walk (which calls getComputedStyle on every
   // ancestor) keyed by the anchor element, so the scroll-listener effect below can
