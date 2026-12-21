@@ -39,14 +39,14 @@ on:
     types: [completed]
   status:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions: {}
 
 env:
-  WAIVER_LABEL: "code owner review: waived"
-  RISK_LABEL: "merge-risk: low"
+  WAIVER_LABEL: 'code owner review: waived'
+  RISK_LABEL: 'merge-risk: low'
   WAIVER_TEAM: engineer-reviewers
   WAIVER_CONTEXT: low-risk-merge
 
