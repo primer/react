@@ -194,9 +194,9 @@ export const DialogPopup = forwardRenderPart<'div', DialogPopupOwnProps, DialogR
       <DialogPopupContext.Provider value={popupContext}>
         <DialogContext.Provider value={legacyContext}>
           <DialogFrame
-            aria-labelledby={labelledBy}
-            aria-describedby={descriptionId}
             {...props}
+            aria-labelledby={labelledBy}
+            aria-describedby={props['aria-describedby'] ?? descriptionId}
             ref={ref}
             className={clsx(classes.Popup, className)}
             returnFocusRef={returnFocusRef ?? triggerRef}
@@ -268,8 +268,8 @@ export const DialogTitle = forwardRenderPart<'h1', object, DialogRenderProps, Di
   const ref = useMergedRefs(forwardedRef, useRegisteredId<HTMLHeadingElement>(popup?.setTitleId))
   return (
     <RenderPart
-      id={legacy?.dialogLabelId}
       {...props}
+      id={props.id ?? legacy?.dialogLabelId}
       ref={ref}
       className={clsx(stableClasses.Title, popup && classes.Title, className)}
       partOptions={{name: 'Dialog.Title', as: Component, render, state: {open: true}}}
@@ -296,8 +296,8 @@ export const DialogDescription = forwardRenderPart<'p', object, DialogRenderProp
     const ref = useMergedRefs(forwardedRef, useRegisteredId<HTMLParagraphElement>(setDescriptionId))
     return (
       <RenderPart
-        id={descriptionId}
         {...props}
+        id={props.id ?? descriptionId}
         ref={ref}
         className={clsx(stableClasses.Subtitle, classes.Description, className)}
         partOptions={{name: 'Dialog.Description', as: Component, render, state: {open: true}}}
@@ -321,9 +321,10 @@ export const DialogBody = forwardRenderPart<'div', object, DialogRenderProps, Di
   const ref = useMergedRefs(forwardedRef, bodyRef)
   // Inside the configured Dialog, its own scrollable region wraps the body.
   const hasOverflow = useOverflow(bodyRef) && popup !== null
+  const name = useRegionName(bodyRef, hasOverflow ? popup.name : undefined)
   return (
     <RenderPart
-      {...(hasOverflow ? {role: 'region', tabIndex: 0, ...popup.name} : {})}
+      {...(hasOverflow ? {role: 'region', tabIndex: 0, ...name} : {})}
       {...props}
       ref={ref}
       className={clsx(stableClasses.Body, popup && stableClasses.DialogOverflowWrapper, className)}
@@ -451,13 +452,45 @@ export const DialogClose = forwardRenderPart<'button', object, DialogCloseRender
  * Reports the rendered element's ID, including IDs a `render` target sets, and keeps it current when it changes.
  */
 function useRegisteredId<T extends HTMLElement>(setId: ((id: string | undefined) => void) | undefined) {
-  const elementRef = useRef<T | null>(null)
+  const [element, setElement] = useState<T | null>(null)
   useIsomorphicLayoutEffect(() => {
-    setId?.(elementRef.current?.id || undefined)
-  })
-  useIsomorphicLayoutEffect(() => () => setId?.(undefined), [setId])
-  return elementRef
+    if (!setId || !element) return
+    const report = () => setId(element.id || undefined)
+    report()
+    const observer = new MutationObserver(report)
+    observer.observe(element, {attributes: true, attributeFilter: ['id']})
+    return () => {
+      observer.disconnect()
+      setId(undefined)
+    }
+  }, [element, setId])
+  return setElement
 }
+
+/**
+ * The popup's name for the scrolling region. Falls back to the rendered dialog's label when a `render` target names it.
+ */
+function useRegionName(bodyRef: React.RefObject<HTMLElement | null>, popupName: RegionName | undefined) {
+  const [renderedName, setRenderedName] = useState<RegionName>({})
+  const needsFallback = popupName !== undefined && !popupName['aria-label'] && !popupName['aria-labelledby']
+  useIsomorphicLayoutEffect(() => {
+    if (!needsFallback) return
+    const dialog = bodyRef.current?.closest('[aria-modal]')
+    if (!dialog) return
+    const report = () =>
+      setRenderedName({
+        'aria-label': dialog.getAttribute('aria-label') ?? undefined,
+        'aria-labelledby': dialog.getAttribute('aria-labelledby') ?? undefined,
+      })
+    report()
+    const observer = new MutationObserver(report)
+    observer.observe(dialog, {attributes: true, attributeFilter: ['aria-label', 'aria-labelledby']})
+    return () => observer.disconnect()
+  }, [needsFallback, bodyRef])
+  return needsFallback ? renderedName : popupName
+}
+
+type RegionName = {'aria-label'?: string; 'aria-labelledby'?: string}
 
 function isDisabled(element: HTMLElement) {
   return (element instanceof HTMLButtonElement && element.disabled) || element.getAttribute('aria-disabled') === 'true'

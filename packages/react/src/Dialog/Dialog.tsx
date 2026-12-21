@@ -434,13 +434,19 @@ const Buttons: React.FC<
 
 export type DialogCloseButtonProps = Omit<React.ComponentPropsWithoutRef<'button'>, 'children' | 'onClick'> & {
   /**
+   * Ignored. The close button always renders its icon.
+   * @private
+   */
+  children?: React.ReactNode
+
+  /**
    * Callback for closing the Dialog
    */
   onClose: () => void
 }
 
 const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function CloseButton(
-  {onClose, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest},
+  {onClose, children: _children, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest},
   forwardedRef,
 ) {
   const labelProps = ariaLabelledBy ? {'aria-labelledby': ariaLabelledBy} : {'aria-label': ariaLabel ?? 'Close'}

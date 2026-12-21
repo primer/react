@@ -1,7 +1,7 @@
 import preview from '../../../.storybook/preview'
 import React, {Suspense, useState} from 'react'
 import {action} from 'storybook/actions'
-import {expect} from 'storybook/test'
+import {expect, screen} from 'storybook/test'
 import {GearIcon} from '@primer/octicons-react'
 import {Button, IconButton} from '../../Button'
 import FormControl from '../../FormControl'
@@ -56,7 +56,7 @@ export const FormAcrossBodyAndFooter = meta.story({
   },
   play: async ({canvas, userEvent}) => {
     await userEvent.click(canvas.getByRole('button', {name: 'Rename session'}))
-    const dialog = await canvas.findByRole('dialog', {}, {container: document.body})
+    const dialog = await screen.findByRole('dialog')
     await expect(dialog).toHaveAccessibleName('Rename session')
     await expect(dialog).toHaveAccessibleDescription('Collaborators see the new name.')
   },

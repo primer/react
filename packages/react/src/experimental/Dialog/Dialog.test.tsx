@@ -317,4 +317,68 @@ describe('Dialog parts', () => {
     expect(popup).toHaveAttribute('role', 'dialog')
     expect(popup).toHaveAttribute('data-component', 'Dialog.Popup')
   })
+
+  it('keeps the popup named and described when consumers pass undefined or a render target changes its ID', async () => {
+    const SelfRenamingTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(
+      function SelfRenamingTitle(props, ref) {
+        const [renamed, setRenamed] = React.useState(false)
+        return (
+          <h2 {...props} ref={ref} id={renamed ? 'renamed-title' : 'first-title'}>
+            <button type="button" onClick={() => setRenamed(true)}>
+              Rename title
+            </button>
+          </h2>
+        )
+      },
+    )
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup aria-labelledby={undefined} aria-describedby={undefined}>
+          <Dialog.Title id={undefined} render={props => <SelfRenamingTitle {...props} />} />
+          <Dialog.Description id={undefined}>Description</Dialog.Description>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    const dialog = page.getByRole('dialog')
+    await expect.element(dialog).toHaveAttribute('aria-labelledby', 'first-title')
+    await expect.element(dialog).toHaveAccessibleDescription('Description')
+
+    await userEvent.click(page.getByRole('button', {name: 'Rename title'}))
+    await expect.element(dialog).toHaveAttribute('aria-labelledby', 'renamed-title')
+  })
+
+  it('names an overflowing body from a popup named by its render target', async () => {
+    function RenderNamedDialog() {
+      const [label, setLabel] = React.useState('Settings')
+      return (
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup render={<section aria-label={label} />}>
+            <Dialog.Body style={{height: 50}}>
+              <button type="button" onClick={() => setLabel('Preferences')}>
+                Rename
+              </button>
+              <div style={{height: 500}}>Tall content</div>
+            </Dialog.Body>
+          </Dialog.Popup>
+        </Dialog.Root>
+      )
+    }
+    const {unmount} = render(<RenderNamedDialog />)
+    await expect.element(page.getByRole('region', {name: 'Settings'})).toBeInTheDocument()
+    await userEvent.click(page.getByRole('button', {name: 'Rename'}))
+    await expect.element(page.getByRole('region', {name: 'Preferences'})).toBeInTheDocument()
+    unmount()
+
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup render={<section aria-labelledby="custom-heading" />}>
+          <h2 id="custom-heading">Custom heading</h2>
+          <Dialog.Body style={{height: 50}}>
+            <div style={{height: 500}}>Tall content</div>
+          </Dialog.Body>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    await expect.element(page.getByRole('region', {name: 'Custom heading'})).toBeInTheDocument()
+  })
 })
