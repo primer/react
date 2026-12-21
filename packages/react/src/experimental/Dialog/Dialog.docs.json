@@ -1,0 +1,328 @@
+{
+  "id": "dialog_experimental",
+  "name": "Dialog",
+  "status": "draft",
+  "a11yReviewed": false,
+  "importPath": "@primer/react/experimental",
+  "stories": [
+    {
+      "id": "experimental-components-dialog--default"
+    },
+    {
+      "id": "experimental-components-dialog--default-with-parts"
+    },
+    {
+      "id": "experimental-components-dialog-features--form-across-body-and-footer"
+    },
+    {
+      "id": "experimental-components-dialog-features--suspended-content"
+    },
+    {
+      "id": "experimental-components-dialog-features--tooltip-on-trigger"
+    }
+  ],
+  "passthrough": {
+    "element": "div",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div"
+  },
+  "props": [
+    {
+      "name": "title",
+      "derive": true
+    },
+    {
+      "name": "subtitle",
+      "derive": true
+    },
+    {
+      "name": "renderHeader",
+      "derive": true
+    },
+    {
+      "name": "renderBody",
+      "derive": true
+    },
+    {
+      "name": "renderFooter",
+      "derive": true
+    },
+    {
+      "name": "footerButtons",
+      "derive": true
+    },
+    {
+      "name": "onClose",
+      "derive": true
+    },
+    {
+      "name": "role",
+      "derive": true
+    },
+    {
+      "name": "width",
+      "derive": true
+    },
+    {
+      "name": "height",
+      "derive": true
+    },
+    {
+      "name": "returnFocusRef",
+      "derive": true
+    },
+    {
+      "name": "initialFocusRef",
+      "derive": true
+    },
+    {
+      "name": "position",
+      "derive": true
+    },
+    {
+      "name": "align",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "style",
+      "derive": true
+    },
+    {
+      "name": "data-component",
+      "derive": true
+    }
+  ],
+  "subcomponents": [
+    {
+      "name": "Dialog.Root",
+      "props": [
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "open",
+          "derive": true
+        },
+        {
+          "name": "defaultOpen",
+          "derive": true
+        },
+        {
+          "name": "onOpenChange",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Trigger",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Popup",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        },
+        {
+          "name": "role",
+          "derive": true
+        },
+        {
+          "name": "width",
+          "derive": true
+        },
+        {
+          "name": "height",
+          "derive": true
+        },
+        {
+          "name": "position",
+          "derive": true
+        },
+        {
+          "name": "align",
+          "derive": true
+        },
+        {
+          "name": "initialFocusRef",
+          "derive": true
+        },
+        {
+          "name": "returnFocusRef",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Header",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Title",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Description",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Body",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Footer",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Actions",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Close",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Subtitle",
+      "props": []
+    },
+    {
+      "name": "Dialog.Buttons",
+      "props": [
+        {
+          "name": "buttons",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.CloseButton",
+      "props": [
+        {
+          "name": "onClose",
+          "derive": true
+        }
+      ],
+      "passthrough": {
+        "element": "IconButton",
+        "url": "/react/IconButton"
+      }
+    }
+  ]
+}

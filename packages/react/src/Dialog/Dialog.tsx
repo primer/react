@@ -290,6 +290,12 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   const header = slots.header ?? (renderHeader ?? DefaultHeader)(defaultedProps)
   const body = slots.body ?? (renderBody ?? DefaultBody)({...defaultedProps, children: childrenWithoutSlots})
   const footer = slots.footer ?? (renderFooter ?? DefaultFooter)(defaultedProps)
+  // Only reference the description when the default header or a custom renderer that receives its ID is used.
+  const hasDescription =
+    (!slots.header && Boolean(subtitle || renderHeader)) ||
+    (!slots.body && Boolean(renderBody)) ||
+    (!slots.footer && Boolean(renderFooter))
+  const descriptionId = hasDescription ? dialogDescriptionId : undefined
 
   return (
     <DialogContext.Provider value={contextValue}>
@@ -298,7 +304,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
         ref={forwardedRef}
         // The dialog keeps its own title as its name; consumer descriptions are added to it.
         aria-labelledby={dialogLabelId}
-        aria-describedby={ariaDescribedBy ? `${ariaDescribedBy} ${dialogDescriptionId}` : dialogDescriptionId}
+        aria-describedby={[ariaDescribedBy, descriptionId].filter(Boolean).join(' ') || undefined}
         role={role}
         width={width}
         height={height}

@@ -13,6 +13,7 @@ describe('Dialog', () => {
     render(<Dialog onClose={() => {}}>Pay attention to me</Dialog>)
 
     await expect.element(page.getByRole('dialog')).toBeInTheDocument()
+    expect(page.getByRole('dialog').element()).not.toHaveAttribute('aria-describedby')
   })
 
   it('renders with role "alertdialog" when passed', async () => {
