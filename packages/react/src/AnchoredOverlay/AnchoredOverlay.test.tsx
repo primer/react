@@ -1775,6 +1775,7 @@ describe('AnchoredOverlay trap release', () => {
             {settings.attached ? (
               <div ref={container} key={settings.switched ? 'new' : 'old'}>
                 <button type="button">Inside</button>
+                <button type="button">Next</button>
               </div>
             ) : null}
           </AnchoredOverlay>
@@ -1803,6 +1804,39 @@ describe('AnchoredOverlay trap release', () => {
       const inside = page.getByRole('button', {name: 'Inside'})
       await expect.element(inside).toBeInTheDocument()
       await expect.poll(() => inside.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
+    })
+
+    it('keeps keyboard focus in a container that attaches after opening', async () => {
+      const update = renderCustom({attached: false})
+      await expect.element(page.getByRole('button', {name: 'Before'})).toHaveFocus()
+      update({attached: true})
+      const inside = page.getByRole('button', {name: 'Inside'})
+      const next = page.getByRole('button', {name: 'Next'})
+      await expect.element(inside).toHaveFocus()
+      await userEvent.tab()
+      await expect.element(inside).toHaveFocus()
+      await userEvent.tab({shift: true})
+      await expect.element(inside).toHaveFocus()
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(next).toHaveFocus()
+      await userEvent.tab()
+      await expect.element(next).toHaveFocus()
+      await userEvent.keyboard('{ArrowUp}')
+      await expect.element(inside).toHaveFocus()
+      act(() => page.getByRole('button', {name: 'Second'}).element().focus())
+      await expect.element(inside).toHaveFocus()
+    })
+
+    it('keeps keyboard focus in a replaced container', async () => {
+      const update = renderCustom()
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      update({switched: true})
+      await expect.element(inside).toHaveFocus()
+      await userEvent.tab()
+      await expect.element(inside).toHaveFocus()
+      await userEvent.tab({shift: true})
+      await expect.element(inside).toHaveFocus()
     })
 
     it('keeps the release when the container is replaced as the trap is disabled', async () => {

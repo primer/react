@@ -546,6 +546,21 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     },
     [trapGeneration],
   )
+  // A trap that starts on content added after opening can focus it before the focus zone registers it. The zone then
+  // resets its own current element to tabindex -1, leaving the trap without a tabbable target.
+  const rovingTrap = trapEnabled && !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantControl
+  useEffect(() => {
+    const focused = document.activeElement
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
+    if (!trapGeneration || !rovingTrap || !(focused instanceof HTMLElement)) return
+    if (!latestTrapContainerRef.current.current?.contains(focused) || focused.getAttribute('tabindex') === '-1') return
+    queueMicrotask(() => {
+      if (document.activeElement === focused && focused.getAttribute('tabindex') === '-1') {
+        focused.setAttribute('tabindex', '0')
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only when the trap starts on a new container.
+  }, [trapGeneration])
   // An allowed outside click releases the active trap, whoever handles it, unless the overlay ignores or cancels it.
   useOnOutsideClick({
     containerRef: trapContainerRef as React.RefObject<HTMLDivElement | null>,
