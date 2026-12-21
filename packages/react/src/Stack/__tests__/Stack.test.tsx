@@ -80,6 +80,25 @@ describe('Stack', () => {
       await expect.element(page.getByTestId('responsive')).toHaveAttribute('data-align-regular', 'center')
       await expect.element(page.getByTestId('responsive')).toHaveAttribute('data-align-wide', 'end')
     })
+
+    it.each([
+      {align: {narrow: 'start', regular: 'stretch'}, from: 600, to: 1000},
+      {align: {narrow: 'start', wide: 'stretch'}, from: 1000, to: 1500},
+    ] as const)('should switch from `start` to `stretch` at $to px', async ({align, from, to}) => {
+      const viewport = {width: window.innerWidth, height: window.innerHeight}
+      render(<Stack data-testid="stack" align={align} />)
+      const stack = page.getByTestId('stack')
+
+      try {
+        await page.viewport(from, 600)
+        await expect.element(stack).toHaveStyle({alignItems: 'flex-start'})
+
+        await page.viewport(to, 600)
+        await expect.element(stack).toHaveStyle({alignItems: 'stretch'})
+      } finally {
+        await page.viewport(viewport.width, viewport.height)
+      }
+    })
   })
 
   describe('direction', () => {
