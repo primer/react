@@ -199,7 +199,7 @@ const Fixture = ({
     onPositionChange,
   })
   return (
-    <div style={{position: 'relative', display: 'flow-root'}}>
+    <div data-testid="wrapper" data-top={position?.top} style={{position: 'relative', display: 'flow-root'}}>
       <div data-testid="spacer" style={{height: 0}} />
       <div
         data-testid="anchor"
@@ -232,6 +232,32 @@ const getFloating = () => page.getByTestId('floating').element() as HTMLElement
 const getSpacer = () => page.getByTestId('spacer').element() as HTMLElement
 const readTop = () => getFloating().getAttribute('data-top')
 const readLeft = () => getFloating().getAttribute('data-left')
+// Calls the document observer's callback directly, so a recompute can run at a chosen priority.
+const captureDocumentObserver = () => {
+  let recompute = () => {}
+  const NativeObserver = window.ResizeObserver
+  vi.spyOn(window, 'ResizeObserver').mockImplementation(
+    class extends NativeObserver {
+      callback: ResizeObserverCallback
+      constructor(callback: ResizeObserverCallback) {
+        super(callback)
+        this.callback = callback
+      }
+      observe(target: Element, options?: ResizeObserverOptions) {
+        if (target === document.documentElement && !this.observedDocument) {
+          this.observedDocument = true
+          recompute = () => this.callback([], this)
+        }
+        super.observe(target, options)
+      }
+      observedDocument = false
+    },
+  )
+  onTestFinished(() => {
+    vi.restoreAllMocks()
+  })
+  return () => recompute()
+}
 const nextFrames = async (count: number) => {
   for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame)
 }
@@ -499,6 +525,84 @@ describe('re-render behavior', () => {
     expect(errors).toEqual([])
   })
 
+  it('clears the position and notifies once when the floating element is removed', async () => {
+    const {rerender, onPositionChange, onCommit} = await renderSettled({})
+    await nextFrames(5)
+    onPositionChange.mockClear()
+
+    rerender(<Harness floatingMounted={false} onPositionChange={onPositionChange} onCommit={onCommit} />)
+    await expect.poll(() => onPositionChange.mock.calls.length).toBe(1)
+    await nextFrames(5)
+
+    expect(onPositionChange.mock.calls).toEqual([[undefined]])
+    expect(page.getByTestId('wrapper').element().getAttribute('data-top')).toBeNull()
+  })
+
+  it('keeps the gap to the anchor while the viewport height changes continuously', async () => {
+    await page.viewport(1000, 800)
+    await renderSettled({side: 'outside-top', anchorStyle: {position: 'fixed', bottom: 20, marginTop: 0}})
+    const anchor = page.getByTestId('anchor').element()
+    const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
+    await expect.poll(gap).toBe(4)
+
+    const gaps: number[] = []
+    for (let height = 790; height >= 600; height -= 10) {
+      await page.viewport(1000, height)
+      await nextFrames(1)
+      gaps.push(gap())
+    }
+
+    // The position follows within a frame of each step rather than once the resizing stops.
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(-6)
+    await expect.poll(gap).toBe(4)
+  })
+
+  it('reports a burst of floating element replacements like a single one', async () => {
+    const {rerender, onPositionChange, onCommit} = await renderSettled({floatingKey: 'key-0'})
+    await nextFrames(5)
+    const callsBefore = onPositionChange.mock.calls.length
+
+    for (let i = 1; i <= 20; i++) {
+      flushSync(() => {
+        rerender(<Harness floatingKey={`key-${i}`} onPositionChange={onPositionChange} onCommit={onCommit} />)
+      })
+    }
+    await nextFrames(5)
+
+    // Once for the removed element that was observed and once for the last replacement, as for a single replacement.
+    expect(onPositionChange.mock.calls.length - callsBefore).toBe(2)
+  })
+
+  it('stops observing a removed floating element that reports no removal', async () => {
+    const observed = new Map<ResizeObserver, Set<Element>>()
+    const NativeObserver = window.ResizeObserver
+    vi.spyOn(window, 'ResizeObserver').mockImplementation(
+      class extends NativeObserver {
+        observe(target: Element, options?: ResizeObserverOptions) {
+          observed.set(this, (observed.get(this) ?? new Set()).add(target))
+          super.observe(target, options)
+        }
+        disconnect() {
+          observed.delete(this)
+          super.disconnect()
+        }
+      },
+    )
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    const {rerender, onPositionChange, onCommit} = await renderSettled({floatingKey: 'first'})
+    // A zero-sized element reports nothing when it is removed.
+    getFloating().style.display = 'none'
+    await nextFrames(5)
+    const first = getFloating()
+
+    rerender(<Harness floatingKey="second" onPositionChange={onPositionChange} onCommit={onCommit} />)
+    await nextFrames(5)
+
+    expect([...observed.values()].some(targets => targets.has(first))).toBe(false)
+  })
+
   it('keeps following a replacement floating element that renders at the same position', async () => {
     const {rerender, onPositionChange, onCommit} = await renderSettled({
       side: 'outside-top',
@@ -508,6 +612,7 @@ describe('re-render behavior', () => {
     const anchor = page.getByTestId('anchor').element()
     const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
     const first = getFloating()
+    await nextFrames(5)
 
     rerender(
       <Harness
@@ -519,9 +624,12 @@ describe('re-render behavior', () => {
       />,
     )
     expect(getFloating()).not.toBe(first)
+    const callsBefore = onPositionChange.mock.calls.length
     // Lets the observers report the replacement before the new element changes size.
     await nextFrames(5)
     expect(gap()).toBe(4)
+    // Once for the removed element and once for its replacement.
+    expect(onPositionChange.mock.calls.length - callsBefore).toBe(2)
 
     getFloating().style.height = '50px'
     await expect.poll(gap).toBe(4)
@@ -530,7 +638,13 @@ describe('re-render behavior', () => {
     await expect.poll(gap).toBe(4)
   })
 
-  it('applies an urgent recompute while a transition that computed the same position is suspended', async () => {
+  const renderSuspending = async ({
+    containerHeight,
+    floatingHeight,
+  }: {
+    containerHeight: number
+    floatingHeight: number
+  }) => {
     let resolved = false
     let release = () => {}
     const pending = new Promise<void>(resolve => {
@@ -545,6 +659,7 @@ describe('re-render behavior', () => {
     }
     let setSuspended: (suspended: boolean) => void = () => {}
     const onPositionChange = vi.fn()
+    const recompute = captureDocumentObserver()
     const SuspendingFixture = () => {
       const [suspended, setSuspendedState] = React.useState(false)
       React.useEffect(() => {
@@ -555,7 +670,7 @@ describe('re-render behavior', () => {
       const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
       // A fixed-height container keeps the document size unchanged when the anchor moves.
       return (
-        <div style={{position: 'relative', height: 400}}>
+        <div style={{position: 'relative', height: containerHeight}}>
           <div
             data-testid="anchor"
             ref={anchorElementRef}
@@ -564,7 +679,7 @@ describe('re-render behavior', () => {
           <div
             data-testid="floating"
             ref={floatingElementRef}
-            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 50}}
+            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: floatingHeight}}
           />
           <Suspends active={suspended} />
         </div>
@@ -576,34 +691,133 @@ describe('re-render behavior', () => {
         <SuspendingFixture />
       </React.Suspense>,
     )
-    const renderedTop = () => getFloating().offsetTop
-    await expect.poll(renderedTop).toBe(124)
+    await expect.poll(() => getFloating().offsetTop).toBe(124)
     await nextFrames(5)
-    ;(page.getByTestId('anchor').element() as HTMLElement).style.top = '200px'
-    // The resize is handled inside the transition, which then suspends before committing the new position.
-    act(() => {
+    const anchor = page.getByTestId('anchor').element() as HTMLElement
+    // The recompute runs inside the transition, which then suspends before committing the new position.
+    const recomputeInSuspendedTransition = (anchorTop: number) => {
+      anchor.style.top = `${anchorTop}px`
       startTransition(() => {
         setSuspended(true)
-        window.dispatchEvent(new Event('resize'))
+        recompute()
       })
+    }
+    // Growing the document makes the observer recompute outside the transition.
+    const growDocument = () => {
+      const spacer = document.createElement('div')
+      documentSpacers.push(spacer)
+      spacer.style.height = '1500px'
+      document.body.append(spacer)
+    }
+    const releaseTransition = async () => {
+      await act(async () => {
+        release()
+        await pending
+      })
+    }
+    return {anchor, onPositionChange, recompute, recomputeInSuspendedTransition, growDocument, releaseTransition}
+  }
+
+  it('applies an urgent recompute while a transition that computed the same position is suspended', async () => {
+    const {onPositionChange, recomputeInSuspendedTransition, growDocument, releaseTransition} = await renderSuspending({
+      containerHeight: 400,
+      floatingHeight: 50,
     })
+    const renderedTop = () => getFloating().offsetTop
+    act(() => recomputeInSuspendedTransition(200))
     expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({top: 224}))
     await nextFrames(5)
     expect(renderedTop()).toBe(124)
 
-    // Growing the document makes the observer recompute the same position outside the transition.
-    const spacer = document.createElement('div')
-    documentSpacers.push(spacer)
-    spacer.style.height = '1500px'
-    document.body.append(spacer)
-
+    growDocument()
     await expect.poll(renderedTop).toBe(224)
 
-    await act(async () => {
-      release()
-      await pending
-    })
+    await releaseTransition()
     expect(renderedTop()).toBe(224)
+  })
+
+  it('notifies an urgent same-side recompute while a transition that flipped the side is suspended', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, onPositionChange, recomputeInSuspendedTransition, growDocument} = await renderSuspending({
+      containerHeight: 800,
+      floatingHeight: 100,
+    })
+    // The transition computes a flip above the anchor.
+    act(() => recomputeInSuspendedTransition(750))
+    await nextFrames(5)
+    expect(getFloating().offsetTop).toBe(124)
+    onPositionChange.mockClear()
+
+    // An urgent recompute below the anchor again keeps the committed side, which is a same-side change.
+    anchor.style.top = '100px'
+    growDocument()
+    await expect.poll(() => onPositionChange.mock.calls.length).toBe(1)
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-bottom', top: 124}))
+    await nextFrames(5)
+    expect(onPositionChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('notifies an urgent same-side recompute made in the same turn as a transition that flipped the side', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, onPositionChange, recompute, recomputeInSuspendedTransition} = await renderSuspending({
+      containerHeight: 800,
+      floatingHeight: 100,
+    })
+    onPositionChange.mockClear()
+    act(() => {
+      recomputeInSuspendedTransition(750)
+      anchor.style.top = '100px'
+      recompute()
+    })
+    await nextFrames(5)
+
+    expect(onPositionChange).toHaveBeenCalledTimes(1)
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-bottom', top: 124}))
+    expect(getFloating().offsetTop).toBe(124)
+  })
+
+  it('notifies a same-side recompute from a descendant layout effect during the commit that flips the side', async () => {
+    await page.viewport(1000, 800)
+    const recompute = captureDocumentObserver()
+    // Descendant layout effects run before the hook's own effects in the same commit.
+    const RecomputeOnSideChange = ({side}: {side?: string}) => {
+      React.useLayoutEffect(() => {
+        if (side) recompute()
+      }, [side])
+      return null
+    }
+    const onPositionChange = vi.fn()
+    const Owner = () => {
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
+      return (
+        <div style={{position: 'relative', height: 800}}>
+          <div
+            data-testid="anchor"
+            ref={anchorElementRef}
+            style={{position: 'absolute', top: 100, width: 100, height: 20}}
+          />
+          <div
+            data-testid="floating"
+            ref={floatingElementRef}
+            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 100}}
+          >
+            <RecomputeOnSideChange side={position?.anchorSide} />
+          </div>
+        </div>
+      )
+    }
+    render(<Owner />)
+    await expect.poll(() => getFloating().offsetTop).toBe(124)
+    await nextFrames(5)
+    onPositionChange.mockClear()
+    ;(page.getByTestId('anchor').element() as HTMLElement).style.top = '750px'
+    act(() => recompute())
+    await nextFrames(5)
+
+    expect(onPositionChange).toHaveBeenCalledTimes(1)
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-top'}))
   })
 
   it('restores the pinned height instead of moving when an outside-top overlay shrinks', async () => {
@@ -618,6 +832,7 @@ describe('re-render behavior', () => {
 
   it('keeps the gap to the anchor when a height cap stops the pinned height from being restored', async () => {
     await renderSettled({side: 'outside-top', floatingHeight: 100, pinPosition: true})
+    await nextFrames(5)
     const anchor = page.getByTestId('anchor').element()
     const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
     expect(gap()).toBe(4)
