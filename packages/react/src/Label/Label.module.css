@@ -28,17 +28,6 @@
     &:focus-visible {
       @mixin focusOutline;
     }
-
-    /* stylelint-disable-next-line selector-no-qualifying-type */
-    &:where(:disabled, [aria-disabled='true']) {
-      color: var(--button-invisible-fgColor-disabled);
-      cursor: not-allowed;
-
-      &:hover,
-      &:active {
-        background-color: transparent;
-      }
-    }
   }
 
   &:where([data-size='small']) {
@@ -104,5 +93,18 @@
     color: var(--fgColor-sponsors);
     /* stylelint-disable-next-line primer/colors */
     border-color: var(--bgColor-sponsors-emphasis);
+  }
+
+  /* Keep this after the variant rules: :where() leaves every selector at the
+     same specificity, so the disabled colour only wins by coming last. */
+  /* stylelint-disable-next-line selector-no-qualifying-type */
+  &:where(button):where(:disabled, [aria-disabled='true']) {
+    color: var(--button-invisible-fgColor-disabled);
+    cursor: not-allowed;
+
+    &:hover,
+    &:active {
+      background-color: transparent;
+    }
   }
 }
