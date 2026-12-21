@@ -1,16 +1,16 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import {SkeletonAvatar} from './SkeletonAvatar'
 import AvatarStack from '../AvatarStack'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SkeletonAvatar>}>().meta({
   title: 'Components/Skeleton/SkeletonAvatar/Features',
   component: SkeletonAvatar,
-} as Meta<ComponentProps<typeof SkeletonAvatar>>
+})
 
-export const Square = () => <SkeletonAvatar square />
+export const Square = meta.story(() => <SkeletonAvatar square />)
 
-export const Size = () => (
+export const Size = meta.story(() => (
   <div>
     <SkeletonAvatar size={4} />
     <SkeletonAvatar size={8} />
@@ -25,9 +25,9 @@ export const Size = () => (
     <SkeletonAvatar size={56} />
     <SkeletonAvatar size={64} />
   </div>
-)
+))
 
-export const SizeResponsive = () => (
+export const SizeResponsive = meta.story(() => (
   <div>
     <SkeletonAvatar size={{narrow: 4, regular: 8, wide: 12}} />
     <SkeletonAvatar size={{narrow: 8, regular: 12, wide: 16}} />
@@ -40,13 +40,13 @@ export const SizeResponsive = () => (
     <SkeletonAvatar size={{narrow: 40, regular: 48, wide: 56}} />
     <SkeletonAvatar size={{narrow: 48, regular: 56, wide: 64}} />
   </div>
-)
+))
 
-export const InAStack = () => (
+export const InAStack = meta.story(() => (
   <AvatarStack>
     <SkeletonAvatar />
     <SkeletonAvatar />
     <SkeletonAvatar />
     <SkeletonAvatar />
   </AvatarStack>
-)
+))

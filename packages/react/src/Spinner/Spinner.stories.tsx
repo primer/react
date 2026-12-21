@@ -1,24 +1,23 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Spinner from './Spinner'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Spinner',
   component: Spinner,
-} as Meta<typeof Spinner>
+})
 
-export const Default = () => <Spinner />
+export const Default = meta.story(() => <Spinner />)
 
-export const Playground: StoryFn<typeof Spinner> = args => <Spinner {...args} />
-
-Playground.args = {
-  size: 'medium',
-}
-
-Playground.argTypes = {
-  size: {
-    control: {
-      type: 'radio',
-    },
-    options: ['small', 'medium', 'large'],
+export const Playground = meta.story({
+  args: {
+    size: 'medium',
   },
-}
+  argTypes: {
+    size: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'medium', 'large'],
+    },
+  },
+})

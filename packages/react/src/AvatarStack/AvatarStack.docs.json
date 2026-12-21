@@ -36,45 +36,35 @@
   "props": [
     {
       "name": "children",
-      "type": "ReactNode",
-      "description": "A set of Avatar components to stack",
-      "defaultValue": ""
+      "derive": true
     },
     {
       "name": "alignRight",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Align the avatars to the right"
+      "derive": true
     },
     {
       "name": "disableExpand",
-      "type": "boolean",
-      "defaultValue": "false",
-      "description": "Do not spread the avatars on hover"
+      "derive": true
     },
     {
       "name": "variant",
-      "type": "'cascade' | 'stack'",
-      "defaultValue": "'cascade'",
-      "description": "The style of overlapping avatars. 'cascade' increases the overlap for 3rd+ avatars, while 'stack' uses a uniform overlap."
+      "derive": true
     },
     {
       "name": "shape",
-      "type": "'circle' | 'square'",
-      "defaultValue": "'circle'",
-      "description": "The shape of the avatars."
+      "derive": true
     },
     {
       "name": "size",
-      "type": "number | { narrow?: number; regular?: number; wide?: number; }",
-      "defaultValue": "20",
-      "description": "The size of the avatar children in pixels."
+      "derive": true
     },
     {
       "name": "className",
-      "type": "string",
-      "description": "Class name for custom styling.",
-      "defaultValue": ""
+      "derive": true
+    },
+    {
+      "name": "style",
+      "derive": true
     }
   ],
   "subcomponents": []

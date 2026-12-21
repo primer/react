@@ -3,10 +3,14 @@ import {useFormControlContext} from './_FormControlContext'
 import classes from './FormControlLeadingVisual.module.css'
 import type {FCWithSlotMarker} from '../utils/types'
 
-const FormControlLeadingVisual: FCWithSlotMarker<React.PropsWithChildren<{style?: React.CSSProperties}>> = ({
-  children,
-  style,
-}) => {
+const FormControlLeadingVisual: FCWithSlotMarker<
+  React.PropsWithChildren<{
+    /**
+     * Inline styles applied to the leading visual container.
+     */
+    style?: React.CSSProperties
+  }>
+> = ({children, style}) => {
   const {disabled, captionId} = useFormControlContext()
   return (
     <div

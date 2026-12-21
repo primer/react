@@ -17,6 +17,7 @@ import {clsx} from 'clsx'
 export interface IssueLabelTokenProps extends TokenBaseProps {
   /**
    * The color that corresponds to the label
+   * @default '#999'
    */
   fillColor?: string
 }
@@ -56,6 +57,8 @@ const IssueLabelToken = forwardRef((props, forwardedRef) => {
   }
 
   const hasMultipleActionTargets = isTokenInteractive(props) && Boolean(onRemove) && !hideRemoveButton
+  // When the token renders its own link or button, the remove control is a sibling and must stay keyboard focusable.
+  const hasSeparateRemoveButton = hasMultipleActionTargets && (as === 'a' || as === 'button')
   const onRemoveClick: MouseEventHandler = e => {
     e.stopPropagation()
     onRemove && onRemove()
@@ -96,8 +99,9 @@ const IssueLabelToken = forwardRef((props, forwardedRef) => {
           borderOffset={1}
           onClick={onRemoveClick}
           size={size}
-          aria-hidden={hasMultipleActionTargets ? 'true' : 'false'}
-          isParentInteractive={isTokenInteractive(props)}
+          aria-label={hasSeparateRemoveButton && typeof text === 'string' ? `Remove ${text}` : undefined}
+          aria-hidden={hasMultipleActionTargets && !hasSeparateRemoveButton ? 'true' : 'false'}
+          isParentInteractive={isTokenInteractive(props) && !hasSeparateRemoveButton}
           data-has-multiple-action-targets={hasMultipleActionTargets}
           className={classes.RemoveButton}
         />

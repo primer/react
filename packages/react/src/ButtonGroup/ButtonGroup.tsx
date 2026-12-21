@@ -6,9 +6,9 @@ import {useMergedRefs} from '../hooks'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
 export type ButtonGroupProps = PropsWithChildren<{
-  /** The role of the group */
+  /** The role of the group. Set to `toolbar` to enable arrow key navigation between buttons. */
   role?: string
-  /** className passed in for styling */
+  /** Class name(s) for custom styling. */
   className?: string
 }>
 

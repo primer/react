@@ -19,6 +19,8 @@ export type PaginationProps = Omit<React.ComponentPropsWithoutRef<'nav'>, 'onCha
 
   /**
    * Provide an optional index to specify the default selected page
+   *
+   * @default 0
    */
   defaultPageIndex?: number
 
@@ -36,11 +38,15 @@ export type PaginationProps = Omit<React.ComponentPropsWithoutRef<'nav'>, 'onCha
 
   /**
    * Optionally specify the number of items within a page
+   *
+   * @default 25
    */
   pageSize?: number
 
   /**
    * Whether to show the page numbers
+   *
+   * @default {narrow: false}
    */
   showPages?: boolean | ResponsiveValue<boolean>
 
@@ -62,6 +68,8 @@ export function Pagination({
   pageSize = 25,
   showPages = defaultShowPages,
   totalCount,
+  className,
+  ...rest
 }: PaginationProps) {
   const {
     pageIndex,
@@ -100,8 +108,9 @@ export function Pagination({
 
   return (
     <nav
+      {...rest}
       aria-label={label}
-      className={clsx('TablePagination', classes.TablePagination)}
+      className={clsx('TablePagination', classes.TablePagination, className)}
       id={id}
       data-component="Table.Pagination"
     >

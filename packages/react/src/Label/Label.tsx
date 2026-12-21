@@ -4,9 +4,17 @@ import React from 'react'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
 export type LabelProps = {
-  /** The color of the label */
+  /**
+   * The color of the label
+   *
+   * @default 'default'
+   */
   variant?: LabelColorOptions
-  /** How large the label is rendered */
+  /**
+   * How large the label is rendered
+   *
+   * @default 'small'
+   */
   size?: LabelSizeKeys
 }
 
@@ -28,13 +36,14 @@ const Label = React.forwardRef(function Label(
   {as: Component = 'span', size = 'small', variant = 'default', className, ...rest},
   ref,
 ) {
+  const isButton = (Component as unknown as string) === 'button'
   return (
     <Component
       className={clsx(className, classes.Label)}
       data-size={size}
       data-variant={variant}
       ref={ref}
-      {...rest}
+      {...(isButton ? {type: 'button', ...rest} : rest)}
       data-component="Label"
     />
   )

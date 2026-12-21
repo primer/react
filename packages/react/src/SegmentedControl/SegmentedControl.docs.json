@@ -45,49 +45,35 @@
   "props": [
     {
       "name": "aria-label",
-      "type": "string",
-      "defaultValue": "",
-      "description": ""
+      "derive": true
     },
     {
       "name": "aria-labelledby",
-      "type": "string",
-      "defaultValue": "",
-      "description": ""
+      "derive": true
     },
     {
       "name": "aria-describedby",
-      "type": "string",
-      "defaultValue": "",
-      "description": ""
+      "derive": true
     },
     {
       "name": "fullWidth",
-      "type": "| boolean | { narrow?: boolean regular?: boolean wide?: boolean }",
-      "defaultValue": "",
-      "description": "Whether the control fills the width of its parent"
+      "derive": true
     },
     {
       "name": "onChange",
-      "type": "(selectedIndex?: number) => void",
-      "defaultValue": "",
-      "description": "The handler that gets called when a segment is selected"
+      "derive": true
     },
     {
       "name": "variant",
-      "type": "| 'default' | 'subtle' | { narrow?: 'hideLabels' | 'dropdown' | 'default' | 'subtle' regular?: 'hideLabels' | 'dropdown' | 'default' | 'subtle' wide?: 'hideLabels' | 'dropdown' | 'default' | 'subtle' }",
-      "defaultValue": "'default'",
-      "description": "Configure the control's visual treatment or responsive behavior in tight spaces."
+      "derive": true
     },
     {
       "name": "size",
-      "type": "'small' | 'medium'",
-      "description": "The size of the buttons",
-      "defaultValue": ""
+      "derive": true
     },
     {
-      "name": "ref",
-      "type": "React.RefObject<HTMLDivElement>"
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": [
@@ -95,39 +81,32 @@
       "name": "SegmentedControl.Button",
       "props": [
         {
+          "name": "children",
+          "derive": true
+        },
+        {
           "name": "leadingVisual",
-          "type": "Component",
-          "defaultValue": "",
-          "description": "The leading visual comes before item label"
+          "derive": true
         },
         {
           "name": "leadingIcon",
-          "deprecated": true,
-          "type": "Component",
-          "defaultValue": "",
-          "description": "Deprecated: use `leadingVisual` instead. The leading icon comes before item label."
+          "derive": true
         },
         {
           "name": "selected",
-          "type": "boolean",
-          "defaultValue": "",
-          "description": "Whether the segment is selected. This is used for controlled SegmentedControls, and needs to be updated using the onChange handler on SegmentedControl."
+          "derive": true
         },
         {
           "name": "defaultSelected",
-          "type": "boolean",
-          "defaultValue": "",
-          "description": "Whether the segment is selected. This is used for uncontrolled SegmentedControls to pick one SegmentedControlButton that is selected on the initial render."
+          "derive": true
         },
         {
           "name": "count",
-          "type": "number | string",
-          "defaultValue": "",
-          "description": "The number to display in the counter label."
+          "derive": true
         },
         {
-          "name": "ref",
-          "type": "React.RefObject<HTMLButtonElement>"
+          "name": "disabled",
+          "derive": true
         }
       ]
     },
@@ -136,51 +115,31 @@
       "props": [
         {
           "name": "aria-label",
-          "type": "string",
-          "defaultValue": "",
-          "required": true,
-          "description": ""
+          "derive": true
         },
         {
           "name": "icon",
-          "type": "Component",
-          "defaultValue": "",
-          "required": true,
-          "description": "The icon that represents the segmented control item"
+          "derive": true
         },
         {
           "name": "selected",
-          "type": "boolean",
-          "defaultValue": "",
-          "description": "Whether the segment is selected. This is used for controlled SegmentedControls, and needs to be updated using the onChange handler on SegmentedControl."
-        },
-        {
-          "name": "size",
-          "type": "'small' | 'medium'",
-          "defaultValue": "",
-          "description": "The size of the buttons"
+          "derive": true
         },
         {
           "name": "defaultSelected",
-          "type": "boolean",
-          "defaultValue": "",
-          "description": "Whether the segment is selected. This is used for uncontrolled SegmentedControls to pick one SegmentedControlButton that is selected on the initial render."
-        },
-        {
-          "name": "ref",
-          "type": "React.RefObject<HTMLButtonElement>"
+          "derive": true
         },
         {
           "name": "tooltipDirection",
-          "type": "'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'",
-          "required": false
+          "derive": true
         },
         {
           "name": "description",
-          "type": "string",
-          "required": false,
-          "description": "If `description` is provided, we will use a Tooltip to describe the button. Then `aria-label` is used to label the button.",
-          "defaultValue": ""
+          "derive": true
+        },
+        {
+          "name": "disabled",
+          "derive": true
         }
       ]
     },
@@ -189,13 +148,11 @@
       "props": [
         {
           "name": "className",
-          "type": "string",
-          "required": false
+          "derive": true
         },
         {
           "name": "style",
-          "type": "React.CSSProperties",
-          "required": false
+          "derive": true
         }
       ]
     },
@@ -204,30 +161,23 @@
       "props": [
         {
           "name": "label",
-          "type": "string",
-          "required": true,
-          "description": "Accessible label for the action icon button."
+          "derive": true
         },
         {
           "name": "icon",
-          "type": "Component",
-          "required": true,
-          "description": "The icon rendered by the action button."
+          "derive": true
         },
         {
           "name": "onClick",
-          "type": "() => void",
-          "description": "The handler that gets called when the action button is clicked."
+          "derive": true
         },
         {
           "name": "disabled",
-          "type": "boolean",
-          "description": "Whether the action is disabled."
+          "derive": true
         },
         {
           "name": "loading",
-          "type": "boolean",
-          "description": "Whether the action is in a loading state."
+          "derive": true
         }
       ]
     }

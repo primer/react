@@ -68,8 +68,7 @@ merge a pull request, or change rollout behavior.
    including `featureFlagEnvList`, defaults, toolbar options, and decorators.
    Storybook-only leftovers are candidates even if absent from the defaults.
 2. For each candidate, search tracked source across **all** library workspaces,
-   not just `packages/react/src`. In particular, `packages/styled-react/src`
-   consumes flags exported by `@primer/react/experimental`. Exclude generated
+   not just `packages/react/src`. Exclude generated
    bundles and distinguish runtime code from stories, tests, fixtures, docs,
    comments, and registration/configuration entries.
 3. Trace indirect references as well as literal `useFeatureFlag('name')` calls:

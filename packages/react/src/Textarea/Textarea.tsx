@@ -19,25 +19,36 @@ export const DEFAULT_TEXTAREA_RESIZE = 'both'
 export type TextareaProps = {
   /**
    * Apply inactive visual appearance to the Textarea
+   *
+   * @default false
    */
   disabled?: boolean
   /**
-   * Indicates whether the Textarea validation state
+   * Styles the textarea to match a form validation status.
    */
   validationStatus?: FormValidationStatus
   /**
-   * Block
+   * Whether the textarea takes the full width of its container.
+   *
+   * @default false
    */
   block?: boolean
   /**
-   * Allows resizing of the textarea
+   * Which directions the user can resize the textarea in.
+   *
+   * @default 'both'
    */
   resize?: 'none' | 'both' | 'horizontal' | 'vertical'
   /**
    * Allows the textarea to grow to fit its content
+   *
+   * @default false
    */
   autoSize?: boolean
   /**
+   * Uses a higher-contrast background color.
+   *
+   * @default false
    * @deprecated Omit this prop to use the default background.
    */
   contrast?: boolean
@@ -59,7 +70,8 @@ export type TextareaProps = {
   style?: React.CSSProperties
   /**
    * Optional character limit for the textarea. If provided, a character counter will be displayed below the textarea.
-   * When the limit is exceeded, validation styling will be applied.
+   * When the value exceeds the limit, the textarea uses validation styling and includes the over-limit count in its
+   * accessible description.
    */
   characterLimit?: number
 } & TextareaHTMLAttributes<HTMLTextAreaElement>
@@ -155,7 +167,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             {...rest}
             aria-describedby={
               characterLimit
-                ? [characterCountStaticMessageId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined
+                ? [characterCountStaticMessageId, rest['aria-describedby'], isOverLimit ? characterCountId : undefined]
+                    .filter(Boolean)
+                    .join(' ')
                 : rest['aria-describedby']
             }
           />

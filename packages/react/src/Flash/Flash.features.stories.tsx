@@ -1,16 +1,16 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Flash from './Flash'
 import {AlertIcon, CheckCircleIcon, InfoIcon, XIcon} from '@primer/octicons-react'
 import {Button, IconButton} from '../Button'
 import Link from '../Link'
 import classes from './Flash.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/Flash/Features',
   component: Flash,
-} as Meta<typeof Flash>
+})
 
-export const Success = () => (
+export const Success = meta.story(() => (
   <Flash
     variant="success"
     style={{
@@ -24,9 +24,9 @@ export const Success = () => (
     </div>
     <div className={classes.Message}>Success</div>
   </Flash>
-)
+))
 
-export const Danger = () => (
+export const Danger = meta.story(() => (
   <Flash
     variant="danger"
     style={{
@@ -40,9 +40,9 @@ export const Danger = () => (
     </div>
     <div className={classes.Message}>Danger</div>
   </Flash>
-)
+))
 
-export const Warning = () => (
+export const Warning = meta.story(() => (
   <Flash
     variant="warning"
     style={{
@@ -56,9 +56,9 @@ export const Warning = () => (
     </div>
     <div className={classes.Message}>Warning</div>
   </Flash>
-)
+))
 
-export const Full = () => (
+export const Full = meta.story(() => (
   <Flash
     full
     style={{
@@ -72,9 +72,9 @@ export const Full = () => (
     </div>
     <div className={classes.Message}>Full</div>
   </Flash>
-)
+))
 
-export const WithIconAndAction = () => (
+export const WithIconAndAction = meta.story(() => (
   <Flash className={classes.WithIconAndAction}>
     <div className={classes.Visual}>
       <InfoIcon aria-label="Info" />
@@ -87,9 +87,9 @@ export const WithIconAndAction = () => (
       <Button>Join waitlist</Button>
     </div>
   </Flash>
-)
+))
 
-export const WithIconActionDismiss = () => (
+export const WithIconActionDismiss = meta.story(() => (
   <Flash className={classes.WithIconActionDismiss}>
     <div className={classes.Visual}>
       <InfoIcon aria-label="Info" />
@@ -105,4 +105,4 @@ export const WithIconActionDismiss = () => (
       <IconButton variant="invisible" icon={XIcon} aria-label="Dismiss" />
     </div>
   </Flash>
-)
+))

@@ -195,13 +195,28 @@ const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
   return <MenuContext.Provider value={menuContextValue}>{contents}</MenuContext.Provider>
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ActionMenuAnchorProps = {children: React.ReactElement<any>; id?: string} & React.HTMLAttributes<HTMLElement>
+export type ActionMenuAnchorProps = {
+  /**
+   * Accepts a single child element
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  children: React.ReactElement<any>
+  /**
+   * ID for the anchor element. The menu is labelled by the anchor using this ID.
+   */
+  id?: string
+} & React.HTMLAttributes<HTMLElement>
 const Anchor: WithSlotMarker<
   React.ForwardRefExoticComponent<
     {
+      /**
+       * Accepts a single child element
+       */
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       children: React.ReactElement<any>
+      /**
+       * ID for the anchor element. The menu is labelled by the anchor using this ID.
+       */
       id?: string
     } & React.HTMLAttributes<HTMLElement> &
       React.RefAttributes<HTMLElement>
@@ -277,6 +292,9 @@ type MenuOverlayProps = Partial<OverlayProps> &
      * Recommended: `ActionList`
      */
     children: React.ReactNode
+    /**
+     * Callback that is called when the position of the overlay changes
+     */
     onPositionChange?: ({position}: {position: AnchorPosition}) => void
   }
 const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({

@@ -42,25 +42,20 @@
   "props": [
     {
       "name": "size",
-      "defaultValue": "'bodyMedium'",
-      "type": "'display' | 'titleLarge' | 'titleMedium' | 'titleSmall' | 'bodyLarge' | 'bodyMedium' | 'bodySmall' | 'subtitle'",
-      "description": "Size of the text that the skeleton is replacing."
+      "derive": true
     },
     {
       "name": "lines",
-      "defaultValue": "1",
-      "type": "number",
-      "description": "Number of lines of skeleton text to render."
+      "derive": true
     },
     {
       "name": "maxWidth",
-      "type": "string",
-      "description": "Maximum width that the line(s) of skeleton text can take up.  Accepts any valid CSS `max-width` value."
+      "derive": true,
+      "type": "string | number"
     },
     {
       "name": "className",
-      "type": "string",
-      "description": "Class name for custom styling."
+      "derive": true
     }
   ],
   "subcomponents": []

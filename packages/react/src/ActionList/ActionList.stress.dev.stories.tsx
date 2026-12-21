@@ -1,13 +1,13 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import {StressTest} from '../utils/StressTest'
 import {TableIcon} from '@primer/octicons-react'
 import {ActionList} from '.'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof ActionList>}>().meta({
   title: 'StressTests/Components/ActionList',
   component: ActionList,
-} as Meta<ComponentProps<typeof ActionList>>
+})
 
 const totalIterations = 100
 
@@ -21,7 +21,7 @@ const mixedProjects = Array.from({length: totalIterations}, (_, i) => ({
   scope: i % 2 === 0 ? `Scope ${i + 1}` : undefined,
 }))
 
-export const SingleSelect = () => {
+export const SingleSelect = meta.story(() => {
   return (
     <StressTest
       componentName="ActionList"
@@ -52,9 +52,9 @@ export const SingleSelect = () => {
       }}
     />
   )
-}
+})
 
-export const MixedDescriptions = () => {
+export const MixedDescriptions = meta.story(() => {
   return (
     <StressTest
       componentName="ActionList"
@@ -87,4 +87,4 @@ export const MixedDescriptions = () => {
       }}
     />
   )
-}
+})

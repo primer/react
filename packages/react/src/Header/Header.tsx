@@ -4,9 +4,28 @@ import {clsx} from 'clsx'
 import classes from './Header.module.css'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
-export type HeaderProps = React.ComponentProps<'header'> & {as?: React.ElementType}
-export type HeaderItemProps = React.ComponentProps<'div'> & {full?: boolean}
-export type HeaderLinkProps = React.ComponentProps<'a'> & {to?: Location | Pathname; as?: React.ElementType}
+export type HeaderProps = React.ComponentProps<'header'> & {
+  /**
+   * The element type to render the header as
+   *
+   * @default 'header'
+   */
+  as?: React.ElementType
+}
+export type HeaderItemProps = React.ComponentProps<'div'> & {
+  /** Stretches item to fill the available space */
+  full?: boolean
+}
+export type HeaderLinkProps = React.ComponentProps<'a'> & {
+  /** Passed to the `as` component, for router link components that navigate with a `to` prop */
+  to?: Location | Pathname
+  /**
+   * The element type to render the link as
+   *
+   * @default 'a'
+   */
+  as?: React.ElementType
+}
 
 const Header = React.forwardRef<HTMLElement, HeaderProps>(function Header(
   {as: BaseComponent = 'header', children, className, ...rest},

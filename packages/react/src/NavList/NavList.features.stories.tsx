@@ -1,4 +1,4 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React from 'react'
 import {PageLayout} from '../PageLayout'
 import {NavList} from './NavList'
@@ -24,15 +24,15 @@ import VisuallyHidden from '../_VisuallyHidden'
 import {ReactRouterLikeLink} from '../Pagination/mocks/ReactRouterLink'
 import {FeatureFlags} from '../FeatureFlags'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/NavList/Features',
   component: NavList,
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export const WithSubItems: StoryFn = () => (
+export const WithSubItems = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -51,9 +51,47 @@ export const WithSubItems: StoryFn = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
-export const WithNestedSubItems: StoryFn = () => (
+export const WithSubItemsAndIcons = meta.story(() => (
+  <PageLayout>
+    <PageLayout.Pane position="start">
+      <NavList>
+        <NavList.Item defaultOpen>
+          <NavList.LeadingVisual>
+            <RepoIcon />
+          </NavList.LeadingVisual>
+          Repository
+          <NavList.SubNav>
+            <NavList.Item href="#" aria-current="page">
+              Code
+            </NavList.Item>
+            <NavList.Item href="#">Issues</NavList.Item>
+          </NavList.SubNav>
+        </NavList.Item>
+        <NavList.Item defaultOpen>
+          <NavList.LeadingVisual>
+            <PeopleIcon />
+          </NavList.LeadingVisual>
+          Community
+          <NavList.SubNav>
+            <NavList.Item href="#">Discussions</NavList.Item>
+            <NavList.Item href="#">Contributors</NavList.Item>
+          </NavList.SubNav>
+        </NavList.Item>
+        <NavList.Item href="#">
+          <NavList.LeadingVisual>
+            <PackageIcon />
+          </NavList.LeadingVisual>
+          Packages
+        </NavList.Item>
+      </NavList>
+    </PageLayout.Pane>
+    <PageLayout.Content></PageLayout.Content>
+  </PageLayout>
+))
+
+export const WithNestedSubItems = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -95,9 +133,9 @@ export const WithNestedSubItems: StoryFn = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
-export const WithReactRouterLink = () => (
+export const WithReactRouterLink = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -114,7 +152,7 @@ export const WithReactRouterLink = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
 type NextJSLinkProps = {href: string; children: React.ReactNode}
 
@@ -130,29 +168,29 @@ const NextJSLikeLink = React.forwardRef<HTMLAnchorElement, NextJSLinkProps>(
   },
 )
 
-export const WithNextJsLink = () => (
-  <PageLayout>
-    <PageLayout.Pane position="start">
-      <NavList>
-        <NextJSLikeLink href="#">
-          <NavList.Item aria-current="page">Item 1</NavList.Item>
-        </NextJSLikeLink>
-        <NextJSLikeLink href="#">
-          <NavList.Item>Item 2</NavList.Item>
-        </NextJSLikeLink>
-        <NextJSLikeLink href="#">
-          <NavList.Item>Item 3</NavList.Item>
-        </NextJSLikeLink>
-      </NavList>
-    </PageLayout.Pane>
-    <PageLayout.Content></PageLayout.Content>
-  </PageLayout>
-)
+export const WithNextJsLink = meta.story({
+  render: () => (
+    <PageLayout>
+      <PageLayout.Pane position="start">
+        <NavList>
+          <NextJSLikeLink href="#">
+            <NavList.Item aria-current="page">Item 1</NavList.Item>
+          </NextJSLikeLink>
+          <NextJSLikeLink href="#">
+            <NavList.Item>Item 2</NavList.Item>
+          </NextJSLikeLink>
+          <NextJSLikeLink href="#">
+            <NavList.Item>Item 3</NavList.Item>
+          </NextJSLikeLink>
+        </NavList>
+      </PageLayout.Pane>
+      <PageLayout.Content></PageLayout.Content>
+    </PageLayout>
+  ),
+  name: 'With Next JS Link',
+})
 
-WithNextJsLink.storyName = 'With Next JS Link'
-
-export const WithReloads: StoryFn = () => {
-  // eslint-disable-next-line ssr-friendly/no-dom-globals-in-react-fc
+export const WithReloads = meta.story(() => {
   const location = window.location
 
   const storyId = new URLSearchParams(location.search).get('id')
@@ -195,9 +233,9 @@ export const WithReloads: StoryFn = () => {
       </PageLayout>
     </>
   )
-}
+})
 
-export const WithInactiveItems: StoryFn = () => (
+export const WithInactiveItems = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -220,9 +258,9 @@ export const WithInactiveItems: StoryFn = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
-export const WithGroup: StoryFn = () => (
+export const WithGroup = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -242,9 +280,9 @@ export const WithGroup: StoryFn = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
-export const WithGroupHeadingLinks: StoryFn = () => (
+export const WithGroupHeadingLinks = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -270,9 +308,9 @@ export const WithGroupHeadingLinks: StoryFn = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
-export const WithTrailingAction = () => {
+export const WithTrailingAction = meta.story(() => {
   return (
     <PageLayout>
       <PageLayout.Pane position="start">
@@ -292,9 +330,9 @@ export const WithTrailingAction = () => {
       </PageLayout.Pane>
     </PageLayout>
   )
-}
+})
 
-export const WithTrailingActionInSubItem = () => {
+export const WithTrailingActionInSubItem = meta.story(() => {
   return (
     <PageLayout>
       <PageLayout.Pane position="start">
@@ -323,9 +361,9 @@ export const WithTrailingActionInSubItem = () => {
       </PageLayout.Pane>
     </PageLayout>
   )
-}
+})
 
-export const WithExpand: StoryFn = () => {
+export const WithExpand = meta.story(() => {
   const items = [
     {href: '#', text: 'Item 4'},
     {href: '#', text: 'Item 5'},
@@ -350,16 +388,16 @@ export const WithExpand: StoryFn = () => {
       <PageLayout.Content></PageLayout.Content>
     </PageLayout>
   )
-}
+})
 
-export const WithExpandAndIcons: StoryFn = () => {
+export const WithExpandAndIcons = meta.story(() => {
   const items = [
-    {href: '#', text: 'Item 4'},
-    {href: '#', text: 'Item 5'},
-    {href: '#', text: 'Item 6'},
-    {href: '#', text: 'Item 7'},
-    {href: '#', text: 'Item 8'},
-    {href: '#', text: 'Item 9'},
+    {href: '#', text: 'Item 4', leadingVisual: CommentDiscussionIcon},
+    {href: '#', text: 'Item 5', leadingVisual: PeopleIcon},
+    {href: '#', text: 'Item 6', leadingVisual: GitCommitIcon},
+    {href: '#', text: 'Item 7', leadingVisual: PackageIcon},
+    {href: '#', text: 'Item 8', leadingVisual: BookIcon},
+    {href: '#', text: 'Item 9', leadingVisual: MilestoneIcon},
   ]
 
   return (
@@ -367,17 +405,30 @@ export const WithExpandAndIcons: StoryFn = () => {
       <PageLayout.Pane position="start">
         <NavList>
           <NavList.Item href="#" aria-current="page">
+            <NavList.LeadingVisual>
+              <CodeIcon />
+            </NavList.LeadingVisual>
             Item 1
           </NavList.Item>
-          <NavList.Item href="#">Item 2</NavList.Item>
-          <NavList.Item href="#">Item 3</NavList.Item>
+          <NavList.Item href="#">
+            <NavList.LeadingVisual>
+              <IssueOpenedIcon />
+            </NavList.LeadingVisual>
+            Item 2
+          </NavList.Item>
+          <NavList.Item href="#">
+            <NavList.LeadingVisual>
+              <GitPullRequestIcon />
+            </NavList.LeadingVisual>
+            Item 3
+          </NavList.Item>
           <NavList.GroupExpand label="Show more" items={items} />
         </NavList>
       </PageLayout.Pane>
       <PageLayout.Content></PageLayout.Content>
     </PageLayout>
   )
-}
+})
 
 type CustomItemProps = {
   text: string
@@ -385,7 +436,7 @@ type CustomItemProps = {
   trailingVisual?: Icon | string
 }
 
-export const ExpandWithCustomItems: StoryFn = () => {
+export const ExpandWithCustomItems = meta.story(() => {
   const items: {href: string; text: string; 'aria-current'?: 'page'}[] = [
     {href: '#', text: 'Item 4', 'aria-current': 'page'},
     {href: '#', text: 'Item 5'},
@@ -432,9 +483,9 @@ export const ExpandWithCustomItems: StoryFn = () => {
       <PageLayout.Content></PageLayout.Content>
     </PageLayout>
   )
-}
+})
 
-export const ExpandWithPages: StoryFn = () => {
+export const ExpandWithPages = meta.story(() => {
   const items = [
     {href: '#', text: 'Item 4'},
     {href: '#', text: 'Item 5'},
@@ -459,9 +510,9 @@ export const ExpandWithPages: StoryFn = () => {
       <PageLayout.Content></PageLayout.Content>
     </PageLayout>
   )
-}
+})
 
-export const WithGroupExpand = () => {
+export const WithGroupExpand = meta.story(() => {
   const items1 = [
     {href: '#', text: 'Item 1D'},
     {href: '#', text: 'Item 1E', trailingAction: {label: 'Some action', icon: ArrowRightIcon}},
@@ -495,9 +546,9 @@ export const WithGroupExpand = () => {
       <PageLayout.Content></PageLayout.Content>
     </PageLayout>
   )
-}
+})
 
-export const GroupWithExpandAndCustomItems = () => {
+export const GroupWithExpandAndCustomItems = meta.story(() => {
   const Item = ({leadingVisual: LeadingVisual, text, trailingVisual: TrailingVisual, ...rest}: CustomItemProps) => {
     return (
       <NavList.Item onClick={() => {}} href="#" {...rest} key={text}>
@@ -575,9 +626,9 @@ export const GroupWithExpandAndCustomItems = () => {
       </NavList.Group>
     </NavList>
   )
-}
+})
 
-export const WithDescription: StoryFn = () => (
+export const WithDescription = meta.story(() => (
   <NavList>
     <NavList.Item href="#" aria-current="page">
       <NavList.LeadingVisual>
@@ -620,57 +671,59 @@ export const WithDescription: StoryFn = () => (
       <NavList.Description>Latest commits and releases</NavList.Description>
     </NavList.Item>
   </NavList>
-)
+))
 
-export const WithItemGap: StoryFn = () => (
-  <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
-    <PageLayout>
-      <PageLayout.Pane position="start">
-        <NavList>
-          <NavList.Item href="#" aria-current="page">
-            Home
-          </NavList.Item>
-          <NavList.Item defaultOpen href="#">
-            About
-            <NavList.SubNav>
-              <NavList.Item href="#">Team</NavList.Item>
-              <NavList.Item href="#">History</NavList.Item>
-            </NavList.SubNav>
-          </NavList.Item>
-          <NavList.Item href="#">Contact</NavList.Item>
-        </NavList>
-      </PageLayout.Pane>
-    </PageLayout>
-  </FeatureFlags>
-)
+export const WithItemGap = meta.story({
+  render: () => (
+    <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
+      <PageLayout>
+        <PageLayout.Pane position="start">
+          <NavList>
+            <NavList.Item href="#" aria-current="page">
+              Home
+            </NavList.Item>
+            <NavList.Item defaultOpen href="#">
+              About
+              <NavList.SubNav>
+                <NavList.Item href="#">Team</NavList.Item>
+                <NavList.Item href="#">History</NavList.Item>
+              </NavList.SubNav>
+            </NavList.Item>
+            <NavList.Item href="#">Contact</NavList.Item>
+          </NavList>
+        </PageLayout.Pane>
+      </PageLayout>
+    </FeatureFlags>
+  ),
+  name: 'With gap between items (behind feature flag)',
+})
 
-WithItemGap.storyName = 'With gap between items (behind feature flag)'
+export const WithoutItemGap = meta.story({
+  render: () => (
+    <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
+      <PageLayout>
+        <PageLayout.Pane position="start">
+          <NavList disableItemGap>
+            <NavList.Item href="#" aria-current="page">
+              Home
+            </NavList.Item>
+            <NavList.Item defaultOpen href="#">
+              About
+              <NavList.SubNav>
+                <NavList.Item href="#">Team</NavList.Item>
+                <NavList.Item href="#">History</NavList.Item>
+              </NavList.SubNav>
+            </NavList.Item>
+            <NavList.Item href="#">Contact</NavList.Item>
+          </NavList>
+        </PageLayout.Pane>
+      </PageLayout>
+    </FeatureFlags>
+  ),
+  name: 'Without gap between items (opt out)',
+})
 
-export const WithoutItemGap: StoryFn = () => (
-  <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
-    <PageLayout>
-      <PageLayout.Pane position="start">
-        <NavList disableItemGap>
-          <NavList.Item href="#" aria-current="page">
-            Home
-          </NavList.Item>
-          <NavList.Item defaultOpen href="#">
-            About
-            <NavList.SubNav>
-              <NavList.Item href="#">Team</NavList.Item>
-              <NavList.Item href="#">History</NavList.Item>
-            </NavList.SubNav>
-          </NavList.Item>
-          <NavList.Item href="#">Contact</NavList.Item>
-        </NavList>
-      </PageLayout.Pane>
-    </PageLayout>
-  </FeatureFlags>
-)
-
-WithoutItemGap.storyName = 'Without gap between items (opt out)'
-
-export const WithoutDivider: StoryFn = () => (
+export const WithoutDivider = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -693,9 +746,9 @@ export const WithoutDivider: StoryFn = () => (
       </NavList>
     </PageLayout.Pane>
   </PageLayout>
-)
+))
 
-export const WithHeading: StoryFn = () => (
+export const WithHeading = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -714,29 +767,28 @@ export const WithHeading: StoryFn = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
+))
 
-export const WithVisuallyHiddenHeading: StoryFn = () => (
-  <PageLayout>
-    <PageLayout.Pane position="start">
-      <NavList>
-        <NavList.Heading visuallyHidden>Settings</NavList.Heading>
-        <NavList.Group title="Account">
-          <NavList.Item href="#" aria-current="page">
-            Profile
-          </NavList.Item>
-          <NavList.Item href="#">Appearance</NavList.Item>
-        </NavList.Group>
-        <NavList.Group title="Security">
-          <NavList.Item href="#">Password and authentication</NavList.Item>
-          <NavList.Item href="#">Sessions</NavList.Item>
-        </NavList.Group>
-      </NavList>
-    </PageLayout.Pane>
-    <PageLayout.Content></PageLayout.Content>
-  </PageLayout>
-)
-
-WithVisuallyHiddenHeading.storyName = 'With Heading (hidden)'
-
-export default meta
+export const WithVisuallyHiddenHeading = meta.story({
+  render: () => (
+    <PageLayout>
+      <PageLayout.Pane position="start">
+        <NavList>
+          <NavList.Heading visuallyHidden>Settings</NavList.Heading>
+          <NavList.Group title="Account">
+            <NavList.Item href="#" aria-current="page">
+              Profile
+            </NavList.Item>
+            <NavList.Item href="#">Appearance</NavList.Item>
+          </NavList.Group>
+          <NavList.Group title="Security">
+            <NavList.Item href="#">Password and authentication</NavList.Item>
+            <NavList.Item href="#">Sessions</NavList.Item>
+          </NavList.Group>
+        </NavList>
+      </PageLayout.Pane>
+      <PageLayout.Content></PageLayout.Content>
+    </PageLayout>
+  ),
+  name: 'With Heading (hidden)',
+})

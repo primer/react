@@ -1,7 +1,8 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Timeline from './Timeline'
 import {
+  AlertIcon,
   CheckIcon,
   CrossReferenceIcon,
   FlameIcon,
@@ -12,6 +13,7 @@ import {
   HeartIcon,
   IssueClosedIcon,
   IssueOpenedIcon,
+  IssueReopenedIcon,
   LockIcon,
   RepoPushIcon,
   SkipIcon,
@@ -28,7 +30,7 @@ import BranchName from '../BranchName'
 import Octicon from '../Octicon'
 import classes from './Timeline.features.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Features',
   component: Timeline,
   subcomponents: {
@@ -39,9 +41,9 @@ export default {
     'Timeline.Break': Timeline.Break,
     'Timeline.Actions': Timeline.Actions,
   },
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
-export const ClipSidebar = () => (
+export const ClipSidebar = meta.story(() => (
   <Timeline clipSidebar>
     <Timeline.Item>
       <Timeline.Badge>
@@ -56,9 +58,9 @@ export const ClipSidebar = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const ClipSidebarStart = () => (
+export const ClipSidebarStart = meta.story(() => (
   <Timeline clipSidebar="start">
     <Timeline.Item>
       <Timeline.Badge>
@@ -73,9 +75,9 @@ export const ClipSidebarStart = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const ClipSidebarEnd = () => (
+export const ClipSidebarEnd = meta.story(() => (
   <Timeline clipSidebar="end">
     <Timeline.Item>
       <Timeline.Badge>
@@ -90,9 +92,9 @@ export const ClipSidebarEnd = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const CondensedItems = () => (
+export const CondensedItems = meta.story(() => (
   <Timeline>
     <Timeline.Item condensed>
       <Timeline.Badge>
@@ -120,9 +122,60 @@ export const CondensedItems = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const TimelineBreak = () => (
+export const CondensedItemsOnMutedSurface = meta.story(() => (
+  <div className={classes.MutedSurface}>
+    <Timeline clipSidebar>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>First event</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>Middle event</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Body>Event without a badge</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item condensed>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>Last event</Timeline.Body>
+      </Timeline.Item>
+    </Timeline>
+  </div>
+))
+
+export const ItemWithoutBadge = meta.story(() => (
+  <Timeline>
+    <Timeline.Item>
+      <Timeline.Badge>
+        <GitCommitIcon aria-label="Commit" />
+      </Timeline.Badge>
+      <Timeline.Body>Event with a badge</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Item>
+      <Timeline.Body>Event without a badge</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Item condensed>
+      <Timeline.Badge>
+        <GitCommitIcon aria-label="Commit" />
+      </Timeline.Badge>
+      <Timeline.Body>Condensed event with a badge</Timeline.Body>
+    </Timeline.Item>
+    <Timeline.Item condensed>
+      <Timeline.Body>Condensed event without a badge</Timeline.Body>
+    </Timeline.Item>
+  </Timeline>
+))
+
+export const TimelineBreak = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge variant="done">
@@ -138,9 +191,181 @@ export const TimelineBreak = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const BadgeVariants = () => (
+function AlertHistory({reopened}: {reopened: boolean}) {
+  return (
+    <>
+      <Timeline.Item>
+        <Timeline.Badge variant="accent">
+          <IssueOpenedIcon aria-label="Alert opened" />
+        </Timeline.Badge>
+        <Timeline.Body>GitHub opened this alert</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item>
+        <Timeline.Badge>
+          <GitCommitIcon aria-label="Commit" />
+        </Timeline.Badge>
+        <Timeline.Body>A maintainer updated the example configuration</Timeline.Body>
+      </Timeline.Item>
+      <Timeline.Item>
+        <Timeline.Badge variant="closed">
+          <IssueClosedIcon aria-label="Alert closed" />
+        </Timeline.Badge>
+        <Timeline.Body>
+          A maintainer closed the alert
+          <p className={classes.ConnectorComment}>
+            The example now uses a placeholder. We also checked the setup guide and the sample project to make sure they
+            reference the updated configuration.
+          </p>
+        </Timeline.Body>
+      </Timeline.Item>
+      {reopened ? (
+        <Timeline.Item>
+          <Timeline.Badge variant="open">
+            <IssueReopenedIcon aria-label="Alert reopened" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            A maintainer reopened the alert
+            <p className={classes.ConnectorComment}>An older example is still in the release branch.</p>
+          </Timeline.Body>
+        </Timeline.Item>
+      ) : null}
+    </>
+  )
+}
+
+export const ConnectorAfter = meta.story(() => (
+  <div className={classes.ConnectorStory}>
+    {[false, true].map(reopened => {
+      const isClosed = !reopened
+      return (
+        <section key={String(reopened)}>
+          <h3 className={classes.ConnectorHeading}>{isClosed ? 'Closed alert' : 'Reopened alert'}</h3>
+          <Timeline showTrailingConnector={!isClosed}>
+            <AlertHistory reopened={reopened} />
+          </Timeline>
+        </section>
+      )
+    })}
+  </div>
+))
+
+export const ConnectorDetails = meta.story(() => (
+  <div className={classes.ConnectorStory}>
+    <section>
+      <h3 className={classes.ConnectorHeading}>Reopened after a break</h3>
+      <Timeline showTrailingConnector>
+        <Timeline.Item>
+          <Timeline.Badge variant="closed">
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            A maintainer closed the alert
+            <p className={classes.ConnectorComment}>The example configuration was updated.</p>
+          </Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Break />
+        <Timeline.Item condensed>
+          <Timeline.Badge variant="success">
+            <IssueReopenedIcon aria-label="Alert reopened" />
+          </Timeline.Badge>
+          <Timeline.Body>A maintainer reopened the alert</Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item>
+          <Timeline.Badge variant="danger">
+            <AlertIcon aria-label="Active alert" />
+          </Timeline.Badge>
+          <Timeline.Body>GitHub verified this alert is active</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+
+    <section>
+      <h3 className={classes.ConnectorHeading}>Single open event</h3>
+      <Timeline showTrailingConnector>
+        <Timeline.Item>
+          <Timeline.Badge variant="open">
+            <IssueOpenedIcon aria-label="Alert opened" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            GitHub opened this alert
+            <p className={classes.ConnectorComment}>
+              A token was found in the example configuration. The line continues past this comment because the alert is
+              still open.
+            </p>
+          </Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+
+    <section>
+      <h3 className={classes.ConnectorHeading}>Single closed event</h3>
+      <Timeline showTrailingConnector={false}>
+        <Timeline.Item>
+          <Timeline.Badge variant="closed">
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            A maintainer closed the alert
+            <p className={classes.ConnectorComment}>The token was revoked, so there is nothing after this event.</p>
+          </Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+
+    <section>
+      <h3 className={classes.ConnectorHeading}>Avatar, actions and clipped end</h3>
+      <div className={classes.AvatarGutter}>
+        <Timeline showTrailingConnector clipSidebar="end">
+          <Timeline.Item>
+            <Timeline.Avatar>
+              <Avatar size={32} src="https://avatars.githubusercontent.com/u/92997159?v=4" alt="" />
+            </Timeline.Avatar>
+            <Timeline.Badge>
+              <CheckIcon aria-label="Approved" />
+            </Timeline.Badge>
+            <Timeline.Body>Monalisa approved these changes</Timeline.Body>
+            <Timeline.Actions>
+              <Button size="small">View changes</Button>
+            </Timeline.Actions>
+          </Timeline.Item>
+          <Timeline.Item condensed>
+            <Timeline.Badge>
+              <GitCommitIcon aria-label="Commit" />
+            </Timeline.Badge>
+            <Timeline.Body>Update the configuration</Timeline.Body>
+          </Timeline.Item>
+        </Timeline>
+      </div>
+    </section>
+
+    <section className={classes.ConnectorNarrow}>
+      <h3 className={classes.ConnectorHeading}>Narrow timeline</h3>
+      <Timeline showTrailingConnector={false}>
+        <Timeline.Item>
+          <Timeline.Badge variant="attention">
+            <IssueOpenedIcon aria-label="Alert opened" />
+          </Timeline.Badge>
+          <Timeline.Body>
+            This item wraps inside a narrow container while keeping the connector aligned with its badge.
+          </Timeline.Body>
+          <Timeline.Actions>
+            <Button size="small">Review alert</Button>
+          </Timeline.Actions>
+        </Timeline.Item>
+        <Timeline.Item>
+          <Timeline.Badge variant="closed">
+            <IssueClosedIcon aria-label="Alert closed" />
+          </Timeline.Badge>
+          <Timeline.Body>This final comment also wraps while the connector ends at the badge.</Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+    </section>
+  </div>
+))
+
+export const BadgeVariants = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge variant="accent">
@@ -197,9 +422,9 @@ export const BadgeVariants = () => (
       <Timeline.Body>Sponsors</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const WithInlineLinks = () => (
+export const WithInlineLinks = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge>
@@ -213,9 +438,9 @@ export const WithInlineLinks = () => (
       </Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))
 
-export const WithActions = () => (
+export const WithActions = meta.story(() => (
   // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
   <div
     className={classes.RealisticTimeline}
@@ -341,9 +566,9 @@ export const WithActions = () => (
       </Timeline.Item>
     </Timeline>
   </div>
-)
+))
 
-export const WithAvatar = () => (
+export const WithAvatar = meta.story(() => (
   // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
   <div
     className={`${classes.RealisticTimeline} ${classes.AvatarGutter}`}
@@ -372,9 +597,9 @@ export const WithAvatar = () => (
       </Timeline.Item>
     </Timeline>
   </div>
-)
+))
 
-export const WithListSemantics = () => (
+export const WithListSemantics = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge>
@@ -396,4 +621,4 @@ export const WithListSemantics = () => (
       <Timeline.Body>Timeline.Break renders as a presentational li.</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))

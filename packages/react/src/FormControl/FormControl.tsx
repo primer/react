@@ -22,25 +22,41 @@ import classes from './FormControl.module.css'
 import {isSlot} from '../utils/is-slot'
 
 export type FormControlProps = {
+  /**
+   * A `FormControl.Label`, one input component (such as `TextInput`, `Textarea`, `Select`, `Autocomplete`, `TextInputWithTokens`, `Checkbox`, `Radio`, or `SelectPanel`), and optionally `FormControl.Caption`, `FormControl.Validation`, and `FormControl.LeadingVisual`.
+   */
   children?: React.ReactNode
   /**
    * Whether the control allows user input
+   *
+   * @default false
    */
   disabled?: boolean
   /**
-   * The unique identifier for this control. Used to associate the label, validation text, and caption text
+   * The unique identifier for this control. Used to associate the label, validation text, and caption text.
+   * Defaults to a generated ID.
    */
   id?: string
   /**
    * If true, the user must specify a value for the input before the owning form can be submitted
+   *
+   * @default false
    */
   required?: boolean
   /**
    * The direction the content flows.
    * Vertical layout is used by default, and horizontal layout is used for checkbox and radio inputs.
+   *
+   * @default 'vertical'
    */
   layout?: 'horizontal' | 'vertical'
+  /**
+   * Class name(s) for custom styling.
+   */
   className?: string
+  /**
+   * Inline styles applied to the root element.
+   */
   style?: React.CSSProperties
 }
 

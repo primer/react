@@ -1,9 +1,9 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React, {useMemo} from 'react'
 import {FilteredActionList} from '../FilteredActionList'
 import classes from './FilteredActionList.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/FilteredActionList/Examples',
   component: FilteredActionList,
   parameters: {
@@ -11,10 +11,10 @@ const meta: Meta = {
       disable: true,
     },
   },
-}
-export default meta
+})
 
-export function WithLongItems() {
+export const WithLongItems = meta.story(() => {
+  const instructionsId = React.useId()
   const [filter, setFilter] = React.useState('')
 
   const items = useMemo(() => {
@@ -41,13 +41,14 @@ export function WithLongItems() {
   return (
     <>
       <h1>Filtered Action List with Long Items</h1>
-      <div>Please select labels that describe your issue:</div>
+      <div id={instructionsId}>Please select labels that describe your issue:</div>
       <FilteredActionList
         placeholderText="Filter Labels"
+        actionListProps={{'aria-labelledby': instructionsId}}
         onFilterChange={setFilter}
         items={items}
         className={classes.FilteredActionListContainer}
       />
     </>
   )
-}
+})

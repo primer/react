@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React, {Suspense} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import type {ComponentProps} from '../utils/types'
 import {SkeletonText} from '../SkeletonText'
 import Avatar from '../Avatar'
@@ -11,9 +11,9 @@ import {KebabHorizontalIcon} from '@primer/octicons-react'
 import classes from './Skeleton.examples.stories.module.css'
 import {AriaStatus} from '../experimental'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SkeletonText>}>().meta({
   title: 'Components/Skeleton/Examples',
-} as Meta<ComponentProps<typeof SkeletonText>>
+})
 
 const COMMENT_LIST_LENGTH = 3
 
@@ -31,7 +31,7 @@ const CommentCardHeading = ({children}: {children: React.ReactNode}) => (
   <div className={classes.CommentCardHeading}>{children}</div>
 )
 
-export const CommentsLoading = () => {
+export const CommentsLoading = meta.story(() => {
   const [loading, setLoading] = React.useState(true)
   const [loadingFinished, setLoadingFinished] = React.useState(false)
 
@@ -82,9 +82,9 @@ export const CommentsLoading = () => {
       </div>
     </>
   )
-}
+})
 
-export const CommentsLoadingWithSuspense = () => {
+export const CommentsLoadingWithSuspense = meta.story(() => {
   const dataPromise = React.useMemo(() => getData({key: 'comments-loading-with-suspense', delay: 3000}), [])
   const [loadingStatus, setLoadingStatus] = React.useState<string>('pending')
 
@@ -132,7 +132,7 @@ export const CommentsLoadingWithSuspense = () => {
       </div>
     </>
   )
-}
+})
 
 const SuspendedCommentCardContent = ({promise}: {promise: Promise<typeof mockData>}) => {
   const fetchedData = use(promise)

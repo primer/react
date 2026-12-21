@@ -458,7 +458,7 @@ describe('ActionMenu', () => {
   })
 
   it('should be able to select an Item with selectionVariant', async () => {
-    HTMLRender(<SingleSelect />)
+    HTMLRender(<SingleSelect.Component />)
     const button = page.getByRole('button', {name: /^options/i})
 
     await userEvent.click(button)
@@ -473,7 +473,7 @@ describe('ActionMenu', () => {
   })
 
   it('should assign the right roles with groups & mixed selectionVariant', async () => {
-    HTMLRender(<MixedSelection />)
+    HTMLRender(<MixedSelection.Component />)
 
     const button = page.getByRole('button', {
       name: 'Group by Stage',

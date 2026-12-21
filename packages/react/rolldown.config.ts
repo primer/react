@@ -93,6 +93,9 @@ export default defineConfig([
   // ESM
   {
     input,
+    // The default `browser` platform defines `process.env.NODE_ENV`, which folds
+    // `__DEV__` checks into the output. Consumers' bundlers set it instead.
+    platform: 'neutral',
     plugins: [
       reactCompilerRuntimeAlias(),
       react({
@@ -117,7 +120,6 @@ export default defineConfig([
           'macros',
           'add-react-displayname',
           'dev-expression',
-          'babel-plugin-styled-components',
           '@babel/plugin-transform-nullish-coalescing-operator',
           '@babel/plugin-transform-optional-chaining',
           [

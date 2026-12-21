@@ -17,24 +17,33 @@ export type TableGroupProps = {
   className?: string
 
   /**
-   * Provide a stable identifier exposed on both group sections as `data-group-id`
+   * Provide a stable identifier exposed on both group sections as
+   * `data-group-id`. The group header's DOM id is generated separately so it is
+   * safe for use in `headers`.
    */
   id: string | number
 
   /**
-   * Provide a label for the group header
+   * The visible label for the group, shown in the group header and included in
+   * its accessible name along with the row count.
    */
   label: string
 
   /**
-   * Specify the number of member rows in the group
+   * The total number of member rows, including non-selectable rows. Shown in
+   * the header and described separately on the checkbox and disclosure.
    */
   rowCount: number
 
+  /**
+   * Localize the count description shared by the checkbox and disclosure.
+   * Defaults to "1 row" or "N rows".
+   */
   getRowCountLabel?: (rowCount: number) => string
 
   /**
-   * Provide an accessible name for the group header
+   * Override the group name used by the header, checkbox, and disclosure. Use
+   * `getRowCountLabel` to localize the controls' separate count description.
    */
   'aria-label'?: string
 
@@ -43,29 +52,54 @@ export type TableGroupProps = {
    */
   colSpan: number
 
+  /**
+   * The group's member rows, typically a list of `Table.Row` elements. When
+   * composing a grouped table directly, use each `Table.Cell`'s native
+   * `headers` prop to reference the corresponding `Table.Header` id. The group
+   * header association is added automatically.
+   */
   children?: React.ReactNode
 
   /**
-   * Whether the group has a disclosure control. Defaults to false.
+   * Render a disclosure controlling the member body. Without this prop members
+   * are always visible.
+   *
+   * @default false
    */
   collapsible?: boolean
 
   /**
-   * Controls whether member rows are displayed.
+   * Control whether the member body is visible.
    */
   expanded?: boolean
 
   /**
-   * Initial expanded state. Defaults to true.
+   * Initial expanded state for an uncontrolled group.
+   *
+   * @default true
    */
   defaultExpanded?: boolean
 
   /**
-   * Handles requests to change the expanded state.
+   * Handle a disclosure request. Controlled groups wait for the `expanded` prop
+   * to update.
    */
   onExpandedChange?: ({expanded}: {expanded: boolean}) => void
+
+  /**
+   * Render a group checkbox with the given selection state.
+   */
   selection?: 'all' | 'some' | 'none'
+
+  /**
+   * Disable the group checkbox without disabling its disclosure.
+   */
   selectionDisabled?: boolean
+
+  /**
+   * Handle group checkbox activation. Consumers own member selection. When
+   * omitted, the group checkbox is disabled.
+   */
   onToggleSelect?: () => void
 }
 

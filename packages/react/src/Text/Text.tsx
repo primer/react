@@ -8,9 +8,13 @@ export type TextProps<As extends React.ElementType = 'span'> = PolymorphicProps<
   As,
   'span',
   {
+    /** Sets the font size of the text. */
     size?: 'large' | 'medium' | 'small'
+    /** Sets the font weight of the text. */
     weight?: 'light' | 'normal' | 'medium' | 'semibold'
+    /** Sets the CSS `white-space` property of the text. */
     whiteSpace?: 'pre' | 'normal' | 'nowrap' | 'pre-wrap' | 'pre-line'
+    /** Class name(s) for custom styling. */
     className?: string
   }
 >

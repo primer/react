@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {ActionList} from '.'
 import {Item} from './Item'
 import {LinkItem} from './LinkItem'
@@ -11,11 +11,11 @@ import {FileDirectoryIcon, HeartFillIcon} from '@primer/octicons-react'
 import {Stack} from '../Stack'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 
-export default {
+const meta = preview.meta({
   title: 'Components/ActionList/Dev',
   component: ActionList,
   subcomponents: {Item, LinkItem, Group, Divider, Description},
-} as Meta<typeof ActionList>
+})
 
 const users = [
   {login: 'pksjce', name: 'Pavithra Kodmad'},
@@ -27,7 +27,7 @@ const users = [
   {login: 'siddharthkp', name: 'Siddharth Kshetrapal'},
 ]
 
-export const GroupWithSubtleTitleOldAPI = () => {
+export const GroupWithSubtleTitleOldAPI = meta.story(() => {
   const [assignees, setAssignees] = React.useState(users.slice(0, 1))
 
   const toggleAssignee = (assignee: (typeof users)[number]) => {
@@ -64,9 +64,9 @@ export const GroupWithSubtleTitleOldAPI = () => {
       </ActionList>
     </>
   )
-}
+})
 
-export const GroupWithFilledTitleOldAPI = () => {
+export const GroupWithFilledTitleOldAPI = meta.story(() => {
   const [assignees, setAssignees] = React.useState(users.slice(0, 1))
 
   const toggleAssignee = (assignee: (typeof users)[number]) => {
@@ -103,9 +103,9 @@ export const GroupWithFilledTitleOldAPI = () => {
       </ActionList>
     </>
   )
-}
+})
 
-export const GroupHeadingCustomClassname = () => (
+export const GroupHeadingCustomClassname = meta.story(() => (
   <ActionList>
     <ActionList.Heading as="h2">Filter by</ActionList.Heading>
     <ActionList.Group>
@@ -116,24 +116,24 @@ export const GroupHeadingCustomClassname = () => (
       <ActionList.Item onSelect={() => {}}>src/react/components</ActionList.Item>
     </ActionList.Group>
   </ActionList>
-)
+))
 
-export const ListCustomClassname = () => (
+export const ListCustomClassname = meta.story(() => (
   <ActionList className="testCustomClassnameBorder">
     <ActionList.Item>Copy link</ActionList.Item>
     <ActionList.Item>Quote reply</ActionList.Item>
   </ActionList>
-)
+))
 
-export const DividerCustomClassname = () => (
+export const DividerCustomClassname = meta.story(() => (
   <ActionList>
     <ActionList.Item>Edit comment</ActionList.Item>
     <ActionList.Divider className="testCustomClassnameBgColor" />
     <ActionList.Item>Quote reply</ActionList.Item>
   </ActionList>
-)
+))
 
-export const HeadingCustomClassname = () => (
+export const HeadingCustomClassname = meta.story(() => (
   <ActionList>
     <ActionList.Heading className="testCustomClassnameColor" as="h2">
       Filter by
@@ -144,18 +144,18 @@ export const HeadingCustomClassname = () => (
       <ActionList.Item onSelect={() => {}}>src/react/components</ActionList.Item>
     </ActionList.Group>
   </ActionList>
-)
+))
 
-export const DescriptionCustomClassname = () => (
+export const DescriptionCustomClassname = meta.story(() => (
   <ActionList>
     <ActionList.Item>
       Label
       <ActionList.Description className="testCustomClassnameColor">This is a description</ActionList.Description>
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const VisualCustomClassname = () => (
+export const VisualCustomClassname = meta.story(() => (
   <ActionList>
     <ActionList.Item>
       Label
@@ -167,9 +167,9 @@ export const VisualCustomClassname = () => (
       </ActionList.TrailingVisual>
     </ActionList.Item>
   </ActionList>
-)
+))
 
-export const TrailingVisualGap = () => (
+export const TrailingVisualGap = meta.story(() => (
   <div style={{width: '300px'}}>
     <ActionList>
       <ActionList.Item>
@@ -183,9 +183,9 @@ export const TrailingVisualGap = () => (
       </ActionList.Item>
     </ActionList>
   </div>
-)
+))
 
-export const ItemLabelStylesWithMixedDescriptions = () => (
+export const ItemLabelStylesWithMixedDescriptions = meta.story(() => (
   <Stack>
     <Stack align="start" direction="horizontal">
       <Stack.Item style={{border: 'solid 1px var(--borderColor-default)', padding: '1rem'}}>
@@ -298,9 +298,9 @@ export const ItemLabelStylesWithMixedDescriptions = () => (
       </Stack.Item>
     </Stack>
   </Stack>
-)
+))
 
-export const OverlayWrapping = () => {
+export const OverlayWrapping = meta.story(() => {
   return (
     <div style={{display: 'flex', flexDirection: 'column', gap: '100px'}}>
       <div style={{width: '300px', border: 'solid 1px gray'}}>
@@ -372,4 +372,4 @@ export const OverlayWrapping = () => {
       </div>
     </div>
   )
-}
+})

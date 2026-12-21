@@ -1,3 +1,4 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import {useState, useCallback, useRef} from 'react'
 import Text from '../Text'
@@ -8,9 +9,9 @@ import classes from './Dialog.stories.module.css'
 
 /* Dialog Version 2 */
 
-export default {
+const meta = preview.type<{args: DialogStoryProps}>().meta({
   title: 'Components/Dialog/Dev',
-}
+})
 
 const lipsum = (
   <>
@@ -35,9 +36,9 @@ const lipsum = (
 )
 
 interface DialogStoryProps {
-  width: DialogWidth
-  height: DialogHeight
-  subtitle: boolean
+  width?: DialogWidth
+  height?: DialogHeight
+  subtitle?: boolean
 }
 
 function CssHeader({title, subtitle, dialogLabelId}: React.PropsWithChildren<DialogProps & {dialogLabelId: string}>) {
@@ -60,70 +61,74 @@ function CssFooter({footerButtons}: React.PropsWithChildren<DialogProps>) {
     </Dialog.Footer>
   )
 }
-export const WithCss = ({width, height, subtitle}: DialogStoryProps) => {
-  const [isOpen, setIsOpen] = useState(true)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  return (
-    <>
-      <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
-      {isOpen && (
-        <Dialog
-          title="My Dialog"
-          subtitle={subtitle ? 'This is a subtitle!' : undefined}
-          width={width}
-          height={height}
-          renderHeader={CssHeader}
-          renderBody={CssBody}
-          renderFooter={CssFooter}
-          onClose={onDialogClose}
-          footerButtons={[
-            {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
-            {buttonType: 'primary', content: 'Proceed'},
-          ]}
-          className="testCustomClassnameBorder testCustomAnimation"
-        >
-          {lipsum}
-        </Dialog>
-      )}
-    </>
-  )
-}
+export const WithCss = meta.story({
+  render: ({width, height, subtitle}: DialogStoryProps) => {
+    const [isOpen, setIsOpen] = useState(true)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    return (
+      <>
+        <Button onClick={() => setIsOpen(!isOpen)}>Show dialog</Button>
+        {isOpen && (
+          <Dialog
+            title="My Dialog"
+            subtitle={subtitle ? 'This is a subtitle!' : undefined}
+            width={width}
+            height={height}
+            renderHeader={CssHeader}
+            renderBody={CssBody}
+            renderFooter={CssFooter}
+            onClose={onDialogClose}
+            footerButtons={[
+              {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+              {buttonType: 'primary', content: 'Proceed'},
+            ]}
+            className="testCustomClassnameBorder testCustomAnimation"
+          >
+            {lipsum}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+})
 
-export const WithScrollBody = () => {
-  const [isOpen, setIsOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
-        Show dialog
-      </Button>
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {lipsum}
-      {isOpen && (
-        <Dialog
-          title="My Dialog"
-          onClose={onDialogClose}
-          footerButtons={[
-            {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
-            {buttonType: 'primary', content: 'Proceed', onClick: onDialogClose},
-          ]}
-        >
-          {lipsum}
-        </Dialog>
-      )}
-    </>
-  )
-}
-WithScrollBody.parameters = {
-  layout: 'fullscreen',
-}
+export const WithScrollBody = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
+          Show dialog
+        </Button>
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {lipsum}
+        {isOpen && (
+          <Dialog
+            title="My Dialog"
+            onClose={onDialogClose}
+            footerButtons={[
+              {buttonType: 'danger', content: 'Delete the universe', onClick: onDialogClose},
+              {buttonType: 'primary', content: 'Proceed', onClick: onDialogClose},
+            ]}
+          >
+            {lipsum}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  parameters: {
+    layout: 'fullscreen',
+  },
+})

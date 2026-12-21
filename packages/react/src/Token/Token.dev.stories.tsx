@@ -1,9 +1,9 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Token from './Token'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Token/Dev',
   component: Token,
-} as Meta<typeof Token>
+})
 
-export const DevDefault = () => <Token text="token" style={{color: 'red', border: '2px solid blue'}} />
+export const DevDefault = meta.story(() => <Token text="token" style={{color: 'red', border: '2px solid blue'}} />)

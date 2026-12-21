@@ -10,6 +10,10 @@ export type {TokenSizeKeys}
 
 export interface TokenBaseProps
   extends Omit<React.HTMLProps<HTMLSpanElement | HTMLButtonElement | HTMLAnchorElement>, 'size' | 'id'> {
+  /**
+   * The element to render the token as
+   * @default 'span'
+   */
   as?: 'button' | 'a' | 'span'
   /**
    * Called when the user clicks the remove button or presses Backspace or Delete
@@ -35,6 +39,7 @@ export interface TokenBaseProps
   id?: number | string
   /**
    * Which size the token will be rendered at
+   * @default 'medium'
    */
   size?: TokenSizeKeys
   /**
