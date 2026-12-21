@@ -1,5 +1,5 @@
 import {render, waitFor, act} from '@testing-library/react'
-import {it, expect, vi, describe, beforeEach, afterEach} from 'vitest'
+import {it, expect, vi, describe, beforeEach, afterEach, onTestFinished} from 'vitest'
 import {page} from 'vitest/browser'
 import React, {startTransition} from 'react'
 import {createPortal, flushSync} from 'react-dom'
@@ -419,6 +419,86 @@ describe('re-render behavior', () => {
     },
   )
 
+  it.each([
+    {enabled: true, calls: 1},
+    {enabled: false, calls: 0},
+  ])(
+    'calls onPositionChange $calls time(s) for a viewport change without a floating element when enabled is $enabled',
+    async ({enabled, calls}) => {
+      await page.viewport(1000, 800)
+      const onPositionChange = vi.fn()
+      render(
+        <Harness floatingMounted={false} enabled={enabled} onPositionChange={onPositionChange} onCommit={vi.fn()} />,
+      )
+      await nextFrames(5)
+      const callsBefore = onPositionChange.mock.calls.length
+
+      await page.viewport(600, 800)
+
+      if (calls) await expect.poll(() => onPositionChange.mock.calls.length).toBeGreaterThan(callsBefore)
+      await nextFrames(5)
+      expect(onPositionChange.mock.calls.length - callsBefore).toBe(calls)
+    },
+  )
+
+  it('keeps following a floating element that a child replaces without rendering the hook owner', async () => {
+    let swap = () => {}
+    const SwappingChild = ({
+      floatingRef,
+      position,
+    }: {
+      floatingRef: React.Ref<HTMLDivElement>
+      position: AnchorPosition | undefined
+    }) => {
+      const [key, setKey] = React.useState('first')
+      React.useEffect(() => {
+        swap = () => setKey('second')
+      }, [])
+      return (
+        <div
+          key={key}
+          data-testid="floating"
+          ref={floatingRef}
+          style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 100}}
+        />
+      )
+    }
+    const Owner = () => {
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, side: 'outside-top'})
+      return (
+        <div style={{position: 'relative', display: 'flow-root'}}>
+          <div data-testid="anchor" ref={anchorElementRef} style={{marginTop: 200, width: 100, height: 20}} />
+          <SwappingChild floatingRef={floatingElementRef} position={position} />
+        </div>
+      )
+    }
+    // Observing the new element from an observer callback must not leave notifications undelivered.
+    const errors: string[] = []
+    const onError = (event: ErrorEvent) => errors.push(event.message)
+    window.addEventListener('error', onError)
+    onTestFinished(() => window.removeEventListener('error', onError))
+    render(<Owner />)
+    const anchor = page.getByTestId('anchor').element()
+    const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
+    await expect.poll(gap).toBe(4)
+    const first = getFloating()
+
+    act(() => swap())
+    expect(getFloating()).not.toBe(first)
+    await nextFrames(5)
+    expect(gap()).toBe(4)
+
+    getFloating().style.height = '50px'
+    await expect.poll(gap).toBe(4)
+
+    getFloating().style.height = '150px'
+    await expect.poll(gap).toBe(4)
+    await nextFrames(2)
+    expect(errors).toEqual([])
+  })
+
   it('keeps following a replacement floating element that renders at the same position', async () => {
     const {rerender, onPositionChange, onCommit} = await renderSettled({
       side: 'outside-top',
@@ -755,11 +835,8 @@ describe('re-render behavior', () => {
       })
 
       const floating = getFloating()
-      const previous = (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT
-      ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = false
-      try {
-        // One synchronous block so nothing low-priority renders in between.
-        flushSync(() => {})
+      // One act scope so nothing low-priority renders before pinning is turned off.
+      act(() => {
         floating.style.height = '50px'
         // A pending transition on the same component keeps the next position update from being computed eagerly.
         startTransition(() => setBump(1))
@@ -767,15 +844,12 @@ describe('re-render behavior', () => {
           window.dispatchEvent(new Event('resize'))
         })
         flushSync(() => setPinned(false))
+      })
+      expect(floating.getAttribute('data-bump')).toBe('1')
 
-        // Wait for the transition to render and commit.
-        await expect.poll(() => floating.getAttribute('data-bump')).toBe('1')
-        await new Promise(resolve => setTimeout(resolve, 50))
-      } finally {
-        ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = previous
-      }
-
-      for (const callback of [...queued.values()]) callback(performance.now())
+      act(() => {
+        for (const callback of [...queued.values()]) callback(performance.now())
+      })
 
       expect(floating.style.height).toBe('50px')
     })
