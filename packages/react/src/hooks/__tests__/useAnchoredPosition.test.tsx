@@ -688,6 +688,72 @@ describe('re-render behavior', () => {
     expect(renderedTop()).toBe(224)
   })
 
+  it('notifies an urgent same-side recompute while a transition that flipped the side is suspended', async () => {
+    await page.viewport(1000, 800)
+    const pending = new Promise<void>(() => {})
+    const Suspends = ({active}: {active: boolean}) => {
+      if (active) throw pending
+      return null
+    }
+    let setSuspended: (suspended: boolean) => void = () => {}
+    const onPositionChange = vi.fn()
+    const SuspendingFixture = () => {
+      const [suspended, setSuspendedState] = React.useState(false)
+      React.useEffect(() => {
+        setSuspended = setSuspendedState
+      }, [])
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
+      return (
+        <div style={{position: 'relative', height: 800}}>
+          <div
+            data-testid="anchor"
+            ref={anchorElementRef}
+            style={{position: 'absolute', top: 100, width: 100, height: 20}}
+          />
+          <div
+            data-testid="floating"
+            ref={floatingElementRef}
+            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 100}}
+          />
+          <Suspends active={suspended} />
+        </div>
+      )
+    }
+
+    render(
+      <React.Suspense fallback="loading">
+        <SuspendingFixture />
+      </React.Suspense>,
+    )
+    await expect.poll(() => getFloating().offsetTop).toBe(124)
+    await nextFrames(5)
+    const anchor = page.getByTestId('anchor').element() as HTMLElement
+    // The transition computes a flip above the anchor, then suspends before committing it.
+    anchor.style.top = '750px'
+    act(() => {
+      startTransition(() => {
+        setSuspended(true)
+        window.dispatchEvent(new Event('resize'))
+      })
+    })
+    await nextFrames(5)
+    expect(getFloating().offsetTop).toBe(124)
+    onPositionChange.mockClear()
+
+    // An urgent recompute below the anchor again keeps the committed side, which is a same-side change.
+    anchor.style.top = '100px'
+    const spacer = document.createElement('div')
+    documentSpacers.push(spacer)
+    spacer.style.height = '1500px'
+    document.body.append(spacer)
+    await expect.poll(() => onPositionChange.mock.calls.length).toBe(1)
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-bottom', top: 124}))
+    await nextFrames(5)
+    expect(onPositionChange).toHaveBeenCalledTimes(1)
+  })
+
   it('restores the pinned height instead of moving when an outside-top overlay shrinks', async () => {
     await renderSettled({side: 'outside-top', floatingHeight: 100, pinPosition: true})
     const topBefore = readTop()

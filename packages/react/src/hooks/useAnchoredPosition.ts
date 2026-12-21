@@ -68,6 +68,12 @@ export function useAnchoredPosition(
   // The viewport size when the position was last computed.
   const computedViewportRef = React.useRef<string | undefined>(undefined)
 
+  // The position React last rendered. Rendered but not committed means a suspended or interrupted transition holds it.
+  const renderedPositionRef = React.useRef<AnchorPosition | undefined>(undefined)
+  // Written during render on purpose: a render that never commits has no effects to record it.
+  // eslint-disable-next-line react-hooks/refs
+  renderedPositionRef.current = position
+
   useLayoutEffect(() => {
     committedPositionRef.current = position
   }, [position])
@@ -188,7 +194,10 @@ export function useAnchoredPosition(
         }
 
         if (!heldByPin) {
-          if (prev && prev.anchorSide === newPosition.anchorSide) {
+          // An urgent update applies to the committed position, not to one a transition holds back.
+          const deferred = prev !== committedPositionRef.current && prev === renderedPositionRef.current
+          const notifyPrev = deferred ? committedPositionRef.current : prev
+          if (notifyPrev && notifyPrev.anchorSide === newPosition.anchorSide) {
             savedOnPositionChange.current?.(newPosition)
           }
 
