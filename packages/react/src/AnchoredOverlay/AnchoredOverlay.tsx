@@ -489,13 +489,13 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   const restoreTarget = useRef<Element | null>(null)
   const trapContainerRef = focusTrapSettings?.containerRef ?? overlayRef
   useLayoutEffect(() => {
-    // Before the panel takes focus, like the trap's own record.
-    if (trapEnabled && !trapActive.current) {
+    // Before the panel takes focus, like the trap's own record. The trap only starts with an attached container.
+    if (trapEnabled && !trapActive.current && trapContainerRef.current instanceof HTMLElement) {
       trapActive.current = true
       trapReleased.current = false
       restoreTarget.current = document.activeElement
     }
-  }, [trapEnabled])
+  }, [trapEnabled, trapContainerRef])
   const trapReturnTarget = () => {
     const trap = focusSettings.current.focusTrapSettings
     if (!trapActive.current || trapReleased.current) return
@@ -514,19 +514,27 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     allowOutsideClick: focusTrapSettings?.allowOutsideClick,
     disabled: !trapEnabled,
   })
-  // An allowed outside click releases the active trap, as it does the trap itself, whoever handles the click.
+  // An allowed outside click releases the active trap, whoever handles it, unless the overlay ignores or cancels it.
   useOnOutsideClick({
     containerRef: trapContainerRef as React.RefObject<HTMLDivElement | null>,
-    onClickOutside: () => {
-      if (trapActive.current && focusSettings.current.focusTrapSettings?.allowOutsideClick) trapReleased.current = true
+    onClickOutside: event => {
+      const {focusTrapSettings: trap, overlayProps: overlay, anchorRef: anchor} = focusSettings.current
+      if (!trapActive.current || !trap?.allowOutsideClick) return
+      const ignored = overlay?.ignoreClickRefs ?? [anchor]
+      if (ignored.some(({current}) => current?.contains(event.target as Node))) return
+      // After the other outside click handlers run.
+      queueMicrotask(() => {
+        if (!event.defaultPrevented) trapReleased.current = true
+      })
     },
   })
 
-  // Disabling the trap while open returns focus, as the trap does. Runs after the trap stops.
+  // Each stop ends the activation. Stopping it while open returns focus, as the trap does, unless the panel only
+  // waits for a position. Runs after the trap stops.
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Mirrors the trap's disable.
-    if (trapEnabled || !trapActive.current || !focusTrapSettings?.disabled) return
-    const target = trapReturnTarget()
+    if (trapEnabled || !trapActive.current) return
+    const target = focusTrapSettings?.disabled || overlayProps?.visibility === 'hidden' ? trapReturnTarget() : undefined
     trapActive.current = false
     restoreTarget.current = null
     target?.focus()
