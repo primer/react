@@ -1,0 +1,38 @@
+/* A form wrapping the header, body, and footer must not become the flex item that breaks their layout. */
+.Popup > :where(form) {
+  display: contents;
+}
+
+.Header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+
+  & > :where(:not(.HeaderClose)) {
+    grid-column: 1;
+  }
+}
+
+.HeaderClose {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.Title {
+  padding-block: var(--base-size-6);
+  padding-inline: var(--base-size-8);
+}
+
+.Description {
+  /* 4px below the title, which already has 6px of bottom padding */
+  margin-top: calc(var(--base-size-4) - var(--base-size-6));
+  padding-inline: var(--base-size-8);
+  padding-bottom: var(--base-size-6);
+}
+
+.Actions {
+  display: flex;
+  margin-inline-start: auto;
+  flex-wrap: inherit;
+  gap: var(--base-size-8);
+}

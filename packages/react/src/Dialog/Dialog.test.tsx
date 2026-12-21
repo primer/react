@@ -137,6 +137,39 @@ describe('Dialog', () => {
     expect(dialog).toHaveAccessibleName('Title')
   })
 
+  it('forwards consumer attributes and refs to the dialog and its close button', () => {
+    const closeRef = React.createRef<HTMLButtonElement>()
+    render(
+      <>
+        <p id="settings-help">Changes apply to everyone.</p>
+        <Dialog
+          title="Settings"
+          subtitle="Repository"
+          onClose={() => {}}
+          id="settings"
+          data-testid="settings-dialog"
+          aria-describedby="settings-help"
+          aria-labelledby="wrong-id"
+          renderHeader={props => (
+            <Dialog.Header>
+              <Dialog.Title id={props.dialogLabelId}>{props.title}</Dialog.Title>
+              <Dialog.Subtitle id={props.dialogDescriptionId}>{props.subtitle}</Dialog.Subtitle>
+              <Dialog.CloseButton ref={closeRef} onClose={() => {}} data-testid="close-settings" />
+            </Dialog.Header>
+          )}
+        />
+      </>,
+    )
+
+    const dialog = page.getByRole('dialog').element()
+    expect(dialog).toHaveAttribute('id', 'settings')
+    expect(dialog).toHaveAttribute('data-testid', 'settings-dialog')
+    expect(dialog).toHaveAccessibleName('Settings')
+    expect(dialog).toHaveAccessibleDescription('Changes apply to everyone. Repository')
+    expect(closeRef.current).toHaveAttribute('data-testid', 'close-settings')
+    expect(closeRef.current).toHaveAccessibleName('Close')
+  })
+
   it('adds a Dialog-scoped data-component hook for footer buttons (and not for body buttons)', () => {
     render(
       <Dialog

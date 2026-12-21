@@ -88,6 +88,7 @@ export type {
 } from '../DataTable'
 
 export * from '../Dialog'
+export * from './Dialog'
 
 export {InlineMessage} from '../InlineMessage'
 export type {InlineMessageProps} from '../InlineMessage'

@@ -43,6 +43,10 @@
     }
   ],
   "importPath": "@primer/react",
+  "passthrough": {
+    "element": "div",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div"
+  },
   "props": [
     {
       "name": "title",
@@ -129,12 +133,12 @@
         {
           "name": "onClose",
           "derive": true
-        },
-        {
-          "name": "onKeyDown",
-          "derive": true
         }
-      ]
+      ],
+      "passthrough": {
+        "element": "IconButton",
+        "url": "/react/IconButton"
+      }
     },
     {
       "name": "Dialog.Footer",
@@ -174,7 +178,7 @@
         {
           "name": "ref",
           "type": "React.RefObject<HTMLButtonElement | null>",
-          "description": "A reference to the rendered Button’s DOM node, used together with `autoFocus` for `focusTrap`’s `initialFocus`."
+          "description": "A reference to the rendered Button\u2019s DOM node, used together with `autoFocus` for `focusTrap`\u2019s `initialFocus`."
         }
       ]
     }

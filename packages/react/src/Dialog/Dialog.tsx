@@ -1,27 +1,23 @@
-import React, {useCallback, useEffect, useRef, useState, type CSSProperties, type SyntheticEvent} from 'react'
+import React, {useCallback, useEffect, useRef, useState} from 'react'
 import type {ButtonProps} from '../Button'
 import {Button, IconButton} from '../Button'
-import {useMergedRefs, useOnEscapePress} from '../hooks'
-import {useFocusTrap} from '../hooks/useFocusTrap'
+import {useMergedRefs} from '../hooks'
 import {XIcon} from '@primer/octicons-react'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {FocusKeys} from '@primer/behaviors'
-import Portal from '../Portal'
 import {useId} from '../hooks/useId'
 import {ScrollableRegion} from '../ScrollableRegion'
-import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 
 import classes from './Dialog.module.css'
 import {clsx} from 'clsx'
 import {useSlots} from '../hooks/useSlots'
-import {useResizeObserver} from '../hooks/useResizeObserver'
 import {DialogContext} from './DialogContext'
+import {DialogFrame, type DialogAlign, type DialogHeight, type DialogPosition, type DialogWidth} from './DialogFrame'
+
+export type {DialogWidth, DialogHeight} from './DialogFrame'
 
 /* Dialog Version 2 */
-
-// A new body can host dialogs before the previous body's dialogs unmount.
-const dialogScrollLocks = new WeakMap<HTMLElement, {count: number}>()
 
 /**
  * Props that characterize a button to be rendered into the footer of
@@ -54,7 +50,7 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
 /**
  * Props to customize the rendering of the Dialog.
  */
-export interface DialogProps {
+export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role'> {
   'data-component'?: string
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
@@ -148,7 +144,7 @@ export interface DialogProps {
    *
    * @default {narrow: 'center', regular: 'center'}
    */
-  position?: 'center' | 'left' | 'right' | ResponsiveValue<'left' | 'right' | 'bottom' | 'fullscreen' | 'center'>
+  position?: DialogPosition
 
   /**
    * The vertical alignment of the dialog. Only applies when position is 'center' (the default).
@@ -156,7 +152,7 @@ export interface DialogProps {
    * center: (default) vertically centers the Dialog on the screen
    * bottom: positions the Dialog near the bottom of the screen, horizontally centered
    */
-  align?: 'top' | 'center' | 'bottom'
+  align?: DialogAlign
 
   /**
    * Return focus to this element when the Dialog closes,
@@ -195,28 +191,6 @@ export interface DialogHeaderProps extends DialogProps {
    */
   dialogDescriptionId: string
 }
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const heightMap = {
-  small: '480px',
-  large: '640px',
-  auto: 'auto',
-} as const
-
-const widthMap = {
-  small: '296px',
-  medium: '320px',
-  large: '480px',
-  xlarge: '640px',
-} as const
-
-export type DialogWidth = keyof typeof widthMap | Exclude<CSSProperties['width'], undefined>
-export type DialogHeight = keyof typeof heightMap
-
-const isWidthMapKey = (width: DialogWidth): width is keyof typeof widthMap =>
-  typeof width === 'string' && Object.hasOwn(widthMap, width)
-
-const normalizeWidth = (width: DialogWidth): string | number => (typeof width === 'number' ? `${width}px` : width)
 
 const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
   dialogLabelId,
@@ -269,14 +243,7 @@ const DefaultFooter: React.FC<React.PropsWithChildren<DialogProps>> = ({footerBu
   ) : null
 }
 
-const defaultPosition = {
-  narrow: 'center',
-  regular: 'center',
-}
-
 const defaultFooterButtons: Array<DialogButtonProps> = []
-// Minimum room needed for body content before forcing footer buttons into horizontal scroll.
-const MIN_BODY_HEIGHT = 48
 
 const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>((props, forwardedRef) => {
   const {
@@ -291,12 +258,15 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     width = 'xlarge',
     height = 'auto',
     footerButtons = defaultFooterButtons,
-    position = defaultPosition,
+    position,
     align,
     returnFocusRef,
     initialFocusRef,
     className,
     style,
+    children,
+    'aria-describedby': ariaDescribedBy,
+    ...rest
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
@@ -308,146 +278,45 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
       footerButton.ref = autoFocusedFooterButtonRef
     }
   }
-  const [lastMouseDownIsBackdrop, setLastMouseDownIsBackdrop] = useState<boolean>(false)
-  const [footerButtonLayout, setFooterButtonLayout] = useState<'scroll' | 'wrap'>('wrap')
   const defaultedProps = {...props, title, subtitle, role, dialogLabelId, dialogDescriptionId}
-  const onBackdropClick = useCallback(
-    (e: SyntheticEvent) => {
-      if (e.target === e.currentTarget && lastMouseDownIsBackdrop) {
-        onClose('escape')
-      }
-    },
-    [onClose, lastMouseDownIsBackdrop],
-  )
-  const [slots, childrenWithoutSlots] = useSlots(props.children, {
+  const onDismiss = useCallback(() => onClose('escape'), [onClose])
+  const [slots, childrenWithoutSlots] = useSlots(children, {
     body: Dialog.Body,
     header: Dialog.Header,
     footer: Dialog.Footer,
   })
 
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const mergedDialogRef = useMergedRefs(forwardedRef, dialogRef)
-  const backdropRef = useRef<HTMLDivElement>(null)
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    initialFocusRef: initialFocusRef ?? autoFocusedFooterButtonRef,
-    // eslint-disable-next-line react-hooks/refs
-    restoreFocusOnCleanUp: returnFocusRef?.current ? false : true,
-    returnFocusRef,
-  })
-
-  useOnEscapePress(
-    (event: KeyboardEvent) => {
-      onClose('escape')
-      event.preventDefault()
-    },
-    [onClose],
-  )
-
-  React.useEffect(() => {
-    const body = document.body
-    const scrollbarWidth = window.innerWidth - body.clientWidth
-    const lock = dialogScrollLocks.get(body) ?? {count: 0}
-
-    lock.count++
-    dialogScrollLocks.set(body, lock)
-    body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
-    body.setAttribute('data-dialog-scroll-disabled', '')
-
-    return () => {
-      lock.count--
-      if (lock.count === 0) {
-        dialogScrollLocks.delete(body)
-        body.style.removeProperty('--prc-dialog-scrollgutter')
-        body.removeAttribute('data-dialog-scroll-disabled')
-      }
-    }
-  }, [])
-
   const header = slots.header ?? (renderHeader ?? DefaultHeader)(defaultedProps)
   const body = slots.body ?? (renderBody ?? DefaultBody)({...defaultedProps, children: childrenWithoutSlots})
   const footer = slots.footer ?? (renderFooter ?? DefaultFooter)(defaultedProps)
-  const hasFooter = footer != null
 
-  const updateFooterButtonLayout = useCallback(() => {
-    if (!hasFooter) {
-      return
-    }
-
-    const dialogElement = dialogRef.current
-    if (!(dialogElement instanceof HTMLElement)) {
-      return
-    }
-    const bodyWrapper = dialogElement.querySelector(`.${classes.DialogOverflowWrapper}`)
-    if (!(bodyWrapper instanceof HTMLElement)) {
-      return
-    }
-
-    // We temporarily force "wrap" the footer layout so that the browser can calculate the body height -
-    // when the footer is wrapping. This is instantaneous with what we set below (`dialogElement.setAttribute('data-footer-button-layout', newLayout)`).
-    dialogElement.setAttribute('data-footer-button-layout', 'wrap')
-    const bodyHeight = bodyWrapper.clientHeight
-
-    const newLayout = bodyHeight >= MIN_BODY_HEIGHT ? 'wrap' : 'scroll'
-    dialogElement.setAttribute('data-footer-button-layout', newLayout)
-
-    setFooterButtonLayout(newLayout)
-  }, [hasFooter])
-
-  useResizeObserver(updateFooterButtonLayout, backdropRef)
-
-  const positionDataAttributes =
-    typeof position === 'string'
-      ? {'data-position-regular': position}
-      : Object.fromEntries(
-          Object.entries(position).map(([key, value]) => {
-            return [`data-position-${key}`, value]
-          }),
-        )
-
-  const dataComponent = dataComponentProp ?? 'Dialog'
   return (
     <DialogContext.Provider value={contextValue}>
-      <Portal>
-        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-        <div
-          ref={backdropRef}
-          className={classes.Backdrop}
-          {...positionDataAttributes}
-          {...(align && {'data-align': align})}
-          onClick={onBackdropClick}
-          onMouseDown={(e: React.MouseEvent<HTMLDivElement>) => {
-            setLastMouseDownIsBackdrop(e.target === e.currentTarget)
-          }}
-        >
-          <div
-            ref={mergedDialogRef}
-            role={role}
-            aria-labelledby={dialogLabelId}
-            aria-describedby={dialogDescriptionId}
-            aria-modal
-            {...positionDataAttributes}
-            {...(align && {'data-align': align})}
-            data-width={isWidthMapKey(width) ? width : undefined}
-            data-height={height}
-            data-has-footer={hasFooter ? '' : undefined}
-            data-footer-button-layout={hasFooter ? footerButtonLayout : undefined}
-            className={clsx(className, classes.Dialog)}
-            style={{
-              ...style,
-              ...(!isWidthMapKey(width) ? {'--dialog-width': normalizeWidth(width)} : {}),
-            }}
-            data-component={dataComponent}
-          >
-            {header}
-            <ScrollableRegion aria-labelledby={dialogLabelId} className={classes.DialogOverflowWrapper}>
-              {body}
-            </ScrollableRegion>
-            {footer}
-          </div>
-        </div>
-      </Portal>
+      <DialogFrame
+        {...rest}
+        ref={forwardedRef}
+        // The dialog keeps its own title as its name; consumer descriptions are added to it.
+        aria-labelledby={dialogLabelId}
+        aria-describedby={ariaDescribedBy ? `${ariaDescribedBy} ${dialogDescriptionId}` : dialogDescriptionId}
+        role={role}
+        width={width}
+        height={height}
+        position={position}
+        align={align}
+        initialFocusRef={initialFocusRef ?? autoFocusedFooterButtonRef}
+        returnFocusRef={returnFocusRef}
+        hasFooter={footer != null}
+        onDismiss={onDismiss}
+        className={className}
+        style={style}
+        data-component={dataComponentProp ?? 'Dialog'}
+      >
+        {header}
+        <ScrollableRegion aria-labelledby={dialogLabelId} className={classes.DialogOverflowWrapper}>
+          {body}
+        </ScrollableRegion>
+        {footer}
+      </DialogFrame>
     </DialogContext.Provider>
   )
 })
@@ -553,30 +422,31 @@ const Buttons: React.FC<
   )
 }
 
-const CloseButton: React.FC<
-  React.PropsWithChildren<{
-    /**
-     * Callback for closing the Dialog
-     */
-    onClose: () => void
+export type DialogCloseButtonProps = Omit<React.ComponentPropsWithoutRef<'button'>, 'children' | 'onClick'> & {
+  /**
+   * Callback for closing the Dialog
+   */
+  onClose: () => void
+}
 
-    /**
-     * Handle key presses on the close button.
-     */
-    onKeyDown?: React.KeyboardEventHandler
-  }>
-> = ({onClose, onKeyDown}) => {
+const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function CloseButton(
+  {onClose, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest},
+  forwardedRef,
+) {
+  const labelProps = ariaLabelledBy ? {'aria-labelledby': ariaLabelledBy} : {'aria-label': ariaLabel ?? 'Close'}
   return (
     <IconButton
       icon={XIcon}
-      aria-label="Close"
-      onClick={onClose}
-      onKeyDown={onKeyDown}
       variant="invisible"
+      {...rest}
+      {...labelProps}
+      ref={forwardedRef}
+      onClick={onClose}
       data-component="Dialog.CloseButton"
     />
   )
-}
+})
+CloseButton.displayName = 'Dialog.CloseButton'
 
 /**
  * A dialog is a type of overlay that can be used for confirming actions, asking
