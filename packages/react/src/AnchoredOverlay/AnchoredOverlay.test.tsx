@@ -1719,7 +1719,6 @@ describe('AnchoredOverlay trap release', () => {
       try {
         await expect.element(outside).toHaveFocus()
         expect(focused).toEqual([])
-        outside.element().blur()
         ;(inside.element() as HTMLElement).focus()
         await userEvent.keyboard('{Escape}')
         await expect.element(inside).not.toBeInTheDocument()
