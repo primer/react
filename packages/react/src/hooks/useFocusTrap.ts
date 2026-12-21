@@ -1,5 +1,6 @@
 import React from 'react'
 import {focusTrap} from '@primer/behaviors'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useProvidedRefOrCreate} from './useProvidedRefOrCreate'
 import {useOutsideClickSubscription} from './useOnOutsideClick'
 
@@ -55,22 +56,33 @@ export function useFocusTrap(
   const containerRef = useProvidedRefOrCreate(settings?.containerRef)
   const initialFocusRef = useProvidedRefOrCreate(settings?.initialFocusRef)
   const disabled = settings?.disabled ?? false
+  const {returnFocusRef, restoreFocusOnCleanUp} = settings ?? {}
+  const restoration = React.useRef({returnFocusRef, restoreFocusOnCleanUp})
+  // A new target can arrive in the same commit that disables the trap.
+  useLayoutEffect(() => {
+    restoration.current = {returnFocusRef, restoreFocusOnCleanUp}
+  }, [returnFocusRef, restoreFocusOnCleanUp])
+
   const releaseTrap = React.useRef<(() => void) | undefined>(undefined)
+  const activation = React.useRef<{opener: Element | null} | null>(null)
   const subscribe = useOutsideClickSubscription({
     containerRef,
     onClickOutside: () => {
-      if (settings?.allowOutsideClick) releaseTrap.current?.()
+      if (settings?.allowOutsideClick) {
+        activation.current = null
+        releaseTrap.current?.()
+      }
     },
   })
 
   // Capture before children can autofocus during the commit.
-  const previousFocusedElement =
-    !disabled && settings?.restoreFocusOnCleanUp && typeof document !== 'undefined' ? document.activeElement : null
+  const previousFocusedElement = !disabled && typeof document !== 'undefined' ? document.activeElement : null
 
   React.useEffect(
     () => {
       if (disabled || !(containerRef.current instanceof HTMLElement)) return
 
+      activation.current ??= {opener: previousFocusedElement}
       const controller = focusTrap(containerRef.current, initialFocusRef.current ?? undefined)
       const unsubscribe = subscribe()
       releaseTrap.current = () => {
@@ -79,20 +91,27 @@ export function useFocusTrap(
         controller?.abort()
       }
 
-      return () => {
-        // An allowed outside click already released this trap. Don't steal focus back.
-        if (!releaseTrap.current) return
-        releaseTrap.current()
-        if (settings?.returnFocusRef?.current) {
-          settings.returnFocusRef.current.focus()
-        } else if (previousFocusedElement instanceof HTMLElement) {
-          previousFocusedElement.focus()
-        }
-      }
+      return () => releaseTrap.current?.()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [containerRef, initialFocusRef, disabled, subscribe, ...dependencies],
   )
+
+  // Changing dependencies restarts the listeners, not the activation.
+  React.useEffect(() => {
+    if (disabled) return
+    return () => {
+      if (!activation.current) return
+      const {opener} = activation.current
+      activation.current = null
+      const {returnFocusRef, restoreFocusOnCleanUp} = restoration.current
+      if (returnFocusRef?.current) {
+        returnFocusRef.current.focus()
+      } else if (restoreFocusOnCleanUp && opener instanceof HTMLElement) {
+        opener.focus()
+      }
+    }
+  }, [disabled])
 
   return {containerRef, initialFocusRef}
 }
