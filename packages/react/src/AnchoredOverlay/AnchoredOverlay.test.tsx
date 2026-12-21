@@ -1729,6 +1729,104 @@ describe('AnchoredOverlay trap release', () => {
     })
   })
 
+  describe('custom container activation', () => {
+    type Settings = {attached: boolean; switched: boolean; disabled: boolean}
+    type Update = (settings: Partial<Settings>) => void
+
+    function Custom({
+      restore,
+      attached = true,
+      control,
+    }: {
+      restore?: boolean
+      attached?: boolean
+      control: (update: Update) => void
+    }) {
+      const [open, setOpen] = useState(true)
+      const [settings, setSettings] = useState<Settings>({attached, switched: false, disabled: false})
+      control(next => setSettings(current => ({...current, ...next})))
+      const second = useRef<HTMLButtonElement>(null)
+      const container = useRef<HTMLDivElement>(null)
+      return (
+        <BaseStyles>
+          <input aria-label="Outside" />
+          <button type="button" ref={second}>
+            Second
+          </button>
+          <AnchoredOverlay
+            open={open}
+            onClose={gesture => {
+              if (gesture === 'escape') setOpen(false)
+            }}
+            focusTrapSettings={{
+              allowOutsideClick: true,
+              containerRef: container,
+              disabled: settings.disabled,
+              ...(restore ? {restoreFocusOnCleanUp: true} : {returnFocusRef: second}),
+            }}
+            overlayProps={{preventFocusOnClose: true}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            {attached ? null : <button type="button">Before</button>}
+            {settings.attached ? (
+              <div ref={container} key={settings.switched ? 'new' : 'old'}>
+                <button type="button">Inside</button>
+              </div>
+            ) : null}
+          </AnchoredOverlay>
+        </BaseStyles>
+      )
+    }
+
+    function renderCustom(props: {restore?: boolean; attached?: boolean} = {}) {
+      let update: Update = () => {}
+      render(<Custom {...props} control={next => (update = next)} />)
+      return (settings: Partial<Settings>) => act(() => update(settings))
+    }
+
+    async function releaseOutside() {
+      const outside = page.getByRole('textbox', {name: 'Outside'})
+      await userEvent.click(outside)
+      await expect.element(outside).toHaveFocus()
+      return outside
+    }
+
+    it('traps a container that attaches after opening', async () => {
+      const update = renderCustom({attached: false})
+      const before = page.getByRole('button', {name: 'Before'})
+      await expect.element(before).toHaveFocus()
+      update({attached: true})
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toBeInTheDocument()
+      await expect.poll(() => inside.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
+    })
+
+    it('keeps the release when the container is replaced as the trap is disabled', async () => {
+      const update = renderCustom()
+      await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
+      const outside = await releaseOutside()
+      update({switched: true, disabled: true})
+      await new Promise(requestAnimationFrame)
+      await expect.element(outside).toHaveFocus()
+    })
+
+    it('restores focus to the element focused before a replacement restarted the trap', async () => {
+      const update = renderCustom({restore: true})
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      const outside = await releaseOutside()
+      update({switched: true})
+      await expect.element(inside).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(inside).not.toBeInTheDocument()
+      await expect.element(outside).toHaveFocus()
+    })
+  })
+
   it('returns focus to the latest anchor', async () => {
     function SwitchAnchor() {
       const [open, setOpen] = useState(true)

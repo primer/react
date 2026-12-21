@@ -497,24 +497,33 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       return latestTrapContainerRef.current.current
     },
   }))
-  const trapElement = useRef<HTMLElement | null>(null)
+  // The element the trap last started on. Undefined until the trap has been enabled, null while it waits for one.
+  const trapElement = useRef<HTMLElement | null | undefined>(undefined)
   const [trapGeneration, setTrapGeneration] = useState(0)
   // Runs after every commit, since a ref doesn't rerender when its element changes. It only updates on a replacement.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     latestTrapContainerRef.current = trapContainerRef
     const element = trapContainerRef.current
-    if (!(element instanceof HTMLElement)) return
+    if (!(element instanceof HTMLElement)) {
+      // The trap skipped this commit, so it must start once a container attaches.
+      if (trapEnabled) trapElement.current = null
+      return
+    }
+    if (!trapEnabled) return
     // Before the panel takes focus, like the trap's own record. The trap only starts with an attached container.
-    if (trapEnabled && !trapActive.current) {
+    if (!trapActive.current) {
       trapActive.current = true
       releasedBy.current = null
       restoreTarget.current = document.activeElement
-    } else if (trapActive.current && trapElement.current && trapElement.current !== element) {
+      if (trapElement.current === null) setTrapGeneration(generation => generation + 1)
+    } else if (trapElement.current !== element) {
+      // A new activation. After a release, it restores to where focus went instead.
+      if (releasedBy.current && !releasedBy.current.defaultPrevented) restoreTarget.current = document.activeElement
       releasedBy.current = null
       setTrapGeneration(generation => generation + 1)
     }
-    if (trapActive.current) trapElement.current = element
+    trapElement.current = element
   })
   const trapReturnTarget = () => {
     const trap = focusSettings.current.focusTrapSettings
@@ -557,7 +566,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (trapEnabled || !trapActive.current) return
     const target = focusTrapSettings?.disabled || overlayProps?.visibility === 'hidden' ? trapReturnTarget() : undefined
     trapActive.current = false
-    trapElement.current = null
+    trapElement.current = undefined
     restoreTarget.current = null
     target?.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
