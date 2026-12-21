@@ -127,9 +127,18 @@ export function useAnchoredPosition(
     const observation = floatingObservationRef.current
     const element = floatingElementRef.current
     if (!observation || observation.element === element) return
-    if (observation.observer) {
-      if (observation.element?.isConnected) observation.observer.disconnect()
-      else observation.retired.add(observation.observer)
+    const previous = observation.observer
+    if (previous) {
+      if (observation.element?.isConnected) previous.disconnect()
+      else {
+        observation.retired.add(previous)
+        // An element that was already zero-sized reports no removal, so stop once the next frame's observers have run.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (observation.retired.delete(previous)) previous.disconnect()
+          }),
+        )
+      }
     }
     observation.element = element
     observation.observer = undefined

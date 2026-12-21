@@ -531,6 +531,36 @@ describe('re-render behavior', () => {
     await expect.poll(gap).toBe(4)
   })
 
+  it('stops observing a removed floating element that reports no removal', async () => {
+    const observed = new Map<ResizeObserver, Set<Element>>()
+    const NativeObserver = window.ResizeObserver
+    vi.spyOn(window, 'ResizeObserver').mockImplementation(
+      class extends NativeObserver {
+        observe(target: Element, options?: ResizeObserverOptions) {
+          observed.set(this, (observed.get(this) ?? new Set()).add(target))
+          super.observe(target, options)
+        }
+        disconnect() {
+          observed.delete(this)
+          super.disconnect()
+        }
+      },
+    )
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    const {rerender, onPositionChange, onCommit} = await renderSettled({floatingKey: 'first'})
+    // A zero-sized element reports nothing when it is removed.
+    getFloating().style.display = 'none'
+    await nextFrames(5)
+    const first = getFloating()
+
+    rerender(<Harness floatingKey="second" onPositionChange={onPositionChange} onCommit={onCommit} />)
+    await nextFrames(5)
+
+    expect([...observed.values()].some(targets => targets.has(first))).toBe(false)
+  })
+
   it('keeps following a replacement floating element that renders at the same position', async () => {
     const {rerender, onPositionChange, onCommit} = await renderSettled({
       side: 'outside-top',
@@ -654,6 +684,7 @@ describe('re-render behavior', () => {
 
   it('keeps the gap to the anchor when a height cap stops the pinned height from being restored', async () => {
     await renderSettled({side: 'outside-top', floatingHeight: 100, pinPosition: true})
+    await nextFrames(5)
     const anchor = page.getByTestId('anchor').element()
     const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
     expect(gap()).toBe(4)
