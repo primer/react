@@ -159,6 +159,18 @@ describe('Dialog parts', () => {
 
     rerender(
       <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          {/* eslint-disable-next-line jsx-a11y/heading-has-content -- the part supplies the heading's content */}
+          <Dialog.Title render={<h2 id="renamed-title" />}>Renamed title</Dialog.Title>
+          <Dialog.Description id="renamed-description">Renamed description</Dialog.Description>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    await expect.element(page.getByRole('dialog')).toHaveAttribute('aria-labelledby', 'renamed-title')
+    await expect.element(page.getByRole('dialog')).toHaveAttribute('aria-describedby', 'renamed-description')
+
+    rerender(
+      <Dialog.Root defaultOpen>
         <Dialog.Popup aria-label="Consumer name">
           <Dialog.Title>Visible title</Dialog.Title>
         </Dialog.Popup>
@@ -262,5 +274,47 @@ describe('Dialog parts', () => {
       </Dialog.Root>,
     )
     expect(getComputedStyle(page.getByTestId('form').element()).display).toBe('contents')
+  })
+
+  it('returns focus to the trigger that opened the popup and keeps rendered triggers from submitting', async () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <Dialog.Root>
+          <Dialog.Trigger>First</Dialog.Trigger>
+          {/* eslint-disable-next-line react/button-has-type -- the part supplies the default type */}
+          <Dialog.Trigger render={<button>Second</button>} />
+          <Dialog.Popup aria-label="Settings">
+            <Dialog.Close />
+          </Dialog.Popup>
+        </Dialog.Root>
+      </form>,
+    )
+    const second = page.getByRole('button', {name: 'Second'})
+    expect(second.element()).toHaveAttribute('type', 'button')
+
+    await userEvent.click(second)
+    expect(onSubmit).not.toHaveBeenCalled()
+    await userEvent.click(page.getByRole('button', {name: 'Close'}))
+    await expect.element(second).toHaveFocus()
+
+    const first = page.getByRole('button', {name: 'First'})
+    await userEvent.click(first)
+    await userEvent.click(page.getByRole('button', {name: 'Close'}))
+    await expect.element(first).toHaveFocus()
+  })
+
+  it('renders the popup as the element passed to render', async () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup aria-label="Rename" render={<form data-testid="popup-form" />}>
+          <Dialog.Body>Fields</Dialog.Body>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    const popup = page.getByTestId('popup-form').element()
+    expect(popup.tagName).toBe('FORM')
+    expect(popup).toHaveAttribute('role', 'dialog')
+    expect(popup).toHaveAttribute('data-component', 'Dialog.Popup')
   })
 })

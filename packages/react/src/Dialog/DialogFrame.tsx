@@ -6,6 +6,8 @@ import {useResizeObserver} from '../hooks/useResizeObserver'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import Portal from '../Portal'
 import classes from './Dialog.module.css'
+import {RenderPart} from '../internal/components/RenderPart'
+import type {PartRenderProp} from '../internal/utils/renderPart'
 
 // A new body can host dialogs before the previous body's dialogs unmount.
 const dialogScrollLocks = new WeakMap<HTMLElement, {count: number}>()
@@ -51,6 +53,10 @@ export type DialogFrameProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role'
   returnFocusRef?: React.RefObject<HTMLElement | null>
   hasFooter: boolean
   onDismiss: (reason: DialogDismissReason, event: Event) => void
+  /** Element for the dialog. Defaults to `div`. */
+  as?: React.ElementType
+  /** Replaces the dialog element. */
+  render?: PartRenderProp<React.HTMLAttributes<HTMLElement>, {open: true}>
 }
 
 /**
@@ -72,6 +78,8 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
     className,
     style,
     children,
+    as,
+    render,
     ...rest
   },
   forwardedRef,
@@ -176,7 +184,7 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
           setLastMouseDownIsBackdrop(e.target === e.currentTarget)
         }}
       >
-        <div
+        <RenderPart
           {...rest}
           ref={mergedDialogRef}
           role={role}
@@ -193,9 +201,10 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
             ...(!isWidthMapKey(width) ? {'--dialog-width': normalizeWidth(width)} : {}),
           }}
           data-component={dataComponent}
+          partOptions={{name: dataComponent, as, render, state: {open: true}}}
         >
           {children}
-        </div>
+        </RenderPart>
       </div>
     </Portal>
   )

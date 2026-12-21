@@ -72,12 +72,18 @@ export function DialogRoot({children, open: openProp, defaultOpen = false, onOpe
     [onOpenChange, setOpen],
   )
 
-  const setTriggerElement = useCallback((element: HTMLElement | null) => {
+  const registerTrigger = useCallback((element: HTMLElement) => {
+    triggerRef.current ??= element
+  }, [])
+  const unregisterTrigger = useCallback((element: HTMLElement) => {
+    if (triggerRef.current === element) triggerRef.current = null
+  }, [])
+  const activateTrigger = useCallback((element: HTMLElement) => {
     triggerRef.current = element
   }, [])
   const value = useMemo(
-    () => ({open, requestOpenChange, triggerRef, setTriggerElement}),
-    [open, requestOpenChange, setTriggerElement],
+    () => ({open, requestOpenChange, triggerRef, registerTrigger, unregisterTrigger, activateTrigger}),
+    [open, requestOpenChange, registerTrigger, unregisterTrigger, activateTrigger],
   )
   return <DialogRootContext.Provider value={value}>{children}</DialogRootContext.Provider>
 }
@@ -102,19 +108,30 @@ export type DialogTriggerProps<As extends React.ElementType = 'button'> = Polymo
 export const DialogTrigger = forwardRenderPart<'button', object, DialogTriggerRenderProps, DialogState>(
   function DialogTrigger({as: Component = 'button', render, ...props}, forwardedRef) {
     'use memo'
-    const {open, requestOpenChange, setTriggerElement} = useDialogRootContext('Dialog.Trigger')
-    const ref = useMergedRefs(forwardedRef, setTriggerElement)
-    const isNativeButton = !render && (Component as React.ElementType) === 'button'
+    const {open, requestOpenChange, registerTrigger, unregisterTrigger, activateTrigger} =
+      useDialogRootContext('Dialog.Trigger')
+    const elementRef = useRef<HTMLElement | null>(null)
+    const register = useCallback(
+      (node: HTMLElement | null) => {
+        if (node) registerTrigger(node)
+        else if (elementRef.current) unregisterTrigger(elementRef.current)
+        elementRef.current = node
+      },
+      [registerTrigger, unregisterTrigger],
+    )
+    const ref = useMergedRefs(forwardedRef, register)
+    const isButton = render !== undefined || (Component as React.ElementType) === 'button'
 
     return (
       <RenderPart
         {...mergeProps(
           {
-            ...(isNativeButton ? {type: 'button' as const} : {}),
+            ...(isButton ? {type: 'button' as const} : {}),
             'aria-haspopup': 'dialog' as const,
             'aria-expanded': open,
             onClick: (event: React.MouseEvent<HTMLElement>) => {
               if (isDisabled(event.currentTarget)) return
+              activateTrigger(event.currentTarget)
               requestOpenChange(true, 'trigger-press', event.nativeEvent)
             },
           },
@@ -127,62 +144,75 @@ export const DialogTrigger = forwardRenderPart<'button', object, DialogTriggerRe
   },
 )
 
-export type DialogPopupProps = Omit<DialogFrameProps, 'hasFooter' | 'onDismiss' | 'data-component'>
+type DialogPopupOwnProps = Pick<
+  DialogFrameProps,
+  'role' | 'width' | 'height' | 'position' | 'align' | 'initialFocusRef' | 'returnFocusRef'
+>
+
+export type DialogPopupProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
+  'div',
+  DialogPopupOwnProps,
+  DialogRenderProps,
+  DialogState,
+  As
+>
 
 /**
  * The modal dialog. Renders only while open, in a portal with a backdrop, and traps focus. Labelled by `Dialog.Title`
  * and described by `Dialog.Description` when they render. Content inside can suspend without remounting the dialog.
  */
-export const DialogPopup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function DialogPopup(
-  {returnFocusRef, children, className, ...props},
-  ref,
-) {
-  const {open, requestOpenChange, triggerRef} = useDialogRootContext('Dialog.Popup')
-  const titleId = useId()
-  const [registeredTitleId, setTitleId] = useState<string | undefined>()
-  const [descriptionId, setDescriptionId] = useState<string | undefined>()
-  const [hasFooter, setHasFooter] = useState(false)
-  const onDismiss = useCallback(
-    (reason: DialogDismissReason, event: Event) => requestOpenChange(false, reason, event),
-    [requestOpenChange],
-  )
-  const {'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy} = props
-  const hasConsumerName = ariaLabel !== undefined || ariaLabelledBy !== undefined
-  const labelledBy = hasConsumerName ? ariaLabelledBy : registeredTitleId
-  const popupContext = useMemo(
-    () => ({
-      titleId,
-      name: {'aria-label': ariaLabel, 'aria-labelledby': labelledBy},
-      setTitleId,
-      setDescriptionId,
-      setHasFooter,
-    }),
-    [titleId, ariaLabel, labelledBy],
-  )
-  const legacyContext = useMemo(() => ({dialogLabelId: titleId}), [titleId])
+export const DialogPopup = forwardRenderPart<'div', DialogPopupOwnProps, DialogRenderProps, DialogState>(
+  function DialogPopup({as, render, returnFocusRef, children, className, ...props}, ref) {
+    'use memo'
+    const {open, requestOpenChange, triggerRef} = useDialogRootContext('Dialog.Popup')
+    const titleId = useId()
+    const [registeredTitleId, setTitleId] = useState<string | undefined>()
+    const [descriptionId, setDescriptionId] = useState<string | undefined>()
+    const [hasFooter, setHasFooter] = useState(false)
+    const onDismiss = useCallback(
+      (reason: DialogDismissReason, event: Event) => requestOpenChange(false, reason, event),
+      [requestOpenChange],
+    )
+    const {'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy} = props
+    const hasConsumerName = ariaLabel !== undefined || ariaLabelledBy !== undefined
+    const labelledBy = hasConsumerName ? ariaLabelledBy : registeredTitleId
+    const popupContext = useMemo(
+      () => ({
+        titleId,
+        name: {'aria-label': ariaLabel, 'aria-labelledby': labelledBy},
+        setTitleId,
+        setDescriptionId,
+        setHasFooter,
+      }),
+      [titleId, ariaLabel, labelledBy],
+    )
+    const legacyContext = useMemo(() => ({dialogLabelId: titleId}), [titleId])
 
-  if (!open) return null
+    if (!open) return null
 
-  return (
-    <DialogPopupContext.Provider value={popupContext}>
-      <DialogContext.Provider value={legacyContext}>
-        <DialogFrame
-          aria-labelledby={labelledBy}
-          aria-describedby={descriptionId}
-          {...props}
-          ref={ref}
-          className={clsx(classes.Popup, className)}
-          returnFocusRef={returnFocusRef ?? triggerRef}
-          hasFooter={hasFooter}
-          onDismiss={onDismiss}
-          data-component="Dialog.Popup"
-        >
-          {children}
-        </DialogFrame>
-      </DialogContext.Provider>
-    </DialogPopupContext.Provider>
-  )
-})
+    return (
+      <DialogPopupContext.Provider value={popupContext}>
+        <DialogContext.Provider value={legacyContext}>
+          <DialogFrame
+            aria-labelledby={labelledBy}
+            aria-describedby={descriptionId}
+            {...props}
+            ref={ref}
+            className={clsx(classes.Popup, className)}
+            returnFocusRef={returnFocusRef ?? triggerRef}
+            hasFooter={hasFooter}
+            onDismiss={onDismiss}
+            data-component="Dialog.Popup"
+            as={as}
+            render={render}
+          >
+            {children}
+          </DialogFrame>
+        </DialogContext.Provider>
+      </DialogPopupContext.Provider>
+    )
+  },
+)
 
 type StructuralPartProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
   'div',
@@ -235,9 +265,7 @@ export const DialogTitle = forwardRenderPart<'h1', object, DialogRenderProps, Di
   'use memo'
   const popup = React.useContext(DialogPopupContext)
   const legacy = React.useContext(DialogContext)
-  const setTitleId = popup?.setTitleId
-  const register = useCallback((node: HTMLElement | null) => setTitleId?.(node?.id || undefined), [setTitleId])
-  const ref = useMergedRefs(forwardedRef, register)
+  const ref = useMergedRefs(forwardedRef, useRegisteredId<HTMLHeadingElement>(popup?.setTitleId))
   return (
     <RenderPart
       id={legacy?.dialogLabelId}
@@ -265,11 +293,7 @@ export const DialogDescription = forwardRenderPart<'p', object, DialogRenderProp
     'use memo'
     const {setDescriptionId} = useDialogPopupContext('Dialog.Description')
     const descriptionId = useId()
-    const register = useCallback(
-      (node: HTMLElement | null) => setDescriptionId(node?.id || undefined),
-      [setDescriptionId],
-    )
-    const ref = useMergedRefs(forwardedRef, register)
+    const ref = useMergedRefs(forwardedRef, useRegisteredId<HTMLParagraphElement>(setDescriptionId))
     return (
       <RenderPart
         id={descriptionId}
@@ -422,6 +446,18 @@ export const DialogClose = forwardRenderPart<'button', object, DialogCloseRender
     )
   },
 )
+
+/**
+ * Reports the rendered element's ID, including IDs a `render` target sets, and keeps it current when it changes.
+ */
+function useRegisteredId<T extends HTMLElement>(setId: ((id: string | undefined) => void) | undefined) {
+  const elementRef = useRef<T | null>(null)
+  useIsomorphicLayoutEffect(() => {
+    setId?.(elementRef.current?.id || undefined)
+  })
+  useIsomorphicLayoutEffect(() => () => setId?.(undefined), [setId])
+  return elementRef
+}
 
 function isDisabled(element: HTMLElement) {
   return (element instanceof HTMLButtonElement && element.disabled) || element.getAttribute('aria-disabled') === 'true'

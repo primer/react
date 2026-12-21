@@ -19,7 +19,11 @@ export interface DialogRootContextValue {
   open: boolean
   requestOpenChange: (open: boolean, reason: DialogOpenChangeReason, event: Event) => void
   triggerRef: React.RefObject<HTMLElement | null>
-  setTriggerElement: (element: HTMLElement | null) => void
+  /** Records a mounted trigger as the focus-return target when no trigger has opened the popup yet. */
+  registerTrigger: (element: HTMLElement) => void
+  unregisterTrigger: (element: HTMLElement) => void
+  /** Records the trigger that opened the popup. */
+  activateTrigger: (element: HTMLElement) => void
 }
 
 export interface DialogPopupContextValue {
