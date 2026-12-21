@@ -1,7 +1,7 @@
 import type React from 'react'
-import {useEffect} from 'react'
+import {useEffect, useRef} from 'react'
 import {iterateFocusableElements} from '@primer/behaviors/utils'
-import {useEffectCallback} from '../internal/hooks/useEffectCallback'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 export type UseOpenAndCloseFocusSettings = {
   initialFocusRef?: React.RefObject<HTMLElement | null>
@@ -18,27 +18,25 @@ export function useOpenAndCloseFocus({
   preventFocusOnOpen,
   preventFocusOnClose,
 }: UseOpenAndCloseFocusSettings): void {
-  const restoreFocus = useEffectCallback((originalTarget: HTMLElement | null) => {
-    if (!preventFocusOnClose) {
-      const target = returnFocusRef.current ?? originalTarget
-      target?.focus()
-    }
-  })
-
   useEffect(() => {
     const container = containerRef.current
+    const target =
+      initialFocusRef?.current ?? (container ? iterateFocusableElements(container).next().value : undefined)
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Portals attach after render, including controlled opens.
-    if (!preventFocusOnOpen && container?.isConnected) {
-      const target = initialFocusRef?.current ?? iterateFocusableElements(container).next().value
-      target?.focus()
-    }
+    if (!preventFocusOnOpen && target?.isConnected) target.focus()
   }, [containerRef, initialFocusRef, preventFocusOnOpen])
 
-  // Becoming visible or changing the initial target isn't a close.
+  // Return focus only on close, to the latest target. Changing the target while open must not move focus.
+  const latest = useRef({returnFocusRef, preventFocusOnClose})
+  useLayoutEffect(() => {
+    latest.current = {returnFocusRef, preventFocusOnClose}
+  })
   useEffect(() => {
-    const returnFocusRefCurrent = returnFocusRef.current
-    return function () {
-      restoreFocus(returnFocusRefCurrent)
+    const originalTarget = latest.current.returnFocusRef.current
+    return () => {
+      // The settings the closing render committed.
+      const settings = latest.current
+      if (!settings.preventFocusOnClose) (settings.returnFocusRef.current ?? originalTarget)?.focus()
     }
-  }, [returnFocusRef, restoreFocus])
+  }, [])
 }

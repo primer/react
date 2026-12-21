@@ -20,7 +20,6 @@ import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
 import {animateOverlay} from '../internal/animateOverlay'
 import {useIsClientRender} from '../internal/hooks/useIsClientRender'
-import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
@@ -216,6 +215,11 @@ export const InternalAnchoredOverlay: React.FC<
     popoverId !== undefined ? (reactMajorVersion >= 19 ? {popoverTarget: popoverId} : {popovertarget: popoverId}) : {}
   // Reapply callback refs on parent renders, but not when only the panel's coordinates change.
   const forwardedRef = overlayProps?.ref
+  // The panel unmounts in the commit that closes it, so it reads that commit's focus targets from here.
+  const focusSettings = useRef<FocusSettings>({focusTrapSettings: panelProps.focusTrapSettings, overlayProps})
+  useLayoutEffect(() => {
+    focusSettings.current = {focusTrapSettings: panelProps.focusTrapSettings, overlayProps}
+  })
 
   const onAnchorKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -269,14 +273,18 @@ export const InternalAnchoredOverlay: React.FC<
           anchorName={`--anchored-overlay-anchor-${generatedId.replaceAll(':', '_')}`}
           popoverId={popoverId}
           forwardedRef={typeof forwardedRef === 'function' ? node => forwardedRef(node) : forwardedRef}
+          focusSettings={focusSettings}
         />
       ) : null}
     </>
   )
 }
 
+type FocusSettings = Pick<AnchoredOverlayProps, 'focusTrapSettings' | 'overlayProps'>
+
 interface AnchoredOverlayPanelProps
   extends Omit<AnchoredOverlayProps, 'renderAnchor' | 'anchorId' | 'open' | 'onOpen' | 'renderAs'> {
+  focusSettings: React.MutableRefObject<FocusSettings>
   anchorRef: React.RefObject<HTMLElement | null>
   anchorName: string
   side: AnchorSide
@@ -292,6 +300,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   placement,
   popoverId,
   forwardedRef,
+  focusSettings,
   children,
   onClose,
   height,
@@ -321,7 +330,12 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   const overlayRef = useRef<HTMLDivElement>(null)
   const mergedOverlayRef = useMergedRefs(overlayRef, forwardedRef)
   const openingHandledFor = useRef<HTMLElement | null>(null)
-  const onClickOutside = useCallback(() => onClose?.('click-outside'), [onClose])
+  const trapReleased = useRef(false)
+  const allowOutsideClick = focusTrapSettings?.allowOutsideClick
+  const onClickOutside = useCallback(() => {
+    if (allowOutsideClick) trapReleased.current = true
+    onClose?.('click-outside')
+  }, [allowOutsideClick, onClose])
   const onEscape = useCallback(() => onClose?.('escape'), [onClose])
 
   const positionChange = (position: AnchorPosition | undefined) => {
@@ -359,6 +373,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   const waitingForPosition = placementOnOpen === 'js' && placement === 'js' && !position
   const visibility = overlayProps?.visibility ?? (waitingForPosition ? 'hidden' : 'visible')
   const ready = isClientRender && visibility === 'visible'
+
+  // Becoming anchored after being shown fullscreen or as a modal isn't an opening, so it doesn't slide.
+  const [shownUnanchored, setShownUnanchored] = useState(false)
+  if (placement === 'viewport' && visibility === 'visible' && !shownUnanchored) setShownUnanchored(true)
+  else if (visibility === 'hidden' && shownUnanchored) setShownUnanchored(false)
   const nativePosition = useRef<{anchor: HTMLElement; panel: HTMLElement; disconnect: () => void} | null>(null)
 
   useLayoutEffect(() => {
@@ -379,6 +398,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       nativePosition.current = null
     }
     if (!anchor || !panel || nativePosition.current) return
+    if (shownUnanchored) openingHandledFor.current = panel
 
     let shared = sharedAnchorNames.get(anchor)
     const name = anchor.style.getPropertyValue('anchor-name')
@@ -459,11 +479,24 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (!nativePosition.current) syncNativePosition()
   })
 
-  // The trap unmounts with this panel and cleans up before Overlay. Return focus first, so the trap's target wins.
-  const returnFocusOnClose = useEffectCallback(() => {
-    if (!overlayProps?.preventFocusOnClose) (overlayProps?.returnFocusRef ?? anchorRef).current?.focus()
-  })
-  useEffect(() => returnFocusOnClose, [returnFocusOnClose])
+  // The panel returns focus once, to the latest target. The trap's own return would use the settings it was enabled
+  // with, and a trap disabled while the panel waits for a position would move focus out on opening.
+  const trapEnabled = ready && !focusTrapSettings?.disabled
+  const trapActive = useRef(false)
+  const restoreTarget = useRef<Element | null>(null)
+  useLayoutEffect(() => {
+    // Before the panel takes focus, like the trap's own record.
+    if (trapEnabled && !trapActive.current) {
+      trapActive.current = true
+      restoreTarget.current = document.activeElement
+    }
+  }, [trapEnabled])
+  const trapReturnTarget = () => {
+    const trap = focusSettings.current.focusTrapSettings
+    if (!trapActive.current || trapReleased.current) return
+    if (trap?.returnFocusRef?.current instanceof HTMLElement) return trap.returnFocusRef.current
+    if (trap?.restoreFocusOnCleanUp && restoreTarget.current instanceof HTMLElement) return restoreTarget.current
+  }
 
   useFocusZone({
     containerRef: overlayRef,
@@ -472,9 +505,33 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   })
   useFocusTrap({
     containerRef: overlayRef,
-    ...focusTrapSettings,
-    disabled: !ready || focusTrapSettings?.disabled,
+    initialFocusRef: focusTrapSettings?.initialFocusRef,
+    allowOutsideClick,
+    disabled: !trapEnabled,
   })
+
+  // Disabling the trap while open returns focus, as the trap does. Runs after the trap stops.
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Mirrors the trap's disable.
+    if (trapEnabled || !trapActive.current || !focusTrapSettings?.disabled) return
+    const target = trapReturnTarget()
+    trapActive.current = false
+    restoreTarget.current = null
+    target?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trapEnabled])
+
+  // On close, after the trap stops. Overlay leaves this to the panel.
+  useEffect(
+    () => () => {
+      const overlay = focusSettings.current.overlayProps
+      const target =
+        trapReturnTarget() ?? (overlay?.preventFocusOnClose ? null : (overlay?.returnFocusRef ?? anchorRef).current)
+      target?.focus()
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
 
   const showXIcon = onClose && variant.narrow === 'fullscreen' && displayCloseButton
   const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']
@@ -498,7 +555,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       top={position?.top}
       left={position?.left}
       responsiveVariant={variant.narrow === 'fullscreen' ? 'fullscreen' : undefined}
-      anchorSide={position?.anchorSide}
+      anchorSide={shownUnanchored ? undefined : position?.anchorSide}
       className={clsx(className, overlayClassName, cssAnchorPositioning ? classes.AnchoredOverlay : undefined)}
       preventOverflow={preventOverflow}
       data-component="AnchoredOverlay"

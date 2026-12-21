@@ -12,6 +12,7 @@ import {clsx} from 'clsx'
 import {useFeatureFlag} from '../FeatureFlags'
 import type {heightMap, widthMap} from './constants'
 import {animateOverlay} from '../internal/animateOverlay'
+import {useIsClientRender} from '../internal/hooks/useIsClientRender'
 
 type StyledOverlayProps = {
   /**
@@ -238,6 +239,8 @@ const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
     const overlayRef = useRef<HTMLDivElement>(null)
     const mergedOverlayRef = useMergedRefs(forwardedRef, overlayRef)
     const cssAnchorPositioning = useFeatureFlag('primer_react_css_anchor_positioning')
+    // A portal attaches after hydration, so focus once the client renders it.
+    const isClientRender = useIsClientRender()
 
     useOverlay({
       overlayRef,
@@ -246,7 +249,7 @@ const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
       ignoreClickRefs,
       onClickOutside,
       initialFocusRef,
-      preventFocusOnOpen: preventFocusOnOpen || visibility === 'hidden',
+      preventFocusOnOpen: preventFocusOnOpen || visibility === 'hidden' || !isClientRender,
       preventFocusOnClose,
     })
 

@@ -16,6 +16,7 @@ import overlayClasses from '../Overlay/Overlay.module.css'
 import anchoredOverlayClasses from './AnchoredOverlay.module.css'
 import type {OverlayProps} from '../Overlay'
 import type {AnchoredOverlayProps} from './AnchoredOverlay'
+import {InternalAnchoredOverlay} from './AnchoredOverlay'
 
 type TestComponentSettings = {
   initiallyOpen?: boolean
@@ -1414,5 +1415,123 @@ describe('AnchoredOverlay initial position notification', () => {
     } finally {
       observe.mockRestore()
     }
+  })
+})
+
+describe('AnchoredOverlay live return targets', () => {
+  type Mode = 'beforeClose' | 'restore' | 'onClose'
+
+  function LiveTarget({mode, native}: {mode: Mode; native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const [switched, setSwitched] = useState(false)
+    const first = useRef<HTMLButtonElement>(null)
+    const second = useRef<HTMLButtonElement>(null)
+    const trap = mode === 'restore' ? {restoreFocusOnCleanUp: switched} : {returnFocusRef: switched ? second : first}
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" ref={first}>
+            First
+          </button>
+          <button type="button" ref={second}>
+            Second
+          </button>
+          <button type="button" onClick={() => setOpen(true)}>
+            Opener
+          </button>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => {
+              if (mode === 'onClose') setSwitched(true)
+              setOpen(false)
+            }}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={trap}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button" onClick={() => setSwitched(true)}>
+              Change target
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  const cases = [
+    {mode: 'beforeClose', opener: 'Trigger', expected: 'Second'},
+    {mode: 'restore', opener: 'Opener', expected: 'Opener'},
+    {mode: 'onClose', opener: 'Trigger', expected: 'Second'},
+  ] as const
+
+  describe.each([false, true])('native=%s', native => {
+    it.each(cases)('returns focus to the latest $mode target only on close', async ({mode, opener, expected}) => {
+      render(<LiveTarget mode={mode} native={native} />)
+      const focused: string[] = []
+      const record = (event: FocusEvent) => focused.push((event.target as HTMLElement).textContent)
+      document.addEventListener('focusin', record)
+      try {
+        page.getByRole('button', {name: opener}).element().focus()
+        await userEvent.keyboard('{Enter}')
+        const inside = page.getByRole('button', {name: 'Change target'})
+        await expect.element(inside).toHaveFocus()
+        if (mode !== 'onClose') await userEvent.keyboard('{Enter}')
+        await new Promise(requestAnimationFrame)
+        expect(focused).toEqual([opener, 'Change target'])
+        focused.length = 0
+        await userEvent.keyboard('{Escape}')
+        await expect.element(inside).not.toBeInTheDocument()
+        await expect.element(page.getByRole('button', {name: expected})).toHaveFocus()
+        expect(focused).toEqual([expected])
+      } finally {
+        document.removeEventListener('focusin', record)
+      }
+    })
+  })
+})
+
+describe('AnchoredOverlay becoming anchored', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([false, true])('does not replay the opening slide after a viewport placement (native=%s)', async native => {
+    function Responsive({positionedByViewport}: {positionedByViewport: boolean}) {
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <InternalAnchoredOverlay
+              open
+              positionedByViewport={positionedByViewport}
+              onClose={() => {}}
+              renderAnchor={props => (
+                <button type="button" {...props} style={{position: 'fixed', left: 200, top: 100}}>
+                  Trigger
+                </button>
+              )}
+              overlayProps={{role: 'dialog', 'aria-label': 'Responsive'}}
+            >
+              <button type="button">Inside</button>
+            </InternalAnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    const {rerender} = render(<Responsive positionedByViewport />)
+    const dialog = page.getByRole('dialog', {name: 'Responsive'})
+    await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
+    const element = dialog.element()
+    rerender(<Responsive positionedByViewport={false} />)
+    await expect.element(dialog).toHaveAttribute('data-anchor-position', String(native))
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    expect(dialog.element()).toBe(element)
+    expect(animate).not.toHaveBeenCalled()
+    await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
   })
 })

@@ -331,7 +331,6 @@ export function FilteredActionList({
   // descendants' layout effects, so measure again once effects run.
   const measureBodyLoader = () => {
     const body = scrollContainerRef.current
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The height comes from the mounted body.
     if (!sizesBodyLoader || !body) return
     // A body sized to the skeleton would shrink it on every measurement, so keep the height it started with.
     const skeleton = body.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')
@@ -341,11 +340,20 @@ export function FilteredActionList({
       const contentHeight = rows.getBoundingClientRect().height + parseFloat(paddingTop) + parseFloat(paddingBottom)
       if (Math.abs(skeleton.getBoundingClientRect().height - contentHeight) < 1) return
     }
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- The height comes from the mounted body.
     setBodyLoaderHeight(body.clientHeight)
   }
   useLayoutEffect(measureBodyLoader)
-  useEffect(measureBodyLoader, [sizesBodyLoader])
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- The height comes from the mounted body.
+    measureBodyLoader()
+    const body = scrollContainerRef.current
+    if (!sizesBodyLoader || !body || typeof ResizeObserver === 'undefined') return
+    // The viewport can resize the body without a render, e.g. a fullscreen panel on a height-only resize.
+    const observer = new ResizeObserver(() => measureBodyLoader())
+    observer.observe(body)
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measureBodyLoader only depends on sizesBodyLoader.
+  }, [sizesBodyLoader])
   // The list is not rendered while the body shows a loader or a message, so the input must not reference it
   const isListRendered = !showBodyLoader && !message
 

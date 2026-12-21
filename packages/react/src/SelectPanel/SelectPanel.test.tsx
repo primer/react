@@ -1130,6 +1130,31 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         expect(skeleton.element().children).toHaveLength(Math.floor(body.clientHeight / 24))
       })
 
+      it('follows a height-only viewport resize with the fullscreen loading skeleton', async () => {
+        const viewport = {width: window.innerWidth, height: window.innerHeight}
+        await page.viewport(390, 844)
+        try {
+          render(
+            <FeatureFlags flags={{primer_react_select_panel_fullscreen_on_narrow: true}}>
+              <LoadingSelectPanel initialLoadingType="skeleton" height="medium" />
+            </FeatureFlags>,
+          )
+          await userEvent.click(page.getByText('Select items', {exact: true}))
+          const skeleton = page.getByTestId('filtered-action-list-skeleton')
+          await expect.element(skeleton).toBeInTheDocument()
+          const body = skeleton.element().closest('[data-component="FilteredActionList.Skeleton"]')!.parentElement!
+          const rows = () => [skeleton.element().children.length, Math.floor(body.clientHeight / 24)]
+          await expect.poll(rows).toEqual([Math.floor(body.clientHeight / 24), Math.floor(body.clientHeight / 24)])
+          const before = body.clientHeight
+
+          await page.viewport(390, 1000)
+          await expect.poll(() => body.clientHeight).toBeGreaterThan(before)
+          await expect.poll(rows).toEqual([Math.floor(body.clientHeight / 24), Math.floor(body.clientHeight / 24)])
+        } finally {
+          await page.viewport(viewport.width, viewport.height)
+        }
+      })
+
       it('displays a loading spinner in the text input if items are already loaded', async () => {
         renderWithProp(<LoadingSelectPanel items={items} />, usingRemoveActiveDescendant)
 

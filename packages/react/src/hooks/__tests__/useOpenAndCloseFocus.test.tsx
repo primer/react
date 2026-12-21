@@ -1,7 +1,7 @@
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect} from 'vitest'
-import {createRef, useRef, useState} from 'react'
+import {createRef, useRef, useState, type RefObject} from 'react'
 import {useOpenAndCloseFocus, type UseOpenAndCloseFocusSettings} from '../../hooks/useOpenAndCloseFocus'
 
 const Component = () => {
@@ -161,4 +161,32 @@ describe('preventFocusOnClose', () => {
       await expect.element(page.getByRole('button', {name: 'trigger', exact: true})).toHaveFocus()
     }
   })
+})
+
+it('focuses a connected initialFocusRef when the container ref is not attached', async () => {
+  function Inner({returnFocusRef}: {returnFocusRef: RefObject<HTMLButtonElement | null>}) {
+    const initialFocusRef = useRef<HTMLInputElement>(null)
+    const containerRef = useRef<HTMLDivElement>(null)
+    useOpenAndCloseFocus({returnFocusRef, initialFocusRef, containerRef})
+    return (
+      <div>
+        <input aria-label="Search" ref={initialFocusRef} />
+      </div>
+    )
+  }
+  function Opener() {
+    const ref = useRef<HTMLButtonElement>(null)
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button type="button" ref={ref} onClick={() => setOpen(true)}>
+          Open
+        </button>
+        {open ? <Inner returnFocusRef={ref} /> : null}
+      </>
+    )
+  }
+  render(<Opener />)
+  await userEvent.click(page.getByRole('button', {name: 'Open'}))
+  await expect.element(page.getByRole('textbox', {name: 'Search'})).toHaveFocus()
 })
