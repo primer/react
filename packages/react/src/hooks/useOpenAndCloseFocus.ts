@@ -20,10 +20,11 @@ export function useOpenAndCloseFocus({
 }: UseOpenAndCloseFocusSettings): void {
   useEffect(() => {
     const container = containerRef.current
-    const target =
-      initialFocusRef?.current ?? (container ? iterateFocusableElements(container).next().value : undefined)
+    const target = preventFocusOnOpen
+      ? undefined
+      : (initialFocusRef?.current ?? (container ? iterateFocusableElements(container).next().value : undefined))
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Portals attach after render, including controlled opens.
-    if (!preventFocusOnOpen && target?.isConnected) target.focus()
+    if (target?.isConnected) target.focus()
   }, [containerRef, initialFocusRef, preventFocusOnOpen])
 
   // Return focus only on close, to the latest target. Changing the target while open must not move focus.

@@ -1535,3 +1535,133 @@ describe('AnchoredOverlay becoming anchored', () => {
     await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
   })
 })
+
+describe('AnchoredOverlay trap release', () => {
+  type Scenario = 'override' | 'reenable'
+
+  function Released({scenario, native}: {scenario: Scenario; native: boolean}) {
+    const [open, setOpen] = useState(true)
+    const [disabled, setDisabled] = useState(false)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <input aria-label="Outside" />
+          <button type="button" ref={second}>
+            Second
+          </button>
+          <button type="button" onClick={() => setDisabled(value => !value)}>
+            Toggle trap
+          </button>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={gesture => {
+              if (gesture !== 'click-outside') setOpen(false)
+            }}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={{allowOutsideClick: true, returnFocusRef: second, disabled}}
+            overlayProps={scenario === 'override' ? {onClickOutside: () => {}, preventFocusOnClose: true} : undefined}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button">Inside</button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  describe.each([false, true])('native=%s', native => {
+    it('keeps focus outside after an allowed outside click, even when the outside click handler is replaced', async () => {
+      render(<Released scenario="override" native={native} />)
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      const outside = page.getByRole('textbox', {name: 'Outside'})
+      await userEvent.click(outside)
+      await expect.element(outside).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(inside).not.toBeInTheDocument()
+      await expect.element(outside).toHaveFocus()
+    })
+
+    it('returns focus to the trap target after the released trap is enabled again', async () => {
+      render(<Released scenario="reenable" native={native} />)
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      await userEvent.click(page.getByRole('textbox', {name: 'Outside'}))
+      const toggle = page.getByRole('button', {name: 'Toggle trap'})
+      await userEvent.click(toggle)
+      await userEvent.click(toggle)
+      await expect.element(inside).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(inside).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
+    })
+  })
+
+  it('returns focus to the latest anchor', async () => {
+    function SwitchAnchor() {
+      const [open, setOpen] = useState(true)
+      const [useB, setUseB] = useState(false)
+      const a = useRef<HTMLButtonElement>(null)
+      const b = useRef<HTMLButtonElement>(null)
+      return (
+        <BaseStyles>
+          <button type="button" ref={a}>
+            Anchor A
+          </button>
+          <button type="button" ref={b}>
+            Anchor B
+          </button>
+          <AnchoredOverlay open={open} onClose={() => setOpen(false)} renderAnchor={null} anchorRef={useB ? b : a}>
+            <button type="button" onClick={() => setUseB(true)}>
+              Use B
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      )
+    }
+    render(<SwitchAnchor />)
+    const inside = page.getByRole('button', {name: 'Use B'})
+    await expect.element(inside).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('{Escape}')
+    await expect.element(inside).not.toBeInTheDocument()
+    await expect.element(page.getByRole('button', {name: 'Anchor B'})).toHaveFocus()
+  })
+
+  it('traps focus in the provided container', async () => {
+    function Contained() {
+      const container = useRef<HTMLDivElement>(null)
+      return (
+        <BaseStyles>
+          <AnchoredOverlay
+            open
+            onClose={() => {}}
+            focusTrapSettings={{containerRef: container}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button">Outside trap</button>
+            <div ref={container}>
+              <button type="button">In trap</button>
+            </div>
+          </AnchoredOverlay>
+        </BaseStyles>
+      )
+    }
+    render(<Contained />)
+    await expect.element(page.getByRole('button', {name: 'Outside trap'})).toHaveFocus()
+    const container = page.getByRole('button', {name: 'In trap'}).element().parentElement!
+    const sentinels = document.querySelectorAll('.sentinel')
+    expect(sentinels).toHaveLength(2)
+    for (const sentinel of sentinels) expect(sentinel.parentElement).toBe(container)
+  })
+})
