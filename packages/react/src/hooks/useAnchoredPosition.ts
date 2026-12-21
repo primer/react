@@ -121,7 +121,13 @@ export function useAnchoredPosition(
 
   // Each floating element gets its own observer. A removed element's observer stays connected until it reports
   // the removal, which recomputes the position, as it did when the observer was only replaced on a later render.
-  type FloatingObservation = {element: Element | null; observer?: ResizeObserver; retired: Set<ResizeObserver>}
+  // An element removed before its observer first reported was never seen, so its observer stops at once.
+  type FloatingObservation = {
+    element: Element | null
+    observer?: ResizeObserver
+    retired: Set<ResizeObserver>
+    reported: WeakSet<ResizeObserver>
+  }
   const floatingObservationRef = React.useRef<FloatingObservation | undefined>(undefined)
   const observeFloatingElement = () => {
     const observation = floatingObservationRef.current
@@ -129,7 +135,7 @@ export function useAnchoredPosition(
     if (!observation || observation.element === element) return
     const previous = observation.observer
     if (previous) {
-      if (observation.element?.isConnected) previous.disconnect()
+      if (observation.element?.isConnected || !observation.reported.has(previous)) previous.disconnect()
       else {
         observation.retired.add(previous)
         // An element that was already zero-sized reports no removal, so stop once the next frame's observers have run.
@@ -144,6 +150,7 @@ export function useAnchoredPosition(
     observation.observer = undefined
     if (!element) return
     const observer = new ResizeObserver(() => {
+      observation.reported.add(observer)
       latestUpdatePositionRef.current?.()
       if (observation.retired.delete(observer)) observer.disconnect()
     })
@@ -263,7 +270,7 @@ export function useAnchoredPosition(
   // unchanged position does not render again, so the observed element is checked after every commit and recompute.
   useLayoutEffect(() => {
     if (!enabled || typeof ResizeObserver !== 'function') return
-    const observation: FloatingObservation = {element: null, retired: new Set()}
+    const observation: FloatingObservation = {element: null, retired: new Set(), reported: new WeakSet()}
     floatingObservationRef.current = observation
     return () => {
       floatingObservationRef.current = undefined

@@ -531,6 +531,22 @@ describe('re-render behavior', () => {
     await expect.poll(gap).toBe(4)
   })
 
+  it('reports a burst of floating element replacements like a single one', async () => {
+    const {rerender, onPositionChange, onCommit} = await renderSettled({floatingKey: 'key-0'})
+    await nextFrames(5)
+    const callsBefore = onPositionChange.mock.calls.length
+
+    for (let i = 1; i <= 20; i++) {
+      flushSync(() => {
+        rerender(<Harness floatingKey={`key-${i}`} onPositionChange={onPositionChange} onCommit={onCommit} />)
+      })
+    }
+    await nextFrames(5)
+
+    // Once for the removed element that was observed and once for the last replacement, as for a single replacement.
+    expect(onPositionChange.mock.calls.length - callsBefore).toBe(2)
+  })
+
   it('stops observing a removed floating element that reports no removal', async () => {
     const observed = new Map<ResizeObserver, Set<Element>>()
     const NativeObserver = window.ResizeObserver
