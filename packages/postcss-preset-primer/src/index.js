@@ -64,6 +64,7 @@ const postcssPresetPrimer = () => {
             let customProperties = {}
             const filePaths = globSync(['dist/fallbacks/**/*.json', 'dist/docs/functional/themes/light.json'], {
               cwd: primitivesPath,
+              posix: true,
               ignore: ['dist/fallbacks/color-fallbacks.json'],
             })
 

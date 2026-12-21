@@ -1,12 +1,11 @@
 import {readFileSync} from 'node:fs'
 import path from 'node:path'
-import glob from 'fast-glob'
-import {inspectStory} from './lint-storybook.ts'
+import {findStoryFiles, inspectStory} from './lint-storybook.ts'
 
 const patterns = process.argv.slice(2)
 const files = new Map<string, string>()
 for (const pattern of patterns.length ? patterns : ['packages/react/src/**/*.stories.{js,jsx,ts,tsx}']) {
-  const matches = glob.sync(pattern, {onlyFiles: true})
+  const matches = findStoryFiles(pattern)
   if (!matches.length) {
     process.stderr.write(`No story files matched: ${pattern}\n`)
     process.exitCode = 1
