@@ -835,11 +835,8 @@ describe('re-render behavior', () => {
       })
 
       const floating = getFloating()
-      const previous = (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT
-      ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = false
-      try {
-        // One synchronous block so nothing low-priority renders in between.
-        flushSync(() => {})
+      // One act scope so nothing low-priority renders before pinning is turned off.
+      act(() => {
         floating.style.height = '50px'
         // A pending transition on the same component keeps the next position update from being computed eagerly.
         startTransition(() => setBump(1))
@@ -847,15 +844,12 @@ describe('re-render behavior', () => {
           window.dispatchEvent(new Event('resize'))
         })
         flushSync(() => setPinned(false))
+      })
+      expect(floating.getAttribute('data-bump')).toBe('1')
 
-        // Wait for the transition to render and commit.
-        await expect.poll(() => floating.getAttribute('data-bump')).toBe('1')
-        await new Promise(resolve => setTimeout(resolve, 50))
-      } finally {
-        ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = previous
-      }
-
-      for (const callback of [...queued.values()]) callback(performance.now())
+      act(() => {
+        for (const callback of [...queued.values()]) callback(performance.now())
+      })
 
       expect(floating.style.height).toBe('50px')
     })
