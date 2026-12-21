@@ -13,6 +13,7 @@ import classes from './Dialog.module.css'
 import {clsx} from 'clsx'
 import {useSlots} from '../hooks/useSlots'
 import {DialogContext} from './DialogContext'
+import type {WithSlotMarker} from '../utils/types/Slots'
 import {DialogFrame, type DialogAlign, type DialogHeight, type DialogPosition, type DialogWidth} from './DialogFrame'
 
 export type {DialogWidth, DialogHeight} from './DialogFrame'
@@ -328,6 +329,7 @@ const Header = React.forwardRef<HTMLDivElement, StyledHeaderProps>(function Head
   return <div ref={forwardRef} className={clsx(className, classes.Header)} {...rest} data-component="Dialog.Header" />
 }) as PolymorphicForwardRefComponent<'div', StyledHeaderProps>
 Header.displayName = 'Dialog.Header'
+;(Header as WithSlotMarker<typeof Header>).__SLOT__ = Symbol('Dialog.Header')
 
 type StyledTitleProps = React.ComponentProps<'h1'>
 
@@ -370,6 +372,7 @@ const Body = React.forwardRef<HTMLDivElement, StyledBodyProps>(function Body({cl
 }) as PolymorphicForwardRefComponent<'div', StyledBodyProps>
 
 Body.displayName = 'Dialog.Body'
+;(Body as WithSlotMarker<typeof Body>).__SLOT__ = Symbol('Dialog.Body')
 
 type StyledFooterProps = React.ComponentProps<'div'>
 
@@ -377,6 +380,7 @@ const Footer = React.forwardRef<HTMLDivElement, StyledFooterProps>(function Foot
   return <div ref={forwardRef} className={clsx(className, classes.Footer)} {...rest} data-component="Dialog.Footer" />
 }) as PolymorphicForwardRefComponent<'div', StyledFooterProps>
 Footer.displayName = 'Dialog.Footer'
+;(Footer as WithSlotMarker<typeof Footer>).__SLOT__ = Symbol('Dialog.Footer')
 
 const Buttons: React.FC<
   React.PropsWithChildren<{

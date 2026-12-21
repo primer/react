@@ -1,15 +1,5 @@
-export {
-  DialogRoot,
-  DialogTrigger,
-  DialogPopup,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogBody,
-  DialogFooter,
-  DialogActions,
-  DialogClose,
-} from './DialogParts'
+export {Dialog} from './Dialog'
+export type {DialogButtonProps, DialogHeaderProps, DialogHeight, DialogProps, DialogWidth} from '../../Dialog'
 export type {
   DialogRootProps,
   DialogTriggerProps,

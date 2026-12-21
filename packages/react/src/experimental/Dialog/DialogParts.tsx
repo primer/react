@@ -81,6 +81,7 @@ export function DialogRoot({children, open: openProp, defaultOpen = false, onOpe
   )
   return <DialogRootContext.Provider value={value}>{children}</DialogRootContext.Provider>
 }
+DialogRoot.displayName = 'Dialog.Root'
 
 export type DialogTriggerRenderProps = DialogRenderProps & {
   ref?: React.RefCallback<HTMLElement>
@@ -101,7 +102,7 @@ export type DialogTriggerProps<As extends React.ElementType = 'button'> = Polymo
 export const DialogTrigger = forwardRenderPart<'button', object, DialogTriggerRenderProps, DialogState>(
   function DialogTrigger({as: Component = 'button', render, ...props}, forwardedRef) {
     'use memo'
-    const {open, requestOpenChange, setTriggerElement} = useDialogRootContext('DialogTrigger')
+    const {open, requestOpenChange, setTriggerElement} = useDialogRootContext('Dialog.Trigger')
     const ref = useMergedRefs(forwardedRef, setTriggerElement)
     const isNativeButton = !render && (Component as React.ElementType) === 'button'
 
@@ -129,14 +130,14 @@ export const DialogTrigger = forwardRenderPart<'button', object, DialogTriggerRe
 export type DialogPopupProps = Omit<DialogFrameProps, 'hasFooter' | 'onDismiss' | 'data-component'>
 
 /**
- * The modal dialog. Renders only while open, in a portal with a backdrop, and traps focus. Labelled by `DialogTitle`
- * and described by `DialogDescription` when they render. Content inside can suspend without remounting the dialog.
+ * The modal dialog. Renders only while open, in a portal with a backdrop, and traps focus. Labelled by `Dialog.Title`
+ * and described by `Dialog.Description` when they render. Content inside can suspend without remounting the dialog.
  */
 export const DialogPopup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function DialogPopup(
   {returnFocusRef, children, className, ...props},
   ref,
 ) {
-  const {open, requestOpenChange, triggerRef} = useDialogRootContext('DialogPopup')
+  const {open, requestOpenChange, triggerRef} = useDialogRootContext('Dialog.Popup')
   const titleId = useId()
   const [registeredTitleId, setTitleId] = useState<string | undefined>()
   const [descriptionId, setDescriptionId] = useState<string | undefined>()
@@ -194,21 +195,21 @@ type StructuralPartProps<As extends React.ElementType = 'div'> = PolymorphicRend
 export type DialogHeaderProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
 
 /**
- * Places `DialogTitle`, `DialogDescription`, any other content, and `DialogClose` at the top of the popup.
- * `DialogClose` sits at the end of the first row.
+ * Places `Dialog.Title`, `Dialog.Description`, any other content, and `Dialog.Close` at the top of the popup.
+ * `Dialog.Close` sits at the end of the first row.
  */
 export const DialogHeader = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(function DialogHeader(
   {as: Component = 'div', render, className, ...props},
   ref,
 ) {
   'use memo'
-  useDialogPopupContext('DialogHeader')
+  const inPopup = React.useContext(DialogPopupContext) !== null
   return (
-    <DialogHeaderContext.Provider value={true}>
+    <DialogHeaderContext.Provider value={inPopup}>
       <RenderPart
         {...props}
         ref={ref}
-        className={clsx(stableClasses.Header, classes.Header, className)}
+        className={clsx(stableClasses.Header, inPopup && classes.Header, className)}
         partOptions={{name: 'Dialog.Header', as: Component, render, state: {open: true}}}
       />
     </DialogHeaderContext.Provider>
@@ -232,15 +233,17 @@ export const DialogTitle = forwardRenderPart<'h1', object, DialogRenderProps, Di
   forwardedRef,
 ) {
   'use memo'
-  const {titleId, setTitleId} = useDialogPopupContext('DialogTitle')
-  const register = useCallback((node: HTMLElement | null) => setTitleId(node?.id || undefined), [setTitleId])
+  const popup = React.useContext(DialogPopupContext)
+  const legacy = React.useContext(DialogContext)
+  const setTitleId = popup?.setTitleId
+  const register = useCallback((node: HTMLElement | null) => setTitleId?.(node?.id || undefined), [setTitleId])
   const ref = useMergedRefs(forwardedRef, register)
   return (
     <RenderPart
-      id={titleId}
+      id={legacy?.dialogLabelId}
       {...props}
       ref={ref}
-      className={clsx(stableClasses.Title, classes.Title, className)}
+      className={clsx(stableClasses.Title, popup && classes.Title, className)}
       partOptions={{name: 'Dialog.Title', as: Component, render, state: {open: true}}}
     />
   )
@@ -260,7 +263,7 @@ export type DialogDescriptionProps<As extends React.ElementType = 'p'> = Polymor
 export const DialogDescription = forwardRenderPart<'p', object, DialogRenderProps, DialogState>(
   function DialogDescription({as: Component = 'p', render, className, ...props}, forwardedRef) {
     'use memo'
-    const {setDescriptionId} = useDialogPopupContext('DialogDescription')
+    const {setDescriptionId} = useDialogPopupContext('Dialog.Description')
     const descriptionId = useId()
     const register = useCallback(
       (node: HTMLElement | null) => setDescriptionId(node?.id || undefined),
@@ -289,16 +292,17 @@ export const DialogBody = forwardRenderPart<'div', object, DialogRenderProps, Di
   forwardedRef,
 ) {
   'use memo'
-  const {name} = useDialogPopupContext('DialogBody')
+  const popup = React.useContext(DialogPopupContext)
   const bodyRef = useRef<HTMLDivElement>(null)
   const ref = useMergedRefs(forwardedRef, bodyRef)
-  const hasOverflow = useOverflow(bodyRef)
+  // Inside the configured Dialog, its own scrollable region wraps the body.
+  const hasOverflow = useOverflow(bodyRef) && popup !== null
   return (
     <RenderPart
-      {...(hasOverflow ? {role: 'region', tabIndex: 0, ...name} : {})}
+      {...(hasOverflow ? {role: 'region', tabIndex: 0, ...popup.name} : {})}
       {...props}
       ref={ref}
-      className={clsx(stableClasses.Body, stableClasses.DialogOverflowWrapper, className)}
+      className={clsx(stableClasses.Body, popup && stableClasses.DialogOverflowWrapper, className)}
       partOptions={{name: 'Dialog.Body', as: Component, render, state: {open: true}}}
     />
   )
@@ -307,7 +311,7 @@ export const DialogBody = forwardRenderPart<'div', object, DialogRenderProps, Di
 export type DialogFooterProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
 
 /**
- * The bottom of the popup. Content is aligned to the end. Put buttons in `DialogActions` to keep them at the end while
+ * The bottom of the popup. Content is aligned to the end. Put buttons in `Dialog.Actions` to keep them at the end while
  * other content sits at the start.
  */
 export const DialogFooter = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(function DialogFooter(
@@ -315,8 +319,9 @@ export const DialogFooter = forwardRenderPart<'div', object, DialogRenderProps, 
   ref,
 ) {
   'use memo'
-  const {setHasFooter} = useDialogPopupContext('DialogFooter')
+  const setHasFooter = React.useContext(DialogPopupContext)?.setHasFooter
   useIsomorphicLayoutEffect(() => {
+    if (!setHasFooter) return
     setHasFooter(true)
     return () => setHasFooter(false)
   }, [setHasFooter])
@@ -373,7 +378,7 @@ export const DialogClose = forwardRenderPart<'button', object, DialogCloseRender
     ref,
   ) {
     'use memo'
-    const {requestOpenChange} = useDialogRootContext('DialogClose')
+    const {requestOpenChange} = useDialogRootContext('Dialog.Close')
     const inHeader = React.useContext(DialogHeaderContext)
     const behaviorProps = {
       onClick: (event: React.MouseEvent<HTMLElement>) => {

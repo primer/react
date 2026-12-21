@@ -5,19 +5,7 @@ import {page, userEvent} from 'vitest/browser'
 import {Button} from '../../Button'
 import {implementsClassName} from '../../utils/testing'
 import stableClasses from '../../Dialog/Dialog.module.css'
-import {
-  DialogActions,
-  DialogBody,
-  DialogClose,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogRoot,
-  DialogTitle,
-  DialogTrigger,
-  type DialogOpenChange,
-} from '.'
+import {Dialog, type DialogOpenChange} from '.'
 
 function Example({
   onOpenChange,
@@ -27,33 +15,74 @@ function Example({
   children?: React.ReactNode
 }) {
   return (
-    <DialogRoot onOpenChange={onOpenChange}>
-      <DialogTrigger>Rename</DialogTrigger>
-      <DialogPopup>
+    <Dialog.Root onOpenChange={onOpenChange}>
+      <Dialog.Trigger>Rename</Dialog.Trigger>
+      <Dialog.Popup>
         {children ?? (
           <>
-            <DialogHeader>
-              <DialogTitle>Rename session</DialogTitle>
-              <DialogDescription>Names are visible to collaborators.</DialogDescription>
-              <DialogClose />
-            </DialogHeader>
-            <DialogBody>Body</DialogBody>
+            <Dialog.Header>
+              <Dialog.Title>Rename session</Dialog.Title>
+              <Dialog.Description>Names are visible to collaborators.</Dialog.Description>
+              <Dialog.Close />
+            </Dialog.Header>
+            <Dialog.Body>Body</Dialog.Body>
           </>
         )}
-      </DialogPopup>
-    </DialogRoot>
+      </Dialog.Popup>
+    </Dialog.Root>
   )
 }
 
 describe('Dialog parts', () => {
   implementsClassName(
     props => (
-      <DialogRoot defaultOpen>
-        <DialogPopup aria-label="Settings" {...props} />
-      </DialogRoot>
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup aria-label="Settings" {...props} />
+      </Dialog.Root>
     ),
     stableClasses.Dialog,
   )
+
+  it('keeps the configured Dialog working with its shared parts as children', () => {
+    render(
+      <Dialog onClose={() => {}}>
+        <Dialog.Header>
+          <Dialog.Title>Configured title</Dialog.Title>
+        </Dialog.Header>
+        <Dialog.Body>Body</Dialog.Body>
+        <Dialog.Footer>Footer</Dialog.Footer>
+      </Dialog>,
+    )
+    const dialog = page.getByRole('dialog').element()
+    expect(dialog).toHaveAccessibleName('Configured title')
+    expect(dialog).toHaveAttribute('data-has-footer')
+    expect(dialog.querySelectorAll('[data-component="Dialog.Header"]')).toHaveLength(1)
+    expect(dialog.querySelector('[data-component="Dialog.Body"]')).not.toHaveClass(stableClasses.DialogOverflowWrapper)
+  })
+
+  it('keeps a configured Dialog nested in a popup from registering with the outer popup', async () => {
+    const {rerender} = render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Title>Outer</Dialog.Title>
+          <Dialog onClose={() => {}} title="Inner">
+            <Dialog.Footer>Inner footer</Dialog.Footer>
+          </Dialog>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    const outer = page.getByRole('dialog', {name: 'Outer'})
+    await expect.element(outer).not.toHaveAttribute('data-has-footer')
+
+    rerender(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Title>Outer</Dialog.Title>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    await expect.element(page.getByRole('dialog', {name: 'Outer'})).toBeInTheDocument()
+  })
 
   it('opens from the trigger, names the popup from its parts, and returns focus on close', async () => {
     render(<Example />)
@@ -110,30 +139,30 @@ describe('Dialog parts', () => {
 
   it('labels the popup from a title inside a wrapper and lets consumer labelling win', async () => {
     const {rerender} = render(
-      <DialogRoot defaultOpen>
-        <DialogPopup>
-          <DialogHeader>
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Header>
             <div>
-              <DialogTitle id="custom-title">Wrapped title</DialogTitle>
+              <Dialog.Title id="custom-title">Wrapped title</Dialog.Title>
             </div>
-            <DialogClose />
-          </DialogHeader>
-          <DialogBody style={{height: 50}}>
+            <Dialog.Close />
+          </Dialog.Header>
+          <Dialog.Body style={{height: 50}}>
             <div style={{height: 500}}>Tall content</div>
-          </DialogBody>
-        </DialogPopup>
-      </DialogRoot>,
+          </Dialog.Body>
+        </Dialog.Popup>
+      </Dialog.Root>,
     )
     expect(page.getByRole('dialog').element()).toHaveAttribute('aria-labelledby', 'custom-title')
     await expect.element(page.getByRole('region', {name: 'Wrapped title'})).toBeInTheDocument()
     expect(page.getByRole('button', {name: 'Close'}).element()).toHaveClass(/HeaderClose/)
 
     rerender(
-      <DialogRoot defaultOpen>
-        <DialogPopup aria-label="Consumer name">
-          <DialogTitle>Visible title</DialogTitle>
-        </DialogPopup>
-      </DialogRoot>,
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup aria-label="Consumer name">
+          <Dialog.Title>Visible title</Dialog.Title>
+        </Dialog.Popup>
+      </Dialog.Root>,
     )
     expect(page.getByRole('dialog').element()).toHaveAccessibleName('Consumer name')
     expect(page.getByRole('dialog').element()).not.toHaveAttribute('aria-labelledby')
@@ -149,18 +178,18 @@ describe('Dialog parts', () => {
     })()
     function Content() {
       if (!ready) throw pending
-      return <DialogBody>Loaded content</DialogBody>
+      return <Dialog.Body>Loaded content</Dialog.Body>
     }
     const popupRef = React.createRef<HTMLDivElement>()
 
     render(
-      <DialogRoot defaultOpen>
-        <DialogPopup ref={popupRef} aria-label="Lazy">
-          <Suspense fallback={<DialogBody>Loading</DialogBody>}>
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup ref={popupRef} aria-label="Lazy">
+          <Suspense fallback={<Dialog.Body>Loading</Dialog.Body>}>
             <Content />
           </Suspense>
-        </DialogPopup>
-      </DialogRoot>,
+        </Dialog.Popup>
+      </Dialog.Root>,
     )
     await expect.element(page.getByText('Loading')).toBeInTheDocument()
     const shell = popupRef.current
@@ -173,24 +202,24 @@ describe('Dialog parts', () => {
     const order: string[] = []
     function Harness({pending}: {pending: boolean}) {
       return (
-        <DialogRoot
+        <Dialog.Root
           defaultOpen
           onOpenChange={() => {
             order.push('primer')
           }}
         >
-          <DialogPopup aria-label="Rename">
-            <DialogFooter>
-              <DialogActions>
-                <DialogClose
+          <Dialog.Popup aria-label="Rename">
+            <Dialog.Footer>
+              <Dialog.Actions>
+                <Dialog.Close
                   aria-disabled={pending}
                   onClick={() => order.push('consumer')}
                   render={<Button>Cancel</Button>}
                 />
-              </DialogActions>
-            </DialogFooter>
-          </DialogPopup>
-        </DialogRoot>
+              </Dialog.Actions>
+            </Dialog.Footer>
+          </Dialog.Popup>
+        </Dialog.Root>
       )
     }
     const {rerender} = render(<Harness pending />)
@@ -221,16 +250,16 @@ describe('Dialog parts', () => {
 
   it('keeps the layout when a form wraps the body and footer', async () => {
     render(
-      <DialogRoot defaultOpen>
-        <DialogPopup aria-label="Form">
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup aria-label="Form">
           <form data-testid="form">
-            <DialogBody>Fields</DialogBody>
-            <DialogFooter>
+            <Dialog.Body>Fields</Dialog.Body>
+            <Dialog.Footer>
               <Button type="submit">Save</Button>
-            </DialogFooter>
+            </Dialog.Footer>
           </form>
-        </DialogPopup>
-      </DialogRoot>,
+        </Dialog.Popup>
+      </Dialog.Root>,
     )
     expect(getComputedStyle(page.getByTestId('form').element()).display).toBe('contents')
   })

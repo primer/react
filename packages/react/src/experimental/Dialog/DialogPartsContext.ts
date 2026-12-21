@@ -37,12 +37,12 @@ export const DialogHeaderContext = React.createContext(false)
 
 export function useDialogRootContext(part: string) {
   const context = React.useContext(DialogRootContext)
-  if (!context) throw new Error(`<${part}> must be rendered inside <DialogRoot>.`)
+  if (!context) throw new Error(`<${part}> must be rendered inside <Dialog.Root>.`)
   return context
 }
 
 export function useDialogPopupContext(part: string) {
   const context = React.useContext(DialogPopupContext)
-  if (!context) throw new Error(`<${part}> must be rendered inside <DialogPopup>.`)
+  if (!context) throw new Error(`<${part}> must be rendered inside <Dialog.Popup>.`)
   return context
 }
