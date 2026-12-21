@@ -232,6 +232,32 @@ const getFloating = () => page.getByTestId('floating').element() as HTMLElement
 const getSpacer = () => page.getByTestId('spacer').element() as HTMLElement
 const readTop = () => getFloating().getAttribute('data-top')
 const readLeft = () => getFloating().getAttribute('data-left')
+// Calls the document observer's callback directly, so a recompute can run at a chosen priority.
+const captureDocumentObserver = () => {
+  let recompute = () => {}
+  const NativeObserver = window.ResizeObserver
+  vi.spyOn(window, 'ResizeObserver').mockImplementation(
+    class extends NativeObserver {
+      callback: ResizeObserverCallback
+      constructor(callback: ResizeObserverCallback) {
+        super(callback)
+        this.callback = callback
+      }
+      observe(target: Element, options?: ResizeObserverOptions) {
+        if (target === document.documentElement && !this.observedDocument) {
+          this.observedDocument = true
+          recompute = () => this.callback([], this)
+        }
+        super.observe(target, options)
+      }
+      observedDocument = false
+    },
+  )
+  onTestFinished(() => {
+    vi.restoreAllMocks()
+  })
+  return () => recompute()
+}
 const nextFrames = async (count: number) => {
   for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame)
 }
@@ -612,7 +638,13 @@ describe('re-render behavior', () => {
     await expect.poll(gap).toBe(4)
   })
 
-  it('applies an urgent recompute while a transition that computed the same position is suspended', async () => {
+  const renderSuspending = async ({
+    containerHeight,
+    floatingHeight,
+  }: {
+    containerHeight: number
+    floatingHeight: number
+  }) => {
     let resolved = false
     let release = () => {}
     const pending = new Promise<void>(resolve => {
@@ -627,6 +659,7 @@ describe('re-render behavior', () => {
     }
     let setSuspended: (suspended: boolean) => void = () => {}
     const onPositionChange = vi.fn()
+    const recompute = captureDocumentObserver()
     const SuspendingFixture = () => {
       const [suspended, setSuspendedState] = React.useState(false)
       React.useEffect(() => {
@@ -637,7 +670,7 @@ describe('re-render behavior', () => {
       const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
       // A fixed-height container keeps the document size unchanged when the anchor moves.
       return (
-        <div style={{position: 'relative', height: 400}}>
+        <div style={{position: 'relative', height: containerHeight}}>
           <div
             data-testid="anchor"
             ref={anchorElementRef}
@@ -646,76 +679,7 @@ describe('re-render behavior', () => {
           <div
             data-testid="floating"
             ref={floatingElementRef}
-            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 50}}
-          />
-          <Suspends active={suspended} />
-        </div>
-      )
-    }
-
-    render(
-      <React.Suspense fallback="loading">
-        <SuspendingFixture />
-      </React.Suspense>,
-    )
-    const renderedTop = () => getFloating().offsetTop
-    await expect.poll(renderedTop).toBe(124)
-    await nextFrames(5)
-    ;(page.getByTestId('anchor').element() as HTMLElement).style.top = '200px'
-    // The resize is handled inside the transition, which then suspends before committing the new position.
-    act(() => {
-      startTransition(() => {
-        setSuspended(true)
-        window.dispatchEvent(new Event('resize'))
-      })
-    })
-    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({top: 224}))
-    await nextFrames(5)
-    expect(renderedTop()).toBe(124)
-
-    // Growing the document makes the observer recompute the same position outside the transition.
-    const spacer = document.createElement('div')
-    documentSpacers.push(spacer)
-    spacer.style.height = '1500px'
-    document.body.append(spacer)
-
-    await expect.poll(renderedTop).toBe(224)
-
-    await act(async () => {
-      release()
-      await pending
-    })
-    expect(renderedTop()).toBe(224)
-  })
-
-  it('notifies an urgent same-side recompute while a transition that flipped the side is suspended', async () => {
-    await page.viewport(1000, 800)
-    const pending = new Promise<void>(() => {})
-    const Suspends = ({active}: {active: boolean}) => {
-      if (active) throw pending
-      return null
-    }
-    let setSuspended: (suspended: boolean) => void = () => {}
-    const onPositionChange = vi.fn()
-    const SuspendingFixture = () => {
-      const [suspended, setSuspendedState] = React.useState(false)
-      React.useEffect(() => {
-        setSuspended = setSuspendedState
-      }, [])
-      const floatingElementRef = React.useRef<HTMLDivElement>(null)
-      const anchorElementRef = React.useRef<HTMLDivElement>(null)
-      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
-      return (
-        <div style={{position: 'relative', height: 800}}>
-          <div
-            data-testid="anchor"
-            ref={anchorElementRef}
-            style={{position: 'absolute', top: 100, width: 100, height: 20}}
-          />
-          <div
-            data-testid="floating"
-            ref={floatingElementRef}
-            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 100}}
+            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: floatingHeight}}
           />
           <Suspends active={suspended} />
         </div>
@@ -730,28 +694,130 @@ describe('re-render behavior', () => {
     await expect.poll(() => getFloating().offsetTop).toBe(124)
     await nextFrames(5)
     const anchor = page.getByTestId('anchor').element() as HTMLElement
-    // The transition computes a flip above the anchor, then suspends before committing it.
-    anchor.style.top = '750px'
-    act(() => {
+    // The recompute runs inside the transition, which then suspends before committing the new position.
+    const recomputeInSuspendedTransition = (anchorTop: number) => {
+      anchor.style.top = `${anchorTop}px`
       startTransition(() => {
         setSuspended(true)
-        window.dispatchEvent(new Event('resize'))
+        recompute()
       })
+    }
+    // Growing the document makes the observer recompute outside the transition.
+    const growDocument = () => {
+      const spacer = document.createElement('div')
+      documentSpacers.push(spacer)
+      spacer.style.height = '1500px'
+      document.body.append(spacer)
+    }
+    const releaseTransition = async () => {
+      await act(async () => {
+        release()
+        await pending
+      })
+    }
+    return {anchor, onPositionChange, recompute, recomputeInSuspendedTransition, growDocument, releaseTransition}
+  }
+
+  it('applies an urgent recompute while a transition that computed the same position is suspended', async () => {
+    const {onPositionChange, recomputeInSuspendedTransition, growDocument, releaseTransition} = await renderSuspending({
+      containerHeight: 400,
+      floatingHeight: 50,
     })
+    const renderedTop = () => getFloating().offsetTop
+    act(() => recomputeInSuspendedTransition(200))
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({top: 224}))
+    await nextFrames(5)
+    expect(renderedTop()).toBe(124)
+
+    growDocument()
+    await expect.poll(renderedTop).toBe(224)
+
+    await releaseTransition()
+    expect(renderedTop()).toBe(224)
+  })
+
+  it('notifies an urgent same-side recompute while a transition that flipped the side is suspended', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, onPositionChange, recomputeInSuspendedTransition, growDocument} = await renderSuspending({
+      containerHeight: 800,
+      floatingHeight: 100,
+    })
+    // The transition computes a flip above the anchor.
+    act(() => recomputeInSuspendedTransition(750))
     await nextFrames(5)
     expect(getFloating().offsetTop).toBe(124)
     onPositionChange.mockClear()
 
     // An urgent recompute below the anchor again keeps the committed side, which is a same-side change.
     anchor.style.top = '100px'
-    const spacer = document.createElement('div')
-    documentSpacers.push(spacer)
-    spacer.style.height = '1500px'
-    document.body.append(spacer)
+    growDocument()
     await expect.poll(() => onPositionChange.mock.calls.length).toBe(1)
     expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-bottom', top: 124}))
     await nextFrames(5)
     expect(onPositionChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('notifies an urgent same-side recompute made in the same turn as a transition that flipped the side', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, onPositionChange, recompute, recomputeInSuspendedTransition} = await renderSuspending({
+      containerHeight: 800,
+      floatingHeight: 100,
+    })
+    onPositionChange.mockClear()
+    act(() => {
+      recomputeInSuspendedTransition(750)
+      anchor.style.top = '100px'
+      recompute()
+    })
+    await nextFrames(5)
+
+    expect(onPositionChange).toHaveBeenCalledTimes(1)
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-bottom', top: 124}))
+    expect(getFloating().offsetTop).toBe(124)
+  })
+
+  it('notifies a same-side recompute from a descendant layout effect during the commit that flips the side', async () => {
+    await page.viewport(1000, 800)
+    const recompute = captureDocumentObserver()
+    // Descendant layout effects run before the hook's own effects in the same commit.
+    const RecomputeOnSideChange = ({side}: {side?: string}) => {
+      React.useLayoutEffect(() => {
+        if (side) recompute()
+      }, [side])
+      return null
+    }
+    const onPositionChange = vi.fn()
+    const Owner = () => {
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
+      return (
+        <div style={{position: 'relative', height: 800}}>
+          <div
+            data-testid="anchor"
+            ref={anchorElementRef}
+            style={{position: 'absolute', top: 100, width: 100, height: 20}}
+          />
+          <div
+            data-testid="floating"
+            ref={floatingElementRef}
+            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 100}}
+          >
+            <RecomputeOnSideChange side={position?.anchorSide} />
+          </div>
+        </div>
+      )
+    }
+    render(<Owner />)
+    await expect.poll(() => getFloating().offsetTop).toBe(124)
+    await nextFrames(5)
+    onPositionChange.mockClear()
+    ;(page.getByTestId('anchor').element() as HTMLElement).style.top = '750px'
+    act(() => recompute())
+    await nextFrames(5)
+
+    expect(onPositionChange).toHaveBeenCalledTimes(1)
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-top'}))
   })
 
   it('restores the pinned height instead of moving when an outside-top overlay shrinks', async () => {
