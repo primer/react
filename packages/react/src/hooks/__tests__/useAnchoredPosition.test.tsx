@@ -2,7 +2,7 @@ import {render, waitFor, act} from '@testing-library/react'
 import {it, expect, vi, describe, beforeEach, afterEach} from 'vitest'
 import {page} from 'vitest/browser'
 import React, {startTransition} from 'react'
-import {flushSync} from 'react-dom'
+import {createPortal, flushSync} from 'react-dom'
 import type {ProfilerOnRenderCallback} from 'react'
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {useAnchoredPosition} from '../../hooks/useAnchoredPosition'
@@ -232,6 +232,9 @@ const getFloating = () => page.getByTestId('floating').element() as HTMLElement
 const getSpacer = () => page.getByTestId('spacer').element() as HTMLElement
 const readTop = () => getFloating().getAttribute('data-top')
 const readLeft = () => getFloating().getAttribute('data-left')
+const nextFrames = async (count: number) => {
+  for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame)
+}
 
 describe('re-render behavior', () => {
   const documentSpacers: HTMLElement[] = []
@@ -300,6 +303,53 @@ describe('re-render behavior', () => {
     await expect.poll(() => Number(readTop())).toBe(topBefore + 100)
   })
 
+  it('repositions when document padding shifts the anchor without resizing the document border box', async () => {
+    const root = document.documentElement
+    // Positioned at the top of the page, so document padding moves the anchor but not the overlay's containing block.
+    const layer = document.createElement('div')
+    layer.style.position = 'absolute'
+    layer.style.top = '0'
+    layer.style.left = '0'
+    const PortalFixture = () => {
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef})
+      return (
+        <>
+          <div ref={anchorElementRef} style={{marginTop: 100, width: 100, height: 20}} />
+          {createPortal(
+            <div
+              data-testid="floating"
+              ref={floatingElementRef}
+              data-top={position?.top}
+              style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 50}}
+            />,
+            layer,
+          )}
+        </>
+      )
+    }
+    document.body.append(layer)
+    root.style.boxSizing = 'border-box'
+    root.style.height = '2000px'
+    try {
+      const {unmount} = render(<PortalFixture />)
+      await expect.poll(readTop).not.toBeNull()
+      await nextFrames(5)
+      const topBefore = Number(readTop())
+
+      root.style.paddingTop = '40px'
+
+      await expect.poll(() => Number(readTop())).toBe(topBefore + 40)
+      unmount()
+    } finally {
+      layer.remove()
+      root.style.boxSizing = ''
+      root.style.height = ''
+      root.style.paddingTop = ''
+    }
+  })
+
   it('repositions when the floating element size changes', async () => {
     await renderSettled({side: 'outside-top'})
     const topBefore = Number(readTop())
@@ -328,6 +378,152 @@ describe('re-render behavior', () => {
     await page.viewport(1000, 500)
 
     await expect.poll(readTop).toBe('274')
+  })
+
+  it('recomputes once when the window and the document both report a viewport change', async () => {
+    await page.viewport(1000, 800)
+    const {onPositionChange} = await renderSettled({
+      anchorStyle: {position: 'absolute', top: 100, left: '50%', marginTop: 0},
+    })
+    await expect.poll(readLeft).toBe('500')
+    await nextFrames(5)
+    const callsBefore = onPositionChange.mock.calls.length
+
+    // A width change resizes the document element as well as firing the window resize event
+    await page.viewport(600, 800)
+
+    await expect.poll(readLeft).toBe('300')
+    await nextFrames(5)
+    expect(onPositionChange.mock.calls.length - callsBefore).toBe(1)
+  })
+
+  it.each([
+    {change: 'by whole pixels', height: '20vh', viewportHeight: 600, floatingHeight: 120},
+    // The rounded offsetHeight stays at 80
+    {change: 'by a fraction of a pixel', height: '10vh', viewportHeight: 799, floatingHeight: 79.9},
+  ])(
+    'recomputes once when a viewport change resizes the floating element $change but not the document',
+    async ({height, viewportHeight, floatingHeight}) => {
+      await page.viewport(1000, 800)
+      const {onPositionChange} = await renderSettled({})
+      getFloating().style.height = height
+      await expect.poll(() => getFloating().getBoundingClientRect().height).toBeGreaterThan(50)
+      await nextFrames(5)
+      const callsBefore = onPositionChange.mock.calls.length
+
+      await page.viewport(1000, viewportHeight)
+
+      await expect.poll(() => getFloating().getBoundingClientRect().height).toBeCloseTo(floatingHeight, 1)
+      await nextFrames(5)
+      expect(onPositionChange.mock.calls.length - callsBefore).toBe(1)
+    },
+  )
+
+  it('keeps following a replacement floating element that renders at the same position', async () => {
+    const {rerender, onPositionChange, onCommit} = await renderSettled({
+      side: 'outside-top',
+      floatingHeight: 100,
+      floatingKey: 'first',
+    })
+    const anchor = page.getByTestId('anchor').element()
+    const gap = () => anchor.getBoundingClientRect().top - getFloating().getBoundingClientRect().bottom
+    const first = getFloating()
+
+    rerender(
+      <Harness
+        side="outside-top"
+        floatingHeight={100}
+        floatingKey="second"
+        onPositionChange={onPositionChange}
+        onCommit={onCommit}
+      />,
+    )
+    expect(getFloating()).not.toBe(first)
+    // Lets the observers report the replacement before the new element changes size.
+    await nextFrames(5)
+    expect(gap()).toBe(4)
+
+    getFloating().style.height = '50px'
+    await expect.poll(gap).toBe(4)
+
+    getFloating().style.height = '150px'
+    await expect.poll(gap).toBe(4)
+  })
+
+  it('applies an urgent recompute while a transition that computed the same position is suspended', async () => {
+    let resolved = false
+    let release = () => {}
+    const pending = new Promise<void>(resolve => {
+      release = () => {
+        resolved = true
+        resolve()
+      }
+    })
+    const Suspends = ({active}: {active: boolean}) => {
+      if (active && !resolved) throw pending
+      return null
+    }
+    let setSuspended: (suspended: boolean) => void = () => {}
+    const onPositionChange = vi.fn()
+    const SuspendingFixture = () => {
+      const [suspended, setSuspendedState] = React.useState(false)
+      React.useEffect(() => {
+        setSuspended = setSuspendedState
+      }, [])
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
+      // A fixed-height container keeps the document size unchanged when the anchor moves.
+      return (
+        <div style={{position: 'relative', height: 400}}>
+          <div
+            data-testid="anchor"
+            ref={anchorElementRef}
+            style={{position: 'absolute', top: 100, width: 100, height: 20}}
+          />
+          <div
+            data-testid="floating"
+            ref={floatingElementRef}
+            style={{position: 'absolute', top: position?.top, left: position?.left, width: 50, height: 50}}
+          />
+          <Suspends active={suspended} />
+        </div>
+      )
+    }
+
+    render(
+      <React.Suspense fallback="loading">
+        <SuspendingFixture />
+      </React.Suspense>,
+    )
+    const renderedTop = () => getFloating().offsetTop
+    await expect.poll(renderedTop).toBe(124)
+    await nextFrames(5)
+    ;(page.getByTestId('anchor').element() as HTMLElement).style.top = '200px'
+    // The resize is handled inside the transition, which then suspends before committing the new position.
+    act(() => {
+      startTransition(() => {
+        setSuspended(true)
+        window.dispatchEvent(new Event('resize'))
+      })
+    })
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({top: 224}))
+    await nextFrames(5)
+    expect(renderedTop()).toBe(124)
+
+    // Growing the document makes the observer recompute the same position outside the transition.
+    const spacer = document.createElement('div')
+    documentSpacers.push(spacer)
+    spacer.style.height = '1500px'
+    document.body.append(spacer)
+
+    await expect.poll(renderedTop).toBe(224)
+
+    await act(async () => {
+      release()
+      await pending
+    })
+    expect(renderedTop()).toBe(224)
   })
 
   it('restores the pinned height instead of moving when an outside-top overlay shrinks', async () => {
@@ -592,5 +788,30 @@ describe('re-render behavior', () => {
     rerender(<Harness side="outside-top" onPositionChange={onPositionChange} onCommit={onCommit} />)
 
     await expect.poll(() => getFloating().getAttribute('data-side')).toBe('outside-top')
+  })
+
+  it('uses the new side when a resize is dispatched during the commit that changes it', async () => {
+    // Its layout effect runs after the hook's, before the hook's passive effects see the new settings.
+    const DispatchResize = ({side}: {side: AnchorSide}) => {
+      React.useLayoutEffect(() => {
+        window.dispatchEvent(new Event('resize'))
+      }, [side])
+      return null
+    }
+    const withSide = (side: AnchorSide) => (
+      <>
+        <Harness side={side} onCommit={vi.fn()} />
+        <DispatchResize side={side} />
+      </>
+    )
+    const {rerender} = render(withSide('outside-bottom'))
+    await expect.poll(() => getFloating().getAttribute('data-side')).toBe('outside-bottom')
+    await nextFrames(2)
+
+    rerender(withSide('outside-top'))
+
+    await expect.poll(() => getFloating().getAttribute('data-side')).toBe('outside-top')
+    await nextFrames(5)
+    expect(getFloating().getAttribute('data-side')).toBe('outside-top')
   })
 })
