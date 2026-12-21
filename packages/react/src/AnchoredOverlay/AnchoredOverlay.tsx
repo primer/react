@@ -489,14 +489,33 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   const releasedBy = useRef<Event | null>(null)
   const restoreTarget = useRef<Element | null>(null)
   const trapContainerRef = focusTrapSettings?.containerRef ?? overlayRef
+  // The trap follows the container element, not the ref object. Passing a new ref to the same element keeps the
+  // activation and its release; replacing the element starts a new one.
+  const latestTrapContainerRef = useRef(trapContainerRef)
+  const [trapElementRef] = useState<React.RefObject<HTMLElement | null>>(() => ({
+    get current() {
+      return latestTrapContainerRef.current.current
+    },
+  }))
+  const trapElement = useRef<HTMLElement | null>(null)
+  const [trapGeneration, setTrapGeneration] = useState(0)
+  // Runs after every commit, since a ref doesn't rerender when its element changes. It only updates on a replacement.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
+    latestTrapContainerRef.current = trapContainerRef
+    const element = trapContainerRef.current
+    if (!(element instanceof HTMLElement)) return
     // Before the panel takes focus, like the trap's own record. The trap only starts with an attached container.
-    if (trapEnabled && !trapActive.current && trapContainerRef.current instanceof HTMLElement) {
+    if (trapEnabled && !trapActive.current) {
       trapActive.current = true
       releasedBy.current = null
       restoreTarget.current = document.activeElement
+    } else if (trapActive.current && trapElement.current && trapElement.current !== element) {
+      releasedBy.current = null
+      setTrapGeneration(generation => generation + 1)
     }
-  }, [trapEnabled, trapContainerRef])
+    if (trapActive.current) trapElement.current = element
+  })
   const trapReturnTarget = () => {
     const trap = focusSettings.current.focusTrapSettings
     if (!trapActive.current || (releasedBy.current && !releasedBy.current.defaultPrevented)) return
@@ -509,12 +528,15 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     ...focusZoneSettings,
     disabled: !ready || focusZoneSettings?.disabled,
   })
-  useFocusTrap({
-    containerRef: trapContainerRef,
-    initialFocusRef: focusTrapSettings?.initialFocusRef,
-    allowOutsideClick: focusTrapSettings?.allowOutsideClick,
-    disabled: !trapEnabled,
-  })
+  useFocusTrap(
+    {
+      containerRef: trapElementRef,
+      initialFocusRef: focusTrapSettings?.initialFocusRef,
+      allowOutsideClick: focusTrapSettings?.allowOutsideClick,
+      disabled: !trapEnabled,
+    },
+    [trapGeneration],
+  )
   // An allowed outside click releases the active trap, whoever handles it, unless the overlay ignores or cancels it.
   useOnOutsideClick({
     containerRef: trapContainerRef as React.RefObject<HTMLDivElement | null>,
@@ -535,6 +557,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (trapEnabled || !trapActive.current) return
     const target = focusTrapSettings?.disabled || overlayProps?.visibility === 'hidden' ? trapReturnTarget() : undefined
     trapActive.current = false
+    trapElement.current = null
     restoreTarget.current = null
     target?.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps

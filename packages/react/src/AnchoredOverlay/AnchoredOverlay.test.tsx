@@ -1646,6 +1646,90 @@ describe('AnchoredOverlay trap release', () => {
     )
   })
 
+  describe.each([false, true])('custom container after an allowed outside click (native=%s)', native => {
+    function SwappedContainer({replaceElement, swap}: {replaceElement: boolean; swap: (fn: () => void) => void}) {
+      const [open, setOpen] = useState(true)
+      const [switched, setSwitched] = useState(false)
+      const second = useRef<HTMLButtonElement>(null)
+      const original = useRef<HTMLDivElement>(null)
+      const replacement = useRef<HTMLDivElement>(null)
+      swap(() => setSwitched(true))
+      const containerRef = switched ? replacement : original
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <input aria-label="Outside" />
+            <button type="button" ref={second}>
+              Second
+            </button>
+            <AnchoredOverlay
+              open={open}
+              onClose={gesture => {
+                if (gesture === 'escape') setOpen(false)
+              }}
+              renderAs={native ? 'popover' : 'portal'}
+              focusTrapSettings={{allowOutsideClick: true, returnFocusRef: second, containerRef}}
+              overlayProps={{preventFocusOnClose: true}}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Trigger
+                </button>
+              )}
+            >
+              <div ref={containerRef} key={replaceElement && switched ? 'new' : 'old'}>
+                <button type="button">Inside</button>
+              </div>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+
+    async function release(replaceElement: boolean) {
+      let doSwap = () => {}
+      render(<SwappedContainer replaceElement={replaceElement} swap={fn => (doSwap = fn)} />)
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      const outside = page.getByRole('textbox', {name: 'Outside'})
+      await userEvent.click(outside)
+      await expect.element(outside).toHaveFocus()
+      const focused: Element[] = []
+      const record = (event: FocusEvent) => focused.push(event.target as Element)
+      document.addEventListener('focusin', record)
+      act(() => doSwap())
+      await new Promise(requestAnimationFrame)
+      return {inside, outside, focused, stop: () => document.removeEventListener('focusin', record)}
+    }
+
+    it('starts a new activation on a replaced container, returning focus to the trap target', async () => {
+      const {inside, focused, stop} = await release(true)
+      try {
+        await expect.element(inside).toHaveFocus()
+        expect(focused).toEqual([inside.element()])
+        await userEvent.keyboard('{Escape}')
+        await expect.element(inside).not.toBeInTheDocument()
+        await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
+      } finally {
+        stop()
+      }
+    })
+
+    it('keeps the release when only the container ref changes', async () => {
+      const {inside, outside, focused, stop} = await release(false)
+      try {
+        await expect.element(outside).toHaveFocus()
+        expect(focused).toEqual([])
+        outside.element().blur()
+        ;(inside.element() as HTMLElement).focus()
+        await userEvent.keyboard('{Escape}')
+        await expect.element(inside).not.toBeInTheDocument()
+        expect(document.activeElement).not.toBe(page.getByRole('button', {name: 'Second'}).element())
+      } finally {
+        stop()
+      }
+    })
+  })
+
   it('returns focus to the latest anchor', async () => {
     function SwitchAnchor() {
       const [open, setOpen] = useState(true)
