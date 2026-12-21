@@ -1537,7 +1537,7 @@ describe('AnchoredOverlay becoming anchored', () => {
 })
 
 describe('AnchoredOverlay trap release', () => {
-  type Scenario = 'override' | 'reenable' | 'visibility' | 'cancel' | 'ignore'
+  type Scenario = 'override' | 'reenable' | 'visibility' | 'cancel' | 'ignore' | 'close'
 
   function Released({scenario, native}: {scenario: Scenario; native: boolean}) {
     const [open, setOpen] = useState(true)
@@ -1558,7 +1558,7 @@ describe('AnchoredOverlay trap release', () => {
             open={open}
             onOpen={() => setOpen(true)}
             onClose={gesture => {
-              if (gesture !== 'click-outside') setOpen(false)
+              if (gesture !== 'click-outside' || scenario === 'close') setOpen(false)
             }}
             renderAs={native ? 'popover' : 'portal'}
             focusTrapSettings={{
@@ -1569,13 +1569,15 @@ describe('AnchoredOverlay trap release', () => {
             overlayProps={
               scenario === 'override'
                 ? {onClickOutside: () => {}, preventFocusOnClose: true}
-                : scenario === 'visibility'
-                  ? {visibility: disabled ? 'hidden' : 'visible'}
-                  : scenario === 'cancel'
-                    ? {onClickOutside: event => event.preventDefault(), preventFocusOnClose: true}
-                    : scenario === 'ignore'
-                      ? {ignoreClickRefs: [outside], preventFocusOnClose: true}
-                      : undefined
+                : scenario === 'close'
+                  ? {preventFocusOnClose: true}
+                  : scenario === 'visibility'
+                    ? {visibility: disabled ? 'hidden' : 'visible'}
+                    : scenario === 'cancel'
+                      ? {onClickOutside: event => event.preventDefault(), preventFocusOnClose: true}
+                      : scenario === 'ignore'
+                        ? {ignoreClickRefs: [outside], preventFocusOnClose: true}
+                        : undefined
             }
             renderAnchor={props => (
               <button type="button" {...props}>
@@ -1599,6 +1601,16 @@ describe('AnchoredOverlay trap release', () => {
       await userEvent.click(outside)
       await expect.element(outside).toHaveFocus()
       await userEvent.keyboard('{Escape}')
+      await expect.element(inside).not.toBeInTheDocument()
+      await expect.element(outside).toHaveFocus()
+    })
+
+    it('keeps focus on the outside target when an allowed outside click closes the panel', async () => {
+      render(<Released scenario="close" native={native} />)
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      const outside = page.getByRole('textbox', {name: 'Outside'})
+      await userEvent.click(outside)
       await expect.element(inside).not.toBeInTheDocument()
       await expect.element(outside).toHaveFocus()
     })

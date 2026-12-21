@@ -485,20 +485,21 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // with, and a trap disabled while the panel waits for a position would move focus out on opening.
   const trapEnabled = ready && !focusTrapSettings?.disabled
   const trapActive = useRef(false)
-  const trapReleased = useRef(false)
+  // The outside mousedown that released the trap, unless a handler cancels it.
+  const releasedBy = useRef<Event | null>(null)
   const restoreTarget = useRef<Element | null>(null)
   const trapContainerRef = focusTrapSettings?.containerRef ?? overlayRef
   useLayoutEffect(() => {
     // Before the panel takes focus, like the trap's own record. The trap only starts with an attached container.
     if (trapEnabled && !trapActive.current && trapContainerRef.current instanceof HTMLElement) {
       trapActive.current = true
-      trapReleased.current = false
+      releasedBy.current = null
       restoreTarget.current = document.activeElement
     }
   }, [trapEnabled, trapContainerRef])
   const trapReturnTarget = () => {
     const trap = focusSettings.current.focusTrapSettings
-    if (!trapActive.current || trapReleased.current) return
+    if (!trapActive.current || (releasedBy.current && !releasedBy.current.defaultPrevented)) return
     if (trap?.returnFocusRef?.current instanceof HTMLElement) return trap.returnFocusRef.current
     if (trap?.restoreFocusOnCleanUp && restoreTarget.current instanceof HTMLElement) return restoreTarget.current
   }
@@ -522,10 +523,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       if (!trapActive.current || !trap?.allowOutsideClick) return
       const ignored = overlay?.ignoreClickRefs ?? [anchor]
       if (ignored.some(({current}) => current?.contains(event.target as Node))) return
-      // After the other outside click handlers run.
-      queueMicrotask(() => {
-        if (!event.defaultPrevented) trapReleased.current = true
-      })
+      // Other handlers can still cancel it, so read it once they have run.
+      if (!releasedBy.current || releasedBy.current.defaultPrevented) releasedBy.current = event
     },
   })
 
