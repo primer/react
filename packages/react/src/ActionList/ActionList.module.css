@@ -143,7 +143,7 @@
       &:hover {
         background-color: var(--control-transparent-bgColor-hover);
 
-        &:not([data-active], :focus-visible) {
+        &:not([data-active], :focus-visible, :global(.focus-visible)) {
           /* Support for "Windows high contrast mode" https:sarahmhigley.com/writing/whcm-quick-tips/ */
           outline: solid var(--borderWidth-thin) transparent;
           outline-offset: calc(-1 * var(--borderWidth-thin));
@@ -163,7 +163,10 @@
       }
     }
 
-    &:focus-visible {
+    &:focus-visible,
+    /* `.focus-visible` is added by the WICG focus-visible polyfill (imported by
+       `BaseStyles`), which Safari needs: https://bugs.webkit.org/show_bug.cgi?id=246591 */
+    &:focus:global(.focus-visible) {
       @mixin focusOutline 0;
 
       & .ActionListSubContent::before,
