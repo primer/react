@@ -445,35 +445,31 @@ describe('re-render behavior', () => {
     const renderedTop = () => getFloating().offsetTop
     await expect.poll(renderedTop).toBe(124)
     await nextFrames(5)
-
-    const previous = (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT
-    ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = false
-    try {
-      ;(page.getByTestId('anchor').element() as HTMLElement).style.top = '200px'
-      // The resize is handled inside the transition, which then suspends before committing the new position.
+    ;(page.getByTestId('anchor').element() as HTMLElement).style.top = '200px'
+    // The resize is handled inside the transition, which then suspends before committing the new position.
+    act(() => {
       startTransition(() => {
         setSuspended(true)
         window.dispatchEvent(new Event('resize'))
       })
-      expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({top: 224}))
-      await nextFrames(5)
-      expect(renderedTop()).toBe(124)
+    })
+    expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({top: 224}))
+    await nextFrames(5)
+    expect(renderedTop()).toBe(124)
 
-      // Growing the document makes the observer recompute the same position outside the transition.
-      const spacer = document.createElement('div')
-      documentSpacers.push(spacer)
-      spacer.style.height = '1500px'
-      document.body.append(spacer)
+    // Growing the document makes the observer recompute the same position outside the transition.
+    const spacer = document.createElement('div')
+    documentSpacers.push(spacer)
+    spacer.style.height = '1500px'
+    document.body.append(spacer)
 
-      await expect.poll(renderedTop).toBe(224)
+    await expect.poll(renderedTop).toBe(224)
 
+    await act(async () => {
       release()
-      await nextFrames(5)
-      expect(renderedTop()).toBe(224)
-    } finally {
-      release()
-      ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = previous
-    }
+      await pending
+    })
+    expect(renderedTop()).toBe(224)
   })
 
   it('restores the pinned height instead of moving when an outside-top overlay shrinks', async () => {
