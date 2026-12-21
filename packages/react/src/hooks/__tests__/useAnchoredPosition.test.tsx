@@ -447,7 +447,7 @@ describe('re-render behavior', () => {
       floatingRef,
       position,
     }: {
-      floatingRef: React.RefObject<HTMLDivElement | null>
+      floatingRef: React.Ref<HTMLDivElement>
       position: AnchorPosition | undefined
     }) => {
       const [key, setKey] = React.useState('first')
