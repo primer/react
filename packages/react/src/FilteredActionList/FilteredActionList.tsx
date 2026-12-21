@@ -19,6 +19,7 @@ import {useAnnouncements} from './useAnnouncements'
 import {clsx} from 'clsx'
 import {useVirtualizer} from '@tanstack/react-virtual'
 import {useMergedRefs} from '../hooks'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {FilteredActionListInput} from './FilteredActionListInput'
 export type {FilteredActionListProps} from './types'
 
@@ -318,17 +319,21 @@ export function FilteredActionList({
   )
 
   const showBodyLoader = loading && loadingType.appearsInBody
+  const sizesBodyLoader = showBodyLoader && loadingType === FilteredActionListLoadingTypes.bodySkeleton
+  const [bodyLoaderHeight, setBodyLoaderHeight] = useState(0)
+  // A portal connects its host after descendants' layout effects, so measure again once effects run.
+  const measureBodyLoader = () => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- The height comes from the mounted body.
+    if (sizesBodyLoader) setBodyLoaderHeight(scrollContainerRef.current?.clientHeight ?? 0)
+  }
+  useLayoutEffect(measureBodyLoader, [sizesBodyLoader])
+  useEffect(measureBodyLoader, [sizesBodyLoader])
   // The list is not rendered while the body shows a loader or a message, so the input must not reference it
   const isListRendered = !showBodyLoader && !message
 
   function getBodyContent() {
     if (showBodyLoader) {
-      return (
-        <FilteredActionListBodyLoader
-          loadingType={loadingType}
-          height={scrollContainerRef.current?.clientHeight ?? 0}
-        />
-      )
+      return <FilteredActionListBodyLoader loadingType={loadingType} height={bodyLoaderHeight} />
     }
     if (message) {
       return message

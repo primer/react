@@ -1065,9 +1065,11 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       function LoadingSelectPanel({
         initialLoadingType = 'spinner',
         items = [],
+        height,
       }: {
         initialLoadingType?: InitialLoadingType
         items?: SelectPanelProps['items']
+        height?: SelectPanelProps['height']
       }) {
         const [open, setOpen] = React.useState(false)
 
@@ -1085,6 +1087,7 @@ for (const usingRemoveActiveDescendant of [false, true]) {
               setOpen(isOpen)
             }}
             initialLoadingType={initialLoadingType}
+            height={height}
           />
         )
       }
@@ -1103,6 +1106,21 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         await userEvent.click(page.getByText('Select items', {exact: true}))
 
         await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
+      })
+
+      it('sizes the first loading skeleton to the panel body', async () => {
+        renderWithProp(
+          <LoadingSelectPanel initialLoadingType="skeleton" height="medium" />,
+          usingRemoveActiveDescendant,
+        )
+
+        await userEvent.click(page.getByText('Select items', {exact: true}))
+
+        const skeleton = page.getByTestId('filtered-action-list-skeleton')
+        await expect.element(skeleton).toBeInTheDocument()
+        const body = skeleton.element().closest('[data-component="FilteredActionList.Skeleton"]')!.parentElement!
+        expect(body.clientHeight).toBeGreaterThan(3 * 24)
+        expect(skeleton.element().children).toHaveLength(Math.floor(body.clientHeight / 24))
       })
 
       it('displays a loading spinner in the text input if items are already loaded', async () => {

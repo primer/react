@@ -1260,3 +1260,159 @@ describe('AnchoredOverlay overlay forwarded ref', () => {
     )
   })
 })
+
+describe('AnchoredOverlay closing focus', () => {
+  type Mode = 'trapReturnRef' | 'trapRestore' | 'overlayReturnRef' | 'overlayPreventFocus'
+
+  function ClosingFocus({mode, native}: {mode: Mode; native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const other = useRef<HTMLButtonElement>(null)
+    const trap =
+      mode === 'trapReturnRef'
+        ? {returnFocusRef: other}
+        : mode === 'trapRestore'
+          ? {restoreFocusOnCleanUp: true}
+          : undefined
+    const overlayProps =
+      mode === 'overlayReturnRef'
+        ? {returnFocusRef: other}
+        : mode === 'overlayPreventFocus'
+          ? {preventFocusOnClose: true}
+          : undefined
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" ref={other}>
+            Other
+          </button>
+          <button type="button" onClick={() => setOpen(true)}>
+            Opener
+          </button>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            focusTrapSettings={trap}
+            overlayProps={overlayProps}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button">Inside</button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  it.each([false, true])('returns focus to focusTrapSettings.returnFocusRef on Escape (native=%s)', async native => {
+    render(<ClosingFocus mode="trapReturnRef" native={native} />)
+    await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+    await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('button', {name: 'Other'})).toHaveFocus()
+  })
+
+  it.each([false, true])('restores focus to a separate opener with restoreFocusOnCleanUp (native=%s)', async native => {
+    render(<ClosingFocus mode="trapRestore" native={native} />)
+    await userEvent.click(page.getByRole('button', {name: 'Opener'}))
+    await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('button', {name: 'Opener'})).toHaveFocus()
+  })
+
+  it.each([false, true])('returns focus to overlayProps.returnFocusRef on Escape (native=%s)', async native => {
+    render(<ClosingFocus mode="overlayReturnRef" native={native} />)
+    await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+    await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('button', {name: 'Other'})).toHaveFocus()
+  })
+
+  it('does not move focus on close with overlayProps.preventFocusOnClose', async () => {
+    render(<ClosingFocus mode="overlayPreventFocus" native={false} />)
+    await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+    const inside = page.getByRole('button', {name: 'Inside'})
+    await expect.element(inside).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(inside).not.toBeInTheDocument()
+    expect(document.activeElement).not.toBe(page.getByRole('button', {name: 'Trigger'}).element())
+  })
+})
+
+describe('AnchoredOverlay shared native anchor', () => {
+  function SharedAnchor({anchorStyle}: {anchorStyle?: React.CSSProperties}) {
+    const anchorRef = useRef<HTMLButtonElement>(null)
+    const [first, setFirst] = useState(true)
+    const [second, setSecond] = useState(true)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+        <button type="button" ref={anchorRef} style={anchorStyle}>
+          Anchor
+        </button>
+        <button type="button" onClick={() => setFirst(false)}>
+          Close first
+        </button>
+        <button type="button" onClick={() => setSecond(false)}>
+          Close second
+        </button>
+        <AnchoredOverlay open={first} onClose={() => {}} renderAnchor={null} anchorRef={anchorRef}>
+          <div data-testid="first">first</div>
+        </AnchoredOverlay>
+        <AnchoredOverlay open={second} onClose={() => {}} renderAnchor={null} anchorRef={anchorRef}>
+          <div data-testid="second">second</div>
+        </AnchoredOverlay>
+      </FeatureFlags>
+    )
+  }
+
+  const panel = (testId: string) =>
+    page.getByTestId(testId).element().closest<HTMLElement>('[data-component="AnchoredOverlay"]')!
+
+  it('keeps the anchor name while another open panel uses it', async () => {
+    render(<SharedAnchor />)
+    const anchor = page.getByRole('button', {name: 'Anchor'}).element() as HTMLElement
+    expect(panel('second')).toHaveAttribute('data-anchor-position', 'true')
+    const name = anchor.style.getPropertyValue('anchor-name')
+    expect(name).not.toBe('')
+    expect(panel('second').style.getPropertyValue('position-anchor')).toBe(name)
+
+    await userEvent.click(page.getByRole('button', {name: 'Close first'}))
+    await expect.element(page.getByTestId('first')).not.toBeInTheDocument()
+    expect(anchor.style.getPropertyValue('anchor-name')).toBe(name)
+    expect(panel('second').style.getPropertyValue('position-anchor')).toBe(name)
+
+    await userEvent.click(page.getByRole('button', {name: 'Close second'}))
+    await expect.element(page.getByTestId('second')).not.toBeInTheDocument()
+    expect(anchor.style.getPropertyValue('anchor-name')).toBe('')
+  })
+
+  it('preserves an author-owned anchor name after both panels close', async () => {
+    render(<SharedAnchor anchorStyle={{anchorName: '--author-anchor'} as React.CSSProperties} />)
+    const anchor = page.getByRole('button', {name: 'Anchor'}).element() as HTMLElement
+    expect(panel('first').style.getPropertyValue('position-anchor')).toBe('--author-anchor')
+    await userEvent.click(page.getByRole('button', {name: 'Close first'}))
+    await userEvent.click(page.getByRole('button', {name: 'Close second'}))
+    await expect.element(page.getByTestId('second')).not.toBeInTheDocument()
+    expect(anchor.style.getPropertyValue('anchor-name')).toBe('--author-anchor')
+  })
+})
+
+describe('AnchoredOverlay initial position notification', () => {
+  it('reports the initial position of an open panel without a resize notification', async () => {
+    const observe = vi.spyOn(ResizeObserver.prototype, 'observe').mockImplementation(() => {})
+    try {
+      const onPositionChange = vi.fn()
+      render(<AnchoredOverlayTestComponent initiallyOpen onPositionChange={onPositionChange} />)
+      await expect.element(page.getByRole('button', {name: 'Focusable Child'})).toBeVisible()
+      expect(onPositionChange).toHaveBeenCalledTimes(1)
+      expect(onPositionChange).toHaveBeenCalledWith({
+        position: expect.objectContaining({anchorSide: 'outside-bottom'}),
+      })
+    } finally {
+      observe.mockRestore()
+    }
+  })
+})

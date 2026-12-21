@@ -20,6 +20,7 @@ import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
 import {animateOverlay} from '../internal/animateOverlay'
 import {useIsClientRender} from '../internal/hooks/useIsClientRender'
+import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
@@ -161,6 +162,9 @@ const defaultVariant = {
 }
 
 const defaultCloseButtonProps: Partial<IconButtonProps> = {}
+
+// Panels sharing an external anchor share the anchor name the first one set. Remove it after the last closes.
+const sharedAnchorNames = new WeakMap<HTMLElement, {name: string; users: number}>()
 
 // Browser support is constant. Use the same non-popover markup on the server and during hydration.
 const subscribe = () => () => {}
@@ -341,6 +345,16 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   })
   const position = placement === 'js' ? anchorPosition : undefined
 
+  // The hook only notifies after a repeated calculation, which can need a resize. Report the first one too.
+  const notifiedPosition = useRef(false)
+  useLayoutEffect(() => {
+    if (anchorPosition && !notifiedPosition.current) {
+      notifiedPosition.current = true
+      positionChange(anchorPosition)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchorPosition])
+
   // Only delay a new opening. Hiding a focused panel during a responsive change resets focus.
   const waitingForPosition = placementOnOpen === 'js' && placement === 'js' && !position
   const visibility = overlayProps?.visibility ?? (waitingForPosition ? 'hidden' : 'visible')
@@ -366,8 +380,18 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     }
     if (!anchor || !panel || nativePosition.current) return
 
+    let shared = sharedAnchorNames.get(anchor)
     const name = anchor.style.getPropertyValue('anchor-name')
-    if (!name) anchor.style.setProperty('anchor-name', anchorName)
+    if (shared && shared.name !== name) {
+      sharedAnchorNames.delete(anchor)
+      shared = undefined
+    }
+    if (!name) {
+      anchor.style.setProperty('anchor-name', anchorName)
+      shared = {name: anchorName, users: 0}
+      sharedAnchorNames.set(anchor, shared)
+    }
+    if (shared) shared.users++
     panel.style.setProperty('position-anchor', name || anchorName)
     const fallbacks = getCSSAnchorPositionTryFallbacks(side, fallbackStrategy)
     if (fallbacks) panel.style.setProperty('position-try-fallbacks', fallbacks)
@@ -411,8 +435,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       disconnect() {
         cancelAnimationFrame(frame)
         animation?.cancel()
-        if (!name && anchor.style.getPropertyValue('anchor-name') === anchorName) {
-          anchor.style.removeProperty('anchor-name')
+        if (shared && --shared.users === 0 && sharedAnchorNames.get(anchor) === shared) {
+          sharedAnchorNames.delete(anchor)
+          if (anchor.style.getPropertyValue('anchor-name') === shared.name) anchor.style.removeProperty('anchor-name')
         }
         panel.style.removeProperty('position-anchor')
         panel.style.removeProperty('position-try-fallbacks')
@@ -433,6 +458,12 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   useEffect(() => {
     if (!nativePosition.current) syncNativePosition()
   })
+
+  // The trap unmounts with this panel and cleans up before Overlay. Return focus first, so the trap's target wins.
+  const returnFocusOnClose = useEffectCallback(() => {
+    if (!overlayProps?.preventFocusOnClose) (overlayProps?.returnFocusRef ?? anchorRef).current?.focus()
+  })
+  useEffect(() => returnFocusOnClose, [returnFocusOnClose])
 
   useFocusZone({
     containerRef: overlayRef,
@@ -475,6 +506,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
       {...restOverlayProps}
       {...(shouldRenderAsPopover ? {id: popoverId} : {})}
+      preventFocusOnClose
       ref={mergedOverlayRef}
       data-anchor-position={cssAnchorPositioning}
       data-side={cssAnchorPositioning ? side : position?.anchorSide}
