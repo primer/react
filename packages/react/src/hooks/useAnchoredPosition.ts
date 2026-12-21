@@ -251,14 +251,16 @@ export function useAnchoredPosition(
   React.useEffect(() => {
     if (!enabled) return
     let frame: number | undefined
+    // The latest settings, as an event dispatched from a layout effect can run before this effect sees new ones.
+    const update = () => latestUpdatePositionRef.current?.()
     const recomputeIfMissed = () => {
       frame = undefined
-      if (computedViewportRef.current !== viewportSize()) updatePosition()
+      if (computedViewportRef.current !== viewportSize()) update()
     }
     const handleResize = (event: Event) => {
       // A dispatched event is an explicit request that no observer reports.
       if (!event.isTrusted) {
-        updatePosition()
+        update()
         return
       }
       if (frame !== undefined) cancelAnimationFrame(frame)
@@ -278,7 +280,7 @@ export function useAnchoredPosition(
       window.removeEventListener('resize', handleResize)
       if (frame !== undefined) cancelAnimationFrame(frame)
     }
-  }, [enabled, updatePosition])
+  }, [enabled])
 
   // Caches the scrollable-ancestor walk (which calls getComputedStyle on every
   // ancestor) keyed by the anchor element, so the scroll-listener effect below can

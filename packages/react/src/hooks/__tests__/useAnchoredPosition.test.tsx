@@ -789,4 +789,29 @@ describe('re-render behavior', () => {
 
     await expect.poll(() => getFloating().getAttribute('data-side')).toBe('outside-top')
   })
+
+  it('uses the new side when a resize is dispatched during the commit that changes it', async () => {
+    // Its layout effect runs after the hook's, before the hook's passive effects see the new settings.
+    const DispatchResize = ({side}: {side: AnchorSide}) => {
+      React.useLayoutEffect(() => {
+        window.dispatchEvent(new Event('resize'))
+      }, [side])
+      return null
+    }
+    const withSide = (side: AnchorSide) => (
+      <>
+        <Harness side={side} onCommit={vi.fn()} />
+        <DispatchResize side={side} />
+      </>
+    )
+    const {rerender} = render(withSide('outside-bottom'))
+    await expect.poll(() => getFloating().getAttribute('data-side')).toBe('outside-bottom')
+    await nextFrames(2)
+
+    rerender(withSide('outside-top'))
+
+    await expect.poll(() => getFloating().getAttribute('data-side')).toBe('outside-top')
+    await nextFrames(5)
+    expect(getFloating().getAttribute('data-side')).toBe('outside-top')
+  })
 })
