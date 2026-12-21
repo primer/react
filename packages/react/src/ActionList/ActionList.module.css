@@ -164,8 +164,6 @@
     }
 
     &:focus-visible,
-    /* `.focus-visible` is added by the WICG focus-visible polyfill (imported by
-       `BaseStyles`), which Safari needs: https://bugs.webkit.org/show_bug.cgi?id=246591 */
     &:focus:global(.focus-visible) {
       @mixin focusOutline 0;
 
