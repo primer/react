@@ -381,4 +381,20 @@ describe('Dialog parts', () => {
     )
     await expect.element(page.getByRole('region', {name: 'Custom heading'})).toBeInTheDocument()
   })
+
+  it('names an overflowing body from a render target that overrides the title', async () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup render={<section aria-labelledby="custom-heading" />}>
+          <Dialog.Title>Settings</Dialog.Title>
+          <h3 id="custom-heading">Custom heading</h3>
+          <Dialog.Body style={{height: 50}}>
+            <div style={{height: 500}}>Tall content</div>
+          </Dialog.Body>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    await expect.element(page.getByRole('dialog', {name: 'Custom heading'})).toBeInTheDocument()
+    await expect.element(page.getByRole('region', {name: 'Custom heading'})).toBeInTheDocument()
+  })
 })

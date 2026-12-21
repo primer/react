@@ -55,7 +55,13 @@ const cases = [
   () => <Dialog.Trigger as={CustomLink} to="/settings" ref={anchorRef} />,
   () => <Dialog.Trigger render={props => <button type="button" {...props} />} />,
   () => <Dialog.Popup ref={divRef} width="medium" />,
-  () => <Dialog.Popup as="form" ref={formRef} onSubmit={event => event.preventDefault()} />,
+  () => (
+    <Dialog.Popup
+      as="form"
+      ref={formRef}
+      onSubmit={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLFormElement>()}
+    />
+  ),
   () => <Dialog.Popup render={<form />} />,
   () => <Dialog.Header as="header" />,
   () => <Dialog.Title ref={headingRef} />,

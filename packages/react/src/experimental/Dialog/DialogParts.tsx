@@ -468,13 +468,13 @@ function useRegisteredId<T extends HTMLElement>(setId: ((id: string | undefined)
 }
 
 /**
- * The popup's name for the scrolling region. Falls back to the rendered dialog's label when a `render` target names it.
+ * Names the scrolling region after the rendered dialog, including names a `render` target supplies.
  */
 function useRegionName(bodyRef: React.RefObject<HTMLElement | null>, popupName: RegionName | undefined) {
-  const [renderedName, setRenderedName] = useState<RegionName>({})
-  const needsFallback = popupName !== undefined && !popupName['aria-label'] && !popupName['aria-labelledby']
+  const [renderedName, setRenderedName] = useState<RegionName>()
+  const inPopup = popupName !== undefined
   useIsomorphicLayoutEffect(() => {
-    if (!needsFallback) return
+    if (!inPopup) return
     const dialog = bodyRef.current?.closest('[aria-modal]')
     if (!dialog) return
     const report = () =>
@@ -485,9 +485,12 @@ function useRegionName(bodyRef: React.RefObject<HTMLElement | null>, popupName: 
     report()
     const observer = new MutationObserver(report)
     observer.observe(dialog, {attributes: true, attributeFilter: ['aria-label', 'aria-labelledby']})
-    return () => observer.disconnect()
-  }, [needsFallback, bodyRef])
-  return needsFallback ? renderedName : popupName
+    return () => {
+      observer.disconnect()
+      setRenderedName(undefined)
+    }
+  }, [inPopup, bodyRef])
+  return inPopup ? (renderedName ?? popupName) : undefined
 }
 
 type RegionName = {'aria-label'?: string; 'aria-labelledby'?: string}
