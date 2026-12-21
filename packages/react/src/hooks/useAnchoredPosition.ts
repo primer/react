@@ -68,10 +68,14 @@ export function useAnchoredPosition(
   // The viewport size when the position was last computed.
   const computedViewportRef = React.useRef<string | undefined>(undefined)
 
-  // Insertion effects run before any layout effect, so a descendant's layout effect already sees this commit.
+  // Insertion effects run before any layout effect, so a recompute from a descendant's layout effect already sees
+  // this commit's position, callback and settings.
   React.useInsertionEffect(() => {
     committedPositionRef.current = position
   }, [position])
+  React.useInsertionEffect(() => {
+    savedOnPositionChange.current = settings?.onPositionChange
+  }, [settings?.onPositionChange])
 
   const topPositionChanged = (prevPosition: AnchorPosition | undefined, newPosition: AnchorPosition) => {
     return (
@@ -189,9 +193,13 @@ export function useAnchoredPosition(
         }
 
         if (!heldByPin) {
-          // Compared with what is on screen, not with an update that has not been committed, e.g. a suspended transition.
+          // The side on screen, or the side measured last, which another recompute in this frame may not have committed
+          // yet. A suspended transition's measurement does not hide the side on screen.
           const committed = committedPositionRef.current
-          if (committed && committed.anchorSide === newPosition.anchorSide) {
+          if (
+            (committed && committed.anchorSide === newPosition.anchorSide) ||
+            (prev && prev.anchorSide === newPosition.anchorSide)
+          ) {
             savedOnPositionChange.current?.(newPosition)
           }
 
@@ -239,11 +247,7 @@ export function useAnchoredPosition(
   // Drops a pending height restoration when the hook is disabled or unmounts.
   React.useEffect(() => cancelPinFrame, [enabled])
 
-  useLayoutEffect(() => {
-    savedOnPositionChange.current = settings?.onPositionChange
-  }, [settings?.onPositionChange])
-
-  useLayoutEffect(() => {
+  React.useInsertionEffect(() => {
     latestUpdatePositionRef.current = updatePosition
   }, [updatePosition])
 
@@ -267,7 +271,8 @@ export function useAnchoredPosition(
     }
   }, [updatePosition])
 
-  useResizeObserver(updatePosition, undefined, [], enabled) // watches for changes in window size
+  // Watches for changes in window size. Its callback is only updated in a layout effect, so it calls the latest one.
+  useResizeObserver(() => latestUpdatePositionRef.current?.(), undefined, [], enabled)
 
   // Watches for changes in floating element size. The ref still holds a replaced element during render, and an
   // unchanged position does not render again, so the observed element is checked after every commit and recompute.
