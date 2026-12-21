@@ -1,5 +1,5 @@
 import {render} from '@testing-library/react'
-import {expect, test, vi} from 'vitest'
+import {expect, expectTypeOf, test, vi} from 'vitest'
 import type React from 'react'
 import {useSlots} from '../useSlots'
 import {withExpectedConsoleWarning} from '../../utils/testing'
@@ -706,4 +706,98 @@ test('single slot config short-circuits after first match', () => {
       ],
     ]
   `)
+})
+
+test('conditional slot matchers can return an element or an array', () => {
+  function TestComponent({multiple}: {multiple: boolean}) {
+    const [slots] = useSlots(<TestComponentA />, {
+      a: multiple ? [TestComponentA, {multiple: true}] : [TestComponentA, () => true],
+    })
+    type SlotElement = React.ReactElement<TestComponentAProps, typeof TestComponentA>
+    expectTypeOf(slots.a).toEqualTypeOf<SlotElement | SlotElement[] | undefined>()
+    return null
+  }
+
+  render(<TestComponent multiple />)
+})
+
+test('multiple slots collect every match in order', () => {
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const calls: Array<
+    ReturnType<typeof useSlots<{a: [typeof TestComponentA, {multiple: true}]; b: typeof TestComponentB}>>
+  > = []
+  const children = [
+    <TestComponentA key="a1">A1</TestComponentA>,
+    <TestComponentB key="b">B</TestComponentB>,
+    <WrappedTestComponentA key="a2" />,
+    <div key="rest">Rest</div>,
+  ]
+
+  function TestComponent() {
+    calls.push(useSlots(children, {a: [TestComponentA, {multiple: true}], b: TestComponentB}))
+    return null
+  }
+
+  render(<TestComponent />)
+
+  const [slots, rest] = calls[0]
+  expect(slots.a?.map(child => child.type)).toEqual([TestComponentA, WrappedTestComponentA])
+  expect(slots.b).toBe(children[1])
+  expect(rest).toEqual([children[3]])
+  expect(warnSpy).not.toHaveBeenCalled()
+  warnSpy.mockRestore()
+})
+
+test('multiple slots render without key warnings', () => {
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  function TestComponent({children}: React.PropsWithChildren) {
+    const [slots] = useSlots(children, {a: [TestComponentA, {multiple: true}]})
+    return <>{slots.a}</>
+  }
+
+  const {container} = render(
+    <TestComponent>
+      <TestComponentA>One</TestComponentA>
+      {null}
+      {false}
+      <TestComponentA>Two</TestComponentA>
+      {[<TestComponentA key="x">Three</TestComponentA>]}
+      {[<TestComponentA key="x">Four</TestComponentA>]}
+    </TestComponent>,
+  )
+
+  expect(container.textContent).toBe('OneTwoThreeFour')
+  expect(errorSpy).not.toHaveBeenCalled()
+  errorSpy.mockRestore()
+})
+
+test('multiple slots read iterator children once', () => {
+  const calls: Array<ReturnType<typeof useSlots<{a: [typeof TestComponentA, {multiple: true}]}>>> = []
+
+  const children = [<TestComponentA key="one" />, <div key="rest" />].values()
+
+  function TestComponent() {
+    calls.push(useSlots(children as unknown as React.ReactNode, {a: [TestComponentA, {multiple: true}]}))
+    return null
+  }
+
+  render(<TestComponent />)
+
+  const [slots, rest] = calls[0]
+  expect(slots.a).toHaveLength(1)
+  expect(rest).toHaveLength(1)
+})
+
+test('multiple slots are empty arrays when nothing matches', () => {
+  const calls: Array<ReturnType<typeof useSlots<{a: [typeof TestComponentA, {multiple: true}]}>>> = []
+
+  function TestComponent() {
+    calls.push(useSlots(<div />, {a: [TestComponentA, {multiple: true}]}))
+    return null
+  }
+
+  render(<TestComponent />)
+
+  expect(calls[0][0].a).toEqual([])
 })
