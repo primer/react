@@ -38,6 +38,18 @@ export type {
   BannerRenderProps,
   BannerCloseRenderProps,
 } from './Banner'
+export {TextInput} from './TextInput'
+export type {
+  TextInputProps,
+  TextInputActionProps,
+  TextInputState,
+  TextInputRootProps,
+  TextInputInputGroupProps,
+  TextInputInputProps,
+  TextInputVisualProps,
+  TextInputTrailingActionProps,
+  TextInputCharacterCounterProps,
+} from './TextInput'
 
 export {Blankslate} from '../Blankslate'
 export type {BlankslateProps} from '../Blankslate'

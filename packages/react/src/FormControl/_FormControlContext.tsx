@@ -17,6 +17,9 @@ export interface FormControlContext extends Pick<FormControlProps, 'disabled' | 
 
 export const FormControlContext = createContext<FormControlContext | null>(null)
 
+/** Input roots that resolve disabled and required from FormControl context. */
+export const formControlInputSlot = {__SLOT__: Symbol('FormControl.Input')}
+
 /** This is the private/internal interface for subcomponents of `FormControl`. */
 export function useFormControlContext(): FormControlContext {
   return useContext(FormControlContext) ?? {}

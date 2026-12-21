@@ -28,6 +28,7 @@ const IGNORED_FILES = [
   'packages/react/src/FilteredActionList/useAnnouncements.test.tsx',
   'packages/react/src/SelectPanel/useSelectPanel.test.tsx',
   'packages/react/src/TreeView/useRovingTabIndex.test.tsx',
+  'packages/react/src/experimental/TextInput/textInputUtils.test.tsx',
 ]
 
 function getAllTestFiles(dir: string, files: Array<string> = []) {

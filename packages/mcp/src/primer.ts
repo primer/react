@@ -13,6 +13,10 @@ function idToSlug(id: string): string {
     return 'banner'
   }
 
+  if (id === 'experimental_text_input') {
+    return 'text-input'
+  }
+
   if (id === 'actionbar') {
     return 'action-bar'
   }

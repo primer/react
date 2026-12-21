@@ -244,7 +244,7 @@ describe('RenderPart part options', () => {
     const {container} = render(
       <RenderPart
         id="consumer"
-        partOptions={{name: 'TestPart', render: <span id="target" />, fixedId: 'label-target'}}
+        partOptions={{name: 'TestPart', render: <span id="target" />, fixedProps: {id: 'label-target'}}}
       />,
     )
     expect(container.firstElementChild?.id).toBe('label-target')
