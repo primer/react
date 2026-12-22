@@ -3253,3 +3253,91 @@ describe('AnchoredOverlay nested popovers', () => {
     expect(Math.abs(inner.element().getBoundingClientRect().left - anchor.getBoundingClientRect().left)).toBeLessThan(1)
   })
 })
+
+describe('AnchoredOverlay nested panels positioned with JS', () => {
+  function NestedPanels({
+    depth,
+    level = 1,
+    onPosition,
+  }: {
+    depth: number
+    level?: number
+    onPosition?: (level: number, position: {top: number; left: number}) => void
+  }) {
+    const [open, setOpen] = useState(level > 1)
+    return (
+      <AnchoredOverlay
+        open={open}
+        onOpen={() => setOpen(true)}
+        onClose={() => {}}
+        renderAs="portal"
+        overlayProps={{role: 'dialog', 'aria-label': `Panel ${level}`}}
+        onPositionChange={({position}) => onPosition?.(level, position)}
+        renderAnchor={props => <Button {...props}>{`Anchor ${level}`}</Button>}
+      >
+        <div style={{padding: 20}}>
+          {level < depth ? (
+            <NestedPanels depth={depth} level={level + 1} onPosition={onPosition} />
+          ) : (
+            <button type="button">Item</button>
+          )}
+        </div>
+      </AnchoredOverlay>
+    )
+  }
+
+  function offsetFromAnchor(level: number) {
+    const panel = page.getByRole('dialog', {name: `Panel ${level}`, exact: true})
+    const anchor = page.getByRole('button', {name: `Anchor ${level}`, exact: true})
+    const panelRect = panel.element().getBoundingClientRect()
+    const anchorRect = anchor.element().getBoundingClientRect()
+    return {left: Math.round(panelRect.left - anchorRect.left), top: Math.round(panelRect.top - anchorRect.bottom)}
+  }
+
+  it.each([{strict: false}, {strict: true}])(
+    'anchors every panel opened by one click (strict=$strict)',
+    async ({strict}) => {
+      await page.viewport(1280, 800)
+      // The opening slide moves the anchors inside a panel.
+      vi.spyOn(Element.prototype, 'animate').mockReturnValue({cancel: () => {}} as Animation)
+      const reported = new Map<number, Set<string>>()
+      const ui = (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+          <BaseStyles>
+            <div style={{padding: '40px 60px'}}>
+              <NestedPanels
+                depth={4}
+                onPosition={(level, {top, left}) => {
+                  reported.set(level, (reported.get(level) ?? new Set()).add(`${left},${top}`))
+                }}
+              />
+            </div>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+      render(strict ? <StrictMode>{ui}</StrictMode> : ui)
+      await userEvent.click(page.getByRole('button', {name: 'Anchor 1', exact: true}))
+
+      const item = page.getByRole('button', {name: 'Item', exact: true})
+      await expect.element(item).toBeVisible()
+      expect([1, 2, 3, 4].map(offsetFromAnchor)).toEqual(Array.from({length: 4}, () => ({left: 0, top: 4})))
+      // A panel measured before its parent moved would first report a position it doesn't keep.
+      expect([1, 2, 3, 4].map(level => reported.get(level)?.size)).toEqual([1, 1, 1, 1])
+      await expect.element(item).toHaveFocus()
+    },
+  )
+
+  it('shows a nested panel whose parent has no anchor', async () => {
+    const missingAnchor: React.RefObject<HTMLElement | null> = {current: null}
+    render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+        <BaseStyles>
+          <AnchoredOverlay open onClose={() => {}} renderAs="portal" renderAnchor={null} anchorRef={missingAnchor}>
+            <NestedPanels depth={2} level={2} />
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>,
+    )
+    await expect.element(page.getByRole('dialog', {name: 'Panel 2', exact: true})).toBeVisible()
+  })
+})

@@ -341,7 +341,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   }
 
   // An enclosing portal can attach the anchor after this panel's layout effects. Until both are in the document a
-  // measurement would be of detached elements, so the hook waits and measures after the portal attaches them.
+  // measurement would be of detached elements, so the hook waits and measures after the portal attaches them. An
+  // enclosing panel that is still to be positioned moves the anchor, so the hook waits for that too.
+  const parentPanel = useContext(PanelContext)
   const missedMeasurement = useRef(false)
   // Once they had the chance to attach, an anchor that isn't in the document was removed. The panel stays shown.
   const portalsAttached = useRef(false)
@@ -350,6 +352,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     () => ({
       get current() {
         const overlay = overlayRef.current
+        // A parent without an anchor is never positioned.
+        if (parentPanel.waitingForPosition && parentPanel.getAnchors()[0]) return null
         const measurable =
           overlay?.isConnected && (portalsAttached.current || anchorRef.current?.isConnected) ? overlay : null
         missedMeasurement.current = !!overlay && !measurable
@@ -357,7 +361,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [anchorRef, attachedAfterMiss],
+    [anchorRef, attachedAfterMiss, parentPanel.waitingForPosition],
   )
   const {position: anchorPosition} = useAnchoredPosition({
     anchorElementRef: anchorRef,
@@ -504,7 +508,6 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
 
   // CSS can only anchor a popover to an element in a parent popover that entered the top layer first. Effects run in
   // children first, so a parent opening in the same commit may not be attached yet. Wait for it unless `force` is set.
-  const parentPanel = useContext(PanelContext)
   const showPopover = useCallback(
     (force: boolean): boolean => {
       const parentShown = parentPanel.showPopover(force)
@@ -552,7 +555,10 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   )
 
   const getAnchors = useCallback(() => [anchorRef.current, ...parentPanel.getAnchors()], [anchorRef, parentPanel])
-  const panelContext = useMemo(() => ({getAnchors, showPopover}), [getAnchors, showPopover])
+  const panelContext = useMemo(
+    () => ({getAnchors, showPopover, waitingForPosition}),
+    [getAnchors, showPopover, waitingForPosition],
+  )
 
   return (
     <>
@@ -644,7 +650,9 @@ const PanelContext = createContext<{
   getAnchors: () => Array<HTMLElement | null>
   // Shows a popover after its parents. Returns whether they are all shown.
   showPopover: (force: boolean) => boolean
-}>({getAnchors: () => [], showPopover: () => true})
+  // Whether the panel is hidden until it has a position, which will move the anchors inside it.
+  waitingForPosition: boolean
+}>({getAnchors: () => [], showPopover: () => true, waitingForPosition: false})
 
 interface PanelFocusProps {
   overlayRef: React.RefObject<HTMLElement | null>
