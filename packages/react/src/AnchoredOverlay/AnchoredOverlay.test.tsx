@@ -2198,7 +2198,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function SwitchWithFilteredZone({native}: {native: boolean}) {
+  function SwitchWithFilteredZone({native, zone}: {native: boolean; zone: 'filter' | 'onlyTabbable'}) {
     const first = useRef<HTMLDivElement>(null)
     const second = useRef<HTMLDivElement>(null)
     const [switched, setSwitched] = useState(false)
@@ -2211,7 +2211,11 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
             onClose={() => {}}
             renderAs={native ? 'popover' : 'portal'}
             focusTrapSettings={{containerRef: switched ? second : first}}
-            focusZoneSettings={{focusableElementFilter: element => !element.hasAttribute('data-excluded')}}
+            focusZoneSettings={
+              zone === 'filter'
+                ? {focusableElementFilter: element => !element.hasAttribute('data-excluded')}
+                : {onlyTabbable: true}
+            }
             renderAnchor={props => (
               <button type="button" {...props}>
                 Trigger
@@ -2561,15 +2565,21 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(page.getByRole('button', {name: 'Second item'})).toHaveFocus()
     })
 
-    it('moves its trap to a new container on an item its focus zone manages', async () => {
-      render(<SwitchWithFilteredZone native={native} />)
-      const switchButton = page.getByRole('button', {name: 'Switch'})
-      await expect.element(switchButton).toHaveFocus()
-      act(() => (switchButton.element() as HTMLElement).click())
-      act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
-      await expect.element(page.getByRole('button', {name: 'Second item'})).toHaveFocus()
-      expect(page.getByRole('button', {name: 'Excluded'}).element().getAttribute('tabindex')).toBe('-1')
-    })
+    it.each(['filter', 'onlyTabbable'] as const)(
+      'moves its trap to a new container without focusing an item its focus zone excludes (%s)',
+      async zone => {
+        render(<SwitchWithFilteredZone native={native} zone={zone} />)
+        const switchButton = page.getByRole('button', {name: 'Switch'})
+        await expect.element(switchButton).toHaveFocus()
+        act(() => (switchButton.element() as HTMLElement).click())
+        act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
+        const excluded = page.getByRole('button', {name: 'Excluded'})
+        if (zone === 'filter') await expect.element(page.getByRole('button', {name: 'Second item'})).toHaveFocus()
+        else await new Promise(resolve => setTimeout(resolve, 50))
+        expect(document.activeElement).not.toBe(excluded.element())
+        expect(excluded.element().getAttribute('tabindex')).toBe('-1')
+      },
+    )
 
     it('keeps its own trap on a container another trap started first', async () => {
       render(<SharedContainer native={native} />)

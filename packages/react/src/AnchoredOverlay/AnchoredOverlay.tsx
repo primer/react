@@ -659,6 +659,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     },
   }))
   const rovingZone = !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus
+  // A zone limited to tabbable elements doesn't show which ones it manages once it has made them untabbable.
+  const retargetZone = rovingZone && !focusZoneSettings?.onlyTabbable
   const zoneFilter = focusZoneSettings?.focusableElementFilter
   // The focus zone keeps one current element, so a container that replaced it, or that a nested panel's focus left, may
   // have no tabbable item for the trap to focus. Give it the zone's first, as the zone would. Runs before the trap
@@ -666,14 +668,14 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   useEffect(() => {
     const element = trapElementRef.current
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Prepares the trap's start.
-    if (!trapEnabled || !rovingZone || !retarget.current || !(element instanceof HTMLElement)) return
+    if (!trapEnabled || !retargetZone || !retarget.current || !(element instanceof HTMLElement)) return
     retarget.current = false
     if (overlayRef.current?.contains(element) && !getFocusableChild(element)) {
       const items = [...iterateFocusableElements(element, {strict: true})]
       // Only an item the zone manages.
       items.find(item => zoneFilter?.(item) ?? true)?.setAttribute('tabindex', '0')
     }
-  }, [trapGeneration, trapEnabled, rovingZone, zoneFilter, trapElementRef, overlayRef])
+  }, [trapGeneration, trapEnabled, retargetZone, zoneFilter, trapElementRef, overlayRef])
   useFocusTrap(
     {
       containerRef: trapElementRef,
