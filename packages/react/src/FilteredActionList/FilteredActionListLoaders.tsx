@@ -10,6 +10,7 @@ export {FilteredActionListLoadingType, FilteredActionListLoadingTypes}
 
 const SKELETON_ROW_HEIGHT = 24
 const SKELETON_MIN_ROWS = 3
+const SKELETON_PADDING = 8
 
 export function FilteredActionListBodyLoader({
   loadingType,
@@ -28,13 +29,14 @@ export function FilteredActionListBodyLoader({
       return <LoadingSpinner data-testid="filtered-action-list-spinner" />
     case FilteredActionListLoadingTypes.bodySkeleton: {
       const rows = height < SKELETON_ROW_HEIGHT ? SKELETON_MIN_ROWS : height / SKELETON_ROW_HEIGHT
+      const replacedRows = Math.floor(replacedListHeight / SKELETON_ROW_HEIGHT)
       return (
         <LoadingSkeleton
           data-testid="filtered-action-list-skeleton"
           rows={rows}
           style={
-            replacedListHeight >= SKELETON_ROW_HEIGHT
-              ? ({'--skeleton-height': `${replacedListHeight}px`} as CSSProperties)
+            replacedRows > 0
+              ? ({'--skeleton-height': `${replacedRows * SKELETON_ROW_HEIGHT + SKELETON_PADDING}px`} as CSSProperties)
               : undefined
           }
         />

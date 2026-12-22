@@ -97,22 +97,21 @@ describe('FilteredActionList', () => {
     })
   })
 
-  it('sizes a skeleton that replaces a populated list to the list it replaces', async () => {
-    const manyItems = Array.from({length: 12}, (_, i) => ({text: `Item ${i}`, id: i}))
+  it.each([
+    {count: 1, listHeight: 48, rows: 2, skeletonHeight: 56},
+    {count: 12, listHeight: 400, rows: 16, skeletonHeight: 392},
+  ])('sizes a skeleton that replaces $count items to whole rows', ({count, listHeight, rows, skeletonHeight}) => {
+    const manyItems = Array.from({length: count}, (_, i) => ({text: `Item ${i}`, id: i}))
     const props = {items: manyItems, onFilterChange: vi.fn()}
     const {container, rerender} = render(<FilteredActionList {...props} />)
     const body = container.querySelector<HTMLElement>(`.${classes.Container}`)!
-    const listHeight = body.clientHeight
-    expect(listHeight).toBeGreaterThan(5 * 24)
+    expect(body.clientHeight).toBe(listHeight)
 
     rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
-    // Remeasuring a body that fits its content must not shrink it to the minimum.
+    // Remeasuring a body that fits its content must not resize it.
     rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
-    await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
-    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(
-      Math.floor(listHeight / 24),
-    )
-    expect(body.clientHeight).toBe(listHeight)
+    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(rows)
+    expect(body.clientHeight).toBe(skeletonHeight)
   })
 
   it.each([
