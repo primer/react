@@ -10,6 +10,7 @@ const anchorRef = React.createRef<HTMLAnchorElement>()
 const headingRef = React.createRef<HTMLHeadingElement>()
 const paragraphRef = React.createRef<HTMLParagraphElement>()
 const formRef = React.createRef<HTMLFormElement>()
+const navRef = React.createRef<HTMLElement>()
 
 const stableCases = [
   () => <StableDialog title="Settings" onClose={() => {}} />,
@@ -85,6 +86,30 @@ const cases = [
   () => <Dialog.Close closeOnFirstEscape={false} />,
   () => <Dialog.Close render={props => <button type="button" {...props} />} />,
   () => <WrappedTitle as="h2" ref={headingRef} />,
+  () => (
+    <Dialog.ContextArea
+      ref={divRef}
+      onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLDivElement>()}
+    />
+  ),
+  () => <Dialog.ContextArea as={CustomLink} to="/parent" ref={anchorRef} />,
+  () => <Dialog.LeadingAction ref={divRef} />,
+  () => <Dialog.LeadingAction render={props => <span {...props} />} />,
+  () => <Dialog.Navigation as="nav" ref={navRef} aria-label="Sections" />,
+  () => <Dialog.Navigation render={<nav aria-label="Sections" />} />,
+  () => <Dialog.Body padding="none" as="section" ref={navRef} />,
+  () => <Dialog.Header ref={divRef} />,
+  () => <Dialog.Footer ref={divRef} />,
+  () => <Dialog.Description as="section" ref={navRef} />,
+  () => <Dialog.Actions as={CustomLink} to="/more" ref={anchorRef} />,
+  // @ts-expect-error Custom component required props must be supplied.
+  () => <Dialog.ContextArea as={CustomLink} />,
+  // @ts-expect-error The default div does not accept a button ref.
+  () => <Dialog.LeadingAction ref={buttonRef} />,
+  // @ts-expect-error as and render are mutually exclusive.
+  () => <Dialog.Navigation as="nav" render={<nav />} />,
+  // @ts-expect-error Body padding only accepts the documented values.
+  () => <Dialog.Body padding="spacious" />,
   // @ts-expect-error Custom component required props must be supplied.
   () => <Dialog.Trigger as={CustomLink} />,
   // @ts-expect-error The selected anchor requires an anchor ref.
