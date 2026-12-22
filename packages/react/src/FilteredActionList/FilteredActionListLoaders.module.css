@@ -37,4 +37,14 @@
   display: flex;
   flex-grow: 1;
   flex-direction: column;
+  overflow: hidden;
+}
+
+/* The row count follows the height of the list body, so the rows must not size it. Without a list to replace, take the
+   height of three rows. */
+.LoadingSkeletonRows {
+  --skeleton-min-height: calc(3 * 16px + 4 * var(--base-size-8));
+
+  flex-shrink: 0;
+  height: calc(var(--skeleton-height, var(--skeleton-min-height)) - 2 * var(--base-size-8));
 }

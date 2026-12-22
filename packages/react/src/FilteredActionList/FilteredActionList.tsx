@@ -10,11 +10,7 @@ import {useId} from '../hooks/useId'
 import {useProvidedStateOrCreate} from '../hooks/useProvidedStateOrCreate'
 import useScrollFlash from '../hooks/useScrollFlash'
 import {VisuallyHidden} from '../VisuallyHidden'
-import {
-  FilteredActionListLoadingTypes,
-  FilteredActionListBodyLoader,
-  SKELETON_ROW_HEIGHT,
-} from './FilteredActionListLoaders'
+import {FilteredActionListLoadingTypes, FilteredActionListBodyLoader} from './FilteredActionListLoaders'
 import classes from './FilteredActionList.module.css'
 import Checkbox from '../Checkbox'
 import {ActionListContainerContext} from '../ActionList/ActionListContainerContext'
@@ -325,30 +321,26 @@ export function FilteredActionList({
   const showBodyLoader = loading && loadingType.appearsInBody
   const sizesBodyLoader = showBodyLoader && loadingType === FilteredActionListLoadingTypes.bodySkeleton
   const [bodyLoaderHeight, setBodyLoaderHeight] = useState(0)
+  const [replacedListHeight, setReplacedListHeight] = useState(0)
   // A skeleton from the first render has no list to start from. An update during that render would change the ids
   // React 18 generates while hydrating.
   const [sizedBodyLoader, setSizedBodyLoader] = useState(sizesBodyLoader)
   if (sizesBodyLoader !== sizedBodyLoader) {
     setSizedBodyLoader(sizesBodyLoader)
     // Start from the height of the list the skeleton replaces. It is unmounted once the skeleton renders.
-    if (sizesBodyLoader) setBodyLoaderHeight(scrollContainerRef.current?.clientHeight ?? 0)
+    if (sizesBodyLoader) {
+      const listHeight = scrollContainerRef.current?.clientHeight ?? 0
+      setReplacedListHeight(listHeight)
+      setBodyLoaderHeight(listHeight)
+    }
   }
-  // Measure after each render while loading, since the panel can resize. A portal connects its host after
+  // Measure after each render while loading, since the panel can resize. The skeleton's rows never size the body, so
+  // this settles. A portal connects its host after
   // descendants' layout effects, so measure again once effects run.
   const measureBodyLoader = () => {
     const body = scrollContainerRef.current
     if (!sizesBodyLoader || !body) return
-    const height = body.clientHeight
-    const skeleton = body.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')
-    if (skeleton) {
-      // A body sized to the skeleton would resize it on every measurement, so keep the height it started with.
-      // Growing the skeleton by a row shows whether it sizes the body, whatever the font size, zoom or transform.
-      skeleton.style.marginBottom = `${SKELETON_ROW_HEIGHT}px`
-      const growsWithSkeleton = body.clientHeight > height
-      skeleton.style.marginBottom = ''
-      if (growsWithSkeleton) return
-    }
-    setBodyLoaderHeight(height)
+    setBodyLoaderHeight(body.clientHeight)
   }
   useLayoutEffect(measureBodyLoader)
   useEffect(() => {
@@ -367,7 +359,13 @@ export function FilteredActionList({
 
   function getBodyContent() {
     if (showBodyLoader) {
-      return <FilteredActionListBodyLoader loadingType={loadingType} height={bodyLoaderHeight} />
+      return (
+        <FilteredActionListBodyLoader
+          loadingType={loadingType}
+          height={bodyLoaderHeight}
+          replacedListHeight={replacedListHeight}
+        />
+      )
     }
     if (message) {
       return message
