@@ -486,4 +486,18 @@ describe('Breadcrumbs overflow regressions (real layout)', () => {
     const menu = menuButton()!.closest<HTMLElement>('[data-component="Breadcrumbs.MenuItem"]')!
     expect(within(menu).queryAllByRole('link')).toHaveLength(0)
   })
+
+  it('collapses crumbs in engines without Range layout', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Range.prototype, 'getBoundingClientRect')!
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', {value: undefined, configurable: true})
+    try {
+      render(<div style={{width: 600}}>{crumbs('menu', longLabels)}</div>)
+      await nextFrame()
+      expect(visibleLinks().length).toBeLessThan(longLabels.length)
+      expect(visibleLinks().at(-1)).toBe('Current page long')
+      expect(linksWithinNav()).toBe(true)
+    } finally {
+      Object.defineProperty(Range.prototype, 'getBoundingClientRect', descriptor)
+    }
+  })
 })
