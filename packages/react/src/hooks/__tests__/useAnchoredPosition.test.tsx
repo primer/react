@@ -536,6 +536,19 @@ describe('re-render behavior', () => {
 
     expect(onPositionChange.mock.calls).toEqual([[undefined]])
     expect(page.getByTestId('wrapper').element().getAttribute('data-top')).toBeNull()
+
+    // Without a floating element, repeated recomputes leave nothing to render. React may render once to find that out.
+    const recompute = async () => {
+      act(() => {
+        window.dispatchEvent(new Event('resize'))
+      })
+      await nextFrames(5)
+    }
+    await recompute()
+    onCommit.mockClear()
+    await recompute()
+    await recompute()
+    expect(onCommit).not.toHaveBeenCalled()
   })
 
   it('keeps the gap to the anchor while the viewport height changes continuously', async () => {
@@ -641,9 +654,11 @@ describe('re-render behavior', () => {
   const renderSuspending = async ({
     containerHeight,
     floatingHeight,
+    pinPosition,
   }: {
     containerHeight: number
     floatingHeight: number
+    pinPosition?: boolean
   }) => {
     let resolved = false
     let release = () => {}
@@ -667,7 +682,7 @@ describe('re-render behavior', () => {
       }, [])
       const floatingElementRef = React.useRef<HTMLDivElement>(null)
       const anchorElementRef = React.useRef<HTMLDivElement>(null)
-      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange})
+      const {position} = useAnchoredPosition({floatingElementRef, anchorElementRef, onPositionChange, pinPosition})
       // A fixed-height container keeps the document size unchanged when the anchor moves.
       return (
         <div style={{position: 'relative', height: containerHeight}}>
@@ -818,6 +833,73 @@ describe('re-render behavior', () => {
 
     expect(onPositionChange).toHaveBeenCalledTimes(1)
     expect(onPositionChange).toHaveBeenLastCalledWith(expect.objectContaining({anchorSide: 'outside-top'}))
+  })
+
+  it('does not notify when a flip is undone before React renders it', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, onPositionChange} = await renderSuspending({containerHeight: 800, floatingHeight: 100})
+    onPositionChange.mockClear()
+    const floating = getFloating()
+    // Created after the hook's document observer, so it reports later in the same frame and the panel's observer
+    // reports the new width after it, all before React renders the flip.
+    const undo = new ResizeObserver(() => {
+      undo.disconnect()
+      anchor.style.top = '100px'
+      floating.style.width = '65px'
+    })
+    onTestFinished(() => undo.disconnect())
+    undo.observe(document.documentElement)
+    anchor.style.top = '750px'
+    // Too little to make room below the anchor, but enough for the hook's document observer to recompute.
+    const spacer = document.createElement('div')
+    documentSpacers.push(spacer)
+    spacer.style.height = '1px'
+    document.body.append(spacer)
+    await nextFrames(5)
+
+    expect(floating.offsetTop).toBe(124)
+    expect(onPositionChange).not.toHaveBeenCalled()
+  })
+
+  it('reports urgent recomputes once each and in order while a transition that flipped the side is suspended', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, onPositionChange, recompute, recomputeInSuspendedTransition, releaseTransition} =
+      await renderSuspending({containerHeight: 800, floatingHeight: 100})
+    onPositionChange.mockClear()
+    act(() => {
+      recomputeInSuspendedTransition(750)
+      anchor.style.top = '100px'
+      recompute()
+      anchor.style.top = '130px'
+      recompute()
+    })
+    await nextFrames(5)
+    expect(onPositionChange.mock.calls.map(([position]) => position?.top)).toEqual([124, 154])
+
+    await releaseTransition()
+    await nextFrames(5)
+    expect(onPositionChange).toHaveBeenCalledTimes(2)
+    expect(getFloating().offsetTop).toBe(154)
+  })
+
+  it('does not pin the height for a flip above the anchor that a suspended transition holds back', async () => {
+    await page.viewport(1000, 800)
+    const {anchor, recompute, recomputeInSuspendedTransition} = await renderSuspending({
+      containerHeight: 800,
+      floatingHeight: 100,
+      pinPosition: true,
+    })
+    act(() => recomputeInSuspendedTransition(750))
+    await nextFrames(5)
+    expect(getFloating().offsetTop).toBe(124)
+
+    anchor.style.top = '100px'
+    getFloating().style.height = '50px'
+    act(() => recompute())
+    await nextFrames(5)
+
+    expect(getFloating().offsetHeight).toBe(50)
+    expect(getFloating().offsetTop).toBe(124)
   })
 
   it('notifies a side flip that a second recompute in the same frame measures again', async () => {
