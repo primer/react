@@ -67,11 +67,12 @@ describe('Tooltip', () => {
       return <TooltipComponent />
     }
 
-    const {container, unmount} = HTMLRender(<NestedTooltip />)
+    const {container} = HTMLRender(<NestedTooltip />)
+    const tooltip = container.querySelector('[data-component="Tooltip"]')!
 
     // Keyboard focus opens the tooltip and registers its handler after the parent.
     await userEvent.tab()
-    expect(container.querySelector('[data-component="Tooltip"]')?.matches(':popover-open')).toBe(true)
+    await expect.poll(() => tooltip.matches(':popover-open')).toBe(true)
     const openTooltipEscape = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
     act(() => {
       document.dispatchEvent(openTooltipEscape)
@@ -80,11 +81,9 @@ describe('Tooltip', () => {
     expect(openTooltipEscape.defaultPrevented).toBe(true)
     expect(onParentEscape).not.toHaveBeenCalled()
 
-    unmount()
-    onParentEscape.mockClear()
+    await expect.poll(() => tooltip.matches(':popover-open')).toBe(false)
 
-    // A closed tooltip has no active Escape handler, so the parent handles Escape.
-    const closedRender = HTMLRender(<NestedTooltip />)
+    // The same mounted tooltip must deregister after closing so Escape reaches the parent.
     const closedTooltipEscape = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
     act(() => {
       document.dispatchEvent(closedTooltipEscape)
@@ -92,7 +91,6 @@ describe('Tooltip', () => {
 
     expect(closedTooltipEscape.defaultPrevented).toBe(false)
     expect(onParentEscape).toHaveBeenCalledTimes(1)
-    closedRender.unmount()
   })
 
   implementsClassName(TooltipComponent, classes.Tooltip)
