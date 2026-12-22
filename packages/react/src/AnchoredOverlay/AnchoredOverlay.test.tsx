@@ -1708,6 +1708,182 @@ describe('AnchoredOverlay initially open in its trap container', () => {
   })
 })
 
+describe('AnchoredOverlay later containers and opening autofocus', () => {
+  function LaterContainer({native}: {native: boolean}) {
+    const [switched, setSwitched] = useState(false)
+    const unattached = useRef<HTMLDivElement>(null)
+    const later = useRef<HTMLDivElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open
+            onClose={() => {}}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={{containerRef: switched ? later : unattached}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button" onClick={() => setSwitched(true)}>
+              Switch
+            </button>
+          </AnchoredOverlay>
+          {switched ? (
+            <div ref={later}>
+              <button type="button">Later</button>
+            </div>
+          ) : null}
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  function OutsideInput({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const wrapper = useRef<HTMLDivElement>(null)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" ref={second}>
+            Second
+          </button>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAs={native ? 'popover' : 'portal'}
+            focusZoneSettings={{disabled: true}}
+            overlayProps={{preventFocusOnClose: true}}
+            focusTrapSettings={{containerRef: wrapper, returnFocusRef: second}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button">Item</button>
+          </AnchoredOverlay>
+          <div ref={wrapper}>
+            <input aria-label="Search" />
+          </div>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  function AutoFocused({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={{restoreFocusOnCleanUp: true}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            {}
+            <input aria-label="Search" autoFocus />
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  function HydratedAutoFocus({flag}: {flag: boolean}) {
+    const [open, setOpen] = useState(true)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: flag}}>
+        <AnchoredOverlay
+          open={open}
+          onClose={() => setOpen(false)}
+          renderAs="popover"
+          focusTrapSettings={{restoreFocusOnCleanUp: true}}
+          renderAnchor={props => (
+            <button type="button" {...props}>
+              Trigger
+            </button>
+          )}
+          overlayProps={{_PrivateDisablePortal: true}}
+        >
+          {}
+          <input aria-label="Search" autoFocus />
+        </AnchoredOverlay>
+      </FeatureFlags>
+    )
+  }
+
+  it.each([true, false])('restores the trigger after hydrating an autofocused child (flag=%s)', async flag => {
+    const container = document.createElement('div')
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(<HydratedAutoFocus flag={flag} />)
+    } finally {
+      errors.mockRestore()
+    }
+    document.body.appendChild(container)
+    try {
+      const trigger = container.querySelector('button') as HTMLButtonElement
+      trigger.focus()
+      // The focus-visible polyfill marks focus, which hydration would report as server markup it doesn't expect.
+      trigger.removeAttribute('class')
+      trigger.removeAttribute('data-focus-visible-added')
+      render(<HydratedAutoFocus flag={flag} />, {container, hydrate: true})
+      await expect.element(page.getByRole('textbox', {name: 'Search'})).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('textbox', {name: 'Search'})).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: 'Trigger'})).toHaveFocus()
+    } finally {
+      container.remove()
+    }
+  })
+
+  describe.each([false, true])('native=%s', native => {
+    it('traps a later sibling container switched to while open', async () => {
+      render(<LaterContainer native={native} />)
+      await userEvent.click(page.getByRole('button', {name: 'Switch'}))
+      await expect.element(page.getByRole('button', {name: 'Later'})).toBeInTheDocument()
+      await expect
+        .poll(() => page.getByRole('button', {name: 'Later'}).element().parentElement!.getAttribute('data-focus-trap'))
+        .toBe('active')
+    })
+
+    it('traps a later persistent container and returns to the explicit target', async () => {
+      render(<OutsideInput native={native} />)
+      await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+      const search = page.getByRole('textbox', {name: 'Search'})
+      await expect.poll(() => search.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
+      act(() => page.getByRole('button', {name: 'Second'}).element().focus())
+      await expect.element(search).toHaveFocus()
+      await userEvent.keyboard('ab')
+      await expect.element(search).toHaveValue('ab')
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('button', {name: 'Item'})).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
+    })
+
+    it('restores focus to the trigger after an autofocused child', async () => {
+      render(<AutoFocused native={native} />)
+      const trigger = page.getByRole('button', {name: 'Trigger'})
+      await userEvent.click(trigger)
+      await expect.element(page.getByRole('textbox', {name: 'Search'})).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('textbox', {name: 'Search'})).not.toBeInTheDocument()
+      await expect.element(trigger).toHaveFocus()
+    })
+  })
+})
+
 describe('AnchoredOverlay closing in StrictMode', () => {
   function Simple({native}: {native: boolean}) {
     const [open, setOpen] = useState(false)

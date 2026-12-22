@@ -470,6 +470,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     }
   }
 
+  // Where focus was before opening. Showing a popover can autofocus its content first.
+  const focusBeforeOpening = useRef<Element | null>(null)
+  useLayoutEffect(() => {
+    focusBeforeOpening.current = document.activeElement
+  }, [])
   // A portal's refs can fire before its host is connected. Show the popover before focus effects run.
   useLayoutEffect(() => {
     syncNativePosition()
@@ -498,6 +503,13 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       return latestTrapContainerRef.current.current
     },
   }))
+  // Focus moved inside while the panel mounted, so its first activation restores to where focus was before.
+  const focusBeforeActivation = () => {
+    const focused = document.activeElement
+    const opening = focusBeforeOpening.current
+    focusBeforeOpening.current = null
+    return opening && overlayRef.current?.contains(focused) && !overlayRef.current.contains(opening) ? opening : focused
+  }
   // The element the trap last started on. Undefined until the trap has been enabled, null while it waits for one.
   const trapElement = useRef<HTMLElement | null | undefined>(undefined)
   const [trapGeneration, setTrapGeneration] = useState(0)
@@ -511,7 +523,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       // A running trap stops so focus is free, and starts again once a container attaches.
       if (trapElement.current) setTrapGeneration(generation => generation + 1)
       // An ancestor's ref attaches after this effect, before the trap starts. Keep the focus it would restore.
-      else if (!trapActive.current && trapElement.current === undefined) restoreTarget.current = document.activeElement
+      else if (!trapActive.current && trapElement.current === undefined) restoreTarget.current = focusBeforeActivation()
       trapElement.current = null
       return
     }
@@ -520,7 +532,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (!trapActive.current) {
       trapActive.current = true
       releasedBy.current = null
-      restoreTarget.current = document.activeElement
+      restoreTarget.current = focusBeforeActivation()
       if (trapElement.current === null) setTrapGeneration(generation => generation + 1)
     } else if (trapElement.current !== element) {
       // A new activation. After a release, it restores to where focus went instead.
@@ -578,15 +590,23 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     },
     [trapGeneration],
   )
-  // The trap started on a container whose ref attached after the layout effect above, so record its activation.
+  // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. On mount the
+  // trap has already started on it, so record that. Otherwise start it, once.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
   useEffect(() => {
     const element = latestTrapContainerRef.current.current
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
-    if (!trapEnabled || trapActive.current || trapElement.current !== null || !(element instanceof HTMLElement)) return
-    if (element.getAttribute('data-focus-trap') !== 'active') return
-    trapActive.current = true
-    releasedBy.current = null
+    if (!trapEnabled || trapElement.current !== null || !(element instanceof HTMLElement)) return
+    const started = element.getAttribute('data-focus-trap') === 'active'
+    if (!trapActive.current) {
+      trapActive.current = true
+      releasedBy.current = null
+    } else {
+      if (releasedBy.current && !releasedBy.current.defaultPrevented) restoreTarget.current = document.activeElement
+      releasedBy.current = null
+    }
     trapElement.current = element
+    if (!started) setTrapGeneration(generation => generation + 1)
   })
   // A trap that starts on content added after opening can focus it before the focus zone registers it. The zone then
   // resets its own current element to tabindex -1, leaving the trap without a tabbable target.
