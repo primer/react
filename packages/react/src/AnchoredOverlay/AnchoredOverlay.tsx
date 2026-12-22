@@ -508,7 +508,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     const focused = document.activeElement
     const opening = focusBeforeOpening.current
     focusBeforeOpening.current = null
-    return opening && overlayRef.current?.contains(focused) && !overlayRef.current.contains(opening) ? opening : focused
+    const panel = overlayRef.current
+    return opening?.isConnected && panel?.contains(focused) && !panel.contains(opening) ? opening : focused
   }
   // The element the trap last started on. Undefined until the trap has been enabled, null while it waits for one.
   const trapElement = useRef<HTMLElement | null | undefined>(undefined)
@@ -551,7 +552,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (!trapActive.current || (releasedBy.current && !releasedBy.current.defaultPrevented)) return
     const returnTarget = committedElement(trap?.returnFocusRef)
     if (returnTarget) return returnTarget
-    if (trap?.restoreFocusOnCleanUp && restoreTarget.current instanceof HTMLElement) return restoreTarget.current
+    const restore = restoreTarget.current
+    if (trap?.restoreFocusOnCleanUp && restore instanceof HTMLElement && restore.isConnected) return restore
   }
 
   // On close, once. Overlay leaves this to the panel.
@@ -590,14 +592,18 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     },
     [trapGeneration],
   )
-  // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. On mount the
-  // trap has already started on it, so record that. Otherwise start it, once.
+  // The trap's settings when it last ran. It ran this commit when they changed, starting on the attached container.
+  const trapRun = useRef<unknown[] | null>(null)
+  // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. If the trap
+  // just ran, it has started on it, so record that. Otherwise start it, once. Another owner's trap doesn't count.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
   useEffect(() => {
+    const run = [trapGeneration, trapEnabled, focusTrapSettings?.initialFocusRef]
+    const started = !trapRun.current || run.some((value, index) => value !== trapRun.current![index])
+    trapRun.current = run
     const element = latestTrapContainerRef.current.current
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (!trapEnabled || trapElement.current !== null || !(element instanceof HTMLElement)) return
-    const started = element.getAttribute('data-focus-trap') === 'active'
     if (!trapActive.current) {
       trapActive.current = true
       releasedBy.current = null
@@ -606,8 +612,14 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       releasedBy.current = null
     }
     trapElement.current = element
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Starts the trap it missed.
     if (!started) setTrapGeneration(generation => generation + 1)
   })
+  // Only an activation as the panel opens uses the focus from before. A later one restores to where focus is then.
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Ends the opening.
+    if (ready) focusBeforeOpening.current = null
+  }, [ready])
   // A trap that starts on content added after opening can focus it before the focus zone registers it. The zone then
   // resets its own current element to tabindex -1, leaving the trap without a tabbable target.
   const rovingTrap = trapEnabled && !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus

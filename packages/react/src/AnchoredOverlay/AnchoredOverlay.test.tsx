@@ -6,6 +6,7 @@ import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
 import {Dialog} from '../Dialog/Dialog'
+import {useFocusTrap} from '../hooks/useFocusTrap'
 import BaseStyles from '../BaseStyles'
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {implementsClassName} from '../utils/testing'
@@ -1775,6 +1776,76 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function OtherTrap({containerRef, disabled}: {containerRef: React.RefObject<HTMLElement | null>; disabled: boolean}) {
+    useFocusTrap({containerRef, disabled})
+    return null
+  }
+
+  function ReplacedTrigger({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const [version, setVersion] = useState(0)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={{restoreFocusOnCleanUp: true}}
+            renderAnchor={props => (
+              <button key={version} type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button" onClick={() => setVersion(value => value + 1)}>
+              Replace trigger
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  function SharedContainer({native}: {native: boolean}) {
+    const [switched, setSwitched] = useState(false)
+    const [otherDisabled, setOtherDisabled] = useState(false)
+    const unattached = useRef<HTMLDivElement>(null)
+    const later = useRef<HTMLDivElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button">Outside</button>
+          {/* Starts its trap on the container before the panel's passive effects run. */}
+          {switched ? <OtherTrap containerRef={later} disabled={otherDisabled} /> : null}
+          <AnchoredOverlay
+            open
+            onClose={() => {}}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={{containerRef: switched ? later : unattached}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button" onClick={() => setSwitched(true)}>
+              Switch
+            </button>
+          </AnchoredOverlay>
+          {switched ? (
+            <div ref={later}>
+              <button type="button" onClick={() => setOtherDisabled(true)}>
+                Stop other
+              </button>
+            </div>
+          ) : null}
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function AutoFocused({native}: {native: boolean}) {
     const [open, setOpen] = useState(false)
     return (
@@ -1872,6 +1943,33 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
     })
 
+    it('returns to the current trigger when the focus it would restore has left the document', async () => {
+      render(<ReplacedTrigger native={native} />)
+      const trigger = page.getByRole('button', {name: 'Trigger'})
+      await userEvent.click(trigger)
+      const replace = page.getByRole('button', {name: 'Replace trigger'})
+      await expect.element(replace).toHaveFocus()
+      const before = trigger.element()
+      await userEvent.click(replace)
+      await expect.poll(() => before.isConnected).toBe(false)
+      await userEvent.keyboard('{Escape}')
+      await expect.element(replace).not.toBeInTheDocument()
+      await expect.element(trigger).toHaveFocus()
+    })
+
+    it('keeps its own trap on a container another trap started first', async () => {
+      render(<SharedContainer native={native} />)
+      await userEvent.click(page.getByRole('button', {name: 'Switch'}))
+      const stop = page.getByRole('button', {name: 'Stop other'})
+      const outside = page.getByRole('button', {name: 'Outside'})
+      await expect.element(stop).toBeInTheDocument()
+      act(() => outside.element().focus())
+      await expect.element(stop).toHaveFocus()
+      await userEvent.click(stop)
+      act(() => outside.element().focus())
+      await expect.element(stop).toHaveFocus()
+    })
+
     it('restores focus to the trigger after an autofocused child', async () => {
       render(<AutoFocused native={native} />)
       const trigger = page.getByRole('button', {name: 'Trigger'})
@@ -1964,7 +2062,15 @@ describe('AnchoredOverlay external anchor cleared on close', () => {
 })
 
 describe('AnchoredOverlay trap disabled while open', () => {
-  function SearchPanel({native, initiallyDisabled = false}: {native: boolean; initiallyDisabled?: boolean}) {
+  function SearchPanel({
+    native,
+    initiallyDisabled = false,
+    restore = false,
+  }: {
+    native: boolean
+    initiallyDisabled?: boolean
+    restore?: boolean
+  }) {
     const [open, setOpen] = useState(false)
     const [trapDisabled, setTrapDisabled] = useState(initiallyDisabled)
     const search = useRef<HTMLInputElement>(null)
@@ -1976,7 +2082,7 @@ describe('AnchoredOverlay trap disabled while open', () => {
             onOpen={() => setOpen(true)}
             onClose={() => setOpen(false)}
             renderAs={native ? 'popover' : 'portal'}
-            focusTrapSettings={{initialFocusRef: search, disabled: trapDisabled}}
+            focusTrapSettings={{initialFocusRef: search, disabled: trapDisabled, restoreFocusOnCleanUp: restore}}
             renderAnchor={props => (
               <button type="button" {...props}>
                 Trigger
@@ -2001,6 +2107,20 @@ describe('AnchoredOverlay trap disabled while open', () => {
   }
 
   describe.each([false, true])('native=%s', native => {
+    it('restores to where focus was when a trap enabled after opening is disabled', async () => {
+      render(<SearchPanel native={native} initiallyDisabled restore />)
+      await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+      const search = page.getByRole('textbox', {name: 'Search'})
+      await userEvent.click(search)
+      await userEvent.keyboard('y')
+      await expect.element(search).toHaveFocus()
+      await userEvent.keyboard('x')
+      await new Promise(requestAnimationFrame)
+      await expect.element(search).toHaveFocus()
+      await userEvent.keyboard('z')
+      await expect.element(search).toHaveValue('yxz')
+    })
+
     it('keeps focus where it is when the trap is disabled from a key press', async () => {
       render(<SearchPanel native={native} />)
       await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
