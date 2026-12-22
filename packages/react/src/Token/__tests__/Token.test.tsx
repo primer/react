@@ -1,6 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
-import {render as HTMLRender, act} from '@testing-library/react'
+import {render as HTMLRender, act, fireEvent} from '@testing-library/react'
 import type React from 'react'
 import Token from '../Token'
 import type {TokenSizeKeys} from '../TokenBase'
