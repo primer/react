@@ -122,7 +122,7 @@ jobs:
 
       - name: Commit and push changes
         if: steps.check_jobs.outputs.should_fix == 'true' && steps.pr.outputs.head_ref != ''
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6
         with:
           commit_message: 'chore: auto-fix lint and formatting issues'
           commit_user_name: 'github-actions[bot]'
