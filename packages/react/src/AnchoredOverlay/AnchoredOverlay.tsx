@@ -304,6 +304,11 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     ...focusTrapSettings,
   })
 
+  // A trap enabled while open moves focus itself, and only when it is outside.
+  const trapDisabled = !!focusTrapSettings?.disabled
+  const [opening, setOpening] = useState({open, trapDisabled})
+  if (opening.open !== open) setOpening({open, trapDisabled})
+
   const generatedId = useId()
   const popoverId = overlayProps?.id ?? generatedId
   const popoverTargetProps = shouldRenderAsPopover
@@ -455,8 +460,8 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           onEscape={onEscape}
           role="none"
           // With the trap disabled, only a target the overlay names takes focus.
-          initialFocusRef={focusTrapSettings?.disabled ? undefined : focusTrapSettings?.initialFocusRef}
-          preventFocusOnOpen={focusTrapSettings?.disabled && !overlayProps?.initialFocusRef}
+          initialFocusRef={trapDisabled ? undefined : focusTrapSettings?.initialFocusRef}
+          preventFocusOnOpen={opening.trapDisabled && !overlayProps?.initialFocusRef}
           visibility={cssAnchorPositioning || position ? 'visible' : 'hidden'}
           height={height}
           width={width}

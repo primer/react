@@ -1182,6 +1182,17 @@ describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=
     }
   })
 
+  it('keeps focus inside when the trap is enabled or disabled while open', async () => {
+    const {rerender} = render(<Example trap="disabled" initiallyOpen />)
+    const first = page.getByRole('button', {name: 'First', exact: true})
+    await expect.element(first).toBeVisible()
+    act(() => (first.element() as HTMLElement).focus())
+    for (const trap of ['initial target', 'disabled', 'initial target'] as const) {
+      rerender(<Example trap={trap} initiallyOpen />)
+      expect(first.element()).toHaveFocus()
+    }
+  })
+
   it('keeps the keyboard in the panel when the initial target is disabled', async () => {
     function DisabledTarget() {
       const target = useRef<HTMLButtonElement>(null)
