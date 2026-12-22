@@ -1894,7 +1894,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function ThreeLevels({native}: {native: boolean}) {
+  function ThreeLevels({native, middleTrap = true}: {native: boolean; middleTrap?: boolean}) {
     const [open, setOpen] = useState(true)
     const [filter, setFilter] = useState('')
     return (
@@ -1906,6 +1906,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
               open
               onClose={() => {}}
               renderAs={native ? 'popover' : 'portal'}
+              focusTrapSettings={middleTrap ? undefined : {disabled: true}}
               renderAnchor={props => (
                 <button type="button" {...props}>
                   Trigger
@@ -2134,6 +2135,40 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
                 Disable inner
               </button>
             </AnchoredOverlay>
+          </NestedPanel>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  function ReleasedWhileDeferred({
+    native,
+    outerAllows,
+    replace,
+  }: {
+    native: boolean
+    outerAllows: boolean
+    replace: boolean
+  }) {
+    const container = useRef<HTMLDivElement>(null)
+    const [version, setVersion] = useState(0)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <input aria-label="Outside input" style={{position: 'fixed', right: 0, bottom: 0}} />
+          <NestedPanel
+            native={native}
+            name="Outer"
+            focusTrapSettings={{containerRef: container, allowOutsideClick: outerAllows}}
+          >
+            <div key={version} ref={container}>
+              <input aria-label="Outer input" />
+            </div>
+            <NestedPanel native={native} name="Inner" focusTrapSettings={{allowOutsideClick: true}}>
+              <button type="button" onClick={() => replace && setVersion(value => value + 1)}>
+                Replace outer
+              </button>
+            </NestedPanel>
           </NestedPanel>
         </BaseStyles>
       </FeatureFlags>
@@ -2439,6 +2474,54 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       },
     )
 
+    it.each([
+      ['the trap target', {}, 'Second'],
+      ['the trap target over a prevented overlay target', {preventFocusOnOpen: true}, 'Second'],
+      ['the overlay target when the trap is disabled', {disabled: true}, 'First'],
+    ] as const)('focuses %s when both name one', async (_, options, expected) => {
+      function BothTargets() {
+        const [open, setOpen] = useState(true)
+        const first = useRef<HTMLButtonElement>(null)
+        const second = useRef<HTMLButtonElement>(null)
+        return (
+          <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+            <BaseStyles>
+              <AnchoredOverlay
+                open={open}
+                onOpen={() => setOpen(true)}
+                onClose={() => setOpen(false)}
+                renderAs={native ? 'popover' : 'portal'}
+                overlayProps={{
+                  initialFocusRef: first,
+                  ...('preventFocusOnOpen' in options && {preventFocusOnOpen: true}),
+                }}
+                focusTrapSettings={{initialFocusRef: second, ...('disabled' in options && {disabled: true})}}
+                renderAnchor={props => (
+                  <button type="button" {...props}>
+                    Trigger
+                  </button>
+                )}
+              >
+                <button type="button">Zero</button>
+                <button type="button" ref={first}>
+                  First
+                </button>
+                <button type="button" ref={second}>
+                  Second
+                </button>
+              </AnchoredOverlay>
+            </BaseStyles>
+          </FeatureFlags>
+        )
+      }
+      render(<BothTargets />)
+      await expect.element(page.getByRole('button', {name: expected})).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('button', {name: 'Second'})).not.toBeInTheDocument()
+      await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+      await expect.element(page.getByRole('button', {name: expected})).toHaveFocus()
+    })
+
     it('focuses the first item, not an overlay initial focus target it prevents, in a panel opened with its Dialog', async () => {
       render(<DialogWithInitialFocus native={native} via="prevented" />)
       await userEvent.click(page.getByRole('button', {name: 'Open dialog'}))
@@ -2451,6 +2534,16 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(inside).toHaveFocus()
       act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
       await expect.element(inside).toHaveFocus()
+    })
+
+    it('keeps a nested trap on top of its Dialog through a panel without a trap', async () => {
+      render(<ThreeLevels native={native} middleTrap={false} />)
+      const filter = page.getByPlaceholder('Filter items')
+      await expect.element(filter).toHaveFocus()
+      await userEvent.keyboard('xy')
+      act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
+      await userEvent.keyboard('z')
+      await expect.element(filter).toHaveValue('xyz')
     })
 
     it('keeps the deepest trap on top when nested panels open with their Dialog', async () => {
@@ -2549,6 +2642,31 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
         act(() => outside.element().focus())
         await expect.poll(() => outerItem.element().parentElement!.contains(document.activeElement)).toBe(true)
         expect(outerItem.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
+      },
+    )
+
+    it.each([
+      [true, true],
+      [true, false],
+      [false, true],
+    ])(
+      'leaves focus outside after an outside click releases both traps (outer allows=%s, replaced=%s)',
+      async (outerAllows, replace) => {
+        render(<ReleasedWhileDeferred native={native} outerAllows={outerAllows} replace={replace} />)
+        const replaceOuter = page.getByRole('button', {name: 'Replace outer'})
+        await expect.element(replaceOuter).toHaveFocus()
+        await userEvent.click(replaceOuter)
+        const outside = page.getByRole('textbox', {name: 'Outside input'})
+        await userEvent.click(outside)
+        await userEvent.keyboard('ab')
+        const outerInput = page.getByRole('textbox', {name: 'Outer input'})
+        if (outerAllows) {
+          await expect.element(outside).toHaveValue('ab')
+          await expect.element(outerInput).toHaveValue('')
+        } else {
+          await expect.element(outerInput).toHaveFocus()
+          await expect.element(outside).toHaveValue('')
+        }
       },
     )
 

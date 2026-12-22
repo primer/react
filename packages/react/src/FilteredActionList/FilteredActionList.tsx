@@ -321,7 +321,9 @@ export function FilteredActionList({
   const showBodyLoader = loading && loadingType.appearsInBody
   const sizesBodyLoader = showBodyLoader && loadingType === FilteredActionListLoadingTypes.bodySkeleton
   const [bodyLoaderHeight, setBodyLoaderHeight] = useState(0)
-  const [sizedBodyLoader, setSizedBodyLoader] = useState(false)
+  // A skeleton from the first render has no list to start from. An update during that render would change the ids
+  // React 18 generates while hydrating.
+  const [sizedBodyLoader, setSizedBodyLoader] = useState(sizesBodyLoader)
   if (sizesBodyLoader !== sizedBodyLoader) {
     setSizedBodyLoader(sizesBodyLoader)
     // Start from the height of the list the skeleton replaces. It is unmounted once the skeleton renders.

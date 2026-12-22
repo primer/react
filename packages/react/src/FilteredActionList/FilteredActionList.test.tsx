@@ -2,6 +2,7 @@ import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import React from 'react'
+import {renderToString} from 'react-dom/server'
 import {FilteredActionList} from '../FilteredActionList'
 import {FilteredActionListBodyLoader, FilteredActionListLoadingTypes} from './FilteredActionListLoaders'
 import {implementsClassName} from '../utils/testing'
@@ -111,6 +112,40 @@ describe('FilteredActionList', () => {
     expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(
       Math.floor(listHeight / 24),
     )
+  })
+
+  it('hydrates a skeleton that shows from the first render', async () => {
+    const ui = (
+      <FilteredActionList
+        items={items}
+        onFilterChange={() => {}}
+        loading
+        loadingType={FilteredActionListLoadingTypes.bodySkeleton}
+      />
+    )
+    const container = document.createElement('div')
+    // The browser build of the server renderer warns about layout effects in React 18.
+    const serverErrors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(ui)
+      expect(
+        serverErrors.mock.calls.every(([message]) =>
+          String(message).includes('useLayoutEffect does nothing on the server'),
+        ),
+      ).toBe(true)
+    } finally {
+      serverErrors.mockRestore()
+    }
+    document.body.appendChild(container)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      render(ui, {container, hydrate: true})
+      await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      errors.mockRestore()
+      container.remove()
+    }
   })
 
   describe('data-component attributes', () => {

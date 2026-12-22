@@ -714,13 +714,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     queueMicrotask(() => {
       const element = trapElementRef.current
       const active = document.querySelector('[data-focus-trap="active"]')
-      const anchor = focusSettings.current.anchorRef.current
       const enclosed =
         element?.getAttribute('data-focus-trap') === 'suspended' &&
         active &&
-        anchor &&
         !element.contains(active) &&
-        active.contains(anchor)
+        trapOwner.anchors().some(anchor => anchor && active.contains(anchor))
       if (enclosed && trapEnabledRef.current) {
         setTrapGeneration(current => (current === generation ? current + 1 : current))
         return
@@ -753,6 +751,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     // Only a trap that can start holds its nested panels back. A missing container doesn't.
     waiting: () => wantsTrap.current && !settled.current && !containerMissing.current,
     nested: nestedTraps,
+    anchors: () => [focusSettings.current.anchorRef.current, ...(parentOwnerRef.current?.anchors() ?? [])],
     running: () => ownTrapRunning() || nestedTrapRunning(),
     // The last nested trap stopped. Start this one if it waited for that. A panel whose own trap doesn't run, disabled
     // or without its container, passes it on.
@@ -761,9 +760,14 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       const element = latestTrapContainerRef.current.current
       if (trapEnabledRef.current && trapElement.current === null && element instanceof HTMLElement) {
         deferred.current = false
+        trapElement.current = element
+        // The outside click that stopped the nested trap released this one too, as it would a running trap.
+        if (releasedBy.current && !releasedBy.current.defaultPrevented) {
+          parentOwnerRef.current?.recheck()
+          return
+        }
         trapActive.current = true
         releasedBy.current = null
-        trapElement.current = element
         setTrapGeneration(generation => generation + 1)
       } else if (!ownTrapRunning()) parentOwnerRef.current?.recheck()
     },
@@ -798,7 +802,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (started && trapEnabled && element instanceof HTMLElement) {
       // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends
       // it. Once those effects have run, start this one again so it stays on top. The panel may be portaled, so the
-      // trap encloses it when it contains the anchor. A sibling or nested trap that started later stays active.
+      // trap encloses it when it contains its anchor or a parent panel's. A sibling or nested trap that started later
+      // stays active.
       restartUnderEnclosingTrap()
     }
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
@@ -877,7 +882,12 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']
   const XButtonAriaLabel = closeButtonProps['aria-label']
 
-  const {className: overlayClassName, _PrivateDisablePortal, ...restOverlayProps} = overlayProps || {}
+  const {
+    className: overlayClassName,
+    _PrivateDisablePortal,
+    preventFocusOnOpen: overlayPreventsFocus,
+    ...restOverlayProps
+  } = overlayProps || {}
 
   return (
     <Overlay
@@ -887,9 +897,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       onEscape={onEscape}
       role="none"
       visibility={visibility}
-      preventFocusOnOpen={
-        !!focusTrapSettings?.initialFocusRef && !focusTrapSettings.disabled && !overlayProps?.initialFocusRef
-      }
+      // A trap's own target supersedes the overlay's.
+      preventFocusOnOpen={overlayPreventsFocus || (!!focusTrapSettings?.initialFocusRef && !focusTrapSettings.disabled)}
       height={height}
       width={width}
       top={position?.top}
@@ -937,6 +946,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
 type TrapOwner = {
   waiting: () => boolean
   nested: Set<NestedTrap>
+  // Its anchor and its parents', outermost last. Each panel may be portaled, so a trap encloses it through any of them.
+  anchors: () => Array<HTMLElement | null>
   // Its own trap, or one nested further in, through panels without a trap.
   running: () => boolean
   recheck: () => void
