@@ -649,9 +649,12 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   })
   // The trap reads the target as it starts. A new ref object doesn't restart it, which would put it over a nested
   // panel's trap.
-  const latestInitialFocusRef = useRef(focusTrapSettings?.initialFocusRef ?? overlayProps?.initialFocusRef)
+  // The overlay's target only when it focuses it, unless the trap names its own.
+  const initialFocusTarget =
+    focusTrapSettings?.initialFocusRef ?? (overlayProps?.preventFocusOnOpen ? undefined : overlayProps?.initialFocusRef)
+  const latestInitialFocusRef = useRef(initialFocusTarget)
   useLayoutEffect(() => {
-    latestInitialFocusRef.current = focusTrapSettings?.initialFocusRef ?? overlayProps?.initialFocusRef
+    latestInitialFocusRef.current = initialFocusTarget
   })
   const [trapInitialFocusRef] = useState<React.RefObject<HTMLElement | null>>(() => ({
     get current() {

@@ -1833,7 +1833,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function DialogWithInitialFocus({native, via}: {native: boolean; via: 'overlay' | 'trap'}) {
+  function DialogWithInitialFocus({native, via}: {native: boolean; via: 'overlay' | 'trap' | 'prevented'}) {
     const [open, setOpen] = useState(false)
     const second = useRef<HTMLButtonElement>(null)
     return (
@@ -1848,7 +1848,9 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
                 open
                 onClose={() => {}}
                 renderAs={native ? 'popover' : 'portal'}
-                overlayProps={via === 'overlay' ? {initialFocusRef: second} : undefined}
+                overlayProps={
+                  via === 'trap' ? undefined : {initialFocusRef: second, preventFocusOnOpen: via === 'prevented'}
+                }
                 focusTrapSettings={via === 'trap' ? {initialFocusRef: second} : undefined}
                 renderAnchor={props => (
                   <button type="button" {...props}>
@@ -2436,6 +2438,12 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
         await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
       },
     )
+
+    it('focuses the first item, not an overlay initial focus target it prevents, in a panel opened with its Dialog', async () => {
+      render(<DialogWithInitialFocus native={native} via="prevented" />)
+      await userEvent.click(page.getByRole('button', {name: 'Open dialog'}))
+      await expect.element(page.getByRole('button', {name: 'First'})).toHaveFocus()
+    })
 
     it('keeps its trap on top of a Dialog that opened in the same commit', async () => {
       render(<OpenWithDialog native={native} />)
