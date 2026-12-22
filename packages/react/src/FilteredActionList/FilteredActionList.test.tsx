@@ -342,14 +342,25 @@ describe('FilteredActionList', () => {
 })
 
 describe('FilteredActionListBodyLoader', () => {
+  it.each([
+    {height: 0, rows: 3, expected: 80},
+    {height: 200, rows: 8, expected: 200},
+    {height: 400, rows: 16, expected: 392},
+  ])('sizes the skeleton from a height of $height when used on its own', ({height, rows, expected}) => {
+    const {container} = render(
+      <FilteredActionList.BodyLoader loadingType={FilteredActionListLoadingTypes.bodySkeleton} height={height} />,
+    )
+
+    const skeleton = container.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')!
+    expect(skeleton.getBoundingClientRect().height).toBe(expected)
+    expect(getComputedStyle(skeleton).overflow).toBe('visible')
+    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(rows)
+  })
+
   describe('data-component attributes', () => {
     it('renders FilteredActionList.Spinner with data-component attribute for bodySpinner loading type', () => {
       const {container} = render(
-        <FilteredActionListBodyLoader
-          loadingType={FilteredActionListLoadingTypes.bodySpinner}
-          height={200}
-          replacedListHeight={0}
-        />,
+        <FilteredActionListBodyLoader loadingType={FilteredActionListLoadingTypes.bodySpinner} height={200} />,
       )
 
       expect(container.querySelector('[data-component="FilteredActionList.Spinner"]')).toBeInTheDocument()
@@ -357,11 +368,7 @@ describe('FilteredActionListBodyLoader', () => {
 
     it('renders FilteredActionList.Skeleton with data-component attribute for bodySkeleton loading type', () => {
       const {container} = render(
-        <FilteredActionListBodyLoader
-          loadingType={FilteredActionListLoadingTypes.bodySkeleton}
-          height={200}
-          replacedListHeight={0}
-        />,
+        <FilteredActionListBodyLoader loadingType={FilteredActionListLoadingTypes.bodySkeleton} height={200} />,
       )
 
       expect(container.querySelector('[data-component="FilteredActionList.Skeleton"]')).toBeInTheDocument()
