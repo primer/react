@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useCallback, useEffect, useRef, useState, useSyncExternalStore, type JSX} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type JSX} from 'react'
 import type {OverlayProps} from '../Overlay'
 import Overlay from '../Overlay'
 import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
@@ -349,12 +349,15 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
 
   // An enclosing portal can attach the anchor after this panel's layout effects. Until both are in the document a
   // measurement would be of detached elements, so the hook waits and measures after the portal attaches them.
-  const [measuredOverlayRef] = useState<React.RefObject<HTMLDivElement | null>>(() => ({
-    get current() {
-      const overlay = overlayRef.current
-      return overlay?.isConnected && anchorRef.current?.isConnected ? overlay : null
-    },
-  }))
+  const measuredOverlayRef = useMemo<React.RefObject<HTMLDivElement | null>>(
+    () => ({
+      get current() {
+        const overlay = overlayRef.current
+        return overlay?.isConnected && anchorRef.current?.isConnected ? overlay : null
+      },
+    }),
+    [anchorRef],
+  )
   const {position: anchorPosition} = useAnchoredPosition({
     anchorElementRef: anchorRef,
     floatingElementRef: measuredOverlayRef,

@@ -2809,6 +2809,55 @@ describe('AnchoredOverlay targets and anchors that change before it measures or 
     await expect.element(opener).toHaveFocus()
   })
 
+  function ReplacedAnchor() {
+    const [second, setSecond] = useState(false)
+    const firstRef = useRef<HTMLButtonElement>(null)
+    const secondRef = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+        <BaseStyles>
+          <button
+            key={String(second)}
+            type="button"
+            ref={second ? secondRef : firstRef}
+            style={{position: 'absolute', left: second ? 400 : 100, top: second ? 300 : 100, height: 24}}
+          >
+            Trigger
+          </button>
+          <AnchoredOverlay
+            open
+            renderAs="portal"
+            anchorRef={second ? secondRef : firstRef}
+            renderAnchor={null}
+            onClose={() => {}}
+          >
+            <button type="button" onClick={() => setSecond(value => !value)}>
+              Move
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  it('follows an anchor ref replaced while open', async () => {
+    await page.viewport(1280, 800)
+    render(<ReplacedAnchor />)
+    const move = page.getByRole('button', {name: 'Move'})
+    await expect.element(move).toBeVisible()
+    await userEvent.click(move)
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    await expect.element(move).toBeVisible()
+    await expect
+      .poll(() => {
+        const {left, top} = move.element().closest('[data-anchor-position]')!.getBoundingClientRect()
+        return [left, top]
+      })
+      .toEqual([400, 328])
+  })
+
   it('reports its first position from an anchor in a portal that connects after it', async () => {
     await page.viewport(1280, 800)
     const positions: number[][] = []
