@@ -1,5 +1,5 @@
 import {page, userEvent} from 'vitest/browser'
-import {createRef, useCallback, useRef, useState} from 'react'
+import {StrictMode, createRef, useCallback, useRef, useState} from 'react'
 import {renderToString} from 'react-dom/server'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
@@ -1640,13 +1640,64 @@ describe('AnchoredOverlay closing with a persistent trap container', () => {
   }
 
   describe.each([false, true])('native=%s', native => {
-    it('returns focus outside the container once its trap stops', async () => {
-      render(<Wrapped native={native} />)
+    it.each([false, true])('returns focus outside the container once its trap stops (strict=%s)', async strict => {
+      render(
+        strict ? (
+          <StrictMode>
+            <Wrapped native={native} />
+          </StrictMode>
+        ) : (
+          <Wrapped native={native} />
+        ),
+      )
       await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
       await expect.element(page.getByRole('button', {name: 'Item'})).toBeInTheDocument()
       await userEvent.keyboard('{Escape}')
       await expect.element(page.getByRole('button', {name: 'Item'})).not.toBeInTheDocument()
       await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
+    })
+  })
+})
+
+describe('AnchoredOverlay closing in StrictMode', () => {
+  function Simple({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAs={native ? 'popover' : 'portal'}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button">Item</button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  describe.each([false, true])('native=%s', native => {
+    it('returns focus to the trigger on each close', async () => {
+      render(
+        <StrictMode>
+          <Simple native={native} />
+        </StrictMode>,
+      )
+      const trigger = page.getByRole('button', {name: 'Trigger'})
+      for (let i = 0; i < 2; i++) {
+        await userEvent.click(trigger)
+        await expect.element(page.getByRole('button', {name: 'Item'})).toHaveFocus()
+        await userEvent.keyboard('{Escape}')
+        await expect.element(page.getByRole('button', {name: 'Item'})).not.toBeInTheDocument()
+        await expect.element(trigger).toHaveFocus()
+      }
     })
   })
 })

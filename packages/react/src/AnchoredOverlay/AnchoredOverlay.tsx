@@ -553,13 +553,14 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   }
   // Before the trap stops when its container has left the document: stopping it resumes an enclosing trap, which
   // would otherwise take focus while it is outside. A container that stays would keep focus, so that waits.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Re-armed on each setup, since StrictMode runs a simulated cleanup first.
+    restoredOnClose.current = false
+    return () => {
       if (!trapElement.current?.isConnected) restoreOnClose()
-    },
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
+  }, [])
 
   useFocusZone({
     containerRef: overlayRef,
