@@ -1979,7 +1979,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       <NestedPanel
         native={native}
         name="Inner"
-        focusTrapSettings={detached ? {disabled, containerRef: missing} : {disabled}}
+        focusTrapSettings={detached ? {disabled, containerRef: missing} : {disabled, allowOutsideClick: true}}
       >
         <button type="button" onClick={onAttach}>
           Attach outer
@@ -1994,8 +1994,15 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function NestedOverlays({native, scenario}: {native: boolean; scenario: 'hidden' | 'disable' | 'detach' | 'middle'}) {
+  function NestedOverlays({
+    native,
+    scenario,
+  }: {
+    native: boolean
+    scenario: 'hidden' | 'disable' | 'detach' | 'outside' | 'middle' | 'missing'
+  }) {
     const outerContainer = useRef<HTMLDivElement>(null)
+    const missing = useRef<HTMLDivElement>(null)
     const [attach, setAttach] = useState(false)
     const inner = <InnerPanel native={native} onAttach={() => setAttach(true)} />
     return (
@@ -2012,6 +2019,10 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
                 <button type="button">Outer item</button>
                 {scenario === 'middle' ? (
                   <NestedPanel native={native} name="Middle" focusTrapSettings={{disabled: true}}>
+                    {inner}
+                  </NestedPanel>
+                ) : scenario === 'missing' ? (
+                  <NestedPanel native={native} name="Middle" focusTrapSettings={{containerRef: missing}}>
                     {inner}
                   </NestedPanel>
                 ) : (
@@ -2264,7 +2275,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(attachButton).toHaveFocus()
     })
 
-    it.each(['disable', 'detach', 'middle'] as const)(
+    it.each(['disable', 'detach', 'outside', 'middle', 'missing'] as const)(
       'keeps a nested trap on top of a parent container attached under it (%s)',
       async scenario => {
         render(<NestedOverlays native={native} scenario={scenario} />)
@@ -2275,15 +2286,20 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
         act(() => outside.element().focus())
         await expect.element(attachButton).toHaveFocus()
         if (scenario === 'middle') return
-        // The parent starts once the nested trap stops, even though the nested panel stays.
-        const stop = scenario === 'detach' ? 'Detach inner' : 'Disable inner'
-        act(() => (page.getByRole('button', {name: stop}).element() as HTMLElement).click())
+        // The parent starts once the nested trap stops, even though the nested panel stays, also through a middle panel
+        // whose own trap has no container.
+        const outerItem = page.getByRole('button', {name: 'Outer item'})
+        if (scenario === 'outside') {
+          act(() => {
+            outerItem.element().dispatchEvent(new MouseEvent('mousedown', {bubbles: true}))
+          })
+          await Promise.resolve()
+        } else {
+          const stop = scenario === 'detach' ? 'Detach inner' : 'Disable inner'
+          act(() => (page.getByRole('button', {name: stop}).element() as HTMLElement).click())
+        }
         act(() => outside.element().focus())
-        await expect
-          .poll(() =>
-            page.getByRole('button', {name: 'Outer item'}).element().parentElement!.contains(document.activeElement),
-          )
-          .toBe(true)
+        await expect.poll(() => outerItem.element().parentElement!.contains(document.activeElement)).toBe(true)
       },
     )
 

@@ -547,6 +547,10 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // Known after a commit. Until then a nested panel rendering with this one waits for it.
   const containerMissing = useRef(false)
   const nestedTrapRunning = () => [...nestedTraps].some(nested => nested.running())
+  const ownTrapRunning = () => {
+    const state = trapElementRef.current?.getAttribute('data-focus-trap')
+    return state === 'active' || state === 'suspended'
+  }
   // Runs after every commit, since a ref doesn't rerender when its element changes. It only updates on a replacement.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
@@ -661,6 +665,13 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   })
   const parentOwnerRef = useRef(parentTrapOwner)
   const trapRunning = useRef(false)
+  // A trap that stops while the panel stays open, after a commit or an outside click releases it, lets a parent that
+  // waited for it start.
+  const noteTrapStop = () => {
+    const running = ownTrapRunning()
+    if (!running && trapRunning.current) parentOwnerRef.current?.recheck()
+    trapRunning.current = running
+  }
   useLayoutEffect(() => {
     parentOwnerRef.current = parentTrapOwner
   })
@@ -668,7 +679,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     // Only a trap that can start holds its nested panels back. A missing container doesn't.
     waiting: () => wantsTrap.current && !settled.current && !containerMissing.current,
     nested: nestedTraps,
-    // A nested trap stopped. Start this one if it waited for that, or pass it on through a panel without a trap.
+    running: () => ownTrapRunning() || nestedTrapRunning(),
+    // The last nested trap stopped. Start this one if it waited for that. A panel whose own trap doesn't run, disabled
+    // or without its container, passes it on.
     recheck: () => {
       if (nestedTrapRunning()) return
       const element = trapElementRef.current
@@ -677,7 +690,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         releasedBy.current = null
         trapElement.current = element
         setTrapGeneration(generation => generation + 1)
-      } else if (!trapEnabledRef.current) parentOwnerRef.current?.recheck()
+      } else if (!ownTrapRunning()) parentOwnerRef.current?.recheck()
     },
   }))
   // Declared after the trap, so on unmount it stops before the parent checks again.
@@ -685,11 +698,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (!parentTrapOwner) return
     const nested: NestedTrap = {
       start: () => setParentSettled(true),
-      // Its own trap, or one nested further in, through panels without a trap.
-      running: () => {
-        const state = trapElementRef.current?.getAttribute('data-focus-trap')
-        return state === 'active' || state === 'suspended' || [...nestedTraps].some(inner => inner.running())
-      },
+      running: trapOwner.running,
     }
     parentTrapOwner.nested.add(nested)
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription -- A one-time signal.
@@ -698,7 +707,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       parentTrapOwner.nested.delete(nested)
       parentTrapOwner.recheck()
     }
-  }, [parentTrapOwner, trapElementRef, nestedTraps])
+  }, [parentTrapOwner, trapOwner])
   // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. If the trap
   // just ran, it has started on it, so record that. Otherwise start it, once. Another owner's trap doesn't count.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
@@ -709,11 +718,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     const element = latestTrapContainerRef.current.current
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Releases nested panels.
     if (!trapOwner.waiting()) for (const nested of trapOwner.nested) nested.start()
-    // A trap that stops without unmounting, disabled, hidden or without its container, lets a parent that waited start.
-    const running = trapEnabled && trapElement.current instanceof HTMLElement
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's stop.
-    if (!running && trapRunning.current) parentTrapOwner?.recheck()
-    trapRunning.current = running
+    noteTrapStop()
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (started && trapEnabled && element instanceof HTMLElement) {
       // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends
@@ -760,6 +765,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   useOnOutsideClick({
     containerRef: trapContainerRef as React.RefObject<HTMLDivElement | null>,
     onClickOutside: event => {
+      // After every handler, including the trap's own release.
+      queueMicrotask(noteTrapStop)
       const {focusTrapSettings: trap, overlayProps: overlay, anchorRef: anchor} = focusSettings.current
       if (!trapActive.current || !trap?.allowOutsideClick) return
       const ignored = overlay?.ignoreClickRefs ?? [anchor]
@@ -853,6 +860,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
 type TrapOwner = {
   waiting: () => boolean
   nested: Set<NestedTrap>
+  // Its own trap, or one nested further in, through panels without a trap.
+  running: () => boolean
   recheck: () => void
 }
 type NestedTrap = {
