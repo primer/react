@@ -346,3 +346,20 @@ it('calls focus on an initial target that is a custom handle', () => {
   expect(focus).toHaveBeenCalledTimes(1)
   expect(page.getByRole('button', {name: 'First'}).element()).not.toHaveFocus()
 })
+
+it('returns focus to a custom handle only while its ref holds it', () => {
+  const focus = vi.fn()
+  const returnFocusRef: {current: HTMLElement | null} = {current: {focus} as unknown as HTMLElement}
+  function Panel() {
+    const containerRef = useRef<HTMLDivElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef, preventFocusOnOpen: true})
+    return <div ref={containerRef} />
+  }
+  render(<Panel />).unmount()
+  expect(focus).toHaveBeenCalledTimes(1)
+
+  const {unmount} = render(<Panel />)
+  returnFocusRef.current = null
+  unmount()
+  expect(focus).toHaveBeenCalledTimes(1)
+})
