@@ -22,7 +22,7 @@ export function useCommittedElements(getRefs: () => ElementRef[]): (ref: Element
   })
   const record = () => {
     for (const ref of getRefs()) {
-      if (ref?.current instanceof HTMLElement) store.elements.set(ref, ref.current)
+      if (ref?.current) store.elements.set(ref, ref.current)
     }
   }
   useLayoutEffect(record)

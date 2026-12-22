@@ -1,4 +1,5 @@
 import {render} from '@testing-library/react'
+import {createPortal} from 'react-dom'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect} from 'vitest'
 import {createRef, useRef, useState, type RefObject} from 'react'
@@ -189,4 +190,39 @@ it('focuses a connected initialFocusRef when the container ref is not attached',
   render(<Opener />)
   await userEvent.click(page.getByRole('button', {name: 'Open'}))
   await expect.element(page.getByRole('textbox', {name: 'Search'})).toHaveFocus()
+})
+
+it('returns focus to an opener in another document whose ref clears on close', () => {
+  const frame = document.createElement('iframe')
+  document.body.appendChild(frame)
+  const returnFocusRef = createRef<HTMLButtonElement>()
+  function Panel() {
+    const containerRef = useRef<HTMLDivElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef})
+    return (
+      <div ref={containerRef}>
+        <button type="button">item</button>
+      </div>
+    )
+  }
+  const example = (open: boolean) => (
+    <>
+      {createPortal(
+        <button type="button" ref={open ? returnFocusRef : undefined}>
+          trigger
+        </button>,
+        frame.contentDocument!.body,
+      )}
+      {open ? <Panel /> : null}
+    </>
+  )
+  try {
+    const {rerender, unmount} = render(example(true))
+    expect(page.getByRole('button', {name: 'item', exact: true}).element()).toHaveFocus()
+    rerender(example(false))
+    expect(frame.contentDocument!.activeElement).toBe(frame.contentDocument!.querySelector('button'))
+    unmount()
+  } finally {
+    frame.remove()
+  }
 })

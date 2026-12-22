@@ -2,6 +2,7 @@ import {page, userEvent} from 'vitest/browser'
 import {createRef, useCallback, useRef, useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
+import {renderToString} from 'react-dom/server'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
 import BaseStyles from '../BaseStyles'
@@ -1126,5 +1127,56 @@ describe('AnchoredOverlay overlay forwarded ref', () => {
     expect(refCallback.mock.calls.filter(([element]) => element instanceof HTMLDivElement).length).toBeGreaterThan(
       initialRefCallCount,
     )
+  })
+})
+
+describe('AnchoredOverlay focusTrapSettings on open', () => {
+  function Example({trap, initiallyOpen = false}: {trap: 'initial target' | 'disabled'; initiallyOpen?: boolean}) {
+    const [open, setOpen] = useState(initiallyOpen)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <BaseStyles>
+        <AnchoredOverlay
+          open={open}
+          onOpen={() => setOpen(true)}
+          onClose={() => setOpen(false)}
+          renderAnchor={props => <Button {...props}>Anchor</Button>}
+          focusTrapSettings={trap === 'disabled' ? {disabled: true} : {initialFocusRef: second}}
+        >
+          <button type="button">First</button>
+          <button type="button" ref={second}>
+            Second
+          </button>
+        </AnchoredOverlay>
+      </BaseStyles>
+    )
+  }
+
+  const focused = (trap: 'initial target' | 'disabled') => (trap === 'disabled' ? 'Anchor' : 'Second')
+
+  it.each(['initial target', 'disabled'] as const)('honors a trap with its %s when opened', async trap => {
+    render(<Example trap={trap} />)
+    await userEvent.click(page.getByRole('button', {name: 'Anchor', exact: true}))
+    await expect.element(page.getByRole('button', {name: 'First', exact: true})).toBeVisible()
+    await expect.element(page.getByRole('button', {name: focused(trap), exact: true})).toHaveFocus()
+  })
+
+  it.each(['initial target', 'disabled'] as const)('honors a trap with its %s when hydrated open', async trap => {
+    const container = document.createElement('div')
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(<Example trap={trap} initiallyOpen />)
+    } finally {
+      errors.mockRestore()
+    }
+    document.body.appendChild(container)
+    try {
+      container.querySelector('button')!.focus()
+      render(<Example trap={trap} initiallyOpen />, {container, hydrate: true})
+      await expect.element(page.getByRole('button', {name: 'First', exact: true})).toBeVisible()
+      await expect.element(page.getByRole('button', {name: focused(trap), exact: true})).toHaveFocus()
+    } finally {
+      container.remove()
+    }
   })
 })
