@@ -39,10 +39,34 @@
     },
     {
       "id": "experimental-components-blankslate-features--spacious"
+    },
+    {
+      "id": "experimental-components-blankslate-features--custom-elements"
+    },
+    {
+      "id": "experimental-components-blankslate-features--custom-action-target"
+    },
+    {
+      "id": "experimental-components-blankslate-features--render-callback"
     }
   ],
   "importPath": "@primer/react/experimental",
   "props": [
+    {
+      "name": "as",
+      "derive": true,
+      "description": "Change the outer container element. Native props and ref target this element; className continues to style the inner blankslate."
+    },
+    {
+      "name": "render",
+      "derive": true,
+      "description": "Replace the outer container with an element or a function receiving its props, ref, and effective size, border, narrow, and spacious state. Forward children to retain the styled blankslate."
+    },
+    {
+      "name": "ref",
+      "derive": true,
+      "description": "Ref to the outer container, not the inner styled blankslate."
+    },
     {
       "name": "border",
       "derive": true
@@ -67,7 +91,19 @@
   "subcomponents": [
     {
       "name": "Blankslate.Visual",
-      "props": []
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "ref", "derive": true}
+      ]
+    },
+    {
+      "name": "Blankslate.Title",
+      "props": [
+        {"name": "as", "derive": true, "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'"},
+        {"name": "render", "derive": true},
+        {"name": "ref", "derive": true}
+      ]
     },
     {
       "name": "Blankslate.Heading",
@@ -75,20 +111,37 @@
         {
           "name": "as",
           "derive": true
-        }
+        },
+        {"name": "render", "derive": true},
+        {"name": "ref", "derive": true}
       ]
     },
     {
       "name": "Blankslate.Description",
-      "props": []
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "ref", "derive": true}
+      ]
     },
     {
       "name": "Blankslate.Actions",
-      "props": []
+      "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "ref", "derive": true}
+      ]
     },
     {
       "name": "Blankslate.PrimaryAction",
       "props": [
+        {"name": "as", "derive": true},
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replace the interactive control, retaining the action's layout wrapper. The supplied target owns its styling and semantics."
+        },
+        {"name": "ref", "derive": true, "description": "Ref to the button or link, not its layout wrapper."},
         {
           "name": "href",
           "derive": true
@@ -98,6 +151,13 @@
     {
       "name": "Blankslate.DefaultAction",
       "props": [
+        {"name": "as", "derive": true},
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replace the interactive control, retaining the action's layout wrapper. The supplied target owns its styling and semantics."
+        },
+        {"name": "ref", "derive": true, "description": "Ref to the button or link, not its layout wrapper."},
         {
           "name": "href",
           "derive": true
@@ -107,6 +167,9 @@
     {
       "name": "Blankslate.Link",
       "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "ref", "derive": true, "description": "Ref to the link or custom control, not its layout wrapper."},
         {
           "name": "href",
           "derive": true
@@ -116,6 +179,9 @@
     {
       "name": "Blankslate.SecondaryAction",
       "props": [
+        {"name": "as", "derive": true},
+        {"name": "render", "derive": true},
+        {"name": "ref", "derive": true},
         {
           "name": "href",
           "derive": true
