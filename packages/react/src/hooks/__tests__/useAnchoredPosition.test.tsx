@@ -77,6 +77,42 @@ it('should defer initial updatePosition to useEffect when overlay is closed on m
   })
 })
 
+it('should not throw when a pinned overlay unmounts before its height is restored', async () => {
+  const PinnedComponent = ({height, open}: {height: number; open: boolean}) => {
+    const floatingElementRef = React.useRef<HTMLDivElement>(null)
+    const anchorElementRef = React.useRef<HTMLDivElement>(null)
+    useAnchoredPosition({floatingElementRef, anchorElementRef, side: 'outside-top', pinPosition: true}, [height, open])
+    return (
+      <div>
+        {open ? (
+          <div style={{position: 'absolute', height: `${height}px`, width: '50px'}} ref={floatingElementRef} />
+        ) : null}
+        <div style={{position: 'absolute', top: '300px', height: '20px', width: '20px'}} ref={anchorElementRef} />
+      </div>
+    )
+  }
+
+  const {rerender} = render(<PinnedComponent height={100} open />)
+  await act(async () => {})
+
+  const frames: FrameRequestCallback[] = []
+  const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+    frames.push(callback)
+    return frames.length
+  })
+  try {
+    rerender(<PinnedComponent height={50} open />)
+    expect(frames).not.toHaveLength(0)
+    rerender(<PinnedComponent height={50} open={false} />)
+  } finally {
+    rafSpy.mockRestore()
+  }
+
+  expect(() => {
+    for (const frame of frames) frame(performance.now())
+  }).not.toThrow()
+})
+
 describe('scroll recalculation', () => {
   it('should recalculate position when window scrolls', async () => {
     const cb = vi.fn()
