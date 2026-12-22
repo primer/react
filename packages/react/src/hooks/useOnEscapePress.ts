@@ -7,6 +7,7 @@ import {useEffectCallback} from '../internal/hooks/useEffectCallback'
  */
 function handleEscape(event: KeyboardEvent) {
   if (!event.defaultPrevented) {
+    if (event.key !== 'Escape') return
     for (const handler of Object.values(registry).reverse()) {
       handler(event)
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
@@ -60,11 +61,7 @@ export const useOnEscapePress = (
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   const escapeCallback = useCallback(onEscape, callbackDependencies)
 
-  const handler = useEffectCallback<KeyboardEventCallback>(event => {
-    if (event.key === 'Escape') {
-      escapeCallback(event)
-    }
-  })
+  const handler = useEffectCallback(escapeCallback)
 
   const [id] = useState(() => {
     const id = handlerId
