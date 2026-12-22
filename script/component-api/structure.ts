@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
 import path from 'node:path'
 import {row} from './rows.ts'
@@ -33,28 +34,49 @@ export function walk(dir: string): Array<string> {
 // Directories under src that hold several entry points' re-exports, not one component.
 const bucketDirs = new Set(['deprecated', 'experimental', 'next'])
 
-// Each documented component's directory, from its docs.json. A deprecated entry yields to a current
-// one with the same name, so `Tooltip` resolves to the TooltipV2 directory.
+export interface DocumentedComponent {
+  dir: string
+  name: string
+  status?: string
+  id?: unknown
+  sharedName?: boolean
+}
+
+// Keep the existing name for the first current entry. Other current entries with the same name
+// use their docs IDs, so adding a variant doesn't change the original component's grade history.
 export function documentedComponents(srcRoot: string) {
-  const found = new Map<string, {dir: string; status: string | undefined}>()
+  const found = new Map<string, DocumentedComponent>()
+  const entries: Array<DocumentedComponent> = []
   if (!existsSync(srcRoot)) return found
   for (const file of docsFiles(path.resolve(srcRoot, '../../..'))) {
     const dir = path.dirname(file)
     if (dir === srcRoot || bucketDirs.has(path.relative(srcRoot, dir))) continue
-    const {name, status}: {name?: unknown; status?: string} = JSON.parse(readFileSync(file, 'utf8'))
+    const {name, status, id}: {name?: unknown; status?: string; id?: unknown} = JSON.parse(readFileSync(file, 'utf8'))
     if (typeof name !== 'string') continue
+    const entry: DocumentedComponent = {dir, name, status, id}
+    entries.push(entry)
     const previous = found.get(name)
-    if (!previous || (previous.status === 'deprecated' && status !== 'deprecated')) found.set(name, {dir, status})
+    if (!previous || (previous.status === 'deprecated' && status !== 'deprecated')) found.set(name, entry)
+  }
+  for (const entry of entries) {
+    const primary = found.get(entry.name)
+    if (!primary || entry.status === 'deprecated' || primary.dir === entry.dir) continue
+    assert(
+      typeof entry.id === 'string' && entry.id && !found.has(entry.id),
+      `Expected a unique docs ID for ${entry.dir}`,
+    )
+    primary.sharedName = true
+    found.set(entry.id, {...entry, sharedName: true})
   }
   return found
 }
 
-export function findComponentDir(srcRoot: string, component: string) {
+export function findComponent(srcRoot: string, component: string): DocumentedComponent | null {
   const documented = documentedComponents(srcRoot).get(component)
-  if (documented) return documented.dir
+  if (documented) return documented
   for (const candidate of [component, path.join('experimental', component), path.join('next', component)]) {
     const dir = path.join(srcRoot, candidate)
-    if (existsSync(dir) && statSync(dir).isDirectory()) return dir
+    if (existsSync(dir) && statSync(dir).isDirectory()) return {dir, name: component}
   }
   return null
 }

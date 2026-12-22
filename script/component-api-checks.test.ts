@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {afterEach, beforeEach, test} from 'vitest'
 import {docsMismatches, positionalCallbacks, runChecks} from './component-api-checks.ts'
-import type {DocGenOutput, RunChecksOptions} from './component-api-checks.ts'
+import type {CheckRow, DocGenOutput, RunChecksOptions} from './component-api-checks.ts'
 import type {DocGenComponent} from './component-api/docgen.ts'
 import type {HarnessEntry, HarnessReport, HarnessResult} from './component-api/harness.ts'
 
@@ -142,6 +144,44 @@ test('falls back to docs.json parts and flags missing exports', async () => {
   assert.equal(checks['SNAPSHOT-01'].verdict, 'N/A')
   assert.equal(checks['EXPORT-01'].verdict, 'GAP')
   assert.equal((await rows('Hidden'))['EXPORT-01'].verdict, 'NOT MEASURED')
+})
+
+test('checks a colliding docs ID against its own source, doc-gen record, and harness results', async () => {
+  const component = 'banner_experimental'
+  const directory = 'packages/react/src/experimental/Banner'
+  write('Banner/Banner.docs.json', {name: 'Banner', id: 'banner'})
+  write('experimental/Banner/Banner.docs.json', {
+    name: 'Banner',
+    id: component,
+    importPath: '@primer/react/experimental',
+    subcomponents: [{name: 'Banner.Title'}],
+  })
+  const stable = docGenRecord('Banner', {parts: ['Action']})
+  const experimental = docGenRecord('Banner', {
+    file: `${directory}/Banner.docs.json`,
+    entry: 'experimental',
+    parts: ['Title'],
+  })
+  const docGen = {exports: {main: ['Banner'], experimental: ['Banner']}, components: [stable, experimental]}
+  const harnessReport = report([
+    {component: 'Banner', part: 'Banner', results: [{check: 'MERGE-REF', verdict: 'fail', detail: 'was dropped'}]},
+    {component, part: 'Banner', results: [{check: 'MERGE-REF', verdict: 'pass', detail: 'was forwarded'}]},
+  ])
+  const result = await check(component, {docGen, harnessReport})
+  assert.equal(result.component, component)
+  assert.equal(result.directory, directory)
+  assert.equal(result.partsSource, 'doc-gen')
+  assert.deepEqual(result.parts, [{name: 'Title'}])
+  const byId = Object.fromEntries(result.checks.map(row => [row.id, row]))
+  assert.equal(byId['STRUCTURE-01'].verdict, 'PASS')
+  assert.equal(byId['PARTS-STORY'].verdict, 'N/A')
+  assert.equal(byId['API-01'].verdict, 'PASS')
+  assert.equal(byId['EXPORT-01'].evidence, 'Exported from experimental.')
+
+  const fallback = await check(component, {docGen: {exports: {main: ['Banner']}, components: [stable]}})
+  assert.equal(fallback.partsSource, 'docs.json')
+  assert.deepEqual(fallback.parts, [{name: 'Title'}])
+  assert.equal(fallback.checks.find(row => row.id === 'EXPORT-01')?.verdict, 'GAP')
 })
 
 test('allows slot lookups and flags direct child mapping and disables for review', async () => {
@@ -403,5 +443,31 @@ test('lists state callbacks whose first argument is not one object', () => {
   assert.deepEqual(
     found.map(item => `${item.part}.${item.prop}`),
     ['Menu.Input.onValueChange', 'Menu.Item.onExpandedChange', 'Menu.onOpenChange'],
+  )
+})
+
+test('reuses a shared TYPE-01 row from --type-check-result', () => {
+  const typeRow = {id: 'TYPE-01', verdict: 'GAP', evidence: 'tsc failed: src/Button/Button.tsx(1,1): error'}
+  writeFileSync(path.join(repoRoot, 'type-check.json'), JSON.stringify(typeRow))
+  writeFileSync(path.join(repoRoot, 'docgen.json'), JSON.stringify(noDocGen))
+  const script = fileURLToPath(new URL('./component-api-checks.ts', import.meta.url))
+  const {stdout, status} = spawnSync(
+    process.execPath,
+    [
+      script,
+      '--type-check-result',
+      path.join(repoRoot, 'type-check.json'),
+      'Button',
+      '--doc-gen',
+      path.join(repoRoot, 'docgen.json'),
+    ],
+    {encoding: 'utf8'},
+  )
+  assert.equal(status, 0)
+  const result: {component: string; checks: Array<CheckRow>} = JSON.parse(stdout)
+  assert.equal(result.component, 'Button')
+  assert.deepEqual(
+    result.checks.find(row => row.id === 'TYPE-01'),
+    typeRow,
   )
 })
