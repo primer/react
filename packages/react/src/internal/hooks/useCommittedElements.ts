@@ -16,13 +16,15 @@ export function useCommittedElements(getRefs: () => ElementRef[]): (ref: Element
       // A ref cleared while its element stays in the document still resolves to it, but a removed element doesn't.
       resolve: (ref: ElementRef) => {
         const element = ref ? (ref.current ?? elements.get(ref)) : undefined
-        return element?.isConnected ? element : null
+        // A custom focus handle has no `isConnected`.
+        return element && element.isConnected !== false ? element : null
       },
     }
   })
   const record = () => {
     for (const ref of getRefs()) {
-      if (ref?.current) store.elements.set(ref, ref.current)
+      // A custom focus handle can't say whether its element was removed, so it only resolves while the ref holds it.
+      if (ref?.current && 'isConnected' in ref.current) store.elements.set(ref, ref.current)
     }
   }
   useLayoutEffect(record)

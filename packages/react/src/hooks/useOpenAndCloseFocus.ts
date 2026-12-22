@@ -12,18 +12,20 @@ export type UseOpenAndCloseFocusSettings = {
   preventFocusOnClose?: boolean
 }
 
+// `document.activeElement` is the host when the node is in a shadow root.
+const activeElementNear = (node: Node) => (node.getRootNode() as Document | ShadowRoot).activeElement ?? null
+
 function focusOnOpen(target: HTMLElement | null | undefined, container: HTMLElement | null) {
   if (target) {
-    if (!target.isConnected) return
-    // `document.activeElement` is the host when the target is in a shadow root.
-    const root = target.getRootNode() as Document | ShadowRoot
-    const previous = root.activeElement
+    const previous = target.isConnected ? activeElementNear(target) : null
     target.focus()
+    if (!target.isConnected) return
+    const active = activeElementNear(target)
     // A target that can't take focus, like a disabled button, would leave the keyboard outside.
-    if (root.activeElement === target || root.activeElement !== previous) return
+    if (active === target || active !== previous || container?.contains(activeElementNear(container))) return
   }
   const first = container ? iterateFocusableElements(container).next().value : undefined
-  if (first?.isConnected) first.focus()
+  first?.focus()
 }
 
 export function useOpenAndCloseFocus({
@@ -51,6 +53,8 @@ export function useOpenAndCloseFocus({
   const committedElement = useCommittedElements(() => [returnFocusRef])
   useEffect(
     () => () => {
+      // Strict mode runs this and opens again without a new ref.
+      opened.current = false
       // The settings the closing render committed.
       const settings = latest.current
       if (!settings.preventFocusOnClose) committedElement(settings.returnFocusRef)?.focus()

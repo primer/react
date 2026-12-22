@@ -1,8 +1,8 @@
 import {render} from '@testing-library/react'
 import {createPortal} from 'react-dom'
 import {page, userEvent} from 'vitest/browser'
-import {describe, it, expect} from 'vitest'
-import {createRef, useRef, useState, type RefObject} from 'react'
+import {describe, it, expect, vi} from 'vitest'
+import {createRef, StrictMode, useEffect, useRef, useState, type ReactNode, type RefObject} from 'react'
 import {useOpenAndCloseFocus, type UseOpenAndCloseFocusSettings} from '../../hooks/useOpenAndCloseFocus'
 
 const Component = () => {
@@ -282,4 +282,84 @@ it.each([
   } finally {
     host.remove()
   }
+})
+
+function OpenPanel({child, initialFocusRef}: {child: ReactNode; initialFocusRef: RefObject<HTMLElement | null>}) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const returnFocusRef = useRef<HTMLButtonElement>(null)
+  useOpenAndCloseFocus({containerRef, returnFocusRef, initialFocusRef})
+  return (
+    <div ref={containerRef}>
+      <button type="button">First</button>
+      {child}
+    </div>
+  )
+}
+
+function FocusesItself() {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => ref.current?.focus(), [])
+  return <input ref={ref} aria-label="Self" />
+}
+
+it('leaves focus on a child that took it when the initial target is disabled', () => {
+  const target = createRef<HTMLButtonElement>()
+  render(
+    <OpenPanel
+      initialFocusRef={target}
+      child={
+        <>
+          <button type="button" ref={target} disabled>
+            Target
+          </button>
+          <FocusesItself />
+        </>
+      }
+    />,
+  )
+  expect(page.getByRole('textbox', {name: 'Self'}).element()).toHaveFocus()
+})
+
+it('focuses the initial target over a child that focuses itself in strict mode', () => {
+  const target = createRef<HTMLButtonElement>()
+  render(
+    <StrictMode>
+      <OpenPanel
+        initialFocusRef={target}
+        child={
+          <>
+            <FocusesItself />
+            <button type="button" ref={target}>
+              Target
+            </button>
+          </>
+        }
+      />
+    </StrictMode>,
+  )
+  expect(page.getByRole('button', {name: 'Target'}).element()).toHaveFocus()
+})
+
+it('calls focus on an initial target that is a custom handle', () => {
+  const focus = vi.fn()
+  render(<OpenPanel initialFocusRef={{current: {focus} as unknown as HTMLElement}} child={null} />)
+  expect(focus).toHaveBeenCalledTimes(1)
+  expect(page.getByRole('button', {name: 'First'}).element()).not.toHaveFocus()
+})
+
+it('returns focus to a custom handle only while its ref holds it', () => {
+  const focus = vi.fn()
+  const returnFocusRef: {current: HTMLElement | null} = {current: {focus} as unknown as HTMLElement}
+  function Panel() {
+    const containerRef = useRef<HTMLDivElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef, preventFocusOnOpen: true})
+    return <div ref={containerRef} />
+  }
+  render(<Panel />).unmount()
+  expect(focus).toHaveBeenCalledTimes(1)
+
+  const {unmount} = render(<Panel />)
+  returnFocusRef.current = null
+  unmount()
+  expect(focus).toHaveBeenCalledTimes(1)
 })
