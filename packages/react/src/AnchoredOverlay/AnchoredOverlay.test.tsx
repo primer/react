@@ -2198,7 +2198,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function SwitchWithFilteredZone({native, zone}: {native: boolean; zone: 'filter' | 'onlyTabbable'}) {
+  function SwitchWithFilteredZone({native, zone}: {native: boolean; zone: 'filter' | 'onlyTabbable' | 'root'}) {
     const first = useRef<HTMLDivElement>(null)
     const second = useRef<HTMLDivElement>(null)
     const [switched, setSwitched] = useState(false)
@@ -2214,7 +2214,9 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
             focusZoneSettings={
               zone === 'filter'
                 ? {focusableElementFilter: element => !element.hasAttribute('data-excluded')}
-                : {onlyTabbable: true}
+                : zone === 'onlyTabbable'
+                  ? {onlyTabbable: true}
+                  : {containerRef: first}
             }
             renderAnchor={props => (
               <button type="button" {...props}>
@@ -2231,7 +2233,9 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
               <button type="button" tabIndex={-1} data-excluded="">
                 Excluded
               </button>
-              <button type="button">Second item</button>
+              <button type="button" tabIndex={zone === 'root' ? -1 : undefined}>
+                Second item
+              </button>
             </div>
           </AnchoredOverlay>
         </BaseStyles>
@@ -2565,7 +2569,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(page.getByRole('button', {name: 'Second item'})).toHaveFocus()
     })
 
-    it.each(['filter', 'onlyTabbable'] as const)(
+    it.each(['filter', 'onlyTabbable', 'root'] as const)(
       'moves its trap to a new container without focusing an item its focus zone excludes (%s)',
       async zone => {
         render(<SwitchWithFilteredZone native={native} zone={zone} />)
