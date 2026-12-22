@@ -42,6 +42,8 @@ export function partsAcceptAsRenderAndRefs() {
       <Dialog onClose={() => {}} as={Custom} />
       {/* @ts-expect-error as and render are mutually exclusive */}
       <Dialog onClose={() => {}} as="section" render={<section />} />
+      {/* @ts-expect-error as and render are mutually exclusive, including the default element */}
+      <Dialog onClose={() => {}} as="div" render={<section />} />
       <Dialog.Header ref={divRef} as="header" />
       <Dialog.Title ref={headingRef} />
       <Dialog.Title as="h2" render={undefined} />

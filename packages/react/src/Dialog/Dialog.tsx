@@ -206,7 +206,8 @@ export type DialogPolymorphicProps<As extends React.ElementType = 'div'> = Polym
 export type DialogComponent = PolymorphicRenderComponent<'div', DialogOwnProps, DialogRenderProps, DialogRenderState> &
   ((
     props: DialogProps & {
-      as?: 'div'
+      // `as` goes through the polymorphic signatures, so this one never pairs it with `render`.
+      as?: never
       render?: PartRenderProp<DialogRenderProps, DialogRenderState>
       /**
        * The rendered dialog element.

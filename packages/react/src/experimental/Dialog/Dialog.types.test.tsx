@@ -45,6 +45,8 @@ const cases = [
   () => <Dialog onClose={() => {}} as={CustomLink} />,
   // @ts-expect-error as and render are mutually exclusive.
   () => <Dialog onClose={() => {}} as="section" render={<section />} />,
+  // @ts-expect-error as and render are mutually exclusive, including the default element.
+  () => <Dialog onClose={() => {}} as="div" render={<section />} />,
   () => (
     <Dialog.Root
       onOpenChange={change => {
