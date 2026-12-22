@@ -653,10 +653,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   }
   const trapEnabledRef = useRef(trapEnabled)
   // Includes a trap that waits for a position or for its own parent, but not a panel its owner hides.
-  const wantsTrap = useRef(false)
+  const wantsTrapNow = !focusTrapSettings?.disabled && overlayProps?.visibility !== 'hidden'
+  const wantsTrap = useRef(wantsTrapNow)
   useLayoutEffect(() => {
     trapEnabledRef.current = trapEnabled
-    wantsTrap.current = !focusTrapSettings?.disabled && overlayProps?.visibility !== 'hidden'
+    wantsTrap.current = wantsTrapNow
   })
   const parentOwnerRef = useRef(parentTrapOwner)
   const trapRunning = useRef(false)
