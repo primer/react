@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {splitComponentKey} from '../packages/react/script/component-api-key.ts'
 import {renderCatalog} from './component-api/scorecard.ts'
 import {docGenRecord, docsMismatches, positionalCallbacks, runDocGen, usable} from './component-api/docgen.ts'
 import type {DocGenComponent, DocGenOutput, PropDifference} from './component-api/docgen.ts'
@@ -38,8 +39,9 @@ export interface RunChecksOptions {
 
 // A docs.json's entries for one component: the root (when the file is named for it) and each
 // `<Component>.<Part>` subcomponent.
-function docsEntries(file: string, component: string): ComponentDocs | null {
+function docsEntries(file: string, component: string, importPath?: string): ComponentDocs | null {
   const docs: DocsMetadata = JSON.parse(readFileSync(file, 'utf8'))
+  if (importPath && docs.importPath !== importPath) return null
   const subcomponents = (docs.subcomponents ?? []).filter(sub => sub.name.startsWith(`${component}.`))
   if (docs.name !== component && subcomponents.length === 0) return null
   return {
@@ -52,9 +54,9 @@ function docsEntries(file: string, component: string): ComponentDocs | null {
   }
 }
 
-export function readDocs(files: ReadonlyArray<string>, component: string) {
+export function readDocs(files: ReadonlyArray<string>, component: string, importPath?: string) {
   for (const file of files) {
-    const docs = docsEntries(file, component)
+    const docs = docsEntries(file, component, importPath)
     if (docs?.docs.name === component) return docs
   }
   return null
@@ -185,12 +187,17 @@ export function checkApiProps(entries: ReadonlyArray<ComponentEntry>) {
 }
 
 // EXPORT-01 from the names each public entry exports in TypeScript.
-export function checkExports(component: string, docGen: DocGenOutput | null | undefined) {
+export function checkExports(component: string, docGen: DocGenOutput | null | undefined, entryPoint?: string) {
   if (!docGen?.exports) return row('EXPORT-01', 'NOT MEASURED', 'No entry exports from doc-gen.', 'Run doc-gen')
   const found = Object.entries(docGen.exports)
-    .filter(([, names]) => names.includes(component))
+    .filter(([entry, names]) => (!entryPoint || entry === entryPoint) && names.includes(component))
     .map(([entry]) => entry)
-  if (found.length === 0) return row('EXPORT-01', 'GAP', `${component} is not exported from a public entry.`)
+  if (found.length === 0)
+    return row(
+      'EXPORT-01',
+      'GAP',
+      `${component} is not exported from ${entryPoint ? `\`${entryPoint}\`` : 'a public entry'}.`,
+    )
   return row('EXPORT-01', 'PASS', `Exported from ${list(found)}.`)
 }
 
@@ -332,11 +339,17 @@ function gitSha(repoRoot: string) {
   }
 }
 
-export async function runChecks({component, repoRoot, typeCheck = false, harnessReport, docGen}: RunChecksOptions) {
+export async function runChecks({
+  component: key,
+  repoRoot,
+  typeCheck = false,
+  harnessReport,
+  docGen,
+}: RunChecksOptions) {
   const srcRoot = path.join(repoRoot, 'packages/react/src')
-  const componentDir = findComponentDir(srcRoot, component)
-  if (!componentDir)
-    throw new Error(`No component directory for ${component} under ${path.relative(repoRoot, srcRoot)}`)
+  const componentDir = findComponentDir(srcRoot, key)
+  if (!componentDir) throw new Error(`No component directory for ${key} under ${path.relative(repoRoot, srcRoot)}`)
+  const {name: component, entry, importPath} = splitComponentKey(key)
   docGen ??= await runDocGen(repoRoot)
   const files = walk(componentDir)
   const sourceFiles = files.filter(isSourceFile)
@@ -345,9 +358,10 @@ export async function runChecks({component, repoRoot, typeCheck = false, harness
   const docs = readDocs(
     files.filter(file => file.endsWith('.docs.json')),
     component,
+    importPath,
   )
-  const record = docGenRecord(docGen, component, path.relative(repoRoot, componentDir))
-  const harness = readHarness(harnessReport, component)
+  const record = docGenRecord(docGen, component, path.relative(repoRoot, componentDir), entry)
+  const harness = readHarness(harnessReport, key)
   const {source: partsSource, parts} = findParts(component, record, docs)
   const entries = componentEntries(component, parts, record, docs)
   const others = usable(docGen)
@@ -364,11 +378,11 @@ export async function runChecks({component, repoRoot, typeCheck = false, harness
     checkApiProps(entries),
     checkNamesDefaults(component, entries, others),
     checkTypes({run: typeCheck, repoRoot}),
-    checkExports(component, docGen),
+    checkExports(component, docGen, entry),
     checkStructure(srcRoot, componentDir, component),
   ]
   return {
-    component,
+    component: key,
     sourceSha: gitSha(repoRoot),
     directory: path.relative(repoRoot, componentDir),
     parts,

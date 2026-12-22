@@ -127,6 +127,37 @@ test('reads parts and props from doc-gen and compares them with docs.json', asyn
   assert.match(checks['API-01'].evidence, /Dialog\.Header\.sx/)
 })
 
+test('uses the qualified entry’s docs, exports and harness results', async () => {
+  write('Dialog/Dialog.docs.json', {name: 'Dialog'})
+  write('experimental/Dialog/Dialog.docs.json', {
+    name: 'Dialog',
+    importPath: '@primer/react/experimental',
+    subcomponents: [{name: 'Dialog.Popup'}],
+  })
+  const docGen = {exports: {main: ['Dialog']}, components: [docGenRecord('Dialog', {parts: ['Header']})]}
+  const harnessReport = report([
+    {
+      component: 'Dialog',
+      part: 'Dialog',
+      results: [{check: 'MERGE-CLASS', verdict: 'fail', detail: 'drops the class'}],
+    },
+    {
+      component: 'Dialog.experimental',
+      part: 'Dialog.Popup',
+      results: [{check: 'MERGE-CLASS', verdict: 'pass', detail: 'keeps the class'}],
+    },
+  ])
+  const result = await check('Dialog.experimental', {docGen, harnessReport})
+  const checks = Object.fromEntries(result.checks.map(check => [check.id, check]))
+  assert.equal(result.component, 'Dialog.experimental')
+  assert.equal(result.directory, 'packages/react/src/experimental/Dialog')
+  assert.deepEqual(result.parts, [{name: 'Popup'}])
+  assert.equal(checks['EXPORT-01'].verdict, 'GAP')
+  assert.equal(checks['STRUCTURE-01'].verdict, 'PASS')
+  assert.equal(checks['MERGE-CLASS'].verdict, 'PASS')
+  assert.match(checks['MERGE-CLASS'].evidence, /Dialog\.Popup/)
+})
+
 test('falls back to docs.json parts and flags missing exports', async () => {
   write('Hidden/Hidden.tsx', 'export const Hidden = () => null\n')
   write('Hidden/Hidden.docs.json', {name: 'Hidden', subcomponents: [{name: 'Hidden.Item'}]})

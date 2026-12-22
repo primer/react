@@ -103,12 +103,28 @@ test('lists documented, non-deprecated components that have their own directory'
   const directories = Object.fromEntries((await listComponents()).map(item => [item.name, item.directory]))
   assert.equal(directories.Tooltip, 'packages/react/src/TooltipV2')
   assert.equal(directories.Tabs, 'packages/react/src/experimental/Tabs')
+  assert.equal(directories['Tabs.experimental'], undefined)
+  assert.equal(directories.Banner, 'packages/react/src/Banner')
+  assert.equal(directories['Banner.experimental'], 'packages/react/src/experimental/Banner')
 
   const head = mkdtempSync(path.join(import.meta.dirname, '.component-api-head-'))
   try {
-    mkdirSync(path.join(head, 'packages/react/src/NewThing'), {recursive: true})
-    writeFileSync(path.join(head, 'packages/react/src/NewThing/NewThing.docs.json'), '{"name":"NewThing"}')
-    assert.deepEqual(await listComponents(head), [{name: 'NewThing', directory: 'packages/react/src/NewThing'}])
+    for (const [dir, importPath] of [
+      ['NewThing', '@primer/react'],
+      ['EarlierDir', '@primer/react/next'],
+    ]) {
+      const directory = path.join(head, 'packages/react/src', dir)
+      mkdirSync(directory, {recursive: true})
+      writeFileSync(path.join(directory, 'NewThing.docs.json'), JSON.stringify({name: 'NewThing', importPath}))
+    }
+    const components = await listComponents(head)
+    assert.deepEqual(components, [
+      {name: 'NewThing', directory: 'packages/react/src/NewThing'},
+      {name: 'NewThing.next', directory: 'packages/react/src/EarlierDir'},
+    ])
+    assert.deepEqual(touchedComponents(components, ['packages/react/src/EarlierDir/NewThing.docs.json']), [
+      'NewThing.next',
+    ])
   } finally {
     rmSync(head, {recursive: true, force: true})
   }
@@ -337,15 +353,26 @@ test('prepare writes the component list, audited source SHA and previous audits'
   try {
     mkdirSync(path.join(dir, 'previous/button'), {recursive: true})
     writeFileSync(path.join(dir, 'previous/button/audit.json'), '{"checks":[]}')
-    const entries = [{name: 'Button', previous: {directory: 'previous/button'}}, {name: 'Action Bar'}]
-    writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries, batch: ['Button', 'Action Bar']}))
+    mkdirSync(path.join(dir, 'previous/button-experimental'), {recursive: true})
+    writeFileSync(path.join(dir, 'previous/button-experimental/audit.json'), '{"component":"Button.experimental"}')
+    const entries = [
+      {name: 'Button', previous: {directory: 'previous/button'}},
+      {name: 'Button.experimental', previous: {directory: 'previous/button-experimental'}},
+      {name: 'Action Bar'},
+    ]
+    const batch = entries.map(({name}) => name)
+    writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries, batch}))
     const out = path.join(dir, 'grades')
     await commandPrepare({plan: dir, out})
     assert.deepEqual(JSON.parse(readFileSync(path.join(out, 'components.json'), 'utf8')), {
-      components: ['Button', 'Action Bar'],
+      components: ['Button', 'Button.experimental', 'Action Bar'],
       sourceSha: sha,
     })
     assert.equal(readFileSync(path.join(out, 'Button.previous.json'), 'utf8'), '{"checks":[]}')
+    assert.equal(
+      readFileSync(path.join(out, 'Button.experimental.previous.json'), 'utf8'),
+      '{"component":"Button.experimental"}',
+    )
 
     // PR runs audit the PR head; rubric links keep the grader's run.sha.
     const prSha = 'a'.repeat(40)

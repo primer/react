@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       components:
-        description: Comma-separated component names to consider. Leave empty for every component.
+        description: Comma-separated component keys, such as Dialog,Dialog.experimental. Leave empty to use the default selection.
         required: false
         type: string
       force:
@@ -185,7 +185,7 @@ safe-outputs:
         - /tmp/gh-aw/agent/component-api-grades/
       inputs:
         components:
-          description: Comma-separated names of the components whose audit files are ready
+          description: Comma-separated keys of the components whose audit files are ready
           required: true
           type: string
       steps:
@@ -290,7 +290,7 @@ max-ai-credits: 3K
 
 # Component API health
 
-Files are in `/tmp/gh-aw/agent/component-api-grades/`. `NAME` is the component name with spaces replaced by hyphens.
+Files are in `/tmp/gh-aw/agent/component-api-grades/`. `NAME` is the component key with spaces replaced by hyphens. When a component also has a main entry, its alternative entries have keys like `Dialog.experimental` or `Dialog.next`.
 
 | File                 | Contents                                                     |
 | :------------------- | :----------------------------------------------------------- |
@@ -300,6 +300,6 @@ Files are in `/tmp/gh-aw/agent/component-api-grades/`. `NAME` is the component n
 | `NAME.previous.json` | The last audit from `main`, when there is one                |
 | `docgen.json`        | Parts and props of every component                           |
 
-Grade the components one at a time, in order. Use `sourceSha` as the audited SHA. If `NAME.previous.json` exists, start from its verdicts and change one only with new evidence, cited in that row. Run tests from the repository root, and don't build while tests run.
+Grade the components one at a time, in order. Use the exact key as the audit JSON's `component` and `sourceSha` as the audited SHA. Read the component in the `directory` from `NAME.checks.json`. Use the export name for ADR and part comparisons (for example, `Dialog` and `Dialog.Popup`). If `NAME.previous.json` exists, start from its verdicts and change one only with new evidence, cited in that row. Run tests from the repository root, and don't build while tests run.
 
-Write `NAME.audit.json`, or `NAME.skipped.md` with one sentence saying why. Then call `record_component_api_grades` once with the names you wrote audits for, or `noop` with a one-line reason if there are none.
+Write `NAME.audit.json`, or `NAME.skipped.md` with one sentence saying why. Then call `record_component_api_grades` once with the exact keys you wrote audits for, or `noop` with a one-line reason if there are none.

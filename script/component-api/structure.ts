@@ -1,5 +1,6 @@
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
 import path from 'node:path'
+import {indexComponentDocs} from '../../packages/react/script/component-api-key.ts'
 import {row} from './rows.ts'
 
 export function docsFiles(repoRoot: string) {
@@ -36,17 +37,17 @@ const bucketDirs = new Set(['deprecated', 'experimental', 'next'])
 // Each documented component's directory, from its docs.json. A deprecated entry yields to a current
 // one with the same name, so `Tooltip` resolves to the TooltipV2 directory.
 export function documentedComponents(srcRoot: string) {
-  const found = new Map<string, {dir: string; status: string | undefined}>()
-  if (!existsSync(srcRoot)) return found
-  for (const file of docsFiles(path.resolve(srcRoot, '../../..'))) {
-    const dir = path.dirname(file)
-    if (dir === srcRoot || bucketDirs.has(path.relative(srcRoot, dir))) continue
-    const {name, status}: {name?: unknown; status?: string} = JSON.parse(readFileSync(file, 'utf8'))
-    if (typeof name !== 'string') continue
-    const previous = found.get(name)
-    if (!previous || (previous.status === 'deprecated' && status !== 'deprecated')) found.set(name, {dir, status})
-  }
-  return found
+  const files = existsSync(srcRoot) ? docsFiles(path.resolve(srcRoot, '../../..')) : []
+  return indexComponentDocs(
+    files.flatMap(file => {
+      const dir = path.dirname(file)
+      if (dir === srcRoot || bucketDirs.has(path.relative(srcRoot, dir))) return []
+      const {name, status, importPath}: {name?: unknown; status?: string; importPath?: string} = JSON.parse(
+        readFileSync(file, 'utf8'),
+      )
+      return typeof name === 'string' ? [{name, dir, status, importPath}] : []
+    }),
+  )
 }
 
 export function findComponentDir(srcRoot: string, component: string) {

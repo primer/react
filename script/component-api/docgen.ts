@@ -237,14 +237,18 @@ export async function runDocGen(repoRoot: string): Promise<DocGenOutput> {
 
 // The doc-gen record for a component: the one whose docs.json sits in the component directory
 // (repository-relative), then the one at the main entry.
-export function docGenRecord(docGen: DocGenOutput | null | undefined, component: string, componentDir: string) {
+export function docGenRecord(
+  docGen: DocGenOutput | null | undefined,
+  component: string,
+  componentDir: string,
+  entry?: string,
+) {
   const matches = usable(docGen).filter(record => record.name === component)
-  return (
-    matches.find(record => componentDir && record.file.startsWith(`${componentDir}/`)) ??
-    matches.find(record => record.entry === 'main') ??
-    matches.at(0) ??
-    null
+  const local = matches.find(
+    record => componentDir && record.file.startsWith(`${componentDir}/`) && (!entry || record.entry === entry),
   )
+  if (entry) return local ?? null
+  return local ?? matches.find(record => record.entry === 'main') ?? matches.at(0) ?? null
 }
 
 export function usable(docGen: DocGenOutput | null | undefined) {

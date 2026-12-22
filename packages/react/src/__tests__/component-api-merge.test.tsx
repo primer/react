@@ -4,6 +4,7 @@ import {getRoles, render, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React, {createRef, isValidElement, type ReactElement, type ReactNode} from 'react'
 import {isStory, storyNameFromExport, toId} from 'storybook/internal/csf'
+import {indexComponentDocs, splitComponentKey} from '../../script/component-api-key'
 // eslint-disable-next-line import/no-namespace
 import * as main from '../index'
 // eslint-disable-next-line import/no-namespace
@@ -60,13 +61,14 @@ const entryPoints: Record<string, Record<string, unknown>> = {
   '@primer/react/deprecated': deprecated,
 }
 
-// The docs file and export the grader plans for: a current docs file wins over a deprecated one
-// with the same name, as in the check script, and its importPath picks the entry point.
-function resolveComponent(component: string, files: Record<string, Docs> = docsFiles) {
-  const matches = Object.entries(files).filter(([, docs]) => docs.name === component)
-  const docsEntry = matches.find(([, docs]) => docs.status !== 'deprecated') ?? matches.at(0)
-  const entry = docsEntry?.[1].importPath ? entryPoints[docsEntry[1].importPath] : undefined
-  const value = (entry ?? entries.find(exports => component in exports))?.[component]
+const docsByKey = indexComponentDocs(Object.entries(docsFiles).map(([file, docs]) => ({...docs, file})))
+
+function resolveComponent(key: string) {
+  const {name} = splitComponentKey(key)
+  const docs = docsByKey.get(key)
+  const entry = docs?.importPath ? entryPoints[docs.importPath] : undefined
+  const value = (entry ?? entries.find(exports => name in exports))?.[name]
+  const docsEntry = docs && ([docs.file, docs] as const)
   return {docsEntry, value: value as Record<string, unknown> | undefined}
 }
 const isComponent = (value: unknown) =>
@@ -173,11 +175,11 @@ async function loadCases(): Promise<Array<StoryCase | {component: string; error:
       const docs = docsEntry[1]
       const documentsAs = (props?: DocsProp[]) => props?.some(prop => prop.name === 'as') ?? false
       const targets: Target[] = [
-        {name: component, type: value, documentsAs: documentsAs(docs.props), story: found.root},
+        {name: docs.name, type: value, documentsAs: documentsAs(docs.props), story: found.root},
       ]
       for (const part of docs.subcomponents ?? []) {
-        const type = value[part.name.slice(component.length + 1)]
-        if (!part.name.startsWith(`${component}.`) || !isComponent(type)) continue
+        const type = value[part.name.slice(docs.name.length + 1)]
+        if (!part.name.startsWith(`${docs.name}.`) || !isComponent(type)) continue
         targets.push({name: part.name, type, documentsAs: documentsAs(part.props), story: partStory})
       }
       return {component, targets}
@@ -477,6 +479,10 @@ describe('harness', () => {
     const {docsEntry, value} = resolveComponent('Tooltip')
     expect(docsEntry?.[0]).toContain('/TooltipV2/')
     expect(value).toBe(next.Tooltip)
+    expect(resolveComponent('Banner').value).toBe(main.Banner)
+    const alternate = resolveComponent('Banner.experimental')
+    expect(alternate.docsEntry?.[0]).toContain('/experimental/Banner/')
+    expect(alternate.value).toBe(experimental.Banner)
   })
 
   it('keeps consumer props on the first instance when the story re-renders', async () => {
@@ -566,7 +572,7 @@ for (const testCase of cases) {
         expect(testCase.error).toBeTypeOf('string')
         task.meta.componentApiHarness = {
           component: testCase.component,
-          part: testCase.component,
+          part: splitComponentKey(testCase.component).name,
           results: notRendered([...mergeChecks, 'ACCESS-01'], testCase.error),
         }
       })

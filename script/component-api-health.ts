@@ -176,6 +176,7 @@ export const gradingInputs = [
   harnessFile,
   'script/component-api-checks.ts',
   'script/component-api',
+  'packages/react/script/component-api-key.ts',
   'script/eslint-rules',
   'package.json',
   'eslint.config.mjs',
@@ -749,7 +750,7 @@ export async function commandPrepare(values: OutputOptions) {
   )
 }
 
-// PR runs grade the PR's component code with main's grader and harness.
+// PR runs grade the PR's component code with the workflow revision's grader and harness.
 async function commandCheckout(values: Pick<OutputOptions, 'plan'>) {
   const {run} = (await readJson(path.join(values.plan, 'plan.json'))) as Plan
   if (!run.pr) return
