@@ -12,7 +12,7 @@ import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {implementsClassName} from '../utils/testing'
 import {createRenderCounter} from '../utils/testing/profiler'
 import {FeatureFlags} from '../FeatureFlags'
-import {registerPortalRoot} from '../Portal'
+import Portal, {registerPortalRoot} from '../Portal'
 
 import overlayClasses from '../Overlay/Overlay.module.css'
 import anchoredOverlayClasses from './AnchoredOverlay.module.css'
@@ -1965,6 +1965,33 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     } finally {
       container.remove()
     }
+  })
+
+  it('shows an initially open popover inside a portal that connects after it', async () => {
+    render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+        <BaseStyles>
+          <Portal>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAs="popover"
+              overlayProps={{_PrivateDisablePortal: true}}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Trigger
+                </button>
+              )}
+            >
+              <button type="button">Inside</button>
+            </AnchoredOverlay>
+          </Portal>
+        </BaseStyles>
+      </FeatureFlags>,
+    )
+    const inside = page.getByRole('button', {name: 'Inside'})
+    await expect.element(inside).toHaveFocus()
+    expect(inside.element().closest('[popover]')!.matches(':popover-open')).toBe(true)
   })
 
   it('leaves a sibling Dialog that opened after it in the same commit on top', async () => {

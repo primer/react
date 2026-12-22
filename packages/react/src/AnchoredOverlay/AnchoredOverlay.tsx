@@ -476,15 +476,20 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     focusBeforeOpening.current = document.activeElement
   }, [])
   // A portal's refs can fire before its host is connected. Show the popover before focus effects run.
-  useLayoutEffect(() => {
-    syncNativePosition()
+  const showConnectedPopover = () => {
     const panel = overlayRef.current
     if (shouldRenderAsPopover && panel?.isConnected && !panel.matches(':popover-open')) panel.showPopover()
+  }
+  useLayoutEffect(() => {
+    syncNativePosition()
+    showConnectedPopover()
   })
 
-  // A later sibling's ref may not have been attached yet in our layout effect.
+  // A later sibling's ref may not have been attached yet in our layout effect, and an enclosing portal connects its
+  // host after it. This runs before the trap below takes focus.
   useEffect(() => {
     if (!nativePosition.current) syncNativePosition()
+    showConnectedPopover()
   })
 
   // The panel returns focus once, to the latest target. The trap's own return would use the settings it was enabled
