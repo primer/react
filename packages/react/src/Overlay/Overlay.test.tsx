@@ -337,6 +337,32 @@ describe('Overlay', () => {
     }
   })
 
+  it('does not take focus when a hidden Overlay becomes visible', async () => {
+    function HiddenOverlay({visibility}: {visibility: 'hidden' | 'visible'}) {
+      const input = useRef<HTMLInputElement>(null)
+      return (
+        <BaseStyles>
+          <input aria-label="Name" ref={input} />
+          <Overlay
+            role="dialog"
+            aria-label="Edit"
+            visibility={visibility}
+            returnFocusRef={input}
+            onEscape={() => {}}
+            onClickOutside={() => {}}
+          >
+            <button type="button">A</button>
+          </Overlay>
+        </BaseStyles>
+      )
+    }
+    const {rerender} = render(<HiddenOverlay visibility="hidden" />)
+    await userEvent.click(page.getByRole('textbox', {name: 'Name'}))
+    rerender(<HiddenOverlay visibility="visible" />)
+    await expect.element(page.getByRole('button', {name: 'A', exact: true})).toBeVisible()
+    await expect.element(page.getByRole('textbox', {name: 'Name'})).toHaveFocus()
+  })
+
   it('should call function when user clicks outside container', async () => {
     const user = userEvent
     const mockFunction = vi.fn()

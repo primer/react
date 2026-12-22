@@ -1421,83 +1421,6 @@ describe('AnchoredOverlay initial position notification', () => {
   })
 })
 
-describe('AnchoredOverlay live return targets', () => {
-  type Mode = 'beforeClose' | 'restore' | 'onClose'
-
-  function LiveTarget({mode, native}: {mode: Mode; native: boolean}) {
-    const [open, setOpen] = useState(false)
-    const [switched, setSwitched] = useState(false)
-    const first = useRef<HTMLButtonElement>(null)
-    const second = useRef<HTMLButtonElement>(null)
-    const trap = mode === 'restore' ? {restoreFocusOnCleanUp: switched} : {returnFocusRef: switched ? second : first}
-    return (
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
-        <BaseStyles>
-          <button type="button" ref={first}>
-            First
-          </button>
-          <button type="button" ref={second}>
-            Second
-          </button>
-          <button type="button" onClick={() => setOpen(true)}>
-            Opener
-          </button>
-          <AnchoredOverlay
-            open={open}
-            onOpen={() => setOpen(true)}
-            onClose={() => {
-              if (mode === 'onClose') setSwitched(true)
-              setOpen(false)
-            }}
-            renderAs={native ? 'popover' : 'portal'}
-            focusTrapSettings={trap}
-            renderAnchor={props => (
-              <button type="button" {...props}>
-                Trigger
-              </button>
-            )}
-          >
-            <button type="button" onClick={() => setSwitched(true)}>
-              Change target
-            </button>
-          </AnchoredOverlay>
-        </BaseStyles>
-      </FeatureFlags>
-    )
-  }
-
-  const cases = [
-    {mode: 'beforeClose', opener: 'Trigger', expected: 'Second'},
-    {mode: 'restore', opener: 'Opener', expected: 'Opener'},
-    {mode: 'onClose', opener: 'Trigger', expected: 'Second'},
-  ] as const
-
-  describe.each([false, true])('native=%s', native => {
-    it.each(cases)('returns focus to the latest $mode target only on close', async ({mode, opener, expected}) => {
-      render(<LiveTarget mode={mode} native={native} />)
-      const focused: string[] = []
-      const record = (event: FocusEvent) => focused.push((event.target as HTMLElement).textContent)
-      document.addEventListener('focusin', record)
-      try {
-        page.getByRole('button', {name: opener}).element().focus()
-        await userEvent.keyboard('{Enter}')
-        const inside = page.getByRole('button', {name: 'Change target'})
-        await expect.element(inside).toHaveFocus()
-        if (mode !== 'onClose') await userEvent.keyboard('{Enter}')
-        await new Promise(requestAnimationFrame)
-        expect(focused).toEqual([opener, 'Change target'])
-        focused.length = 0
-        await userEvent.keyboard('{Escape}')
-        await expect.element(inside).not.toBeInTheDocument()
-        await expect.element(page.getByRole('button', {name: expected})).toHaveFocus()
-        expect(focused).toEqual([expected])
-      } finally {
-        document.removeEventListener('focusin', record)
-      }
-    })
-  })
-})
-
 describe('AnchoredOverlay return target cleared on close', () => {
   function LaterTarget({native, change}: {native: boolean; change: boolean}) {
     const [open, setOpen] = useState(false)
@@ -1894,7 +1817,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function ThreeLevels({native, middleTrap = true}: {native: boolean; middleTrap?: boolean}) {
+  function ThreeLevels({native}: {native: boolean}) {
     const [open, setOpen] = useState(true)
     const [filter, setFilter] = useState('')
     return (
@@ -1906,7 +1829,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
               open
               onClose={() => {}}
               renderAs={native ? 'popover' : 'portal'}
-              focusTrapSettings={middleTrap ? undefined : {disabled: true}}
+              focusTrapSettings={{disabled: true}}
               renderAnchor={props => (
                 <button type="button" {...props}>
                   Trigger
@@ -1935,7 +1858,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function MissingParentContainer({native, attachOnType}: {native: boolean; attachOnType: boolean}) {
+  function MissingParentContainer({native}: {native: boolean}) {
     const missing = useRef<HTMLDivElement>(null)
     const [open, setOpen] = useState(false)
     const [filter, setFilter] = useState('')
@@ -1954,7 +1877,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
               </button>
             )}
           >
-            <div ref={attachOnType && filter.length ? missing : null}>
+            <div>
               <input aria-label="Parent input" />
               <SelectPanel
                 variant="modal"
@@ -1977,268 +1900,8 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  function NestedPanel({
-    native,
-    name,
-    focusTrapSettings,
-    overlayProps,
-    children,
-  }: {
-    native: boolean
-    name: string
-    focusTrapSettings?: AnchoredOverlayProps['focusTrapSettings']
-    overlayProps?: AnchoredOverlayProps['overlayProps']
-    children: React.ReactNode
-  }) {
-    return (
-      <AnchoredOverlay
-        open
-        onClose={() => {}}
-        renderAs={native ? 'popover' : 'portal'}
-        focusTrapSettings={focusTrapSettings}
-        overlayProps={overlayProps}
-        renderAnchor={props => (
-          <button type="button" {...props}>
-            {name} trigger
-          </button>
-        )}
-      >
-        {children}
-      </AnchoredOverlay>
-    )
-  }
-
-  // Stopping its trap only renders this panel.
-  function InnerPanel({native, onAttach}: {native: boolean; onAttach: () => void}) {
-    const [disabled, setDisabled] = useState(false)
-    const [detached, setDetached] = useState(false)
-    const missing = useRef<HTMLDivElement>(null)
-    return (
-      <NestedPanel
-        native={native}
-        name="Inner"
-        focusTrapSettings={detached ? {disabled, containerRef: missing} : {disabled, allowOutsideClick: true}}
-      >
-        <button type="button" onClick={onAttach}>
-          Attach outer
-        </button>
-        <button type="button" onClick={() => setDisabled(true)}>
-          Disable inner
-        </button>
-        <button type="button" onClick={() => setDetached(true)}>
-          Detach inner
-        </button>
-      </NestedPanel>
-    )
-  }
-
-  function NestedOverlays({
-    native,
-    scenario,
-  }: {
-    native: boolean
-    scenario: 'hidden' | 'disable' | 'detach' | 'outside' | 'middle' | 'missing'
-  }) {
-    const outerContainer = useRef<HTMLDivElement>(null)
-    const missing = useRef<HTMLDivElement>(null)
-    const [attach, setAttach] = useState(false)
-    const inner = <InnerPanel native={native} onAttach={() => setAttach(true)} />
-    return (
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
-        <BaseStyles>
-          <button type="button">Outside</button>
-          {scenario === 'hidden' ? (
-            <NestedPanel native={native} name="Outer" overlayProps={{visibility: 'hidden'}}>
-              {inner}
-            </NestedPanel>
-          ) : (
-            <NestedPanel native={native} name="Outer" focusTrapSettings={{containerRef: outerContainer}}>
-              <div ref={attach ? outerContainer : null}>
-                <button type="button">Outer item</button>
-                {scenario === 'middle' ? (
-                  <NestedPanel native={native} name="Middle" focusTrapSettings={{disabled: true}}>
-                    {inner}
-                  </NestedPanel>
-                ) : scenario === 'missing' ? (
-                  <NestedPanel native={native} name="Middle" focusTrapSettings={{containerRef: missing}}>
-                    {inner}
-                  </NestedPanel>
-                ) : (
-                  inner
-                )}
-              </div>
-            </NestedPanel>
-          )}
-        </BaseStyles>
-      </FeatureFlags>
-    )
-  }
-
-  // Typing in the nested panel replaces the parent's container under the same ref.
-  // Typing in the nested panel changes the parent: its container element, its enabled trap, or the ref object of its
-  // initial focus target on the same element.
-  function ChangingParent({
-    native,
-    change,
-  }: {
-    native: boolean
-    change: 'replaced' | 'enabled' | 'trap initial focus' | 'overlay initial focus'
-  }) {
-    const container = useRef<HTMLDivElement>(null)
-    const firstTarget = useRef<HTMLInputElement>(null)
-    const secondTarget = useRef<HTMLInputElement>(null)
-    const [value, setValue] = useState('')
-    const enable = change === 'enabled'
-    const [outerDisabled, setOuterDisabled] = useState(enable)
-    const target = value ? secondTarget : firstTarget
-    const [childDisabled, setChildDisabled] = useState(false)
-    const [childOpen, setChildOpen] = useState(true)
-    return (
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
-        <BaseStyles>
-          <button type="button">Outside</button>
-          <NestedPanel
-            native={native}
-            name="Outer"
-            focusTrapSettings={{
-              containerRef: container,
-              disabled: outerDisabled,
-              initialFocusRef: change === 'trap initial focus' ? target : undefined,
-            }}
-            overlayProps={change === 'overlay initial focus' ? {initialFocusRef: target} : undefined}
-          >
-            <div key={value && change === 'replaced' ? 'replaced' : 'original'} ref={container}>
-              <button type="button">Outer item</button>
-              <input aria-label="Outer input" ref={target} />
-            </div>
-            <AnchoredOverlay
-              open={childOpen}
-              onOpen={() => setChildOpen(true)}
-              onClose={() => setChildOpen(false)}
-              renderAs={native ? 'popover' : 'portal'}
-              focusTrapSettings={{disabled: childDisabled}}
-              renderAnchor={props => (
-                <button type="button" {...props}>
-                  Inner trigger
-                </button>
-              )}
-            >
-              <input
-                aria-label="Inner input"
-                value={value}
-                onChange={event => {
-                  setValue(event.target.value)
-                  if (enable) setOuterDisabled(false)
-                }}
-              />
-              <button type="button" onClick={() => setChildDisabled(true)}>
-                Disable inner
-              </button>
-            </AnchoredOverlay>
-          </NestedPanel>
-        </BaseStyles>
-      </FeatureFlags>
-    )
-  }
-
-  function ReleasedWhileDeferred({
-    native,
-    outerAllows,
-    replace,
-  }: {
-    native: boolean
-    outerAllows: boolean
-    replace: boolean
-  }) {
-    const container = useRef<HTMLDivElement>(null)
-    const [version, setVersion] = useState(0)
-    return (
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
-        <BaseStyles>
-          <input aria-label="Outside input" style={{position: 'fixed', right: 0, bottom: 0}} />
-          <NestedPanel
-            native={native}
-            name="Outer"
-            focusTrapSettings={{containerRef: container, allowOutsideClick: outerAllows}}
-          >
-            <div key={version} ref={container}>
-              <input aria-label="Outer input" />
-            </div>
-            <NestedPanel native={native} name="Inner" focusTrapSettings={{allowOutsideClick: true}}>
-              <button type="button" onClick={() => replace && setVersion(value => value + 1)}>
-                Replace outer
-              </button>
-            </NestedPanel>
-          </NestedPanel>
-        </BaseStyles>
-      </FeatureFlags>
-    )
-  }
-
-  function ReenabledWhileDeferred({native}: {native: boolean}) {
-    const container = useRef<HTMLDivElement>(null)
-    const [replaced, setReplaced] = useState(false)
-    const [outerDisabled, setOuterDisabled] = useState(false)
-    const [innerDisabled, setInnerDisabled] = useState(false)
-    return (
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
-        <BaseStyles>
-          <NestedPanel
-            native={native}
-            name="Outer"
-            focusTrapSettings={{containerRef: container, disabled: outerDisabled, restoreFocusOnCleanUp: true}}
-          >
-            <div key={replaced ? 'replaced' : 'original'} ref={container}>
-              <button type="button">Outer item</button>
-            </div>
-            <NestedPanel native={native} name="Inner" focusTrapSettings={{disabled: innerDisabled}}>
-              <input aria-label="Inner input" />
-              <button type="button" onClick={() => setReplaced(true)}>
-                Replace outer
-              </button>
-              <button type="button" onClick={() => setOuterDisabled(disabled => !disabled)}>
-                Toggle outer
-              </button>
-              <button type="button" onClick={() => setInnerDisabled(true)}>
-                Disable inner
-              </button>
-            </NestedPanel>
-          </NestedPanel>
-        </BaseStyles>
-      </FeatureFlags>
-    )
-  }
-
-  function DisabledChildOnSharedContainer({native}: {native: boolean}) {
-    const first = useRef<HTMLDivElement>(null)
-    const second = useRef<HTMLDivElement>(null)
-    const [switched, setSwitched] = useState(false)
-    return (
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
-        <BaseStyles>
-          <button type="button">Outside</button>
-          <NestedPanel native={native} name="Outer" focusTrapSettings={{containerRef: switched ? second : first}}>
-            <div ref={first}>
-              <button type="button" onClick={() => setSwitched(true)}>
-                Switch
-              </button>
-            </div>
-            <div ref={second}>
-              <button type="button">Second item</button>
-            </div>
-            <NestedPanel native={native} name="Inner" focusTrapSettings={{containerRef: first, disabled: true}}>
-              <span>Inner</span>
-            </NestedPanel>
-          </NestedPanel>
-        </BaseStyles>
-      </FeatureFlags>
-    )
-  }
-
-  function SwitchWithFilteredZone({native, zone}: {native: boolean; zone: 'filter' | 'onlyTabbable' | 'root'}) {
-    const first = useRef<HTMLDivElement>(null)
-    const second = useRef<HTMLDivElement>(null)
-    const [switched, setSwitched] = useState(false)
+  function HiddenParent({native}: {native: boolean}) {
+    const renderAs = native ? 'popover' : 'portal'
     return (
       <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
         <BaseStyles>
@@ -2246,34 +1909,18 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
           <AnchoredOverlay
             open
             onClose={() => {}}
-            renderAs={native ? 'popover' : 'portal'}
-            focusTrapSettings={{containerRef: switched ? second : first}}
-            focusZoneSettings={
-              zone === 'filter'
-                ? {focusableElementFilter: element => !element.hasAttribute('data-excluded')}
-                : zone === 'onlyTabbable'
-                  ? {onlyTabbable: true}
-                  : {containerRef: first}
-            }
-            renderAnchor={props => (
-              <button type="button" {...props}>
-                Trigger
-              </button>
-            )}
+            renderAs={renderAs}
+            overlayProps={{visibility: 'hidden'}}
+            renderAnchor={props => <Button {...props}>Outer trigger</Button>}
           >
-            <div ref={first}>
-              <button type="button" onClick={() => setSwitched(true)}>
-                Switch
-              </button>
-            </div>
-            <div ref={second}>
-              <button type="button" tabIndex={-1} data-excluded="">
-                Excluded
-              </button>
-              <button type="button" tabIndex={zone === 'root' ? -1 : undefined}>
-                Second item
-              </button>
-            </div>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAs={renderAs}
+              renderAnchor={props => <Button {...props}>Inner trigger</Button>}
+            >
+              <button type="button">Inside</button>
+            </AnchoredOverlay>
           </AnchoredOverlay>
         </BaseStyles>
       </FeatureFlags>
@@ -2537,16 +2184,6 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     })
 
     it('keeps a nested trap on top of its Dialog through a panel without a trap', async () => {
-      render(<ThreeLevels native={native} middleTrap={false} />)
-      const filter = page.getByPlaceholder('Filter items')
-      await expect.element(filter).toHaveFocus()
-      await userEvent.keyboard('xy')
-      act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
-      await userEvent.keyboard('z')
-      await expect.element(filter).toHaveValue('xyz')
-    })
-
-    it('keeps the deepest trap on top when nested panels open with their Dialog', async () => {
       render(<ThreeLevels native={native} />)
       const filter = page.getByPlaceholder('Filter items')
       await expect.element(filter).toHaveFocus()
@@ -2554,162 +2191,34 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
       await userEvent.keyboard('z')
       await expect.element(filter).toHaveValue('xyz')
+    })
+
+    it('traps a nested panel opened under a parent without its container', async () => {
+      render(<MissingParentContainer native={native} />)
+      const open = page.getByRole('button', {name: 'Select items'})
+      const outside = page.getByRole('button', {name: 'Outside'})
+      act(() => open.element().focus())
+      await userEvent.keyboard('{Enter}')
+      const filter = page.getByPlaceholder('Filter items')
+      await expect.element(filter).toHaveFocus()
+      await userEvent.keyboard('xy')
+      act(() => outside.element().focus())
+      await userEvent.keyboard('z')
+      await expect.element(filter).toHaveValue('xyz')
       await userEvent.keyboard('{Escape}')
       await expect.element(filter).not.toBeInTheDocument()
-      const parentInput = page.getByRole('textbox', {name: 'Parent input'})
-      act(() => parentInput.element().focus())
-      act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
-      await expect.element(parentInput).toHaveFocus()
+      await expect.element(open).toHaveFocus()
+      act(() => outside.element().focus())
+      await expect.element(outside).toHaveFocus()
     })
-
-    it.each([false, true])(
-      'traps a nested panel opened under a parent without its container (attached while typing=%s)',
-      async attachOnType => {
-        render(<MissingParentContainer native={native} attachOnType={attachOnType} />)
-        const open = page.getByRole('button', {name: 'Select items'})
-        act(() => open.element().focus())
-        await userEvent.keyboard('{Enter}')
-        const filter = page.getByPlaceholder('Filter items')
-        await expect.element(filter).toHaveFocus()
-        await userEvent.keyboard('xy')
-        act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
-        await userEvent.keyboard('z')
-        await expect.element(filter).toHaveValue('xyz')
-        await userEvent.keyboard('{Escape}')
-        await expect.element(filter).not.toBeInTheDocument()
-        await expect.element(open).toHaveFocus()
-        act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
-        if (attachOnType) await expect.element(open).toHaveFocus()
-        else await expect.element(page.getByRole('button', {name: 'Outside'})).toHaveFocus()
-      },
-    )
 
     it('traps a nested panel whose parent is hidden', async () => {
-      render(<NestedOverlays native={native} scenario="hidden" />)
-      const attachButton = page.getByRole('button', {name: 'Attach outer'})
-      await expect.element(attachButton).toHaveFocus()
+      render(<HiddenParent native={native} />)
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
       act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
-      await expect.element(attachButton).toHaveFocus()
+      await expect.element(inside).toHaveFocus()
     })
-
-    it.each(['disable', 'detach', 'outside', 'middle', 'missing'] as const)(
-      'keeps a nested trap on top of a parent container attached under it (%s)',
-      async scenario => {
-        render(<NestedOverlays native={native} scenario={scenario} />)
-        const attachButton = page.getByRole('button', {name: 'Attach outer'})
-        const outside = page.getByRole('button', {name: 'Outside'})
-        await expect.element(attachButton).toHaveFocus()
-        act(() => (attachButton.element() as HTMLElement).click())
-        act(() => outside.element().focus())
-        await expect.element(attachButton).toHaveFocus()
-        if (scenario === 'middle') return
-        // The parent starts once the nested trap stops, even though the nested panel stays, also through a middle panel
-        // whose own trap has no container.
-        const outerItem = page.getByRole('button', {name: 'Outer item'})
-        if (scenario === 'outside') {
-          act(() => {
-            outerItem.element().dispatchEvent(new MouseEvent('mousedown', {bubbles: true}))
-          })
-          await Promise.resolve()
-        } else {
-          const stop = scenario === 'detach' ? 'Detach inner' : 'Disable inner'
-          act(() => (page.getByRole('button', {name: stop}).element() as HTMLElement).click())
-        }
-        act(() => outside.element().focus())
-        await expect.poll(() => outerItem.element().parentElement!.contains(document.activeElement)).toBe(true)
-      },
-    )
-
-    it.each(
-      (['replaced', 'enabled', 'trap initial focus', 'overlay initial focus'] as const).flatMap(change =>
-        (['disable', 'close'] as const).map(stop => [change, stop] as const),
-      ),
-    )(
-      'keeps a nested trap on top while the parent changes (%s), then resumes the parent (%s)',
-      async (change, stop) => {
-        render(<ChangingParent native={native} change={change} />)
-        const innerInput = page.getByRole('textbox', {name: 'Inner input'})
-        await expect.element(innerInput).toHaveFocus()
-        const outside = page.getByRole('button', {name: 'Outside'})
-        await userEvent.keyboard('a')
-        act(() => outside.element().focus())
-        await userEvent.keyboard('b')
-        await expect.element(innerInput).toHaveValue('ab')
-        await expect.element(page.getByRole('textbox', {name: 'Outer input'})).toHaveValue('')
-        if (stop === 'close') await userEvent.keyboard('{Escape}')
-        else act(() => (page.getByRole('button', {name: 'Disable inner'}).element() as HTMLElement).click())
-        const outerItem = page.getByRole('button', {name: 'Outer item'})
-        act(() => outside.element().focus())
-        await expect.poll(() => outerItem.element().parentElement!.contains(document.activeElement)).toBe(true)
-        expect(outerItem.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
-      },
-    )
-
-    it.each([
-      [true, true],
-      [true, false],
-      [false, true],
-    ])(
-      'leaves focus outside after an outside click releases both traps (outer allows=%s, replaced=%s)',
-      async (outerAllows, replace) => {
-        render(<ReleasedWhileDeferred native={native} outerAllows={outerAllows} replace={replace} />)
-        const replaceOuter = page.getByRole('button', {name: 'Replace outer'})
-        await expect.element(replaceOuter).toHaveFocus()
-        await userEvent.click(replaceOuter)
-        const outside = page.getByRole('textbox', {name: 'Outside input'})
-        await userEvent.click(outside)
-        await userEvent.keyboard('ab')
-        const outerInput = page.getByRole('textbox', {name: 'Outer input'})
-        if (outerAllows) {
-          await expect.element(outside).toHaveValue('ab')
-          await expect.element(outerInput).toHaveValue('')
-        } else {
-          await expect.element(outerInput).toHaveFocus()
-          await expect.element(outside).toHaveValue('')
-        }
-      },
-    )
-
-    it('restores focus from before a parent was enabled again while a nested trap ran', async () => {
-      render(<ReenabledWhileDeferred native={native} />)
-      const innerInput = page.getByRole('textbox', {name: 'Inner input'})
-      await expect.element(innerInput).toHaveFocus()
-      const click = (name: string) => act(() => (page.getByRole('button', {name}).element() as HTMLElement).click())
-      click('Replace outer')
-      click('Toggle outer')
-      click('Toggle outer')
-      await expect.element(innerInput).toHaveFocus()
-      click('Disable inner')
-      const outerItem = page.getByRole('button', {name: 'Outer item'})
-      await expect.element(outerItem).toHaveFocus()
-      click('Toggle outer')
-      await expect.element(innerInput).toHaveFocus()
-    })
-
-    it('moves its trap to a new container while a disabled nested panel shares the old one', async () => {
-      render(<DisabledChildOnSharedContainer native={native} />)
-      const switchButton = page.getByRole('button', {name: 'Switch'})
-      await expect.element(switchButton).toHaveFocus()
-      act(() => (switchButton.element() as HTMLElement).click())
-      act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
-      await expect.element(page.getByRole('button', {name: 'Second item'})).toHaveFocus()
-    })
-
-    it.each(['filter', 'onlyTabbable', 'root'] as const)(
-      'moves its trap to a new container without focusing an item its focus zone excludes (%s)',
-      async zone => {
-        render(<SwitchWithFilteredZone native={native} zone={zone} />)
-        const switchButton = page.getByRole('button', {name: 'Switch'})
-        await expect.element(switchButton).toHaveFocus()
-        act(() => (switchButton.element() as HTMLElement).click())
-        act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
-        const excluded = page.getByRole('button', {name: 'Excluded'})
-        if (zone === 'filter') await expect.element(page.getByRole('button', {name: 'Second item'})).toHaveFocus()
-        else await new Promise(resolve => setTimeout(resolve, 50))
-        expect(document.activeElement).not.toBe(excluded.element())
-        expect(excluded.element().getAttribute('tabindex')).toBe('-1')
-      },
-    )
 
     it('keeps its own trap on a container another trap started first', async () => {
       render(<SharedContainer native={native} />)
@@ -2889,11 +2398,12 @@ describe('AnchoredOverlay trap disabled while open', () => {
       await expect.element(search).toHaveFocus()
     })
 
-    it('focuses the first item when opened with the trap disabled, and the initial target on reopening', async () => {
+    it('leaves focus on the trigger when opened with the trap disabled, and focuses the initial target on reopening', async () => {
       render(<SearchPanel native={native} initiallyDisabled />)
       await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
       const search = page.getByRole('textbox', {name: 'Search'})
-      await expect.element(page.getByRole('button', {name: 'Close'})).toHaveFocus()
+      await expect.element(search).toBeVisible()
+      await expect.element(page.getByRole('button', {name: 'Trigger'})).toHaveFocus()
       await userEvent.click(search)
       await userEvent.keyboard('y')
       await expect.element(search).toHaveFocus()
@@ -2947,22 +2457,21 @@ describe('AnchoredOverlay becoming anchored', () => {
 })
 
 describe('AnchoredOverlay trap release', () => {
-  type Scenario = 'override' | 'reenable' | 'visibility' | 'cancel' | 'ignore' | 'close'
+  type Scenario = 'override' | 'visibility' | 'close'
 
   function Released({scenario, native}: {scenario: Scenario; native: boolean}) {
     const [open, setOpen] = useState(true)
-    const [disabled, setDisabled] = useState(false)
+    const [hidden, setHidden] = useState(false)
     const second = useRef<HTMLButtonElement>(null)
-    const outside = useRef<HTMLInputElement>(null)
     return (
       <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
         <BaseStyles>
-          <input aria-label="Outside" ref={outside} />
+          <input aria-label="Outside" />
           <button type="button" ref={second}>
             Second
           </button>
-          <button type="button" onClick={() => setDisabled(value => !value)}>
-            Toggle trap
+          <button type="button" onClick={() => setHidden(value => !value)}>
+            Toggle panel
           </button>
           <AnchoredOverlay
             open={open}
@@ -2974,20 +2483,13 @@ describe('AnchoredOverlay trap release', () => {
             focusTrapSettings={{
               allowOutsideClick: true,
               returnFocusRef: second,
-              disabled: scenario === 'reenable' && disabled,
             }}
             overlayProps={
               scenario === 'override'
                 ? {onClickOutside: () => {}, preventFocusOnClose: true}
                 : scenario === 'close'
                   ? {preventFocusOnClose: true}
-                  : scenario === 'visibility'
-                    ? {visibility: disabled ? 'hidden' : 'visible'}
-                    : scenario === 'cancel'
-                      ? {onClickOutside: event => event.preventDefault(), preventFocusOnClose: true}
-                      : scenario === 'ignore'
-                        ? {ignoreClickRefs: [outside], preventFocusOnClose: true}
-                        : undefined
+                  : {visibility: hidden ? 'hidden' : 'visible'}
             }
             renderAnchor={props => (
               <button type="button" {...props}>
@@ -3025,135 +2527,28 @@ describe('AnchoredOverlay trap release', () => {
       await expect.element(outside).toHaveFocus()
     })
 
-    it.each(['cancel', 'ignore'] as const)(
-      'keeps the trap target after an outside click the overlay %ss',
-      async scenario => {
-        render(<Released scenario={scenario} native={native} />)
-        const inside = page.getByRole('button', {name: 'Inside'})
-        await expect.element(inside).toHaveFocus()
-        await userEvent.click(page.getByRole('textbox', {name: 'Outside'}))
-        await userEvent.keyboard('{Escape}')
-        await expect.element(inside).not.toBeInTheDocument()
-        await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
-      },
-    )
-
-    it.each(['reenable', 'visibility'] as const)(
-      'returns focus to the trap target after the released trap restarts (%s)',
-      async scenario => {
-        render(<Released scenario={scenario} native={native} />)
-        const inside = page.getByRole('button', {name: 'Inside'})
-        await expect.element(inside).toHaveFocus()
-        await userEvent.click(page.getByRole('textbox', {name: 'Outside'}))
-        const toggle = page.getByRole('button', {name: 'Toggle trap'})
-        await userEvent.click(toggle)
-        await userEvent.click(toggle)
-        await expect.element(inside).toHaveFocus()
-        await userEvent.keyboard('{Escape}')
-        await expect.element(inside).not.toBeInTheDocument()
-        await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
-      },
-    )
-  })
-
-  describe.each([false, true])('custom container after an allowed outside click (native=%s)', native => {
-    function SwappedContainer({replaceElement, swap}: {replaceElement: boolean; swap: (fn: () => void) => void}) {
-      const [open, setOpen] = useState(true)
-      const [switched, setSwitched] = useState(false)
-      const second = useRef<HTMLButtonElement>(null)
-      const original = useRef<HTMLDivElement>(null)
-      const replacement = useRef<HTMLDivElement>(null)
-      swap(() => setSwitched(true))
-      const containerRef = switched ? replacement : original
-      return (
-        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
-          <BaseStyles>
-            <input aria-label="Outside" />
-            <button type="button" ref={second}>
-              Second
-            </button>
-            <AnchoredOverlay
-              open={open}
-              onClose={gesture => {
-                if (gesture === 'escape') setOpen(false)
-              }}
-              renderAs={native ? 'popover' : 'portal'}
-              focusTrapSettings={{allowOutsideClick: true, returnFocusRef: second, containerRef}}
-              overlayProps={{preventFocusOnClose: true}}
-              renderAnchor={props => (
-                <button type="button" {...props}>
-                  Trigger
-                </button>
-              )}
-            >
-              <div ref={containerRef} key={replaceElement && switched ? 'new' : 'old'}>
-                <button type="button">Inside</button>
-              </div>
-            </AnchoredOverlay>
-          </BaseStyles>
-        </FeatureFlags>
-      )
-    }
-
-    async function release(replaceElement: boolean) {
-      let doSwap = () => {}
-      render(<SwappedContainer replaceElement={replaceElement} swap={fn => (doSwap = fn)} />)
+    it('returns focus to the trap target after the released trap restarts', async () => {
+      render(<Released scenario="visibility" native={native} />)
       const inside = page.getByRole('button', {name: 'Inside'})
       await expect.element(inside).toHaveFocus()
-      const outside = page.getByRole('textbox', {name: 'Outside'})
-      await userEvent.click(outside)
-      await expect.element(outside).toHaveFocus()
-      const focused: Element[] = []
-      const record = (event: FocusEvent) => focused.push(event.target as Element)
-      document.addEventListener('focusin', record)
-      act(() => doSwap())
-      await new Promise(requestAnimationFrame)
-      return {inside, outside, focused, stop: () => document.removeEventListener('focusin', record)}
-    }
-
-    it('starts a new activation on a replaced container, returning focus to the trap target', async () => {
-      const {inside, focused, stop} = await release(true)
-      try {
-        await expect.element(inside).toHaveFocus()
-        expect(focused).toEqual([inside.element()])
-        await userEvent.keyboard('{Escape}')
-        await expect.element(inside).not.toBeInTheDocument()
-        await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
-      } finally {
-        stop()
-      }
-    })
-
-    it('keeps the release when only the container ref changes', async () => {
-      const {inside, outside, focused, stop} = await release(false)
-      try {
-        await expect.element(outside).toHaveFocus()
-        expect(focused).toEqual([])
-        ;(inside.element() as HTMLElement).focus()
-        await userEvent.keyboard('{Escape}')
-        await expect.element(inside).not.toBeInTheDocument()
-        expect(document.activeElement).not.toBe(page.getByRole('button', {name: 'Second'}).element())
-      } finally {
-        stop()
-      }
+      await userEvent.click(page.getByRole('textbox', {name: 'Outside'}))
+      const toggle = page.getByRole('button', {name: 'Toggle panel'})
+      await userEvent.click(toggle)
+      await userEvent.click(toggle)
+      await expect.element(inside).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(inside).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
     })
   })
 
   describe('custom container activation', () => {
-    type Settings = {attached: boolean; switched: boolean; disabled: boolean; missing: boolean}
+    type Settings = {switched: boolean; disabled: boolean; missing: boolean}
     type Update = (settings: Partial<Settings>) => void
 
-    function Custom({
-      restore,
-      attached = true,
-      control,
-    }: {
-      restore?: boolean
-      attached?: boolean
-      control: (update: Update) => void
-    }) {
+    function Custom({control}: {control: (update: Update) => void}) {
       const [open, setOpen] = useState(true)
-      const [settings, setSettings] = useState<Settings>({attached, switched: false, disabled: false, missing: false})
+      const [settings, setSettings] = useState<Settings>({switched: false, disabled: false, missing: false})
       control(next => setSettings(current => ({...current, ...next})))
       const second = useRef<HTMLButtonElement>(null)
       const container = useRef<HTMLDivElement>(null)
@@ -3173,7 +2568,7 @@ describe('AnchoredOverlay trap release', () => {
               allowOutsideClick: true,
               containerRef: settings.missing ? unattached : container,
               disabled: settings.disabled,
-              ...(restore ? {restoreFocusOnCleanUp: true} : {returnFocusRef: second}),
+              returnFocusRef: second,
             }}
             overlayProps={{preventFocusOnClose: true}}
             renderAnchor={props => (
@@ -3182,40 +2577,19 @@ describe('AnchoredOverlay trap release', () => {
               </button>
             )}
           >
-            {attached ? null : <button type="button">Before</button>}
-            {settings.attached ? (
-              <div ref={container} key={settings.switched ? 'new' : 'old'}>
-                <button type="button">Inside</button>
-                <button type="button">Next</button>
-              </div>
-            ) : null}
+            <div ref={container} key={settings.switched ? 'new' : 'old'}>
+              <button type="button">Inside</button>
+            </div>
           </AnchoredOverlay>
         </BaseStyles>
       )
     }
 
-    function renderCustom(props: {restore?: boolean; attached?: boolean} = {}) {
+    function renderCustom() {
       let update: Update = () => {}
-      render(<Custom {...props} control={next => (update = next)} />)
+      render(<Custom control={next => (update = next)} />)
       return (settings: Partial<Settings>) => act(() => update(settings))
     }
-
-    async function releaseOutside() {
-      const outside = page.getByRole('textbox', {name: 'Outside'})
-      await userEvent.click(outside)
-      await expect.element(outside).toHaveFocus()
-      return outside
-    }
-
-    it('traps a container that attaches after opening', async () => {
-      const update = renderCustom({attached: false})
-      const before = page.getByRole('button', {name: 'Before'})
-      await expect.element(before).toHaveFocus()
-      update({attached: true})
-      const inside = page.getByRole('button', {name: 'Inside'})
-      await expect.element(inside).toBeInTheDocument()
-      await expect.poll(() => inside.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
-    })
 
     it('frees focus while the container ref is unattached and traps again once it is back', async () => {
       const update = renderCustom()
@@ -3233,57 +2607,14 @@ describe('AnchoredOverlay trap release', () => {
       await expect.element(inside).toHaveFocus()
     })
 
-    it('keeps keyboard focus in a container that attaches after opening', async () => {
-      const update = renderCustom({attached: false})
-      await expect.element(page.getByRole('button', {name: 'Before'})).toHaveFocus()
-      update({attached: true})
-      const inside = page.getByRole('button', {name: 'Inside'})
-      const next = page.getByRole('button', {name: 'Next'})
-      await expect.element(inside).toHaveFocus()
-      await userEvent.tab()
-      await expect.element(inside).toHaveFocus()
-      await userEvent.tab({shift: true})
-      await expect.element(inside).toHaveFocus()
-      await userEvent.keyboard('{ArrowDown}')
-      await expect.element(next).toHaveFocus()
-      await userEvent.tab()
-      await expect.element(next).toHaveFocus()
-      await userEvent.keyboard('{ArrowUp}')
-      await expect.element(inside).toHaveFocus()
-      act(() => page.getByRole('button', {name: 'Second'}).element().focus())
-      await expect.element(inside).toHaveFocus()
-    })
-
-    it('keeps keyboard focus in a replaced container', async () => {
-      const update = renderCustom()
-      const inside = page.getByRole('button', {name: 'Inside'})
-      await expect.element(inside).toHaveFocus()
-      update({switched: true})
-      await expect.element(inside).toHaveFocus()
-      await userEvent.tab()
-      await expect.element(inside).toHaveFocus()
-      await userEvent.tab({shift: true})
-      await expect.element(inside).toHaveFocus()
-    })
-
     it('keeps the release when the container is replaced as the trap is disabled', async () => {
       const update = renderCustom()
       await expect.element(page.getByRole('button', {name: 'Inside'})).toHaveFocus()
-      const outside = await releaseOutside()
+      const outside = page.getByRole('textbox', {name: 'Outside'})
+      await userEvent.click(outside)
+      await expect.element(outside).toHaveFocus()
       update({switched: true, disabled: true})
       await new Promise(requestAnimationFrame)
-      await expect.element(outside).toHaveFocus()
-    })
-
-    it('restores focus to the element focused before a replacement restarted the trap', async () => {
-      const update = renderCustom({restore: true})
-      const inside = page.getByRole('button', {name: 'Inside'})
-      await expect.element(inside).toHaveFocus()
-      const outside = await releaseOutside()
-      update({switched: true})
-      await expect.element(inside).toHaveFocus()
-      await userEvent.keyboard('{Escape}')
-      await expect.element(inside).not.toBeInTheDocument()
       await expect.element(outside).toHaveFocus()
     })
   })
@@ -3386,7 +2717,7 @@ describe('AnchoredOverlay trap release', () => {
 })
 
 describe('AnchoredOverlay targets and anchors that change before it measures or returns', () => {
-  function RemovedTarget({native, via = 'trap'}: {native: boolean; via?: 'trap' | 'overlay' | 'prevent'}) {
+  function RemovedTarget({native, via = 'trap'}: {native: boolean; via?: 'trap' | 'prevent'}) {
     const [open, setOpen] = useState(false)
     const [removed, setRemoved] = useState(false)
     const target = useRef<HTMLButtonElement>(null)
@@ -3404,7 +2735,7 @@ describe('AnchoredOverlay targets and anchors that change before it measures or 
             onClose={() => setOpen(false)}
             renderAs={native ? 'popover' : 'portal'}
             focusTrapSettings={via === 'trap' ? {returnFocusRef: target} : undefined}
-            overlayProps={via === 'trap' ? undefined : {returnFocusRef: target, preventFocusOnClose: via === 'prevent'}}
+            overlayProps={via === 'trap' ? undefined : {returnFocusRef: target, preventFocusOnClose: true}}
             renderAnchor={props => (
               <button type="button" {...props}>
                 Trigger
@@ -3423,8 +2754,6 @@ describe('AnchoredOverlay targets and anchors that change before it measures or 
   it.each([
     [false, 'trap'],
     [true, 'trap'],
-    [false, 'overlay'],
-    [true, 'overlay'],
     [false, 'prevent'],
     [true, 'prevent'],
   ] as const)('returns to the trigger when the return target was removed (native=%s, %s)', async (native, via) => {
@@ -3609,5 +2938,84 @@ describe('AnchoredOverlay targets and anchors that change before it measures or 
     )
     await expect.poll(() => positions.length).toBeGreaterThan(0)
     expect(positions[0]).toEqual([400, 328])
+  })
+})
+
+describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=%s)', native => {
+  function Example({trap, initiallyOpen = false}: {trap: 'initial target' | 'disabled'; initiallyOpen?: boolean}) {
+    const [open, setOpen] = useState(initiallyOpen)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAnchor={props => <Button {...props}>Anchor</Button>}
+            focusTrapSettings={trap === 'disabled' ? {disabled: true} : {initialFocusRef: second}}
+          >
+            <button type="button">First</button>
+            <button type="button" ref={second}>
+              Second
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  const focused = (trap: 'initial target' | 'disabled') => (trap === 'disabled' ? 'Anchor' : 'Second')
+
+  it.each(['initial target', 'disabled'] as const)('honors a trap with its %s when opened', async trap => {
+    render(<Example trap={trap} />)
+    await userEvent.click(page.getByRole('button', {name: 'Anchor', exact: true}))
+    await expect.element(page.getByRole('button', {name: 'First', exact: true})).toBeVisible()
+    await expect.element(page.getByRole('button', {name: focused(trap), exact: true})).toHaveFocus()
+  })
+
+  it.each(['initial target', 'disabled'] as const)('honors a trap with its %s when hydrated open', async trap => {
+    const container = document.createElement('div')
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(<Example trap={trap} initiallyOpen />)
+    } finally {
+      errors.mockRestore()
+    }
+    document.body.appendChild(container)
+    try {
+      container.querySelector('button')!.focus()
+      render(<Example trap={trap} initiallyOpen />, {container, hydrate: true})
+      await expect.element(page.getByRole('button', {name: 'First', exact: true})).toBeVisible()
+      await expect.element(page.getByRole('button', {name: focused(trap), exact: true})).toHaveFocus()
+    } finally {
+      container.remove()
+    }
+  })
+
+  it('keeps the keyboard in the panel when the initial target is disabled', async () => {
+    function DisabledTarget() {
+      const target = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              overlayProps={{visibility: 'visible'}}
+              focusTrapSettings={{initialFocusRef: target}}
+            >
+              <button type="button">First</button>
+              <button type="button" ref={target} disabled>
+                Second
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    render(<DisabledTarget />)
+    await expect.element(page.getByRole('button', {name: 'First', exact: true})).toHaveFocus()
   })
 })

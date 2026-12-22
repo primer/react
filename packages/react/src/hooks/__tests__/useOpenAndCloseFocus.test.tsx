@@ -1,4 +1,5 @@
 import {render} from '@testing-library/react'
+import {createPortal} from 'react-dom'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect} from 'vitest'
 import {createRef, useRef, useState, type RefObject} from 'react'
@@ -189,4 +190,96 @@ it('focuses a connected initialFocusRef when the container ref is not attached',
   render(<Opener />)
   await userEvent.click(page.getByRole('button', {name: 'Open'}))
   await expect.element(page.getByRole('textbox', {name: 'Search'})).toHaveFocus()
+})
+
+it('returns focus to an opener in another document whose ref clears on close', () => {
+  const frame = document.createElement('iframe')
+  document.body.appendChild(frame)
+  const returnFocusRef = createRef<HTMLButtonElement>()
+  function Panel() {
+    const containerRef = useRef<HTMLDivElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef})
+    return (
+      <div ref={containerRef}>
+        <button type="button">item</button>
+      </div>
+    )
+  }
+  const example = (open: boolean) => (
+    <>
+      {createPortal(
+        <button type="button" ref={open ? returnFocusRef : undefined}>
+          trigger
+        </button>,
+        frame.contentDocument!.body,
+      )}
+      {open ? <Panel /> : null}
+    </>
+  )
+  try {
+    const {rerender, unmount} = render(example(true))
+    expect(page.getByRole('button', {name: 'item', exact: true}).element()).toHaveFocus()
+    rerender(example(false))
+    expect(frame.contentDocument!.activeElement).toBe(frame.contentDocument!.querySelector('button'))
+    unmount()
+  } finally {
+    frame.remove()
+  }
+})
+
+it('keeps focus inside when the initial focus target changes while open', () => {
+  function Panel({target}: {target: 'first' | 'second'}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const returnFocusRef = useRef<HTMLButtonElement>(null)
+    const first = useRef<HTMLButtonElement>(null)
+    const second = useRef<HTMLButtonElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef, initialFocusRef: target === 'first' ? first : second})
+    return (
+      <div ref={containerRef}>
+        <button type="button" ref={first}>
+          first
+        </button>
+        <button type="button" ref={second}>
+          second
+        </button>
+      </div>
+    )
+  }
+  const {rerender} = render(<Panel target="first" />)
+  expect(page.getByRole('button', {name: 'first', exact: true}).element()).toHaveFocus()
+  rerender(<Panel target="second" />)
+  expect(page.getByRole('button', {name: 'first', exact: true}).element()).toHaveFocus()
+})
+
+it.each([
+  ['falls back to the first element when the initial target is disabled', true, 'First'],
+  ['keeps the initial target in a shadow root the trigger shares', false, 'Second'],
+] as const)('%s', (_, disabled, expected) => {
+  function Panel({root}: {root: ShadowRoot}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const target = useRef<HTMLButtonElement>(null)
+    const returnFocusRef = useRef({focus() {}} as HTMLElement)
+    useOpenAndCloseFocus({containerRef, initialFocusRef: target, returnFocusRef})
+    return createPortal(
+      <div ref={containerRef}>
+        <button type="button">First</button>
+        <button type="button" ref={target} disabled={disabled}>
+          Second
+        </button>
+      </div>,
+      root,
+    )
+  }
+  const host = document.createElement('div')
+  const root = host.attachShadow({mode: 'open'})
+  const trigger = root.appendChild(document.createElement('button'))
+  document.body.appendChild(host)
+  try {
+    trigger.focus()
+    const {unmount} = render(<Panel root={root} />)
+    expect(root.activeElement).toHaveTextContent(expected)
+    unmount()
+  } finally {
+    host.remove()
+  }
 })

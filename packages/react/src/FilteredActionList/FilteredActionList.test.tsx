@@ -114,15 +114,59 @@ describe('FilteredActionList', () => {
     )
   })
 
-  it('hydrates a skeleton that shows from the first render', async () => {
-    const ui = (
-      <FilteredActionList
-        items={items}
-        onFilterChange={() => {}}
-        loading
-        loadingType={FilteredActionListLoadingTypes.bodySkeleton}
-      />
-    )
+  it.each([
+    ['unscaled', undefined],
+    ['scaled', 'scale(0.9)'],
+  ])('keeps the skeleton at its starting size when larger text fills a content-sized list (%s)', (_, transform) => {
+    const root = document.documentElement
+    const fontSize = root.style.fontSize
+    // Rows grow with the root font size, so each one takes more height than the skeleton divides by.
+    root.style.fontSize = '24px'
+    try {
+      const props = {
+        items: [],
+        onFilterChange: vi.fn(),
+        loading: true,
+        loadingType: FilteredActionListLoadingTypes.bodySkeleton,
+      }
+      const ui = () => (
+        <div style={{transform}}>
+          <FilteredActionList {...props} />
+        </div>
+      )
+      const {rerender} = render(ui())
+      rerender(ui())
+      expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(3)
+    } finally {
+      root.style.fontSize = fontSize
+    }
+  })
+
+  it.each([
+    ['spinner', FilteredActionListLoadingTypes.bodySpinner, 'FilteredActionList.Spinner'],
+    ['skeleton', FilteredActionListLoadingTypes.bodySkeleton, 'FilteredActionList.Skeleton'],
+  ])('shows the %s in the first commit', (_, loadingType, component) => {
+    const loaderInCommit: boolean[] = []
+    function RecordCommit() {
+      const ref = React.useRef<HTMLDivElement>(null)
+      React.useLayoutEffect(() => {
+        loaderInCommit.push(ref.current!.querySelector(`[data-component="${component}"]`) !== null)
+      })
+      return (
+        <div ref={ref}>
+          <FilteredActionList items={[]} onFilterChange={() => {}} loading loadingType={loadingType} />
+        </div>
+      )
+    }
+    render(<RecordCommit />)
+    expect(loaderInCommit[0]).toBe(true)
+  })
+
+  it.each([
+    ['spinner', FilteredActionListLoadingTypes.bodySpinner, 'FilteredActionList.Spinner'],
+    ['skeleton', FilteredActionListLoadingTypes.bodySkeleton, 'FilteredActionList.Skeleton'],
+  ])('renders the %s on the server and hydrates it', (_, loadingType, component) => {
+    const ui = <FilteredActionList items={items} onFilterChange={() => {}} loading loadingType={loadingType} />
     const container = document.createElement('div')
     // The browser build of the server renderer warns about layout effects in React 18.
     const serverErrors = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -136,11 +180,13 @@ describe('FilteredActionList', () => {
     } finally {
       serverErrors.mockRestore()
     }
+    const loader = container.querySelector(`[data-component="${component}"]`)
+    expect(loader).not.toBeNull()
     document.body.appendChild(container)
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       render(ui, {container, hydrate: true})
-      await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
+      expect(container.querySelector(`[data-component="${component}"]`)).toBe(loader)
       expect(errors).not.toHaveBeenCalled()
     } finally {
       errors.mockRestore()

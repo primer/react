@@ -16,9 +16,6 @@ import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
-import {useCommittedElements} from '../internal/hooks/useCommittedElements'
-import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
-import {getFocusableChild, iterateFocusableElements} from '@primer/behaviors/utils'
 import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate} from '../hooks'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useId} from '../hooks/useId'
@@ -228,15 +225,6 @@ export const InternalAnchoredOverlay: React.FC<
     popoverId !== undefined ? (reactMajorVersion >= 19 ? {popoverTarget: popoverId} : {popovertarget: popoverId}) : {}
   // Reapply callback refs on parent renders, but not when only the panel's coordinates change.
   const forwardedRef = overlayProps?.ref
-  // The panel unmounts in the commit that closes it, so it reads that commit's focus targets from here.
-  const focusSettings = useRef<FocusSettings>({
-    focusTrapSettings: panelProps.focusTrapSettings,
-    overlayProps,
-    anchorRef,
-  })
-  useLayoutEffect(() => {
-    focusSettings.current = {focusTrapSettings: panelProps.focusTrapSettings, overlayProps, anchorRef}
-  })
 
   const onAnchorKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -290,20 +278,14 @@ export const InternalAnchoredOverlay: React.FC<
           anchorName={`--anchored-overlay-anchor-${generatedId.replaceAll(':', '_')}`}
           popoverId={popoverId}
           forwardedRef={typeof forwardedRef === 'function' ? node => forwardedRef(node) : forwardedRef}
-          focusSettings={focusSettings}
         />
       ) : null}
     </>
   )
 }
 
-type FocusSettings = Pick<AnchoredOverlayProps, 'focusTrapSettings' | 'overlayProps'> & {
-  anchorRef: React.RefObject<HTMLElement | null>
-}
-
 interface AnchoredOverlayPanelProps
   extends Omit<AnchoredOverlayProps, 'renderAnchor' | 'anchorId' | 'open' | 'onOpen' | 'renderAs'> {
-  focusSettings: React.MutableRefObject<FocusSettings>
   anchorRef: React.RefObject<HTMLElement | null>
   anchorName: string
   side: AnchorSide
@@ -319,7 +301,6 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   placement,
   popoverId,
   forwardedRef,
-  focusSettings,
   children,
   onClose,
   height,
@@ -508,12 +489,6 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     }
   }
 
-  // Where focus was before opening. An autofocused child, or showing a popover, can take it before effects run.
-  const [focusOnOpening] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
-  const focusBeforeOpening = useRef<Element | null>(null)
-  useLayoutEffect(() => {
-    focusBeforeOpening.current = focusOnOpening
-  }, [focusOnOpening])
   // A portal's refs can fire before its host is connected. Show the popover before focus effects run.
   const showConnectedPopover = () => {
     const panel = overlayRef.current
@@ -525,358 +500,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   })
 
   // A later sibling's ref may not have been attached yet in our layout effect, and an enclosing portal connects its
-  // host after it. This runs before the trap below takes focus.
-  useEffect(() => {
+  // host after it.
+  const finishAttaching = () => {
     if (!nativePosition.current) syncNativePosition()
     showConnectedPopover()
-  })
-
-  // The panel returns focus once, to the latest target. The trap's own return would use the settings it was enabled
-  // with, and a trap disabled while the panel waits for a position would move focus out on opening.
-  const parentTrapOwner = useContext(TrapOwnerContext)
-  const [parentSettled, setParentSettled] = useState(() => !parentTrapOwner?.waiting())
-  const trapEnabled = ready && !focusTrapSettings?.disabled && parentSettled
-  const trapActive = useRef(false)
-  // The outside mousedown that released the trap, unless a handler cancels it.
-  const releasedBy = useRef<Event | null>(null)
-  const restoreTarget = useRef<Element | null>(null)
-  const trapContainerRef = focusTrapSettings?.containerRef ?? overlayRef
-  // The trap follows the container element, not the ref object. Passing a new ref to the same element keeps the
-  // activation and its release; replacing the element starts a new one.
-  const latestTrapContainerRef = useRef(trapContainerRef)
-  // Set while a nested panel's trap runs, so the trap can't start over it until that one stops.
-  const deferred = useRef(false)
-  // Starting on a replaced container, or after a nested panel had focus, whose items the focus zone may have made
-  // untabbable.
-  const retarget = useRef(false)
-  const [trapElementRef] = useState<React.RefObject<HTMLElement | null>>(() => ({
-    get current() {
-      return deferred.current ? null : latestTrapContainerRef.current.current
-    },
-  }))
-  // Focus moved inside while the panel mounted, so its first activation restores to where focus was before.
-  const focusBeforeActivation = () => {
-    const focused = document.activeElement
-    const opening = focusBeforeOpening.current
-    focusBeforeOpening.current = null
-    const panel = overlayRef.current
-    return opening?.isConnected && panel?.contains(focused) && !panel.contains(opening) ? opening : focused
   }
-  // The element the trap last started on. Undefined until the trap has been enabled, null while it waits for one.
-  const trapElement = useRef<HTMLElement | null | undefined>(undefined)
-  const [trapGeneration, setTrapGeneration] = useState(0)
-  const [nestedTraps] = useState(() => new Set<NestedTrap>())
-  // Known after a commit. Until then a nested panel rendering with this one waits for it.
-  const containerMissing = useRef(false)
-  const nestedTrapRunning = () => [...nestedTraps].some(nested => nested.running())
-  // Only a trap this panel started. A container it shares can hold another panel's trap.
-  const ownTrapRunning = () => {
-    if (!trapEnabledRef.current || !(trapElement.current instanceof HTMLElement)) return false
-    const state = trapElementRef.current?.getAttribute('data-focus-trap')
-    return state === 'active' || state === 'suspended'
-  }
-  // Runs after every commit, since a ref doesn't rerender when its element changes. It only updates on a replacement.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    latestTrapContainerRef.current = trapContainerRef
-    const element = trapContainerRef.current
-    containerMissing.current = !(element instanceof HTMLElement)
-    // A disabled trap ends any deferral, so its next activation records where focus was.
-    if (!trapEnabled) deferred.current = false
-    if (!(element instanceof HTMLElement)) {
-      if (!trapEnabled) return
-      // A running trap stops so focus is free, and starts again once a container attaches.
-      if (trapElement.current) setTrapGeneration(generation => generation + 1)
-      // An ancestor's ref attaches after this effect, before the trap starts. Keep the focus it would restore.
-      else if (!trapActive.current && trapElement.current === undefined) restoreTarget.current = focusBeforeActivation()
-      trapElement.current = null
-      return
-    }
-    if (!trapEnabled) return
-    // A container that attaches, is replaced or enabled again while a nested panel's trap runs waits for it to stop,
-    // keeping that panel in control. The nested panel's stop starts it.
-    if (nestedTrapRunning() && (trapElement.current !== element || !trapActive.current)) {
-      if (trapActive.current && trapElement.current && releasedBy.current && !releasedBy.current.defaultPrevented) {
-        restoreTarget.current = document.activeElement
-      } else if (!trapActive.current && !deferred.current) restoreTarget.current = focusBeforeActivation()
-      releasedBy.current = null
-      deferred.current = true
-      retarget.current = true
-      trapElement.current = null
-      return
-    }
-    deferred.current = false
-    // Before the panel takes focus, like the trap's own record. The trap only starts with an attached container.
-    if (!trapActive.current) {
-      trapActive.current = true
-      releasedBy.current = null
-      restoreTarget.current = focusBeforeActivation()
-      if (trapElement.current === null) setTrapGeneration(generation => generation + 1)
-    } else if (trapElement.current !== element) {
-      // A new activation. After a release, it restores to where focus went instead.
-      if (releasedBy.current && !releasedBy.current.defaultPrevented) restoreTarget.current = document.activeElement
-      releasedBy.current = null
-      retarget.current = true
-      setTrapGeneration(generation => generation + 1)
-    }
-    trapElement.current = element
-  })
-  const committedElement = useCommittedElements(() => {
-    const {focusTrapSettings: trap, overlayProps: overlay, anchorRef: anchor} = focusSettings.current
-    return [trap?.returnFocusRef, overlay?.returnFocusRef, anchor]
-  })
-  const trapReturnTarget = () => {
-    const trap = focusSettings.current.focusTrapSettings
-    if (!trapActive.current || (releasedBy.current && !releasedBy.current.defaultPrevented)) return
-    const returnTarget = committedElement(trap?.returnFocusRef)
-    if (returnTarget) return returnTarget
-    const restore = restoreTarget.current
-    if (trap?.restoreFocusOnCleanUp && restore instanceof HTMLElement && restore.isConnected) return restore
-  }
-
-  // On close, once. Overlay leaves this to the panel.
-  const restoredOnClose = useRef(false)
-  const restoreOnClose = () => {
-    if (restoredOnClose.current) return
-    restoredOnClose.current = true
-    const {overlayProps: overlay, anchorRef: latestAnchorRef} = focusSettings.current
-    const target =
-      trapReturnTarget() ??
-      (overlay?.preventFocusOnClose
-        ? null
-        : (committedElement(overlay?.returnFocusRef) ?? committedElement(latestAnchorRef)))
-    target?.focus()
-  }
-  // Before the trap stops when its container has left the document: stopping it resumes an enclosing trap, which
-  // would otherwise take focus while it is outside. A container that stays would keep focus, so that waits.
-  useEffect(() => {
-    // Re-armed on each setup, since StrictMode runs a simulated cleanup first.
-    restoredOnClose.current = false
-    return () => {
-      if (!trapElement.current?.isConnected) restoreOnClose()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useFocusZone({
-    containerRef: overlayRef,
-    ...focusZoneSettings,
-    disabled: !ready || focusZoneSettings?.disabled,
-  })
-  // The trap reads the target as it starts. A new ref object doesn't restart it, which would put it over a nested
-  // panel's trap.
-  // The overlay's target only when it focuses it, unless the trap names its own.
-  const initialFocusTarget =
-    focusTrapSettings?.initialFocusRef ?? (overlayProps?.preventFocusOnOpen ? undefined : overlayProps?.initialFocusRef)
-  const latestInitialFocusRef = useRef(initialFocusTarget)
-  useLayoutEffect(() => {
-    latestInitialFocusRef.current = initialFocusTarget
-  })
-  const [trapInitialFocusRef] = useState<React.RefObject<HTMLElement | null>>(() => ({
-    get current() {
-      return latestInitialFocusRef.current?.current ?? null
-    },
-  }))
-  const rovingZone = !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus
-  // A zone limited to tabbable elements doesn't show which ones it manages once it has made them untabbable.
-  const retargetZone = rovingZone && !focusZoneSettings?.onlyTabbable
-  const zoneFilter = focusZoneSettings?.focusableElementFilter
-  const zoneRoot = focusZoneSettings?.containerRef ?? overlayRef
-  // The focus zone keeps one current element, so a container that replaced it, or that a nested panel's focus left, may
-  // have no tabbable item for the trap to focus. Give it the zone's first, as the zone would. Runs before the trap
-  // starts.
-  useEffect(() => {
-    const element = trapElementRef.current
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Prepares the trap's start.
-    if (!trapEnabled || !retargetZone || !retarget.current || !(element instanceof HTMLElement)) return
-    retarget.current = false
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Only items the zone manages.
-    if (zoneRoot.current?.contains(element) && !getFocusableChild(element)) {
-      const items = [...iterateFocusableElements(element, {strict: true})]
-      // Only an item the zone manages.
-      items.find(item => zoneFilter?.(item) ?? true)?.setAttribute('tabindex', '0')
-    }
-  }, [trapGeneration, trapEnabled, retargetZone, zoneFilter, zoneRoot, trapElementRef])
-  useFocusTrap(
-    {
-      containerRef: trapElementRef,
-      initialFocusRef: trapInitialFocusRef,
-      allowOutsideClick: focusTrapSettings?.allowOutsideClick,
-      disabled: !trapEnabled,
-    },
-    [trapGeneration],
-  )
-  // The trap's settings when it last ran. It ran this commit when they changed, starting on the attached container.
-  const trapRun = useRef<unknown[] | null>(null)
-  const settled = useRef(false)
-  const restartUnderEnclosingTrap = () => {
-    const generation = trapGeneration
-    queueMicrotask(() => {
-      const element = trapElementRef.current
-      const active = document.querySelector('[data-focus-trap="active"]')
-      const enclosed =
-        element?.getAttribute('data-focus-trap') === 'suspended' &&
-        active &&
-        !element.contains(active) &&
-        trapOwner.anchors().some(anchor => anchor && active.contains(anchor))
-      if (enclosed && trapEnabledRef.current) {
-        setTrapGeneration(current => (current === generation ? current + 1 : current))
-        return
-      }
-      settled.current = true
-      for (const nested of trapOwner.nested) nested.start()
-    })
-  }
-  const trapEnabledRef = useRef(trapEnabled)
-  // Includes a trap that waits for a position or for its own parent, but not a panel its owner hides.
-  const wantsTrapNow = !focusTrapSettings?.disabled && overlayProps?.visibility !== 'hidden'
-  const wantsTrap = useRef(wantsTrapNow)
-  useLayoutEffect(() => {
-    trapEnabledRef.current = trapEnabled
-    wantsTrap.current = wantsTrapNow
-  })
-  const parentOwnerRef = useRef(parentTrapOwner)
-  const trapRunning = useRef(false)
-  // A trap that stops while the panel stays open, after a commit or an outside click releases it, lets a parent that
-  // waited for it start.
-  const noteTrapStop = () => {
-    const running = ownTrapRunning()
-    if (!running && trapRunning.current) parentOwnerRef.current?.recheck()
-    trapRunning.current = running
-  }
-  useLayoutEffect(() => {
-    parentOwnerRef.current = parentTrapOwner
-  })
-  const [trapOwner] = useState<TrapOwner>(() => ({
-    // Only a trap that can start holds its nested panels back. A missing container doesn't.
-    waiting: () => wantsTrap.current && !settled.current && !containerMissing.current,
-    nested: nestedTraps,
-    anchors: () => [focusSettings.current.anchorRef.current, ...(parentOwnerRef.current?.anchors() ?? [])],
-    running: () => ownTrapRunning() || nestedTrapRunning(),
-    // The last nested trap stopped. Start this one if it waited for that. A panel whose own trap doesn't run, disabled
-    // or without its container, passes it on.
-    recheck: () => {
-      if (nestedTrapRunning()) return
-      const element = latestTrapContainerRef.current.current
-      if (trapEnabledRef.current && trapElement.current === null && element instanceof HTMLElement) {
-        deferred.current = false
-        trapElement.current = element
-        // The outside click that stopped the nested trap released this one too, as it would a running trap.
-        if (releasedBy.current && !releasedBy.current.defaultPrevented) {
-          parentOwnerRef.current?.recheck()
-          return
-        }
-        trapActive.current = true
-        releasedBy.current = null
-        setTrapGeneration(generation => generation + 1)
-      } else if (!ownTrapRunning()) parentOwnerRef.current?.recheck()
-    },
-  }))
-  // Declared after the trap, so on unmount it stops before the parent checks again.
-  useEffect(() => {
-    if (!parentTrapOwner) return
-    const nested: NestedTrap = {
-      start: () => setParentSettled(true),
-      running: trapOwner.running,
-    }
-    parentTrapOwner.nested.add(nested)
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription -- A one-time signal.
-    if (!parentTrapOwner.waiting()) nested.start()
-    return () => {
-      parentTrapOwner.nested.delete(nested)
-      parentTrapOwner.recheck()
-    }
-  }, [parentTrapOwner, trapOwner])
-  // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. If the trap
-  // just ran, it has started on it, so record that. Otherwise start it, once. Another owner's trap doesn't count.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
-  useEffect(() => {
-    const run = [trapGeneration, trapEnabled]
-    const started = !trapRun.current || run.some((value, index) => value !== trapRun.current![index])
-    trapRun.current = run
-    const element = latestTrapContainerRef.current.current
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Releases nested panels.
-    if (!trapOwner.waiting()) for (const nested of trapOwner.nested) nested.start()
-    noteTrapStop()
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
-    if (started && trapEnabled && element instanceof HTMLElement) {
-      // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends
-      // it. Once those effects have run, start this one again so it stays on top. The panel may be portaled, so the
-      // trap encloses it when it contains its anchor or a parent panel's. A sibling or nested trap that started later
-      // stays active.
-      restartUnderEnclosingTrap()
-    }
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
-    if (!trapEnabled || trapElement.current !== null || !(element instanceof HTMLElement)) return
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Waits for a nested panel's trap.
-    if (nestedTrapRunning()) return
-    if (!trapActive.current) {
-      trapActive.current = true
-      releasedBy.current = null
-    } else {
-      if (releasedBy.current && !releasedBy.current.defaultPrevented) restoreTarget.current = document.activeElement
-      releasedBy.current = null
-    }
-    trapElement.current = element
-    const wasDeferred = deferred.current
-    deferred.current = false
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Starts the trap it missed.
-    if (!started || wasDeferred) setTrapGeneration(generation => generation + 1)
-  })
-  // Only an activation as the panel opens uses the focus from before. A later one restores to where focus is then.
-  useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Ends the opening.
-    if (ready) focusBeforeOpening.current = null
-  }, [ready])
-  // A trap that starts on content added after opening can focus it before the focus zone registers it. The zone then
-  // resets its own current element to tabindex -1, leaving the trap without a tabbable target.
-  const rovingTrap = trapEnabled && !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus
-  useEffect(() => {
-    const focused = document.activeElement
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
-    if (!trapGeneration || !rovingTrap || !(focused instanceof HTMLElement)) return
-    if (!latestTrapContainerRef.current.current?.contains(focused) || focused.getAttribute('tabindex') === '-1') return
-    queueMicrotask(() => {
-      if (document.activeElement === focused && focused.getAttribute('tabindex') === '-1') {
-        focused.setAttribute('tabindex', '0')
-      }
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only when the trap starts on a new container.
-  }, [trapGeneration])
-  // An allowed outside click releases the active trap, whoever handles it, unless the overlay ignores or cancels it.
-  useOnOutsideClick({
-    containerRef: trapContainerRef as React.RefObject<HTMLDivElement | null>,
-    onClickOutside: event => {
-      // After every handler, including the trap's own release.
-      queueMicrotask(noteTrapStop)
-      const {focusTrapSettings: trap, overlayProps: overlay, anchorRef: anchor} = focusSettings.current
-      if (!trapActive.current || !trap?.allowOutsideClick) return
-      const ignored = overlay?.ignoreClickRefs ?? [anchor]
-      if (ignored.some(({current}) => current?.contains(event.target as Node))) return
-      // Other handlers can still cancel it, so read it once they have run.
-      if (!releasedBy.current || releasedBy.current.defaultPrevented) releasedBy.current = event
-    },
-  })
-
-  // After the trap stops, for a container that is still in the document.
-  useEffect(
-    () => () => restoreOnClose(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
-
-  // Each stop ends the activation. Stopping it while open returns focus, as the trap does, unless the panel only
-  // waits for a position. Runs after the trap stops.
-  useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Mirrors the trap's disable.
-    if (trapEnabled || !trapActive.current) return
-    const target = focusTrapSettings?.disabled || overlayProps?.visibility === 'hidden' ? trapReturnTarget() : undefined
-    trapActive.current = false
-    trapElement.current = undefined
-    restoreTarget.current = null
-    target?.focus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trapEnabled])
 
   const showXIcon = onClose && variant.narrow === 'fullscreen' && displayCloseButton
   const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']
@@ -889,74 +517,121 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     ...restOverlayProps
   } = overlayProps || {}
 
-  return (
-    <Overlay
-      returnFocusRef={anchorRef}
-      onClickOutside={onClickOutside}
-      ignoreClickRefs={[anchorRef]}
-      onEscape={onEscape}
-      role="none"
-      visibility={visibility}
-      // A trap's own target supersedes the overlay's.
-      preventFocusOnOpen={overlayPreventsFocus || (!!focusTrapSettings?.initialFocusRef && !focusTrapSettings.disabled)}
-      height={height}
-      width={width}
-      top={position?.top}
-      left={position?.left}
-      responsiveVariant={variant.narrow === 'fullscreen' ? 'fullscreen' : undefined}
-      anchorSide={shownUnanchored ? undefined : position?.anchorSide}
-      className={clsx(className, overlayClassName, cssAnchorPositioning ? classes.AnchoredOverlay : undefined)}
-      preventOverflow={preventOverflow}
-      data-component="AnchoredOverlay"
-      _PrivateDisablePortal={_PrivateDisablePortal}
-      {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
-      {...restOverlayProps}
-      {...(shouldRenderAsPopover ? {id: popoverId} : {})}
-      preventFocusOnClose
-      ref={mergedOverlayRef}
-      data-anchor-position={cssAnchorPositioning}
-      data-side={cssAnchorPositioning ? side : position?.anchorSide}
-    >
-      {showXIcon ? (
-        <div className={classes.ResponsiveCloseButtonContainer}>
-          <IconButton
-            {...(closeButtonProps as IconButtonProps)}
-            data-component="AnchoredOverlay.CloseButton"
-            type="button"
-            variant="invisible"
-            icon={XIcon}
-            {...(XButtonAriaLabelledBy
-              ? {'aria-labelledby': XButtonAriaLabelledBy, 'aria-label': undefined}
-              : {'aria-label': XButtonAriaLabel ?? 'Close', 'aria-labelledby': undefined})}
-            className={clsx(classes.ResponsiveCloseButton, closeButtonProps.className)}
-            onClick={() => {
-              onClose('close')
-            }}
-          />
-        </div>
-      ) : null}
+  const getParentAnchors = useContext(PanelAnchorsContext)
+  const getAnchors = useCallback(() => [anchorRef.current, ...getParentAnchors()], [anchorRef, getParentAnchors])
 
-      <TrapOwnerContext.Provider value={trapOwner}>{children}</TrapOwnerContext.Provider>
-    </Overlay>
+  return (
+    <>
+      <PassiveEffect effect={finishAttaching} />
+      <Overlay
+        returnFocusRef={anchorRef}
+        onClickOutside={onClickOutside}
+        ignoreClickRefs={[anchorRef]}
+        onEscape={onEscape}
+        role="none"
+        visibility={visibility}
+        // A hidden panel can't take focus. With the trap disabled, only a target the overlay names does.
+        preventFocusOnOpen={
+          !ready || (overlayPreventsFocus ?? (focusTrapSettings?.disabled && !overlayProps?.initialFocusRef))
+        }
+        height={height}
+        width={width}
+        top={position?.top}
+        left={position?.left}
+        responsiveVariant={variant.narrow === 'fullscreen' ? 'fullscreen' : undefined}
+        anchorSide={shownUnanchored ? undefined : position?.anchorSide}
+        className={clsx(className, overlayClassName, cssAnchorPositioning ? classes.AnchoredOverlay : undefined)}
+        preventOverflow={preventOverflow}
+        data-component="AnchoredOverlay"
+        _PrivateDisablePortal={_PrivateDisablePortal}
+        {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
+        {...restOverlayProps}
+        // A running trap's own target supersedes the overlay's.
+        initialFocusRef={
+          (focusTrapSettings?.disabled ? undefined : focusTrapSettings?.initialFocusRef) ??
+          overlayProps?.initialFocusRef
+        }
+        {...(shouldRenderAsPopover ? {id: popoverId} : {})}
+        ref={mergedOverlayRef}
+        data-anchor-position={cssAnchorPositioning}
+        data-side={cssAnchorPositioning ? side : position?.anchorSide}
+      >
+        {showXIcon ? (
+          <div className={classes.ResponsiveCloseButtonContainer}>
+            <IconButton
+              {...(closeButtonProps as IconButtonProps)}
+              data-component="AnchoredOverlay.CloseButton"
+              type="button"
+              variant="invisible"
+              icon={XIcon}
+              {...(XButtonAriaLabelledBy
+                ? {'aria-labelledby': XButtonAriaLabelledBy, 'aria-label': undefined}
+                : {'aria-label': XButtonAriaLabel ?? 'Close', 'aria-labelledby': undefined})}
+              className={clsx(classes.ResponsiveCloseButton, closeButtonProps.className)}
+              onClick={() => {
+                onClose('close')
+              }}
+            />
+          </div>
+        ) : null}
+
+        <PanelAnchorsContext.Provider value={getAnchors}>{children}</PanelAnchorsContext.Provider>
+      </Overlay>
+      {ready ? (
+        <PanelFocus
+          overlayRef={overlayRef}
+          getAnchors={getAnchors}
+          initialFocusRef={overlayPreventsFocus ? undefined : overlayProps?.initialFocusRef}
+          focusTrapSettings={focusTrapSettings}
+          focusZoneSettings={focusZoneSettings}
+        />
+      ) : null}
+    </>
   )
 }
 
-// The panel whose content renders an overlay. A nested panel starts its trap once this one has settled on top of any
-// enclosing trap that mounted with it, so the deepest is active and each one resumes in order as they close.
-type TrapOwner = {
-  waiting: () => boolean
-  nested: Set<NestedTrap>
-  // Its anchor and its parents', outermost last. Each panel may be portaled, so a trap encloses it through any of them.
-  anchors: () => Array<HTMLElement | null>
-  // Its own trap, or one nested further in, through panels without a trap.
-  running: () => boolean
-  recheck: () => void
+// Rendered before the Overlay, so a popover attached late is shown before the Overlay and its trap focus into it.
+function PassiveEffect({effect}: {effect: () => void}) {
+  useEffect(effect)
+  return null
 }
-type NestedTrap = {
-  start: () => void
-  running: () => boolean
+
+// The anchors of a panel and its parents. Each panel may be portaled, so a trap encloses it through any of them.
+const PanelAnchorsContext = createContext<() => Array<HTMLElement | null>>(() => [])
+
+interface PanelFocusProps {
+  overlayRef: React.RefObject<HTMLElement | null>
+  getAnchors: () => Array<HTMLElement | null>
+  initialFocusRef?: React.RefObject<HTMLElement | null>
+  focusTrapSettings?: Partial<FocusTrapHookSettings>
+  focusZoneSettings?: Partial<FocusZoneHookSettings>
 }
-const TrapOwnerContext = createContext<TrapOwner | null>(null)
+
+// Rendered after the Overlay, so the trap's effects follow the Overlay's own focus handling on open and on close.
+function PanelFocus({overlayRef, getAnchors, initialFocusRef, focusTrapSettings, focusZoneSettings}: PanelFocusProps) {
+  useFocusZone({containerRef: overlayRef, ...focusZoneSettings})
+  const [restarted, setRestarted] = useState(false)
+  useFocusTrap(
+    {
+      containerRef: overlayRef,
+      ...focusTrapSettings,
+      initialFocusRef: focusTrapSettings?.initialFocusRef ?? initialFocusRef,
+    },
+    [restarted],
+  )
+  // An enclosing trap that mounts in the same commit, such as an open Dialog, starts after this one and suspends it.
+  // Start this one again once those effects have run. A sibling or nested trap that started later stays on top.
+  useEffect(() => {
+    queueMicrotask(() => {
+      const active = document.querySelector('[data-focus-trap="active"]')
+      if (overlayRef.current?.getAttribute('data-focus-trap') !== 'suspended' || !active) return
+      if (!overlayRef.current.contains(active) && getAnchors().some(anchor => anchor && active.contains(anchor))) {
+        setRestarted(true)
+      }
+    })
+  }, [overlayRef, getAnchors])
+  return null
+}
 
 function getResolvedAnchorSide(anchor: DOMRect, overlay: DOMRect): AnchorSide | undefined {
   if (!anchor.width || !anchor.height || !overlay.width || !overlay.height) return

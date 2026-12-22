@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-Overlay, AnchoredOverlay and useOpenAndCloseFocus: Return focus to the latest return target only on close, and focus a connected `initialFocusRef` even when the container is not attached.
+Overlay and useOpenAndCloseFocus: Return focus only on close, to the latest return target. Changing focus settings while open no longer moves focus out of the overlay or within it.

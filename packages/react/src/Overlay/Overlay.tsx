@@ -249,7 +249,7 @@ const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
       ignoreClickRefs,
       onClickOutside,
       initialFocusRef,
-      preventFocusOnOpen: preventFocusOnOpen || visibility === 'hidden' || !isClientRender,
+      preventFocusOnOpen: preventFocusOnOpen || !isClientRender,
       preventFocusOnClose,
     })
 
