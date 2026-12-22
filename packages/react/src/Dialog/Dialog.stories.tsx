@@ -1,5 +1,6 @@
 import preview from '../../.storybook/preview'
-import {useState, useRef, useCallback} from 'react'
+import {action} from 'storybook/actions'
+import {useState, useRef, useCallback, useId} from 'react'
 import {Button} from '../Button'
 import Text from '../Text'
 import type {DialogProps} from './Dialog'
@@ -97,6 +98,43 @@ export const Default = meta.story({
                 Hello world
               </Dialog>
             )}
+          </Dialog>
+        )}
+      </>
+    )
+  },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Show dialog'}))
+  },
+})
+
+export const DefaultWithParts = meta.story({
+  name: 'Default (With Parts)',
+  render: () => {
+    const [isOpen, setIsOpen] = useState(false)
+    const onClose = useCallback(() => setIsOpen(false), [])
+    const subtitleId = useId()
+    return (
+      <>
+        <Button onClick={() => setIsOpen(true)}>Show dialog</Button>
+        {isOpen && (
+          <Dialog onClose={onClose} aria-describedby={subtitleId}>
+            <Dialog.Header className={classes.PartsHeader}>
+              <div className={classes.PartsHeaderText}>
+                <Dialog.Title>Rename repository</Dialog.Title>
+                <Dialog.Subtitle id={subtitleId}>Links to the old name redirect to the new one.</Dialog.Subtitle>
+              </div>
+              <Dialog.CloseButton onClose={onClose} />
+            </Dialog.Header>
+            <Dialog.Body>{lipsum}</Dialog.Body>
+            <Dialog.Footer>
+              <Dialog.Buttons
+                buttons={[
+                  {buttonType: 'default', content: 'Cancel', onClick: onClose},
+                  {buttonType: 'primary', content: 'Rename', onClick: action('Rename')},
+                ]}
+              />
+            </Dialog.Footer>
           </Dialog>
         )}
       </>
