@@ -334,15 +334,24 @@ export function FilteredActionList({
   const measureBodyLoader = () => {
     const body = scrollContainerRef.current
     if (!sizesBodyLoader || !body) return
-    // A body sized to the skeleton would shrink it on every measurement, so keep the height it started with.
-    // Offset heights ignore transforms like the computed padding does, e.g. in a Dialog that scales as it opens.
-    // They are rounded, and WebKit rounds them by up to 1.4px in total under CSS zoom.
+    // A body sized to the skeleton would resize it on every measurement, so keep the height it started with.
+    // The skeleton's padding is even, so the gaps around its rows match when nothing else sizes the body. Their
+    // ratio holds under transforms and CSS zoom, which rounded offset heights don't.
     const skeleton = body.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')
     const rows = skeleton?.firstElementChild as HTMLElement | null | undefined
     if (skeleton && rows) {
-      const {paddingTop, paddingBottom} = getComputedStyle(skeleton)
-      const contentHeight = rows.offsetHeight + parseFloat(paddingTop) + parseFloat(paddingBottom)
-      if (Math.abs(skeleton.offsetHeight - contentHeight) <= 2) return
+      const outer = skeleton.getBoundingClientRect()
+      // Scaled to almost nothing, e.g. at the start of an opening animation, the gaps are lost to rounding.
+      if (outer.height * 10 < skeleton.offsetHeight) {
+        const {paddingTop, paddingBottom} = getComputedStyle(skeleton)
+        const contentHeight = rows.offsetHeight + parseFloat(paddingTop) + parseFloat(paddingBottom)
+        if (Math.abs(skeleton.offsetHeight - contentHeight) <= 2) return
+      } else {
+        const inner = rows.getBoundingClientRect()
+        const gapAbove = inner.top - outer.top
+        const gapBelow = outer.bottom - inner.bottom
+        if (Math.abs(gapBelow - gapAbove) <= gapAbove / 8) return
+      }
     }
     setBodyLoaderHeight(body.clientHeight)
   }

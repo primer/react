@@ -117,6 +117,7 @@ describe('FilteredActionList', () => {
   it.each([
     ['unscaled', undefined],
     ['scaled', 'scale(0.9)'],
+    ['scaled to almost nothing', 'scale(0.005)'],
   ])('keeps the skeleton at its starting size when larger text fills a content-sized list (%s)', (_, transform) => {
     const root = document.documentElement
     const fontSize = root.style.fontSize
@@ -141,6 +142,25 @@ describe('FilteredActionList', () => {
       root.style.fontSize = fontSize
     }
   })
+
+  it.each([['none'], ['scale(0.9)'], ['scale(0)']])(
+    'fills a fixed height that mounts with transform: %s',
+    transform => {
+      render(
+        <div style={{display: 'flex', height: 400, transform}}>
+          <FilteredActionList
+            items={[]}
+            onFilterChange={() => {}}
+            loading
+            loadingType={FilteredActionListLoadingTypes.bodySkeleton}
+          />
+        </div>,
+      )
+      expect(document.querySelector('[data-testid="filtered-action-list-skeleton"]')!.children.length).toBeGreaterThan(
+        10,
+      )
+    },
+  )
 
   it.each([
     ['spinner', FilteredActionListLoadingTypes.bodySpinner, 'FilteredActionList.Spinner'],
