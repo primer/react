@@ -3004,9 +3004,12 @@ describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=
     }
   })
 
-  it('focuses the item a nested focus zone chooses when opened', async () => {
+  it.each([
+    {when: 'when opened', initiallyOpen: false},
+    {when: 'when open on mount', initiallyOpen: true},
+  ])('focuses the item a nested focus zone chooses $when', async ({initiallyOpen}) => {
     function NestedZone() {
-      const [open, setOpen] = useState(false)
+      const [open, setOpen] = useState(initiallyOpen)
       const group = useRef<HTMLDivElement>(null)
       return (
         <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
@@ -3035,8 +3038,38 @@ describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=
       )
     }
     render(<NestedZone />)
-    await userEvent.click(page.getByRole('button', {name: 'Anchor', exact: true}))
+    if (!initiallyOpen) await userEvent.click(page.getByRole('button', {name: 'Anchor', exact: true}))
     await expect.element(page.getByRole('radio', {name: 'Bookmark'})).toHaveFocus()
+  })
+
+  it.each([
+    {content: 'the first tabbable element', disabled: false, focused: 'button'},
+    {content: 'an untabbable element when nothing is tabbable', disabled: true, focused: 'heading'},
+  ] as const)('focuses $content when opened without a target', async ({disabled, focused}) => {
+    function UntabbableHeading() {
+      const [open, setOpen] = useState(false)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <AnchoredOverlay
+              open={open}
+              onOpen={() => setOpen(true)}
+              onClose={() => setOpen(false)}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              focusZoneSettings={{disabled: true}}
+            >
+              <h2 tabIndex={-1}>Item</h2>
+              <button type="button" disabled={disabled}>
+                Item
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    render(<UntabbableHeading />)
+    await userEvent.click(page.getByRole('button', {name: 'Anchor', exact: true}))
+    await expect.element(page.getByRole(focused, {name: 'Item'})).toHaveFocus()
   })
 
   it('leaves focus outside when the trap is disabled while open', async () => {
@@ -3164,7 +3197,8 @@ describe('AnchoredOverlay anchor removed by its consumer', () => {
 })
 
 describe('AnchoredOverlay nested popovers', () => {
-  function NestedPopovers({initiallyOpen = false}: {initiallyOpen?: boolean}) {
+  type Portaled = 'both' | 'inner' | 'outer' | 'neither'
+  function NestedPopovers({initiallyOpen, portaled}: {initiallyOpen: boolean; portaled: Portaled}) {
     const [open, setOpen] = useState(initiallyOpen)
     return (
       <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
@@ -3174,13 +3208,17 @@ describe('AnchoredOverlay nested popovers', () => {
               open={open}
               onOpen={() => setOpen(true)}
               renderAs="popover"
-              overlayProps={{_PrivateDisablePortal: true}}
+              overlayProps={{_PrivateDisablePortal: portaled === 'inner' || portaled === 'neither'}}
               renderAnchor={props => <Button {...props}>Outer anchor</Button>}
             >
               <AnchoredOverlay
                 open={open}
                 renderAs="popover"
-                overlayProps={{_PrivateDisablePortal: true, role: 'dialog', 'aria-label': 'Inner'}}
+                overlayProps={{
+                  _PrivateDisablePortal: portaled === 'outer' || portaled === 'neither',
+                  role: 'dialog',
+                  'aria-label': 'Inner',
+                }}
                 renderAnchor={props => <Button {...props}>Inner anchor</Button>}
               >
                 <button type="button">Item</button>
@@ -3192,12 +3230,16 @@ describe('AnchoredOverlay nested popovers', () => {
     )
   }
 
-  it.each([
-    {when: 'after a click', initiallyOpen: false, strict: false},
-    {when: 'on mount', initiallyOpen: true, strict: false},
-    {when: 'on mount in StrictMode', initiallyOpen: true, strict: true},
-  ])('anchors a popover that opens with its parent $when', async ({initiallyOpen, strict}) => {
-    const ui = <NestedPopovers initiallyOpen={initiallyOpen} />
+  it.each(
+    (['both', 'inner', 'outer', 'neither'] as const).flatMap(portaled => [
+      {portaled, when: 'after a click', initiallyOpen: false, strict: false},
+      {portaled, when: 'after a click in StrictMode', initiallyOpen: false, strict: true},
+      {portaled, when: 'on mount', initiallyOpen: true, strict: false},
+      {portaled, when: 'on mount in StrictMode', initiallyOpen: true, strict: true},
+    ]),
+  )('anchors a popover that opens with its parent $when ($portaled portaled)', async options => {
+    const {portaled, initiallyOpen, strict} = options
+    const ui = <NestedPopovers initiallyOpen={initiallyOpen} portaled={portaled} />
     render(strict ? <StrictMode>{ui}</StrictMode> : ui)
     if (!initiallyOpen) await userEvent.click(page.getByRole('button', {name: 'Outer anchor'}))
 
