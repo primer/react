@@ -48,6 +48,19 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     expect(info.subComponents?.SubComponent2.props.baz).toMatchObject({name: 'baz', type: 'number', required: true})
   })
 
+  it('extracts props for a standalone compound part without the parent props', () => {
+    const info = parseTypeInfo(FIXTURE_PATH, 'NestedComponent.SubComponent')
+    expect(info.componentName).toBe('NestedComponent.SubComponent')
+    expect(info.props.foo).toMatchObject({name: 'foo', type: 'string', required: true})
+    expect(info.props).not.toHaveProperty('bar')
+  })
+
+  it('rejects a nonexistent compound part', () => {
+    expect(() => parseTypeInfo(FIXTURE_PATH, 'NestedComponent.Missing')).toThrow(
+      'Component NestedComponent.Missing not found',
+    )
+  })
+
   describe('prop types', () => {
     const info = parseTypeInfo(FIXTURE_PATH, 'DeclaredTypes')
     const typeOf = (name: string) => info.props[name]?.type
@@ -86,6 +99,25 @@ describe('getPropTypeForComponent', {timeout: 30_000}, () => {
     it('derives the default element of a polymorphic `as`', () => {
       expect(info.subComponents?.Polymorphic.props.as?.defaultValue).toBe('"div"')
       expect(info.subComponents?.ConditionalPolymorphic.props.as?.defaultValue).toBe('"section"')
+    })
+
+    it('keeps accepted props when another overload forbids them', () => {
+      const props = info.subComponents?.Overloaded.props
+      expect(props?.as).toMatchObject({type: 'React.ElementType', required: false})
+      expect(props?.render).toMatchObject({type: 'React.ReactElement', required: false})
+    })
+
+    it('requires a prop only when every overload requires it', () => {
+      const props = info.subComponents?.OptionalOverload.props
+      expect(props?.label).toMatchObject({type: 'string', required: false})
+      expect(props?.title).toMatchObject({type: 'string', required: true})
+    })
+
+    it('ignores never constraints from mutually exclusive union branches', () => {
+      expect(info.subComponents?.ExclusivePolymorphic.props.as).toMatchObject({
+        type: 'React.ElementType',
+        required: false,
+      })
     })
 
     it('marks props with a `@deprecated` tag', () => {

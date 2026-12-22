@@ -405,9 +405,7 @@ export const CustomRequired = meta.story(() => (
     </FormControl>
 
     <FormControl required={false}>
-      <FormControl.Label requiredText="(optional)" requiredIndicator={false}>
-        Form Input Label
-      </FormControl.Label>
+      <FormControl.Label requiredText="(optional)">Form Input Label</FormControl.Label>
       <FormControl.Caption>This is a form field that is marked as optional, it is not required</FormControl.Caption>
       <TextInput />
     </FormControl>

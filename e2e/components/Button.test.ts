@@ -110,6 +110,33 @@ const stories = [
 ] as const
 
 test.describe('Button', () => {
+  test('disabled variants reflow at 320 pixels @aat', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 256})
+    await visit(page, {id: 'components-button-features--disabled'})
+
+    for (const name of ['Default', 'Primary', 'Danger', 'Invisible']) {
+      const button = page.getByRole('button', {name, exact: true})
+      await expect(button).toBeDisabled()
+      await expect(button).toBeVisible()
+    }
+
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      const {clientWidth, scrollWidth} = document.documentElement
+      return scrollWidth > clientWidth
+    })
+    expect(hasHorizontalOverflow).toBe(false)
+  })
+
+  for (const {id, name} of [
+    {id: 'components-button-features--trailing-counter-with-no-text', name: '3 comments'},
+    {id: 'components-button-features--trailing-counter-with-human-format', name: '3.2k comments'},
+  ]) {
+    test(`icon-only counter example includes the count in its name (${name}) @aat`, async ({page}) => {
+      await visit(page, {id})
+      await expect(page.getByRole('button')).toHaveAccessibleName(name)
+    })
+  }
+
   test('link variant limits visual button underlines to the label', async ({page}) => {
     await visit(page, {
       id: 'components-button-dev--link-variant-with-underline-preference',

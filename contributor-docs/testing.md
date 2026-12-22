@@ -121,7 +121,12 @@ We are slowly moving away from using snapshots as a way to test visual changes o
 | :------------------ | :----------------------- |
 | Run unit tests      | `npm test`               |
 | Run a specific test | `npm test ComponentName` |
+| Run with coverage   | `npm run test:coverage`  |
 | Update snapshots    | `npm test -- -u`         |
+
+Run `npm run test:coverage` from the repository root to see a summary in the terminal.
+Open `coverage/index.html` to inspect uncovered branches and lines, or use `coverage/coverage-summary.json` for per-file totals.
+The report includes untested source files under `packages/*/src` and `script`. Use it to find behaviors worth testing, not as a percentage target.
 
 By default, Vitest fails when tests emit unexpected console output in CI. For local debugging, it is disabled unless you opt in with `VITEST_FAIL_ON_CONSOLE=true`.
 
