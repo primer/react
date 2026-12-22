@@ -1193,6 +1193,38 @@ describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=
     }
   })
 
+  it('leaves focus outside when the trap is disabled while open', async () => {
+    function OutsideInput({disabled}: {disabled: boolean}) {
+      const target = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <input aria-label="Outside" style={{position: 'fixed', bottom: 0, right: 0}} />
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              focusTrapSettings={{initialFocusRef: target, allowOutsideClick: true, ...(disabled ? {disabled} : {})}}
+            >
+              <button type="button">First</button>
+              <button type="button" ref={target}>
+                Second
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    const {rerender} = render(<OutsideInput disabled={false} />)
+    await expect.element(page.getByRole('button', {name: 'Second', exact: true})).toHaveFocus()
+    const outside = page.getByRole('textbox', {name: 'Outside'})
+    await userEvent.click(outside)
+    await expect.element(outside).toHaveFocus()
+
+    rerender(<OutsideInput disabled />)
+    expect(outside.element()).toHaveFocus()
+  })
+
   it('keeps the keyboard in the panel when the initial target is disabled', async () => {
     function DisabledTarget() {
       const target = useRef<HTMLButtonElement>(null)
