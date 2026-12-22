@@ -123,7 +123,6 @@
   "packages/react/src/DataTable/DataTable.docs.json:Column options::unresolved-component:",
   "packages/react/src/DataTable/DataTable.docs.json:Table.Container:as:missing-docs:",
   "packages/react/src/Details/Details.docs.json:Details:data-component:missing-docs:",
-  "packages/react/src/Dialog/Dialog.docs.json:Dialog:data-component:missing-docs:",
   "packages/react/src/Dialog/Dialog.docs.json:DialogButtonProps::unresolved-component:",
   "packages/react/src/FilteredActionList/FilteredActionList.docs.json:FilteredActionList.Input:block:missing-docs:",
   "packages/react/src/FilteredActionList/FilteredActionList.docs.json:FilteredActionList.Input:characterLimit:missing-docs:",
