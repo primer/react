@@ -3411,6 +3411,60 @@ describe('AnchoredOverlay targets and anchors that change before it measures or 
       .toEqual([400, 328])
   })
 
+  it('positions a hydrated panel whose anchor is in a later portal, without a resize notification', async () => {
+    await page.viewport(1280, 800)
+    const positions: number[][] = []
+    function HydratedLaterAnchor() {
+      const anchor = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+          <BaseStyles>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAs="portal"
+              anchorRef={anchor}
+              renderAnchor={null}
+              onPositionChange={({position}) => positions.push([position.left, position.top])}
+            >
+              <input aria-label="Inside" />
+            </AnchoredOverlay>
+            <Portal>
+              <button ref={anchor} type="button" style={{position: 'absolute', left: 400, top: 300, height: 24}}>
+                Trigger
+              </button>
+            </Portal>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    const container = document.createElement('div')
+    // The browser build of the server renderer warns about layout effects in React 18.
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(<HydratedLaterAnchor />)
+    } finally {
+      errors.mockRestore()
+    }
+    document.body.appendChild(container)
+    const observe = vi.spyOn(ResizeObserver.prototype, 'observe').mockImplementation(() => {})
+    try {
+      render(<HydratedLaterAnchor />, {container, hydrate: true})
+      const inside = page.getByRole('textbox', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      await expect
+        .poll(() => {
+          const {left, top} = inside.element().closest('[data-anchor-position]')!.getBoundingClientRect()
+          return [left, top]
+        })
+        .toEqual([400, 328])
+      expect(positions).toEqual([[400, 328]])
+    } finally {
+      observe.mockRestore()
+      container.remove()
+    }
+  })
+
   it('reports its first position from an anchor in a portal that connects after it', async () => {
     await page.viewport(1280, 800)
     const positions: number[][] = []

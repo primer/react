@@ -360,14 +360,19 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
 
   // An enclosing portal can attach the anchor after this panel's layout effects. Until both are in the document a
   // measurement would be of detached elements, so the hook waits and measures after the portal attaches them.
+  const missedMeasurement = useRef(false)
+  const [attachedAfterMiss, setAttachedAfterMiss] = useState(0)
   const measuredOverlayRef = useMemo<React.RefObject<HTMLDivElement | null>>(
     () => ({
       get current() {
         const overlay = overlayRef.current
-        return overlay?.isConnected && anchorRef.current?.isConnected ? overlay : null
+        const measurable = overlay?.isConnected && anchorRef.current?.isConnected ? overlay : null
+        missedMeasurement.current = !!overlay && !measurable
+        return measurable
       },
     }),
-    [anchorRef],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [anchorRef, attachedAfterMiss],
   )
   const {position: anchorPosition} = useAnchoredPosition({
     anchorElementRef: anchorRef,
@@ -383,6 +388,17 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     enabled: isClientRender && (placement === 'js' || (placement === 'viewport' && !!onPositionChange)),
   })
   const position = placement === 'js' ? anchorPosition : undefined
+
+  // A later portal in the same commit, e.g. the anchor's while hydrating, attaches after this panel's layout effects
+  // read the ref. Its passive fallback may have run before positioning was enabled, so a new ref measures once.
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Reads the DOM after every portal attaches.
+    if (missedMeasurement.current && overlayRef.current?.isConnected && anchorRef.current?.isConnected) {
+      missedMeasurement.current = false
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- Depends on the DOM, not props.
+      setAttachedAfterMiss(count => count + 1)
+    }
+  }, [isClientRender, placement, anchorRef])
 
   // The hook only notifies after a repeated calculation, which can need a resize. Report the first one too.
   const notifiedPosition = useRef(false)
