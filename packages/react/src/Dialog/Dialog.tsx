@@ -8,7 +8,12 @@ import {FocusKeys} from '@primer/behaviors'
 import {useId} from '../hooks/useId'
 import {ScrollableRegion} from '../ScrollableRegion'
 import {RenderPart} from '../internal/components/RenderPart'
-import {forwardRenderPart, type PartRenderProp, type PolymorphicRenderProps} from '../internal/utils/renderPart'
+import {
+  forwardRenderPart,
+  type PartRenderProp,
+  type PolymorphicRenderComponent,
+  type PolymorphicRenderProps,
+} from '../internal/utils/renderPart'
 import {mergeProps} from '../utils/mergeProps'
 
 import classes from './Dialog.module.css'
@@ -54,16 +59,6 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
  */
 export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role'> {
   'data-component'?: string
-  /**
-   * Element the dialog renders. Defaults to `div`. Cannot be combined with `render`.
-   */
-  as?: React.ElementType
-  /**
-   * Replaces the dialog element with a custom element or render function receiving merged props and `{open: true}`.
-   * The focus trap and the dialog's ARIA apply to the rendered element. Props set on a `render` element override the
-   * dialog's, and an `aria-label` there replaces the title as the dialog's name.
-   */
-  render?: PartRenderProp<React.HTMLAttributes<HTMLElement>, {open: true}>
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
    *
@@ -187,6 +182,28 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   style?: React.CSSProperties
 }
 
+type DialogOwnProps = Omit<
+  DialogProps,
+  Exclude<keyof React.HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'className' | 'style'>
+>
+type DialogRenderProps = React.HTMLAttributes<HTMLElement>
+type DialogRenderState = {open: true}
+
+/**
+ * `DialogProps` with `as` or `render`, which are mutually exclusive. The focus trap and the dialog's ARIA apply to the
+ * rendered element. Props set on a `render` element override the dialog's, and an `aria-label` there replaces the title
+ * as the dialog's name.
+ */
+export type DialogPolymorphicProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
+  'div',
+  DialogOwnProps,
+  DialogRenderProps,
+  DialogRenderState,
+  As
+>
+
+export type DialogComponent = PolymorphicRenderComponent<'div', DialogOwnProps, DialogRenderProps, DialogRenderState>
+
 /**
  * Props that are passed to a component that serves as a dialog header
  */
@@ -257,7 +274,12 @@ const DefaultFooter: React.FC<React.PropsWithChildren<DialogProps>> = ({footerBu
 
 const defaultFooterButtons: Array<DialogButtonProps> = []
 
-const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>((props, forwardedRef) => {
+const _Dialog = React.forwardRef<
+  HTMLDivElement,
+  React.PropsWithChildren<
+    DialogProps & {as?: React.ElementType; render?: PartRenderProp<DialogRenderProps, DialogRenderState>}
+  >
+>((props, forwardedRef) => {
   const {
     'data-component': dataComponentProp,
     title = 'Dialog',
@@ -592,7 +614,7 @@ CloseButton.displayName = 'Dialog.CloseButton'
  * renderers only. They are not intended to be used otherwise.
  */
 
-export const Dialog = Object.assign(_Dialog, {
+export const Dialog = Object.assign(_Dialog as DialogComponent, {
   Header,
   Title,
   Subtitle,

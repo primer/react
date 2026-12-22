@@ -195,22 +195,24 @@ export const DialogPopup = forwardRenderPart<'div', DialogPopupOwnProps, DialogR
     return (
       <DialogPopupContext.Provider value={popupContext}>
         <DialogContext.Provider value={legacyContext}>
-          <DialogFrame
-            {...props}
-            aria-labelledby={labelledBy}
-            aria-describedby={props['aria-describedby'] ?? descriptionId}
-            ref={ref}
-            className={clsx(classes.Popup, className)}
-            returnFocusRef={returnFocusRef ?? triggerRef}
-            hasFooter={hasFooter}
-            onDismiss={onDismiss}
-            data-component="Dialog.Popup"
-            as={as}
-            render={render}
-          >
-            {/* A popup opened from a header must not lay out its own parts as header content. */}
-            <DialogHeaderContext.Provider value={null}>{children}</DialogHeaderContext.Provider>
-          </DialogFrame>
+          {/* A popup opened from a header must not lay out its own parts, including render target children, as header content. */}
+          <DialogHeaderContext.Provider value={null}>
+            <DialogFrame
+              {...props}
+              aria-labelledby={labelledBy}
+              aria-describedby={props['aria-describedby'] ?? descriptionId}
+              ref={ref}
+              className={clsx(classes.Popup, className)}
+              returnFocusRef={returnFocusRef ?? triggerRef}
+              hasFooter={hasFooter}
+              onDismiss={onDismiss}
+              data-component="Dialog.Popup"
+              as={as}
+              render={render}
+            >
+              {children}
+            </DialogFrame>
+          </DialogHeaderContext.Provider>
         </DialogContext.Provider>
       </DialogPopupContext.Provider>
     )
@@ -395,11 +397,12 @@ export const DialogBody = forwardRenderPart<'div', DialogBodyOwnProps, DialogRen
   function DialogBody({as: Component = 'div', render, className, padding, ...props}, forwardedRef) {
     'use memo'
     const popup = React.useContext(DialogPopupContext)
-    const bodyRef = useRef<HTMLDivElement>(null)
-    const ref = useMergedRefs(forwardedRef, bodyRef)
+    // State tracks the current node, so a swapped `as` or `render` element is observed again.
+    const [body, setBody] = useState<HTMLElement | null>(null)
+    const ref = useMergedRefs(forwardedRef, setBody)
     // Inside the configured Dialog, its own scrollable region wraps the body.
-    const hasOverflow = useScrollable(bodyRef) && popup !== null
-    const name = useRegionName(bodyRef, hasOverflow ? popup.name : undefined)
+    const hasOverflow = useScrollable(body) && popup !== null
+    const name = useRegionName(body, hasOverflow ? popup.name : undefined)
     return (
       <RenderPart
         {...(hasOverflow ? {role: 'region', tabIndex: 0, ...name} : {})}
@@ -577,12 +580,12 @@ function useRegisteredId<T extends HTMLElement>(setId: ((id: string | undefined)
 /**
  * Names the scrolling region after the rendered dialog, including names a `render` target supplies.
  */
-function useRegionName(bodyRef: React.RefObject<HTMLElement | null>, popupName: RegionName | undefined) {
+function useRegionName(body: HTMLElement | null, popupName: RegionName | undefined) {
   const [renderedName, setRenderedName] = useState<RegionName>()
   const inPopup = popupName !== undefined
   useIsomorphicLayoutEffect(() => {
     if (!inPopup) return
-    const dialog = bodyRef.current?.closest('[aria-modal]')
+    const dialog = body?.closest('[aria-modal]')
     if (!dialog) return
     const report = () =>
       setRenderedName({
@@ -596,31 +599,46 @@ function useRegionName(bodyRef: React.RefObject<HTMLElement | null>, popupName: 
       observer.disconnect()
       setRenderedName(undefined)
     }
-  }, [inPopup, bodyRef])
+  }, [inPopup, body])
   return inPopup ? (renderedName ?? popupName) : undefined
 }
 
 type RegionName = {'aria-label'?: string; 'aria-labelledby'?: string}
 
 /**
- * Overflowing content only makes the body a scrolling region when the body can scroll on the overflowing axis.
+ * Overflowing content only makes the body a scrolling region when the body can scroll on the overflowing axis. Content
+ * can grow inside a body of fixed size, so the body's children are observed too.
  */
-function useScrollable(ref: React.RefObject<HTMLElement | null>) {
+function useScrollable(element: HTMLElement | null) {
   const [scrollable, setScrollable] = useState(false)
   useEffect(() => {
-    const element = ref.current
     if (!element) return
     const scrolls = (value: string) => value === 'auto' || value === 'scroll'
-    const observer = new ResizeObserver(() => {
+    const measure = () => {
       const {overflowX, overflowY} = getComputedStyle(element)
       setScrollable(
         (element.scrollHeight > element.clientHeight && scrolls(overflowY)) ||
           (element.scrollWidth > element.clientWidth && scrolls(overflowX)),
       )
+    }
+    const resizeObserver = new ResizeObserver(measure)
+    const observeAll = () => {
+      resizeObserver.disconnect()
+      resizeObserver.observe(element)
+      for (const child of element.children) resizeObserver.observe(child)
+    }
+    const mutationObserver = new MutationObserver(() => {
+      observeAll()
+      measure()
     })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [ref])
+    observeAll()
+    mutationObserver.observe(element, {childList: true})
+    return () => {
+      resizeObserver.disconnect()
+      mutationObserver.disconnect()
+      setScrollable(false)
+    }
+  }, [element])
   return scrollable
 }
 

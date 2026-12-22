@@ -37,6 +37,14 @@ function WrappedTitle(props: DialogTitleProps<'h2'>) {
 
 const cases = [
   () => <Dialog title="Configured" onClose={() => {}} ref={divRef} />,
+  () => <Dialog onClose={() => {}} as="form" ref={formRef} onSubmit={event => event.currentTarget.requestSubmit()} />,
+  () => <Dialog onClose={() => {}} as={CustomLink} to="/settings" ref={anchorRef} />,
+  // @ts-expect-error A form target does not accept a div ref.
+  () => <Dialog onClose={() => {}} as="form" ref={divRef} />,
+  // @ts-expect-error Custom component required props must be supplied.
+  () => <Dialog onClose={() => {}} as={CustomLink} />,
+  // @ts-expect-error as and render are mutually exclusive.
+  () => <Dialog onClose={() => {}} as="section" render={<section />} />,
   () => (
     <Dialog.Root
       onOpenChange={change => {

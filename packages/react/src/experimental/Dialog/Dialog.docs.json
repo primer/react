@@ -98,6 +98,11 @@
     {
       "name": "render",
       "derive": true
+    },
+    {
+      "name": "ref",
+      "description": "The rendered dialog element.",
+      "type": "React.Ref<HTMLDivElement>"
     }
   ],
   "subcomponents": [

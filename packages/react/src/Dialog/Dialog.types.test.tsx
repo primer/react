@@ -12,15 +12,28 @@ export function shouldNotAcceptSystemProps() {
   return <Dialog onClose={() => null} backgroundColor="tomato" />
 }
 
+function Custom(props: React.HTMLAttributes<HTMLDivElement> & {required: string}) {
+  return <div {...props} />
+}
+
 export function partsAcceptAsRenderAndRefs() {
   const divRef = React.createRef<HTMLDivElement>()
   const headingRef = React.createRef<HTMLHeadingElement>()
   const buttonRef = React.createRef<HTMLButtonElement>()
   const anchorRef = React.createRef<HTMLAnchorElement>()
+  const formRef = React.createRef<HTMLFormElement>()
   return (
     <>
       <Dialog onClose={() => {}} as="section" ref={divRef} />
-      <Dialog onClose={() => {}} render={props => <form {...props} />} />
+      <Dialog onClose={() => {}} render={props => <section {...props} />} />
+      <Dialog onClose={() => {}} as="form" ref={formRef} onSubmit={event => event.currentTarget.requestSubmit()} />
+      <Dialog onClose={() => {}} as={Custom} required="yes" />
+      {/* @ts-expect-error a form target does not accept a div ref */}
+      <Dialog onClose={() => {}} as="form" ref={divRef} />
+      {/* @ts-expect-error a custom target keeps its required props */}
+      <Dialog onClose={() => {}} as={Custom} />
+      {/* @ts-expect-error as and render are mutually exclusive */}
+      <Dialog onClose={() => {}} as="section" render={<section />} />
       <Dialog.Header ref={divRef} as="header" />
       <Dialog.Title ref={headingRef} />
       <Dialog.Title as="h2" render={undefined} />

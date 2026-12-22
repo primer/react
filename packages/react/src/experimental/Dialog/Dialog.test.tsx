@@ -351,7 +351,7 @@ describe('Dialog parts', () => {
     await expect.element(page.getByRole('button', {name: 'Share'})).toHaveFocus()
   })
 
-  it('moves between footer actions with arrow keys, including in a popup opened from header actions', async () => {
+  it('moves between footer actions with arrow keys, including in a render target popup opened from header actions', async () => {
     render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup aria-label="Settings">
@@ -360,14 +360,18 @@ describe('Dialog parts', () => {
             <Dialog.Actions>
               <Dialog.Root>
                 <Dialog.Trigger>Delete</Dialog.Trigger>
-                <Dialog.Popup aria-label="Confirm">
-                  <Dialog.Footer>
-                    <Dialog.Actions>
-                      <Button>Cancel</Button>
-                      <Button variant="primary">Save</Button>
-                    </Dialog.Actions>
-                  </Dialog.Footer>
-                </Dialog.Popup>
+                <Dialog.Popup
+                  render={
+                    <section aria-label="Confirm">
+                      <Dialog.Footer>
+                        <Dialog.Actions>
+                          <Button>Cancel</Button>
+                          <Button variant="primary">Save</Button>
+                        </Dialog.Actions>
+                      </Dialog.Footer>
+                    </section>
+                  }
+                />
               </Dialog.Root>
             </Dialog.Actions>
           </Dialog.Header>
@@ -401,6 +405,36 @@ describe('Dialog parts', () => {
     expect(body).not.toHaveAttribute('role')
     expect(body).not.toHaveAttribute('tabindex')
     expect(getComputedStyle(page.getByRole('dialog').element()).overflowY).toBe('auto')
+  })
+
+  it('tracks body overflow as content grows and shrinks and when the body element changes', async () => {
+    function GrowingBody({swapped = false}: {swapped?: boolean}) {
+      const [tall, setTall] = React.useState(false)
+      return (
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup aria-label="Settings">
+            <Dialog.Body render={swapped ? <section /> : undefined} data-testid="body" style={{height: 50}}>
+              <div style={{height: tall ? 500 : 10}}>
+                <button type="button" onClick={() => setTall(!tall)}>
+                  Toggle
+                </button>
+              </div>
+            </Dialog.Body>
+          </Dialog.Popup>
+        </Dialog.Root>
+      )
+    }
+    const {rerender} = render(<GrowingBody />)
+    const body = () => page.getByTestId('body').element()
+    expect(body()).not.toHaveAttribute('role')
+    await userEvent.click(page.getByRole('button', {name: 'Toggle'}))
+    await expect.element(page.getByTestId('body')).toHaveAttribute('role', 'region')
+    rerender(<GrowingBody swapped />)
+    await expect.poll(() => body().tagName).toBe('SECTION')
+    await userEvent.click(page.getByRole('button', {name: 'Toggle'}))
+    await expect.poll(() => body().hasAttribute('role')).toBe(false)
+    await userEvent.click(page.getByRole('button', {name: 'Toggle'}))
+    await expect.element(page.getByTestId('body')).toHaveAttribute('role', 'region')
   })
 
   it('returns focus to the trigger that opened the popup and keeps rendered triggers from submitting', async () => {

@@ -1,5 +1,6 @@
 export {Dialog} from './Dialog'
 export type {DialogButtonProps, DialogHeaderProps, DialogHeight, DialogProps, DialogWidth} from '../../Dialog'
+export type {DialogPolymorphicProps} from '../../Dialog/Dialog'
 export type {
   DialogRootProps,
   DialogTriggerProps,

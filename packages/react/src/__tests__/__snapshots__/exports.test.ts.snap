@@ -408,6 +408,7 @@ exports[`@primer/react/experimental > should not update exports without a semver
   "type DialogOpenChange",
   "type DialogOpenChangeHandler",
   "type DialogOpenChangeReason",
+  "type DialogPolymorphicProps",
   "type DialogPopupProps",
   "type DialogProps",
   "type DialogRenderProps",

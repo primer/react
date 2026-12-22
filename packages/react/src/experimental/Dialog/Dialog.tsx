@@ -1,5 +1,6 @@
 import React from 'react'
-import {Dialog as ConfiguredDialog, type DialogProps} from '../../Dialog'
+import {Dialog as ConfiguredDialog} from '../../Dialog'
+import type {DialogComponent as ConfiguredDialogComponent, DialogPolymorphicProps} from '../../Dialog/Dialog'
 import {asSlot} from '../../utils/as-slot'
 import {
   DialogActions,
@@ -18,20 +19,18 @@ import {
 } from './DialogParts'
 import {DialogHeaderContext, DialogPopupContext, DialogRootContext} from './DialogPartsContext'
 
-const DialogComponent = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>(
-  function Dialog(props, ref) {
-    // A configured dialog opened from inside a composed one must not register with the outer popup.
-    return (
-      <DialogRootContext.Provider value={null}>
-        <DialogPopupContext.Provider value={null}>
-          <DialogHeaderContext.Provider value={null}>
-            <ConfiguredDialog {...props} ref={ref} />
-          </DialogHeaderContext.Provider>
-        </DialogPopupContext.Provider>
-      </DialogRootContext.Provider>
-    )
-  },
-)
+const DialogComponent = React.forwardRef<HTMLDivElement, DialogPolymorphicProps>(function Dialog(props, ref) {
+  // A configured dialog opened from inside a composed one must not register with the outer popup.
+  return (
+    <DialogRootContext.Provider value={null}>
+      <DialogPopupContext.Provider value={null}>
+        <DialogHeaderContext.Provider value={null}>
+          <ConfiguredDialog {...props} ref={ref} />
+        </DialogHeaderContext.Provider>
+      </DialogPopupContext.Provider>
+    </DialogRootContext.Provider>
+  )
+})
 
 DialogTrigger.displayName = 'Dialog.Trigger'
 DialogPopup.displayName = 'Dialog.Popup'
@@ -50,7 +49,7 @@ DialogClose.displayName = 'Dialog.Close'
  * The configured `Dialog`, plus parts for composing a dialog from `Dialog.Root`. `Dialog.Header`, `Dialog.Title`,
  * `Dialog.Body` and `Dialog.Footer` also work as children of the configured `Dialog`.
  */
-export const Dialog = Object.assign(DialogComponent, {
+export const Dialog = Object.assign(DialogComponent as ConfiguredDialogComponent, {
   Root: DialogRoot,
   Trigger: DialogTrigger,
   Popup: DialogPopup,
