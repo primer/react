@@ -26,6 +26,12 @@ function getScrollableAncestors(element: Element): Array<Element | Window> {
   return scrollables
 }
 
+// A position change and the notifications that the render applying it decided on, in order.
+type PositionState = {position?: AnchorPosition; notifications?: PositionNotification[]}
+type PositionNotification = {position: AnchorPosition}
+// Shared, so that React bails out of rendering again while there is no position.
+const noPosition: PositionState = {}
+
 function viewportSize() {
   return `${window.innerWidth}x${window.innerHeight}`
 }
@@ -59,11 +65,16 @@ export function useAnchoredPosition(
   const anchorElementRef = useProvidedRefOrCreate(settings?.anchorElementRef)
   const enabled = settings?.enabled ?? true
   const savedOnPositionChange = React.useRef(settings?.onPositionChange)
-  const [position, setPosition] = React.useState<AnchorPosition | undefined>(undefined)
+  const [state, setState] = React.useState<PositionState>(noPosition)
+  const position = state.position
   // The latest position computed by updatePosition, which can be ahead of rendered state.
   const positionRef = React.useRef<AnchorPosition | undefined>(undefined)
-  // The position React last committed. It differs from positionRef while an update is pending, e.g. in a suspended transition.
-  const committedPositionRef = React.useRef<AnchorPosition | undefined>(undefined)
+  // The state React last committed. Its position differs from positionRef while an update is pending, e.g. in a suspended
+  // transition.
+  const committedStateRef = React.useRef<PositionState>(state)
+  // The committed state when a notification was last left to a state update, which later ones wait for. See updatePosition.
+  const notifyingFromRef = React.useRef<PositionState | undefined>(undefined)
+  const reportedNotificationsRef = React.useRef(new WeakSet<PositionNotification>())
   const prevHeightRef = React.useRef<{element: Element; height: number} | undefined>(undefined)
   // The viewport size when the position was last computed.
   const computedViewportRef = React.useRef<string | undefined>(undefined)
@@ -71,8 +82,8 @@ export function useAnchoredPosition(
   // Insertion effects run before any layout effect, so a recompute from a descendant's layout effect already sees
   // this commit's position, callback and settings.
   React.useInsertionEffect(() => {
-    committedPositionRef.current = position
-  }, [position])
+    committedStateRef.current = state
+  }, [state])
   React.useInsertionEffect(() => {
     savedOnPositionChange.current = settings?.onPositionChange
   }, [settings?.onPositionChange])
@@ -163,9 +174,21 @@ export function useAnchoredPosition(
     observation.observer = observer
   }
 
+  // Reports the notifications of the render React committed, once each. A render React discards reports nothing.
+  const reportCommittedNotifications = () => {
+    const reported = reportedNotificationsRef.current
+    for (const notification of committedStateRef.current.notifications ?? []) {
+      if (reported.has(notification)) continue
+      reported.add(notification)
+      savedOnPositionChange.current?.(notification.position)
+    }
+  }
+
   const updatePosition = React.useCallback(
     () => {
       if (!enabled) return
+      // Before this recompute's own notification, e.g. when a descendant's layout effect recomputes during the commit.
+      reportCommittedNotifications()
       // A child can replace the floating element without rendering this component, so no commit re-targets it.
       observeFloatingElement()
       // A restore scheduled while pinned must not undo the height once pinning is turned off.
@@ -185,41 +208,52 @@ export function useAnchoredPosition(
         computedViewportRef.current = viewportSize()
         // Side effects run here rather than in a state updater, which React may replay during a later render.
         const prev = positionRef.current
+        const committed = committedStateRef.current
         let heldByPin = false
-        if (settings?.pinPosition && topPositionChanged(prev, newPosition)) {
+        // Pinning keeps what is on screen, so a flip above the anchor that has not been committed holds nothing.
+        if (settings?.pinPosition && topPositionChanged(committed.position, newPosition)) {
           const anchorTop = anchorElementRef.current.getBoundingClientRect().top
           const elementStillFitsOnTop = anchorTop > floatingElementRef.current.clientHeight
           heldByPin = elementStillFitsOnTop && updateElementHeight(prevHeight, floatingElement)
         }
 
         if (!heldByPin) {
-          // The side on screen, or the side measured last, which another recompute in this frame may not have committed
-          // yet. A suspended transition's measurement does not hide the side on screen.
-          const committed = committedPositionRef.current
-          if (
-            (committed && committed.anchorSide === newPosition.anchorSide) ||
-            (prev && prev.anchorSide === newPosition.anchorSide)
-          ) {
-            savedOnPositionChange.current?.(newPosition)
-          }
-
-          // Keeping the previous object lets React bail out of re-rendering. Only safe once React has committed it:
-          // otherwise this update would wait for the pending one, which a suspended transition can hold back.
-          const unchanged =
-            prev &&
-            prev === committedPositionRef.current &&
-            prev.top === newPosition.top &&
-            prev.left === newPosition.left &&
-            prev.anchorSide === newPosition.anchorSide &&
-            prev.anchorAlign === newPosition.anchorAlign
-          if (!unchanged) {
+          const sameSide = (position?: AnchorPosition) => position?.anchorSide === newPosition.anchorSide
+          // The same side is reported. When the side on screen differs from the side measured last, React may apply
+          // this update after that uncommitted measurement, e.g. later in this frame, or before it, e.g. when a
+          // suspended transition holds it back. The state React applies the update to decides then, and notifications
+          // after it wait for that render to stay in order.
+          if (notifyingFromRef.current === committed || (!sameSide(prev) && sameSide(committed.position))) {
+            notifyingFromRef.current = committed
             positionRef.current = newPosition
-            setPosition(newPosition)
+            const notification: PositionNotification = {position: newPosition}
+            const reported = reportedNotificationsRef.current
+            setState(current => {
+              const notifications = current.notifications?.filter(pending => !reported.has(pending)) ?? []
+              if (sameSide(current.position)) notifications.push(notification)
+              return {position: newPosition, notifications}
+            })
+          } else {
+            if (sameSide(prev)) savedOnPositionChange.current?.(newPosition)
+
+            // Keeping the previous object lets React bail out of re-rendering. Only safe once React has committed it:
+            // otherwise this update would wait for the pending one, which a suspended transition can hold back.
+            const unchanged =
+              prev &&
+              prev === committed.position &&
+              prev.top === newPosition.top &&
+              prev.left === newPosition.left &&
+              prev.anchorSide === newPosition.anchorSide &&
+              prev.anchorAlign === newPosition.anchorAlign
+            if (!unchanged) {
+              positionRef.current = newPosition
+              setState({position: newPosition})
+            }
           }
         }
       } else {
         positionRef.current = undefined
-        setPosition(undefined)
+        setState(noPosition)
         savedOnPositionChange.current?.(undefined)
       }
       prevHeightRef.current = floatingElementRef.current
@@ -243,6 +277,8 @@ export function useAnchoredPosition(
       ...dependencies,
     ],
   )
+
+  useLayoutEffect(reportCommittedNotifications)
 
   // Drops a pending height restoration when the hook is disabled or unmounts.
   React.useEffect(() => cancelPinFrame, [enabled])
