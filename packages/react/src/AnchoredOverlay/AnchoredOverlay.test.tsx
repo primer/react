@@ -2172,6 +2172,32 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function DisabledChildOnSharedContainer({native}: {native: boolean}) {
+    const first = useRef<HTMLDivElement>(null)
+    const second = useRef<HTMLDivElement>(null)
+    const [switched, setSwitched] = useState(false)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button">Outside</button>
+          <NestedPanel native={native} name="Outer" focusTrapSettings={{containerRef: switched ? second : first}}>
+            <div ref={first}>
+              <button type="button" onClick={() => setSwitched(true)}>
+                Switch
+              </button>
+            </div>
+            <div ref={second}>
+              <button type="button">Second item</button>
+            </div>
+            <NestedPanel native={native} name="Inner" focusTrapSettings={{containerRef: first, disabled: true}}>
+              <span>Inner</span>
+            </NestedPanel>
+          </NestedPanel>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -2487,6 +2513,15 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(outerItem).toHaveFocus()
       click('Toggle outer')
       await expect.element(innerInput).toHaveFocus()
+    })
+
+    it('moves its trap to a new container while a disabled nested panel shares the old one', async () => {
+      render(<DisabledChildOnSharedContainer native={native} />)
+      const switchButton = page.getByRole('button', {name: 'Switch'})
+      await expect.element(switchButton).toHaveFocus()
+      act(() => (switchButton.element() as HTMLElement).click())
+      act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
+      await expect.element(page.getByRole('button', {name: 'Second item'})).toHaveFocus()
     })
 
     it('keeps its own trap on a container another trap started first', async () => {

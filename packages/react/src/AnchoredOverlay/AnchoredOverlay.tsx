@@ -553,7 +553,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // Known after a commit. Until then a nested panel rendering with this one waits for it.
   const containerMissing = useRef(false)
   const nestedTrapRunning = () => [...nestedTraps].some(nested => nested.running())
+  // Only a trap this panel started. A container it shares can hold another panel's trap.
   const ownTrapRunning = () => {
+    if (!trapEnabledRef.current || !(trapElement.current instanceof HTMLElement)) return false
     const state = trapElementRef.current?.getAttribute('data-focus-trap')
     return state === 'active' || state === 'suspended'
   }
