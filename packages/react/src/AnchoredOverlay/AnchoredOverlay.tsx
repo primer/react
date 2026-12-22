@@ -543,11 +543,16 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // The element the trap last started on. Undefined until the trap has been enabled, null while it waits for one.
   const trapElement = useRef<HTMLElement | null | undefined>(undefined)
   const [trapGeneration, setTrapGeneration] = useState(0)
+  const [nestedTraps] = useState(() => new Set<NestedTrap>())
+  // Known after a commit. Until then a nested panel rendering with this one waits for it.
+  const containerMissing = useRef(false)
+  const nestedTrapRunning = () => [...nestedTraps].some(nested => nested.running())
   // Runs after every commit, since a ref doesn't rerender when its element changes. It only updates on a replacement.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     latestTrapContainerRef.current = trapContainerRef
     const element = trapContainerRef.current
+    containerMissing.current = !(element instanceof HTMLElement)
     if (!(element instanceof HTMLElement)) {
       if (!trapEnabled) return
       // A running trap stops so focus is free, and starts again once a container attaches.
@@ -558,6 +563,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       return
     }
     if (!trapEnabled) return
+    // A container that attaches while a nested panel's trap runs waits for it to stop, keeping that panel in control.
+    if (trapElement.current === null && nestedTrapRunning()) return
     // Before the panel takes focus, like the trap's own record. The trap only starts with an attached container.
     if (!trapActive.current) {
       trapActive.current = true
@@ -641,7 +648,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         return
       }
       settled.current = true
-      for (const start of trapOwner.nested) start()
+      for (const nested of trapOwner.nested) nested.start()
     })
   }
   const trapEnabledRef = useRef(trapEnabled)
@@ -652,19 +659,37 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     wantsTrap.current = !focusTrapSettings?.disabled
   })
   const [trapOwner] = useState<TrapOwner>(() => ({
-    waiting: () => wantsTrap.current && !settled.current,
-    nested: new Set(),
+    // Only a trap that can start holds its nested panels back. A missing container doesn't.
+    waiting: () => wantsTrap.current && !settled.current && !containerMissing.current,
+    nested: nestedTraps,
+    recheck: () => {
+      const element = trapElementRef.current
+      if (!trapEnabledRef.current || trapElement.current !== null || !(element instanceof HTMLElement)) return
+      if (nestedTrapRunning()) return
+      trapActive.current = true
+      releasedBy.current = null
+      trapElement.current = element
+      setTrapGeneration(generation => generation + 1)
+    },
   }))
+  // Declared after the trap, so on unmount it stops before the parent checks again.
   useEffect(() => {
     if (!parentTrapOwner) return
-    const start = () => setParentSettled(true)
-    parentTrapOwner.nested.add(start)
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription -- A one-time signal.
-    if (!parentTrapOwner.waiting()) start()
-    return () => {
-      parentTrapOwner.nested.delete(start)
+    const nested: NestedTrap = {
+      start: () => setParentSettled(true),
+      running: () => {
+        const state = trapElementRef.current?.getAttribute('data-focus-trap')
+        return state === 'active' || state === 'suspended'
+      },
     }
-  }, [parentTrapOwner])
+    parentTrapOwner.nested.add(nested)
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription -- A one-time signal.
+    if (!parentTrapOwner.waiting()) nested.start()
+    return () => {
+      parentTrapOwner.nested.delete(nested)
+      parentTrapOwner.recheck()
+    }
+  }, [parentTrapOwner, trapElementRef])
   // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. If the trap
   // just ran, it has started on it, so record that. Otherwise start it, once. Another owner's trap doesn't count.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
@@ -673,6 +698,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     const started = !trapRun.current || run.some((value, index) => value !== trapRun.current![index])
     trapRun.current = run
     const element = latestTrapContainerRef.current.current
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Releases nested panels.
+    if (!trapOwner.waiting()) for (const nested of trapOwner.nested) nested.start()
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (started && trapEnabled && element instanceof HTMLElement) {
       // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends
@@ -682,6 +709,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     }
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (!trapEnabled || trapElement.current !== null || !(element instanceof HTMLElement)) return
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Waits for a nested panel's trap.
+    if (nestedTrapRunning()) return
     if (!trapActive.current) {
       trapActive.current = true
       releasedBy.current = null
@@ -809,7 +838,12 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
 // enclosing trap that mounted with it, so the deepest is active and each one resumes in order as they close.
 type TrapOwner = {
   waiting: () => boolean
-  nested: Set<() => void>
+  nested: Set<NestedTrap>
+  recheck: () => void
+}
+type NestedTrap = {
+  start: () => void
+  running: () => boolean
 }
 const TrapOwnerContext = createContext<TrapOwner | null>(null)
 

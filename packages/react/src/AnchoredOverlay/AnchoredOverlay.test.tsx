@@ -1897,6 +1897,48 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function MissingParentContainer({native, attachOnType}: {native: boolean; attachOnType: boolean}) {
+    const missing = useRef<HTMLDivElement>(null)
+    const [open, setOpen] = useState(false)
+    const [filter, setFilter] = useState('')
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button">Outside</button>
+          <AnchoredOverlay
+            open
+            onClose={() => {}}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={{containerRef: missing}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <div ref={attachOnType && filter.length ? missing : null}>
+              <input aria-label="Parent input" />
+              <SelectPanel
+                variant="modal"
+                open={open}
+                onOpenChange={setOpen}
+                onCancel={() => setOpen(false)}
+                title="Select items"
+                placeholder="Select items"
+                placeholderText="Filter items"
+                items={[{text: 'Bug'}, {text: 'Feature'}]}
+                selected={[]}
+                onSelectedChange={() => {}}
+                filterValue={filter}
+                onFilterChange={setFilter}
+              />
+            </div>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -2105,6 +2147,28 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
       await expect.element(parentInput).toHaveFocus()
     })
+
+    it.each([false, true])(
+      'traps a nested panel opened under a parent without its container (attached while typing=%s)',
+      async attachOnType => {
+        render(<MissingParentContainer native={native} attachOnType={attachOnType} />)
+        const open = page.getByRole('button', {name: 'Select items'})
+        act(() => open.element().focus())
+        await userEvent.keyboard('{Enter}')
+        const filter = page.getByPlaceholder('Filter items')
+        await expect.element(filter).toHaveFocus()
+        await userEvent.keyboard('xy')
+        act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
+        await userEvent.keyboard('z')
+        await expect.element(filter).toHaveValue('xyz')
+        await userEvent.keyboard('{Escape}')
+        await expect.element(filter).not.toBeInTheDocument()
+        await expect.element(open).toHaveFocus()
+        act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
+        if (attachOnType) await expect.element(open).toHaveFocus()
+        else await expect.element(page.getByRole('button', {name: 'Outside'})).toHaveFocus()
+      },
+    )
 
     it('keeps its own trap on a container another trap started first', async () => {
       render(<SharedContainer native={native} />)
