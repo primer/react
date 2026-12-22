@@ -1,6 +1,6 @@
 .Popover {
   position: absolute;
-  z-index: var(--zIndex-popover, 100);
+  z-index: var(--zIndex-popover, 500);
   display: none;
 
   &:where([data-open]) {

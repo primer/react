@@ -102,14 +102,14 @@ describe('Popover', () => {
     await expect.element(page.getByTestId('popover')).not.toBeVisible()
   })
 
-  it('uses stacking layer 100 when the popover token is absent', () => {
+  it('uses stacking layer 500 when the popover token is absent', () => {
     const {getByTestId} = render(<Popover data-testid="popover" open />)
     const popover = getByTestId('popover')
     popover.style.setProperty('--zIndex-popover', 'initial')
 
     const style = getComputedStyle(popover)
     expect(style.getPropertyValue('--zIndex-popover')).toBe('')
-    expect(style.zIndex).toBe('100')
+    expect(style.zIndex).toBe('500')
   })
 
   it('calls onEscape when the popover is open', async () => {
