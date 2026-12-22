@@ -54,7 +54,8 @@
     },
     {
       "name": "onRemove",
-      "derive": true
+      "derive": true,
+      "description": "The function that gets called when a user clicks the remove button, or keys `Backspace` or `Delete` when focused on the token. Calling `event.preventDefault()` in `onKeyDown` cancels keyboard removal."
     },
     {
       "name": "hideRemoveButton",
@@ -97,7 +98,7 @@
         {
           "name": "onRemove",
           "derive": true,
-          "description": "The function that gets called when a user clicks the remove button, or keys `Backspace` or `Delete` when focused on the token"
+          "description": "The function that gets called when a user clicks the remove button, or keys `Backspace` or `Delete` when focused on the token. Calling `event.preventDefault()` in `onKeyDown` cancels keyboard removal."
         },
         {
           "name": "hideRemoveButton",
