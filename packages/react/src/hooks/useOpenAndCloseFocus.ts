@@ -45,7 +45,7 @@ export function useOpenAndCloseFocus({
       const settings = latest.current
       if (!settings.preventFocusOnClose) committedElement(settings.returnFocusRef)?.focus()
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // Stable, so this only cleans up on unmount.
+    [committedElement],
   )
 }
