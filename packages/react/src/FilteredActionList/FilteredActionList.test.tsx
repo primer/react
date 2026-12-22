@@ -97,28 +97,30 @@ describe('FilteredActionList', () => {
     })
   })
 
-  it('sizes a skeleton that replaces a populated list to the list it replaces', async () => {
-    const manyItems = Array.from({length: 12}, (_, i) => ({text: `Item ${i}`, id: i}))
+  it.each([
+    {count: 1, listHeight: 48, rows: 2, skeletonHeight: 56},
+    {count: 12, listHeight: 400, rows: 16, skeletonHeight: 392},
+  ])('sizes a skeleton that replaces $count items to whole rows', ({count, listHeight, rows, skeletonHeight}) => {
+    const manyItems = Array.from({length: count}, (_, i) => ({text: `Item ${i}`, id: i}))
     const props = {items: manyItems, onFilterChange: vi.fn()}
     const {container, rerender} = render(<FilteredActionList {...props} />)
     const body = container.querySelector<HTMLElement>(`.${classes.Container}`)!
-    const listHeight = body.clientHeight
-    expect(listHeight).toBeGreaterThan(5 * 24)
+    expect(body.clientHeight).toBe(listHeight)
 
     rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
-    // Remeasuring a body that fits its content must not shrink it to the minimum.
+    // Remeasuring a body that fits its content must not resize it.
     rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
-    await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
-    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(
-      Math.floor(listHeight / 24),
-    )
+    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(rows)
+    expect(body.clientHeight).toBe(skeletonHeight)
   })
 
   it.each([
-    ['unscaled', undefined],
-    ['scaled', 'scale(0.9)'],
-    ['scaled to almost nothing', 'scale(0.005)'],
-  ])('keeps the skeleton at its starting size when larger text fills a content-sized list (%s)', (_, transform) => {
+    ['unscaled', {}],
+    ['scaled', {transform: 'scale(0.9)'}],
+    ['scaled to almost nothing', {transform: 'scale(0.005)'}],
+    ['zoomed and scaled', {zoom: 0.6, transform: 'scale(0.05)'}],
+    ['with a maximum height', {display: 'flex', maxHeight: 400}],
+  ])('keeps the skeleton at its starting size when larger text fills a content-sized list (%s)', (_, style) => {
     const root = document.documentElement
     const fontSize = root.style.fontSize
     // Rows grow with the root font size, so each one takes more height than the skeleton divides by.
@@ -131,14 +133,53 @@ describe('FilteredActionList', () => {
         loadingType: FilteredActionListLoadingTypes.bodySkeleton,
       }
       const ui = () => (
-        <div style={{transform}}>
+        <div style={style}>
           <FilteredActionList {...props} />
         </div>
       )
-      const {rerender} = render(ui())
+      const {container, rerender} = render(ui())
+      const body = container.querySelector<HTMLElement>(`.${classes.Container}`)!
+      const height = body.clientHeight
       rerender(ui())
-      expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(3)
+      rerender(ui())
+      expect(body.clientHeight).toBe(height)
+      // Three rows and their spacing.
+      expect(height).toBe(3 * 16 + 4 * 12)
     } finally {
+      root.style.fontSize = fontSize
+    }
+  })
+
+  it.each([
+    ['* { transition: all 0.2s; }'],
+    ['[data-component="FilteredActionList.Skeleton"] { transition: margin 0.2s !important; }'],
+    ['* { margin: 0 !important; }'],
+  ])('keeps the skeleton at its starting size with the page style %s', async css => {
+    const root = document.documentElement
+    const fontSize = root.style.fontSize
+    root.style.fontSize = '24px'
+    const style = document.createElement('style')
+    style.textContent = css
+    document.head.append(style)
+    const windowErrors = vi.fn()
+    window.addEventListener('error', windowErrors)
+    try {
+      const {container} = render(
+        <FilteredActionList
+          items={[]}
+          onFilterChange={() => {}}
+          loading
+          loadingType={FilteredActionListLoadingTypes.bodySkeleton}
+        />,
+      )
+      const body = container.querySelector<HTMLElement>(`.${classes.Container}`)!
+      // Longer than the page's transition, which would grow the skeleton as it runs.
+      await new Promise(resolve => setTimeout(resolve, 400))
+      expect(body.clientHeight).toBe(3 * 16 + 4 * 12)
+      expect(windowErrors).not.toHaveBeenCalled()
+    } finally {
+      window.removeEventListener('error', windowErrors)
+      style.remove()
       root.style.fontSize = fontSize
     }
   })
@@ -304,7 +345,11 @@ describe('FilteredActionListBodyLoader', () => {
   describe('data-component attributes', () => {
     it('renders FilteredActionList.Spinner with data-component attribute for bodySpinner loading type', () => {
       const {container} = render(
-        <FilteredActionListBodyLoader loadingType={FilteredActionListLoadingTypes.bodySpinner} height={200} />,
+        <FilteredActionListBodyLoader
+          loadingType={FilteredActionListLoadingTypes.bodySpinner}
+          height={200}
+          replacedListHeight={0}
+        />,
       )
 
       expect(container.querySelector('[data-component="FilteredActionList.Spinner"]')).toBeInTheDocument()
@@ -312,7 +357,11 @@ describe('FilteredActionListBodyLoader', () => {
 
     it('renders FilteredActionList.Skeleton with data-component attribute for bodySkeleton loading type', () => {
       const {container} = render(
-        <FilteredActionListBodyLoader loadingType={FilteredActionListLoadingTypes.bodySkeleton} height={200} />,
+        <FilteredActionListBodyLoader
+          loadingType={FilteredActionListLoadingTypes.bodySkeleton}
+          height={200}
+          replacedListHeight={0}
+        />,
       )
 
       expect(container.querySelector('[data-component="FilteredActionList.Skeleton"]')).toBeInTheDocument()

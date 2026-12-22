@@ -2,11 +2,12 @@ import {act, render, waitFor} from '@testing-library/react'
 import {describe, expect, it, beforeEach, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import React from 'react'
+import {renderToString} from 'react-dom/server'
 import {SelectPanel, type SelectPanelProps, type ItemInput, type GroupedListProps} from '../SelectPanel'
 import {FeatureFlags} from '../FeatureFlags'
 import type {InitialLoadingType} from './SelectPanel'
 import type {LiveRegionElement} from '@primer/live-region-element'
-import {IconButton} from '../Button'
+import {Button, IconButton} from '../Button'
 import {ArrowLeftIcon} from '@primer/octicons-react'
 import classes from './SelectPanel.test.module.css'
 import {implementsClassName} from '../utils/testing'
@@ -144,6 +145,39 @@ describe('SelectPanel modal positioning', () => {
     await userEvent.click(page.getByRole('button', {name: 'Select items', exact: true}))
     await expect.element(page.getByPlaceholder('Filter items')).toHaveFocus()
     expect(targets).toEqual([inputRef.current])
+  })
+
+  it('traps focus in a modal hydrated open', async () => {
+    const ui = (
+      <SelectPanel
+        title="Select labels"
+        renderAnchor={props => <Button {...props}>Open</Button>}
+        items={[{text: 'one'}]}
+        selected={[]}
+        onSelectedChange={() => {}}
+        onFilterChange={() => {}}
+        variant="modal"
+        onCancel={() => {}}
+        open
+        onOpenChange={() => {}}
+      />
+    )
+    const container = document.createElement('div')
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(ui)
+    } finally {
+      errors.mockRestore()
+    }
+    document.body.appendChild(container)
+    try {
+      render(ui, {container, hydrate: true})
+      await expect.element(page.getByRole('combobox')).toHaveFocus()
+      const active = document.querySelector('[data-focus-trap="active"]')
+      expect(active?.contains(page.getByRole('combobox').element())).toBe(true)
+    } finally {
+      container.remove()
+    }
   })
 
   it('traps focus in a modal opened together with its enclosing Dialog', async () => {

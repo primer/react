@@ -2993,6 +2993,84 @@ describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=
     }
   })
 
+  it('keeps focus inside when the trap is enabled or disabled while open', async () => {
+    const {rerender} = render(<Example trap="disabled" initiallyOpen />)
+    const first = page.getByRole('button', {name: 'First', exact: true})
+    await expect.element(first).toBeVisible()
+    act(() => (first.element() as HTMLElement).focus())
+    for (const trap of ['initial target', 'disabled', 'initial target'] as const) {
+      rerender(<Example trap={trap} initiallyOpen />)
+      expect(first.element()).toHaveFocus()
+    }
+  })
+
+  it('focuses the item a nested focus zone chooses when opened', async () => {
+    function NestedZone() {
+      const [open, setOpen] = useState(false)
+      const group = useRef<HTMLDivElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <AnchoredOverlay
+              open={open}
+              onOpen={() => setOpen(true)}
+              onClose={() => setOpen(false)}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              focusZoneSettings={{
+                containerRef: group,
+                focusInStrategy: () => group.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? undefined,
+              }}
+            >
+              <div ref={group} role="radiogroup" aria-label="Icons">
+                <button type="button" role="radio" aria-checked="false">
+                  People
+                </button>
+                <button type="button" role="radio" aria-checked="true">
+                  Bookmark
+                </button>
+              </div>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    render(<NestedZone />)
+    await userEvent.click(page.getByRole('button', {name: 'Anchor', exact: true}))
+    await expect.element(page.getByRole('radio', {name: 'Bookmark'})).toHaveFocus()
+  })
+
+  it('leaves focus outside when the trap is disabled while open', async () => {
+    function OutsideInput({disabled}: {disabled: boolean}) {
+      const target = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <input aria-label="Outside" style={{position: 'fixed', bottom: 0, right: 0}} />
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              focusTrapSettings={{initialFocusRef: target, allowOutsideClick: true, disabled}}
+            >
+              <button type="button">First</button>
+              <button type="button" ref={target}>
+                Second
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    const {rerender} = render(<OutsideInput disabled={false} />)
+    await expect.element(page.getByRole('button', {name: 'Second', exact: true})).toHaveFocus()
+    const outside = page.getByRole('textbox', {name: 'Outside'})
+    await userEvent.click(outside)
+    await expect.element(outside).toHaveFocus()
+
+    rerender(<OutsideInput disabled />)
+    expect(outside.element()).toHaveFocus()
+  })
+
   it('keeps the keyboard in the panel when the initial target is disabled', async () => {
     function DisabledTarget() {
       const target = useRef<HTMLButtonElement>(null)
@@ -3082,5 +3160,54 @@ describe('AnchoredOverlay anchor removed by its consumer', () => {
     expect(getComputedStyle(page.getByRole('dialog', {name: 'Panel'}).element()).visibility).toBe('visible')
     expect(remove.element()).toHaveFocus()
     expect(document.querySelector('[data-focus-trap="active"]')).not.toBeNull()
+  })
+})
+
+describe('AnchoredOverlay nested popovers', () => {
+  function NestedPopovers({initiallyOpen = false}: {initiallyOpen?: boolean}) {
+    const [open, setOpen] = useState(initiallyOpen)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+        <BaseStyles>
+          <div style={{padding: '40px 60px'}}>
+            <AnchoredOverlay
+              open={open}
+              onOpen={() => setOpen(true)}
+              renderAs="popover"
+              overlayProps={{_PrivateDisablePortal: true}}
+              renderAnchor={props => <Button {...props}>Outer anchor</Button>}
+            >
+              <AnchoredOverlay
+                open={open}
+                renderAs="popover"
+                overlayProps={{_PrivateDisablePortal: true, role: 'dialog', 'aria-label': 'Inner'}}
+                renderAnchor={props => <Button {...props}>Inner anchor</Button>}
+              >
+                <button type="button">Item</button>
+              </AnchoredOverlay>
+            </AnchoredOverlay>
+          </div>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  it.each([
+    {when: 'after a click', initiallyOpen: false, strict: false},
+    {when: 'on mount', initiallyOpen: true, strict: false},
+    {when: 'on mount in StrictMode', initiallyOpen: true, strict: true},
+  ])('anchors a popover that opens with its parent $when', async ({initiallyOpen, strict}) => {
+    const ui = <NestedPopovers initiallyOpen={initiallyOpen} />
+    render(strict ? <StrictMode>{ui}</StrictMode> : ui)
+    if (!initiallyOpen) await userEvent.click(page.getByRole('button', {name: 'Outer anchor'}))
+
+    const inner = page.getByRole('dialog', {name: 'Inner'})
+    await expect.element(inner).toBeVisible()
+    expect(inner.element()).toHaveAttribute('data-anchor-position', 'true')
+    const anchor = page.getByRole('button', {name: 'Inner anchor'}).element()
+    await expect
+      .poll(() => Math.round(inner.element().getBoundingClientRect().top - anchor.getBoundingClientRect().bottom))
+      .toBe(4)
+    expect(Math.abs(inner.element().getBoundingClientRect().left - anchor.getBoundingClientRect().left)).toBeLessThan(1)
   })
 })

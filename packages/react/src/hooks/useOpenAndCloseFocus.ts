@@ -35,12 +35,12 @@ export function useOpenAndCloseFocus({
   preventFocusOnOpen,
   preventFocusOnClose,
 }: UseOpenAndCloseFocusSettings): void {
-  const opened = useRef(false)
+  const allowedFocus = useRef(false)
   useEffect(() => {
     const container = containerRef.current
-    // A setting that changes while open, like a trap being disabled, must not take focus from inside.
-    const keepFocus = opened.current && !!container?.contains(document.activeElement)
-    opened.current = true
+    // A ref that changes while open must not take focus from inside. Lifting `preventFocusOnOpen` asks for focus.
+    const keepFocus = allowedFocus.current && !!container?.contains(document.activeElement)
+    allowedFocus.current = !preventFocusOnOpen
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Portals attach after render, including controlled opens.
     if (!preventFocusOnOpen && !keepFocus) focusOnOpen(initialFocusRef?.current, container)
   }, [containerRef, initialFocusRef, preventFocusOnOpen])
@@ -54,7 +54,7 @@ export function useOpenAndCloseFocus({
   useEffect(
     () => () => {
       // Strict mode runs this and opens again without a new ref.
-      opened.current = false
+      allowedFocus.current = false
       // The settings the closing render committed.
       const settings = latest.current
       if (!settings.preventFocusOnClose) committedElement(settings.returnFocusRef)?.focus()

@@ -402,9 +402,16 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   const ready = isClientRender && visibility === 'visible'
 
   // Becoming anchored after being shown fullscreen or as a modal isn't an opening, so it doesn't slide.
-  const [shownUnanchored, setShownUnanchored] = useState(false)
+  const [shownUnanchored, setShownUnanchored] = useState(placement === 'viewport' && visibility === 'visible')
   if (placement === 'viewport' && visibility === 'visible' && !shownUnanchored) setShownUnanchored(true)
   else if (visibility === 'hidden' && shownUnanchored) setShownUnanchored(false)
+
+  // The settings a panel is shown with choose its initial focus. A trap that changes while open moves focus itself.
+  const trapDisabled = !!focusTrapSettings?.disabled
+  const trapInitialFocusRef = trapDisabled ? undefined : focusTrapSettings?.initialFocusRef
+  const [opening, setOpening] = useState({visibility, trapDisabled, trapInitialFocusRef})
+  if (opening.visibility !== visibility) setOpening({visibility, trapDisabled, trapInitialFocusRef})
+
   const nativePosition = useRef<{anchor: HTMLElement; panel: HTMLElement; disconnect: () => void} | null>(null)
 
   useLayoutEffect(() => {
@@ -497,7 +504,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // A portal's refs can fire before its host is connected. Show the popover before focus effects run.
   const showConnectedPopover = () => {
     const panel = overlayRef.current
-    if (shouldRenderAsPopover && panel?.isConnected && !panel.matches(':popover-open')) panel.showPopover()
+    if (shouldRenderAsPopover && panel?.isConnected) showPopoverAfterParents(panel)
   }
   useLayoutEffect(() => {
     syncNativePosition()
@@ -528,6 +535,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   return (
     <>
       <PassiveEffect effect={finishAttaching} />
+      {ready ? <PanelFocusZone overlayRef={overlayRef} focusZoneSettings={focusZoneSettings} /> : null}
       <Overlay
         returnFocusRef={anchorRef}
         onClickOutside={onClickOutside}
@@ -537,7 +545,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         visibility={visibility}
         // A hidden panel can't take focus. With the trap disabled, only a target the overlay names does.
         preventFocusOnOpen={
-          !ready || (overlayPreventsFocus ?? (focusTrapSettings?.disabled && !overlayProps?.initialFocusRef))
+          !ready || (overlayPreventsFocus ?? (opening.trapDisabled && !overlayProps?.initialFocusRef))
         }
         height={height}
         width={width}
@@ -552,10 +560,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
         {...restOverlayProps}
         // A running trap's own target supersedes the overlay's.
-        initialFocusRef={
-          (focusTrapSettings?.disabled ? undefined : focusTrapSettings?.initialFocusRef) ??
-          overlayProps?.initialFocusRef
-        }
+        initialFocusRef={opening.trapInitialFocusRef ?? overlayProps?.initialFocusRef}
         {...(shouldRenderAsPopover ? {id: popoverId} : {})}
         ref={mergedOverlayRef}
         data-anchor-position={cssAnchorPositioning}
@@ -588,7 +593,6 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
           getAnchors={getAnchors}
           initialFocusRef={overlayPreventsFocus ? undefined : overlayProps?.initialFocusRef}
           focusTrapSettings={focusTrapSettings}
-          focusZoneSettings={focusZoneSettings}
         />
       ) : null}
     </>
@@ -601,6 +605,28 @@ function PassiveEffect({effect}: {effect: () => void}) {
   return null
 }
 
+// CSS can only anchor a popover to an element in a parent popover that entered the top layer first. Effects run in
+// children first, so a popover opening in the same commit as its parent shows the parent.
+function showPopoverAfterParents(panel: HTMLElement) {
+  const parent = panel.parentElement?.closest<HTMLElement>(
+    '[data-component="AnchoredOverlay"][popover]:not(:popover-open)',
+  )
+  if (parent) showPopoverAfterParents(parent)
+  if (!panel.matches(':popover-open')) panel.showPopover()
+}
+
+// Rendered before the Overlay, so the zone sees the Overlay's initial focus and can choose which of its items gets it.
+function PanelFocusZone({
+  overlayRef,
+  focusZoneSettings,
+}: {
+  overlayRef: React.RefObject<HTMLElement | null>
+  focusZoneSettings?: Partial<FocusZoneHookSettings>
+}) {
+  useFocusZone({containerRef: overlayRef, ...focusZoneSettings})
+  return null
+}
+
 // The anchors of a panel and its parents. Each panel may be portaled, so a trap encloses it through any of them.
 const PanelAnchorsContext = createContext<() => Array<HTMLElement | null>>(() => [])
 
@@ -609,12 +635,10 @@ interface PanelFocusProps {
   getAnchors: () => Array<HTMLElement | null>
   initialFocusRef?: React.RefObject<HTMLElement | null>
   focusTrapSettings?: Partial<FocusTrapHookSettings>
-  focusZoneSettings?: Partial<FocusZoneHookSettings>
 }
 
 // Rendered after the Overlay, so the trap's effects follow the Overlay's own focus handling on open and on close.
-function PanelFocus({overlayRef, getAnchors, initialFocusRef, focusTrapSettings, focusZoneSettings}: PanelFocusProps) {
-  useFocusZone({containerRef: overlayRef, ...focusZoneSettings})
+function PanelFocus({overlayRef, getAnchors, initialFocusRef, focusTrapSettings}: PanelFocusProps) {
   const [restarted, setRestarted] = useState(false)
   useFocusTrap(
     {

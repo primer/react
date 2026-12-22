@@ -1,4 +1,4 @@
-import {render} from '@testing-library/react'
+import {act, render} from '@testing-library/react'
 import {createPortal} from 'react-dom'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
@@ -249,6 +249,37 @@ it('keeps focus inside when the initial focus target changes while open', () => 
   expect(page.getByRole('button', {name: 'first', exact: true}).element()).toHaveFocus()
   rerender(<Panel target="second" />)
   expect(page.getByRole('button', {name: 'first', exact: true}).element()).toHaveFocus()
+})
+
+it('moves focus from inside each time preventFocusOnOpen is lifted', () => {
+  function Panel({prevent}: {prevent: boolean}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const target = useRef<HTMLButtonElement>(null)
+    useOpenAndCloseFocus({
+      containerRef,
+      returnFocusRef: target,
+      initialFocusRef: target,
+      preventFocusOnOpen: prevent,
+      preventFocusOnClose: true,
+    })
+    return (
+      <div ref={containerRef}>
+        <button type="button">Submit</button>
+        <button type="button" ref={target}>
+          Retry
+        </button>
+      </div>
+    )
+  }
+  const {rerender} = render(<Panel prevent={false} />)
+  const submit = page.getByRole('button', {name: 'Submit'}).element() as HTMLElement
+  for (let i = 0; i < 2; i++) {
+    act(() => submit.focus())
+    rerender(<Panel prevent />)
+    expect(submit).toHaveFocus()
+    rerender(<Panel prevent={false} />)
+    expect(page.getByRole('button', {name: 'Retry'}).element()).toHaveFocus()
+  }
 })
 
 it.each([

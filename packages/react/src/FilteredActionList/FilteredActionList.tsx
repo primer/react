@@ -321,38 +321,25 @@ export function FilteredActionList({
   const showBodyLoader = loading && loadingType.appearsInBody
   const sizesBodyLoader = showBodyLoader && loadingType === FilteredActionListLoadingTypes.bodySkeleton
   const [bodyLoaderHeight, setBodyLoaderHeight] = useState(0)
+  const [replacedListHeight, setReplacedListHeight] = useState(0)
   // A skeleton from the first render has no list to start from. An update during that render would change the ids
   // React 18 generates while hydrating.
   const [sizedBodyLoader, setSizedBodyLoader] = useState(sizesBodyLoader)
   if (sizesBodyLoader !== sizedBodyLoader) {
     setSizedBodyLoader(sizesBodyLoader)
     // Start from the height of the list the skeleton replaces. It is unmounted once the skeleton renders.
-    if (sizesBodyLoader) setBodyLoaderHeight(scrollContainerRef.current?.clientHeight ?? 0)
+    if (sizesBodyLoader) {
+      const listHeight = scrollContainerRef.current?.clientHeight ?? 0
+      setReplacedListHeight(listHeight)
+      setBodyLoaderHeight(listHeight)
+    }
   }
-  // Measure after each render while loading, since the panel can resize. A portal connects its host after
+  // Measure after each render while loading, since the panel can resize. The skeleton's rows never size the body, so
+  // this settles. A portal connects its host after
   // descendants' layout effects, so measure again once effects run.
   const measureBodyLoader = () => {
     const body = scrollContainerRef.current
     if (!sizesBodyLoader || !body) return
-    // A body sized to the skeleton would resize it on every measurement, so keep the height it started with.
-    // The skeleton's padding is even, so the gaps around its rows match when nothing else sizes the body. Their
-    // ratio holds under transforms and CSS zoom, which rounded offset heights don't.
-    const skeleton = body.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')
-    const rows = skeleton?.firstElementChild as HTMLElement | null | undefined
-    if (skeleton && rows) {
-      const outer = skeleton.getBoundingClientRect()
-      // Scaled to almost nothing, e.g. at the start of an opening animation, the gaps are lost to rounding.
-      if (outer.height * 10 < skeleton.offsetHeight) {
-        const {paddingTop, paddingBottom} = getComputedStyle(skeleton)
-        const contentHeight = rows.offsetHeight + parseFloat(paddingTop) + parseFloat(paddingBottom)
-        if (Math.abs(skeleton.offsetHeight - contentHeight) <= 2) return
-      } else {
-        const inner = rows.getBoundingClientRect()
-        const gapAbove = inner.top - outer.top
-        const gapBelow = outer.bottom - inner.bottom
-        if (Math.abs(gapBelow - gapAbove) <= gapAbove / 8) return
-      }
-    }
     setBodyLoaderHeight(body.clientHeight)
   }
   useLayoutEffect(measureBodyLoader)
@@ -372,7 +359,13 @@ export function FilteredActionList({
 
   function getBodyContent() {
     if (showBodyLoader) {
-      return <FilteredActionListBodyLoader loadingType={loadingType} height={bodyLoaderHeight} />
+      return (
+        <FilteredActionListBodyLoader
+          loadingType={loadingType}
+          height={bodyLoaderHeight}
+          replacedListHeight={replacedListHeight}
+        />
+      )
     }
     if (message) {
       return message
