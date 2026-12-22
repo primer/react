@@ -335,12 +335,13 @@ export function FilteredActionList({
     const body = scrollContainerRef.current
     if (!sizesBodyLoader || !body) return
     // A body sized to the skeleton would shrink it on every measurement, so keep the height it started with.
+    // Offset heights ignore transforms like the computed padding does, e.g. in a Dialog that scales as it opens.
     const skeleton = body.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')
-    const rows = skeleton?.firstElementChild
+    const rows = skeleton?.firstElementChild as HTMLElement | null | undefined
     if (skeleton && rows) {
       const {paddingTop, paddingBottom} = getComputedStyle(skeleton)
-      const contentHeight = rows.getBoundingClientRect().height + parseFloat(paddingTop) + parseFloat(paddingBottom)
-      if (Math.abs(skeleton.getBoundingClientRect().height - contentHeight) < 1) return
+      const contentHeight = rows.offsetHeight + parseFloat(paddingTop) + parseFloat(paddingBottom)
+      if (Math.abs(skeleton.offsetHeight - contentHeight) <= 1) return
     }
     setBodyLoaderHeight(body.clientHeight)
   }

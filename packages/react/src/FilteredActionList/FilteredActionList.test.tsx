@@ -115,6 +115,34 @@ describe('FilteredActionList', () => {
   })
 
   it.each([
+    ['unscaled', undefined],
+    ['scaled', 'scale(0.9)'],
+  ])('keeps the skeleton at its starting size when larger text fills a content-sized list (%s)', (_, transform) => {
+    const root = document.documentElement
+    const fontSize = root.style.fontSize
+    // Rows grow with the root font size, so each one takes more height than the skeleton divides by.
+    root.style.fontSize = '24px'
+    try {
+      const props = {
+        items: [],
+        onFilterChange: vi.fn(),
+        loading: true,
+        loadingType: FilteredActionListLoadingTypes.bodySkeleton,
+      }
+      const ui = () => (
+        <div style={{transform}}>
+          <FilteredActionList {...props} />
+        </div>
+      )
+      const {rerender} = render(ui())
+      rerender(ui())
+      expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(3)
+    } finally {
+      root.style.fontSize = fontSize
+    }
+  })
+
+  it.each([
     ['spinner', FilteredActionListLoadingTypes.bodySpinner, 'FilteredActionList.Spinner'],
     ['skeleton', FilteredActionListLoadingTypes.bodySkeleton, 'FilteredActionList.Skeleton'],
   ])('shows the %s in the first commit', (_, loadingType, component) => {
