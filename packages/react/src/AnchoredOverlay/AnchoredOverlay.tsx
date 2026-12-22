@@ -603,6 +603,16 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     trapRun.current = run
     const element = latestTrapContainerRef.current.current
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
+    if (started && trapEnabled && element instanceof HTMLElement) {
+      // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends
+      // it. Once those effects have run, start this one again so it stays on top. A nested trap is left active.
+      queueMicrotask(() => {
+        if (element.getAttribute('data-focus-trap') !== 'suspended') return
+        if (element.querySelector('[data-focus-trap="active"]')) return
+        setTrapGeneration(generation => (generation === trapGeneration ? generation + 1 : generation))
+      })
+    }
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (!trapEnabled || trapElement.current !== null || !(element instanceof HTMLElement)) return
     if (!trapActive.current) {
       trapActive.current = true

@@ -1808,6 +1808,30 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function OpenWithDialog({native}: {native: boolean}) {
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <Dialog title="Outer" onClose={() => {}}>
+            <button type="button">Outer button</button>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAs={native ? 'popover' : 'portal'}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Trigger
+                </button>
+              )}
+            >
+              <button type="button">Inside</button>
+            </AnchoredOverlay>
+          </Dialog>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -1955,6 +1979,14 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await userEvent.keyboard('{Escape}')
       await expect.element(replace).not.toBeInTheDocument()
       await expect.element(trigger).toHaveFocus()
+    })
+
+    it('keeps its trap on top of a Dialog that opened in the same commit', async () => {
+      render(<OpenWithDialog native={native} />)
+      const inside = page.getByRole('button', {name: 'Inside'})
+      await expect.element(inside).toHaveFocus()
+      act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
+      await expect.element(inside).toHaveFocus()
     })
 
     it('keeps its own trap on a container another trap started first', async () => {

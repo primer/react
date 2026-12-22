@@ -14,6 +14,7 @@ import {getAnchoredPosition} from '@primer/behaviors'
 import type {AnchorPosition} from '@primer/behaviors'
 import {createRenderCounter} from '../utils/testing/profiler'
 import FormControl from '../FormControl'
+import {Dialog} from '../Dialog/Dialog'
 
 // Mock getAnchoredPosition to verify displayInViewport is forwarded
 vi.mock('@primer/behaviors', async () => {
@@ -143,6 +144,20 @@ describe('SelectPanel modal positioning', () => {
     await userEvent.click(page.getByRole('button', {name: 'Select items', exact: true}))
     await expect.element(page.getByPlaceholder('Filter items')).toHaveFocus()
     expect(targets).toEqual([inputRef.current])
+  })
+
+  it('traps focus in a modal opened together with its enclosing Dialog', async () => {
+    await page.viewport(1012, 768)
+    render(
+      <Dialog title="Outer" onClose={() => {}}>
+        <button type="button">Outer button</button>
+        <BasicSelectPanel variant="modal" onCancel={() => {}} open onOpenChange={() => {}} />
+      </Dialog>,
+    )
+    const filter = page.getByPlaceholder('Filter items')
+    await expect.element(filter).toHaveFocus()
+    act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
+    await expect.element(filter).toHaveFocus()
   })
 
   it('fills narrow viewports and restores centered positioning when resized', async () => {
