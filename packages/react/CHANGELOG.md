@@ -1,5 +1,87 @@
 # @primer/react
 
+## 38.50.0
+
+### Minor Changes
+
+- [#8989](https://github.com/primer/react/pull/8989) [`52e6fb8`](https://github.com/primer/react/commit/52e6fb8ebac81c583625fdfed2a68bf3d2f6954a) Thanks [@adierkens](https://github.com/adierkens)! - Banner: Add an experimental composable API with optional visuals and React-node titles. The existing import keeps its legacy behavior unless `primer_react_banner_parts` is enabled.
+
+- [#9073](https://github.com/primer/react/pull/9073) [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6) Thanks [@adierkens](https://github.com/adierkens)! - Card: Support refs on the image and icon.
+
+- [#9123](https://github.com/primer/react/pull/9123) [`cc48130`](https://github.com/primer/react/commit/cc48130055d8bf1c7ff59d7e54cb58d0929fdc1d) Thanks [@llastflowers](https://github.com/llastflowers)! - Blankslate: Support flexible button and link configurations
+
+- [#9073](https://github.com/primer/react/pull/9073) [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6) Thanks [@adierkens](https://github.com/adierkens)! - ConfirmationDialog: Support a ref to the dialog.
+
+- [#9090](https://github.com/primer/react/pull/9090) [`70c86e6`](https://github.com/primer/react/commit/70c86e6fc0e8a979ef0051e9a06bd8ba9b321691) Thanks [@copilot-swe-agent](https://github.com/apps/copilot-swe-agent)! - Label: Support `as="button"` with hover, active, and focus styles
+
+- [#8685](https://github.com/primer/react/pull/8685) [`3a87b76`](https://github.com/primer/react/commit/3a87b767beab6427e343327fd8f1e93a6b6f1111) Thanks [@mattcosta7](https://github.com/mattcosta7)! - PageLayout: Skip resizable pane updates on height-only viewport resizes and stop toggling layout containment on viewport resize. Deprecate the unused `contentWrapperRef` option of `usePaneWidth`.
+
+- [#8954](https://github.com/primer/react/pull/8954) [`29beb51`](https://github.com/primer/react/commit/29beb515eb68d43e8bcd5d901560a3e2ef0760e7) Thanks [@rickyzhangca](https://github.com/rickyzhangca)! - Tooltip: Add composable Root, Trigger, and Popup parts for custom triggers, tooltip content, and open-state control.
+
+### Patch Changes
+
+- [#9105](https://github.com/primer/react/pull/9105) [`55e871a`](https://github.com/primer/react/commit/55e871a4e4915be88ae4cea8348b958ebb109655) Thanks [@TylerJDev](https://github.com/TylerJDev)! - AnchoredOverlay: Restore directional opening motion with CSS anchor positioning, including flipped placements. Respect reduced-motion preferences for overlay slides.
+
+- [#8710](https://github.com/primer/react/pull/8710) [`9fa3cde`](https://github.com/primer/react/commit/9fa3cdea838e155f09c24e6c0ebded856892c4b0) Thanks [@junkerderprovinz](https://github.com/junkerderprovinz)! - DataTable: The `alphanumeric` sort strategy keeps rows with equal values in their original order.
+
+- [#8710](https://github.com/primer/react/pull/8710) [`9fa3cde`](https://github.com/primer/react/commit/9fa3cdea838e155f09c24e6c0ebded856892c4b0) Thanks [@junkerderprovinz](https://github.com/junkerderprovinz)! - DataTable: Sort rows on the first render when `initialSortColumn` or `initialSortDirection` is set. Server-rendered tables are sorted right after hydration. Columns with a custom `sortBy` and no `field` now sort too, and rows with a missing nested value sort last.
+
+- [#9097](https://github.com/primer/react/pull/9097) [`fd69ec4`](https://github.com/primer/react/commit/fd69ec4a95041490399e3b4397bc6d1aefc6b66a) Thanks [@adierkens](https://github.com/adierkens)! - Restore the `process.env.NODE_ENV` check around development-only code in the published build, so production bundles strip development warnings and checks again.
+
+- [#9129](https://github.com/primer/react/pull/9129) [`a3cf225`](https://github.com/primer/react/commit/a3cf2256d753ec2c846d8e7a239d6e93b93d0e1a) Thanks [@lukasoppermann](https://github.com/lukasoppermann)! - Timeline: Align `Timeline.Body` in items without a `Timeline.Badge` with the body of items that have a badge.
+
+- [#9130](https://github.com/primer/react/pull/9130) [`dcfe3fe`](https://github.com/primer/react/commit/dcfe3fee9022183b71c44288d8eb44ba1aa83781) Thanks [@adierkens](https://github.com/adierkens)! - Tooltip: Avoid an error when a pending hover opens a tooltip after it leaves the page.
+
+- [#9128](https://github.com/primer/react/pull/9128) [`5e0e703`](https://github.com/primer/react/commit/5e0e7037ac67b59cf8e629f14e5caf81b0bb7c6c) Thanks [@lukasoppermann](https://github.com/lukasoppermann)! - Timeline: Make gaps around condensed badges transparent so they show the surrounding surface.
+
+## 38.49.0
+
+### Minor Changes
+
+- [#7949](https://github.com/primer/react/pull/7949) [`fea9099`](https://github.com/primer/react/commit/fea909910570a56d1ac9b2098a26650319a21a04) Thanks [@mattobee](https://github.com/mattobee)! - ActionList: Add `ActionList.GroupHeading.LeadingVisual` for a decorative leading visual on group headings, gated by `primer_react_action_list_group_heading_leading_visual`. It can be combined with `ActionList.GroupHeading.TrailingAction`.
+
+- [#8933](https://github.com/primer/react/pull/8933) [`1e1cd2c`](https://github.com/primer/react/commit/1e1cd2c9e861a446611984d61433be5762531f74) Thanks [@adierkens](https://github.com/adierkens)! - UnderlineNav, LinkButton, ActionList: `UnderlineNavItemProps`, `LinkButtonProps`, and `ActionListLinkItemProps` now accept every `<a>` attribute. Autocomplete: Mark `Autocomplete.Overlay`'s `overlayProps` as deprecated in its types; pass `Overlay` props directly to `Autocomplete.Overlay` instead.
+
+- [#8689](https://github.com/primer/react/pull/8689) [`50dbe01`](https://github.com/primer/react/commit/50dbe0160c41e9c43c125abd31523c5f8633bbc0) Thanks [@rickyzhangca](https://github.com/rickyzhangca)! - DataTable: Add selection announcement localization and clarify default row-selection messages. Only announce bulk actions when content renders.
+
+- [#8929](https://github.com/primer/react/pull/8929) [`2d11c41`](https://github.com/primer/react/commit/2d11c41d69580f8b3d7a12b44212e73e82b3026e) Thanks [@joshblack](https://github.com/joshblack)! - Component docs: Give coding agents access to component props and usage examples for your installed version of Primer React.
+
+- [#8883](https://github.com/primer/react/pull/8883) [`90715d4`](https://github.com/primer/react/commit/90715d4b722ea8f69318fb32b9acc14a6041f734) Thanks [@joshblack](https://github.com/joshblack)! - TreeView: Enable React Compiler optimization.
+
+- [#8804](https://github.com/primer/react/pull/8804) [`b5b82c5`](https://github.com/primer/react/commit/b5b82c558d8ce996c0c220748397e8af2ffbcf98) Thanks [@tay1orjones](https://github.com/tay1orjones)! - RelativeTime: Add `absoluteFormat="compact"` to shorten absolute timestamps. Standard times use the browser's hour cycle by default, and `micro` respects an explicit `threshold`.
+
+- [#8753](https://github.com/primer/react/pull/8753) [`d480a84`](https://github.com/primer/react/commit/d480a84704f2265bf1150f3a632bb1770d2af8ef) Thanks [@tay1orjones](https://github.com/tay1orjones)! - useScrollAnchor: Preserve an element's viewport position as its container content changes.
+
+- [#9065](https://github.com/primer/react/pull/9065) [`b2b9b1c`](https://github.com/primer/react/commit/b2b9b1cb1193958f790ea5bb6dfaf157ed77d6ac) Thanks [@adierkens](https://github.com/adierkens)! - TopicTag: Add stable `data-component` identifiers to TopicTag and TopicTag.Group.
+
+### Patch Changes
+
+- [#8996](https://github.com/primer/react/pull/8996) [`44b42c8`](https://github.com/primer/react/commit/44b42c806dd06bece4fab10a01a93bcf10079e19) Thanks [@adierkens](https://github.com/adierkens)! - Banner: Wrap actions shown below the description onto multiple lines when they don't fit on one line.
+
+- [#8893](https://github.com/primer/react/pull/8893) [`657b86c`](https://github.com/primer/react/commit/657b86cfa4bce61eff6298df759de5f4a627f5b6) Thanks [@adierkens](https://github.com/adierkens)! - Align component prop JSDoc and docs metadata with the TypeScript types, deriving documented props from the source.
+
+- [#9054](https://github.com/primer/react/pull/9054) [`7d7a000`](https://github.com/primer/react/commit/7d7a000f4ba48a177ca038bad206125666fde61b) Thanks [@adierkens](https://github.com/adierkens)! - Documentation: Derive more prop metadata from TypeScript and correct outdated prop documentation.
+
+- [#8888](https://github.com/primer/react/pull/8888) [`56bdbbf`](https://github.com/primer/react/commit/56bdbbfe745032c49743c87675c9108a6e70b696) Thanks [@adierkens](https://github.com/adierkens)! - Update component docs metadata so documented subcomponents and import paths match the components' exports, add docs metadata for FilteredActionList, and document more props with JSDoc.
+
+- [#8935](https://github.com/primer/react/pull/8935) [`d3c01b4`](https://github.com/primer/react/commit/d3c01b412b3ca982540cf72f780a2e92250f46df) Thanks [@adierkens](https://github.com/adierkens)! - IconButton: Set `aria-keyshortcuts` when the tooltip is disabled or not rendered.
+
+- [#8985](https://github.com/primer/react/pull/8985) [`83048c4`](https://github.com/primer/react/commit/83048c4225335949892f4b881b8099f9a7f0d6ce) Thanks [@adierkens](https://github.com/adierkens)! - NavList: Provide actionable guidance when `NavList.SubNav` exceeds its nesting limit.
+
+- [#8689](https://github.com/primer/react/pull/8689) [`50dbe01`](https://github.com/primer/react/commit/50dbe0160c41e9c43c125abd31523c5f8633bbc0) Thanks [@rickyzhangca](https://github.com/rickyzhangca)! - DataTable: Announce selection count changes and clearing with or without bulk actions, while keeping initial selection silent. Exclude inactive bulk actions from the accessible table structure while preserving focus recovery.
+
+- [#8935](https://github.com/primer/react/pull/8935) [`d3c01b4`](https://github.com/primer/react/commit/d3c01b412b3ca982540cf72f780a2e92250f46df) Thanks [@adierkens](https://github.com/adierkens)! - RelativeTime: Forward `ref` to the `<relative-time>` element.
+
+- [#8935](https://github.com/primer/react/pull/8935) [`d3c01b4`](https://github.com/primer/react/commit/d3c01b412b3ca982540cf72f780a2e92250f46df) Thanks [@adierkens](https://github.com/adierkens)! - SelectPanel: Apply `anchorId` to the anchor instead of the list.
+
+- [#8840](https://github.com/primer/react/pull/8840) [`f8797fb`](https://github.com/primer/react/commit/f8797fb6b0360af1251c65b51b6c0b5dea3d9b40) Thanks [@TylerJDev](https://github.com/TylerJDev)! - SelectPanel: Share item rendering with FilteredActionList without changing configured behavior.
+
+- [#8779](https://github.com/primer/react/pull/8779) [`664d99f`](https://github.com/primer/react/commit/664d99f545997f6923ec048e59234943ebe0412d) Thanks [@Ultroncn](https://github.com/Ultroncn)! - docs(Button): document built-in loading announcement
+
+- [#8935](https://github.com/primer/react/pull/8935) [`d3c01b4`](https://github.com/primer/react/commit/d3c01b412b3ca982540cf72f780a2e92250f46df) Thanks [@adierkens](https://github.com/adierkens)! - Stack: Type `Stack.Item` with its own props so `grow` and `shrink` are type-checked.
+
+- [#8935](https://github.com/primer/react/pull/8935) [`d3c01b4`](https://github.com/primer/react/commit/d3c01b412b3ca982540cf72f780a2e92250f46df) Thanks [@adierkens](https://github.com/adierkens)! - DataTable: `Table.Head`, `Table.Body`, `Table.Title`, `Table.Subtitle` and `Table.Pagination` now apply the HTML props and `className` their types accept.
+
 ## 38.48.0
 
 ### Minor Changes

@@ -24,6 +24,7 @@ export type ActionListLinkItemProps = ActionListLinkItemOwnProps &
   Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof ActionListLinkItemOwnProps>
 
 type LinkItemProps<As extends React.ElementType = 'a'> = PolymorphicProps<As, 'a', ActionListLinkItemOwnProps> & {
+  /** @internal */
   _PrivateTooltipText?: string
 }
 

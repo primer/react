@@ -63,6 +63,20 @@ const testTokenComponent = (Component: React.ComponentType<React.PropsWithChildr
     expect(onRemove).toHaveBeenCalled()
   })
 
+  it.each(['a', 'button'] as const)(
+    'makes the remove button keyboard focusable for an interactive "%s" token',
+    async as => {
+      const onRemove = vi.fn()
+      HTMLRender(<Component as={as} href="#" text="label" onRemove={onRemove} />)
+      const removeButton = page.getByRole('button', {name: 'Remove label', exact: true})
+      await expect.element(removeButton).toBeInTheDocument()
+      expect(removeButton.element().getAttribute('tabindex')).not.toEqual('-1')
+      expect(removeButton.element().closest('[aria-hidden="true"]')).toBeNull()
+      await userEvent.click(removeButton)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    },
+  )
+
   it('calls onRemove when the user keys Backspace on a focused Token', async () => {
     const onRemoveMock = vi.fn()
     HTMLRender(<Component text="token" onRemove={onRemoveMock} tabIndex={0} data-testid="token" />)

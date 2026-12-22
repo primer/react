@@ -23,6 +23,8 @@ import HeadingComponent from '../Heading'
 import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {asSlot} from '../utils/as-slot'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
+import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
 
 type HeadingLevels = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
@@ -170,11 +172,12 @@ export type NavListItemProps<As extends React.ElementType = React.ElementType> =
   NavListItemOwnProps
 >
 
-const ItemComponent = fixedForwardRef(
+const ItemComponent: StringClassNamePolymorphicComponent<'a', NavListItemOwnProps> = fixedForwardRef(
   <As extends React.ElementType = 'a'>(
     {'aria-current': ariaCurrent, children, defaultOpen, tooltipText, as: Component, ...props}: NavListItemProps<As>,
     ref: React.ForwardedRef<unknown>,
   ) => {
+    useFunctionClassNameWarning('NavList.Item', props.className)
     const {depth} = React.useContext(SubNavContext)
 
     // Extract SubNav from children; useSlots also returns `rest` with TrailingAction filtered out.
@@ -335,9 +338,10 @@ const SubNav = React.forwardRef<HTMLUListElement, NavListSubNavProps>(({children
   }
 
   if (depth > 3) {
-    // TODO: write a more informative error message that directs people to rethink their IA
     // eslint-disable-next-line no-console
-    console.error('NavList.SubNav only supports four levels of nesting')
+    console.error(
+      'NavList.SubNav only supports four levels of nesting. Consider flattening your navigation hierarchy or rethinking your information architecture.',
+    )
     return null
   }
 

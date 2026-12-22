@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up gh-aw
-        uses: github/gh-aw-actions/setup-cli@b907753c079ddd7d6829a0d8c24e02e818b4b45f # v1.4.0
+        uses: github/gh-aw-actions/setup-cli@77d9990c6365a3aec005be071518ac236abafce5 # v1.4.8
         with:
           version: v1.4.0
       - name: Check agentic workflows
@@ -86,7 +86,7 @@ jobs:
       - name: Check new locked packages are at least 7 days old
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: node script/check-package-release-age.mts --diff "$BASE_REF"
+        run: node script/check-package-release-age.ts --diff "$BASE_REF"
 
   lint:
     runs-on: ubuntu-latest
@@ -106,12 +106,12 @@ jobs:
         run: npm run lint:css
       - name: Lint markdown
         run: npm run lint:md
+      - name: Lint component documentation
+        run: npm run lint:docs
       - name: Lint npm packages
         run: npx turbo run lint:npm
       - name: Check className test coverage
         run: npm run test:classname-coverage
-      - name: Run script tests
-        run: npm run test:scripts
       - name: Check react compiler coverage
         run: npx turbo run lint:react-compiler
 
@@ -139,14 +139,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - if: ${{ matrix.react-version == 'react-19' }}
-        run: node script/setup-react-19.mts
+        run: node script/setup-react-19.ts
       - name: Build
         run: npm run build
         continue-on-error: ${{ matrix.react-version == 'react-19' }}
       - name: Run tests defined in vitest
         uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
+        env:
+          # Script tests read Git objects from the host-owned checkout.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: /github/workspace
         with:
-          args: npm test -- --retry=1 --reporter=default --reporter=github-actions --reporter=./packages/vitest-config/src/flaky-test-reporter.ts
+          args: npm test -- --retry=1 --reporter=default --reporter=github-actions --reporter=./packages/vitest-config/src/flaky-test-reporter.ts --reporter=json --outputFile=.test/vitest-timings.json
+      - name: Upload Vitest timings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vitest-timings-${{ matrix.react-version }}
+          path: .test/vitest-timings.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload flaky test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -181,7 +195,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - if: ${{ matrix.react-version == 'react-19' }}
-        run: node script/setup-react-19.mts
+        run: node script/setup-react-19.ts
       - name: Build project
         run: npm run build
         continue-on-error: ${{ matrix.react-version == 'react-19' }}
@@ -213,7 +227,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - if: ${{ matrix.react-version == 'react-19' }}
-        run: node script/setup-react-19.mts
+        run: node script/setup-react-19.ts
       - name: Build
         run: npx turbo run build
         continue-on-error: ${{ matrix.react-version == 'react-19' }}

@@ -4,7 +4,7 @@ import './e2e/matchers/toHaveNoViolations'
 
 export default defineConfig({
   // https://playwright.dev/docs/api/class-testconfig#test-config-test-dir
-  testDir: path.join(__dirname, 'e2e'),
+  testDir: path.join(import.meta.dirname, 'e2e'),
   testIgnore: ['**/matchers/**', '**/test-helpers/**'],
   testMatch: '**/*.test.ts',
 
@@ -12,8 +12,8 @@ export default defineConfig({
   timeout: 1000 * 15,
 
   // https://playwright.dev/docs/api/class-testconfig#test-config-output-dir
-  outputDir: path.join(__dirname, '.playwright', 'results'),
-  snapshotDir: path.join(__dirname, '.playwright', 'snapshots'),
+  outputDir: path.join(import.meta.dirname, '.playwright', 'results'),
+  snapshotDir: path.join(import.meta.dirname, '.playwright', 'snapshots'),
 
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -38,13 +38,15 @@ export default defineConfig({
   },
   reporter: [
     ['line'],
-    process.env.CI ? ['blob'] : ['html', {open: 'never', outputFolder: path.join(__dirname, '.playwright/report')}],
+    process.env.CI
+      ? ['blob']
+      : ['html', {open: 'never', outputFolder: path.join(import.meta.dirname, '.playwright/report')}],
     [
       'json',
       {
-        outputFile: path.join(__dirname, '.playwright', 'results.json'),
+        outputFile: path.join(import.meta.dirname, '.playwright', 'results.json'),
       },
     ],
-    [path.join(__dirname, 'e2e', 'stress-test-reporter.ts')],
+    [path.join(import.meta.dirname, 'e2e', 'stress-test-reporter.ts')],
   ],
 })

@@ -65,6 +65,10 @@
           "derive": true,
           "defaultValue": "'a'",
           "description": "The element or component to render the item as."
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ],
       "passthrough": {

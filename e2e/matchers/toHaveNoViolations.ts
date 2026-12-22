@@ -1,9 +1,12 @@
 import type {Page} from '@playwright/test'
 import {expect, test} from '@playwright/test'
 import type {AxeResults} from 'axe-core'
-import {source} from 'axe-core'
+import axeCore from 'axe-core'
 import path from 'node:path'
 import fs from 'node:fs'
+import {createRequire} from 'node:module'
+
+const require = createRequire(import.meta.url)
 
 const COLOR_CONTRAST_SKIP = [
   'experimental-components-hidden-examples--pull-request-page',
@@ -77,7 +80,7 @@ expect.extend({
       },
     }
 
-    await page.evaluate(source)
+    await page.evaluate(axeCore.source)
 
     const configSrc = fs.readFileSync(require.resolve('@github/axe-github/configure-browser'), 'utf8')
 
