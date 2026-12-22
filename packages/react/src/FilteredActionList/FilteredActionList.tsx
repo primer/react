@@ -19,6 +19,7 @@ import {useAnnouncements} from './useAnnouncements'
 import {clsx} from 'clsx'
 import {useVirtualizer} from '@tanstack/react-virtual'
 import {useMergedRefs} from '../hooks'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {FilteredActionListInput} from './FilteredActionListInput'
 export type {FilteredActionListProps} from './types'
 
@@ -317,8 +318,44 @@ export function FilteredActionList({
     [onSelectAllChange],
   )
 
-  const bodyLoaderHeight = loading && loadingType.appearsInBody ? scrollContainerRef.current?.clientHeight : undefined
-  const showBodyLoader = bodyLoaderHeight !== undefined
+  const showBodyLoader = loading && loadingType.appearsInBody
+  const sizesBodyLoader = showBodyLoader && loadingType === FilteredActionListLoadingTypes.bodySkeleton
+  const [bodyLoaderHeight, setBodyLoaderHeight] = useState(0)
+  // A skeleton from the first render has no list to start from. An update during that render would change the ids
+  // React 18 generates while hydrating.
+  const [sizedBodyLoader, setSizedBodyLoader] = useState(sizesBodyLoader)
+  if (sizesBodyLoader !== sizedBodyLoader) {
+    setSizedBodyLoader(sizesBodyLoader)
+    // Start from the height of the list the skeleton replaces. It is unmounted once the skeleton renders.
+    if (sizesBodyLoader) setBodyLoaderHeight(scrollContainerRef.current?.clientHeight ?? 0)
+  }
+  // Measure after each render while loading, since the panel can resize. A portal connects its host after
+  // descendants' layout effects, so measure again once effects run.
+  const measureBodyLoader = () => {
+    const body = scrollContainerRef.current
+    if (!sizesBodyLoader || !body) return
+    // A body sized to the skeleton would shrink it on every measurement, so keep the height it started with.
+    const skeleton = body.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')
+    const rows = skeleton?.firstElementChild
+    if (skeleton && rows) {
+      const {paddingTop, paddingBottom} = getComputedStyle(skeleton)
+      const contentHeight = rows.getBoundingClientRect().height + parseFloat(paddingTop) + parseFloat(paddingBottom)
+      if (Math.abs(skeleton.getBoundingClientRect().height - contentHeight) < 1) return
+    }
+    setBodyLoaderHeight(body.clientHeight)
+  }
+  useLayoutEffect(measureBodyLoader)
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- The height comes from the mounted body.
+    measureBodyLoader()
+    const body = scrollContainerRef.current
+    if (!sizesBodyLoader || !body || typeof ResizeObserver === 'undefined') return
+    // The viewport can resize the body without a render, e.g. a fullscreen panel on a height-only resize.
+    const observer = new ResizeObserver(() => measureBodyLoader())
+    observer.observe(body)
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measureBodyLoader only depends on sizesBodyLoader.
+  }, [sizesBodyLoader])
   // The list is not rendered while the body shows a loader or a message, so the input must not reference it
   const isListRendered = !showBodyLoader && !message
 

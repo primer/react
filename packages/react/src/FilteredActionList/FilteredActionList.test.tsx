@@ -2,6 +2,7 @@ import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import React from 'react'
+import {renderToString} from 'react-dom/server'
 import {FilteredActionList} from '../FilteredActionList'
 import {FilteredActionListBodyLoader, FilteredActionListLoadingTypes} from './FilteredActionListLoaders'
 import {implementsClassName} from '../utils/testing'
@@ -86,9 +87,7 @@ describe('FilteredActionList', () => {
         loading: true,
         loadingType: FilteredActionListLoadingTypes.bodySpinner,
       }
-      const {rerender, container} = render(<FilteredActionList {...props} />)
-      // The body loader needs the mounted scroll container, so it appears on the next render
-      rerender(<FilteredActionList {...props} />)
+      const {container} = render(<FilteredActionList {...props} />)
 
       const combobox = page.getByRole('combobox')
 
@@ -96,6 +95,75 @@ describe('FilteredActionList', () => {
       await expect.element(combobox).toHaveAttribute('aria-expanded', 'false')
       await expect.element(combobox).not.toHaveAttribute('aria-controls')
     })
+  })
+
+  it('sizes a skeleton that replaces a populated list to the list it replaces', async () => {
+    const manyItems = Array.from({length: 12}, (_, i) => ({text: `Item ${i}`, id: i}))
+    const props = {items: manyItems, onFilterChange: vi.fn()}
+    const {container, rerender} = render(<FilteredActionList {...props} />)
+    const body = container.querySelector<HTMLElement>(`.${classes.Container}`)!
+    const listHeight = body.clientHeight
+    expect(listHeight).toBeGreaterThan(5 * 24)
+
+    rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
+    // Remeasuring a body that fits its content must not shrink it to the minimum.
+    rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
+    await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
+    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(
+      Math.floor(listHeight / 24),
+    )
+  })
+
+  it.each([
+    ['spinner', FilteredActionListLoadingTypes.bodySpinner, 'FilteredActionList.Spinner'],
+    ['skeleton', FilteredActionListLoadingTypes.bodySkeleton, 'FilteredActionList.Skeleton'],
+  ])('shows the %s in the first commit', (_, loadingType, component) => {
+    const loaderInCommit: boolean[] = []
+    function RecordCommit() {
+      const ref = React.useRef<HTMLDivElement>(null)
+      React.useLayoutEffect(() => {
+        loaderInCommit.push(ref.current!.querySelector(`[data-component="${component}"]`) !== null)
+      })
+      return (
+        <div ref={ref}>
+          <FilteredActionList items={[]} onFilterChange={() => {}} loading loadingType={loadingType} />
+        </div>
+      )
+    }
+    render(<RecordCommit />)
+    expect(loaderInCommit[0]).toBe(true)
+  })
+
+  it.each([
+    ['spinner', FilteredActionListLoadingTypes.bodySpinner, 'FilteredActionList.Spinner'],
+    ['skeleton', FilteredActionListLoadingTypes.bodySkeleton, 'FilteredActionList.Skeleton'],
+  ])('renders the %s on the server and hydrates it', (_, loadingType, component) => {
+    const ui = <FilteredActionList items={items} onFilterChange={() => {}} loading loadingType={loadingType} />
+    const container = document.createElement('div')
+    // The browser build of the server renderer warns about layout effects in React 18.
+    const serverErrors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(ui)
+      expect(
+        serverErrors.mock.calls.every(([message]) =>
+          String(message).includes('useLayoutEffect does nothing on the server'),
+        ),
+      ).toBe(true)
+    } finally {
+      serverErrors.mockRestore()
+    }
+    const loader = container.querySelector(`[data-component="${component}"]`)
+    expect(loader).not.toBeNull()
+    document.body.appendChild(container)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      render(ui, {container, hydrate: true})
+      expect(container.querySelector(`[data-component="${component}"]`)).toBe(loader)
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      errors.mockRestore()
+      container.remove()
+    }
   })
 
   describe('data-component attributes', () => {
