@@ -418,7 +418,7 @@
         {
           "name": "secondaryActions",
           "derive": true,
-          "description": "Labelled supplemental actions that do not select the option. Cmd/Ctrl+Shift+U invokes a single action or opens a dialog for multiple actions. Disabled, loading, and inactive options cannot invoke these actions."
+          "description": "Labelled supplemental actions that do not select the option. Cmd/Ctrl+Shift+U invokes a single action or opens a dialog for multiple actions. The accessible hint announces Command on Apple platforms and Control elsewhere. Disabled, loading, and inactive options cannot invoke these actions."
         },
         {"name": "children", "derive": true},
         {"name": "className", "derive": true},

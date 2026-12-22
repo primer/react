@@ -7,6 +7,7 @@ import {BookIcon} from '@primer/octicons-react'
 import axe from 'axe-core'
 import {ActionList} from '../ActionList'
 import FormControl from '../FormControl'
+import {PlatformOverrideProvider} from '../KeybindingHint/platform'
 import {implementsClassName} from '../utils/testing'
 import {SelectPanel, type SelectPanelRootProps, type SelectPanelValue} from '.'
 
@@ -720,6 +721,32 @@ describe('SelectPanel nested layers', () => {
       )
     }
 
+    describe.each([
+      ['apple', 'command shift u'],
+      ['windows', 'control shift u'],
+      ['other', 'control shift u'],
+    ] as const)('on %s platforms', (platform, shortcut) => {
+      it.each([1, 2])('announces the platform shortcut for %i supplemental actions', async actionCount => {
+        const user = userEvent.setup()
+        const actions = [
+          {label: 'Inspect Apple', icon: BookIcon, onClick: vi.fn()},
+          {label: 'Edit Apple', icon: BookIcon, onClick: vi.fn()},
+        ].slice(0, actionCount)
+        render(
+          <PlatformOverrideProvider value={platform}>
+            <ActionPicker actions={actions} />
+          </PlatformOverrideProvider>,
+        )
+        await user.click(screen.getByRole('button', {name: 'Open actions'}))
+        expect(screen.getByRole('option', {name: 'Apple'})).toHaveAccessibleDescription(
+          actionCount === 1
+            ? `A tasty fruit Press ${shortcut} to activate "Inspect Apple".`
+            : `A tasty fruit Press ${shortcut} for more actions.`,
+        )
+        expect(screen.getByRole('option', {name: 'Banana'})).not.toHaveAttribute('aria-describedby')
+      })
+    })
+
     it.each(['metaKey', 'ctrlKey'])(
       'executes a sole action directly with %s and keeps selection intact',
       async modifier => {
@@ -736,7 +763,7 @@ describe('SelectPanel nested layers', () => {
         await user.keyboard('{ArrowDown}')
         const item = screen.getByRole('option', {name: 'Apple'})
         expect(item).toHaveAccessibleDescription(expect.stringContaining('A tasty fruit'))
-        expect(item).toHaveAccessibleDescription(expect.stringContaining('Cmd/Ctrl+Shift+U'))
+        expect(item).toHaveAccessibleDescription(expect.stringContaining('to activate "Inspect Apple".'))
         expect(item).toHaveAttribute('aria-keyshortcuts', 'Meta+Shift+U Control+Shift+U')
         fireEvent.keyDown(item, {key: 'U', shiftKey: true, [modifier]: true})
         expect(onAction).toHaveBeenCalledOnce()

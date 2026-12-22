@@ -11,6 +11,8 @@ import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
 import VisuallyHidden from '../_VisuallyHidden'
 import {useFormControlForwardedProps} from '../FormControl/_FormControlContext'
 import Heading from '../Heading'
+import {getAccessibleKeybindingHintString} from '../KeybindingHint'
+import {usePlatform} from '../KeybindingHint/platform'
 import TextInput, {type TextInputProps} from '../TextInput'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {getListboxOptions, isListboxInputAvailable, useListboxFocus} from '../internal/hooks/useListboxFocus'
@@ -336,6 +338,7 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
     const ref = useMergedRefs(itemRef, forwardedRef)
     const itemId = useId(props.id)
     const shortcutId = useId()
+    const platform = usePlatform()
     const [slots, childrenWithoutSlots] = useSlots(children, {
       description: ActionList.Description,
       trailingVisual: ActionList.TrailingVisual,
@@ -345,6 +348,9 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
     const unavailable = disabled || props.loading || Boolean(props.inactiveText)
     const hasActions = secondaryActions.length > 0
     const shortcutAvailable = !unavailable && secondaryActions.some(action => !action.disabled)
+    const shortcutText = shortcutAvailable
+      ? getAccessibleKeybindingHintString(`Shift+${platform === 'apple' ? 'Meta' : 'Control'}+U`, platform)
+      : undefined
     const closeActions = () => setActionsOpen(false)
     const activateAction = (action: SelectPanelItemAction) => {
       if (unavailable || action.disabled) return
@@ -435,8 +441,8 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
           {shortcutAvailable ? (
             <VisuallyHidden id={shortcutId} aria-hidden="true">
               {secondaryActions.length === 1
-                ? `Press Cmd/Ctrl+Shift+U to activate "${secondaryActions[0].label}".`
-                : 'Press Cmd/Ctrl+Shift+U for more actions.'}
+                ? `Press ${shortcutText} to activate "${secondaryActions[0].label}".`
+                : `Press ${shortcutText} for more actions.`}
             </VisuallyHidden>
           ) : null}
           {hasActions ? (
