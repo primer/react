@@ -202,7 +202,18 @@ export type DialogPolymorphicProps<As extends React.ElementType = 'div'> = Polym
   As
 >
 
-export type DialogComponent = PolymorphicRenderComponent<'div', DialogOwnProps, DialogRenderProps, DialogRenderState>
+// The final signature is the one `React.ComponentProps` reads, so wrappers that `Omit` from it keep a single object type.
+export type DialogComponent = PolymorphicRenderComponent<'div', DialogOwnProps, DialogRenderProps, DialogRenderState> &
+  ((
+    props: DialogProps & {
+      as?: 'div'
+      render?: PartRenderProp<DialogRenderProps, DialogRenderState>
+      /**
+       * The rendered dialog element.
+       */
+      ref?: React.Ref<HTMLDivElement>
+    },
+  ) => React.ReactElement | null)
 
 /**
  * Props that are passed to a component that serves as a dialog header

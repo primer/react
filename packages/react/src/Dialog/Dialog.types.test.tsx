@@ -12,6 +12,14 @@ export function shouldNotAcceptSystemProps() {
   return <Dialog onClose={() => null} backgroundColor="tomato" />
 }
 
+function AlertDialog(props: Omit<React.ComponentProps<typeof Dialog>, 'role'>) {
+  return <Dialog {...props} width={props.width ?? 'large'} role="alertdialog" />
+}
+
+export function wrappersCanOmitFromComponentProps() {
+  return <AlertDialog title="Delete" onClose={() => {}} />
+}
+
 function Custom(props: React.HTMLAttributes<HTMLDivElement> & {required: string}) {
   return <div {...props} />
 }
