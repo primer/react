@@ -1659,6 +1659,55 @@ describe('AnchoredOverlay closing with a persistent trap container', () => {
   })
 })
 
+describe('AnchoredOverlay initially open in its trap container', () => {
+  function OpenInContainer({native}: {native: boolean}) {
+    const [open, setOpen] = useState(true)
+    const container = useRef<HTMLDivElement>(null)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" ref={second}>
+            Second
+          </button>
+          {/* Its ref attaches after the panel's layout effects. */}
+          <div ref={container}>
+            <button type="button">Wrapped</button>
+            <AnchoredOverlay
+              open={open}
+              onClose={() => setOpen(false)}
+              renderAs={native ? 'popover' : 'portal'}
+              focusTrapSettings={{containerRef: container, returnFocusRef: second}}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Trigger
+                </button>
+              )}
+            >
+              <button type="button">Item</button>
+            </AnchoredOverlay>
+          </div>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  describe.each([false, true])('native=%s', native => {
+    it('returns focus to the requested target', async () => {
+      render(<OpenInContainer native={native} />)
+      await expect.element(page.getByRole('button', {name: 'Item'})).toBeInTheDocument()
+      await expect
+        .poll(() =>
+          page.getByRole('button', {name: 'Wrapped'}).element().parentElement!.getAttribute('data-focus-trap'),
+        )
+        .toBe('active')
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('button', {name: 'Item'})).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
+    })
+  })
+})
+
 describe('AnchoredOverlay closing in StrictMode', () => {
   function Simple({native}: {native: boolean}) {
     const [open, setOpen] = useState(false)

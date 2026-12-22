@@ -510,6 +510,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       if (!trapEnabled) return
       // A running trap stops so focus is free, and starts again once a container attaches.
       if (trapElement.current) setTrapGeneration(generation => generation + 1)
+      // An ancestor's ref attaches after this effect, before the trap starts. Keep the focus it would restore.
+      else if (!trapActive.current && trapElement.current === undefined) restoreTarget.current = document.activeElement
       trapElement.current = null
       return
     }
@@ -576,6 +578,16 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     },
     [trapGeneration],
   )
+  // The trap started on a container whose ref attached after the layout effect above, so record its activation.
+  useEffect(() => {
+    const element = latestTrapContainerRef.current.current
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
+    if (!trapEnabled || trapActive.current || trapElement.current !== null || !(element instanceof HTMLElement)) return
+    if (element.getAttribute('data-focus-trap') !== 'active') return
+    trapActive.current = true
+    releasedBy.current = null
+    trapElement.current = element
+  })
   // A trap that starts on content added after opening can focus it before the focus zone registers it. The zone then
   // resets its own current element to tabindex -1, leaving the trap without a tabbable target.
   const rovingTrap = trapEnabled && !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus
