@@ -659,6 +659,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     },
   }))
   const rovingZone = !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus
+  const zoneFilter = focusZoneSettings?.focusableElementFilter
   // The focus zone keeps one current element, so a container that replaced it, or that a nested panel's focus left, may
   // have no tabbable item for the trap to focus. Give it the zone's first, as the zone would. Runs before the trap
   // starts.
@@ -668,9 +669,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (!trapEnabled || !rovingZone || !retarget.current || !(element instanceof HTMLElement)) return
     retarget.current = false
     if (overlayRef.current?.contains(element) && !getFocusableChild(element)) {
-      iterateFocusableElements(element, {strict: true}).next().value?.setAttribute('tabindex', '0')
+      const items = [...iterateFocusableElements(element, {strict: true})]
+      // Only an item the zone manages.
+      items.find(item => zoneFilter?.(item) ?? true)?.setAttribute('tabindex', '0')
     }
-  }, [trapGeneration, trapEnabled, rovingZone, trapElementRef, overlayRef])
+  }, [trapGeneration, trapEnabled, rovingZone, zoneFilter, trapElementRef, overlayRef])
   useFocusTrap(
     {
       containerRef: trapElementRef,
