@@ -2,6 +2,7 @@ import type React from 'react'
 import {useEffect, useRef} from 'react'
 import {iterateFocusableElements} from '@primer/behaviors/utils'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
+import {useCommittedElements} from '../internal/hooks/useCommittedElements'
 
 export type UseOpenAndCloseFocusSettings = {
   initialFocusRef?: React.RefObject<HTMLElement | null>
@@ -18,30 +19,33 @@ export function useOpenAndCloseFocus({
   preventFocusOnOpen,
   preventFocusOnClose,
 }: UseOpenAndCloseFocusSettings): void {
+  const opened = useRef(false)
   useEffect(() => {
     const container = containerRef.current
-    const target = preventFocusOnOpen
-      ? undefined
-      : (initialFocusRef?.current ?? (container ? iterateFocusableElements(container).next().value : undefined))
+    // A setting that changes while open, like a trap being disabled, must not take focus from inside.
+    const keepFocus = opened.current && !!container?.contains(document.activeElement)
+    opened.current = true
+    const target =
+      preventFocusOnOpen || keepFocus
+        ? undefined
+        : (initialFocusRef?.current ?? (container ? iterateFocusableElements(container).next().value : undefined))
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Portals attach after render, including controlled opens.
     if (target?.isConnected) target.focus()
   }, [containerRef, initialFocusRef, preventFocusOnOpen])
 
   // Return focus only on close, to the latest target. Changing the target while open must not move focus.
-  const latest = useRef({returnFocusRef, preventFocusOnClose, target: null as HTMLElement | null})
+  const latest = useRef({returnFocusRef, preventFocusOnClose})
   useLayoutEffect(() => {
-    // The latest ref's committed element, since the closing commit can detach it before cleanup runs. A new ref
-    // starts from its own element, so a superseded target is never used.
-    const previous = latest.current
-    const target = returnFocusRef.current ?? (previous.returnFocusRef === returnFocusRef ? previous.target : null)
-    latest.current = {returnFocusRef, preventFocusOnClose, target}
+    latest.current = {returnFocusRef, preventFocusOnClose}
   })
+  const committedElement = useCommittedElements(() => [returnFocusRef])
   useEffect(
     () => () => {
       // The settings the closing render committed.
       const settings = latest.current
-      if (!settings.preventFocusOnClose) (settings.returnFocusRef.current ?? settings.target)?.focus()
+      if (!settings.preventFocusOnClose) committedElement(settings.returnFocusRef)?.focus()
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 }

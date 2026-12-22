@@ -198,27 +198,32 @@ describe('Overlay', () => {
   })
 
   it.each([
-    [true, false],
-    [false, false],
-    [true, true],
+    [true, false, false],
+    [false, false, false],
+    [true, true, false],
+    [true, true, true],
   ])(
-    'keeps focus inside when returnFocusRef changes and returns to the latest target (changed=%s, cleared on close=%s)',
-    async (change, clearOnClose) => {
+    'keeps focus inside when returnFocusRef changes and returns to the latest target (changed=%s, cleared on close=%s, after the overlay=%s)',
+    async (change, clearOnClose, afterOverlay) => {
       function ChangingTarget() {
         const [open, setOpen] = useState(false)
         const [changed, setChanged] = useState(false)
         const opener = useRef<HTMLButtonElement>(null)
         const other = useRef<HTMLButtonElement>(null)
         const close = () => setOpen(false)
+        // The latest target's ref can detach in the same commit that closes the overlay. After the overlay, it
+        // attaches after the overlay's layout effects.
+        const otherButton = (
+          <button type="button" ref={!clearOnClose || open ? (afterOverlay && !changed ? null : other) : null}>
+            Other
+          </button>
+        )
         return (
           <BaseStyles>
             <button type="button" ref={opener} onClick={() => setOpen(true)}>
               Open
             </button>
-            {/* The latest target's ref can detach in the same commit that closes the overlay. */}
-            <button type="button" ref={!clearOnClose || open ? other : null}>
-              Other
-            </button>
+            {afterOverlay ? null : otherButton}
             {open ? (
               <Overlay
                 role="dialog"
@@ -232,6 +237,7 @@ describe('Overlay', () => {
                 </button>
               </Overlay>
             ) : null}
+            {afterOverlay ? otherButton : null}
           </BaseStyles>
         )
       }

@@ -6,6 +6,7 @@ import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
+import {useCommittedElements} from '../internal/hooks/useCommittedElements'
 import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
 import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate} from '../hooks'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
@@ -525,10 +526,15 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     }
     trapElement.current = element
   })
+  const committedElement = useCommittedElements(() => {
+    const {focusTrapSettings: trap, overlayProps: overlay} = focusSettings.current
+    return [trap?.returnFocusRef, overlay?.returnFocusRef]
+  })
   const trapReturnTarget = () => {
     const trap = focusSettings.current.focusTrapSettings
     if (!trapActive.current || (releasedBy.current && !releasedBy.current.defaultPrevented)) return
-    if (trap?.returnFocusRef?.current instanceof HTMLElement) return trap.returnFocusRef.current
+    const returnTarget = committedElement(trap?.returnFocusRef)
+    if (returnTarget) return returnTarget
     if (trap?.restoreFocusOnCleanUp && restoreTarget.current instanceof HTMLElement) return restoreTarget.current
   }
 
@@ -593,7 +599,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       const {overlayProps: overlay, anchorRef: latestAnchorRef} = focusSettings.current
       const target =
         trapReturnTarget() ??
-        (overlay?.preventFocusOnClose ? null : (overlay?.returnFocusRef ?? latestAnchorRef).current)
+        (overlay?.preventFocusOnClose ? null : committedElement(overlay?.returnFocusRef ?? latestAnchorRef))
       target?.focus()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
