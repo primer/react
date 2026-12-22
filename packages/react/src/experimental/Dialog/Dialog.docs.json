@@ -384,15 +384,18 @@
       "props": [
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Secondary heading from the configured Dialog. Renders an `h2`; props and `ref` go to it. In parts, use `Dialog.Description` to describe the dialog."
         },
         {
           "name": "as",
-          "derive": true
+          "derive": true,
+          "description": "Element to render instead of the default."
         },
         {
           "name": "render",
-          "derive": true
+          "derive": true,
+          "description": "Replaces the default element with a custom element or render function receiving the merged props."
         }
       ]
     },
@@ -401,7 +404,8 @@
       "props": [
         {
           "name": "buttons",
-          "derive": true
+          "derive": true,
+          "description": "Renders a `Button` for each entry, with no wrapper element, so it takes no `as`, `render`, or `ref`. The button marked `autoFocus` receives focus when the dialog opens."
         }
       ]
     },
@@ -414,15 +418,18 @@
         },
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Close button from the configured Dialog. Renders an `IconButton` labelled \"Close\" unless `aria-label` or `aria-labelledby` is set; props and `ref` go to the button. In parts, use `Dialog.Close`."
         },
         {
           "name": "as",
-          "derive": true
+          "derive": true,
+          "description": "Element to render instead of the default. Passed to `IconButton`."
         },
         {
           "name": "render",
-          "derive": true
+          "derive": true,
+          "description": "Replaces the default element with a custom element or render function receiving the merged props. The close button supplies `type=\"button\"` and its click handler, and passes any `aria-label` or `aria-labelledby`; there is no default label."
         }
       ],
       "passthrough": {

@@ -185,7 +185,7 @@
         {
           "name": "render",
           "derive": true,
-          "description": "Replaces the default element with a custom element or render function receiving the merged props. The close button supplies `type=\"button\"`, its click handler, and its label."
+          "description": "Replaces the default element with a custom element or render function receiving the merged props. The close button supplies `type=\"button\"` and its click handler, and passes any `aria-label` or `aria-labelledby`; there is no default label."
         }
       ],
       "passthrough": {
