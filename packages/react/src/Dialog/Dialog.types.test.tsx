@@ -19,6 +19,8 @@ export function partsAcceptAsRenderAndRefs() {
   const anchorRef = React.createRef<HTMLAnchorElement>()
   return (
     <>
+      <Dialog onClose={() => {}} as="section" ref={divRef} />
+      <Dialog onClose={() => {}} render={props => <form {...props} />} />
       <Dialog.Header ref={divRef} as="header" />
       <Dialog.Title ref={headingRef} />
       <Dialog.Title as="h2" render={undefined} />

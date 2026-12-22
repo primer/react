@@ -90,6 +90,14 @@
     {
       "name": "data-component",
       "derive": true
+    },
+    {
+      "name": "as",
+      "derive": true
+    },
+    {
+      "name": "render",
+      "derive": true
     }
   ],
   "subcomponents": [

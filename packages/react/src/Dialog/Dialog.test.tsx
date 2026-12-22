@@ -202,6 +202,19 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('renders the dialog element through as and render', () => {
+    const {unmount} = render(<Dialog title="Settings" onClose={() => {}} as="section" />)
+    const section = page.getByRole('dialog', {name: 'Settings'}).element()
+    expect(section.tagName).toBe('SECTION')
+    expect(section).toHaveAttribute('aria-modal', 'true')
+    unmount()
+
+    render(<Dialog title="Settings" onClose={() => {}} render={<form aria-label="Ignored" />} />)
+    const form = page.getByRole('dialog').element()
+    expect(form.tagName).toBe('FORM')
+    expect(form).toHaveAttribute('data-component', 'Dialog')
+  })
+
   it('runs consumer click handlers on the close button after onClose', async () => {
     const calls: string[] = []
     render(

@@ -8,7 +8,7 @@ import {FocusKeys} from '@primer/behaviors'
 import {useId} from '../hooks/useId'
 import {ScrollableRegion} from '../ScrollableRegion'
 import {RenderPart} from '../internal/components/RenderPart'
-import {forwardRenderPart, type PolymorphicRenderProps} from '../internal/utils/renderPart'
+import {forwardRenderPart, type PartRenderProp, type PolymorphicRenderProps} from '../internal/utils/renderPart'
 import {mergeProps} from '../utils/mergeProps'
 
 import classes from './Dialog.module.css'
@@ -54,6 +54,16 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
  */
 export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role'> {
   'data-component'?: string
+  /**
+   * Element the dialog renders. Defaults to `div`. Cannot be combined with `render`.
+   */
+  as?: React.ElementType
+  /**
+   * Replaces the dialog element with a custom element or render function receiving merged props and `{open: true}`.
+   * The focus trap and the dialog's ARIA apply to the rendered element. Props set on a `render` element override the
+   * dialog's, and an `aria-label` there replaces the title as the dialog's name.
+   */
+  render?: PartRenderProp<React.HTMLAttributes<HTMLElement>, {open: true}>
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
    *
@@ -303,7 +313,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
       <DialogFrame
         {...rest}
         ref={forwardedRef}
-        // The dialog keeps its own title as its name; consumer descriptions are added to it.
+        // The title names the dialog unless a `render` element sets `aria-label`; consumer descriptions are added to it.
         aria-labelledby={dialogLabelId}
         aria-describedby={[ariaDescribedBy, descriptionId].filter(Boolean).join(' ') || undefined}
         role={role}
