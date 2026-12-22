@@ -115,10 +115,12 @@ describe('FilteredActionList', () => {
   })
 
   it.each([
-    ['unscaled', undefined],
-    ['scaled', 'scale(0.9)'],
-    ['scaled to almost nothing', 'scale(0.005)'],
-  ])('keeps the skeleton at its starting size when larger text fills a content-sized list (%s)', (_, transform) => {
+    ['unscaled', {}],
+    ['scaled', {transform: 'scale(0.9)'}],
+    ['scaled to almost nothing', {transform: 'scale(0.005)'}],
+    ['zoomed and scaled', {zoom: 0.6, transform: 'scale(0.05)'}],
+    ['with a maximum height', {display: 'flex', maxHeight: 400}],
+  ])('keeps the skeleton at its starting size when larger text fills a content-sized list (%s)', (_, style) => {
     const root = document.documentElement
     const fontSize = root.style.fontSize
     // Rows grow with the root font size, so each one takes more height than the skeleton divides by.
@@ -131,7 +133,7 @@ describe('FilteredActionList', () => {
         loadingType: FilteredActionListLoadingTypes.bodySkeleton,
       }
       const ui = () => (
-        <div style={{transform}}>
+        <div style={style}>
           <FilteredActionList {...props} />
         </div>
       )

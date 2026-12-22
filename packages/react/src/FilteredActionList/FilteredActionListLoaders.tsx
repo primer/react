@@ -8,7 +8,7 @@ import type {JSX} from 'react'
 
 export {FilteredActionListLoadingType, FilteredActionListLoadingTypes}
 
-const SKELETON_ROW_HEIGHT = 24
+export const SKELETON_ROW_HEIGHT = 24
 const SKELETON_MIN_ROWS = 3
 
 export function FilteredActionListBodyLoader({
