@@ -197,9 +197,13 @@ describe('Overlay', () => {
     expect(page.getByRole('button', {name: 'outside'}).element()).toHaveFocus()
   })
 
-  it.each([true, false])(
-    'keeps focus inside when returnFocusRef changes and returns to the latest target (changed=%s)',
-    async change => {
+  it.each([
+    [true, false],
+    [false, false],
+    [true, true],
+  ])(
+    'keeps focus inside when returnFocusRef changes and returns to the latest target (changed=%s, cleared on close=%s)',
+    async (change, clearOnClose) => {
       function ChangingTarget() {
         const [open, setOpen] = useState(false)
         const [changed, setChanged] = useState(false)
@@ -211,7 +215,8 @@ describe('Overlay', () => {
             <button type="button" ref={opener} onClick={() => setOpen(true)}>
               Open
             </button>
-            <button type="button" ref={other}>
+            {/* The latest target's ref can detach in the same commit that closes the overlay. */}
+            <button type="button" ref={!clearOnClose || open ? other : null}>
               Other
             </button>
             {open ? (
@@ -248,6 +253,42 @@ describe('Overlay', () => {
       await expect.element(page.getByRole('button', {name: change ? 'Other' : 'Open'})).toHaveFocus()
     },
   )
+
+  it('does not return focus to a superseded target when the latest one never attached', async () => {
+    function Superseded() {
+      const [open, setOpen] = useState(false)
+      const [changed, setChanged] = useState(false)
+      const opener = useRef<HTMLButtonElement>(null)
+      const detached = useRef<HTMLButtonElement>(null)
+      return (
+        <BaseStyles>
+          <button type="button" ref={opener} onClick={() => setOpen(true)}>
+            Open
+          </button>
+          {open ? (
+            <Overlay
+              role="dialog"
+              aria-label="Edit"
+              returnFocusRef={changed ? detached : opener}
+              onEscape={() => setOpen(false)}
+              onClickOutside={() => setOpen(false)}
+            >
+              <button type="button" onClick={() => setChanged(true)}>
+                Update target
+              </button>
+            </Overlay>
+          ) : null}
+        </BaseStyles>
+      )
+    }
+    render(<Superseded />)
+    await userEvent.click(page.getByRole('button', {name: 'Open'}))
+    await expect.element(page.getByRole('button', {name: 'Update target'})).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+    expect(page.getByRole('button', {name: 'Open'}).element()).not.toHaveFocus()
+  })
 
   it('focuses the initial target of an Overlay hydrated while open', async () => {
     function OpenOverlay() {
