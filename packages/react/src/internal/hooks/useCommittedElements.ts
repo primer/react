@@ -5,7 +5,7 @@ import useLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
 type ElementRef = React.RefObject<HTMLElement | null> | undefined
 
 /**
- * Remembers the element each ref last held in a commit. A ref can detach in the commit that unmounts the reader,
+ * Remembers the element each ref last held in a commit, while it remains in the document. A ref can detach in the commit that unmounts the reader,
  * before its cleanup runs. Each ref only resolves to its own element, so a replaced ref is never used.
  */
 export function useCommittedElements(getRefs: () => ElementRef[]): (ref: ElementRef) => HTMLElement | null {
@@ -13,7 +13,11 @@ export function useCommittedElements(getRefs: () => ElementRef[]): (ref: Element
     const elements = new WeakMap<NonNullable<ElementRef>, HTMLElement>()
     return {
       elements,
-      resolve: (ref: ElementRef) => (ref ? (ref.current ?? elements.get(ref) ?? null) : null),
+      // A ref cleared while its element stays in the document still resolves to it, but a removed element doesn't.
+      resolve: (ref: ElementRef) => {
+        const element = ref ? (ref.current ?? elements.get(ref)) : undefined
+        return element?.isConnected ? element : null
+      },
     }
   })
   const record = () => {

@@ -347,9 +347,17 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     }
   }
 
+  // An enclosing portal can attach the anchor after this panel's layout effects. Until both are in the document a
+  // measurement would be of detached elements, so the hook waits and measures after the portal attaches them.
+  const [measuredOverlayRef] = useState<React.RefObject<HTMLDivElement | null>>(() => ({
+    get current() {
+      const overlay = overlayRef.current
+      return overlay?.isConnected && anchorRef.current?.isConnected ? overlay : null
+    },
+  }))
   const {position: anchorPosition} = useAnchoredPosition({
     anchorElementRef: anchorRef,
-    floatingElementRef: overlayRef,
+    floatingElementRef: measuredOverlayRef,
     pinPosition: placement === 'js' && pinPosition,
     side,
     align,
@@ -470,11 +478,12 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     }
   }
 
-  // Where focus was before opening. Showing a popover can autofocus its content first.
+  // Where focus was before opening. An autofocused child, or showing a popover, can take it before effects run.
+  const [focusOnOpening] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
   const focusBeforeOpening = useRef<Element | null>(null)
   useLayoutEffect(() => {
-    focusBeforeOpening.current = document.activeElement
-  }, [])
+    focusBeforeOpening.current = focusOnOpening
+  }, [focusOnOpening])
   // A portal's refs can fire before its host is connected. Show the popover before focus effects run.
   const showConnectedPopover = () => {
     const panel = overlayRef.current

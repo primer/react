@@ -2722,3 +2722,118 @@ describe('AnchoredOverlay trap release', () => {
     for (const sentinel of sentinels) expect(sentinel.parentElement).toBe(container)
   })
 })
+
+describe('AnchoredOverlay targets and anchors that change before it measures or returns', () => {
+  function RemovedTarget({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const [removed, setRemoved] = useState(false)
+    const target = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          {removed ? null : (
+            <button type="button" ref={target}>
+              Other
+            </button>
+          )}
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAs={native ? 'popover' : 'portal'}
+            focusTrapSettings={{returnFocusRef: target}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button" onClick={() => setRemoved(true)}>
+              Remove
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  it.each([false, true])('returns to the trigger when the return target was removed (native=%s)', async native => {
+    render(<RemovedTarget native={native} />)
+    const trigger = page.getByRole('button', {name: 'Trigger'})
+    await userEvent.click(trigger)
+    await userEvent.click(page.getByRole('button', {name: 'Remove'}))
+    await expect.element(page.getByRole('button', {name: 'Other'})).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('button', {name: 'Remove'})).not.toBeInTheDocument()
+    await expect.element(trigger).toHaveFocus()
+  })
+
+  function InlineOpener({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" onClick={() => setOpen(true)}>
+            Opener
+          </button>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAs="portal"
+            overlayProps={{_PrivateDisablePortal: true}}
+            focusTrapSettings={{restoreFocusOnCleanUp: true}}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <input autoFocus aria-label="Search" />
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  it.each([false, true])('restores to a separate opener after an autofocused inline child (flag=%s)', async native => {
+    render(<InlineOpener native={native} />)
+    const opener = page.getByRole('button', {name: 'Opener'})
+    await userEvent.click(opener)
+    const search = page.getByRole('textbox', {name: 'Search'})
+    await expect.element(search).toHaveFocus()
+    await userEvent.keyboard('ab')
+    await expect.element(search).toHaveValue('ab')
+    await userEvent.keyboard('{Escape}')
+    await expect.element(search).not.toBeInTheDocument()
+    await expect.element(opener).toHaveFocus()
+  })
+
+  it('reports its first position from an anchor in a portal that connects after it', async () => {
+    await page.viewport(1280, 800)
+    const positions: number[][] = []
+    render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+        <BaseStyles>
+          <Portal>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAs="portal"
+              onPositionChange={({position}) => positions.push([position.left, position.top])}
+              renderAnchor={props => (
+                <button type="button" {...props} style={{position: 'absolute', left: 400, top: 300, height: 24}}>
+                  Trigger
+                </button>
+              )}
+            >
+              <button type="button">Inside</button>
+            </AnchoredOverlay>
+          </Portal>
+        </BaseStyles>
+      </FeatureFlags>,
+    )
+    await expect.poll(() => positions.length).toBeGreaterThan(0)
+    expect(positions[0]).toEqual([400, 328])
+  })
+})
