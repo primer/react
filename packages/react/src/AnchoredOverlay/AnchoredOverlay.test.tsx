@@ -1832,6 +1832,30 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function OpenBesideDialog({native}: {native: boolean}) {
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open
+            onClose={() => {}}
+            renderAs={native ? 'popover' : 'portal'}
+            renderAnchor={props => (
+              <button type="button" {...props}>
+                Trigger
+              </button>
+            )}
+          >
+            <button type="button">Inside</button>
+          </AnchoredOverlay>
+          <Dialog title="Sibling" onClose={() => {}}>
+            <button type="button">Dialog button</button>
+          </Dialog>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -1941,6 +1965,15 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     } finally {
       container.remove()
     }
+  })
+
+  it('leaves a sibling Dialog that opened after it in the same commit on top', async () => {
+    render(<OpenBesideDialog native />)
+    const dialog = page.getByRole('dialog', {name: 'Sibling'})
+    await expect.poll(() => dialog.element().contains(document.activeElement)).toBe(true)
+    await new Promise(requestAnimationFrame)
+    act(() => page.getByRole('button', {name: 'Inside'}).element().focus())
+    await expect.poll(() => dialog.element().contains(document.activeElement)).toBe(true)
   })
 
   describe.each([false, true])('native=%s', native => {
