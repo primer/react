@@ -1606,6 +1606,87 @@ describe('AnchoredOverlay inside a Dialog', () => {
   })
 })
 
+describe('AnchoredOverlay closing with a persistent trap container', () => {
+  function Wrapped({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const wrapper = useRef<HTMLDivElement>(null)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" ref={second}>
+            Second
+          </button>
+          <div ref={wrapper}>
+            <button type="button">Wrapped</button>
+            <AnchoredOverlay
+              open={open}
+              onOpen={() => setOpen(true)}
+              onClose={() => setOpen(false)}
+              renderAs={native ? 'popover' : 'portal'}
+              focusTrapSettings={{containerRef: wrapper, returnFocusRef: second}}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Trigger
+                </button>
+              )}
+            >
+              <button type="button">Item</button>
+            </AnchoredOverlay>
+          </div>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  describe.each([false, true])('native=%s', native => {
+    it('returns focus outside the container once its trap stops', async () => {
+      render(<Wrapped native={native} />)
+      await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+      await expect.element(page.getByRole('button', {name: 'Item'})).toBeInTheDocument()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('button', {name: 'Item'})).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
+    })
+  })
+})
+
+describe('AnchoredOverlay external anchor cleared on close', () => {
+  function ExternalAnchor({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const anchorRef = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" ref={open ? anchorRef : null} onClick={() => setOpen(true)}>
+            Anchor
+          </button>
+          <AnchoredOverlay
+            open={open}
+            onClose={() => setOpen(false)}
+            anchorRef={anchorRef}
+            renderAnchor={null}
+            renderAs={native ? 'popover' : 'portal'}
+          >
+            <button type="button">Item</button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  describe.each([false, true])('native=%s', native => {
+    it('returns focus to the anchor its ref last held', async () => {
+      render(<ExternalAnchor native={native} />)
+      await userEvent.click(page.getByRole('button', {name: 'Anchor'}))
+      await expect.element(page.getByRole('button', {name: 'Item'})).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('button', {name: 'Item'})).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: 'Anchor'})).toHaveFocus()
+    })
+  })
+})
+
 describe('AnchoredOverlay trap disabled while open', () => {
   function SearchPanel({native, initiallyDisabled = false}: {native: boolean; initiallyDisabled?: boolean}) {
     const [open, setOpen] = useState(false)

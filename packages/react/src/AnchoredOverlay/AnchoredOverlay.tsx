@@ -529,8 +529,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     trapElement.current = element
   })
   const committedElement = useCommittedElements(() => {
-    const {focusTrapSettings: trap, overlayProps: overlay} = focusSettings.current
-    return [trap?.returnFocusRef, overlay?.returnFocusRef]
+    const {focusTrapSettings: trap, overlayProps: overlay, anchorRef: anchor} = focusSettings.current
+    return [trap?.returnFocusRef, overlay?.returnFocusRef, anchor]
   })
   const trapReturnTarget = () => {
     const trap = focusSettings.current.focusTrapSettings
@@ -540,15 +540,22 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (trap?.restoreFocusOnCleanUp && restoreTarget.current instanceof HTMLElement) return restoreTarget.current
   }
 
-  // On close. Overlay leaves this to the panel. Declared before the trap so it runs first: stopping the trap resumes
-  // an enclosing one, which would otherwise take focus while it is outside.
+  // On close, once. Overlay leaves this to the panel.
+  const restoredOnClose = useRef(false)
+  const restoreOnClose = () => {
+    if (restoredOnClose.current) return
+    restoredOnClose.current = true
+    const {overlayProps: overlay, anchorRef: latestAnchorRef} = focusSettings.current
+    const target =
+      trapReturnTarget() ??
+      (overlay?.preventFocusOnClose ? null : committedElement(overlay?.returnFocusRef ?? latestAnchorRef))
+    target?.focus()
+  }
+  // Before the trap stops when its container has left the document: stopping it resumes an enclosing trap, which
+  // would otherwise take focus while it is outside. A container that stays would keep focus, so that waits.
   useEffect(
     () => () => {
-      const {overlayProps: overlay, anchorRef: latestAnchorRef} = focusSettings.current
-      const target =
-        trapReturnTarget() ??
-        (overlay?.preventFocusOnClose ? null : committedElement(overlay?.returnFocusRef ?? latestAnchorRef))
-      target?.focus()
+      if (!trapElement.current?.isConnected) restoreOnClose()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
@@ -595,6 +602,13 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       if (!releasedBy.current || releasedBy.current.defaultPrevented) releasedBy.current = event
     },
   })
+
+  // After the trap stops, for a container that is still in the document.
+  useEffect(
+    () => () => restoreOnClose(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
 
   // Each stop ends the activation. Stopping it while open returns focus, as the trap does, unless the panel only
   // waits for a position. Runs after the trap stops.
