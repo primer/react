@@ -48,6 +48,28 @@ it('shields the parent from clicks inside an enabled trap even after releasing f
   expect(onClickOutside).toHaveBeenCalledTimes(2)
 })
 
+it('leaves focus alone when it mounts disabled', () => {
+  function Example() {
+    const returnFocusRef = useRef<HTMLButtonElement>(null)
+    const {containerRef} = useFocusTrap({disabled: true, returnFocusRef})
+    return (
+      <>
+        <button type="button" ref={returnFocusRef}>
+          Return target
+        </button>
+        <div ref={containerRef as React.RefObject<HTMLDivElement>} />
+      </>
+    )
+  }
+
+  render(<button type="button">Current focus</button>)
+  const current = page.getByRole('button', {name: 'Current focus'}).element() as HTMLElement
+  act(() => current.focus())
+
+  render(<Example />)
+  expect(document.activeElement).toBe(current)
+})
+
 it('uses the latest return target without moving focus when the target changes', () => {
   function Example({disabled = false, alternate = false}) {
     const containerRef = useRef<HTMLDivElement>(null)
