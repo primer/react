@@ -709,10 +709,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     const element = latestTrapContainerRef.current.current
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Releases nested panels.
     if (!trapOwner.waiting()) for (const nested of trapOwner.nested) nested.start()
-    // A trap disabled or hidden without unmounting lets a parent that waited for it start.
+    // A trap that stops without unmounting, disabled, hidden or without its container, lets a parent that waited start.
+    const running = trapEnabled && trapElement.current instanceof HTMLElement
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's stop.
-    if (!trapEnabled && trapRunning.current) parentTrapOwner?.recheck()
-    trapRunning.current = trapEnabled
+    if (!running && trapRunning.current) parentTrapOwner?.recheck()
+    trapRunning.current = running
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (started && trapEnabled && element instanceof HTMLElement) {
       // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends

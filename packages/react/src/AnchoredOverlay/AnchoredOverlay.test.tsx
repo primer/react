@@ -1970,22 +1970,31 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
-  // Disabling its trap only renders this panel.
+  // Stopping its trap only renders this panel.
   function InnerPanel({native, onAttach}: {native: boolean; onAttach: () => void}) {
     const [disabled, setDisabled] = useState(false)
+    const [detached, setDetached] = useState(false)
+    const missing = useRef<HTMLDivElement>(null)
     return (
-      <NestedPanel native={native} name="Inner" focusTrapSettings={{disabled}}>
+      <NestedPanel
+        native={native}
+        name="Inner"
+        focusTrapSettings={detached ? {disabled, containerRef: missing} : {disabled}}
+      >
         <button type="button" onClick={onAttach}>
           Attach outer
         </button>
         <button type="button" onClick={() => setDisabled(true)}>
           Disable inner
         </button>
+        <button type="button" onClick={() => setDetached(true)}>
+          Detach inner
+        </button>
       </NestedPanel>
     )
   }
 
-  function NestedOverlays({native, scenario}: {native: boolean; scenario: 'hidden' | 'disable' | 'middle'}) {
+  function NestedOverlays({native, scenario}: {native: boolean; scenario: 'hidden' | 'disable' | 'detach' | 'middle'}) {
     const outerContainer = useRef<HTMLDivElement>(null)
     const [attach, setAttach] = useState(false)
     const inner = <InnerPanel native={native} onAttach={() => setAttach(true)} />
@@ -2255,7 +2264,7 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(attachButton).toHaveFocus()
     })
 
-    it.each(['disable', 'middle'] as const)(
+    it.each(['disable', 'detach', 'middle'] as const)(
       'keeps a nested trap on top of a parent container attached under it (%s)',
       async scenario => {
         render(<NestedOverlays native={native} scenario={scenario} />)
@@ -2267,7 +2276,8 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
         await expect.element(attachButton).toHaveFocus()
         if (scenario === 'middle') return
         // The parent starts once the nested trap stops, even though the nested panel stays.
-        act(() => (page.getByRole('button', {name: 'Disable inner'}).element() as HTMLElement).click())
+        const stop = scenario === 'detach' ? 'Detach inner' : 'Disable inner'
+        act(() => (page.getByRole('button', {name: stop}).element() as HTMLElement).click())
         act(() => outside.element().focus())
         await expect
           .poll(() =>
