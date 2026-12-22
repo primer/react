@@ -2,6 +2,7 @@ import React from 'react'
 import {clsx} from 'clsx'
 import {SearchIcon} from '@primer/octicons-react'
 import {ActionList, type ActionListItemProps, type ActionListGroupProps} from '../ActionList'
+import actionListClasses from '../ActionList/ActionList.module.css'
 import {Button, type ButtonProps} from '../Button'
 import buttonClasses from '../Button/ButtonBase.module.css'
 import {Dialog} from '../Dialog/Dialog'
@@ -446,8 +447,13 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
             </VisuallyHidden>
           ) : null}
           {hasActions ? (
-            <ActionList.TrailingVisual {...slots.trailingVisual?.props}>
-              {slots.trailingVisual?.props.children}
+            // The supplied visual owns the label ID; don't duplicate it on the grouping span.
+            <ActionList.TrailingVisual
+              {...(slots.trailingVisual ? {id: undefined} : {})}
+              className={classes.ItemTrailingVisual}
+              data-size={props.size}
+            >
+              {slots.trailingVisual}
               <span
                 className={classes.ItemActions}
                 aria-hidden="true"
@@ -462,13 +468,17 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
                   <span
                     key={index}
                     data-component="SelectPanel.Item.SecondaryAction"
-                    className={clsx(buttonClasses.ButtonBase, buttonClasses.IconButton)}
+                    className={clsx(
+                      buttonClasses.ButtonBase,
+                      buttonClasses.IconButton,
+                      actionListClasses.TrailingActionButton,
+                    )}
                     aria-hidden="true"
                     data-disabled={Boolean(unavailable || action.disabled) || undefined}
                     data-inactive={Boolean(unavailable || action.disabled) || undefined}
                     title={action.label}
                     data-variant="invisible"
-                    data-size="small"
+                    data-size="medium"
                     data-no-visuals="true"
                     onClick={() => activateAction(action)}
                   >

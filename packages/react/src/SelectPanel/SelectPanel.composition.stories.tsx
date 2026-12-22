@@ -1,6 +1,6 @@
 import {InfoIcon, TagIcon, TriangleDownIcon} from '@primer/octicons-react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {expect, userEvent, within} from 'storybook/test'
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test'
 import {FeatureFlags} from '../FeatureFlags'
 import {useRef, useState, type RefObject} from 'react'
 import {ActionList} from '../ActionList'
@@ -9,6 +9,7 @@ import {Dialog} from '../Dialog/Dialog'
 import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
 import FormControl from '../FormControl'
 import {SelectPanel, type SelectPanelValue} from '../SelectPanel'
+import {asSlot} from '../utils/as-slot'
 import classes from './SelectPanel.composition.stories.module.css'
 
 const meta = {
@@ -371,6 +372,60 @@ export const ListWithNestedDetails = () => {
       </SelectPanel.Overlay>
     </SelectPanel.Root>
   )
+}
+
+const RepositoryLanguage = asSlot(function RepositoryLanguage({language}: {language: string}) {
+  // eslint-disable-next-line primer-react/direct-slot-children -- asSlot registers this wrapper as the trailing visual.
+  return <ActionList.TrailingVisual>{language}</ActionList.TrailingVisual>
+}, ActionList.TrailingVisual)
+const onRepositoryDetails = fn()
+
+export const WrappedTrailingVisualWithSecondaryActions: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Wrapped trailing visuals retain their content and spacing beside supplemental actions, which match ActionList styling and align with the edge of the option.',
+      },
+    },
+  },
+  beforeEach: () => {
+    onRepositoryDetails.mockClear()
+  },
+  render: () => (
+    <SelectPanel.Root focusStrategy="roving">
+      <SelectPanel.Trigger trailingAction={TriangleDownIcon}>Select repository</SelectPanel.Trigger>
+      <SelectPanel.Overlay width="medium">
+        <SelectPanel.Content>
+          <SelectPanel.Header>
+            <SelectPanel.Title>Choose a repository</SelectPanel.Title>
+            <SelectPanel.CloseButton size="small" variant="invisible" aria-label="Close repository picker" />
+          </SelectPanel.Header>
+          <SelectPanel.List aria-label="Repositories">
+            <SelectPanel.Item
+              value="primer"
+              secondaryActions={[{label: 'Repository details', icon: InfoIcon, onClick: onRepositoryDetails}]}
+            >
+              Primer
+              <RepositoryLanguage language="TypeScript" />
+            </SelectPanel.Item>
+          </SelectPanel.List>
+        </SelectPanel.Content>
+      </SelectPanel.Overlay>
+    </SelectPanel.Root>
+  ),
+  play: async ({canvas, canvasElement, userEvent}) => {
+    const trigger = canvas.getByRole('button', {name: 'Select repository'})
+    await userEvent.click(trigger)
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByRole('dialog', {name: 'Choose a repository'})).toBeVisible())
+    const option = body.getByRole('option', {name: 'Primer TypeScript'})
+    await expect(option).toBeVisible()
+    await userEvent.click(body.getByTitle('Repository details'))
+    await expect(onRepositoryDetails).toHaveBeenCalledOnce()
+    await expect(option).toHaveAttribute('aria-selected', 'false')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  },
 }
 
 export const WithoutSearchInput = () => {
