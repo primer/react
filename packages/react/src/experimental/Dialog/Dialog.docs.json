@@ -297,7 +297,20 @@
     },
     {
       "name": "Dialog.Subtitle",
-      "props": []
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Dialog.Buttons",
@@ -313,6 +326,18 @@
       "props": [
         {
           "name": "onClose",
+          "derive": true
+        },
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
           "derive": true
         }
       ],

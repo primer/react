@@ -116,7 +116,20 @@
   "subcomponents": [
     {
       "name": "Dialog.Body",
-      "props": []
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Dialog.Buttons",
@@ -133,6 +146,18 @@
         {
           "name": "onClose",
           "derive": true
+        },
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
         }
       ],
       "passthrough": {
@@ -142,19 +167,71 @@
     },
     {
       "name": "Dialog.Footer",
-      "props": []
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Dialog.Header",
-      "props": []
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Dialog.Title",
-      "props": []
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "Dialog.Subtitle",
-      "props": []
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
     },
     {
       "name": "DialogButtonProps",

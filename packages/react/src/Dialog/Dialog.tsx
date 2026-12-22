@@ -7,13 +7,14 @@ import {useFocusZone} from '../hooks/useFocusZone'
 import {FocusKeys} from '@primer/behaviors'
 import {useId} from '../hooks/useId'
 import {ScrollableRegion} from '../ScrollableRegion'
-import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import {RenderPart} from '../internal/components/RenderPart'
+import {forwardRenderPart, type PolymorphicRenderProps} from '../internal/utils/renderPart'
+import {mergeProps} from '../utils/mergeProps'
 
 import classes from './Dialog.module.css'
 import {clsx} from 'clsx'
 import {useSlots} from '../hooks/useSlots'
 import {DialogContext} from './DialogContext'
-import type {WithSlotMarker} from '../utils/types/Slots'
 import {DialogFrame, type DialogAlign, type DialogHeight, type DialogPosition, type DialogWidth} from './DialogFrame'
 
 export type {DialogWidth, DialogHeight} from './DialogFrame'
@@ -329,64 +330,118 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
 })
 _Dialog.displayName = 'Dialog'
 
-type StyledHeaderProps = React.ComponentProps<'div'>
+type DialogPartRenderProps = React.HTMLAttributes<HTMLElement>
+type DialogPartState = Record<string, never>
+const partState: DialogPartState = {}
 
-const Header = React.forwardRef<HTMLDivElement, StyledHeaderProps>(function Header({className, ...rest}, forwardRef) {
-  return <div ref={forwardRef} className={clsx(className, classes.Header)} {...rest} data-component="Dialog.Header" />
-}) as PolymorphicForwardRefComponent<'div', StyledHeaderProps>
+/**
+ * Top section of the dialog. Renders a `div` by default; props and `ref` go to the rendered element.
+ */
+const Header = Object.assign(
+  forwardRenderPart<'div', object, DialogPartRenderProps>(function Header(
+    {as: Component = 'div', render, className, ...rest},
+    forwardRef,
+  ) {
+    'use memo'
+    return (
+      <RenderPart
+        {...rest}
+        ref={forwardRef}
+        className={clsx(className, classes.Header)}
+        partOptions={{name: 'Dialog.Header', as: Component, render, state: partState}}
+      />
+    )
+  }),
+  {__SLOT__: Symbol('Dialog.Header')},
+)
 Header.displayName = 'Dialog.Header'
-;(Header as WithSlotMarker<typeof Header>).__SLOT__ = Symbol('Dialog.Header')
 
-type StyledTitleProps = React.ComponentProps<'h1'>
-
-const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title(
-  {className, id, ...rest},
+/**
+ * Names the dialog. Renders an `h1` by default; props and `ref` go to the rendered element. Without an `id`, it uses
+ * the dialog's label ID, which the dialog references with `aria-labelledby`.
+ */
+const Title = forwardRenderPart<'h1', object, DialogPartRenderProps>(function Title(
+  {as: Component = 'h1', render, className, id, ...rest},
   forwardRef,
 ) {
+  'use memo'
   const context = React.useContext(DialogContext)
 
   return (
-    // eslint-disable-next-line jsx-a11y/heading-has-content
-    <h1
+    <RenderPart
+      {...rest}
       ref={forwardRef}
       id={id ?? context?.dialogLabelId}
       className={clsx(className, classes.Title)}
-      {...rest}
-      data-component="Dialog.Title"
+      partOptions={{name: 'Dialog.Title', as: Component, render, state: partState}}
     />
   )
 })
 Title.displayName = 'Dialog.Title'
 
-type StyledSubtitleProps = React.ComponentProps<'h2'>
-
-const Subtitle = React.forwardRef<HTMLHeadingElement, StyledSubtitleProps>(function Subtitle(
-  {className, ...rest},
+/**
+ * Secondary heading. Renders an `h2` by default; props and `ref` go to the rendered element.
+ */
+const Subtitle = forwardRenderPart<'h2', object, DialogPartRenderProps>(function Subtitle(
+  {as: Component = 'h2', render, className, ...rest},
   forwardRef,
 ) {
+  'use memo'
   return (
-    // eslint-disable-next-line jsx-a11y/heading-has-content
-    <h2 ref={forwardRef} className={clsx(className, classes.Subtitle)} {...rest} data-component="Dialog.Subtitle" />
+    <RenderPart
+      {...rest}
+      ref={forwardRef}
+      className={clsx(className, classes.Subtitle)}
+      partOptions={{name: 'Dialog.Subtitle', as: Component, render, state: partState}}
+    />
   )
 })
 Subtitle.displayName = 'Dialog.Subtitle'
 
-type StyledBodyProps = React.ComponentProps<'div'>
-
-const Body = React.forwardRef<HTMLDivElement, StyledBodyProps>(function Body({className, ...rest}, forwardRef) {
-  return <div ref={forwardRef} className={clsx(className, classes.Body)} {...rest} data-component="Dialog.Body" />
-}) as PolymorphicForwardRefComponent<'div', StyledBodyProps>
-
+/**
+ * Main content of the dialog. Renders a `div` by default; props and `ref` go to the rendered element.
+ */
+const Body = Object.assign(
+  forwardRenderPart<'div', object, DialogPartRenderProps>(function Body(
+    {as: Component = 'div', render, className, ...rest},
+    forwardRef,
+  ) {
+    'use memo'
+    return (
+      <RenderPart
+        {...rest}
+        ref={forwardRef}
+        className={clsx(className, classes.Body)}
+        partOptions={{name: 'Dialog.Body', as: Component, render, state: partState}}
+      />
+    )
+  }),
+  {__SLOT__: Symbol('Dialog.Body')},
+)
 Body.displayName = 'Dialog.Body'
-;(Body as WithSlotMarker<typeof Body>).__SLOT__ = Symbol('Dialog.Body')
 
-type StyledFooterProps = React.ComponentProps<'div'>
-
-const Footer = React.forwardRef<HTMLDivElement, StyledFooterProps>(function Footer({className, ...rest}, forwardRef) {
-  return <div ref={forwardRef} className={clsx(className, classes.Footer)} {...rest} data-component="Dialog.Footer" />
-}) as PolymorphicForwardRefComponent<'div', StyledFooterProps>
+/**
+ * Bottom section of the dialog, usually holding `Dialog.Buttons`. Renders a `div` by default; props and `ref` go to
+ * the rendered element.
+ */
+const Footer = Object.assign(
+  forwardRenderPart<'div', object, DialogPartRenderProps>(function Footer(
+    {as: Component = 'div', render, className, ...rest},
+    forwardRef,
+  ) {
+    'use memo'
+    return (
+      <RenderPart
+        {...rest}
+        ref={forwardRef}
+        className={clsx(className, classes.Footer)}
+        partOptions={{name: 'Dialog.Footer', as: Component, render, state: partState}}
+      />
+    )
+  }),
+  {__SLOT__: Symbol('Dialog.Footer')},
+)
 Footer.displayName = 'Dialog.Footer'
-;(Footer as WithSlotMarker<typeof Footer>).__SLOT__ = Symbol('Dialog.Footer')
 
 const Buttons: React.FC<
   React.PropsWithChildren<{
@@ -432,7 +487,7 @@ const Buttons: React.FC<
   )
 }
 
-export type DialogCloseButtonProps = Omit<React.ComponentPropsWithoutRef<'button'>, 'children' | 'onClick'> & {
+type DialogCloseButtonOwnProps = {
   /**
    * Ignored. The close button always renders its icon.
    * @private
@@ -445,23 +500,64 @@ export type DialogCloseButtonProps = Omit<React.ComponentPropsWithoutRef<'button
   onClose: () => void
 }
 
-const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function CloseButton(
-  {onClose, children: _children, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest},
-  forwardedRef,
-) {
-  const labelProps = ariaLabelledBy ? {'aria-labelledby': ariaLabelledBy} : {'aria-label': ariaLabel ?? 'Close'}
-  return (
-    <IconButton
-      icon={XIcon}
-      variant="invisible"
-      {...rest}
-      {...labelProps}
-      ref={forwardedRef}
-      onClick={onClose}
-      data-component="Dialog.CloseButton"
-    />
-  )
-})
+type DialogCloseButtonRenderProps = Omit<React.ButtonHTMLAttributes<HTMLElement>, 'type'> & {
+  type?: 'button' | 'submit' | 'reset'
+}
+
+export type DialogCloseButtonProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
+  'button',
+  DialogCloseButtonOwnProps,
+  DialogCloseButtonRenderProps,
+  DialogPartState,
+  As
+>
+
+/**
+ * Calls `onClose` when pressed. Renders an invisible `IconButton` labelled "Close" by default; props and `ref` go to
+ * the button. With `render`, the supplied element gets `type="button"`, the click handler, and any `aria-label` or
+ * `aria-labelledby`.
+ */
+const CloseButton = forwardRenderPart<'button', DialogCloseButtonOwnProps, DialogCloseButtonRenderProps>(
+  function CloseButton(
+    {
+      as: Component = 'button',
+      render,
+      onClose,
+      children: _children,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+      ...rest
+    },
+    forwardedRef,
+  ) {
+    'use memo'
+    if (render !== undefined) {
+      return (
+        <RenderPart
+          {...mergeProps(
+            {type: 'button' as const, onClick: onClose},
+            {...rest, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy},
+          )}
+          ref={forwardedRef}
+          partOptions={{name: 'Dialog.CloseButton', render, state: partState}}
+        />
+      )
+    }
+
+    const labelProps = ariaLabelledBy ? {'aria-labelledby': ariaLabelledBy} : {'aria-label': ariaLabel ?? 'Close'}
+    return (
+      <IconButton
+        icon={XIcon}
+        variant="invisible"
+        {...mergeProps({onClick: onClose}, rest)}
+        {...labelProps}
+        ref={forwardedRef as React.Ref<HTMLButtonElement>}
+        as={Component}
+        data-component="Dialog.CloseButton"
+      />
+    )
+  },
+)
 CloseButton.displayName = 'Dialog.CloseButton'
 
 /**
@@ -485,10 +581,6 @@ CloseButton.displayName = 'Dialog.CloseButton'
  * The sub components provided (e.g. Header, Title, etc.) are available for custom
  * renderers only. They are not intended to be used otherwise.
  */
-
-Header.__SLOT__ = Symbol('Dialog.Header')
-Footer.__SLOT__ = Symbol('Dialog.Footer')
-Body.__SLOT__ = Symbol('Dialog.Body')
 
 export const Dialog = Object.assign(_Dialog, {
   Header,

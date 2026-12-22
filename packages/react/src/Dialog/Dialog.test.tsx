@@ -171,6 +171,54 @@ describe('Dialog', () => {
     expect(closeRef.current).toHaveAccessibleName('Close')
   })
 
+  it('renders parts through as and render', async () => {
+    const onClose = vi.fn()
+    render(
+      <Dialog
+        title="Settings"
+        onClose={() => {}}
+        renderHeader={props => (
+          <Dialog.Header as="header">
+            {/* eslint-disable-next-line jsx-a11y/heading-has-content -- Dialog.Title supplies the content */}
+            <Dialog.Title render={<h2 id={props.dialogLabelId} />}>{props.title}</Dialog.Title>
+            {/* eslint-disable-next-line react/button-has-type -- Dialog.CloseButton supplies the type */}
+            <Dialog.CloseButton onClose={onClose} render={<button>Done</button>} />
+          </Dialog.Header>
+        )}
+        renderBody={() => <Dialog.Body as="section">Body</Dialog.Body>}
+        renderFooter={() => <Dialog.Footer as="footer">Footer</Dialog.Footer>}
+      />,
+    )
+
+    const dialog = page.getByRole('dialog', {name: 'Settings'}).element()
+    expect(dialog.querySelector('header[data-component="Dialog.Header"]')).toHaveClass(classes.Header)
+    expect(dialog.querySelector('h2[data-component="Dialog.Title"]')).toHaveClass(classes.Title)
+    expect(dialog.querySelector('section[data-component="Dialog.Body"]')).toHaveClass(classes.Body)
+    expect(dialog.querySelector('footer[data-component="Dialog.Footer"]')).toHaveClass(classes.Footer)
+    const done = page.getByRole('button', {name: 'Done'})
+    await expect.element(done).toHaveAttribute('type', 'button')
+    await expect.element(done).toHaveAttribute('data-component', 'Dialog.CloseButton')
+    await userEvent.click(done)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs consumer click handlers on the close button after onClose', async () => {
+    const calls: string[] = []
+    render(
+      <Dialog
+        title="Settings"
+        onClose={() => {}}
+        renderHeader={() => (
+          <Dialog.Header>
+            <Dialog.CloseButton onClose={() => calls.push('close')} onClick={() => calls.push('click')} />
+          </Dialog.Header>
+        )}
+      />,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Close'}))
+    expect(calls).toEqual(['close', 'click'])
+  })
+
   it('adds a Dialog-scoped data-component hook for footer buttons (and not for body buttons)', () => {
     render(
       <Dialog
