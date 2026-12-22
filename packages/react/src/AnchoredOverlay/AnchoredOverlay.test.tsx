@@ -6,6 +6,7 @@ import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
 import {Dialog} from '../Dialog/Dialog'
+import {SelectPanel} from '../SelectPanel'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import BaseStyles from '../BaseStyles'
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
@@ -1856,6 +1857,46 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function ThreeLevels({native}: {native: boolean}) {
+    const [open, setOpen] = useState(true)
+    const [filter, setFilter] = useState('')
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <Dialog title="Outer" onClose={() => {}}>
+            <button type="button">Outer button</button>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAs={native ? 'popover' : 'portal'}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Trigger
+                </button>
+              )}
+            >
+              <input aria-label="Parent input" />
+              <SelectPanel
+                variant="modal"
+                open={open}
+                onOpenChange={setOpen}
+                onCancel={() => setOpen(false)}
+                title="Select items"
+                placeholder="Select items"
+                placeholderText="Filter items"
+                items={[{text: 'Bug'}, {text: 'Feature'}]}
+                selected={[]}
+                onSelectedChange={() => {}}
+                filterValue={filter}
+                onFilterChange={setFilter}
+              />
+            </AnchoredOverlay>
+          </Dialog>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -2047,6 +2088,22 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(inside).toHaveFocus()
       act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
       await expect.element(inside).toHaveFocus()
+    })
+
+    it('keeps the deepest trap on top when nested panels open with their Dialog', async () => {
+      render(<ThreeLevels native={native} />)
+      const filter = page.getByPlaceholder('Filter items')
+      await expect.element(filter).toHaveFocus()
+      await userEvent.keyboard('xy')
+      act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
+      await userEvent.keyboard('z')
+      await expect.element(filter).toHaveValue('xyz')
+      await userEvent.keyboard('{Escape}')
+      await expect.element(filter).not.toBeInTheDocument()
+      const parentInput = page.getByRole('textbox', {name: 'Parent input'})
+      act(() => parentInput.element().focus())
+      act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
+      await expect.element(parentInput).toHaveFocus()
     })
 
     it('keeps its own trap on a container another trap started first', async () => {

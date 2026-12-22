@@ -1,5 +1,15 @@
 import type React from 'react'
-import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type JSX} from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type JSX,
+} from 'react'
 import type {OverlayProps} from '../Overlay'
 import Overlay from '../Overlay'
 import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
@@ -506,7 +516,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
 
   // The panel returns focus once, to the latest target. The trap's own return would use the settings it was enabled
   // with, and a trap disabled while the panel waits for a position would move focus out on opening.
-  const trapEnabled = ready && !focusTrapSettings?.disabled
+  const parentTrapOwner = useContext(TrapOwnerContext)
+  const [parentSettled, setParentSettled] = useState(() => !parentTrapOwner?.waiting())
+  const trapEnabled = ready && !focusTrapSettings?.disabled && parentSettled
   const trapActive = useRef(false)
   // The outside mousedown that released the trap, unless a handler cancels it.
   const releasedBy = useRef<Event | null>(null)
@@ -611,6 +623,48 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   )
   // The trap's settings when it last ran. It ran this commit when they changed, starting on the attached container.
   const trapRun = useRef<unknown[] | null>(null)
+  const settled = useRef(false)
+  const restartUnderEnclosingTrap = () => {
+    const generation = trapGeneration
+    queueMicrotask(() => {
+      const element = trapElementRef.current
+      const active = document.querySelector('[data-focus-trap="active"]')
+      const anchor = focusSettings.current.anchorRef.current
+      const enclosed =
+        element?.getAttribute('data-focus-trap') === 'suspended' &&
+        active &&
+        anchor &&
+        !element.contains(active) &&
+        active.contains(anchor)
+      if (enclosed && trapEnabledRef.current) {
+        setTrapGeneration(current => (current === generation ? current + 1 : current))
+        return
+      }
+      settled.current = true
+      for (const start of trapOwner.nested) start()
+    })
+  }
+  const trapEnabledRef = useRef(trapEnabled)
+  // Includes a trap that waits for a position or for its own parent.
+  const wantsTrap = useRef(!focusTrapSettings?.disabled)
+  useLayoutEffect(() => {
+    trapEnabledRef.current = trapEnabled
+    wantsTrap.current = !focusTrapSettings?.disabled
+  })
+  const [trapOwner] = useState<TrapOwner>(() => ({
+    waiting: () => wantsTrap.current && !settled.current,
+    nested: new Set(),
+  }))
+  useEffect(() => {
+    if (!parentTrapOwner) return
+    const start = () => setParentSettled(true)
+    parentTrapOwner.nested.add(start)
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription -- A one-time signal.
+    if (!parentTrapOwner.waiting()) start()
+    return () => {
+      parentTrapOwner.nested.delete(start)
+    }
+  }, [parentTrapOwner])
   // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. If the trap
   // just ran, it has started on it, so record that. Otherwise start it, once. Another owner's trap doesn't count.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
@@ -624,13 +678,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends
       // it. Once those effects have run, start this one again so it stays on top. The panel may be portaled, so the
       // trap encloses it when it contains the anchor. A sibling or nested trap that started later stays active.
-      queueMicrotask(() => {
-        if (element.getAttribute('data-focus-trap') !== 'suspended') return
-        const active = document.querySelector('[data-focus-trap="active"]')
-        const anchor = focusSettings.current.anchorRef.current
-        if (!active || !anchor || element.contains(active) || !active.contains(anchor)) return
-        setTrapGeneration(generation => (generation === trapGeneration ? generation + 1 : generation))
-      })
+      restartUnderEnclosingTrap()
     }
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (!trapEnabled || trapElement.current !== null || !(element instanceof HTMLElement)) return
@@ -752,10 +800,18 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         </div>
       ) : null}
 
-      {children}
+      <TrapOwnerContext.Provider value={trapOwner}>{children}</TrapOwnerContext.Provider>
     </Overlay>
   )
 }
+
+// The panel whose content renders an overlay. A nested panel starts its trap once this one has settled on top of any
+// enclosing trap that mounted with it, so the deepest is active and each one resumes in order as they close.
+type TrapOwner = {
+  waiting: () => boolean
+  nested: Set<() => void>
+}
+const TrapOwnerContext = createContext<TrapOwner | null>(null)
 
 function getResolvedAnchorSide(anchor: DOMRect, overlay: DOMRect): AnchorSide | undefined {
   if (!anchor.width || !anchor.height || !overlay.width || !overlay.height) return
