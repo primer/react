@@ -226,3 +226,27 @@ it('returns focus to an opener in another document whose ref clears on close', (
     frame.remove()
   }
 })
+
+it('keeps focus inside when the initial focus target changes while open', () => {
+  function Panel({target}: {target: 'first' | 'second'}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const returnFocusRef = useRef<HTMLButtonElement>(null)
+    const first = useRef<HTMLButtonElement>(null)
+    const second = useRef<HTMLButtonElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef, initialFocusRef: target === 'first' ? first : second})
+    return (
+      <div ref={containerRef}>
+        <button type="button" ref={first}>
+          first
+        </button>
+        <button type="button" ref={second}>
+          second
+        </button>
+      </div>
+    )
+  }
+  const {rerender} = render(<Panel target="first" />)
+  expect(page.getByRole('button', {name: 'first', exact: true}).element()).toHaveFocus()
+  rerender(<Panel target="second" />)
+  expect(page.getByRole('button', {name: 'first', exact: true}).element()).toHaveFocus()
+})

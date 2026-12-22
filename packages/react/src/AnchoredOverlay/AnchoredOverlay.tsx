@@ -454,6 +454,9 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           ignoreClickRefs={[anchorRef]}
           onEscape={onEscape}
           role="none"
+          // With the trap disabled, only a target the overlay names takes focus.
+          initialFocusRef={focusTrapSettings?.disabled ? undefined : focusTrapSettings?.initialFocusRef}
+          preventFocusOnOpen={focusTrapSettings?.disabled && !overlayProps?.initialFocusRef}
           visibility={cssAnchorPositioning || position ? 'visible' : 'hidden'}
           height={height}
           width={width}

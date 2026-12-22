@@ -1130,25 +1130,27 @@ describe('AnchoredOverlay overlay forwarded ref', () => {
   })
 })
 
-describe('AnchoredOverlay focusTrapSettings on open', () => {
+describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=%s)', native => {
   function Example({trap, initiallyOpen = false}: {trap: 'initial target' | 'disabled'; initiallyOpen?: boolean}) {
     const [open, setOpen] = useState(initiallyOpen)
     const second = useRef<HTMLButtonElement>(null)
     return (
-      <BaseStyles>
-        <AnchoredOverlay
-          open={open}
-          onOpen={() => setOpen(true)}
-          onClose={() => setOpen(false)}
-          renderAnchor={props => <Button {...props}>Anchor</Button>}
-          focusTrapSettings={trap === 'disabled' ? {disabled: true} : {initialFocusRef: second}}
-        >
-          <button type="button">First</button>
-          <button type="button" ref={second}>
-            Second
-          </button>
-        </AnchoredOverlay>
-      </BaseStyles>
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAnchor={props => <Button {...props}>Anchor</Button>}
+            focusTrapSettings={trap === 'disabled' ? {disabled: true} : {initialFocusRef: second}}
+          >
+            <button type="button">First</button>
+            <button type="button" ref={second}>
+              Second
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
     )
   }
 
