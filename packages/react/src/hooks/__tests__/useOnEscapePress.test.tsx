@@ -131,6 +131,9 @@ it('preserves nested handler priority after rerendering in StrictMode', async ()
   }
 
   const {rerender, unmount} = render(<Example />)
+  await userEvent.keyboard('a{Enter}')
+  expect(calls).toEqual([])
+
   await userEvent.keyboard('{Escape}')
   expect(calls).toEqual(['child', 'parent'])
 
