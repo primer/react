@@ -2138,6 +2138,40 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function ReenabledWhileDeferred({native}: {native: boolean}) {
+    const container = useRef<HTMLDivElement>(null)
+    const [replaced, setReplaced] = useState(false)
+    const [outerDisabled, setOuterDisabled] = useState(false)
+    const [innerDisabled, setInnerDisabled] = useState(false)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <NestedPanel
+            native={native}
+            name="Outer"
+            focusTrapSettings={{containerRef: container, disabled: outerDisabled, restoreFocusOnCleanUp: true}}
+          >
+            <div key={replaced ? 'replaced' : 'original'} ref={container}>
+              <button type="button">Outer item</button>
+            </div>
+            <NestedPanel native={native} name="Inner" focusTrapSettings={{disabled: innerDisabled}}>
+              <input aria-label="Inner input" />
+              <button type="button" onClick={() => setReplaced(true)}>
+                Replace outer
+              </button>
+              <button type="button" onClick={() => setOuterDisabled(disabled => !disabled)}>
+                Toggle outer
+              </button>
+              <button type="button" onClick={() => setInnerDisabled(true)}>
+                Disable inner
+              </button>
+            </NestedPanel>
+          </NestedPanel>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -2438,6 +2472,22 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
         expect(outerItem.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
       },
     )
+
+    it('restores focus from before a parent was enabled again while a nested trap ran', async () => {
+      render(<ReenabledWhileDeferred native={native} />)
+      const innerInput = page.getByRole('textbox', {name: 'Inner input'})
+      await expect.element(innerInput).toHaveFocus()
+      const click = (name: string) => act(() => (page.getByRole('button', {name}).element() as HTMLElement).click())
+      click('Replace outer')
+      click('Toggle outer')
+      click('Toggle outer')
+      await expect.element(innerInput).toHaveFocus()
+      click('Disable inner')
+      const outerItem = page.getByRole('button', {name: 'Outer item'})
+      await expect.element(outerItem).toHaveFocus()
+      click('Toggle outer')
+      await expect.element(innerInput).toHaveFocus()
+    })
 
     it('keeps its own trap on a container another trap started first', async () => {
       render(<SharedContainer native={native} />)

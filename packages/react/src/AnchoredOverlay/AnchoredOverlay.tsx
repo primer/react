@@ -563,6 +563,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     latestTrapContainerRef.current = trapContainerRef
     const element = trapContainerRef.current
     containerMissing.current = !(element instanceof HTMLElement)
+    // A disabled trap ends any deferral, so its next activation records where focus was.
+    if (!trapEnabled) deferred.current = false
     if (!(element instanceof HTMLElement)) {
       if (!trapEnabled) return
       // A running trap stops so focus is free, and starts again once a container attaches.
