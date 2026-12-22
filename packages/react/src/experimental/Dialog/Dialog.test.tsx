@@ -102,6 +102,52 @@ describe('Dialog parts', () => {
     expect(trigger.element()).toHaveFocus()
   })
 
+  it('follows a controlled open prop and leaves closing to the owner', async () => {
+    const requests: Array<[boolean, string]> = []
+    let allowClose = false
+    function Controlled() {
+      const [open, setOpen] = React.useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open externally
+          </button>
+          <Dialog.Root
+            open={open}
+            onOpenChange={change => {
+              requests.push([change.open, change.reason])
+              if (change.open || allowClose) setOpen(change.open)
+            }}
+          >
+            <Dialog.Trigger>Rename</Dialog.Trigger>
+            <Dialog.Popup aria-label="Rename">
+              <Dialog.Close />
+            </Dialog.Popup>
+          </Dialog.Root>
+        </>
+      )
+    }
+    render(<Controlled />)
+
+    await userEvent.click(page.getByRole('button', {name: 'Open externally'}))
+    await expect.element(page.getByRole('dialog', {name: 'Rename'})).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('dialog', {name: 'Rename'})).toBeInTheDocument()
+
+    allowClose = true
+    await userEvent.click(page.getByRole('button', {name: 'Close'}))
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+    await expect.element(page.getByRole('button', {name: 'Rename'})).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(page.getByRole('button', {name: 'Rename'}))
+    await expect.element(page.getByRole('dialog', {name: 'Rename'})).toBeInTheDocument()
+    expect(requests).toEqual([
+      [false, 'escape'],
+      [false, 'close-press'],
+      [true, 'trigger-press'],
+    ])
+  })
+
   it('reports each reason and keeps the popup open when the change is canceled', async () => {
     const reasons: string[] = []
     let cancelNext = false
