@@ -61,6 +61,19 @@ export type DialogFrameProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role'
   render?: PartRenderProp<React.HTMLAttributes<HTMLElement>, {open: true}>
 }
 
+type FocusReturn = {ref: React.RefObject<HTMLElement | null> | undefined; fallback: Element | null}
+
+function returnFocus(focusReturn: FocusReturn) {
+  const target = focusReturn.ref?.current
+  if (target instanceof HTMLElement) {
+    target.focus()
+  } else if (focusReturn.fallback instanceof HTMLElement) {
+    focusReturn.fallback.focus()
+    // Like useFocusTrap, restore the previous element once; a StrictMode replay does not restore it again.
+    focusReturn.fallback = null
+  }
+}
+
 /**
  * The modal shell shared by the configured `Dialog` and `Dialog.Popup`: portal, backdrop, focus trap,
  * Escape and backdrop dismissal, body scroll lock, and footer button layout.
@@ -92,9 +105,12 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
   const [dialogElement, setDialogElement] = useState<HTMLDivElement | null>(null)
   const mergedDialogRef = useMergedRefs(useMergedRefs(forwardedRef, dialogRef), setDialogElement)
   const initialFocusTargetRef = useRef<HTMLElement | null>(null)
-  const [previouslyFocused] = useState(() =>
-    typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
-  )
+  // Matches useFocusTrap: the mount-time return ref wins, and the previous element is the fallback only without one.
+  const [focusReturn] = useState<FocusReturn>(() => ({
+    ref: returnFocusRef,
+    fallback: returnFocusRef?.current || typeof document === 'undefined' ? null : document.activeElement,
+  }))
+
   const backdropRef = useRef<HTMLDivElement>(null)
 
   const onBackdropClick = useCallback(
@@ -132,14 +148,7 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
     focusesItself,
   ])
 
-  const returnFocusRefLatest = useRef(returnFocusRef)
-  useIsomorphicLayoutEffect(() => {
-    returnFocusRefLatest.current = returnFocusRef
-  })
-  React.useEffect(
-    () => () => (returnFocusRefLatest.current?.current ?? previouslyFocused)?.focus(),
-    [previouslyFocused],
-  )
+  React.useEffect(() => () => returnFocus(focusReturn), [focusReturn])
 
   useOnEscapePress(
     (event: KeyboardEvent) => {

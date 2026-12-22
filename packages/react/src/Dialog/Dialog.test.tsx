@@ -171,6 +171,20 @@ describe('Dialog', () => {
     expect(closeRef.current).toHaveAccessibleName('Close')
   })
 
+  it('does not fall back to the previously focused element when a return ref is cleared before unmount', async () => {
+    const trigger = document.createElement('button')
+    document.body.append(trigger)
+    trigger.focus()
+    const returnFocusRef = {current: trigger as HTMLElement | null}
+    const {unmount} = render(<Dialog title="Settings" onClose={() => {}} returnFocusRef={returnFocusRef} />)
+    await expect.element(page.getByRole('button', {name: 'Close'})).toHaveFocus()
+    returnFocusRef.current = null
+    const focus = vi.spyOn(trigger, 'focus')
+    unmount()
+    expect(focus).not.toHaveBeenCalled()
+    trigger.remove()
+  })
+
   it('renders parts through as and render', async () => {
     const onClose = vi.fn()
     render(
