@@ -202,6 +202,57 @@
       ]
     },
     {
+      "name": "Dialog.ContextArea",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.LeadingAction",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Navigation",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
       "name": "Dialog.Title",
       "props": [
         {
@@ -248,6 +299,10 @@
         },
         {
           "name": "render",
+          "derive": true
+        },
+        {
+          "name": "padding",
           "derive": true
         }
       ]
@@ -299,6 +354,10 @@
         },
         {
           "name": "render",
+          "derive": true
+        },
+        {
+          "name": "closeOnFirstEscape",
           "derive": true
         }
       ]

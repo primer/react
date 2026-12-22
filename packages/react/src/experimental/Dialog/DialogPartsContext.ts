@@ -37,7 +37,8 @@ export interface DialogPopupContextValue {
 
 export const DialogRootContext = React.createContext<DialogRootContextValue | null>(null)
 export const DialogPopupContext = React.createContext<DialogPopupContextValue | null>(null)
-export const DialogHeaderContext = React.createContext(false)
+/** Set inside `Dialog.Header`. `inPopup` is true when the header is part of a composed `Dialog.Popup`. */
+export const DialogHeaderContext = React.createContext<{inPopup: boolean} | null>(null)
 
 export function useDialogRootContext(part: string) {
   const context = React.useContext(DialogRootContext)

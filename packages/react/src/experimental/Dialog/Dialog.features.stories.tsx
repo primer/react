@@ -2,7 +2,7 @@ import preview from '../../../.storybook/preview'
 import React, {Suspense, useState} from 'react'
 import {action} from 'storybook/actions'
 import {expect, screen} from 'storybook/test'
-import {GearIcon} from '@primer/octicons-react'
+import {ArrowLeftIcon, GearIcon, PencilIcon} from '@primer/octicons-react'
 import {Button, IconButton} from '../../Button'
 import FormControl from '../../FormControl'
 import Link from '../../Link'
@@ -72,6 +72,44 @@ function Settings() {
   if (!settingsReady) throw settingsRequest
   return <Dialog.Body>Settings loaded after the dialog opened.</Dialog.Body>
 }
+
+export const HeaderRegions = meta.story({
+  render: () => (
+    <Dialog.Root>
+      <Dialog.Trigger render={<Button>Open pull request details</Button>} />
+      <Dialog.Popup width="large">
+        <Dialog.Header>
+          <Dialog.ContextArea>primer/react</Dialog.ContextArea>
+          <Dialog.LeadingAction>
+            <IconButton icon={ArrowLeftIcon} aria-label="Back" variant="invisible" onClick={action('back')} />
+          </Dialog.LeadingAction>
+          <Dialog.Title>Pull request details</Dialog.Title>
+          <Dialog.Description>Changes since the last review.</Dialog.Description>
+          <Dialog.Actions>
+            <IconButton icon={PencilIcon} aria-label="Edit" variant="invisible" onClick={action('edit')} />
+          </Dialog.Actions>
+          <Dialog.Close />
+          <Dialog.Navigation as="nav" aria-label="Details">
+            <Link href="#files">Files</Link> · <Link href="#commits">Commits</Link>
+          </Dialog.Navigation>
+        </Dialog.Header>
+        <Dialog.Body padding="condensed">Condensed body content.</Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Actions>
+            <Dialog.Close render={<Button>Cancel</Button>} />
+            <Button variant="primary" onClick={action('save')}>
+              Save
+            </Button>
+          </Dialog.Actions>
+        </Dialog.Footer>
+      </Dialog.Popup>
+    </Dialog.Root>
+  ),
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Open pull request details'}))
+    await expect(await screen.findByRole('navigation', {name: 'Details'})).toBeVisible()
+  },
+})
 
 export const SuspendedContent = meta.story({
   render: () => (

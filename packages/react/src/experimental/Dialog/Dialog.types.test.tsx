@@ -72,6 +72,7 @@ const cases = [
   () => <Dialog.Footer as="footer" />,
   () => <Dialog.Actions ref={divRef} />,
   () => <Dialog.Close ref={buttonRef} />,
+  () => <Dialog.Close closeOnFirstEscape={false} />,
   () => <Dialog.Close render={props => <button type="button" {...props} />} />,
   () => <WrappedTitle as="h2" ref={headingRef} />,
   // @ts-expect-error Custom component required props must be supplied.

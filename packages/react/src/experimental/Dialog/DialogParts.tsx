@@ -1,11 +1,13 @@
-import React, {useCallback, useMemo, useRef, useState} from 'react'
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {clsx} from 'clsx'
 import {XIcon} from '@primer/octicons-react'
 import {IconButton} from '../../Button'
 import {useId} from '../../hooks/useId'
 import {useMergedRefs} from '../../hooks/useMergedRefs'
 import {useControllableState} from '../../hooks/useControllableState'
-import {useOverflow} from '../../hooks/useOverflow'
+import {useFocusZone} from '../../hooks/useFocusZone'
+import {FocusKeys} from '@primer/behaviors'
+import {warning} from '../../utils/warning'
 import useIsomorphicLayoutEffect from '../../utils/useIsomorphicLayoutEffect'
 import {DialogContext} from '../../Dialog/DialogContext'
 import {DialogFrame, type DialogFrameProps, type DialogDismissReason} from '../../Dialog/DialogFrame'
@@ -206,7 +208,8 @@ export const DialogPopup = forwardRenderPart<'div', DialogPopupOwnProps, DialogR
             as={as}
             render={render}
           >
-            {children}
+            {/* A popup opened from a header must not lay out its own parts as header content. */}
+            <DialogHeaderContext.Provider value={null}>{children}</DialogHeaderContext.Provider>
           </DialogFrame>
         </DialogContext.Provider>
       </DialogPopupContext.Provider>
@@ -225,8 +228,9 @@ type StructuralPartProps<As extends React.ElementType = 'div'> = PolymorphicRend
 export type DialogHeaderProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
 
 /**
- * Places `Dialog.Title`, `Dialog.Description`, any other content, and `Dialog.Close` at the top of the popup.
- * `Dialog.Close` sits at the end of the first row.
+ * The top of the popup. `Dialog.ContextArea` sits above the title row; `Dialog.LeadingAction`, `Dialog.Title`,
+ * `Dialog.Actions`, and `Dialog.Close` share the title row; `Dialog.Description` and other content follow the title;
+ * `Dialog.Navigation` spans the bottom.
  */
 export const DialogHeader = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(function DialogHeader(
   {as: Component = 'div', render, className, ...props},
@@ -234,8 +238,9 @@ export const DialogHeader = forwardRenderPart<'div', object, DialogRenderProps, 
 ) {
   'use memo'
   const inPopup = React.useContext(DialogPopupContext) !== null
+  const header = useMemo(() => ({inPopup}), [inPopup])
   return (
-    <DialogHeaderContext.Provider value={inPopup}>
+    <DialogHeaderContext.Provider value={header}>
       <RenderPart
         {...props}
         ref={ref}
@@ -245,6 +250,68 @@ export const DialogHeader = forwardRenderPart<'div', object, DialogRenderProps, 
     </DialogHeaderContext.Provider>
   )
 })
+
+export type DialogContextAreaProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
+
+/**
+ * A row above the title row, such as a parent link or a category. Renders a `div` by default.
+ */
+export const DialogContextArea = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(
+  function DialogContextArea({as: Component = 'div', render, className, ...props}, ref) {
+    'use memo'
+    return (
+      <RenderPart
+        {...props}
+        ref={ref}
+        className={clsx(classes.ContextArea, className)}
+        partOptions={{name: 'Dialog.ContextArea', as: Component, render, state: {open: true}}}
+      />
+    )
+  },
+)
+
+export type DialogLeadingActionProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
+
+/**
+ * Sits before the title on the title row, such as a back button. Renders a `div` by default.
+ */
+export const DialogLeadingAction = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(
+  function DialogLeadingAction({as: Component = 'div', render, className, ...props}, ref) {
+    'use memo'
+    return (
+      <RenderPart
+        {...props}
+        ref={ref}
+        className={clsx(classes.LeadingAction, className)}
+        partOptions={{name: 'Dialog.LeadingAction', as: Component, render, state: {open: true}}}
+      />
+    )
+  },
+)
+
+export type DialogNavigationProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
+
+/**
+ * A full-width row at the bottom of the header for tabs or filters. Renders a `div` by default; use `as="nav"` with
+ * `aria-label` or `aria-labelledby` for a navigation landmark.
+ */
+export const DialogNavigation = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(
+  function DialogNavigation({as: Component = 'div', render, className, ...props}, ref) {
+    'use memo'
+    warning(
+      (Component as React.ElementType) === 'nav' && !props['aria-label'] && !props['aria-labelledby'],
+      'Use `aria-label` or `aria-labelledby` to label the `nav` landmark rendered by `Dialog.Navigation`.',
+    )
+    return (
+      <RenderPart
+        {...props}
+        ref={ref}
+        className={clsx(classes.Navigation, className)}
+        partOptions={{name: 'Dialog.Navigation', as: Component, render, state: {open: true}}}
+      />
+    )
+  },
+)
 
 export type DialogTitleProps<As extends React.ElementType = 'h1'> = PolymorphicRenderProps<
   'h1',
@@ -306,32 +373,45 @@ export const DialogDescription = forwardRenderPart<'p', object, DialogRenderProp
   },
 )
 
-export type DialogBodyProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
+type DialogBodyOwnProps = {
+  /**
+   * Space around the content. `normal` is the default.
+   */
+  padding?: 'none' | 'condensed' | 'normal'
+}
+
+export type DialogBodyProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
+  'div',
+  DialogBodyOwnProps,
+  DialogRenderProps,
+  DialogState,
+  As
+>
 
 /**
- * The scrolling content area. When it overflows it becomes a focusable region labelled by the title.
+ * The scrolling content area. When it can scroll it becomes a focusable region labelled by the title.
  */
-export const DialogBody = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(function DialogBody(
-  {as: Component = 'div', render, className, ...props},
-  forwardedRef,
-) {
-  'use memo'
-  const popup = React.useContext(DialogPopupContext)
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const ref = useMergedRefs(forwardedRef, bodyRef)
-  // Inside the configured Dialog, its own scrollable region wraps the body.
-  const hasOverflow = useOverflow(bodyRef) && popup !== null
-  const name = useRegionName(bodyRef, hasOverflow ? popup.name : undefined)
-  return (
-    <RenderPart
-      {...(hasOverflow ? {role: 'region', tabIndex: 0, ...name} : {})}
-      {...props}
-      ref={ref}
-      className={clsx(stableClasses.Body, popup && stableClasses.DialogOverflowWrapper, className)}
-      partOptions={{name: 'Dialog.Body', as: Component, render, state: {open: true}}}
-    />
-  )
-})
+export const DialogBody = forwardRenderPart<'div', DialogBodyOwnProps, DialogRenderProps, DialogState>(
+  function DialogBody({as: Component = 'div', render, className, padding, ...props}, forwardedRef) {
+    'use memo'
+    const popup = React.useContext(DialogPopupContext)
+    const bodyRef = useRef<HTMLDivElement>(null)
+    const ref = useMergedRefs(forwardedRef, bodyRef)
+    // Inside the configured Dialog, its own scrollable region wraps the body.
+    const hasOverflow = useScrollable(bodyRef) && popup !== null
+    const name = useRegionName(bodyRef, hasOverflow ? popup.name : undefined)
+    return (
+      <RenderPart
+        {...(hasOverflow ? {role: 'region', tabIndex: 0, ...name} : {})}
+        {...props}
+        ref={ref}
+        data-padding={padding !== undefined && padding !== 'normal' ? padding : undefined}
+        className={clsx(stableClasses.Body, classes.Body, popup && stableClasses.DialogOverflowWrapper, className)}
+        partOptions={{name: 'Dialog.Body', as: Component, render, state: {open: true}}}
+      />
+    )
+  },
+)
 
 export type DialogFooterProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
 
@@ -363,18 +443,29 @@ export const DialogFooter = forwardRenderPart<'div', object, DialogRenderProps, 
 export type DialogActionsProps<As extends React.ElementType = 'div'> = StructuralPartProps<As>
 
 /**
- * Groups the footer's buttons at the end of the footer.
+ * Groups actions. In `Dialog.Footer` it sits at the end of the footer, and arrow keys move between its controls. In
+ * `Dialog.Header` it sits on the title row before `Dialog.Close`.
  */
 export const DialogActions = forwardRenderPart<'div', object, DialogRenderProps, DialogState>(function DialogActions(
   {as: Component = 'div', render, className, ...props},
-  ref,
+  forwardedRef,
 ) {
   'use memo'
+  const inHeader = React.useContext(DialogHeaderContext) !== null
+  const zoneRef = useRef<HTMLDivElement>(null)
+  const ref = useMergedRefs(forwardedRef, zoneRef)
+  // Matches the configured Dialog's footer buttons.
+  useFocusZone({
+    containerRef: zoneRef,
+    bindKeys: FocusKeys.ArrowHorizontal | FocusKeys.Tab,
+    focusInStrategy: 'closest',
+    disabled: inHeader,
+  })
   return (
     <RenderPart
       {...props}
       ref={ref}
-      className={clsx(classes.Actions, className)}
+      className={clsx(inHeader ? classes.HeaderActions : classes.Actions, className)}
       partOptions={{name: 'Dialog.Actions', as: Component, render, state: {open: true}}}
     />
   )
@@ -385,9 +476,17 @@ export type DialogCloseRenderProps = DialogRenderProps & {
   type?: 'button' | 'submit' | 'reset'
 }
 
+type DialogCloseOwnProps = {
+  /**
+   * Whether the first Escape press on the focused control closes the popup. Defaults to `true`. When `false`, a
+   * tooltip on the control takes the first press and a second press closes the popup.
+   */
+  closeOnFirstEscape?: boolean
+}
+
 export type DialogCloseProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
   'button',
-  object,
+  DialogCloseOwnProps,
   DialogCloseRenderProps,
   DialogState,
   As
@@ -397,9 +496,17 @@ export type DialogCloseProps<As extends React.ElementType = 'button'> = Polymorp
  * Closes the popup. Renders an invisible `IconButton` labelled "Close" by default; use `render` to close from another
  * element, such as a Cancel button. A disabled or `aria-disabled` close control does not close the popup.
  */
-export const DialogClose = forwardRenderPart<'button', object, DialogCloseRenderProps, DialogState>(
+export const DialogClose = forwardRenderPart<'button', DialogCloseOwnProps, DialogCloseRenderProps, DialogState>(
   function DialogClose(
-    {as: Component = 'button', render, className, 'aria-label': label, 'aria-labelledby': labelledBy, ...props},
+    {
+      as: Component = 'button',
+      render,
+      className,
+      closeOnFirstEscape = true,
+      'aria-label': label,
+      'aria-labelledby': labelledBy,
+      ...props
+    },
     ref,
   ) {
     'use memo'
@@ -412,12 +519,12 @@ export const DialogClose = forwardRenderPart<'button', object, DialogCloseRender
       },
       onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
         // The tooltip's document-level Escape handler would otherwise swallow the first press.
-        if (event.key !== 'Escape') return
+        if (event.key !== 'Escape' || !closeOnFirstEscape) return
         event.stopPropagation()
         requestOpenChange(false, 'escape', event.nativeEvent)
       },
     }
-    const partClassName = clsx(inHeader && classes.HeaderClose, className)
+    const partClassName = clsx(inHeader?.inPopup && classes.HeaderClose, className)
 
     if (render !== undefined) {
       return (
@@ -494,6 +601,28 @@ function useRegionName(bodyRef: React.RefObject<HTMLElement | null>, popupName: 
 }
 
 type RegionName = {'aria-label'?: string; 'aria-labelledby'?: string}
+
+/**
+ * Overflowing content only makes the body a scrolling region when the body can scroll on the overflowing axis.
+ */
+function useScrollable(ref: React.RefObject<HTMLElement | null>) {
+  const [scrollable, setScrollable] = useState(false)
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const scrolls = (value: string) => value === 'auto' || value === 'scroll'
+    const observer = new ResizeObserver(() => {
+      const {overflowX, overflowY} = getComputedStyle(element)
+      setScrollable(
+        (element.scrollHeight > element.clientHeight && scrolls(overflowY)) ||
+          (element.scrollWidth > element.clientWidth && scrolls(overflowX)),
+      )
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return scrollable
+}
 
 function isDisabled(element: HTMLElement) {
   return (element instanceof HTMLButtonElement && element.disabled) || element.getAttribute('aria-disabled') === 'true'

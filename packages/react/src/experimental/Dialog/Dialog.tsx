@@ -5,15 +5,18 @@ import {
   DialogActions,
   DialogBody,
   DialogClose,
+  DialogContextArea,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogLeadingAction,
+  DialogNavigation,
   DialogPopup,
   DialogRoot,
   DialogTitle,
   DialogTrigger,
 } from './DialogParts'
-import {DialogPopupContext, DialogRootContext} from './DialogPartsContext'
+import {DialogHeaderContext, DialogPopupContext, DialogRootContext} from './DialogPartsContext'
 
 const DialogComponent = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>(
   function Dialog(props, ref) {
@@ -21,7 +24,9 @@ const DialogComponent = React.forwardRef<HTMLDivElement, React.PropsWithChildren
     return (
       <DialogRootContext.Provider value={null}>
         <DialogPopupContext.Provider value={null}>
-          <ConfiguredDialog {...props} ref={ref} />
+          <DialogHeaderContext.Provider value={null}>
+            <ConfiguredDialog {...props} ref={ref} />
+          </DialogHeaderContext.Provider>
         </DialogPopupContext.Provider>
       </DialogRootContext.Provider>
     )
@@ -31,6 +36,9 @@ const DialogComponent = React.forwardRef<HTMLDivElement, React.PropsWithChildren
 DialogTrigger.displayName = 'Dialog.Trigger'
 DialogPopup.displayName = 'Dialog.Popup'
 DialogHeader.displayName = 'Dialog.Header'
+DialogContextArea.displayName = 'Dialog.ContextArea'
+DialogLeadingAction.displayName = 'Dialog.LeadingAction'
+DialogNavigation.displayName = 'Dialog.Navigation'
 DialogTitle.displayName = 'Dialog.Title'
 DialogDescription.displayName = 'Dialog.Description'
 DialogBody.displayName = 'Dialog.Body'
@@ -47,6 +55,9 @@ export const Dialog = Object.assign(DialogComponent, {
   Trigger: DialogTrigger,
   Popup: DialogPopup,
   Header: asSlot(DialogHeader, ConfiguredDialog.Header),
+  ContextArea: DialogContextArea,
+  LeadingAction: DialogLeadingAction,
+  Navigation: DialogNavigation,
   Title: DialogTitle,
   Subtitle: ConfiguredDialog.Subtitle,
   Description: DialogDescription,

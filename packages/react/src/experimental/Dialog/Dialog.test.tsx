@@ -260,6 +260,32 @@ describe('Dialog parts', () => {
     expect(onOpenChange.mock.calls.map(([change]) => change.reason)).toEqual(['trigger-press', 'escape'])
   })
 
+  it('lets the close tooltip take the first Escape when closeOnFirstEscape is false', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <Example onOpenChange={onOpenChange}>
+        <Dialog.Header>
+          <Dialog.Title>Rename session</Dialog.Title>
+          <Dialog.Close closeOnFirstEscape={false} />
+        </Dialog.Header>
+      </Example>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Rename'}))
+    await userEvent.keyboard('{Tab}')
+    const close = page.getByRole('button', {name: 'Close'})
+    await expect.element(close).toHaveFocus()
+    const tooltip = () => document.querySelector('[data-component="Tooltip"]')
+    await expect.poll(() => tooltip()?.matches(':popover-open')).toBe(true)
+
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => tooltip()?.matches(':popover-open')).toBe(false)
+    await expect.element(page.getByRole('dialog')).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+    expect(onOpenChange.mock.calls.map(([change]) => change.reason)).toEqual(['trigger-press', 'escape'])
+  })
+
   it('keeps the layout when a form wraps the body and footer', async () => {
     render(
       <Dialog.Root defaultOpen>
@@ -274,6 +300,107 @@ describe('Dialog parts', () => {
       </Dialog.Root>,
     )
     expect(getComputedStyle(page.getByTestId('form').element()).display).toBe('contents')
+  })
+
+  it('places context, leading action, header actions, close, and navigation around the title', async () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Header>
+            <Dialog.ContextArea data-testid="context">primer/react</Dialog.ContextArea>
+            <Dialog.LeadingAction>
+              <button type="button">Back</button>
+            </Dialog.LeadingAction>
+            <Dialog.Title>Settings</Dialog.Title>
+            <Dialog.Description>Description</Dialog.Description>
+            <Dialog.Close />
+            <Dialog.Actions>
+              <button type="button">Edit</button>
+              <button type="button">Share</button>
+            </Dialog.Actions>
+            <Dialog.Navigation data-testid="navigation">Tabs</Dialog.Navigation>
+          </Dialog.Header>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    const rect = (element: Element) => element.getBoundingClientRect()
+    const context = rect(page.getByTestId('context').element())
+    const back = rect(page.getByRole('button', {name: 'Back'}).element())
+    const title = rect(page.getByRole('heading', {name: 'Settings'}).element())
+    const description = rect(page.getByText('Description').element())
+    const edit = rect(page.getByRole('button', {name: 'Edit'}).element())
+    const close = rect(page.getByRole('button', {name: 'Close'}).element())
+    const navigation = rect(page.getByTestId('navigation').element())
+
+    expect(context.bottom).toBeLessThanOrEqual(title.top)
+    expect(back.top).toBe(title.top)
+    expect(back.right).toBeLessThanOrEqual(title.left)
+    expect(edit.top).toBe(title.top)
+    expect(edit.left).toBeGreaterThanOrEqual(title.right)
+    expect(close.top).toBe(title.top)
+    expect(close.left).toBeGreaterThanOrEqual(edit.right)
+    expect(description.top).toBeGreaterThan(title.top)
+    expect(description.left).toBe(title.left)
+    expect(navigation.top).toBeGreaterThanOrEqual(description.bottom)
+    expect(navigation.width).toBeGreaterThanOrEqual(close.right - back.left)
+
+    page.getByRole('button', {name: 'Edit'}).element().focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect.element(page.getByRole('button', {name: 'Edit'})).toHaveFocus()
+    await userEvent.keyboard('{Tab}')
+    await expect.element(page.getByRole('button', {name: 'Share'})).toHaveFocus()
+  })
+
+  it('moves between footer actions with arrow keys, including in a popup opened from header actions', async () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup aria-label="Settings">
+          <Dialog.Header>
+            <Dialog.Title>Settings</Dialog.Title>
+            <Dialog.Actions>
+              <Dialog.Root>
+                <Dialog.Trigger>Delete</Dialog.Trigger>
+                <Dialog.Popup aria-label="Confirm">
+                  <Dialog.Footer>
+                    <Dialog.Actions>
+                      <Button>Cancel</Button>
+                      <Button variant="primary">Save</Button>
+                    </Dialog.Actions>
+                  </Dialog.Footer>
+                </Dialog.Popup>
+              </Dialog.Root>
+            </Dialog.Actions>
+          </Dialog.Header>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Delete'}))
+    await expect.element(page.getByRole('button', {name: 'Cancel'})).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect.element(page.getByRole('button', {name: 'Save'})).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect.element(page.getByRole('button', {name: 'Cancel'})).toHaveFocus()
+  })
+
+  it('sets body padding and makes only a body that scrolls a region', async () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup aria-label="Settings">
+          <Dialog.Body data-testid="body" padding="none" style={{height: 50, overflow: 'hidden'}}>
+            <div style={{height: 500}}>Clipped content</div>
+          </Dialog.Body>
+          <Dialog.Body data-testid="scrolling" style={{height: 50}}>
+            <div style={{height: 500}}>Tall content</div>
+          </Dialog.Body>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    const body = page.getByTestId('body').element()
+    expect(getComputedStyle(body).padding).toBe('0px')
+    await expect.element(page.getByTestId('scrolling')).toHaveAttribute('role', 'region')
+    expect(body).not.toHaveAttribute('role')
+    expect(body).not.toHaveAttribute('tabindex')
+    expect(getComputedStyle(page.getByRole('dialog').element()).overflowY).toBe('auto')
   })
 
   it('returns focus to the trigger that opened the popup and keeps rendered triggers from submitting', async () => {
