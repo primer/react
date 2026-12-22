@@ -15,14 +15,17 @@ const SKELETON_PADDING = 8
 export function FilteredActionListBodyLoader({
   loadingType,
   height,
-  replacedListHeight,
+  replacedListHeight = 0,
 }: {
   /** Which loader to render. Renders nothing for loading types that don't appear in the list body. */
   loadingType: FilteredActionListLoadingType
   /** Height of the list body in pixels, used to size the skeleton loader. */
   height: number
-  /** Height of the list the loader replaces in pixels, or 0 if there was none. */
-  replacedListHeight: number
+  /**
+   * Height of the list the loader replaces in pixels, if there was one.
+   * @internal
+   */
+  replacedListHeight?: number
 }): JSX.Element {
   switch (loadingType) {
     case FilteredActionListLoadingTypes.bodySpinner:

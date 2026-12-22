@@ -345,11 +345,7 @@ describe('FilteredActionListBodyLoader', () => {
   describe('data-component attributes', () => {
     it('renders FilteredActionList.Spinner with data-component attribute for bodySpinner loading type', () => {
       const {container} = render(
-        <FilteredActionListBodyLoader
-          loadingType={FilteredActionListLoadingTypes.bodySpinner}
-          height={200}
-          replacedListHeight={0}
-        />,
+        <FilteredActionListBodyLoader loadingType={FilteredActionListLoadingTypes.bodySpinner} height={200} />,
       )
 
       expect(container.querySelector('[data-component="FilteredActionList.Spinner"]')).toBeInTheDocument()
@@ -357,11 +353,7 @@ describe('FilteredActionListBodyLoader', () => {
 
     it('renders FilteredActionList.Skeleton with data-component attribute for bodySkeleton loading type', () => {
       const {container} = render(
-        <FilteredActionListBodyLoader
-          loadingType={FilteredActionListLoadingTypes.bodySkeleton}
-          height={200}
-          replacedListHeight={0}
-        />,
+        <FilteredActionListBodyLoader loadingType={FilteredActionListLoadingTypes.bodySkeleton} height={200} />,
       )
 
       expect(container.querySelector('[data-component="FilteredActionList.Skeleton"]')).toBeInTheDocument()
