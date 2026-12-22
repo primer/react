@@ -2,4 +2,4 @@
 '@primer/react': patch
 ---
 
-AnchoredOverlay: Honor a disabled focus trap and its initial focus target on open with CSS anchor positioning.
+AnchoredOverlay: Move focus on open to the initial target in `focusTrapSettings`, and leave focus in place when the trap is disabled, regardless of how the overlay is positioned.

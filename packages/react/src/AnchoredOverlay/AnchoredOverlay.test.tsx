@@ -1181,4 +1181,30 @@ describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=
       container.remove()
     }
   })
+
+  it('keeps the keyboard in the panel when the initial target is disabled', async () => {
+    function DisabledTarget() {
+      const target = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              overlayProps={{visibility: 'visible'}}
+              focusTrapSettings={{initialFocusRef: target}}
+            >
+              <button type="button">First</button>
+              <button type="button" ref={target} disabled>
+                Second
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    render(<DisabledTarget />)
+    await expect.element(page.getByRole('button', {name: 'First', exact: true})).toHaveFocus()
+  })
 })
