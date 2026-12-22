@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react'
 import type {ButtonProps} from '../Button'
+import type {DistributiveOmit} from '../utils/modern-polymorphic'
 import {Button, IconButton} from '../Button'
 import {useMergedRefs} from '../hooks'
 import {XIcon} from '@primer/octicons-react'
@@ -58,6 +59,9 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
  * Props to customize the rendering of the Dialog.
  */
 export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role'> {
+  /**
+   * Overrides the dialog element's `data-component` selector. Defaults to `Dialog`.
+   */
   'data-component'?: string
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
@@ -194,20 +198,23 @@ type DialogRenderState = {open: true}
  * rendered element. Props set on a `render` element override the dialog's, and an `aria-label` there replaces the title
  * as the dialog's name.
  */
-export type DialogPolymorphicProps<As extends React.ElementType = 'div'> = PolymorphicRenderProps<
-  'div',
-  DialogOwnProps,
-  DialogRenderProps,
-  DialogRenderState,
-  As
->
+// Dialog renders `title` itself, so an alternate target's native `title` attribute doesn't narrow it.
+export type DialogPolymorphicProps<As extends React.ElementType = 'div'> = DistributiveOmit<
+  PolymorphicRenderProps<'div', DialogOwnProps, DialogRenderProps, DialogRenderState, As>,
+  'title'
+> &
+  Pick<DialogOwnProps, 'title'>
 
 // The final signature is the one `React.ComponentProps` reads, so wrappers that `Omit` from it keep a single object type.
 export type DialogComponent = PolymorphicRenderComponent<'div', DialogOwnProps, DialogRenderProps, DialogRenderState> &
+  (<As extends React.ElementType = never>(props: DialogPolymorphicProps<As> & {as?: As}) => React.ReactElement | null) &
   ((
     props: DialogProps & {
       // `as` goes through the polymorphic signatures, so this one never pairs it with `render`.
       as?: never
+      /**
+       * Replaces the dialog element. The focus trap and the dialog's ARIA apply to it.
+       */
       render?: PartRenderProp<DialogRenderProps, DialogRenderState>
       /**
        * The rendered dialog element.
@@ -487,6 +494,10 @@ const Footer = Object.assign(
 )
 Footer.displayName = 'Dialog.Footer'
 
+/**
+ * Renders a `Button` for each entry in `buttons`, with no wrapper element, so it takes no `as`, `render`, or `ref`.
+ * Put it in `Dialog.Footer`. The button marked `autoFocus` receives focus when the dialog opens.
+ */
 const Buttons: React.FC<
   React.PropsWithChildren<{
     /**

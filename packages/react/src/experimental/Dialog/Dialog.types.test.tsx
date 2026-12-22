@@ -40,6 +40,11 @@ const cases = [
   () => <Dialog title="Configured" onClose={() => {}} ref={divRef} />,
   () => <Dialog onClose={() => {}} as="form" ref={formRef} onSubmit={event => event.currentTarget.requestSubmit()} />,
   () => <Dialog onClose={() => {}} as={CustomLink} to="/settings" ref={anchorRef} />,
+  () => <Dialog onClose={() => {}} as="form" title={<span>Settings</span>} ref={formRef} />,
+  () => <Dialog onClose={() => {}} as={CustomLink} to="/settings" title={<span>Settings</span>} />,
+  () => <Dialog onClose={() => {}} render={<form />} title={<span>Settings</span>} />,
+  // @ts-expect-error The JSX title does not relax the target's ref type.
+  () => <Dialog onClose={() => {}} as="form" title={<span>Settings</span>} ref={divRef} />,
   // @ts-expect-error A form target does not accept a div ref.
   () => <Dialog onClose={() => {}} as="form" ref={divRef} />,
   // @ts-expect-error Custom component required props must be supplied.
