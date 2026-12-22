@@ -652,24 +652,31 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     })
   }
   const trapEnabledRef = useRef(trapEnabled)
-  // Includes a trap that waits for a position or for its own parent.
-  const wantsTrap = useRef(!focusTrapSettings?.disabled)
+  // Includes a trap that waits for a position or for its own parent, but not a panel its owner hides.
+  const wantsTrap = useRef(false)
   useLayoutEffect(() => {
     trapEnabledRef.current = trapEnabled
-    wantsTrap.current = !focusTrapSettings?.disabled
+    wantsTrap.current = !focusTrapSettings?.disabled && overlayProps?.visibility !== 'hidden'
+  })
+  const parentOwnerRef = useRef(parentTrapOwner)
+  const trapRunning = useRef(false)
+  useLayoutEffect(() => {
+    parentOwnerRef.current = parentTrapOwner
   })
   const [trapOwner] = useState<TrapOwner>(() => ({
     // Only a trap that can start holds its nested panels back. A missing container doesn't.
     waiting: () => wantsTrap.current && !settled.current && !containerMissing.current,
     nested: nestedTraps,
+    // A nested trap stopped. Start this one if it waited for that, or pass it on through a panel without a trap.
     recheck: () => {
-      const element = trapElementRef.current
-      if (!trapEnabledRef.current || trapElement.current !== null || !(element instanceof HTMLElement)) return
       if (nestedTrapRunning()) return
-      trapActive.current = true
-      releasedBy.current = null
-      trapElement.current = element
-      setTrapGeneration(generation => generation + 1)
+      const element = trapElementRef.current
+      if (trapEnabledRef.current && trapElement.current === null && element instanceof HTMLElement) {
+        trapActive.current = true
+        releasedBy.current = null
+        trapElement.current = element
+        setTrapGeneration(generation => generation + 1)
+      } else if (!trapEnabledRef.current) parentOwnerRef.current?.recheck()
     },
   }))
   // Declared after the trap, so on unmount it stops before the parent checks again.
@@ -677,9 +684,10 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (!parentTrapOwner) return
     const nested: NestedTrap = {
       start: () => setParentSettled(true),
+      // Its own trap, or one nested further in, through panels without a trap.
       running: () => {
         const state = trapElementRef.current?.getAttribute('data-focus-trap')
-        return state === 'active' || state === 'suspended'
+        return state === 'active' || state === 'suspended' || [...nestedTraps].some(inner => inner.running())
       },
     }
     parentTrapOwner.nested.add(nested)
@@ -689,7 +697,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       parentTrapOwner.nested.delete(nested)
       parentTrapOwner.recheck()
     }
-  }, [parentTrapOwner, trapElementRef])
+  }, [parentTrapOwner, trapElementRef, nestedTraps])
   // A container whose ref attached after the layout effect above, such as a later sibling or an ancestor. If the trap
   // just ran, it has started on it, so record that. Otherwise start it, once. Another owner's trap doesn't count.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
@@ -700,6 +708,10 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     const element = latestTrapContainerRef.current.current
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Releases nested panels.
     if (!trapOwner.waiting()) for (const nested of trapOwner.nested) nested.start()
+    // A trap disabled or hidden without unmounting lets a parent that waited for it start.
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's stop.
+    if (!trapEnabled && trapRunning.current) parentTrapOwner?.recheck()
+    trapRunning.current = trapEnabled
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Follows the trap's start.
     if (started && trapEnabled && element instanceof HTMLElement) {
       // An enclosing trap that mounted in the same commit, such as an open Dialog, starts after this one and suspends
