@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useReducer,
   useRef,
   useState,
   type ForwardRefExoticComponent,
@@ -361,14 +362,9 @@ function hasPopupContent(children: React.ReactNode): boolean {
   return children !== null && children !== undefined && typeof children !== 'boolean'
 }
 
-function isInvalidSelectorError(error: unknown): boolean {
-  return Boolean(
-    error &&
-      typeof error === 'object' &&
-      'message' in error &&
-      typeof error.message === 'string' &&
-      error.message.includes('not a valid selector'),
-  )
+// Browsers word these errors differently, so they are told apart by their DOMException name.
+function getErrorName(error: unknown) {
+  return typeof error === 'object' && error !== null && 'name' in error ? error.name : undefined
 }
 
 function mergeAriaDescribedBy(
@@ -523,6 +519,8 @@ function TooltipRootImpl({
 
   const syncingPopoverRef = useRef(false)
   const externallyClosedRef = useRef(false)
+  const [showAttempt, retryShow] = useReducer((attempt: number) => attempt + 1, 0)
+  const showRetriedRef = useRef(false)
   const direction = configuredDirection ?? popup?.direction ?? 's'
   useIsomorphicLayoutEffect(() => {
     const popupEl = partPopupEl ?? popupRef.current
@@ -555,13 +553,23 @@ function TooltipRootImpl({
         popupEl.hidePopover()
         syncingPopoverRef.current = false
       }
+      showRetriedRef.current = false
     } catch (error) {
       syncingPopoverRef.current = false
-      if (!isInvalidSelectorError(error)) {
+      const name = getErrorName(error)
+      if (name === 'InvalidStateError') {
+        // Browsers reject showing a popover while another one is still showing or hiding, such as
+        // when focus returns to the trigger as a menu closes. Try once more after that finishes.
+        if (!showRetriedRef.current) {
+          showRetriedRef.current = true
+          safeSetTimeout(retryShow, 0)
+        }
+      } else if (name !== 'SyntaxError') {
+        // A `SyntaxError` means the browser doesn't support `:popover-open`.
         throw error
       }
     }
-  }, [partPopupEl, partTriggerEl, visible, direction])
+  }, [partPopupEl, partTriggerEl, visible, direction, showAttempt])
 
   const clearPendingOpenTimeout = useCallback(() => {
     if (openTimeoutRef.current !== null) {
@@ -654,7 +662,7 @@ function TooltipRootImpl({
       try {
         if (!popupEl.matches(':popover-open')) return
       } catch (error) {
-        if (!isInvalidSelectorError(error)) throw error
+        if (getErrorName(error) !== 'SyntaxError') throw error
         return
       }
       event.stopImmediatePropagation()

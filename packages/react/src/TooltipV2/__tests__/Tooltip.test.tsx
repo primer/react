@@ -14,6 +14,7 @@ import classes from '../Tooltip.module.css'
 
 import type {JSX} from 'react'
 import {createRef, forwardRef, useEffect, useImperativeHandle, useState} from 'react'
+import {flushSync} from 'react-dom'
 import {implementsClassName, withExpectedConsoleError, withExpectedConsoleWarning} from '../../utils/testing'
 
 const TooltipComponent = (props: Omit<TooltipProps, 'text'> & {text?: string}) => (
@@ -400,6 +401,70 @@ describe('Tooltip with empty text', () => {
     await expect.element(button).toHaveAccessibleDescription('Not allowed')
     expect(button.element()).toBe(trigger)
     expect(trigger).toHaveFocus()
+  })
+})
+
+describe('Tooltip popover errors', () => {
+  it('mounts when the browser rejects the :popover-open selector with any message', () => {
+    const matches = Element.prototype.matches
+    const spy = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      if (selector.includes(':popover-open'))
+        throw new DOMException('Invalid or unsupported CSS selector', 'SyntaxError')
+      return matches.call(this, selector)
+    })
+    try {
+      const {getByRole} = HTMLRender(<TooltipComponent />)
+      expect(getByRole('button', {name: 'Button Text'})).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('opens once another popover finishes hiding', async () => {
+    const setter = {open: (_open: boolean) => {}}
+    function Harness() {
+      const [open, setOpen] = useState(false)
+      useEffect(() => {
+        setter.open = setOpen
+      }, [])
+      return (
+        <Tooltip.Root open={open}>
+          <Tooltip.Trigger>Save</Tooltip.Trigger>
+          <Tooltip.Popup>Save changes</Tooltip.Popup>
+        </Tooltip.Root>
+      )
+    }
+    HTMLRender(<Harness />)
+    const popup = page.getByText('Save changes').element()
+    const menu = document.createElement('div')
+    menu.setAttribute('popover', 'auto')
+    document.body.append(menu)
+    // Mirrors focus returning to a trigger while a menu closes, which renders mid-hide.
+    const openWhileMenuHides = (stayOpen: boolean) => {
+      menu.showPopover()
+      const onBeforeToggle = () => {
+        flushSync(() => setter.open(true))
+        if (!stayOpen) flushSync(() => setter.open(false))
+      }
+      menu.addEventListener('beforetoggle', onBeforeToggle, {once: true})
+      menu.hidePopover()
+    }
+    try {
+      // A retry that finds the tooltip closed again must not use up the next one.
+      vi.useFakeTimers()
+      try {
+        openWhileMenuHides(false)
+        act(() => vi.runOnlyPendingTimers())
+      } finally {
+        vi.useRealTimers()
+      }
+      expect(isOpen(popup)).toBe(false)
+
+      openWhileMenuHides(true)
+      await expect.poll(() => isOpen(popup)).toBe(true)
+    } finally {
+      menu.remove()
+    }
   })
 })
 
