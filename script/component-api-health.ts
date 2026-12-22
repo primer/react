@@ -818,8 +818,8 @@ export async function commandPrepare(values: OutputOptions) {
     if (!audit || !existsSync(audit)) continue
     await writeFile(path.join(values.out, `${base}.previous.json`), await readFile(audit))
     // Without a diff the grader re-checks every row, so a rubric or grader change regrades in full.
-    if (!sameInputs(previous.meta?.inputs, entry.inputs)) continue
-    const diff = sourceDiff({from: previous.meta?.sourceSha, to: sourceSha, directory: entry.directory})
+    if (!sameInputs(previous.meta.inputs, entry.inputs)) continue
+    const diff = sourceDiff({from: previous.meta.sourceSha, to: sourceSha, directory: entry.directory})
     if (diff) await writeFile(path.join(values.out, `${base}.diff`), `${diff}\n`)
   }
   await writeFile(path.join(values.out, 'components.json'), JSON.stringify({components: batch, sourceSha}))

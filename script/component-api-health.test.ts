@@ -364,7 +364,7 @@ test('prepare writes the component list, audited source SHA and previous audits'
   try {
     mkdirSync(path.join(dir, 'previous/button'), {recursive: true})
     writeFileSync(path.join(dir, 'previous/button/audit.json'), '{"checks":[]}')
-    const entries = [{name: 'Button', previous: {directory: 'previous/button'}}, {name: 'Action Bar'}]
+    const entries = [{name: 'Button', previous: {directory: 'previous/button', meta: {}}}, {name: 'Action Bar'}]
     writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries, batch: ['Button', 'Action Bar']}))
     const out = path.join(dir, 'grades')
     await commandPrepare({plan: dir, out})
@@ -401,7 +401,7 @@ test('prepare writes the component list, audited source SHA and previous audits'
   }
 })
 
-test('test files and action pins in shared inputs do not change their IDs', () => {
+test('shared input IDs ignore test files and action pins', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'component-api-inputs-'))
   const git = (...args: Array<string>) => spawnSync('git', args, {cwd: root, encoding: 'utf8'})
   const write = (file: string, text: string) => {
