@@ -34,6 +34,9 @@ export const Default = meta.story({
       </>
     )
   },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Show dialog'}))
+  },
 })
 
 export const DefaultWithParts = meta.story({
