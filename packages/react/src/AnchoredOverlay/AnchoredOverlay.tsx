@@ -18,6 +18,7 @@ import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {useCommittedElements} from '../internal/hooks/useCommittedElements'
 import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
+import {getFocusableChild, iterateFocusableElements} from '@primer/behaviors/utils'
 import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate} from '../hooks'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useId} from '../hooks/useId'
@@ -527,9 +528,14 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // The trap follows the container element, not the ref object. Passing a new ref to the same element keeps the
   // activation and its release; replacing the element starts a new one.
   const latestTrapContainerRef = useRef(trapContainerRef)
+  // Set while a nested panel's trap runs, so the trap can't start over it until that one stops.
+  const deferred = useRef(false)
+  // Starting on a replaced container, or after a nested panel had focus, whose items the focus zone may have made
+  // untabbable.
+  const retarget = useRef(false)
   const [trapElementRef] = useState<React.RefObject<HTMLElement | null>>(() => ({
     get current() {
-      return latestTrapContainerRef.current.current
+      return deferred.current ? null : latestTrapContainerRef.current.current
     },
   }))
   // Focus moved inside while the panel mounted, so its first activation restores to where focus was before.
@@ -567,8 +573,19 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       return
     }
     if (!trapEnabled) return
-    // A container that attaches while a nested panel's trap runs waits for it to stop, keeping that panel in control.
-    if (trapElement.current === null && nestedTrapRunning()) return
+    // A container that attaches, is replaced or enabled again while a nested panel's trap runs waits for it to stop,
+    // keeping that panel in control. The nested panel's stop starts it.
+    if (nestedTrapRunning() && (trapElement.current !== element || !trapActive.current)) {
+      if (trapActive.current && trapElement.current && releasedBy.current && !releasedBy.current.defaultPrevented) {
+        restoreTarget.current = document.activeElement
+      } else if (!trapActive.current && !deferred.current) restoreTarget.current = focusBeforeActivation()
+      releasedBy.current = null
+      deferred.current = true
+      retarget.current = true
+      trapElement.current = null
+      return
+    }
+    deferred.current = false
     // Before the panel takes focus, like the trap's own record. The trap only starts with an attached container.
     if (!trapActive.current) {
       trapActive.current = true
@@ -579,6 +596,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       // A new activation. After a release, it restores to where focus went instead.
       if (releasedBy.current && !releasedBy.current.defaultPrevented) restoreTarget.current = document.activeElement
       releasedBy.current = null
+      retarget.current = true
       setTrapGeneration(generation => generation + 1)
     }
     trapElement.current = element
@@ -604,7 +622,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     const {overlayProps: overlay, anchorRef: latestAnchorRef} = focusSettings.current
     const target =
       trapReturnTarget() ??
-      (overlay?.preventFocusOnClose ? null : committedElement(overlay?.returnFocusRef ?? latestAnchorRef))
+      (overlay?.preventFocusOnClose
+        ? null
+        : (committedElement(overlay?.returnFocusRef) ?? committedElement(latestAnchorRef)))
     target?.focus()
   }
   // Before the trap stops when its container has left the document: stopping it resumes an enclosing trap, which
@@ -623,10 +643,34 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     ...focusZoneSettings,
     disabled: !ready || focusZoneSettings?.disabled,
   })
+  // The trap reads the target as it starts. A new ref object doesn't restart it, which would put it over a nested
+  // panel's trap.
+  const latestInitialFocusRef = useRef(focusTrapSettings?.initialFocusRef ?? overlayProps?.initialFocusRef)
+  useLayoutEffect(() => {
+    latestInitialFocusRef.current = focusTrapSettings?.initialFocusRef ?? overlayProps?.initialFocusRef
+  })
+  const [trapInitialFocusRef] = useState<React.RefObject<HTMLElement | null>>(() => ({
+    get current() {
+      return latestInitialFocusRef.current?.current ?? null
+    },
+  }))
+  const rovingZone = !focusZoneSettings?.disabled && !focusZoneSettings?.activeDescendantFocus
+  // The focus zone keeps one current element, so a container that replaced it, or that a nested panel's focus left, may
+  // have no tabbable item for the trap to focus. Give it the zone's first, as the zone would. Runs before the trap
+  // starts.
+  useEffect(() => {
+    const element = trapElementRef.current
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Prepares the trap's start.
+    if (!trapEnabled || !rovingZone || !retarget.current || !(element instanceof HTMLElement)) return
+    retarget.current = false
+    if (overlayRef.current?.contains(element) && !getFocusableChild(element)) {
+      iterateFocusableElements(element, {strict: true}).next().value?.setAttribute('tabindex', '0')
+    }
+  }, [trapGeneration, trapEnabled, rovingZone, trapElementRef, overlayRef])
   useFocusTrap(
     {
       containerRef: trapElementRef,
-      initialFocusRef: focusTrapSettings?.initialFocusRef,
+      initialFocusRef: trapInitialFocusRef,
       allowOutsideClick: focusTrapSettings?.allowOutsideClick,
       disabled: !trapEnabled,
     },
@@ -684,8 +728,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     // or without its container, passes it on.
     recheck: () => {
       if (nestedTrapRunning()) return
-      const element = trapElementRef.current
+      const element = latestTrapContainerRef.current.current
       if (trapEnabledRef.current && trapElement.current === null && element instanceof HTMLElement) {
+        deferred.current = false
         trapActive.current = true
         releasedBy.current = null
         trapElement.current = element
@@ -712,7 +757,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // just ran, it has started on it, so record that. Otherwise start it, once. Another owner's trap doesn't count.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Records the element, so it only updates on an attachment.
   useEffect(() => {
-    const run = [trapGeneration, trapEnabled, focusTrapSettings?.initialFocusRef]
+    const run = [trapGeneration, trapEnabled]
     const started = !trapRun.current || run.some((value, index) => value !== trapRun.current![index])
     trapRun.current = run
     const element = latestTrapContainerRef.current.current
@@ -738,8 +783,10 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
       releasedBy.current = null
     }
     trapElement.current = element
+    const wasDeferred = deferred.current
+    deferred.current = false
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Starts the trap it missed.
-    if (!started) setTrapGeneration(generation => generation + 1)
+    if (!started || wasDeferred) setTrapGeneration(generation => generation + 1)
   })
   // Only an activation as the panel opens uses the focus from before. A later one restores to where focus is then.
   useEffect(() => {

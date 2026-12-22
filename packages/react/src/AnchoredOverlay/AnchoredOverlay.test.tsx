@@ -1833,6 +1833,41 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function DialogWithInitialFocus({native, via}: {native: boolean; via: 'overlay' | 'trap'}) {
+    const [open, setOpen] = useState(false)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open dialog
+          </button>
+          {open ? (
+            <Dialog title="Outer" onClose={() => setOpen(false)}>
+              <AnchoredOverlay
+                open
+                onClose={() => {}}
+                renderAs={native ? 'popover' : 'portal'}
+                overlayProps={via === 'overlay' ? {initialFocusRef: second} : undefined}
+                focusTrapSettings={via === 'trap' ? {initialFocusRef: second} : undefined}
+                renderAnchor={props => (
+                  <button type="button" {...props}>
+                    Trigger
+                  </button>
+                )}
+              >
+                <button type="button">First</button>
+                <button type="button" ref={second}>
+                  Second
+                </button>
+              </AnchoredOverlay>
+            </Dialog>
+          ) : null}
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function OpenBesideDialog({native}: {native: boolean}) {
     return (
       <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
@@ -2036,6 +2071,73 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  // Typing in the nested panel replaces the parent's container under the same ref.
+  // Typing in the nested panel changes the parent: its container element, its enabled trap, or the ref object of its
+  // initial focus target on the same element.
+  function ChangingParent({
+    native,
+    change,
+  }: {
+    native: boolean
+    change: 'replaced' | 'enabled' | 'trap initial focus' | 'overlay initial focus'
+  }) {
+    const container = useRef<HTMLDivElement>(null)
+    const firstTarget = useRef<HTMLInputElement>(null)
+    const secondTarget = useRef<HTMLInputElement>(null)
+    const [value, setValue] = useState('')
+    const enable = change === 'enabled'
+    const [outerDisabled, setOuterDisabled] = useState(enable)
+    const target = value ? secondTarget : firstTarget
+    const [childDisabled, setChildDisabled] = useState(false)
+    const [childOpen, setChildOpen] = useState(true)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <button type="button">Outside</button>
+          <NestedPanel
+            native={native}
+            name="Outer"
+            focusTrapSettings={{
+              containerRef: container,
+              disabled: outerDisabled,
+              initialFocusRef: change === 'trap initial focus' ? target : undefined,
+            }}
+            overlayProps={change === 'overlay initial focus' ? {initialFocusRef: target} : undefined}
+          >
+            <div key={value && change === 'replaced' ? 'replaced' : 'original'} ref={container}>
+              <button type="button">Outer item</button>
+              <input aria-label="Outer input" ref={target} />
+            </div>
+            <AnchoredOverlay
+              open={childOpen}
+              onOpen={() => setChildOpen(true)}
+              onClose={() => setChildOpen(false)}
+              renderAs={native ? 'popover' : 'portal'}
+              focusTrapSettings={{disabled: childDisabled}}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Inner trigger
+                </button>
+              )}
+            >
+              <input
+                aria-label="Inner input"
+                value={value}
+                onChange={event => {
+                  setValue(event.target.value)
+                  if (enable) setOuterDisabled(false)
+                }}
+              />
+              <button type="button" onClick={() => setChildDisabled(true)}>
+                Disable inner
+              </button>
+            </AnchoredOverlay>
+          </NestedPanel>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -2221,6 +2323,15 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(trigger).toHaveFocus()
     })
 
+    it.each(['overlay', 'trap'] as const)(
+      'focuses the %s initial focus target in a panel opened with its Dialog',
+      async via => {
+        render(<DialogWithInitialFocus native={native} via={via} />)
+        await userEvent.click(page.getByRole('button', {name: 'Open dialog'}))
+        await expect.element(page.getByRole('button', {name: 'Second'})).toHaveFocus()
+      },
+    )
+
     it('keeps its trap on top of a Dialog that opened in the same commit', async () => {
       render(<OpenWithDialog native={native} />)
       const inside = page.getByRole('button', {name: 'Inside'})
@@ -2300,6 +2411,31 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
         }
         act(() => outside.element().focus())
         await expect.poll(() => outerItem.element().parentElement!.contains(document.activeElement)).toBe(true)
+      },
+    )
+
+    it.each(
+      (['replaced', 'enabled', 'trap initial focus', 'overlay initial focus'] as const).flatMap(change =>
+        (['disable', 'close'] as const).map(stop => [change, stop] as const),
+      ),
+    )(
+      'keeps a nested trap on top while the parent changes (%s), then resumes the parent (%s)',
+      async (change, stop) => {
+        render(<ChangingParent native={native} change={change} />)
+        const innerInput = page.getByRole('textbox', {name: 'Inner input'})
+        await expect.element(innerInput).toHaveFocus()
+        const outside = page.getByRole('button', {name: 'Outside'})
+        await userEvent.keyboard('a')
+        act(() => outside.element().focus())
+        await userEvent.keyboard('b')
+        await expect.element(innerInput).toHaveValue('ab')
+        await expect.element(page.getByRole('textbox', {name: 'Outer input'})).toHaveValue('')
+        if (stop === 'close') await userEvent.keyboard('{Escape}')
+        else act(() => (page.getByRole('button', {name: 'Disable inner'}).element() as HTMLElement).click())
+        const outerItem = page.getByRole('button', {name: 'Outer item'})
+        act(() => outside.element().focus())
+        await expect.poll(() => outerItem.element().parentElement!.contains(document.activeElement)).toBe(true)
+        expect(outerItem.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
       },
     )
 
@@ -2978,7 +3114,7 @@ describe('AnchoredOverlay trap release', () => {
 })
 
 describe('AnchoredOverlay targets and anchors that change before it measures or returns', () => {
-  function RemovedTarget({native}: {native: boolean}) {
+  function RemovedTarget({native, via = 'trap'}: {native: boolean; via?: 'trap' | 'overlay' | 'prevent'}) {
     const [open, setOpen] = useState(false)
     const [removed, setRemoved] = useState(false)
     const target = useRef<HTMLButtonElement>(null)
@@ -2995,7 +3131,8 @@ describe('AnchoredOverlay targets and anchors that change before it measures or 
             onOpen={() => setOpen(true)}
             onClose={() => setOpen(false)}
             renderAs={native ? 'popover' : 'portal'}
-            focusTrapSettings={{returnFocusRef: target}}
+            focusTrapSettings={via === 'trap' ? {returnFocusRef: target} : undefined}
+            overlayProps={via === 'trap' ? undefined : {returnFocusRef: target, preventFocusOnClose: via === 'prevent'}}
             renderAnchor={props => (
               <button type="button" {...props}>
                 Trigger
@@ -3011,15 +3148,23 @@ describe('AnchoredOverlay targets and anchors that change before it measures or 
     )
   }
 
-  it.each([false, true])('returns to the trigger when the return target was removed (native=%s)', async native => {
-    render(<RemovedTarget native={native} />)
+  it.each([
+    [false, 'trap'],
+    [true, 'trap'],
+    [false, 'overlay'],
+    [true, 'overlay'],
+    [false, 'prevent'],
+    [true, 'prevent'],
+  ] as const)('returns to the trigger when the return target was removed (native=%s, %s)', async (native, via) => {
+    render(<RemovedTarget native={native} via={via} />)
     const trigger = page.getByRole('button', {name: 'Trigger'})
     await userEvent.click(trigger)
     await userEvent.click(page.getByRole('button', {name: 'Remove'}))
     await expect.element(page.getByRole('button', {name: 'Other'})).not.toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     await expect.element(page.getByRole('button', {name: 'Remove'})).not.toBeInTheDocument()
-    await expect.element(trigger).toHaveFocus()
+    if (via === 'prevent') expect(document.activeElement).not.toBe(trigger.element())
+    else await expect.element(trigger).toHaveFocus()
   })
 
   function InlineOpener({native}: {native: boolean}) {
