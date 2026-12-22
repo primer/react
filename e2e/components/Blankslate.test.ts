@@ -49,6 +49,18 @@ const scenarios = matrix({
 })
 
 test.describe('Blankslate', () => {
+  for (const id of [
+    'experimental-components-blankslate-features--custom-elements',
+    'experimental-components-blankslate-features--custom-action-target',
+    'experimental-components-blankslate-features--custom-action-target-disabled',
+    'experimental-components-blankslate-features--render-callback',
+  ]) {
+    test(`${id} @aat`, async ({page}) => {
+      await visit(page, {id})
+      await expect(page).toHaveNoViolations()
+    })
+  }
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {

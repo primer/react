@@ -1,6 +1,7 @@
 import {
   Blankslate,
   Visual,
+  Title,
   Heading,
   Description,
   Actions,
@@ -10,7 +11,10 @@ import {
 } from './Blankslate'
 import type {
   BlankslateProps,
+  BlankslatePolymorphicProps,
+  BlankslateState,
   BlankslateVisualProps,
+  BlankslateTitleProps,
   BlankslateHeadingProps,
   BlankslateDescriptionProps,
   BlankslateActionsProps,
@@ -22,6 +26,7 @@ import type {
 
 const BlankslateContainer: typeof Blankslate & {
   Visual: typeof Visual
+  Title: typeof Title
   Heading: typeof Heading
   Description: typeof Description
   Actions: typeof Actions
@@ -34,6 +39,7 @@ const BlankslateContainer: typeof Blankslate & {
   SecondaryAction: typeof SecondaryAction
 } = Object.assign(Blankslate, {
   Visual,
+  Title,
   Heading,
   Description,
   Actions,
@@ -46,7 +52,10 @@ const BlankslateContainer: typeof Blankslate & {
 export {BlankslateContainer as Blankslate}
 export type {
   BlankslateProps,
+  BlankslatePolymorphicProps,
+  BlankslateState,
   BlankslateVisualProps,
+  BlankslateTitleProps,
   BlankslateHeadingProps,
   BlankslateDescriptionProps,
   BlankslateActionsProps,

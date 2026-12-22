@@ -1,6 +1,8 @@
 import preview from '../../.storybook/preview'
 import {BookIcon} from '@primer/octicons-react'
 import React from 'react'
+import {expect, fn} from 'storybook/test'
+import {Button} from '../Button'
 import {Blankslate} from '../Blankslate'
 import {ConfirmationDialog} from '../ConfirmationDialog/ConfirmationDialog'
 import classes from './Blankslate.features.stories.module.css'
@@ -10,6 +12,7 @@ const meta = preview.meta({
   component: Blankslate,
   subcomponents: {
     'Blankslate.Visual': Blankslate.Visual,
+    'Blankslate.Title': Blankslate.Title,
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
     'Blankslate.Actions': Blankslate.Actions,
@@ -18,6 +21,72 @@ const meta = preview.meta({
     'Blankslate.Link': Blankslate.Link,
   },
 })
+
+export const CustomElements = meta.story(() => (
+  <Blankslate as="section" aria-labelledby="custom-blankslate-title" narrow>
+    <Blankslate.Visual as="div">
+      <BookIcon size="medium" aria-hidden="true" />
+    </Blankslate.Visual>
+    <Blankslate.Title as="h3" id="custom-blankslate-title">
+      No matching pages
+    </Blankslate.Title>
+    <Blankslate.Description as="div">
+      <p>Try another search, or create a page for your team.</p>
+      <p>Your existing pages are still available in the wiki.</p>
+    </Blankslate.Description>
+    <Blankslate.Actions>
+      <Blankslate.PrimaryAction as="a" href="#new-page">
+        Create a page
+      </Blankslate.PrimaryAction>
+      <Blankslate.Link href="#wiki">Browse the wiki</Blankslate.Link>
+    </Blankslate.Actions>
+  </Blankslate>
+))
+
+export const CustomActionTarget = meta.type<{args: {onClear: () => void; disabled: boolean}}>().story({
+  args: {onClear: fn(), disabled: false},
+  render: ({onClear, disabled}) => (
+    <Blankslate>
+      <Blankslate.Title>No matching pages</Blankslate.Title>
+      <Blankslate.Description>Clear your filters to see all wiki pages.</Blankslate.Description>
+      <Blankslate.Actions>
+        <Blankslate.DefaultAction disabled={disabled} onClick={onClear} render={<Button />}>
+          Clear filters
+        </Blankslate.DefaultAction>
+      </Blankslate.Actions>
+    </Blankslate>
+  ),
+  play: async ({canvas, userEvent, args}) => {
+    const button = canvas.getByRole('button', {name: 'Clear filters'})
+    if (args.disabled) {
+      await expect(button).toBeDisabled()
+      await expect(args.onClear).not.toHaveBeenCalled()
+    } else {
+      await userEvent.click(button)
+      await expect(args.onClear).toHaveBeenCalledOnce()
+    }
+  },
+})
+
+export const CustomActionTargetDisabled = CustomActionTarget.extend({
+  args: {disabled: true, onClear: fn()},
+})
+
+export const RenderCallback = meta.story(() => (
+  <Blankslate border size="large" render={(props, state) => <div {...props} data-size={state.size} />}>
+    <Blankslate.Title
+      render={(props, state) => (
+        <h2 {...props} data-size={state.size}>
+          {props.children}
+        </h2>
+      )}
+    >
+      Your wiki is ready to begin
+    </Blankslate.Title>
+    <Blankslate.Description>Add a page to share knowledge with your team.</Blankslate.Description>
+    <Blankslate.PrimaryAction href="#new-page">Create a page</Blankslate.PrimaryAction>
+  </Blankslate>
+))
 
 export const WithVisual = meta.story(() => (
   <Blankslate>
