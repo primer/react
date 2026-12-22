@@ -137,7 +137,8 @@
       "props": [
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Main content. Renders a `div`; props and `ref` go to it. The configured Dialog wraps it in a scrollable region named by the title."
         },
         {
           "name": "as",
@@ -173,7 +174,8 @@
         },
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Renders an invisible `IconButton` labelled \"Close\" unless `aria-label` or `aria-labelledby` is set; props and `ref` go to the button."
         },
         {
           "name": "as",
@@ -196,7 +198,8 @@
       "props": [
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Bottom section, usually holding `Dialog.Buttons`. Renders a `div`; props and `ref` go to it."
         },
         {
           "name": "as",
@@ -219,7 +222,8 @@
       "props": [
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Top section of the dialog. Renders a `div`; props, `className`, and `ref` go to it."
         },
         {
           "name": "as",
@@ -242,7 +246,8 @@
       "props": [
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Names the dialog. Renders an `h1`; props and `ref` go to it. Without an `id`, it takes the dialog label ID that `aria-labelledby` references."
         },
         {
           "name": "as",
@@ -265,7 +270,8 @@
       "props": [
         {
           "name": "ref",
-          "derive": true
+          "derive": true,
+          "description": "Secondary heading. Renders an `h2`; props and `ref` go to it. Give it the `dialogDescriptionId` from `renderHeader` to describe the dialog."
         },
         {
           "name": "as",

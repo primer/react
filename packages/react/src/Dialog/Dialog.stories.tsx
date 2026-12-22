@@ -1,5 +1,6 @@
 import preview from '../../.storybook/preview'
 import {action} from 'storybook/actions'
+import {expect, screen} from 'storybook/test'
 import {useState, useRef, useCallback, useId} from 'react'
 import {Button} from '../Button'
 import Text from '../Text'
@@ -142,6 +143,7 @@ export const DefaultWithParts = meta.story({
   },
   play: async ({canvas, userEvent}) => {
     await userEvent.click(canvas.getByRole('button', {name: 'Show dialog'}))
+    await expect(await screen.findByRole('dialog', {name: 'Rename repository'})).toBeInTheDocument()
   },
 })
 
