@@ -1,6 +1,8 @@
 import React, {useCallback, useRef, useState, type CSSProperties} from 'react'
 import {clsx} from 'clsx'
+import {getFocusableChild} from '@primer/behaviors/utils'
 import {useMergedRefs, useOnEscapePress} from '../hooks'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import {useResizeObserver} from '../hooks/useResizeObserver'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
@@ -87,7 +89,12 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
   const [lastMouseDownIsBackdrop, setLastMouseDownIsBackdrop] = useState<boolean>(false)
   const [footerButtonLayout, setFooterButtonLayout] = useState<'scroll' | 'wrap'>('wrap')
   const dialogRef = useRef<HTMLDivElement>(null)
-  const mergedDialogRef = useMergedRefs(forwardedRef, dialogRef)
+  const [dialogElement, setDialogElement] = useState<HTMLDivElement | null>(null)
+  const mergedDialogRef = useMergedRefs(useMergedRefs(forwardedRef, dialogRef), setDialogElement)
+  const initialFocusTargetRef = useRef<HTMLElement | null>(null)
+  const [previouslyFocused] = useState(() =>
+    typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
+  )
   const backdropRef = useRef<HTMLDivElement>(null)
 
   const onBackdropClick = useCallback(
@@ -99,13 +106,40 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
     [onDismiss, lastMouseDownIsBackdrop],
   )
 
-  useFocusTrap({
-    containerRef: dialogRef,
-    initialFocusRef,
+  // A dialog with no tabbable content becomes focusable and takes initial focus itself.
+  const [focusesItself, setFocusesItself] = useState(false)
+  useIsomorphicLayoutEffect(() => {
+    const fallback = !initialFocusRef?.current && dialogElement !== null && !getFocusableChild(dialogElement)
+    setFocusesItself(fallback)
+    initialFocusTargetRef.current = initialFocusRef?.current ?? (fallback ? dialogElement : null)
+  }, [dialogElement, initialFocusRef])
 
-    restoreFocusOnCleanUp: returnFocusRef?.current ? false : true,
-    returnFocusRef,
+  // While the dialog itself has focus, Tab moves to its first or last tabbable child instead of the trap's sentinels.
+  React.useEffect(() => {
+    if (!focusesItself || !dialogElement) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.target !== dialogElement) return
+      event.preventDefault()
+      getFocusableChild(dialogElement, event.shiftKey)?.focus()
+    }
+    dialogElement.addEventListener('keydown', onKeyDown)
+    return () => dialogElement.removeEventListener('keydown', onKeyDown)
+  }, [focusesItself, dialogElement])
+
+  // Re-trap when `as` or `render` swaps the dialog element. Focus returns only on unmount.
+  useFocusTrap({containerRef: dialogRef, initialFocusRef: initialFocusTargetRef, disabled: dialogElement === null}, [
+    dialogElement,
+    focusesItself,
+  ])
+
+  const returnFocusRefLatest = useRef(returnFocusRef)
+  useIsomorphicLayoutEffect(() => {
+    returnFocusRefLatest.current = returnFocusRef
   })
+  React.useEffect(
+    () => () => (returnFocusRefLatest.current?.current ?? previouslyFocused)?.focus(),
+    [previouslyFocused],
+  )
 
   useOnEscapePress(
     (event: KeyboardEvent) => {
@@ -185,6 +219,7 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
         }}
       >
         <RenderPart
+          {...(focusesItself ? {tabIndex: -1} : {})}
           {...rest}
           ref={mergedDialogRef}
           role={role}

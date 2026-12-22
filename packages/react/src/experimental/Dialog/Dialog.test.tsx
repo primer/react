@@ -397,4 +397,91 @@ describe('Dialog parts', () => {
     await expect.element(page.getByRole('dialog', {name: 'Custom heading'})).toBeInTheDocument()
     await expect.element(page.getByRole('region', {name: 'Custom heading'})).toBeInTheDocument()
   })
+
+  it('focuses a popup with no tabbable content and returns focus to the trigger', async () => {
+    render(
+      <Dialog.Root>
+        <Dialog.Trigger>Open</Dialog.Trigger>
+        <Dialog.Popup>
+          <Dialog.Title>Loading</Dialog.Title>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Open'}))
+    await expect.element(page.getByRole('dialog', {name: 'Loading'})).toHaveFocus()
+    await expect.element(page.getByRole('dialog', {name: 'Loading'})).toHaveAttribute('tabindex', '-1')
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('button', {name: 'Open'})).toHaveFocus()
+  })
+
+  it('keeps focus trapped when the popup element changes while open', async () => {
+    function SwappingPopup() {
+      const [asForm, setAsForm] = React.useState(false)
+      return (
+        <Dialog.Root>
+          <Dialog.Trigger>Open</Dialog.Trigger>
+          <Dialog.Popup as={asForm ? 'form' : 'div'}>
+            <Dialog.Title>Settings</Dialog.Title>
+            <button type="button" onClick={() => setAsForm(true)}>
+              Swap
+            </button>
+            <Dialog.Close />
+          </Dialog.Popup>
+        </Dialog.Root>
+      )
+    }
+    render(<SwappingPopup />)
+    const trigger = page.getByRole('button', {name: 'Open'})
+    await userEvent.click(trigger)
+    const focusedTargets: Element[] = []
+    const recordFocus = (event: FocusEvent) => focusedTargets.push(event.target as Element)
+    document.addEventListener('focusin', recordFocus)
+    await userEvent.click(page.getByRole('button', {name: 'Swap'}))
+    await expect.element(page.getByRole('dialog', {name: 'Settings'})).toHaveAttribute('data-focus-trap', 'active')
+    document.removeEventListener('focusin', recordFocus)
+    expect(focusedTargets).not.toContain(trigger.element())
+
+    trigger.element().focus()
+    await expect.element(page.getByRole('button', {name: 'Swap'})).toHaveFocus()
+    expect(page.getByRole('dialog', {name: 'Settings'}).element().hasAttribute('tabindex')).toBe(false)
+  })
+
+  it('moves Tab from a self-focused popup to content that loads later', async () => {
+    const popup = (loaded: boolean) => (
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Title>Settings</Dialog.Title>
+          {loaded ? (
+            <>
+              <button type="button">First</button>
+              <button type="button">Last</button>
+            </>
+          ) : null}
+        </Dialog.Popup>
+      </Dialog.Root>
+    )
+    const {rerender} = render(popup(false))
+    const dialog = page.getByRole('dialog', {name: 'Settings'})
+    await expect.element(dialog).toHaveFocus()
+    rerender(popup(true))
+    await userEvent.keyboard('{Tab}')
+    await expect.element(page.getByRole('button', {name: 'First'})).toHaveFocus()
+    dialog.element().focus()
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+    await expect.element(page.getByRole('button', {name: 'Last'})).toHaveFocus()
+  })
+
+  it('keeps Tab on a popup with no tabbable content', async () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Title>Loading</Dialog.Title>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    )
+    const dialog = page.getByRole('dialog', {name: 'Loading'})
+    await expect.element(dialog).toHaveFocus()
+    await userEvent.keyboard('{Tab}')
+    await expect.element(dialog).toHaveFocus()
+  })
 })
