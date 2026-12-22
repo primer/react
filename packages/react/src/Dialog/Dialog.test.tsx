@@ -77,6 +77,27 @@ describe('Dialog', () => {
     await expect.element(page.getByRole('button', {name: 'Footer button', exact: true})).toHaveFocus()
   })
 
+  it('focuses the autoFocus footer button after a keyboard-opened dialog', async () => {
+    function KeyboardOpened() {
+      const [open, setOpen] = React.useState(false)
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Open</Button>
+          {open ? (
+            <Dialog
+              onClose={() => setOpen(false)}
+              footerButtons={[{content: 'Cancel'}, {buttonType: 'primary', content: 'Confirm', autoFocus: true}]}
+            />
+          ) : null}
+        </>
+      )
+    }
+    render(<KeyboardOpened />)
+    page.getByRole('button', {name: 'Open'}).element().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('button', {name: 'Confirm'})).toHaveFocus()
+  })
+
   it('sets data-has-footer when footerButtons are provided', async () => {
     render(
       <Dialog onClose={() => {}} footerButtons={[{buttonType: 'primary', content: 'OK'}]}>

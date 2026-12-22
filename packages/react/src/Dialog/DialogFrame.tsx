@@ -143,10 +143,7 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
   }, [focusesItself, dialogElement])
 
   // Re-trap when `as` or `render` swaps the dialog element. Focus returns only on unmount.
-  useFocusTrap({containerRef: dialogRef, initialFocusRef: initialFocusTargetRef, disabled: dialogElement === null}, [
-    dialogElement,
-    focusesItself,
-  ])
+  useFocusTrap({containerRef: dialogRef, initialFocusRef: initialFocusTargetRef}, [dialogElement, focusesItself])
 
   React.useEffect(() => () => returnFocus(focusReturn), [focusReturn])
 
