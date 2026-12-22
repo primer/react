@@ -3019,3 +3019,68 @@ describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=
     await expect.element(page.getByRole('button', {name: 'First', exact: true})).toHaveFocus()
   })
 })
+
+describe('AnchoredOverlay anchor removed by its consumer', () => {
+  function RemovedAnchor({removedOnOpen, small = false}: {removedOnOpen: boolean; small?: boolean}) {
+    const [open, setOpen] = useState(false)
+    const [removed, setRemoved] = useState(false)
+    // Set from the event, so the ref keeps the element after React removes it.
+    const anchorRef = useRef<HTMLElement | null>(null)
+    return (
+      <>
+        {removed ? null : (
+          <button
+            type="button"
+            onClick={event => {
+              anchorRef.current = event.currentTarget
+              setOpen(true)
+              if (removedOnOpen) setRemoved(true)
+            }}
+          >
+            Open
+          </button>
+        )}
+        <AnchoredOverlay
+          renderAnchor={null}
+          anchorRef={anchorRef}
+          open={open}
+          onClose={() => setOpen(false)}
+          overlayProps={{'aria-label': 'Panel', role: 'dialog'}}
+          height={small ? 'small' : undefined}
+        >
+          <button type="button" onClick={() => setRemoved(true)}>
+            Remove
+          </button>
+        </AnchoredOverlay>
+      </>
+    )
+  }
+
+  it('shows and focuses the panel when the anchor is removed as it opens', async () => {
+    render(<RemovedAnchor removedOnOpen />)
+    await userEvent.click(page.getByRole('button', {name: 'Open', exact: true}))
+
+    await expect.element(page.getByRole('dialog', {name: 'Panel'})).toBeVisible()
+    await expect.element(page.getByRole('button', {name: 'Remove', exact: true})).toHaveFocus()
+    expect(document.querySelector('[data-focus-trap="active"]')).not.toBeNull()
+  })
+
+  it('keeps the panel shown and focused when the anchor is removed while it is open', async () => {
+    const {rerender} = render(<RemovedAnchor removedOnOpen={false} />)
+    await userEvent.click(page.getByRole('button', {name: 'Open', exact: true}))
+    const remove = page.getByRole('button', {name: 'Remove', exact: true})
+    await expect.element(remove).toHaveFocus()
+
+    await userEvent.click(remove)
+    await expect.element(page.getByRole('button', {name: 'Open', exact: true})).not.toBeInTheDocument()
+    // Resizing the panel measures it again, now against the removed anchor.
+    rerender(<RemovedAnchor removedOnOpen={false} small />)
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+
+    expect(getComputedStyle(page.getByRole('dialog', {name: 'Panel'}).element()).visibility).toBe('visible')
+    expect(remove.element()).toHaveFocus()
+    expect(document.querySelector('[data-focus-trap="active"]')).not.toBeNull()
+  })
+})

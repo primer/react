@@ -342,12 +342,15 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // An enclosing portal can attach the anchor after this panel's layout effects. Until both are in the document a
   // measurement would be of detached elements, so the hook waits and measures after the portal attaches them.
   const missedMeasurement = useRef(false)
+  // Once they had the chance to attach, an anchor that isn't in the document was removed. The panel stays shown.
+  const portalsAttached = useRef(false)
   const [attachedAfterMiss, setAttachedAfterMiss] = useState(0)
   const measuredOverlayRef = useMemo<React.RefObject<HTMLDivElement | null>>(
     () => ({
       get current() {
         const overlay = overlayRef.current
-        const measurable = overlay?.isConnected && anchorRef.current?.isConnected ? overlay : null
+        const measurable =
+          overlay?.isConnected && (portalsAttached.current || anchorRef.current?.isConnected) ? overlay : null
         missedMeasurement.current = !!overlay && !measurable
         return measurable
       },
@@ -373,8 +376,10 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   // A later portal in the same commit, e.g. the anchor's while hydrating, attaches after this panel's layout effects
   // read the ref. Its passive fallback may have run before positioning was enabled, so a new ref measures once.
   useEffect(() => {
+    if (!isClientRender || !overlayRef.current?.isConnected) return
+    portalsAttached.current = true
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Reads the DOM after every portal attaches.
-    if (missedMeasurement.current && overlayRef.current?.isConnected && anchorRef.current?.isConnected) {
+    if (missedMeasurement.current && anchorRef.current) {
       missedMeasurement.current = false
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change -- Depends on the DOM, not props.
       setAttachedAfterMiss(count => count + 1)
