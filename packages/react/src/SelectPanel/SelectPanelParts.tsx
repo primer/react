@@ -380,7 +380,9 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
             ? {
                 'aria-describedby': [
                   props['aria-describedby'],
-                  slots.description?.props.variant === 'block' ? `${itemId}--block-description` : undefined,
+                  slots.description
+                    ? `${itemId}--${slots.description.props.variant === 'block' ? 'block' : 'inline'}-description`
+                    : undefined,
                   shortcutId,
                 ]
                   .filter(Boolean)
@@ -432,7 +434,9 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
           {slots.description}
           {shortcutAvailable ? (
             <VisuallyHidden id={shortcutId} aria-hidden="true">
-              Press Cmd/Ctrl+Shift+U for more actions.
+              {secondaryActions.length === 1
+                ? `Press Cmd/Ctrl+Shift+U to activate "${secondaryActions[0].label}".`
+                : 'Press Cmd/Ctrl+Shift+U for more actions.'}
             </VisuallyHidden>
           ) : null}
           {hasActions ? (
