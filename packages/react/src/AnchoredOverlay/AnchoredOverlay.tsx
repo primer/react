@@ -507,8 +507,10 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     latestTrapContainerRef.current = trapContainerRef
     const element = trapContainerRef.current
     if (!(element instanceof HTMLElement)) {
-      // The trap skipped this commit, so it must start once a container attaches.
-      if (trapEnabled) trapElement.current = null
+      if (!trapEnabled) return
+      // A running trap stops so focus is free, and starts again once a container attaches.
+      if (trapElement.current) setTrapGeneration(generation => generation + 1)
+      trapElement.current = null
       return
     }
     if (!trapEnabled) return
@@ -537,6 +539,20 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     if (returnTarget) return returnTarget
     if (trap?.restoreFocusOnCleanUp && restoreTarget.current instanceof HTMLElement) return restoreTarget.current
   }
+
+  // On close. Overlay leaves this to the panel. Declared before the trap so it runs first: stopping the trap resumes
+  // an enclosing one, which would otherwise take focus while it is outside.
+  useEffect(
+    () => () => {
+      const {overlayProps: overlay, anchorRef: latestAnchorRef} = focusSettings.current
+      const target =
+        trapReturnTarget() ??
+        (overlay?.preventFocusOnClose ? null : committedElement(overlay?.returnFocusRef ?? latestAnchorRef))
+      target?.focus()
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
 
   useFocusZone({
     containerRef: overlayRef,
@@ -592,19 +608,6 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
     target?.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trapEnabled])
-
-  // On close, after the trap stops. Overlay leaves this to the panel.
-  useEffect(
-    () => () => {
-      const {overlayProps: overlay, anchorRef: latestAnchorRef} = focusSettings.current
-      const target =
-        trapReturnTarget() ??
-        (overlay?.preventFocusOnClose ? null : committedElement(overlay?.returnFocusRef ?? latestAnchorRef))
-      target?.focus()
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
 
   const showXIcon = onClose && variant.narrow === 'fullscreen' && displayCloseButton
   const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']

@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
+import {Dialog} from '../Dialog/Dialog'
 import BaseStyles from '../BaseStyles'
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {implementsClassName} from '../utils/testing'
@@ -1549,6 +1550,62 @@ describe('AnchoredOverlay return target cleared on close', () => {
   })
 })
 
+describe('AnchoredOverlay inside a Dialog', () => {
+  function MenuInDialog({native}: {native: boolean}) {
+    const [open, setOpen] = useState(false)
+    const name = useRef<HTMLInputElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <Dialog title="Edit" onClose={() => {}} initialFocusRef={name}>
+            <input aria-label="Name" ref={name} />
+            <AnchoredOverlay
+              open={open}
+              onOpen={() => setOpen(true)}
+              onClose={() => setOpen(false)}
+              renderAs={native ? 'popover' : 'portal'}
+              focusTrapSettings={{}}
+              renderAnchor={props => (
+                <button type="button" {...props}>
+                  Menu
+                </button>
+              )}
+            >
+              <button type="button">Item</button>
+            </AnchoredOverlay>
+          </Dialog>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  describe.each([false, true])('native=%s', native => {
+    it('returns focus straight to the anchor on Escape', async () => {
+      render(<MenuInDialog native={native} />)
+      const anchor = page.getByRole('button', {name: 'Menu'})
+      await expect.element(page.getByRole('textbox', {name: 'Name'})).toHaveFocus()
+      await userEvent.click(anchor)
+      const item = page.getByRole('button', {name: 'Item'})
+      await expect.element(item).toHaveFocus()
+      const focused: string[] = []
+      const record = (event: FocusEvent) =>
+        focused.push(
+          (event.target as HTMLElement).getAttribute('aria-label') ?? (event.target as HTMLElement).textContent,
+        )
+      document.addEventListener('focusin', record)
+      try {
+        await userEvent.keyboard('{Escape}')
+        await expect.element(item).not.toBeInTheDocument()
+        await expect.element(anchor).toHaveFocus()
+        await new Promise(requestAnimationFrame)
+        expect(focused).toEqual(['Menu'])
+      } finally {
+        document.removeEventListener('focusin', record)
+      }
+    })
+  })
+})
+
 describe('AnchoredOverlay trap disabled while open', () => {
   function SearchPanel({native, initiallyDisabled = false}: {native: boolean; initiallyDisabled?: boolean}) {
     const [open, setOpen] = useState(false)
@@ -1852,7 +1909,7 @@ describe('AnchoredOverlay trap release', () => {
   })
 
   describe('custom container activation', () => {
-    type Settings = {attached: boolean; switched: boolean; disabled: boolean}
+    type Settings = {attached: boolean; switched: boolean; disabled: boolean; missing: boolean}
     type Update = (settings: Partial<Settings>) => void
 
     function Custom({
@@ -1865,10 +1922,11 @@ describe('AnchoredOverlay trap release', () => {
       control: (update: Update) => void
     }) {
       const [open, setOpen] = useState(true)
-      const [settings, setSettings] = useState<Settings>({attached, switched: false, disabled: false})
+      const [settings, setSettings] = useState<Settings>({attached, switched: false, disabled: false, missing: false})
       control(next => setSettings(current => ({...current, ...next})))
       const second = useRef<HTMLButtonElement>(null)
       const container = useRef<HTMLDivElement>(null)
+      const unattached = useRef<HTMLDivElement>(null)
       return (
         <BaseStyles>
           <input aria-label="Outside" />
@@ -1882,7 +1940,7 @@ describe('AnchoredOverlay trap release', () => {
             }}
             focusTrapSettings={{
               allowOutsideClick: true,
-              containerRef: container,
+              containerRef: settings.missing ? unattached : container,
               disabled: settings.disabled,
               ...(restore ? {restoreFocusOnCleanUp: true} : {returnFocusRef: second}),
             }}
@@ -1926,6 +1984,22 @@ describe('AnchoredOverlay trap release', () => {
       const inside = page.getByRole('button', {name: 'Inside'})
       await expect.element(inside).toBeInTheDocument()
       await expect.poll(() => inside.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
+    })
+
+    it('frees focus while the container ref is unattached and traps again once it is back', async () => {
+      const update = renderCustom()
+      const inside = page.getByRole('button', {name: 'Inside'})
+      const outside = page.getByRole('textbox', {name: 'Outside'})
+      await expect.element(inside).toHaveFocus()
+      update({missing: true})
+      await expect.poll(() => inside.element().parentElement!.hasAttribute('data-focus-trap')).toBe(false)
+      act(() => outside.element().focus())
+      await expect.element(outside).toHaveFocus()
+      await userEvent.click(inside)
+      update({missing: false})
+      await expect.poll(() => inside.element().parentElement!.getAttribute('data-focus-trap')).toBe('active')
+      act(() => outside.element().focus())
+      await expect.element(inside).toHaveFocus()
     })
 
     it('keeps keyboard focus in a container that attaches after opening', async () => {
