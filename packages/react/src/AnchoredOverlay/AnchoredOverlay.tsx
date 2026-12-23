@@ -509,10 +509,20 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   )
 
   const getAnchors = useCallback(() => [anchorRef.current, ...parentPanel.getAnchors()], [anchorRef, parentPanel])
+  // The panel's ref is attached after the effects of the panels nested in it, and the id doesn't find a panel in a
+  // shadow root.
+  const getPopover = useCallback(
+    () => overlayRef.current ?? (popoverId === undefined ? null : document.getElementById(popoverId)),
+    [popoverId],
+  )
+  const isPopoverShown = useCallback(
+    () => (popoverId === undefined ? parentPanel.isPopoverShown() : !!getPopover()?.matches(':popover-open')),
+    [popoverId, parentPanel, getPopover],
+  )
   const shownPanels = parentPanel.shownPanels + (ready ? 1 : 0)
   const panelContext = useMemo(
-    () => ({getAnchors, waitingForPosition, shownPanels}),
-    [getAnchors, waitingForPosition, shownPanels],
+    () => ({getAnchors, isPopoverShown, waitingForPosition, shownPanels}),
+    [getAnchors, isPopoverShown, waitingForPosition, shownPanels],
   )
 
   return (
@@ -548,8 +558,8 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         data-anchor-position={cssAnchorPositioning}
         data-side={cssAnchorPositioning ? side : position?.anchorSide}
       >
-        {popoverId !== undefined ? (
-          <ShowPopover id={popoverId} overlayRef={overlayRef} getAnchors={getAnchors} />
+        {shouldRenderAsPopover ? (
+          <ShowPopover getPopover={getPopover} isParentShown={parentPanel.isPopoverShown} />
         ) : null}
         {showXIcon ? (
           <div className={classes.ResponsiveCloseButtonContainer}>
@@ -592,25 +602,22 @@ function PassiveEffect({effect}: {effect: () => void}) {
 }
 
 // CSS can only anchor a popover to an element in a parent popover that entered the top layer first. As the panel's first
-// child, this runs before the effects of panels nested in it, and before the panel's own ref is attached.
+// child, this runs before the effects of panels nested in it.
 function ShowPopover({
-  id,
-  overlayRef,
-  getAnchors,
+  getPopover,
+  isParentShown,
 }: {
-  id: string
-  overlayRef: React.RefObject<HTMLElement | null>
-  getAnchors: () => Array<HTMLElement | null>
+  getPopover: () => HTMLElement | null
+  isParentShown: () => boolean
 }) {
   const show = () => {
-    const panel = overlayRef.current ?? document.getElementById(id)
+    const panel = getPopover()
     if (panel?.isConnected && !panel.matches(':popover-open')) panel.showPopover()
   }
   useLayoutEffect(() => {
-    // A panel waits for its anchor's host to be attached, and the panels nested in it wait too so they're shown after it.
-    if (getAnchors().every(anchor => anchor?.isConnected !== false)) show()
+    if (isParentShown()) show()
   })
-  // An enclosing host can be attached late, and the id doesn't find a panel in a shadow root.
+  // An enclosing host can be attached late, which leaves its panels, and those nested in them, to be shown here.
   useEffect(show)
   return null
 }
@@ -631,11 +638,13 @@ function PanelFocusZone({
 const PanelContext = createContext<{
   // The anchors of a panel and its parents. A trap encloses the panel through any of them.
   getAnchors: () => Array<HTMLElement | null>
+  // Whether the closest panel that is a popover is in the top layer.
+  isPopoverShown: () => boolean
   // Whether the panel is hidden until it has a position, which will move the anchors inside it.
   waitingForPosition: boolean
   // How many of a panel and its parents are shown. A parent starts its trap when it is shown.
   shownPanels: number
-}>({getAnchors: () => [], waitingForPosition: false, shownPanels: 0})
+}>({getAnchors: () => [], isPopoverShown: () => true, waitingForPosition: false, shownPanels: 0})
 
 interface PanelFocusProps {
   overlayRef: React.RefObject<HTMLElement | null>

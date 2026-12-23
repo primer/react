@@ -3378,6 +3378,49 @@ describe('AnchoredOverlay in a portal that is attached after its effects', () =>
     await expectAnchored('Outer')
     await expectAnchored('Inner')
   })
+
+  it('anchors a nested panel to an anchor rendered after it', async () => {
+    function Panels() {
+      const outerAnchorRef = useRef<HTMLButtonElement>(null)
+      const innerAnchorRef = useRef<HTMLButtonElement>(null)
+      return (
+        <>
+          <Button ref={outerAnchorRef}>Outer anchor</Button>
+          <LatePortal>
+            <AnchoredOverlay
+              open
+              renderAs="popover"
+              anchorRef={outerAnchorRef}
+              renderAnchor={null}
+              overlayProps={{_PrivateDisablePortal: true, role: 'dialog', 'aria-label': 'Outer'}}
+            >
+              <div style={{padding: 20}}>
+                <AnchoredOverlay
+                  open
+                  renderAs="popover"
+                  anchorRef={innerAnchorRef}
+                  renderAnchor={null}
+                  overlayProps={{role: 'dialog', 'aria-label': 'Inner'}}
+                >
+                  <button type="button">Item</button>
+                </AnchoredOverlay>
+                <Button ref={innerAnchorRef}>Inner anchor</Button>
+              </div>
+            </AnchoredOverlay>
+          </LatePortal>
+        </>
+      )
+    }
+    render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+        <BaseStyles>
+          <Panels />
+        </BaseStyles>
+      </FeatureFlags>,
+    )
+    expect(page.getByRole('dialog', {name: 'Inner'}).element()).toHaveAttribute('data-anchor-position', 'true')
+    await expectAnchored('Inner')
+  })
 })
 
 describe('AnchoredOverlay nested panels positioned with JS', () => {
