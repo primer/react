@@ -157,7 +157,11 @@ export function useListboxFocus({container, input, fallbackFocusRef, scrollConta
         activeOption.current && options.includes(activeOption.current) ? activeOption.current : options.at(0)
       if (
         event.key === 'Enter' ||
-        (event.key.toLowerCase() === 'u' && event.shiftKey && (event.metaKey || event.ctrlKey) && !event.altKey)
+        (active?.hasAttribute('data-has-action-shortcut') &&
+          event.key.toLowerCase() === 'u' &&
+          event.shiftKey &&
+          (event.metaKey || event.ctrlKey) &&
+          !event.altKey)
       ) {
         event.preventDefault()
         if (active) active.dispatchEvent(new KeyboardEvent(event.type, event.nativeEvent))

@@ -250,6 +250,97 @@ describe('SelectPanel focus strategies', () => {
     expect(onAction).not.toHaveBeenCalled()
   })
 
+  it.each(['none', 'enabled', 'disabled action', 'disabled item', 'loading', 'inactive'] as const)(
+    'preserves consumer shortcut metadata with %s supplemental actions',
+    state => {
+      render(
+        <SelectPanel.Root>
+          <SelectPanel.List aria-label="Fruit">
+            <SelectPanel.Item
+              value="apple"
+              aria-keyshortcuts="Alt+X"
+              disabled={state === 'disabled item'}
+              loading={state === 'loading'}
+              inactiveText={state === 'inactive' ? 'Unavailable' : undefined}
+              secondaryActions={
+                state === 'none'
+                  ? []
+                  : [{label: 'Details', icon: InfoIcon, onClick: vi.fn(), disabled: state === 'disabled action'}]
+              }
+            >
+              Apple
+            </SelectPanel.Item>
+          </SelectPanel.List>
+        </SelectPanel.Root>,
+      )
+
+      expect(page.getByRole('option', {name: /^Apple/}).element()).toHaveAttribute(
+        'aria-keyshortcuts',
+        state === 'enabled' ? 'Alt+X Meta+Shift+U Control+Shift+U' : 'Alt+X',
+      )
+    },
+  )
+
+  it.each(['ctrlKey', 'metaKey'] as const)(
+    'intercepts %s+Shift+U from search only for an active option with an available action',
+    async modifier => {
+      const onAction = vi.fn()
+      const onItemKeyDown = vi.fn()
+      const action = {label: 'Details', icon: InfoIcon, onClick: onAction}
+      const picker = (itemProps: Partial<ComponentProps<typeof SelectPanel.Item>> = {}, showOptions = true) => (
+        <SelectPanel.Root>
+          <SelectPanel.SearchInput aria-label="Filter fruit" />
+          <SelectPanel.List aria-label="Fruit">
+            {showOptions ? (
+              <>
+                <SelectPanel.Item
+                  value="apple"
+                  aria-keyshortcuts="Meta+Shift+U Control+Shift+U"
+                  onKeyDown={onItemKeyDown}
+                >
+                  Apple
+                </SelectPanel.Item>
+                <SelectPanel.Item value="cherry" secondaryActions={[action]} onKeyDown={onItemKeyDown} {...itemProps}>
+                  Cherry
+                </SelectPanel.Item>
+              </>
+            ) : null}
+          </SelectPanel.List>
+        </SelectPanel.Root>
+      )
+      const {rerender} = render(picker())
+      await userEvent.click(input())
+      const shortcut = {key: 'u', shiftKey: true, [modifier]: true}
+
+      expect(fireEvent.keyDown(input().element(), shortcut)).toBe(true)
+      expect(onItemKeyDown).not.toHaveBeenCalled()
+      expect(onAction).not.toHaveBeenCalled()
+
+      await userEvent.keyboard('{ArrowDown}')
+      expect(fireEvent.keyDown(input().element(), shortcut)).toBe(false)
+      expect(onItemKeyDown).toHaveBeenCalledOnce()
+      expect(onAction).toHaveBeenCalledOnce()
+      expect(input().element()).toHaveFocus()
+      onItemKeyDown.mockClear()
+
+      for (const props of [
+        {secondaryActions: [{...action, disabled: true}]},
+        {loading: true},
+        {inactiveText: 'Unavailable'},
+      ]) {
+        rerender(picker(props))
+        expect(fireEvent.keyDown(input().element(), shortcut)).toBe(true)
+        expect(onItemKeyDown).not.toHaveBeenCalled()
+        expect(onAction).toHaveBeenCalledOnce()
+      }
+
+      rerender(picker({}, false))
+      expect(fireEvent.keyDown(input().element(), shortcut)).toBe(true)
+      expect(onItemKeyDown).not.toHaveBeenCalled()
+      expect(onAction).toHaveBeenCalledOnce()
+    },
+  )
+
   it('has no detectable accessibility violations with an active result', async () => {
     const {container} = render(<FocusPicker />)
     await userEvent.click(input())

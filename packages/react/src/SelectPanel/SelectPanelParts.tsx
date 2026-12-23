@@ -405,9 +405,12 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
                 ]
                   .filter(Boolean)
                   .join(' '),
+                'aria-keyshortcuts': [props['aria-keyshortcuts'], 'Meta+Shift+U Control+Shift+U']
+                  .filter(Boolean)
+                  .join(' '),
               }
             : {})}
-          aria-keyshortcuts={shortcutAvailable ? 'Meta+Shift+U Control+Shift+U' : undefined}
+          data-has-action-shortcut={shortcutAvailable || undefined}
           onClick={event => {
             if (unavailable) return
             onClick?.(event)

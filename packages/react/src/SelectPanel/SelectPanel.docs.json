@@ -418,7 +418,7 @@
         {
           "name": "secondaryActions",
           "derive": true,
-          "description": "Labelled supplemental actions that do not select the option. Cmd/Ctrl+Shift+U invokes a single action or opens a dialog for multiple actions. The accessible hint announces Command on Apple platforms and Control elsewhere. If a dialog action removes its option, focus returns to an available search input or enabled option when it would otherwise be lost. Disabled, loading, and inactive options cannot invoke these actions."
+          "description": "Labelled supplemental actions that do not select the option. Cmd/Ctrl+Shift+U invokes a single action or opens a dialog for multiple actions. Search handles this shortcut only when the active option has an enabled action. Consumer-provided aria-keyshortcuts are preserved alongside available action shortcuts. The accessible hint announces Command on Apple platforms and Control elsewhere. If a dialog action removes its option, focus returns to an available search input or enabled option when it would otherwise be lost. Disabled, loading, and inactive options cannot invoke these actions."
         },
         {"name": "children", "derive": true},
         {"name": "className", "derive": true},
