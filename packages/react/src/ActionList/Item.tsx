@@ -226,6 +226,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
 
   // Extract the variant prop value from the description slot component
   const descriptionVariant = slots.description?.props.variant ?? 'inline'
+  const [descriptionTruncates, setDescriptionTruncates] = React.useState(Boolean(slots.description?.props.truncate))
 
   const hasTrailingVisualSlot = Boolean(slots.trailingVisual)
   const hasDescriptionSlot = Boolean(slots.description)
@@ -299,6 +300,8 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
       blockDescriptionId,
       trailingVisualId,
       setTruncatedText: buttonSemantics ? setTruncatedText : undefined,
+      descriptionTruncates,
+      setDescriptionTruncates,
     }),
     [
       variant,
@@ -310,6 +313,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
       trailingVisualId,
       buttonSemantics,
       setTruncatedText,
+      descriptionTruncates,
     ],
   )
 
@@ -362,7 +366,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
                   if={!!slots.description}
                   className={classes.ItemDescriptionWrap}
                   data-description-variant={descriptionVariant}
-                  data-description-truncate={slots.description?.props.truncate ? '' : undefined}
+                  data-description-truncate={descriptionTruncates ? '' : undefined}
                 >
                   <span id={labelId} className={classes.ItemLabel} data-component="ActionList.Item.Label">
                     {childrenWithoutSlots}

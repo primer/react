@@ -3,6 +3,7 @@ import Truncate from '../Truncate'
 import {ItemContext} from './shared'
 import classes from './ActionList.module.css'
 import {clsx} from 'clsx'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 
 export type ActionListDescriptionProps = {
@@ -39,14 +40,20 @@ export const Description: FCWithSlotMarker<React.PropsWithChildren<ActionListDes
   style,
   ...props
 }) => {
-  const {blockDescriptionId, inlineDescriptionId, setTruncatedText} = React.useContext(ItemContext)
+  const {blockDescriptionId, inlineDescriptionId, setTruncatedText, descriptionTruncates, setDescriptionTruncates} =
+    React.useContext(ItemContext)
   const containerRef = React.useRef<HTMLDivElement>(null)
   const [computedTitle, setComputedTitle] = React.useState<string>('')
 
-  // Extract text content from rendered DOM for tooltip
+  // Item can't read `truncate` when an `asSlot` wrapper sets it.
+  useIsomorphicLayoutEffect(() => {
+    setDescriptionTruncates?.(Boolean(truncate))
+  }, [truncate, setDescriptionTruncates])
+
+  // Extract text content from rendered DOM for tooltip, once Item lays the row out for `truncate`.
   React.useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (truncate && containerRef.current) {
+    if (truncate && descriptionTruncates !== false && containerRef.current) {
       const el = containerRef.current
       const textContent = el.textContent || ''
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
@@ -61,7 +68,7 @@ export const Description: FCWithSlotMarker<React.PropsWithChildren<ActionListDes
         )
       }
     }
-  }, [truncate, props.children, setTruncatedText])
+  }, [truncate, descriptionTruncates, props.children, setTruncatedText])
 
   const effectiveTitle = typeof props.children === 'string' ? props.children : computedTitle
 

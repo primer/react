@@ -1,8 +1,9 @@
 import {page} from 'vitest/browser'
 import {expect, it, describe} from 'vitest'
-import {render as HTMLRender} from '@testing-library/react'
+import {act, render as HTMLRender} from '@testing-library/react'
 import {ActionList} from '.'
 import {implementsClassName} from '../utils/testing'
+import {asSlot} from '../utils/as-slot'
 import classes from './ActionList.module.css'
 
 describe('ActionList.Description', () => {
@@ -50,6 +51,62 @@ describe('ActionList.Description', () => {
     expect(description.element().getBoundingClientRect().top).toBeLessThan(label.getBoundingClientRect().bottom)
     expect(description.element().scrollWidth).toBeGreaterThan(description.element().clientWidth)
   })
+  // This text fits on its own line, but not beside the label.
+  const hiddenText = 'Some description text here'
+
+  function expectTruncatedBesideLabel() {
+    const item = page.getByRole('button', {name: 'Item label', exact: true})
+    const label = item.getByText('Item label', {exact: true}).element()
+    const description = item.getByText(hiddenText, {exact: true}).element()
+    expect(description.getBoundingClientRect().top).toBeLessThan(label.getBoundingClientRect().bottom)
+    expect(description.scrollWidth).toBeGreaterThan(description.clientWidth)
+  }
+
+  it('truncates beside the label, with a tooltip, when a slot wrapper sets truncate', async () => {
+    function DescriptionWrapper({children}: React.PropsWithChildren) {
+      // eslint-disable-next-line primer-react/direct-slot-children -- `asSlot` below makes this a direct slot child.
+      return <ActionList.Description truncate>{children}</ActionList.Description>
+    }
+    const TruncatedDescription = asSlot(DescriptionWrapper, ActionList.Description)
+    HTMLRender(
+      <div style={{width: 200}}>
+        <ActionList>
+          <ActionList.Item>
+            Item label<TruncatedDescription>{hiddenText}</TruncatedDescription>
+          </ActionList.Item>
+        </ActionList>
+      </div>,
+    )
+    expectTruncatedBesideLabel()
+    await expect.element(page.getByRole('tooltip', {includeHidden: true})).toHaveTextContent(hiddenText)
+  })
+
+  it('truncates beside the label, with a tooltip and focus kept, when truncate changes to true', async () => {
+    function List({truncate}: {truncate: boolean}) {
+      return (
+        <div style={{width: 200}}>
+          <ActionList>
+            <ActionList.Item>
+              Item label<ActionList.Description truncate={truncate}>{hiddenText}</ActionList.Description>
+            </ActionList.Item>
+          </ActionList>
+        </div>
+      )
+    }
+    const {rerender} = HTMLRender(<List truncate={false} />)
+    rerender(<List truncate />)
+    expectTruncatedBesideLabel()
+    await expect.element(page.getByRole('tooltip', {includeHidden: true})).toHaveTextContent(hiddenText)
+
+    // Removing and restoring the tooltip would remount the item and drop its focus.
+    const item = page.getByRole('button', {name: 'Item label', exact: true}).element() as HTMLElement
+    act(() => item.focus())
+    rerender(<List truncate={false} />)
+    rerender(<List truncate />)
+    expectTruncatedBesideLabel()
+    expect(item).toHaveFocus()
+  })
+
   it.each([
     ['github-actions', 'Bot', false],
     ['release-automation', 'release-automation[bot]', true],
