@@ -1,5 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import {StrictMode, createRef, useCallback, useRef, useState} from 'react'
+import {createPortal} from 'react-dom'
 import {renderToString} from 'react-dom/server'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
@@ -8,6 +9,7 @@ import {Button} from '../Button'
 import {Dialog} from '../Dialog/Dialog'
 import {SelectPanel} from '../SelectPanel'
 import {useFocusTrap} from '../hooks/useFocusTrap'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import BaseStyles from '../BaseStyles'
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {implementsClassName} from '../utils/testing'
@@ -1927,6 +1929,34 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
     )
   }
 
+  function RevealedParent({native, hidden}: {native: boolean; hidden: boolean}) {
+    const renderAs = native ? 'popover' : 'portal'
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open
+            onClose={() => {}}
+            renderAs={renderAs}
+            overlayProps={{visibility: hidden ? 'hidden' : 'visible'}}
+            renderAnchor={props => <Button {...props}>Outer trigger</Button>}
+          >
+            <button type="button">Outer item</button>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAs={renderAs}
+              renderAnchor={props => <Button {...props}>Inner trigger</Button>}
+            >
+              <button type="button">First</button>
+              <button type="button">Second</button>
+            </AnchoredOverlay>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
   function SharedContainer({native}: {native: boolean}) {
     const [switched, setSwitched] = useState(false)
     const [otherDisabled, setOtherDisabled] = useState(false)
@@ -2218,6 +2248,20 @@ describe('AnchoredOverlay later containers and opening autofocus', () => {
       await expect.element(inside).toHaveFocus()
       act(() => page.getByRole('button', {name: 'Outside'}).element().focus())
       await expect.element(inside).toHaveFocus()
+    })
+
+    it('keeps focus in a nested panel when its hidden parent is shown', async () => {
+      const {rerender} = render(<RevealedParent native={native} hidden />)
+      const second = page.getByRole('button', {name: 'Second'})
+      await expect.element(page.getByRole('button', {name: 'First'})).toHaveFocus()
+      act(() => second.element().focus())
+
+      rerender(<RevealedParent native={native} hidden={false} />)
+      const outerItem = page.getByRole('button', {name: 'Outer item'})
+      await expect.element(outerItem).toBeVisible()
+      await expect.element(second).toHaveFocus()
+      act(() => outerItem.element().focus())
+      await expect.element(second).toHaveFocus()
     })
 
     it('keeps its own trap on a container another trap started first', async () => {
@@ -3251,6 +3295,83 @@ describe('AnchoredOverlay nested popovers', () => {
       .poll(() => Math.round(inner.element().getBoundingClientRect().top - anchor.getBoundingClientRect().bottom))
       .toBe(4)
     expect(Math.abs(inner.element().getBoundingClientRect().left - anchor.getBoundingClientRect().left)).toBeLessThan(1)
+  })
+})
+
+describe('AnchoredOverlay in a portal that is attached after its effects', () => {
+  // Attaches its host in its own layout effect, which runs after those of the panels inside it.
+  function LatePortal({children}: {children: React.ReactNode}) {
+    const [host] = useState(() => document.createElement('div'))
+    useIsomorphicLayoutEffect(() => {
+      document.body.appendChild(host)
+      return () => host.remove()
+    }, [host])
+    return createPortal(<div style={{padding: '60px 90px'}}>{children}</div>, host)
+  }
+
+  const expectAnchored = async (name: string) => {
+    const panel = page.getByRole('dialog', {name})
+    const anchor = page.getByRole('button', {name: `${name} anchor`})
+    const offset = () => {
+      const panelRect = panel.element().getBoundingClientRect()
+      const anchorRect = anchor.element().getBoundingClientRect()
+      return Math.max(Math.abs(panelRect.top - anchorRect.bottom - 4), Math.abs(panelRect.left - anchorRect.left))
+    }
+    // A panel that is measured while its parent slides open is off by up to the 8px of that slide.
+    await expect.poll(offset).toBeLessThanOrEqual(8)
+  }
+
+  it('never shows an initially open panel away from its anchor', () => {
+    const positions: AnchorPosition[] = []
+    render(
+      <BaseStyles>
+        <LatePortal>
+          <AnchoredOverlay
+            open
+            onPositionChange={({position}) => positions.push(position)}
+            overlayProps={{role: 'dialog', 'aria-label': 'Panel'}}
+            renderAnchor={props => <Button {...props}>Panel anchor</Button>}
+          >
+            <button type="button">Item</button>
+          </AnchoredOverlay>
+        </LatePortal>
+      </BaseStyles>,
+    )
+    const anchor = page.getByRole('button', {name: 'Panel anchor'}).element().getBoundingClientRect()
+    expect(positions.map(({top, left}) => ({top, left}))).toEqual([{top: anchor.bottom + 4, left: anchor.left}])
+  })
+
+  it.each([false, true])('anchors a panel nested in an inline panel (native: %s)', async native => {
+    const renderAs = native ? 'popover' : 'portal'
+    render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <LatePortal>
+            <AnchoredOverlay
+              open
+              renderAs={renderAs}
+              overlayProps={{_PrivateDisablePortal: true, role: 'dialog', 'aria-label': 'Outer'}}
+              renderAnchor={props => <Button {...props}>Outer anchor</Button>}
+            >
+              <div style={{padding: 20}}>
+                <AnchoredOverlay
+                  open
+                  renderAs={renderAs}
+                  overlayProps={{role: 'dialog', 'aria-label': 'Inner'}}
+                  renderAnchor={props => <Button {...props}>Inner anchor</Button>}
+                >
+                  <button type="button">Item</button>
+                </AnchoredOverlay>
+              </div>
+            </AnchoredOverlay>
+          </LatePortal>
+        </BaseStyles>
+      </FeatureFlags>,
+    )
+    expect(page.getByRole('dialog', {name: 'Inner'}).element()).toHaveAttribute('data-anchor-position', String(native))
+    // The outer panel moves the inner anchor when it is positioned.
+    await expectAnchored('Outer')
+    await expectAnchored('Inner')
   })
 })
 

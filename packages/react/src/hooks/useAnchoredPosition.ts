@@ -292,9 +292,15 @@ export function useAnchoredPosition(
   // open on mount, run synchronously in useLayoutEffect to prevent a flash.
   // After mount (including Suspense reappear), only call updatePosition when
   // both refs are attached — skipping closed overlays avoids unnecessary setState.
+  // An anchor in a host that an enclosing layout effect has yet to attach has no position, so that waits for useEffect too.
   const hasMountedRef = React.useRef(false)
   useLayoutEffect(() => {
-    if (enabled && floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
+    if (
+      enabled &&
+      floatingElementRef.current instanceof Element &&
+      anchorElementRef.current instanceof Element &&
+      anchorElementRef.current.isConnected
+    ) {
       hasMountedRef.current = true
       updatePosition()
     }

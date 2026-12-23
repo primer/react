@@ -509,7 +509,11 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
   )
 
   const getAnchors = useCallback(() => [anchorRef.current, ...parentPanel.getAnchors()], [anchorRef, parentPanel])
-  const panelContext = useMemo(() => ({getAnchors, waitingForPosition}), [getAnchors, waitingForPosition])
+  const shownPanels = parentPanel.shownPanels + (ready ? 1 : 0)
+  const panelContext = useMemo(
+    () => ({getAnchors, waitingForPosition, shownPanels}),
+    [getAnchors, waitingForPosition, shownPanels],
+  )
 
   return (
     <>
@@ -544,7 +548,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         data-anchor-position={cssAnchorPositioning}
         data-side={cssAnchorPositioning ? side : position?.anchorSide}
       >
-        {popoverId !== undefined ? <ShowPopover id={popoverId} overlayRef={overlayRef} /> : null}
+        {popoverId !== undefined ? <ShowPopover id={popoverId} overlayRef={overlayRef} anchorRef={anchorRef} /> : null}
         {showXIcon ? (
           <div className={classes.ResponsiveCloseButtonContainer}>
             <IconButton
@@ -570,6 +574,7 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         <PanelFocus
           overlayRef={overlayRef}
           getAnchors={getAnchors}
+          shownPanels={shownPanels}
           initialFocusRef={overlayPreventsFocus ? undefined : overlayProps?.initialFocusRef}
           focusTrapSettings={focusTrapSettings}
         />
@@ -586,12 +591,23 @@ function PassiveEffect({effect}: {effect: () => void}) {
 
 // CSS can only anchor a popover to an element in a parent popover that entered the top layer first. As the panel's first
 // child, this runs before the effects of panels nested in it, and before the panel's own ref is attached.
-function ShowPopover({id, overlayRef}: {id: string; overlayRef: React.RefObject<HTMLElement | null>}) {
+function ShowPopover({
+  id,
+  overlayRef,
+  anchorRef,
+}: {
+  id: string
+  overlayRef: React.RefObject<HTMLElement | null>
+  anchorRef: React.RefObject<HTMLElement | null>
+}) {
   const show = () => {
     const panel = overlayRef.current ?? document.getElementById(id)
     if (panel?.isConnected && !panel.matches(':popover-open')) panel.showPopover()
   }
-  useLayoutEffect(show)
+  useLayoutEffect(() => {
+    // The parent popover can be in the same detached host as the anchor, and has to be shown first.
+    if (anchorRef.current?.isConnected !== false) show()
+  })
   // An enclosing host can be attached late, and the id doesn't find a panel in a shadow root.
   useEffect(show)
   return null
@@ -615,37 +631,44 @@ const PanelContext = createContext<{
   getAnchors: () => Array<HTMLElement | null>
   // Whether the panel is hidden until it has a position, which will move the anchors inside it.
   waitingForPosition: boolean
-}>({getAnchors: () => [], waitingForPosition: false})
+  // How many of a panel and its parents are shown. A parent starts its trap when it is shown.
+  shownPanels: number
+}>({getAnchors: () => [], waitingForPosition: false, shownPanels: 0})
 
 interface PanelFocusProps {
   overlayRef: React.RefObject<HTMLElement | null>
   getAnchors: () => Array<HTMLElement | null>
+  shownPanels: number
   initialFocusRef?: React.RefObject<HTMLElement | null>
   focusTrapSettings?: Partial<FocusTrapHookSettings>
 }
 
 // Rendered after the Overlay, so the trap's effects follow the Overlay's own focus handling on open and on close.
-function PanelFocus({overlayRef, getAnchors, initialFocusRef, focusTrapSettings}: PanelFocusProps) {
-  const [restarted, setRestarted] = useState(false)
+function PanelFocus({overlayRef, getAnchors, shownPanels, initialFocusRef, focusTrapSettings}: PanelFocusProps) {
+  const [restart, setRestart] = useState<{focused: HTMLElement | null}>()
   useFocusTrap(
     {
       containerRef: overlayRef,
       ...focusTrapSettings,
       initialFocusRef: focusTrapSettings?.initialFocusRef ?? initialFocusRef,
     },
-    [restarted],
+    [restart],
   )
   // An enclosing trap that mounts in the same commit, such as an open Dialog, starts after this one and suspends it.
-  // Start this one again once those effects have run. A sibling or nested trap that started later stays on top.
+  // So does the trap of a hidden parent that is shown. Start this one again once those effects have run, and leave
+  // focus where it was. A sibling or nested trap that started later stays on top.
   useEffect(() => {
+    const focused = document.activeElement
     queueMicrotask(() => {
+      const panel = overlayRef.current
       const active = document.querySelector('[data-focus-trap="active"]')
-      if (overlayRef.current?.getAttribute('data-focus-trap') !== 'suspended' || !active) return
-      if (!overlayRef.current.contains(active) && getAnchors().some(anchor => anchor && active.contains(anchor))) {
-        setRestarted(true)
+      if (panel?.getAttribute('data-focus-trap') !== 'suspended' || !active) return
+      if (!panel.contains(active) && getAnchors().some(anchor => anchor && active.contains(anchor))) {
+        setRestart({focused: focused instanceof HTMLElement && panel.contains(focused) ? focused : null})
       }
     })
-  }, [overlayRef, getAnchors])
+  }, [overlayRef, getAnchors, shownPanels])
+  useEffect(() => restart?.focused?.focus(), [restart])
   return null
 }
 
