@@ -1,6 +1,9 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
+import {page} from 'vitest/browser'
 import AvatarStack from '.'
+import Avatar from '../Avatar'
+import {Tooltip} from '../TooltipV2'
 import {implementsClassName} from '../utils/testing'
 import classes from './AvatarStack.module.css'
 
@@ -69,6 +72,27 @@ describe('AvatarStack', () => {
     const {container} = render(rightAvatarComp)
     const root = container.querySelector<HTMLElement>('[data-component="AvatarStack"]')
     await expect.element(root).toHaveAttribute('data-align-right', '')
+  })
+
+  it.each(['ltr', 'rtl'] as const)('keeps the %s page direction for content inside an alignRight stack', async dir => {
+    render(
+      <div dir={dir}>
+        <AvatarStack alignRight>
+          <span>
+            <Tooltip text="monalisa is editing this entry.">
+              <a href="#monalisa">
+                <Avatar src="/avatar.png" alt="" />
+              </a>
+            </Tooltip>
+          </span>
+          <span>
+            <span>hubot is viewing this entry.</span>
+          </span>
+        </AvatarStack>
+      </div>,
+    )
+    await expect.element(page.getByText('monalisa is editing this entry.')).toHaveStyle({direction: dir})
+    await expect.element(page.getByText('hubot is viewing this entry.')).toHaveStyle({direction: dir})
   })
 
   it('should have a tabindex of 0 if there are no interactive children', async () => {

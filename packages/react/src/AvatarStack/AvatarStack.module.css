@@ -114,6 +114,19 @@
   }
 }
 
+/*
+`direction: rtl` above lays out the avatars, and each avatar keeps it for its logical margins.
+Content keeps the page direction: child elements reset `direction`, and `plaintext` lets an avatar's own text take its direction from its characters.
+Firefox doesn't apply `plaintext` to text directly inside a flex container, so that text stays rtl there.
+*/
+:where(.AvatarStack[data-align-right] .AvatarItem:dir(ltr)) {
+  unicode-bidi: plaintext;
+}
+
+:where(.AvatarStack[data-align-right] .AvatarItem > :dir(ltr)) {
+  direction: ltr;
+}
+
 .AvatarStackBody {
   position: absolute;
   display: flex;
