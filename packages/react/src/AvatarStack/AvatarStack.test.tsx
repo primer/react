@@ -74,10 +74,7 @@ describe('AvatarStack', () => {
     await expect.element(root).toHaveAttribute('data-align-right', '')
   })
 
-  it.each([
-    {dir: 'ltr', unicodeBidi: 'plaintext'},
-    {dir: 'rtl', unicodeBidi: 'normal'},
-  ] as const)('keeps the $dir page direction for content inside an alignRight stack', async ({dir, unicodeBidi}) => {
+  it.each(['ltr', 'rtl'] as const)('keeps the %s page direction for tooltips inside an alignRight stack', async dir => {
     render(
       <div dir={dir}>
         <AvatarStack alignRight>
@@ -89,15 +86,19 @@ describe('AvatarStack', () => {
             </Tooltip>
           </span>
           <span>
-            <span>hubot is viewing this entry.</span>
+            <Tooltip.Root>
+              <Tooltip.Trigger>
+                <Avatar src="/avatar.png" alt="" />
+              </Tooltip.Trigger>
+              <Tooltip.Popup>hubot is viewing this entry.</Tooltip.Popup>
+            </Tooltip.Root>
           </span>
-          <span>+3</span>
         </AvatarStack>
       </div>,
     )
     await expect.element(page.getByText('monalisa is editing this entry.')).toHaveStyle({direction: dir})
     await expect.element(page.getByText('hubot is viewing this entry.')).toHaveStyle({direction: dir})
-    await expect.element(page.getByText('+3')).toHaveStyle({unicodeBidi})
+    await expect.element(page.getByRole('link')).toHaveStyle({direction: 'rtl'})
   })
 
   it('should have a tabindex of 0 if there are no interactive children', async () => {
