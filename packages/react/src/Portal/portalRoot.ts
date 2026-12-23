@@ -13,6 +13,15 @@ export function registerPortalRoot(root: Element, name = DEFAULT_PORTAL_CONTAINE
   portalRootRegistry[name] = root
 }
 
+/**
+ * Unregister a container registered with `registerPortalRoot`.
+ * @param root The element that was registered as the portal root. The registration is removed only if `name` still refers to this element.
+ * @param name The name the container was registered with. If name is not specified, unregisters the default portal root.
+ */
+export function unregisterPortalRoot(root: Element, name = DEFAULT_PORTAL_CONTAINER_NAME): void {
+  if (portalRootRegistry[name] === root) delete portalRootRegistry[name]
+}
+
 export function ensureDefaultPortal() {
   const existingDefaultPortalContainer = portalRootRegistry[DEFAULT_PORTAL_CONTAINER_NAME]
   if (!existingDefaultPortalContainer || !document.body.contains(existingDefaultPortalContainer)) {

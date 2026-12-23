@@ -1,8 +1,9 @@
 import {describe, expect, it, vi} from 'vitest'
-import Portal, {registerPortalRoot, PortalContext} from '../Portal/index'
+import Portal, {registerPortalRoot, unregisterPortalRoot, PortalContext} from '../Portal/index'
 
 import {act, render} from '@testing-library/react'
 import BaseStyles from '../BaseStyles'
+import {withExpectedConsoleError} from '../utils/testing'
 import React from 'react'
 import {hydrateRoot, type Root} from 'react-dom/client'
 import {renderToString} from 'react-dom/server'
@@ -274,6 +275,56 @@ describe('Portal', () => {
     expect(portalNode2).toBeInstanceOf(HTMLElement)
 
     baseElement.innerHTML = ''
+  })
+
+  it('unregisters a portal root only while it is registered under that name', () => {
+    const roots = Array.from({length: 4}, () => document.createElement('div'))
+    const [defaultRoot, otherRoot, firstRoot, secondRoot] = roots
+    document.body.append(...roots)
+
+    try {
+      registerPortalRoot(defaultRoot)
+      registerPortalRoot(otherRoot, 'otherPortal')
+      registerPortalRoot(firstRoot, 'sharedPortal')
+      registerPortalRoot(secondRoot, 'sharedPortal')
+
+      // Cleanup from a previous owner keeps the newer registration.
+      unregisterPortalRoot(firstRoot, 'sharedPortal')
+      render(<Portal containerName="sharedPortal">newer-owner</Portal>)
+      expect(secondRoot.textContent.trim()).toEqual('newer-owner')
+
+      unregisterPortalRoot(secondRoot, 'sharedPortal')
+      unregisterPortalRoot(secondRoot, 'sharedPortal')
+      withExpectedConsoleError(() => {
+        expect(() => render(<Portal containerName="sharedPortal">unregistered</Portal>)).toThrow(
+          "Portal container 'sharedPortal' is not yet registered.",
+        )
+      })
+
+      render(
+        <>
+          <Portal>default-content</Portal>
+          <Portal containerName="otherPortal">other-content</Portal>
+        </>,
+      )
+      expect(defaultRoot.textContent.trim()).toEqual('default-content')
+      expect(otherRoot.textContent.trim()).toEqual('other-content')
+
+      registerPortalRoot(firstRoot, 'sharedPortal')
+      render(<Portal containerName="sharedPortal">re-registered</Portal>)
+      expect(firstRoot.textContent.trim()).toEqual('re-registered')
+
+      unregisterPortalRoot(defaultRoot)
+      const {baseElement} = render(<Portal>generated-default</Portal>)
+      expect(baseElement.querySelector('#__primerPortalRoot__')?.textContent.trim()).toEqual('generated-default')
+      expect(defaultRoot.textContent).not.toContain('generated-default')
+    } finally {
+      unregisterPortalRoot(defaultRoot)
+      unregisterPortalRoot(otherRoot, 'otherPortal')
+      unregisterPortalRoot(firstRoot, 'sharedPortal')
+      unregisterPortalRoot(secondRoot, 'sharedPortal')
+      for (const root of roots) root.remove()
+    }
   })
 
   it('renders into custom portal when PortalContext is supplied with portalContainerName', () => {
