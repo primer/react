@@ -370,11 +370,8 @@ export function FilteredActionList({
               data-input-focused={isInputFocused ? '' : undefined}
               data-first-child={index === 0 ? '' : undefined}
               data-index={virtualItem.index}
-              ref={(node: HTMLLIElement | null) => {
-                if (node) {
-                  virtualizer.measureElement(node)
-                }
-              }}
+              // Stable ref: an inline callback is re-invoked on every commit and re-measures each row
+              ref={virtualizer.measureElement}
               style={{
                 position: 'absolute' as const,
                 top: 0,
