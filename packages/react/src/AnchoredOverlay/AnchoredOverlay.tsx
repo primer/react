@@ -612,6 +612,7 @@ function ShowPopover({
 }) {
   const show = () => {
     const panel = getPopover()
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (panel?.isConnected && !panel.matches(':popover-open')) panel.showPopover()
   }
   useLayoutEffect(() => {

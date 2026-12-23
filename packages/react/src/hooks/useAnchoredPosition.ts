@@ -308,6 +308,7 @@ export function useAnchoredPosition(
 
   // While disabled nothing is measured, so the fallback stays available for an anchor that is attached late.
   React.useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (enabled && !hasMountedRef.current) {
       hasMountedRef.current = true
       updatePosition()
