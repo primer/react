@@ -39,9 +39,20 @@ export const SelectPanelRoot: React.FC<SelectPanelRootProps> = ({children, ...op
   // Create shared state for this panel and keep the parent panel available for nested panels.
   const parent = React.useContext(SelectPanelContext)
   const state = useSelectPanel(options)
+  const [forms, setForms] = React.useState<ReadonlySet<HTMLFormElement>>(() => new Set())
+  const registerForm = React.useCallback((form: HTMLFormElement) => {
+    setForms(current => new Set(current).add(form))
+    return () => {
+      setForms(current => {
+        const next = new Set(current)
+        next.delete(form)
+        return next
+      })
+    }
+  }, [])
   return (
     <ParentPanelContext.Provider value={parent}>
-      <SelectPanelContext.Provider value={state}>
+      <SelectPanelContext.Provider value={{...state, forms, registerForm}}>
         <SelectPanelSelectionContext.Provider value={state}>
           <SelectPanelDialogContext.Provider value={false}>{children}</SelectPanelDialogContext.Provider>
         </SelectPanelSelectionContext.Provider>
@@ -510,7 +521,24 @@ function SelectPanelItemActionDialog({
 }) {
   const dialogRef = React.useRef<HTMLDivElement>(null)
   const initialFocusRef = React.useRef<HTMLLIElement>(null)
+  const panel = React.useContext(SelectPanelContext)
+  const input = panel?.inputElement
+  const collectionElement = panel?.collectionElement
   const firstEnabledIndex = actions.findIndex(action => !action.disabled)
+  React.useEffect(() => {
+    const returnTarget = itemRef.current
+    const collection = collectionElement ?? returnTarget?.closest<HTMLElement>('[role="listbox"]')
+    return () => {
+      // Wait for row removal and the dialog's focus-trap cleanup before choosing a fallback.
+      queueMicrotask(() => {
+        if (!collection?.isConnected || returnTarget?.isConnected) return
+        if (collection.ownerDocument.activeElement !== collection.ownerDocument.body) return
+        const target =
+          input?.isConnected && isListboxInputAvailable(input) ? input : getListboxOptions(collection).at(0)
+        target?.focus()
+      })
+    }
+  }, [collectionElement, input, itemRef])
   useOnOutsideClick({
     containerRef: dialogRef,
     onClickOutside: event => {

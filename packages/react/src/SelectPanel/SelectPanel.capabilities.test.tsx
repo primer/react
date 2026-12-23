@@ -942,6 +942,71 @@ describe('SelectPanel nested layers', () => {
       await waitFor(() => expect(screen.getByRole('option', {name: 'Apple'})).toHaveFocus())
     })
 
+    it.each([
+      {focusStrategy: 'active-descendant', search: false, focusElsewhere: false},
+      {focusStrategy: 'roving', search: false, focusElsewhere: false},
+      {focusStrategy: 'roving', search: true, focusElsewhere: false},
+      {focusStrategy: 'roving', search: false, focusElsewhere: true},
+    ] as const)(
+      'restores focus after deleting an inline option through its dialog ($focusStrategy, search: $search, focus elsewhere: $focusElsewhere)',
+      async ({focusStrategy, search, focusElsewhere}) => {
+        const onSelectedChange = vi.fn()
+        function InlinePicker() {
+          const [showApple, setShowApple] = React.useState(true)
+          return (
+            <BaseStyles>
+              <SelectPanel.Root focusStrategy={focusStrategy} onSelectedChange={onSelectedChange}>
+                {search ? <SelectPanel.SearchInput aria-label="Filter fruit" /> : null}
+                <SelectPanel.List aria-label="Fruit">
+                  {showApple ? (
+                    <SelectPanel.Item
+                      value="apple"
+                      secondaryActions={[
+                        {label: 'Delete Apple', icon: BookIcon, onClick: () => setShowApple(false)},
+                        {label: 'Inspect Apple', icon: BookIcon, onClick: vi.fn()},
+                      ]}
+                    >
+                      Apple
+                    </SelectPanel.Item>
+                  ) : null}
+                  <SelectPanel.Item value="banana" disabled>
+                    Banana
+                  </SelectPanel.Item>
+                  <SelectPanel.Item value="cherry">Cherry</SelectPanel.Item>
+                </SelectPanel.List>
+              </SelectPanel.Root>
+              {!showApple && focusElsewhere ? <input aria-label="Next task" ref={element => element?.focus()} /> : null}
+            </BaseStyles>
+          )
+        }
+        render(<InlinePicker />)
+        const apple = page.getByRole('option', {name: 'Apple', exact: true})
+        act(() => apple.element().focus())
+        await browserUserEvent.keyboard('{Control>}{Shift>}u{/Shift}{/Control}')
+        const dialog = page.getByRole('dialog', {name: 'Supplemental actions'})
+        const deleteAction = dialog.getByRole('button', {name: 'Delete Apple'})
+        await expect.element(deleteAction).toHaveFocus()
+        await browserUserEvent.keyboard('{Enter}')
+
+        await expect.element(apple).not.toBeInTheDocument()
+        await expect.element(dialog).not.toBeInTheDocument()
+        await expect
+          .element(
+            focusElsewhere
+              ? page.getByRole('textbox', {name: 'Next task'})
+              : search
+                ? page.getByRole('textbox', {name: 'Filter fruit'})
+                : page.getByRole('option', {name: 'Cherry', exact: true}),
+          )
+          .toHaveFocus()
+        expect(onSelectedChange).not.toHaveBeenCalled()
+        if (!search && !focusElsewhere) {
+          await browserUserEvent.keyboard('{Enter}')
+          expect(onSelectedChange).toHaveBeenCalledExactlyOnceWith(['cherry'])
+        }
+      },
+    )
+
     it('dismisses only supplemental actions on Escape and restores the item', async () => {
       const user = userEvent.setup()
       render(

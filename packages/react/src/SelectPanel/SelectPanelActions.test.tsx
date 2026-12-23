@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom'
 import {fireEvent, render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
+import {page, userEvent as browserUserEvent} from 'vitest/browser'
 import {implementsClassName} from '../utils/testing'
 import {
   SelectPanelBackButton,
@@ -472,6 +473,102 @@ describe('SelectPanel.Form', () => {
 
     expect(onSubmit).not.toHaveBeenCalled()
     expect(onFormSubmit).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {type: undefined, canceled: false},
+    {type: 'submit', canceled: false},
+    {type: undefined, canceled: true},
+  ] as const)(
+    'validates a sibling Form before submitting (type: $type, canceled: $canceled)',
+    async ({type, canceled}) => {
+      const onSubmit = vi.fn()
+      const onOpenChange = vi.fn()
+      const onFormSubmit = vi.fn((event: React.FormEvent<HTMLFormElement>) => {
+        if (canceled) event.preventDefault()
+      })
+      render(
+        <SelectPanelRoot defaultOpen defaultSelected={['apple']} onSubmit={onSubmit} onOpenChange={onOpenChange}>
+          <SelectPanelForm id="selection" onSubmit={onFormSubmit}>
+            <input required aria-label="Required explanation" />
+          </SelectPanelForm>
+          <footer>
+            <SelectPanelSubmitButton form="selection" type={type} />
+          </footer>
+        </SelectPanelRoot>,
+      )
+
+      const button = page.getByRole('button', {name: 'Save'})
+      await browserUserEvent.click(button)
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(onFormSubmit).not.toHaveBeenCalled()
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      await browserUserEvent.fill(page.getByRole('textbox', {name: 'Required explanation'}), 'A reason')
+      await browserUserEvent.click(button)
+      expect(onFormSubmit).toHaveBeenCalledOnce()
+      expect(onFormSubmit.mock.calls[0][0].nativeEvent).toHaveProperty('submitter', button.element())
+      if (canceled) {
+        expect(onSubmit).not.toHaveBeenCalled()
+        expect(onOpenChange).not.toHaveBeenCalled()
+      } else {
+        expect(onSubmit).toHaveBeenCalledExactlyOnceWith(['apple'])
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, 'submit')
+      }
+    },
+  )
+
+  it('does not submit a sibling Root Form through a form attribute', async () => {
+    const onOtherSubmit = vi.fn()
+    const onOtherFormSubmit = vi.fn()
+    const onSubmit = vi.fn()
+    render(
+      <>
+        <SelectPanelRoot onSubmit={onOtherSubmit}>
+          <SelectPanelForm id="other-selection" onSubmit={onOtherFormSubmit} />
+        </SelectPanelRoot>
+        <SelectPanelRoot defaultSelected={['apple']} onSubmit={onSubmit}>
+          <SelectPanelSubmitButton form="other-selection" />
+        </SelectPanelRoot>
+      </>,
+    )
+
+    await browserUserEvent.click(page.getByRole('button', {name: 'Save'}))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(['apple'])
+    expect(onOtherSubmit).not.toHaveBeenCalled()
+    expect(onOtherFormSubmit).not.toHaveBeenCalled()
+  })
+
+  it('updates a sibling button when its associated Form mounts, changes ID, and unmounts', async () => {
+    const onSubmit = vi.fn()
+    const picker = (withForm: boolean, formId = 'selection') => (
+      <SelectPanelRoot onSubmit={onSubmit}>
+        <SelectPanelSubmitButton form="selection" />
+        {withForm ? (
+          <SelectPanelForm id={formId}>
+            <input required aria-label="Required explanation" />
+          </SelectPanelForm>
+        ) : null}
+      </SelectPanelRoot>
+    )
+    const {rerender} = render(picker(false))
+    const button = page.getByRole('button', {name: 'Save'})
+    await expect.element(button).toHaveAttribute('type', 'button')
+
+    rerender(picker(true))
+    await expect.element(button).toHaveAttribute('type', 'submit')
+    await browserUserEvent.click(button)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    rerender(picker(true, 'other-selection'))
+    await expect.element(button).toHaveAttribute('type', 'button')
+    rerender(picker(true))
+    await expect.element(button).toHaveAttribute('type', 'submit')
+
+    rerender(picker(false))
+    await expect.element(button).toHaveAttribute('type', 'button')
+    await browserUserEvent.click(button)
+    expect(onSubmit).toHaveBeenCalledOnce()
   })
 
   it('does not inherit a parent Root form when a nested Root has no form adapter', async () => {
