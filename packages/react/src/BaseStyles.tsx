@@ -4,7 +4,9 @@ import {clsx} from 'clsx'
 
 import classes from './BaseStyles.module.css'
 
+import './utils/focus-visible-guard/install'
 import 'focus-visible'
+import './utils/focus-visible-guard/uninstall'
 
 export type BaseStylesProps = PropsWithChildren & {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
