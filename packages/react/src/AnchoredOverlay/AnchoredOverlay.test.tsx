@@ -2,6 +2,7 @@ import {page, userEvent} from 'vitest/browser'
 import {createRef, useCallback, useRef, useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
+import {renderToString} from 'react-dom/server'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
 import BaseStyles from '../BaseStyles'
@@ -1126,5 +1127,127 @@ describe('AnchoredOverlay overlay forwarded ref', () => {
     expect(refCallback.mock.calls.filter(([element]) => element instanceof HTMLDivElement).length).toBeGreaterThan(
       initialRefCallCount,
     )
+  })
+})
+
+describe.each([false, true])('AnchoredOverlay focusTrapSettings on open (native=%s)', native => {
+  function Example({trap, initiallyOpen = false}: {trap: 'initial target' | 'disabled'; initiallyOpen?: boolean}) {
+    const [open, setOpen] = useState(initiallyOpen)
+    const second = useRef<HTMLButtonElement>(null)
+    return (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAnchor={props => <Button {...props}>Anchor</Button>}
+            focusTrapSettings={trap === 'disabled' ? {disabled: true} : {initialFocusRef: second}}
+          >
+            <button type="button">First</button>
+            <button type="button" ref={second}>
+              Second
+            </button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+  }
+
+  const focused = (trap: 'initial target' | 'disabled') => (trap === 'disabled' ? 'Anchor' : 'Second')
+
+  it.each(['initial target', 'disabled'] as const)('honors a trap with its %s when opened', async trap => {
+    render(<Example trap={trap} />)
+    await userEvent.click(page.getByRole('button', {name: 'Anchor', exact: true}))
+    await expect.element(page.getByRole('button', {name: 'First', exact: true})).toBeVisible()
+    await expect.element(page.getByRole('button', {name: focused(trap), exact: true})).toHaveFocus()
+  })
+
+  it.each(['initial target', 'disabled'] as const)('honors a trap with its %s when hydrated open', async trap => {
+    const container = document.createElement('div')
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(<Example trap={trap} initiallyOpen />)
+    } finally {
+      errors.mockRestore()
+    }
+    document.body.appendChild(container)
+    try {
+      container.querySelector('button')!.focus()
+      render(<Example trap={trap} initiallyOpen />, {container, hydrate: true})
+      await expect.element(page.getByRole('button', {name: 'First', exact: true})).toBeVisible()
+      await expect.element(page.getByRole('button', {name: focused(trap), exact: true})).toHaveFocus()
+    } finally {
+      container.remove()
+    }
+  })
+
+  it('keeps focus inside when the trap is enabled or disabled while open', async () => {
+    const {rerender} = render(<Example trap="disabled" initiallyOpen />)
+    const first = page.getByRole('button', {name: 'First', exact: true})
+    await expect.element(first).toBeVisible()
+    act(() => (first.element() as HTMLElement).focus())
+    for (const trap of ['initial target', 'disabled', 'initial target'] as const) {
+      rerender(<Example trap={trap} initiallyOpen />)
+      expect(first.element()).toHaveFocus()
+    }
+  })
+
+  it('leaves focus outside when the trap is disabled while open', async () => {
+    function OutsideInput({disabled}: {disabled: boolean}) {
+      const target = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <input aria-label="Outside" style={{position: 'fixed', bottom: 0, right: 0}} />
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              focusTrapSettings={{initialFocusRef: target, allowOutsideClick: true, ...(disabled ? {disabled} : {})}}
+            >
+              <button type="button">First</button>
+              <button type="button" ref={target}>
+                Second
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    const {rerender} = render(<OutsideInput disabled={false} />)
+    await expect.element(page.getByRole('button', {name: 'Second', exact: true})).toHaveFocus()
+    const outside = page.getByRole('textbox', {name: 'Outside'})
+    await userEvent.click(outside)
+    await expect.element(outside).toHaveFocus()
+
+    rerender(<OutsideInput disabled />)
+    expect(outside.element()).toHaveFocus()
+  })
+
+  it('keeps the keyboard in the panel when the initial target is disabled', async () => {
+    function DisabledTarget() {
+      const target = useRef<HTMLButtonElement>(null)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <AnchoredOverlay
+              open
+              onClose={() => {}}
+              renderAnchor={props => <Button {...props}>Anchor</Button>}
+              overlayProps={{visibility: 'visible'}}
+              focusTrapSettings={{initialFocusRef: target}}
+            >
+              <button type="button">First</button>
+              <button type="button" ref={target} disabled>
+                Second
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+    render(<DisabledTarget />)
+    await expect.element(page.getByRole('button', {name: 'First', exact: true})).toHaveFocus()
   })
 })
