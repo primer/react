@@ -631,6 +631,44 @@ export const TextWrapAndTruncation = meta.story(() => (
         <ActionList.LeadingVisual>
           <ArrowRightIcon />
         </ActionList.LeadingVisual>
+        release-automation
+        <ActionList.Description>release-automation[bot]</ActionList.Description>
+        <ActionList.TrailingVisual>
+          <ArrowLeftIcon />
+        </ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>
+        averyveryverylongloginwithoutanybreakpoints
+        <ActionList.Description>Automation account</ActionList.Description>
+        <ActionList.TrailingVisual>
+          <ArrowLeftIcon />
+        </ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>
+        monalisaoctocatexample
+        <ActionList.Description>Mona Lisa Octocat</ActionList.Description>
+        <ActionList.TrailingVisual>
+          <ArrowLeftIcon />
+        </ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>
+        octocat
+        <ActionList.Description>averyveryverylongdisplaynamewithoutanybreakpoints</ActionList.Description>
+        <ActionList.TrailingVisual>
+          <ArrowLeftIcon />
+        </ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>
+        octocat
+        <ActionList.Description truncate>averyveryverylongdisplaynamewithoutanybreakpoints</ActionList.Description>
+        <ActionList.TrailingVisual>
+          <ArrowLeftIcon />
+        </ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>
+        <ActionList.LeadingVisual>
+          <ArrowRightIcon />
+        </ActionList.LeadingVisual>
         Really long text without a description should wrap so it wraps
         <ActionList.TrailingVisual>
           <ArrowLeftIcon />

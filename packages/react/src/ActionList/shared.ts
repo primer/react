@@ -123,6 +123,8 @@ export type ItemContext = Pick<ActionListItemProps<React.ElementType>, 'variant'
   trailingVisualId?: string
   inactive?: boolean
   setTruncatedText?: (text: string | undefined) => void
+  descriptionTruncates?: boolean
+  setDescriptionTruncates?: (truncates: boolean) => void
 }
 
 export const ItemContext = React.createContext<ItemContext>({})
