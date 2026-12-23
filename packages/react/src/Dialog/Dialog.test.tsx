@@ -572,6 +572,31 @@ it('automatically focuses the element that is specified as initialFocusRef', asy
   await expect.element(page.getByRole('link')).toHaveFocus()
 })
 
+it('focuses a new initialFocusRef target when the open dialog swaps its content', async () => {
+  function SwappingDialog() {
+    const [step, setStep] = React.useState<'choose' | 'name'>('choose')
+    const inputRef = React.useRef<HTMLInputElement>(null)
+    return step === 'choose' ? (
+      <Dialog
+        onClose={() => {}}
+        title="Add field"
+        renderBody={() => <Button onClick={() => setStep('name')}>Next</Button>}
+      />
+    ) : (
+      <Dialog
+        onClose={() => {}}
+        title="Add field"
+        initialFocusRef={inputRef}
+        renderBody={() => <input ref={inputRef} aria-label="Field name" />}
+      />
+    )
+  }
+  render(<SwappingDialog />)
+
+  await userEvent.click(page.getByRole('button', {name: 'Next'}))
+  await expect.element(page.getByRole('textbox', {name: 'Field name'})).toHaveFocus()
+})
+
 describe('Footer button loading states', () => {
   it('applies loading state to footer buttons', async () => {
     render(

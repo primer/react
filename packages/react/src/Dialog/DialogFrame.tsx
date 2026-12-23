@@ -145,8 +145,12 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
     return () => dialogElement.removeEventListener('keydown', onKeyDown)
   }, [focusesItself, dialogElement])
 
-  // Re-trap when `as` or `render` swaps the dialog element. Focus returns only on unmount.
-  useFocusTrap({containerRef: dialogRef, initialFocusRef: initialFocusTargetRef}, [dialogElement, focusesItself])
+  // Re-trap when `as` or `render` swaps the dialog element or `initialFocusRef` changes. Focus returns only on unmount.
+  useFocusTrap({containerRef: dialogRef, initialFocusRef: initialFocusTargetRef}, [
+    dialogElement,
+    focusesItself,
+    initialFocusRef,
+  ])
 
   React.useEffect(() => {
     const focusReturn = focusReturnRef.current
