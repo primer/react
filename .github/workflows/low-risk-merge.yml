@@ -19,6 +19,8 @@ name: Low-risk merge
 # A pull request with the `merge-risk: high` or `do not merge` label, or a
 # draft pull request, waits. A push removes both labels, so the merge risk
 # must be assessed again for the new commits.
+# Release pull requests and changes to build, dependency, or workflow files
+# cannot use a waiver. The workflow labels them `merge-risk: high`.
 #
 # Setup:
 # - The merge app is a bypass actor on the review rulesets and on the Merge
@@ -33,6 +35,7 @@ name: Low-risk merge
 
 on:
   pull_request_target:
+    branches: [main]
     types: [labeled, unlabeled, synchronize]
   workflow_run:
     workflows: [CI, Deploy Preview, Fork Reports]
@@ -47,6 +50,7 @@ permissions: {}
 env:
   WAIVER_LABEL: 'code owner review: waived'
   RISK_LABEL: 'merge-risk: low'
+  HIGH_RISK_LABEL: 'merge-risk: high'
   WAIVER_TEAM: engineer-reviewers
   WAIVER_CONTEXT: low-risk-merge
 
@@ -101,8 +105,17 @@ jobs:
       github.event.label.name == 'code owner review: waived'
     runs-on: ubuntu-latest
     environment: low-risk-merge
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - name: Check out the trusted waiver policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: script/check-low-risk-merge.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Get app token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -137,6 +150,15 @@ jobs:
           fi
           if ! jq -e --arg label "$WAIVER_LABEL" '[.labels[].name] | index($label) != null' <<< "$pr" > /dev/null; then
             echo "::notice::The label was removed before the waiver was recorded."
+            exit 0
+          fi
+
+          block_reason=$(bash script/check-low-risk-merge.sh <<< "$pr")
+          if [ -n "$block_reason" ]; then
+            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --add-label "$HIGH_RISK_LABEL" --remove-label "$RISK_LABEL" --remove-label "$WAIVER_LABEL"
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "Code owner review is required. $block_reason"
             exit 0
           fi
 
@@ -267,15 +289,24 @@ jobs:
 
   act:
     needs: scan
-    if: ${{ needs.scan.outputs.results != '' && needs.scan.outputs.results != '[]' }}
+    if: ${{ github.ref == 'refs/heads/main' && needs.scan.outputs.results != '' && needs.scan.outputs.results != '[]' }}
     # Runs one at a time. Each run checks the pull request again before it acts.
     concurrency:
       group: ${{ github.workflow }}-act
       cancel-in-progress: false
     runs-on: ubuntu-latest
     environment: low-risk-merge
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - name: Check out the trusted waiver policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: script/check-low-risk-merge.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Get app token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -297,6 +328,15 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set +e
+          policy_error=0
+
+          pr_is_eligible() {
+            jq -e --arg sha "$sha" --arg waiver "$WAIVER_LABEL" --arg risk "$RISK_LABEL" --arg high "$HIGH_RISK_LABEL" '
+              .state == "open" and (.draft | not) and .base.ref == "main" and .head.sha == $sha
+              and ([.labels[].name] | index($waiver) != null and index($risk) != null)
+              and ([.labels[].name] | index($high) == null and index("do not merge") == null)
+            ' > /dev/null
+          }
 
           report_failure() {
             local number=$1 sha=$2 reason=$3
@@ -321,12 +361,14 @@ jobs:
               echo "::warning::#$number: could not read the pull request."
               continue
             fi
-            if ! jq -e --arg sha "$sha" --arg waiver "$WAIVER_LABEL" --arg risk "$RISK_LABEL" '
-                .state == "open" and (.draft | not) and .base.ref == "main" and .head.sha == $sha
-                and ([.labels[].name] | index($waiver) != null and index($risk) != null)
-                and ([.labels[].name] | index("merge-risk: high") == null and index("do not merge") == null)' \
-                <<< "$pr" > /dev/null; then
+            if ! pr_is_eligible <<< "$pr"; then
               echo "#$number: the pull request changed after the scan. Skipped."
+              continue
+            fi
+
+            if ! block_reason=$(bash script/check-low-risk-merge.sh <<< "$pr"); then
+              echo "::error::#$number: could not verify waiver eligibility."
+              policy_error=1
               continue
             fi
 
@@ -355,8 +397,29 @@ jobs:
             fi
             waived_by="@$waived_by"
 
+            if [ -n "$block_reason" ]; then
+              if ! gh pr edit "$number" --repo "$GITHUB_REPOSITORY" \
+                --add-label "$HIGH_RISK_LABEL" --remove-label "$RISK_LABEL" --remove-label "$WAIVER_LABEL" ||
+                ! gh pr comment "$number" --repo "$GITHUB_REPOSITORY" \
+                  --body "Code owner review is required. $block_reason"; then
+                policy_error=1
+              fi
+              continue
+            fi
+
             if [ "$action" = "merge" ]; then
-              title=$(jq -r '.title' <<< "$pr")
+              if ! current_pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number"); then
+                echo "::error::#$number: could not recheck the pull request before merge."
+                policy_error=1
+                continue
+              fi
+              if ! pr_is_eligible <<< "$current_pr" ||
+                ! jq -e --argjson assessed "$pr" '.base.sha == $assessed.base.sha and .head.ref == $assessed.head.ref' \
+                  <<< "$current_pr" > /dev/null; then
+                echo "#$number: the pull request changed during the eligibility check. Skipped."
+                continue
+              fi
+              title=$(jq -r '.title' <<< "$current_pr")
               if output=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
                 -f merge_method=squash \
                 -f sha="$sha" \
@@ -371,3 +434,4 @@ jobs:
 
             report_failure "$number" "$sha" "$reason"
           done < <(jq -c '.[]' <<< "$RESULTS")
+          exit "$policy_error"

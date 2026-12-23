@@ -38,6 +38,12 @@ The waiver is a commit status, not only a label, for these reasons:
 
 If someone removes the label, or pushes new commits, the workflow cancels the waiver. Before it merges, the workflow also makes sure that a member of `@primer/engineer-reviewers` added the newest waiver label, and that the app recorded the waiver after that label. An old waiver cannot apply when the pull request returns to an earlier commit.
 
+### Changes that need code owner review
+
+The release pull request from `changeset-release/main` cannot use a waiver. A pull request that changes build, dependency, release, or GitHub configuration files also cannot use a waiver. This includes `.github/**`, `script/**`, `packages/*/script/**`, package manifests, lockfiles, and build configuration.
+
+The workflow checks these exclusions before it records a waiver and again before it merges. If an exclusion applies, it adds `merge-risk: high` and removes the low-risk and waiver labels. If it cannot verify the full list of changed files, it does not grant or act on a waiver.
+
 ### Merge after the required checks pass
 
 The workflow checks the pull requests again when:
@@ -98,7 +104,7 @@ We'll use a dedicated, org-owned "Primer Merge" GitHub App:
 ### Workflow security
 
 - The workflow uses `pull_request_target`, `workflow_run`, `status`, and `schedule` events. All of them run the version on `main`.
-- The workflow never checks out or runs code from the pull request.
+- The workflow reads the waiver policy from the same commit as the workflow. It never checks out or runs code from the pull request.
 - The workflow sets `permissions: {}` at the top level and gives each job the least privilege it needs.
 - The job that reads the checks uses the read-only `GITHUB_TOKEN`. Only the jobs that record a waiver or merge use the app key.
 
@@ -110,7 +116,7 @@ All jobs skip until `PRIMER_MERGE_APP_ID` is set. The workflow has no effect unt
 
 - Low risk pull requests merge when their checks pass, with no review and no more human action.
 - A member of `@primer/engineer-reviewers` can merge their own low risk pull request without a review. This is the purpose of the change.
-- Less human review depends on accurate risk assessment. A wrong `merge-risk: low` label can let a risky change merge.
+- The exclusions keep changes to the release, build, and dependency setup on the normal review path. They do not replace independent review of package source. A wrong `merge-risk: low` label can still let a risky source change merge.
 - These pull requests skip the merge queue. They get no `merge_group` run.
 - The app private key is a sensitive credential that can bypass review. Only this workflow uses it.
 - A failed required check cancels the waiver. After a rerun passes, someone must add the label again.
