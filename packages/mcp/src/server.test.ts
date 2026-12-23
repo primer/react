@@ -494,6 +494,7 @@ describe('MCP server', () => {
       'ActionMenu',
       'Banner',
       'Dialog',
+      'Dialog',
       'SelectPanel',
       'ThemeProvider',
       'Tooltip',

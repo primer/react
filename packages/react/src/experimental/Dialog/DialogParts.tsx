@@ -75,7 +75,7 @@ export function DialogRoot({children, open: openProp, defaultOpen = false, onOpe
   )
 
   const registerTrigger = useCallback((element: HTMLElement) => {
-    triggerRef.current ??= element
+    if (triggerRef.current === null) triggerRef.current = element
   }, [])
   const unregisterTrigger = useCallback((element: HTMLElement) => {
     if (triggerRef.current === element) triggerRef.current = null

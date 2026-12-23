@@ -105,11 +105,14 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
   const [dialogElement, setDialogElement] = useState<HTMLDivElement | null>(null)
   const mergedDialogRef = useMergedRefs(useMergedRefs(forwardedRef, dialogRef), setDialogElement)
   const initialFocusTargetRef = useRef<HTMLElement | null>(null)
+  const [previouslyFocused] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  const focusReturnRef = useRef<FocusReturn | null>(null)
   // Matches useFocusTrap: the mount-time return ref wins, and the previous element is the fallback only without one.
-  const [focusReturn] = useState<FocusReturn>(() => ({
-    ref: returnFocusRef,
-    fallback: returnFocusRef?.current || typeof document === 'undefined' ? null : document.activeElement,
-  }))
+  useIsomorphicLayoutEffect(() => {
+    if (focusReturnRef.current === null) {
+      focusReturnRef.current = {ref: returnFocusRef, fallback: returnFocusRef?.current ? null : previouslyFocused}
+    }
+  }, [returnFocusRef, previouslyFocused])
 
   const backdropRef = useRef<HTMLDivElement>(null)
 
@@ -145,7 +148,12 @@ export const DialogFrame = React.forwardRef<HTMLDivElement, DialogFrameProps>(fu
   // Re-trap when `as` or `render` swaps the dialog element. Focus returns only on unmount.
   useFocusTrap({containerRef: dialogRef, initialFocusRef: initialFocusTargetRef}, [dialogElement, focusesItself])
 
-  React.useEffect(() => () => returnFocus(focusReturn), [focusReturn])
+  React.useEffect(() => {
+    const focusReturn = focusReturnRef.current
+    return () => {
+      if (focusReturn) returnFocus(focusReturn)
+    }
+  }, [])
 
   useOnEscapePress(
     (event: KeyboardEvent) => {

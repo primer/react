@@ -25,7 +25,7 @@ function idToSlug(id: string): string {
     return 'tooltip'
   }
 
-  if (id === 'dialog_v2') {
+  if (id === 'dialog_v2' || id === 'dialog_experimental') {
     return 'dialog'
   }
 
