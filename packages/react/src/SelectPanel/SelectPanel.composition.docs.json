@@ -62,12 +62,12 @@
       "name": "onSubmit",
       "derive": true,
       "type": "(selected: SelectPanelValue[]) => void",
-      "description": "Reserved for submit actions. The current SelectPanel parts do not invoke this callback."
+      "description": "Called by SubmitButton or an owned Form before requesting close. The consumer commits selection."
     },
     {
       "name": "onCancel",
       "derive": true,
-      "description": "Reserved for cancel actions. The current SelectPanel parts do not invoke this callback."
+      "description": "Called by CancelButton before requesting close. The consumer restores any transactional selection."
     },
     {"name": "onDismiss", "derive": true, "description": "Called with the reason the panel is dismissed."}
   ]
