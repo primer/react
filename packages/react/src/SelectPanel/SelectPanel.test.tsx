@@ -1157,6 +1157,14 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
       })
 
+      /** Rows that don't fit the skeleton wrap into a second column, which is clipped. */
+      const visibleSkeletonRows = (skeleton: Element) => {
+        const rows = Array.from(skeleton.children) as HTMLElement[]
+        return rows.filter(row => row.offsetLeft === rows[0].offsetLeft)
+      }
+      /** 24px per row, minus the padding around the rows and the gap after the last one. */
+      const wholeRows = (height: number) => Math.floor((height - 8) / 24)
+
       it('sizes the loading skeleton to the panel body, including after a resize', async () => {
         // A new items array would end the initial load.
         const noItems: SelectPanelProps['items'] = []
@@ -1172,11 +1180,11 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         const body = skeleton.element().closest('[data-component="FilteredActionList.Skeleton"]')!.parentElement!
         const mediumHeight = body.clientHeight
         expect(mediumHeight).toBeGreaterThan(3 * 24)
-        expect(skeleton.element().children).toHaveLength(Math.floor(mediumHeight / 24))
+        expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(mediumHeight))
 
         rerender(<LoadingSelectPanel initialLoadingType="skeleton" height="large" items={noItems} />)
         expect(body.clientHeight).toBeGreaterThan(mediumHeight)
-        expect(skeleton.element().children).toHaveLength(Math.floor(body.clientHeight / 24))
+        expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(body.clientHeight))
       })
 
       it('follows a height-only viewport resize with the fullscreen loading skeleton', async () => {
@@ -1192,13 +1200,12 @@ for (const usingRemoveActiveDescendant of [false, true]) {
           const skeleton = page.getByTestId('filtered-action-list-skeleton')
           await expect.element(skeleton).toBeInTheDocument()
           const body = skeleton.element().closest('[data-component="FilteredActionList.Skeleton"]')!.parentElement!
-          const rows = () => [skeleton.element().children.length, Math.floor(body.clientHeight / 24)]
-          await expect.poll(rows).toEqual([Math.floor(body.clientHeight / 24), Math.floor(body.clientHeight / 24)])
+          expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(body.clientHeight))
           const before = body.clientHeight
 
           await page.viewport(390, 1000)
           await expect.poll(() => body.clientHeight).toBeGreaterThan(before)
-          await expect.poll(rows).toEqual([Math.floor(body.clientHeight / 24), Math.floor(body.clientHeight / 24)])
+          expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(body.clientHeight))
         } finally {
           await page.viewport(viewport.width, viewport.height)
         }

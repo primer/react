@@ -14,6 +14,12 @@ const items = [
   {text: 'Item 3', id: 3},
 ]
 
+/** Rows that don't fit the skeleton wrap into a second column, which is clipped. */
+function visibleSkeletonRows(skeleton: Element) {
+  const rows = Array.from(skeleton.children) as HTMLElement[]
+  return rows.filter(row => row.offsetLeft === rows[0].offsetLeft)
+}
+
 describe('FilteredActionList', () => {
   implementsClassName(props => <FilteredActionList items={items} onFilterChange={vi.fn()} {...props} />, classes.Root)
 
@@ -98,9 +104,9 @@ describe('FilteredActionList', () => {
   })
 
   it.each([
-    {count: 1, listHeight: 48, rows: 2, skeletonHeight: 56},
-    {count: 12, listHeight: 400, rows: 16, skeletonHeight: 392},
-  ])('sizes a skeleton that replaces $count items to whole rows', ({count, listHeight, rows, skeletonHeight}) => {
+    {count: 1, listHeight: 48, rows: 1},
+    {count: 12, listHeight: 400, rows: 16},
+  ])('keeps the height of the $count items a skeleton replaces', ({count, listHeight, rows}) => {
     const manyItems = Array.from({length: count}, (_, i) => ({text: `Item ${i}`, id: i}))
     const props = {items: manyItems, onFilterChange: vi.fn()}
     const {container, rerender} = render(<FilteredActionList {...props} />)
@@ -110,8 +116,10 @@ describe('FilteredActionList', () => {
     rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
     // Remeasuring a body that fits its content must not resize it.
     rerender(<FilteredActionList {...props} loading loadingType={FilteredActionListLoadingTypes.bodySkeleton} />)
-    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(rows)
-    expect(body.clientHeight).toBe(skeletonHeight)
+    const skeleton = page.getByTestId('filtered-action-list-skeleton').element()
+    expect(visibleSkeletonRows(skeleton)).toHaveLength(rows)
+    expect(body.clientHeight).toBe(listHeight)
+    expect([body.scrollWidth, body.scrollHeight]).toEqual([body.clientWidth, body.clientHeight])
   })
 
   it.each([
@@ -197,9 +205,8 @@ describe('FilteredActionList', () => {
           />
         </div>,
       )
-      expect(document.querySelector('[data-testid="filtered-action-list-skeleton"]')!.children.length).toBeGreaterThan(
-        10,
-      )
+      const skeleton = document.querySelector('[data-testid="filtered-action-list-skeleton"]')!
+      expect(visibleSkeletonRows(skeleton).length).toBeGreaterThan(10)
     },
   )
 
@@ -345,7 +352,8 @@ describe('FilteredActionListBodyLoader', () => {
   it.each([
     {height: 0, rows: 3, expected: 80},
     {height: 200, rows: 8, expected: 200},
-    {height: 400, rows: 16, expected: 392},
+    {height: 400, rows: 16, expected: 400},
+    {height: 2000, rows: 83, expected: 2000},
   ])('sizes the skeleton from a height of $height when used on its own', ({height, rows, expected}) => {
     const {container} = render(
       <FilteredActionList.BodyLoader loadingType={FilteredActionListLoadingTypes.bodySkeleton} height={height} />,
@@ -353,8 +361,7 @@ describe('FilteredActionListBodyLoader', () => {
 
     const skeleton = container.querySelector<HTMLElement>('[data-component="FilteredActionList.Skeleton"]')!
     expect(skeleton.getBoundingClientRect().height).toBe(expected)
-    expect(getComputedStyle(skeleton).overflow).toBe('visible')
-    expect(page.getByTestId('filtered-action-list-skeleton').element().children).toHaveLength(rows)
+    expect(visibleSkeletonRows(page.getByTestId('filtered-action-list-skeleton').element())).toHaveLength(rows)
   })
 
   describe('data-component attributes', () => {
