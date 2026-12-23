@@ -90,6 +90,117 @@ describe('Portal', () => {
     baseElement.innerHTML = ''
   })
 
+  it('connects its children before their layout effects run', () => {
+    const connected: Array<[string, boolean]> = []
+    const Probe = ({name}: {name: string}) => {
+      const ref = React.useRef<HTMLDivElement>(null)
+      React.useLayoutEffect(() => {
+        connected.push([name, ref.current!.isConnected])
+      }, [name])
+      return <div ref={ref} />
+    }
+    render(
+      <React.StrictMode>
+        <Portal>
+          <Probe name="outer" />
+          <Portal>
+            <Probe name="nested" />
+          </Portal>
+        </Portal>
+      </React.StrictMode>,
+    )
+
+    expect(new Set(connected.map(([name]) => name))).toEqual(new Set(['outer', 'nested']))
+    expect(connected.every(([, isConnected]) => isConnected)).toBe(true)
+  })
+
+  it('connects its children before their layout effects run after hydration and a containerName change', async () => {
+    const connected: boolean[] = []
+    const Probe = ({containerName}: {containerName?: string}) => {
+      const ref = React.useRef<HTMLDivElement>(null)
+      React.useLayoutEffect(() => {
+        connected.push(ref.current!.isConnected)
+      }, [containerName])
+      return <div ref={ref} />
+    }
+    const App = ({containerName}: {containerName?: string}) => (
+      <Portal containerName={containerName}>
+        <Probe containerName={containerName} />
+      </Portal>
+    )
+    const namedRoot = document.createElement('div')
+    document.body.appendChild(namedRoot)
+    registerPortalRoot(namedRoot, 'connectedOnChange')
+    const container = document.createElement('div')
+    container.innerHTML = renderOnServer(<App />)
+    document.body.appendChild(container)
+    let root: Root | undefined
+
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, <App />)
+      })
+      await act(async () => root?.render(<App containerName="connectedOnChange" />))
+
+      expect(connected).toEqual([true, true])
+      expect(namedRoot.children).toHaveLength(1)
+    } finally {
+      await act(async () => root?.unmount())
+      container.remove()
+      namedRoot.remove()
+    }
+  })
+
+  it('renders into a container that an earlier sibling registers from its ref', () => {
+    const onMount = vi.fn()
+    const {container} = render(
+      <>
+        <div data-container ref={node => (node ? registerPortalRoot(node, 'registeredFromRef') : undefined)} />
+        <Portal containerName="registeredFromRef" onMount={onMount}>
+          portal content
+        </Portal>
+      </>,
+    )
+
+    expect(container.querySelector('[data-container]')).toHaveTextContent('portal content')
+    expect(onMount).toHaveBeenCalledTimes(1)
+  })
+
+  it('calls onMount after its children mount', () => {
+    const calls: string[] = []
+    const Child = () => {
+      React.useLayoutEffect(() => {
+        calls.push('child')
+      }, [])
+      return null
+    }
+    render(
+      <Portal onMount={() => calls.push('onMount')}>
+        <Child />
+      </Portal>,
+    )
+
+    expect(calls).toEqual(['child', 'onMount'])
+  })
+
+  it('throws without calling onMount when the container is not registered', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onMount = vi.fn()
+
+    try {
+      expect(() =>
+        render(
+          <Portal containerName="neverRegistered" onMount={onMount}>
+            portal content
+          </Portal>,
+        ),
+      ).toThrow("Portal container 'neverRegistered' is not yet registered")
+      expect(onMount).not.toHaveBeenCalled()
+    } finally {
+      consoleErrorSpy.mockRestore()
+    }
+  })
+
   it('removes its host element from the portal root when unmounted', () => {
     const {baseElement, unmount} = render(<Portal>portal content</Portal>)
     const generatedRoot = baseElement.querySelector('#__primerPortalRoot__')

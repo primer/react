@@ -59,14 +59,34 @@ export const Portal: React.FC<React.PropsWithChildren<PortalProps>> = ({
     return div
   })
 
+  const containerName = _containerName ?? portalContainerName
   useLayoutEffect(() => {
-    if (!element || !isClientRender) return
+    // The host has no parent if attaching it threw.
+    if (isClientRender && element?.parentNode) onMountRef.current?.()
+  }, [element, isClientRender, containerName])
 
-    let containerName = _containerName ?? portalContainerName
-    if (containerName === undefined) {
-      containerName = DEFAULT_PORTAL_CONTAINER_NAME
-      ensureDefaultPortal()
-    }
+  if (!element || !isClientRender) return null
+  return (
+    <>
+      <AttachHost element={element} containerName={containerName} />
+      {createPortal(children, element)}
+    </>
+  )
+}
+
+/**
+ * Rendered before the portaled children, so their layout effects and refs see a host that is already in the document.
+ * An insertion effect would run too early for a container that an earlier sibling registers from a ref.
+ */
+function AttachHost({
+  element,
+  containerName = DEFAULT_PORTAL_CONTAINER_NAME,
+}: {
+  element: HTMLElement
+  containerName?: string
+}) {
+  useLayoutEffect(() => {
+    if (containerName === DEFAULT_PORTAL_CONTAINER_NAME) ensureDefaultPortal()
     const parentElement = getPortalRoot(containerName)
 
     if (!parentElement) {
@@ -75,12 +95,10 @@ export const Portal: React.FC<React.PropsWithChildren<PortalProps>> = ({
       )
     }
     parentElement.appendChild(element)
-    onMountRef.current?.()
 
     return () => {
       parentElement.removeChild(element)
     }
-  }, [element, isClientRender, _containerName, portalContainerName])
-
-  return element && isClientRender ? createPortal(children, element) : null
+  }, [element, containerName])
+  return null
 }

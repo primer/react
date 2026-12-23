@@ -294,18 +294,19 @@ export function useAnchoredPosition(
   // both refs are attached — skipping closed overlays avoids unnecessary setState.
   const hasMountedRef = React.useRef(false)
   useLayoutEffect(() => {
-    if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
+    if (enabled && floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
       hasMountedRef.current = true
       updatePosition()
     }
-  }, [updatePosition, floatingElementRef, anchorElementRef])
+  }, [updatePosition, enabled, floatingElementRef, anchorElementRef])
 
+  // While disabled nothing is measured, so the fallback stays available for an anchor that is attached late.
   React.useEffect(() => {
-    if (!hasMountedRef.current) {
+    if (enabled && !hasMountedRef.current) {
       hasMountedRef.current = true
       updatePosition()
     }
-  }, [updatePosition])
+  }, [updatePosition, enabled])
 
   // Watches for changes in window size. Its callback is only updated in a layout effect, so it calls the latest one.
   useResizeObserver(() => latestUpdatePositionRef.current?.(), undefined, [], enabled)
