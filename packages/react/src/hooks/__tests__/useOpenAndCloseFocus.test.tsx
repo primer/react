@@ -2,7 +2,17 @@ import {act, render} from '@testing-library/react'
 import {createPortal} from 'react-dom'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
-import {createRef, StrictMode, useEffect, useRef, useState, type ReactNode, type RefObject} from 'react'
+import {
+  createRef,
+  StrictMode,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
+import Portal from '../../Portal'
 import {useOpenAndCloseFocus, type UseOpenAndCloseFocusSettings} from '../../hooks/useOpenAndCloseFocus'
 
 const Component = () => {
@@ -378,7 +388,7 @@ it('calls focus on an initial target that is a custom handle', () => {
   expect(page.getByRole('button', {name: 'First'}).element()).not.toHaveFocus()
 })
 
-it('returns focus to a custom handle only while its ref holds it', () => {
+it('returns focus to a custom handle whose ref clears before the overlay closes', () => {
   const focus = vi.fn()
   const returnFocusRef: {current: HTMLElement | null} = {current: {focus} as unknown as HTMLElement}
   function Panel() {
@@ -386,11 +396,209 @@ it('returns focus to a custom handle only while its ref holds it', () => {
     useOpenAndCloseFocus({containerRef, returnFocusRef, preventFocusOnOpen: true})
     return <div ref={containerRef} />
   }
-  render(<Panel />).unmount()
-  expect(focus).toHaveBeenCalledTimes(1)
-
   const {unmount} = render(<Panel />)
   returnFocusRef.current = null
   unmount()
   expect(focus).toHaveBeenCalledTimes(1)
+})
+
+describe.each([
+  ['client', false],
+  ['strict mode', true],
+])('return target inside the overlay (%s)', (_, strict) => {
+  const wrapper = strict ? StrictMode : undefined
+
+  function OverlayPane({
+    returnFocusRef,
+    children,
+  }: {
+    returnFocusRef: RefObject<HTMLElement | null>
+    children: ReactNode
+  }) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef})
+    return createPortal(
+      <div ref={containerRef}>
+        <input aria-label="Filter" />
+        {children}
+      </div>,
+      document.body,
+    )
+  }
+
+  function Toggle({toggleRef}: {toggleRef: RefObject<HTMLButtonElement>}) {
+    return (
+      <button type="button" ref={toggleRef}>
+        collapse
+      </button>
+    )
+  }
+
+  // Mounts the toggle in its own update, so the component that calls the hook doesn't render again.
+  function LateToggle({toggleRef}: {toggleRef: RefObject<HTMLButtonElement>}) {
+    const [loaded, setLoaded] = useState(false)
+    if (loaded) return <Toggle toggleRef={toggleRef} />
+    return (
+      <button type="button" onClick={() => setLoaded(true)}>
+        load
+      </button>
+    )
+  }
+
+  function HandleToggle({toggleRef}: {toggleRef: RefObject<HTMLButtonElement>}) {
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    // No dependencies, so each render makes a new handle.
+    useImperativeHandle(toggleRef, () => ({focus: () => buttonRef.current?.focus()}) as HTMLButtonElement)
+    return <Toggle toggleRef={buttonRef} />
+  }
+
+  it.each([
+    ['node', Toggle, Toggle],
+    ['node that mounts late', LateToggle, Toggle],
+    ['custom handle', HandleToggle, HandleToggle],
+  ])('does not follow a %s that moves into the page', async (_kind, Inside, Docked) => {
+    function Pane({docked}: {docked: boolean}) {
+      const toggleRef = useRef<HTMLButtonElement>(null)
+      if (docked) return <Docked toggleRef={toggleRef} />
+      return (
+        <OverlayPane returnFocusRef={toggleRef}>
+          <Inside toggleRef={toggleRef} />
+        </OverlayPane>
+      )
+    }
+
+    const {rerender} = render(<Pane docked={false} />, {wrapper})
+    if (Inside === LateToggle) await userEvent.click(page.getByRole('button', {name: 'load'}))
+    await expect.element(page.getByRole('button', {name: 'collapse'})).toBeInTheDocument()
+
+    rerender(<Pane docked />)
+    expect(page.getByRole('button', {name: 'collapse'}).element()).toBeInTheDocument()
+    expect(document.body).toHaveFocus()
+  })
+
+  it('does not follow a target that moves into the page from inside a Portal', () => {
+    // Portal removes its element before the cleanups of the components inside it run.
+    function PortalPane({toggleRef}: {toggleRef: RefObject<HTMLButtonElement>}) {
+      const containerRef = useRef<HTMLDivElement>(null)
+      useOpenAndCloseFocus({containerRef, returnFocusRef: toggleRef})
+      return (
+        <div ref={containerRef}>
+          <Toggle toggleRef={toggleRef} />
+        </div>
+      )
+    }
+    function Pane({docked}: {docked: boolean}) {
+      const toggleRef = useRef<HTMLButtonElement>(null)
+      if (docked) return <Toggle toggleRef={toggleRef} />
+      return (
+        <Portal>
+          <PortalPane toggleRef={toggleRef} />
+        </Portal>
+      )
+    }
+
+    const {rerender} = render(<Pane docked={false} />, {wrapper})
+    expect(page.getByRole('button', {name: 'collapse'}).element()).toHaveFocus()
+    rerender(<Pane docked />)
+    expect(page.getByRole('button', {name: 'collapse'}).element()).toBeInTheDocument()
+    expect(document.body).toHaveFocus()
+  })
+
+  it('does not focus a target that first mounts as the overlay closes', () => {
+    function Pane({docked}: {docked: boolean}) {
+      const toggleRef = useRef<HTMLButtonElement>(null)
+      if (docked) return <Toggle toggleRef={toggleRef} />
+      return <OverlayPane returnFocusRef={toggleRef}>Loading</OverlayPane>
+    }
+
+    const {rerender} = render(<Pane docked={false} />, {wrapper})
+    expect(page.getByRole('textbox', {name: 'Filter'}).element()).toHaveFocus()
+    rerender(<Pane docked />)
+    expect(page.getByRole('button', {name: 'collapse'}).element()).toBeInTheDocument()
+    expect(document.body).toHaveFocus()
+  })
+
+  it('returns focus to a target in a container that stays on the page', () => {
+    function Editor({
+      containerRef,
+      returnFocusRef,
+    }: {
+      containerRef: RefObject<HTMLElement | null>
+      returnFocusRef: RefObject<HTMLElement | null>
+    }) {
+      const inputRef = useRef<HTMLInputElement>(null)
+      useOpenAndCloseFocus({containerRef, returnFocusRef, initialFocusRef: inputRef})
+      return <input aria-label="Name" ref={inputRef} />
+    }
+    function Row({editing}: {editing: boolean}) {
+      const containerRef = useRef<HTMLDivElement>(null)
+      const editRef = useRef<HTMLButtonElement>(null)
+      return (
+        <div ref={containerRef}>
+          <button type="button" ref={editRef}>
+            Edit
+          </button>
+          {editing ? <Editor containerRef={containerRef} returnFocusRef={editRef} /> : null}
+        </div>
+      )
+    }
+
+    const {rerender} = render(<Row editing={false} />, {wrapper})
+    rerender(<Row editing />)
+    expect(page.getByRole('textbox', {name: 'Name'}).element()).toHaveFocus()
+    rerender(<Row editing={false} />)
+    expect(page.getByRole('button', {name: 'Edit'}).element()).toHaveFocus()
+  })
+
+  it('returns focus to a custom handle outside the overlay that is remade as it closes', () => {
+    function App({open}: {open: boolean}) {
+      const toggleRef = useRef<HTMLButtonElement>(null)
+      return (
+        <>
+          <HandleToggle toggleRef={toggleRef} />
+          {/* Nested, so the handle's ref clears before the overlay's cleanups run. */}
+          <section>{open ? <OverlayPane returnFocusRef={toggleRef}>{null}</OverlayPane> : null}</section>
+        </>
+      )
+    }
+    const {rerender} = render(<App open />, {wrapper})
+    expect(page.getByRole('textbox', {name: 'Filter'}).element()).toHaveFocus()
+    rerender(<App open={false} />)
+    expect(page.getByRole('button', {name: 'collapse'}).element()).toHaveFocus()
+  })
+})
+
+it('keeps focus inside a shadow root when the initial focus target changes while open', () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = host.attachShadow({mode: 'open'})
+  const mount = document.createElement('div')
+  root.append(mount)
+  function Panel({target}: {target: 'first' | 'second'}) {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const returnFocusRef = useRef<HTMLButtonElement>(null)
+    const firstRef = useRef<HTMLButtonElement>(null)
+    const secondRef = useRef<HTMLButtonElement>(null)
+    useOpenAndCloseFocus({containerRef, returnFocusRef, initialFocusRef: target === 'first' ? firstRef : secondRef})
+    return (
+      <div ref={containerRef}>
+        <button type="button" ref={firstRef}>
+          First
+        </button>
+        <button type="button" ref={secondRef}>
+          Second
+        </button>
+      </div>
+    )
+  }
+
+  const {rerender, unmount} = render(<Panel target="first" />, {container: mount})
+  try {
+    expect(root.activeElement?.textContent).toBe('First')
+    rerender(<Panel target="second" />)
+    expect(root.activeElement?.textContent).toBe('First')
+  } finally {
+    unmount()
+    host.remove()
+  }
 })
