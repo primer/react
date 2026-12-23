@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test'
+import {test, expect, type Locator} from '@playwright/test'
 import {visit} from '../test-helpers/storybook'
 import {themes} from '../test-helpers/themes'
 
@@ -41,4 +41,14 @@ test.describe('Pagination', () => {
       }
     })
   }
+
+  test('current page in forced colors @vrt', async ({page}) => {
+    await page.emulateMedia({forcedColors: 'active'})
+    await visit(page, {id: 'components-pagination--default'})
+
+    const background = (locator: Locator) => locator.evaluate(node => getComputedStyle(node).backgroundColor)
+
+    // The other page numbers have no background of their own, so they show the body's
+    expect(await background(page.locator('[aria-current="page"]'))).not.toBe(await background(page.locator('body')))
+  })
 })
