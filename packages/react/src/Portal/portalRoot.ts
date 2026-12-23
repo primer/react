@@ -1,7 +1,7 @@
 const PRIMER_PORTAL_ROOT_ID = '__primerPortalRoot__'
 export const DEFAULT_PORTAL_CONTAINER_NAME = '__default__'
 
-const portalRootRegistry: Partial<Record<string, Element>> = {}
+const portalRootRegistry: Partial<Record<string, Element>> = Object.create(null)
 
 /**
  * Register a container to serve as a portal root.

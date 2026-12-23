@@ -314,6 +314,14 @@ describe('Portal', () => {
       render(<Portal containerName="sharedPortal">re-registered</Portal>)
       expect(firstRoot.textContent.trim()).toEqual('re-registered')
 
+      registerPortalRoot(secondRoot, '__proto__')
+      unregisterPortalRoot(secondRoot, '__proto__')
+      withExpectedConsoleError(() => {
+        expect(() => render(<Portal containerName="__proto__">unregistered</Portal>)).toThrow(
+          "Portal container '__proto__' is not yet registered.",
+        )
+      })
+
       unregisterPortalRoot(defaultRoot)
       const {baseElement} = render(<Portal>generated-default</Portal>)
       expect(baseElement.querySelector('#__primerPortalRoot__')?.textContent.trim()).toEqual('generated-default')
