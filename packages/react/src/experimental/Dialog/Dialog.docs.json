@@ -1,0 +1,441 @@
+{
+  "id": "dialog_experimental",
+  "name": "Dialog",
+  "status": "draft",
+  "a11yReviewed": false,
+  "importPath": "@primer/react/experimental",
+  "stories": [
+    {
+      "id": "experimental-components-dialog--default"
+    },
+    {
+      "id": "experimental-components-dialog-features--form-across-body-and-footer"
+    },
+    {
+      "id": "experimental-components-dialog-features--suspended-content"
+    },
+    {
+      "id": "experimental-components-dialog-features--tooltip-on-trigger"
+    }
+  ],
+  "passthrough": {
+    "element": "div",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div"
+  },
+  "props": [
+    {
+      "name": "title",
+      "derive": true
+    },
+    {
+      "name": "subtitle",
+      "derive": true
+    },
+    {
+      "name": "renderHeader",
+      "derive": true
+    },
+    {
+      "name": "renderBody",
+      "derive": true
+    },
+    {
+      "name": "renderFooter",
+      "derive": true
+    },
+    {
+      "name": "footerButtons",
+      "derive": true
+    },
+    {
+      "name": "onClose",
+      "derive": true
+    },
+    {
+      "name": "role",
+      "derive": true
+    },
+    {
+      "name": "width",
+      "derive": true
+    },
+    {
+      "name": "height",
+      "derive": true
+    },
+    {
+      "name": "returnFocusRef",
+      "derive": true
+    },
+    {
+      "name": "initialFocusRef",
+      "derive": true
+    },
+    {
+      "name": "position",
+      "derive": true
+    },
+    {
+      "name": "align",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "style",
+      "derive": true
+    },
+    {
+      "name": "data-component",
+      "derive": true
+    },
+    {
+      "name": "as",
+      "derive": true
+    },
+    {
+      "name": "render",
+      "derive": true
+    },
+    {
+      "name": "ref",
+      "derive": true
+    }
+  ],
+  "subcomponents": [
+    {
+      "name": "Dialog.Root",
+      "props": [
+        {
+          "name": "children",
+          "derive": true,
+          "description": "The dialog parts. `Dialog.Root` owns the open state and renders no element, so it takes no `as`, `render`, or `ref`."
+        },
+        {
+          "name": "open",
+          "derive": true
+        },
+        {
+          "name": "defaultOpen",
+          "derive": true
+        },
+        {
+          "name": "onOpenChange",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Trigger",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Opens the popup. Renders a `button` with `type=\"button\"`, `aria-haspopup=\"dialog\"` and `aria-expanded`; props and `ref` go to it. Focus returns here when the popup closes."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Popup",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "The modal dialog. Renders a `div` with `aria-modal` and `role=\"dialog\"` (or the `role` prop) in a portal with a backdrop, only while open; props and `ref` go to it. `aria-labelledby` points at `Dialog.Title` unless the popup has `aria-label` or `aria-labelledby`, and `aria-describedby` points at `Dialog.Description` unless set."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        },
+        {
+          "name": "role",
+          "derive": true
+        },
+        {
+          "name": "width",
+          "derive": true
+        },
+        {
+          "name": "height",
+          "derive": true
+        },
+        {
+          "name": "position",
+          "derive": true
+        },
+        {
+          "name": "align",
+          "derive": true
+        },
+        {
+          "name": "initialFocusRef",
+          "derive": true
+        },
+        {
+          "name": "returnFocusRef",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Header",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Top of the popup. Renders a `div`; props and `ref` go to it. Lays out `ContextArea`, `LeadingAction`, `Title`, `Actions`, `Close`, and `Navigation` in rows."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.ContextArea",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Row above the title row. Renders a `div`; props and `ref` go to it."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.LeadingAction",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Sits before the title on the title row, such as a back button. Renders a `div`; props and `ref` go to it."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Navigation",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Full-width row at the bottom of the header for tabs or filters. Renders a `div`; props and `ref` go to it. Use `as=\"nav\"` with an accessible name for a navigation landmark."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Title",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Names the popup. Renders an `h1`; props and `ref` go to it. Its ID labels the dialog unless the popup has `aria-label` or `aria-labelledby`."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Description",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Describes the popup. Renders a `p`; props and `ref` go to it. Its ID describes the dialog."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Body",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Content area. Renders a `div`; props and `ref` go to it. When it can scroll it gets `role=\"region\"`, `tabIndex={0}`, and the name of the popup."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        },
+        {
+          "name": "padding",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Footer",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Bottom of the popup. Renders a `div`; props and `ref` go to it."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Actions",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Groups actions. Renders a `div`; props and `ref` go to it. In the footer, arrow keys move between its controls; in the header it sits on the title row."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Close",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Closes the popup. Renders an invisible `IconButton` labelled \"Close\" unless `aria-label` or `aria-labelledby` is set; props and `ref` go to the button. With `render`, the element gets `type=\"button\"` and the close handler."
+        },
+        {
+          "name": "as",
+          "derive": true
+        },
+        {
+          "name": "render",
+          "derive": true
+        },
+        {
+          "name": "closeOnFirstEscape",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Subtitle",
+      "props": [
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Secondary heading from the configured Dialog. Renders an `h2`; props and `ref` go to it. In parts, use `Dialog.Description` to describe the dialog."
+        },
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Element to render instead of the default."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the default element with a custom element or render function receiving the merged props."
+        }
+      ]
+    },
+    {
+      "name": "Dialog.Buttons",
+      "props": [
+        {
+          "name": "buttons",
+          "derive": true,
+          "description": "Renders a `Button` for each entry, with no wrapper element, so it takes no `as`, `render`, or `ref`. The button marked `autoFocus` receives focus when the dialog opens."
+        }
+      ]
+    },
+    {
+      "name": "Dialog.CloseButton",
+      "props": [
+        {
+          "name": "onClose",
+          "derive": true
+        },
+        {
+          "name": "ref",
+          "derive": true,
+          "description": "Close button from the configured Dialog. Renders an `IconButton` labelled \"Close\" unless `aria-label` or `aria-labelledby` is set; props and `ref` go to the button. In parts, use `Dialog.Close`."
+        },
+        {
+          "name": "as",
+          "derive": true,
+          "description": "Element to render instead of the default. Passed to `IconButton`."
+        },
+        {
+          "name": "render",
+          "derive": true,
+          "description": "Replaces the default element with a custom element or render function receiving the merged props. The close button supplies `type=\"button\"` and its click handler, and passes any `aria-label` or `aria-labelledby`; there is no default label."
+        }
+      ],
+      "passthrough": {
+        "element": "IconButton",
+        "url": "/react/IconButton"
+      }
+    }
+  ]
+}

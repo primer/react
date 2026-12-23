@@ -1,27 +1,31 @@
-import React, {useCallback, useEffect, useRef, useState, type CSSProperties, type SyntheticEvent} from 'react'
+import React, {useCallback, useEffect, useRef, useState} from 'react'
 import type {ButtonProps} from '../Button'
+import type {DistributiveOmit} from '../utils/modern-polymorphic'
 import {Button, IconButton} from '../Button'
-import {useMergedRefs, useOnEscapePress} from '../hooks'
-import {useFocusTrap} from '../hooks/useFocusTrap'
+import {useMergedRefs} from '../hooks'
 import {XIcon} from '@primer/octicons-react'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {FocusKeys} from '@primer/behaviors'
-import Portal from '../Portal'
 import {useId} from '../hooks/useId'
 import {ScrollableRegion} from '../ScrollableRegion'
-import type {ResponsiveValue} from '../hooks/useResponsiveValue'
-import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import {RenderPart} from '../internal/components/RenderPart'
+import {
+  forwardRenderPart,
+  type PartRenderProp,
+  type PolymorphicRenderComponent,
+  type PolymorphicRenderProps,
+} from '../internal/utils/renderPart'
+import {mergeProps} from '../utils/mergeProps'
 
 import classes from './Dialog.module.css'
 import {clsx} from 'clsx'
 import {useSlots} from '../hooks/useSlots'
-import {useResizeObserver} from '../hooks/useResizeObserver'
 import {DialogContext} from './DialogContext'
+import {DialogFrame, type DialogAlign, type DialogHeight, type DialogPosition, type DialogWidth} from './DialogFrame'
+
+export type {DialogWidth, DialogHeight} from './DialogFrame'
 
 /* Dialog Version 2 */
-
-// A new body can host dialogs before the previous body's dialogs unmount.
-const dialogScrollLocks = new WeakMap<HTMLElement, {count: number}>()
 
 /**
  * Props that characterize a button to be rendered into the footer of
@@ -54,7 +58,10 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
 /**
  * Props to customize the rendering of the Dialog.
  */
-export interface DialogProps {
+export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role'> {
+  /**
+   * Overrides the dialog element's `data-component` selector. Defaults to `Dialog`.
+   */
   'data-component'?: string
   /**
    * Title of the Dialog. Also serves as the aria-label for this Dialog.
@@ -148,7 +155,7 @@ export interface DialogProps {
    *
    * @default {narrow: 'center', regular: 'center'}
    */
-  position?: 'center' | 'left' | 'right' | ResponsiveValue<'left' | 'right' | 'bottom' | 'fullscreen' | 'center'>
+  position?: DialogPosition
 
   /**
    * The vertical alignment of the dialog. Only applies when position is 'center' (the default).
@@ -156,7 +163,7 @@ export interface DialogProps {
    * center: (default) vertically centers the Dialog on the screen
    * bottom: positions the Dialog near the bottom of the screen, horizontally centered
    */
-  align?: 'top' | 'center' | 'bottom'
+  align?: DialogAlign
 
   /**
    * Return focus to this element when the Dialog closes,
@@ -179,6 +186,43 @@ export interface DialogProps {
   style?: React.CSSProperties
 }
 
+type DialogOwnProps = Omit<
+  DialogProps,
+  Exclude<keyof React.HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'className' | 'style'>
+>
+type DialogRenderProps = React.HTMLAttributes<HTMLElement>
+type DialogRenderState = {open: true}
+
+/**
+ * `DialogProps` with `as` or `render`, which are mutually exclusive. The focus trap and the dialog's ARIA apply to the
+ * rendered element. Props set on a `render` element override the dialog's, and an `aria-label` there replaces the title
+ * as the dialog's name.
+ */
+// Dialog renders `title` itself, so an alternate target's native `title` attribute doesn't narrow it.
+export type DialogPolymorphicProps<As extends React.ElementType = 'div'> = DistributiveOmit<
+  PolymorphicRenderProps<'div', DialogOwnProps, DialogRenderProps, DialogRenderState, As>,
+  'title'
+> &
+  Pick<DialogOwnProps, 'title'>
+
+// The final signature is the one `React.ComponentProps` reads, so wrappers that `Omit` from it keep a single object type.
+export type DialogComponent = PolymorphicRenderComponent<'div', DialogOwnProps, DialogRenderProps, DialogRenderState> &
+  (<As extends React.ElementType = never>(props: DialogPolymorphicProps<As> & {as?: As}) => React.ReactElement | null) &
+  ((
+    props: DialogProps & {
+      // `as` goes through the polymorphic signatures, so this one never pairs it with `render`.
+      as?: never
+      /**
+       * Replaces the dialog element. The focus trap and the dialog's ARIA apply to it.
+       */
+      render?: PartRenderProp<DialogRenderProps, DialogRenderState>
+      /**
+       * The rendered dialog element.
+       */
+      ref?: React.Ref<HTMLDivElement>
+    },
+  ) => React.ReactElement | null)
+
 /**
  * Props that are passed to a component that serves as a dialog header
  */
@@ -195,28 +239,6 @@ export interface DialogHeaderProps extends DialogProps {
    */
   dialogDescriptionId: string
 }
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const heightMap = {
-  small: '480px',
-  large: '640px',
-  auto: 'auto',
-} as const
-
-const widthMap = {
-  small: '296px',
-  medium: '320px',
-  large: '480px',
-  xlarge: '640px',
-} as const
-
-export type DialogWidth = keyof typeof widthMap | Exclude<CSSProperties['width'], undefined>
-export type DialogHeight = keyof typeof heightMap
-
-const isWidthMapKey = (width: DialogWidth): width is keyof typeof widthMap =>
-  typeof width === 'string' && Object.hasOwn(widthMap, width)
-
-const normalizeWidth = (width: DialogWidth): string | number => (typeof width === 'number' ? `${width}px` : width)
 
 const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
   dialogLabelId,
@@ -269,16 +291,14 @@ const DefaultFooter: React.FC<React.PropsWithChildren<DialogProps>> = ({footerBu
   ) : null
 }
 
-const defaultPosition = {
-  narrow: 'center',
-  regular: 'center',
-}
-
 const defaultFooterButtons: Array<DialogButtonProps> = []
-// Minimum room needed for body content before forcing footer buttons into horizontal scroll.
-const MIN_BODY_HEIGHT = 48
 
-const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogProps>>((props, forwardedRef) => {
+const _Dialog = React.forwardRef<
+  HTMLDivElement,
+  React.PropsWithChildren<
+    DialogProps & {as?: React.ElementType; render?: PartRenderProp<DialogRenderProps, DialogRenderState>}
+  >
+>((props, forwardedRef) => {
   const {
     'data-component': dataComponentProp,
     title = 'Dialog',
@@ -291,12 +311,15 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     width = 'xlarge',
     height = 'auto',
     footerButtons = defaultFooterButtons,
-    position = defaultPosition,
+    position,
     align,
     returnFocusRef,
     initialFocusRef,
     className,
     style,
+    children,
+    'aria-describedby': ariaDescribedBy,
+    ...rest
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
@@ -308,207 +331,173 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
       footerButton.ref = autoFocusedFooterButtonRef
     }
   }
-  const [lastMouseDownIsBackdrop, setLastMouseDownIsBackdrop] = useState<boolean>(false)
-  const [footerButtonLayout, setFooterButtonLayout] = useState<'scroll' | 'wrap'>('wrap')
   const defaultedProps = {...props, title, subtitle, role, dialogLabelId, dialogDescriptionId}
-  const onBackdropClick = useCallback(
-    (e: SyntheticEvent) => {
-      if (e.target === e.currentTarget && lastMouseDownIsBackdrop) {
-        onClose('escape')
-      }
-    },
-    [onClose, lastMouseDownIsBackdrop],
-  )
-  const [slots, childrenWithoutSlots] = useSlots(props.children, {
+  const onDismiss = useCallback(() => onClose('escape'), [onClose])
+  const [slots, childrenWithoutSlots] = useSlots(children, {
     body: Dialog.Body,
     header: Dialog.Header,
     footer: Dialog.Footer,
   })
 
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const mergedDialogRef = useMergedRefs(forwardedRef, dialogRef)
-  const backdropRef = useRef<HTMLDivElement>(null)
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    initialFocusRef: initialFocusRef ?? autoFocusedFooterButtonRef,
-    // eslint-disable-next-line react-hooks/refs
-    restoreFocusOnCleanUp: returnFocusRef?.current ? false : true,
-    returnFocusRef,
-  })
-
-  useOnEscapePress(
-    (event: KeyboardEvent) => {
-      onClose('escape')
-      event.preventDefault()
-    },
-    [onClose],
-  )
-
-  React.useEffect(() => {
-    const body = document.body
-    const scrollbarWidth = window.innerWidth - body.clientWidth
-    const lock = dialogScrollLocks.get(body) ?? {count: 0}
-
-    lock.count++
-    dialogScrollLocks.set(body, lock)
-    body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
-    body.setAttribute('data-dialog-scroll-disabled', '')
-
-    return () => {
-      lock.count--
-      if (lock.count === 0) {
-        dialogScrollLocks.delete(body)
-        body.style.removeProperty('--prc-dialog-scrollgutter')
-        body.removeAttribute('data-dialog-scroll-disabled')
-      }
-    }
-  }, [])
-
   const header = slots.header ?? (renderHeader ?? DefaultHeader)(defaultedProps)
   const body = slots.body ?? (renderBody ?? DefaultBody)({...defaultedProps, children: childrenWithoutSlots})
   const footer = slots.footer ?? (renderFooter ?? DefaultFooter)(defaultedProps)
-  const hasFooter = footer != null
+  // Only reference the description when the default header or a custom renderer that receives its ID is used.
+  const hasDescription =
+    (!slots.header && Boolean(subtitle || renderHeader)) ||
+    (!slots.body && Boolean(renderBody)) ||
+    (!slots.footer && Boolean(renderFooter))
+  const descriptionId = hasDescription ? dialogDescriptionId : undefined
 
-  const updateFooterButtonLayout = useCallback(() => {
-    if (!hasFooter) {
-      return
-    }
-
-    const dialogElement = dialogRef.current
-    if (!(dialogElement instanceof HTMLElement)) {
-      return
-    }
-    const bodyWrapper = dialogElement.querySelector(`.${classes.DialogOverflowWrapper}`)
-    if (!(bodyWrapper instanceof HTMLElement)) {
-      return
-    }
-
-    // We temporarily force "wrap" the footer layout so that the browser can calculate the body height -
-    // when the footer is wrapping. This is instantaneous with what we set below (`dialogElement.setAttribute('data-footer-button-layout', newLayout)`).
-    dialogElement.setAttribute('data-footer-button-layout', 'wrap')
-    const bodyHeight = bodyWrapper.clientHeight
-
-    const newLayout = bodyHeight >= MIN_BODY_HEIGHT ? 'wrap' : 'scroll'
-    dialogElement.setAttribute('data-footer-button-layout', newLayout)
-
-    setFooterButtonLayout(newLayout)
-  }, [hasFooter])
-
-  useResizeObserver(updateFooterButtonLayout, backdropRef)
-
-  const positionDataAttributes =
-    typeof position === 'string'
-      ? {'data-position-regular': position}
-      : Object.fromEntries(
-          Object.entries(position).map(([key, value]) => {
-            return [`data-position-${key}`, value]
-          }),
-        )
-
-  const dataComponent = dataComponentProp ?? 'Dialog'
   return (
     <DialogContext.Provider value={contextValue}>
-      <Portal>
-        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-        <div
-          ref={backdropRef}
-          className={classes.Backdrop}
-          {...positionDataAttributes}
-          {...(align && {'data-align': align})}
-          onClick={onBackdropClick}
-          onMouseDown={(e: React.MouseEvent<HTMLDivElement>) => {
-            setLastMouseDownIsBackdrop(e.target === e.currentTarget)
-          }}
-        >
-          <div
-            ref={mergedDialogRef}
-            role={role}
-            aria-labelledby={dialogLabelId}
-            aria-describedby={dialogDescriptionId}
-            aria-modal
-            {...positionDataAttributes}
-            {...(align && {'data-align': align})}
-            data-width={isWidthMapKey(width) ? width : undefined}
-            data-height={height}
-            data-has-footer={hasFooter ? '' : undefined}
-            data-footer-button-layout={hasFooter ? footerButtonLayout : undefined}
-            className={clsx(className, classes.Dialog)}
-            style={{
-              ...style,
-              ...(!isWidthMapKey(width) ? {'--dialog-width': normalizeWidth(width)} : {}),
-            }}
-            data-component={dataComponent}
-          >
-            {header}
-            <ScrollableRegion aria-labelledby={dialogLabelId} className={classes.DialogOverflowWrapper}>
-              {body}
-            </ScrollableRegion>
-            {footer}
-          </div>
-        </div>
-      </Portal>
+      <DialogFrame
+        {...rest}
+        ref={forwardedRef}
+        // The title names the dialog unless a `render` element sets `aria-label`; consumer descriptions are added to it.
+        aria-labelledby={dialogLabelId}
+        aria-describedby={[ariaDescribedBy, descriptionId].filter(Boolean).join(' ') || undefined}
+        role={role}
+        width={width}
+        height={height}
+        position={position}
+        align={align}
+        initialFocusRef={initialFocusRef ?? autoFocusedFooterButtonRef}
+        returnFocusRef={returnFocusRef}
+        hasFooter={footer != null}
+        onDismiss={onDismiss}
+        className={className}
+        style={style}
+        data-component={dataComponentProp ?? 'Dialog'}
+      >
+        {header}
+        <ScrollableRegion aria-labelledby={dialogLabelId} className={classes.DialogOverflowWrapper}>
+          {body}
+        </ScrollableRegion>
+        {footer}
+      </DialogFrame>
     </DialogContext.Provider>
   )
 })
 _Dialog.displayName = 'Dialog'
 
-type StyledHeaderProps = React.ComponentProps<'div'>
+type DialogPartRenderProps = React.HTMLAttributes<HTMLElement>
+type DialogPartState = Record<string, never>
+const partState: DialogPartState = {}
 
-const Header = React.forwardRef<HTMLDivElement, StyledHeaderProps>(function Header({className, ...rest}, forwardRef) {
-  return <div ref={forwardRef} className={clsx(className, classes.Header)} {...rest} data-component="Dialog.Header" />
-}) as PolymorphicForwardRefComponent<'div', StyledHeaderProps>
+/**
+ * Top section of the dialog. Renders a `div` by default; props and `ref` go to the rendered element.
+ */
+const Header = Object.assign(
+  forwardRenderPart<'div', object, DialogPartRenderProps>(function Header(
+    {as: Component = 'div', render, className, ...rest},
+    forwardRef,
+  ) {
+    'use memo'
+    return (
+      <RenderPart
+        {...rest}
+        ref={forwardRef}
+        className={clsx(className, classes.Header)}
+        partOptions={{name: 'Dialog.Header', as: Component, render, state: partState}}
+      />
+    )
+  }),
+  {__SLOT__: Symbol('Dialog.Header')},
+)
 Header.displayName = 'Dialog.Header'
 
-type StyledTitleProps = React.ComponentProps<'h1'>
-
-const Title = React.forwardRef<HTMLHeadingElement, StyledTitleProps>(function Title(
-  {className, id, ...rest},
+/**
+ * Names the dialog. Renders an `h1` by default; props and `ref` go to the rendered element. Without an `id`, it uses
+ * the dialog's label ID, which the dialog references with `aria-labelledby`.
+ */
+const Title = forwardRenderPart<'h1', object, DialogPartRenderProps>(function Title(
+  {as: Component = 'h1', render, className, id, ...rest},
   forwardRef,
 ) {
+  'use memo'
   const context = React.useContext(DialogContext)
 
   return (
-    // eslint-disable-next-line jsx-a11y/heading-has-content
-    <h1
+    <RenderPart
+      {...rest}
       ref={forwardRef}
       id={id ?? context?.dialogLabelId}
       className={clsx(className, classes.Title)}
-      {...rest}
-      data-component="Dialog.Title"
+      partOptions={{name: 'Dialog.Title', as: Component, render, state: partState}}
     />
   )
 })
 Title.displayName = 'Dialog.Title'
 
-type StyledSubtitleProps = React.ComponentProps<'h2'>
-
-const Subtitle = React.forwardRef<HTMLHeadingElement, StyledSubtitleProps>(function Subtitle(
-  {className, ...rest},
+/**
+ * Secondary heading. Renders an `h2` by default; props and `ref` go to the rendered element.
+ */
+const Subtitle = forwardRenderPart<'h2', object, DialogPartRenderProps>(function Subtitle(
+  {as: Component = 'h2', render, className, ...rest},
   forwardRef,
 ) {
+  'use memo'
   return (
-    // eslint-disable-next-line jsx-a11y/heading-has-content
-    <h2 ref={forwardRef} className={clsx(className, classes.Subtitle)} {...rest} data-component="Dialog.Subtitle" />
+    <RenderPart
+      {...rest}
+      ref={forwardRef}
+      className={clsx(className, classes.Subtitle)}
+      partOptions={{name: 'Dialog.Subtitle', as: Component, render, state: partState}}
+    />
   )
 })
 Subtitle.displayName = 'Dialog.Subtitle'
 
-type StyledBodyProps = React.ComponentProps<'div'>
-
-const Body = React.forwardRef<HTMLDivElement, StyledBodyProps>(function Body({className, ...rest}, forwardRef) {
-  return <div ref={forwardRef} className={clsx(className, classes.Body)} {...rest} data-component="Dialog.Body" />
-}) as PolymorphicForwardRefComponent<'div', StyledBodyProps>
-
+/**
+ * Main content of the dialog. Renders a `div` by default; props and `ref` go to the rendered element.
+ */
+const Body = Object.assign(
+  forwardRenderPart<'div', object, DialogPartRenderProps>(function Body(
+    {as: Component = 'div', render, className, ...rest},
+    forwardRef,
+  ) {
+    'use memo'
+    return (
+      <RenderPart
+        {...rest}
+        ref={forwardRef}
+        className={clsx(className, classes.Body)}
+        partOptions={{name: 'Dialog.Body', as: Component, render, state: partState}}
+      />
+    )
+  }),
+  {__SLOT__: Symbol('Dialog.Body')},
+)
 Body.displayName = 'Dialog.Body'
 
-type StyledFooterProps = React.ComponentProps<'div'>
-
-const Footer = React.forwardRef<HTMLDivElement, StyledFooterProps>(function Footer({className, ...rest}, forwardRef) {
-  return <div ref={forwardRef} className={clsx(className, classes.Footer)} {...rest} data-component="Dialog.Footer" />
-}) as PolymorphicForwardRefComponent<'div', StyledFooterProps>
+/**
+ * Bottom section of the dialog, usually holding `Dialog.Buttons`. Renders a `div` by default; props and `ref` go to
+ * the rendered element.
+ */
+const Footer = Object.assign(
+  forwardRenderPart<'div', object, DialogPartRenderProps>(function Footer(
+    {as: Component = 'div', render, className, ...rest},
+    forwardRef,
+  ) {
+    'use memo'
+    return (
+      <RenderPart
+        {...rest}
+        ref={forwardRef}
+        className={clsx(className, classes.Footer)}
+        partOptions={{name: 'Dialog.Footer', as: Component, render, state: partState}}
+      />
+    )
+  }),
+  {__SLOT__: Symbol('Dialog.Footer')},
+)
 Footer.displayName = 'Dialog.Footer'
 
+/**
+ * Renders a `Button` for each entry in `buttons`, with no wrapper element, so it takes no `as`, `render`, or `ref`.
+ * Put it in `Dialog.Footer`. The button marked `autoFocus` receives focus when the dialog opens.
+ */
 const Buttons: React.FC<
   React.PropsWithChildren<{
     /**
@@ -553,30 +542,78 @@ const Buttons: React.FC<
   )
 }
 
-const CloseButton: React.FC<
-  React.PropsWithChildren<{
-    /**
-     * Callback for closing the Dialog
-     */
-    onClose: () => void
+type DialogCloseButtonOwnProps = {
+  /**
+   * Ignored. The close button always renders its icon.
+   * @private
+   */
+  children?: React.ReactNode
 
-    /**
-     * Handle key presses on the close button.
-     */
-    onKeyDown?: React.KeyboardEventHandler
-  }>
-> = ({onClose, onKeyDown}) => {
-  return (
-    <IconButton
-      icon={XIcon}
-      aria-label="Close"
-      onClick={onClose}
-      onKeyDown={onKeyDown}
-      variant="invisible"
-      data-component="Dialog.CloseButton"
-    />
-  )
+  /**
+   * Callback for closing the Dialog
+   */
+  onClose: () => void
 }
+
+type DialogCloseButtonRenderProps = Omit<React.ButtonHTMLAttributes<HTMLElement>, 'type'> & {
+  type?: 'button' | 'submit' | 'reset'
+}
+
+export type DialogCloseButtonProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
+  'button',
+  DialogCloseButtonOwnProps,
+  DialogCloseButtonRenderProps,
+  DialogPartState,
+  As
+>
+
+/**
+ * Calls `onClose` when pressed. Renders an invisible `IconButton` labelled "Close" by default; props and `ref` go to
+ * the button. With `render`, the supplied element gets `type="button"`, the click handler, and any `aria-label` or
+ * `aria-labelledby`.
+ */
+const CloseButton = forwardRenderPart<'button', DialogCloseButtonOwnProps, DialogCloseButtonRenderProps>(
+  function CloseButton(
+    {
+      as: Component = 'button',
+      render,
+      onClose,
+      children: _children,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+      ...rest
+    },
+    forwardedRef,
+  ) {
+    'use memo'
+    if (render !== undefined) {
+      return (
+        <RenderPart
+          {...mergeProps(
+            {type: 'button' as const, onClick: onClose},
+            {...rest, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy},
+          )}
+          ref={forwardedRef}
+          partOptions={{name: 'Dialog.CloseButton', render, state: partState}}
+        />
+      )
+    }
+
+    const labelProps = ariaLabelledBy ? {'aria-labelledby': ariaLabelledBy} : {'aria-label': ariaLabel ?? 'Close'}
+    return (
+      <IconButton
+        icon={XIcon}
+        variant="invisible"
+        {...mergeProps({onClick: onClose}, rest)}
+        {...labelProps}
+        ref={forwardedRef as React.Ref<HTMLButtonElement>}
+        as={Component}
+        data-component="Dialog.CloseButton"
+      />
+    )
+  },
+)
+CloseButton.displayName = 'Dialog.CloseButton'
 
 /**
  * A dialog is a type of overlay that can be used for confirming actions, asking
@@ -600,11 +637,7 @@ const CloseButton: React.FC<
  * renderers only. They are not intended to be used otherwise.
  */
 
-Header.__SLOT__ = Symbol('Dialog.Header')
-Footer.__SLOT__ = Symbol('Dialog.Footer')
-Body.__SLOT__ = Symbol('Dialog.Body')
-
-export const Dialog = Object.assign(_Dialog, {
+export const Dialog = Object.assign(_Dialog as DialogComponent, {
   Header,
   Title,
   Subtitle,

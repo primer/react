@@ -13,6 +13,7 @@ describe('Dialog', () => {
     render(<Dialog onClose={() => {}}>Pay attention to me</Dialog>)
 
     await expect.element(page.getByRole('dialog')).toBeInTheDocument()
+    expect(page.getByRole('dialog').element()).not.toHaveAttribute('aria-describedby')
   })
 
   it('renders with role "alertdialog" when passed', async () => {
@@ -76,6 +77,27 @@ describe('Dialog', () => {
     await expect.element(page.getByRole('button', {name: 'Footer button', exact: true})).toHaveFocus()
   })
 
+  it('focuses the autoFocus footer button after a keyboard-opened dialog', async () => {
+    function KeyboardOpened() {
+      const [open, setOpen] = React.useState(false)
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Open</Button>
+          {open ? (
+            <Dialog
+              onClose={() => setOpen(false)}
+              footerButtons={[{content: 'Cancel'}, {buttonType: 'primary', content: 'Confirm', autoFocus: true}]}
+            />
+          ) : null}
+        </>
+      )
+    }
+    render(<KeyboardOpened />)
+    page.getByRole('button', {name: 'Open'}).element().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('button', {name: 'Confirm'})).toHaveFocus()
+  })
+
   it('sets data-has-footer when footerButtons are provided', async () => {
     render(
       <Dialog onClose={() => {}} footerButtons={[{buttonType: 'primary', content: 'OK'}]}>
@@ -135,6 +157,114 @@ describe('Dialog', () => {
     expect(dialog.querySelector('[data-component="Dialog.Body"]')).toBeInTheDocument()
     expect(dialog.querySelector('[data-component="Dialog.Footer"]')).toBeInTheDocument()
     expect(dialog).toHaveAccessibleName('Title')
+  })
+
+  it('forwards consumer attributes and refs to the dialog and its close button', () => {
+    const closeRef = React.createRef<HTMLButtonElement>()
+    render(
+      <>
+        <p id="settings-help">Changes apply to everyone.</p>
+        <Dialog
+          title="Settings"
+          subtitle="Repository"
+          onClose={() => {}}
+          id="settings"
+          data-testid="settings-dialog"
+          aria-describedby="settings-help"
+          aria-labelledby="wrong-id"
+          renderHeader={props => (
+            <Dialog.Header>
+              <Dialog.Title id={props.dialogLabelId}>{props.title}</Dialog.Title>
+              <Dialog.Subtitle id={props.dialogDescriptionId}>{props.subtitle}</Dialog.Subtitle>
+              <Dialog.CloseButton ref={closeRef} onClose={() => {}} data-testid="close-settings" />
+            </Dialog.Header>
+          )}
+        />
+      </>,
+    )
+
+    const dialog = page.getByRole('dialog').element()
+    expect(dialog).toHaveAttribute('id', 'settings')
+    expect(dialog).toHaveAttribute('data-testid', 'settings-dialog')
+    expect(dialog).toHaveAccessibleName('Settings')
+    expect(dialog).toHaveAccessibleDescription('Changes apply to everyone. Repository')
+    expect(closeRef.current).toHaveAttribute('data-testid', 'close-settings')
+    expect(closeRef.current).toHaveAccessibleName('Close')
+  })
+
+  it('does not fall back to the previously focused element when a return ref is cleared before unmount', async () => {
+    const trigger = document.createElement('button')
+    document.body.append(trigger)
+    trigger.focus()
+    const returnFocusRef = {current: trigger as HTMLElement | null}
+    const {unmount} = render(<Dialog title="Settings" onClose={() => {}} returnFocusRef={returnFocusRef} />)
+    await expect.element(page.getByRole('button', {name: 'Close'})).toHaveFocus()
+    returnFocusRef.current = null
+    const focus = vi.spyOn(trigger, 'focus')
+    unmount()
+    expect(focus).not.toHaveBeenCalled()
+    trigger.remove()
+  })
+
+  it('renders parts through as and render', async () => {
+    const onClose = vi.fn()
+    render(
+      <Dialog
+        title="Settings"
+        onClose={() => {}}
+        renderHeader={props => (
+          <Dialog.Header as="header">
+            {/* eslint-disable-next-line jsx-a11y/heading-has-content -- Dialog.Title supplies the content */}
+            <Dialog.Title render={<h2 id={props.dialogLabelId} />}>{props.title}</Dialog.Title>
+            {/* eslint-disable-next-line react/button-has-type -- Dialog.CloseButton supplies the type */}
+            <Dialog.CloseButton onClose={onClose} render={<button>Done</button>} />
+          </Dialog.Header>
+        )}
+        renderBody={() => <Dialog.Body as="section">Body</Dialog.Body>}
+        renderFooter={() => <Dialog.Footer as="footer">Footer</Dialog.Footer>}
+      />,
+    )
+
+    const dialog = page.getByRole('dialog', {name: 'Settings'}).element()
+    expect(dialog.querySelector('header[data-component="Dialog.Header"]')).toHaveClass(classes.Header)
+    expect(dialog.querySelector('h2[data-component="Dialog.Title"]')).toHaveClass(classes.Title)
+    expect(dialog.querySelector('section[data-component="Dialog.Body"]')).toHaveClass(classes.Body)
+    expect(dialog.querySelector('footer[data-component="Dialog.Footer"]')).toHaveClass(classes.Footer)
+    const done = page.getByRole('button', {name: 'Done'})
+    await expect.element(done).toHaveAttribute('type', 'button')
+    await expect.element(done).toHaveAttribute('data-component', 'Dialog.CloseButton')
+    await userEvent.click(done)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders the dialog element through as and render', () => {
+    const {unmount} = render(<Dialog title="Settings" onClose={() => {}} as="section" />)
+    const section = page.getByRole('dialog', {name: 'Settings'}).element()
+    expect(section.tagName).toBe('SECTION')
+    expect(section).toHaveAttribute('aria-modal', 'true')
+    unmount()
+
+    render(<Dialog title="Settings" onClose={() => {}} render={<form aria-label="Ignored" />} />)
+    const form = page.getByRole('dialog').element()
+    expect(form.tagName).toBe('FORM')
+    expect(form).toHaveAttribute('data-component', 'Dialog')
+  })
+
+  it('runs consumer click handlers on the close button after onClose', async () => {
+    const calls: string[] = []
+    render(
+      <Dialog
+        title="Settings"
+        onClose={() => {}}
+        renderHeader={() => (
+          <Dialog.Header>
+            <Dialog.CloseButton onClose={() => calls.push('close')} onClick={() => calls.push('click')} />
+          </Dialog.Header>
+        )}
+      />,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Close'}))
+    expect(calls).toEqual(['close', 'click'])
   })
 
   it('adds a Dialog-scoped data-component hook for footer buttons (and not for body buttons)', () => {
@@ -440,6 +570,31 @@ it('automatically focuses the element that is specified as initialFocusRef', asy
   )
 
   await expect.element(page.getByRole('link')).toHaveFocus()
+})
+
+it('focuses a new initialFocusRef target when the open dialog swaps its content', async () => {
+  function SwappingDialog() {
+    const [step, setStep] = React.useState<'choose' | 'name'>('choose')
+    const inputRef = React.useRef<HTMLInputElement>(null)
+    return step === 'choose' ? (
+      <Dialog
+        onClose={() => {}}
+        title="Add field"
+        renderBody={() => <Button onClick={() => setStep('name')}>Next</Button>}
+      />
+    ) : (
+      <Dialog
+        onClose={() => {}}
+        title="Add field"
+        initialFocusRef={inputRef}
+        renderBody={() => <input ref={inputRef} aria-label="Field name" />}
+      />
+    )
+  }
+  render(<SwappingDialog />)
+
+  await userEvent.click(page.getByRole('button', {name: 'Next'}))
+  await expect.element(page.getByRole('textbox', {name: 'Field name'})).toHaveFocus()
 })
 
 describe('Footer button loading states', () => {

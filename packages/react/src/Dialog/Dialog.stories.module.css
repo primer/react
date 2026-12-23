@@ -2,3 +2,15 @@
   font-size: var(--text-body-size-medium, 0.75rem);
   margin-block-start: 0;
 }
+
+.PartsHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--base-size-8);
+}
+
+.PartsHeaderText {
+  flex-grow: 1;
+  padding-inline: var(--base-size-8);
+  padding-block: var(--base-size-6);
+}

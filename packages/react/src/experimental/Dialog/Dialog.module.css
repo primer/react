@@ -1,0 +1,111 @@
+/* Content placed directly in the popup scrolls with the popup. Header, Body, and Footer keep their own layout. */
+.Popup {
+  overflow-y: auto;
+}
+
+/* A form wrapping the header, body, and footer must not become the flex item that breaks their layout. */
+.Popup > :where(form) {
+  display: contents;
+}
+
+/*
+Columns: leading action, title and other content, header actions, close.
+Row 1 holds Dialog.ContextArea and row 2 the title row. The empty ::before item keeps row 1 reserved so content after
+the title never fills it.
+*/
+.Header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: start;
+
+  &::before {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    content: '';
+  }
+
+  & > :where(*) {
+    grid-column: 2;
+  }
+
+  & > :where(.Title) {
+    grid-row: 2;
+  }
+}
+
+.ContextArea {
+  padding-inline: var(--base-size-8);
+  padding-top: var(--base-size-6);
+  font-size: var(--text-body-size-small);
+  color: var(--fgColor-muted);
+
+  .Header > & {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+}
+
+.LeadingAction {
+  display: flex;
+  align-items: center;
+
+  .Header > & {
+    grid-row: 2;
+    grid-column: 1;
+  }
+}
+
+.HeaderActions {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-4);
+
+  .Header > & {
+    grid-row: 2;
+    grid-column: 3;
+  }
+}
+
+.HeaderClose {
+  .Header > & {
+    grid-row: 2;
+    grid-column: 4;
+  }
+}
+
+.Navigation {
+  padding-inline: var(--base-size-8);
+
+  .Header > & {
+    grid-column: 1 / -1;
+  }
+}
+
+.Title {
+  padding-block: var(--base-size-6);
+  padding-inline: var(--base-size-8);
+}
+
+.Description {
+  /* 4px below the title, which already has 6px of bottom padding */
+  margin-top: calc(var(--base-size-4) - var(--base-size-6));
+  padding-inline: var(--base-size-8);
+  padding-bottom: var(--base-size-6);
+}
+
+.Body {
+  &[data-padding='condensed'] {
+    padding: var(--base-size-8);
+  }
+
+  &[data-padding='none'] {
+    padding: 0;
+  }
+}
+
+.Actions {
+  display: flex;
+  margin-inline-start: auto;
+  flex-wrap: inherit;
+  gap: var(--base-size-8);
+}
