@@ -74,7 +74,10 @@ describe('AvatarStack', () => {
     await expect.element(root).toHaveAttribute('data-align-right', '')
   })
 
-  it.each(['ltr', 'rtl'] as const)('keeps the %s page direction for content inside an alignRight stack', async dir => {
+  it.each([
+    {dir: 'ltr', unicodeBidi: 'plaintext'},
+    {dir: 'rtl', unicodeBidi: 'normal'},
+  ] as const)('keeps the $dir page direction for content inside an alignRight stack', async ({dir, unicodeBidi}) => {
     render(
       <div dir={dir}>
         <AvatarStack alignRight>
@@ -88,11 +91,13 @@ describe('AvatarStack', () => {
           <span>
             <span>hubot is viewing this entry.</span>
           </span>
+          <span>+3</span>
         </AvatarStack>
       </div>,
     )
     await expect.element(page.getByText('monalisa is editing this entry.')).toHaveStyle({direction: dir})
     await expect.element(page.getByText('hubot is viewing this entry.')).toHaveStyle({direction: dir})
+    await expect.element(page.getByText('+3')).toHaveStyle({unicodeBidi})
   })
 
   it('should have a tabindex of 0 if there are no interactive children', async () => {
