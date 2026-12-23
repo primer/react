@@ -3341,7 +3341,12 @@ describe('AnchoredOverlay in a portal that is attached after its effects', () =>
     expect(positions.map(({top, left}) => ({top, left}))).toEqual([{top: anchor.bottom + 4, left: anchor.left}])
   })
 
-  it.each([false, true])('anchors a panel nested in an inline panel (native: %s)', async native => {
+  it.each([
+    {native: false, inline: false},
+    {native: false, inline: true},
+    {native: true, inline: false},
+    {native: true, inline: true},
+  ])('anchors nested panels (native: $native, inline parent: $inline)', async ({native, inline}) => {
     const renderAs = native ? 'popover' : 'portal'
     render(
       <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
@@ -3350,7 +3355,7 @@ describe('AnchoredOverlay in a portal that is attached after its effects', () =>
             <AnchoredOverlay
               open
               renderAs={renderAs}
-              overlayProps={{_PrivateDisablePortal: true, role: 'dialog', 'aria-label': 'Outer'}}
+              overlayProps={{_PrivateDisablePortal: inline, role: 'dialog', 'aria-label': 'Outer'}}
               renderAnchor={props => <Button {...props}>Outer anchor</Button>}
             >
               <div style={{padding: 20}}>

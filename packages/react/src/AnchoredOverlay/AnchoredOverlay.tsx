@@ -548,7 +548,9 @@ const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPane
         data-anchor-position={cssAnchorPositioning}
         data-side={cssAnchorPositioning ? side : position?.anchorSide}
       >
-        {popoverId !== undefined ? <ShowPopover id={popoverId} overlayRef={overlayRef} anchorRef={anchorRef} /> : null}
+        {popoverId !== undefined ? (
+          <ShowPopover id={popoverId} overlayRef={overlayRef} getAnchors={getAnchors} />
+        ) : null}
         {showXIcon ? (
           <div className={classes.ResponsiveCloseButtonContainer}>
             <IconButton
@@ -594,19 +596,19 @@ function PassiveEffect({effect}: {effect: () => void}) {
 function ShowPopover({
   id,
   overlayRef,
-  anchorRef,
+  getAnchors,
 }: {
   id: string
   overlayRef: React.RefObject<HTMLElement | null>
-  anchorRef: React.RefObject<HTMLElement | null>
+  getAnchors: () => Array<HTMLElement | null>
 }) {
   const show = () => {
     const panel = overlayRef.current ?? document.getElementById(id)
     if (panel?.isConnected && !panel.matches(':popover-open')) panel.showPopover()
   }
   useLayoutEffect(() => {
-    // The parent popover can be in the same detached host as the anchor, and has to be shown first.
-    if (anchorRef.current?.isConnected !== false) show()
+    // A panel waits for its anchor's host to be attached, and the panels nested in it wait too so they're shown after it.
+    if (getAnchors().every(anchor => anchor?.isConnected !== false)) show()
   })
   // An enclosing host can be attached late, and the id doesn't find a panel in a shadow root.
   useEffect(show)
