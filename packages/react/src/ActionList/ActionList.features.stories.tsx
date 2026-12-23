@@ -652,6 +652,20 @@ export const TextWrapAndTruncation = meta.story(() => (
         </ActionList.TrailingVisual>
       </ActionList.Item>
       <ActionList.Item>
+        octocat
+        <ActionList.Description>averyveryverylongdisplaynamewithoutanybreakpoints</ActionList.Description>
+        <ActionList.TrailingVisual>
+          <ArrowLeftIcon />
+        </ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>
+        octocat
+        <ActionList.Description truncate>averyveryverylongdisplaynamewithoutanybreakpoints</ActionList.Description>
+        <ActionList.TrailingVisual>
+          <ArrowLeftIcon />
+        </ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>
         <ActionList.LeadingVisual>
           <ArrowRightIcon />
         </ActionList.LeadingVisual>
