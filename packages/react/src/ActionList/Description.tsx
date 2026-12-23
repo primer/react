@@ -9,7 +9,7 @@ export type ActionListDescriptionProps = {
   /**
    * Secondary text style variations.
    *
-   * - `"inline"` - Secondary text is positioned beside primary text.
+   * - `"inline"` - Secondary text is positioned beside primary text when it fits, or below it otherwise.
    * - `"block"` - Secondary text is positioned below primary text.
    *
    * @default 'inline'

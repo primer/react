@@ -666,6 +666,12 @@ default block */
     align-items: baseline;
     gap: var(--base-size-8);
 
+    &:where(:not([data-description-truncate])) {
+      flex-wrap: wrap;
+      row-gap: var(--base-size-4);
+      overflow-wrap: anywhere;
+    }
+
     & .ItemLabel {
       word-break: normal;
     }

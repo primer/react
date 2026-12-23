@@ -24,14 +24,19 @@ describe('ActionList.Description', () => {
   })
   it('should render the description as `Truncate` when truncate is true', async () => {
     HTMLRender(
-      <ActionList>
-        <ActionList.Item>
-          Item 1<ActionList.Description truncate>Item 1 description</ActionList.Description>
-        </ActionList.Item>
-      </ActionList>,
+      <div style={{width: 180}}>
+        <ActionList>
+          <ActionList.Item>
+            Item 1
+            <ActionList.Description truncate>A description too long for the remaining space</ActionList.Description>
+          </ActionList.Item>
+        </ActionList>
+      </div>,
     )
 
-    const description = page.getByText('Item 1 description', {exact: true})
+    const description = page
+      .getByRole('button', {name: 'Item 1', exact: true})
+      .getByText('A description too long for the remaining space', {exact: true})
     expect(description.element().tagName).toBe('DIV')
     // For button-semantic items, the native title is suppressed in favor of
     // a keyboard-accessible Tooltip rendered by the parent Item.
@@ -40,6 +45,46 @@ describe('ActionList.Description', () => {
     await expect.element(description).toHaveStyle('text-overflow: ellipsis')
     await expect.element(description).toHaveStyle('overflow: hidden')
     await expect.element(description).toHaveStyle('white-space: nowrap')
+    const label = page.getByText('Item 1', {exact: true}).element()
+    expect(description.element().getBoundingClientRect().right).toBeGreaterThan(label.getBoundingClientRect().right)
+    expect(description.element().getBoundingClientRect().top).toBeLessThan(label.getBoundingClientRect().bottom)
+    expect(description.element().scrollWidth).toBeGreaterThan(description.element().clientWidth)
+  })
+  it.each([
+    ['github-actions', 'Bot', false],
+    ['release-automation', 'release-automation[bot]', true],
+    ['averyveryverylongloginwithoutanybreakpoints', 'Automation account', true],
+    ['monalisaoctocatexample', 'Mona Lisa Octocat', true],
+  ])('keeps the label and inline description visible for %s', (text, description, wraps) => {
+    HTMLRender(
+      <div style={{width: 240}}>
+        <ActionList>
+          <ActionList.Item>
+            {text}
+            <ActionList.Description>{description}</ActionList.Description>
+            <ActionList.TrailingVisual>Trailing</ActionList.TrailingVisual>
+          </ActionList.Item>
+        </ActionList>
+      </div>,
+    )
+
+    const label = page.getByText(text, {exact: true}).element()
+    const details = page.getByText(description, {exact: true}).element()
+    const trailing = page.getByText('Trailing', {exact: true}).element()
+    const labelBounds = label.getBoundingClientRect()
+    const detailsBounds = details.getBoundingClientRect()
+
+    if (wraps) {
+      expect(detailsBounds.top).toBeGreaterThanOrEqual(labelBounds.bottom)
+      expect(detailsBounds.left).toBeCloseTo(labelBounds.left)
+    } else {
+      expect(detailsBounds.top).toBeLessThan(labelBounds.bottom)
+      expect(detailsBounds.left).toBeGreaterThan(labelBounds.right)
+    }
+
+    expect(Math.max(labelBounds.right, detailsBounds.right)).toBeLessThanOrEqual(trailing.getBoundingClientRect().left)
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+    expect(details.scrollWidth).toBeLessThanOrEqual(details.clientWidth)
   })
   it('should render the description in a new line when variant is block', () => {
     HTMLRender(

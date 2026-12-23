@@ -362,6 +362,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
                   if={!!slots.description}
                   className={classes.ItemDescriptionWrap}
                   data-description-variant={descriptionVariant}
+                  data-description-truncate={slots.description?.props.truncate ? '' : undefined}
                 >
                   <span id={labelId} className={classes.ItemLabel} data-component="ActionList.Item.Label">
                     {childrenWithoutSlots}
