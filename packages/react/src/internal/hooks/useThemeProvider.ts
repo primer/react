@@ -51,9 +51,20 @@ function subscribeToSystemColorMode(callback: () => void) {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   const media = window?.matchMedia?.('(prefers-color-scheme: dark)')
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  media?.addEventListener('change', callback)
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  return () => media?.removeEventListener('change', callback)
+  if (!media) return () => {}
+
+  // Older browsers only implement the deprecated addListener/removeListener
+
+  if (typeof media.addEventListener === 'function') {
+    media.addEventListener('change', callback)
+    return () => media.removeEventListener('change', callback)
+  }
+
+  if (typeof media.addListener === 'function') {
+    media.addListener(callback)
+    return () => media.removeListener(callback)
+  }
+  return () => {}
 }
 
 function useSystemColorMode() {
