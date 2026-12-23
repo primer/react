@@ -17,6 +17,8 @@ import {usePlatform} from '../KeybindingHint/platform'
 import TextInput, {type TextInputProps} from '../TextInput'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {getListboxOptions, isListboxInputAvailable, useListboxFocus} from '../internal/hooks/useListboxFocus'
+import {useVirtualSelectPanelList, VirtualSelectPanelContext} from '../internal/hooks/useVirtualSelectPanelList'
+import type {SelectPanelListProps} from './SelectPanelList.types'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {
   ParentPanelContext,
@@ -219,8 +221,8 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
         onKeyDown={event => {
           onKeyDown?.(event)
           if (event.defaultPrevented || event.nativeEvent.isComposing) return
-          if (activeDescendant) {
-            // Keep focus in the search input while the list handles option navigation.
+          if (activeDescendant || state.collectionElement?.hasAttribute('data-virtualized')) {
+            // Virtualized lists also handle navigation to options that have not mounted.
             state.collectionKeyDownRef.current?.(event)
             if (event.key === 'Enter') event.preventDefault()
             return
@@ -240,8 +242,70 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
   },
 )
 
-export const SelectPanelList = React.forwardRef<HTMLUListElement, React.ComponentPropsWithoutRef<'ul'>>(
-  function SelectPanelList({className, ...props}, forwardedRef) {
+export const SelectPanelList = React.forwardRef<HTMLUListElement, SelectPanelListProps>(function SelectPanelList(
+  {virtualization, children, ...props},
+  ref,
+) {
+  if (virtualization) {
+    return (
+      <VirtualSelectPanelList {...props} virtualization={virtualization} ref={ref}>
+        {children}
+      </VirtualSelectPanelList>
+    )
+  }
+  if (typeof children === 'function') {
+    throw new Error('SelectPanel.List render children require virtualization.')
+  }
+  return (
+    <NonVirtualSelectPanelList {...props} ref={ref}>
+      {children}
+    </NonVirtualSelectPanelList>
+  )
+})
+
+const VirtualSelectPanelList = React.forwardRef<
+  HTMLUListElement,
+  SelectPanelListProps & {virtualization: NonNullable<SelectPanelListProps['virtualization']>}
+>(function VirtualSelectPanelList({virtualization, children, ...props}, forwardedRef) {
+  const state = useSelectPanelContext()
+  const [container, setContainer] = React.useState<HTMLUListElement | null>(null)
+  const ref = useMergedRefs(forwardedRef, useMergedRefs<HTMLUListElement>(setContainer, state.setCollectionElement))
+  const navigation = useVirtualSelectPanelList({
+    ...virtualization,
+    container,
+    input: state.inputElement,
+    activeDescendant: state.focusStrategy === 'active-descendant',
+    open: state.open,
+  })
+  const {setCollectionKeyDown, collectionKeyDownRef} = state
+  const {onKeyDown} = navigation
+  useLayoutEffect(() => {
+    setCollectionKeyDown(onKeyDown)
+    return () => {
+      // This is a handler registry, not a DOM ref: an old list must not clear its replacement's handler.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      if (collectionKeyDownRef.current === onKeyDown) setCollectionKeyDown(undefined)
+    }
+  }, [setCollectionKeyDown, collectionKeyDownRef, onKeyDown])
+  return (
+    <VirtualSelectPanelContext.Provider value={{items: virtualization.items, register: navigation.register}}>
+      <SelectPanelListBox
+        {...props}
+        ref={ref}
+        data-virtualized=""
+        onKeyDownCapture={event => {
+          props.onKeyDownCapture?.(event)
+          onKeyDown(event)
+        }}
+      >
+        {typeof children === 'function' ? children(navigation.state) : children}
+      </SelectPanelListBox>
+    </VirtualSelectPanelContext.Provider>
+  )
+})
+
+const NonVirtualSelectPanelList = React.forwardRef<HTMLUListElement, React.ComponentPropsWithoutRef<'ul'>>(
+  function NonVirtualSelectPanelList(props, forwardedRef) {
     const state = useSelectPanelContext()
     const scrollRef = React.useRef<HTMLUListElement>(null)
     const {setCollectionKeyDown} = state
@@ -259,6 +323,23 @@ export const SelectPanelList = React.forwardRef<HTMLUListElement, React.Componen
         setCollectionKeyDown(undefined)
       }
     }, [setCollectionKeyDown, onNavigationKeyDown])
+    return (
+      <SelectPanelListBox
+        {...props}
+        ref={ref}
+        onKeyDown={event => {
+          props.onKeyDown?.(event)
+          onNavigationKeyDown(event)
+        }}
+      />
+    )
+  },
+)
+
+const SelectPanelListBox = React.forwardRef<HTMLUListElement, React.ComponentPropsWithoutRef<'ul'>>(
+  function SelectPanelListBox({className, ...props}, ref) {
+    const state = useSelectPanelContext()
+    const input = state.focusStrategy === 'active-descendant' ? state.inputElement : null
     return (
       <ActionList
         {...props}
@@ -281,10 +362,6 @@ export const SelectPanelList = React.forwardRef<HTMLUListElement, React.Componen
             }
           }
         }}
-        onKeyDown={event => {
-          props.onKeyDown?.(event)
-          onNavigationKeyDown(event)
-        }}
       />
     )
   },
@@ -304,12 +381,24 @@ export type SelectPanelItemProps = Omit<ActionListItemProps, 'selected' | 'value
 
 export const SelectPanelItem = React.forwardRef<HTMLLIElement, SelectPanelItemProps>(function SelectPanelItem(
   {value, ...props},
-  ref,
+  forwardedRef,
 ) {
   const {isSelected, selectItem} = useSelectPanelSelection()
+  const virtual = React.useContext(VirtualSelectPanelContext)
+  const register = virtual?.register
+  const registerItem = React.useCallback((node: HTMLLIElement | null) => register?.(value, node), [register, value])
+  const ref = useMergedRefs(forwardedRef, registerItem)
+  const index = virtual?.items.findIndex(item => Object.is(item.value, value)) ?? -1
   return (
     <SelectPanelItemBase
       {...props}
+      {...(virtual
+        ? {
+            disabled: props.disabled || virtual.items[index]?.disabled,
+            'aria-posinset': index >= 0 ? index + 1 : undefined,
+            'aria-setsize': virtual.items.length,
+          }
+        : {})}
       ref={ref}
       selectionValue={value}
       selected={isSelected(value)}

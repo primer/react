@@ -1,0 +1,41 @@
+.Viewport {
+  height: 280px;
+  overflow: auto;
+  overflow-anchor: none;
+}
+
+.List {
+  position: relative;
+  padding: 0;
+  overflow: visible;
+}
+
+.Row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  margin: 0;
+}
+
+.Name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.Tabs {
+  display: flex;
+  border-bottom: var(--borderWidth-thin) solid var(--borderColor-default);
+}
+
+.Tab {
+  padding: var(--base-size-8) var(--base-size-16);
+  color: var(--fgColor-default);
+  background: transparent;
+  border: 0;
+  border-bottom: var(--borderWidth-thick) solid transparent;
+
+  &[aria-selected='true'] {
+    border-bottom-color: var(--borderColor-accent-emphasis);
+  }
+}
