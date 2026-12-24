@@ -210,6 +210,24 @@ describe('FilteredActionList', () => {
     },
   )
 
+  it.each([400, 1200, 2400])('fills a body that is %ipx tall on the first render', height => {
+    render(
+      <div style={{display: 'flex', height}}>
+        <FilteredActionList
+          items={[]}
+          placeholderText="Filter"
+          onFilterChange={() => {}}
+          loading
+          loadingType={FilteredActionListLoadingTypes.bodySkeleton}
+        />
+      </div>,
+    )
+    const skeleton = document.querySelector('[data-testid="filtered-action-list-skeleton"]')!
+    // Padding around the rows, plus the gap after the last one, takes 8px.
+    const rowsThatFit = Math.floor((skeleton.parentElement!.clientHeight - 8) / 24)
+    expect(visibleSkeletonRows(skeleton)).toHaveLength(rowsThatFit)
+  })
+
   it.each([
     ['spinner', FilteredActionListLoadingTypes.bodySpinner, 'FilteredActionList.Spinner'],
     ['skeleton', FilteredActionListLoadingTypes.bodySkeleton, 'FilteredActionList.Skeleton'],
