@@ -382,6 +382,21 @@ describe('FilteredActionListBodyLoader', () => {
     expect(visibleSkeletonRows(page.getByTestId('filtered-action-list-skeleton').element())).toHaveLength(rows)
   })
 
+  it('fills a tall skeleton in the server markup', () => {
+    // The browser build of the server renderer warns about layout effects in React 18.
+    const serverErrors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const container = document.createElement('div')
+    try {
+      container.innerHTML = renderToString(
+        <FilteredActionList.BodyLoader loadingType={FilteredActionListLoadingTypes.bodySkeleton} height={2000} />,
+      )
+    } finally {
+      serverErrors.mockRestore()
+    }
+
+    expect(container.querySelector('[data-testid="filtered-action-list-skeleton"]')!.children).toHaveLength(83)
+  })
+
   describe('data-component attributes', () => {
     it('renders FilteredActionList.Spinner with data-component attribute for bodySpinner loading type', () => {
       const {container} = render(
