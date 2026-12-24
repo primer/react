@@ -729,7 +729,7 @@ export const VirtualizedConsumerSide = meta.story(() => {
             [virtualizer],
           )}
           focusOutBehavior="stop"
-          scrollContainerRef={node => setScrollContainer(node)}
+          scrollContainerRef={setScrollContainer}
           actionListProps={{
             style: renderSubset
               ? {
