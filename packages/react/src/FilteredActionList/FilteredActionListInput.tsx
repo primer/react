@@ -10,6 +10,7 @@ const DefaultInput = React.forwardRef<HTMLInputElement, TextInputProps>(function
 })
 
 export interface FilteredActionListInputProps extends Partial<Omit<TextInputProps, 'onChange' | 'onKeyDown'>> {
+  /** @internal */
   InputComponent?: React.ComponentType<TextInputProps & React.RefAttributes<HTMLInputElement>>
   /** A ref assigned to the input. */
   inputRef: React.Ref<HTMLInputElement | null>
