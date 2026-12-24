@@ -360,8 +360,16 @@
         {"name": "width", "derive": true},
         {"name": "height", "derive": true},
         {"name": "anchorId", "derive": true},
-        {"name": "overlayProps", "derive": true},
-        {"name": "focusTrapSettings", "derive": true},
+        {
+          "name": "overlayProps",
+          "derive": true,
+          "description": "Props for the overlay element. returnFocusRef overrides the trigger as the return target. When closing would otherwise lose focus, the panel falls back to the still-connected element focused before opening. preventFocusOnClose disables this fallback and overlay focus restoration."
+        },
+        {
+          "name": "focusTrapSettings",
+          "derive": true,
+          "description": "Settings for focus containment. Supply initialFocusRef here or in overlayProps to override the search input as the initial focus target; it does not need to be supplied in both."
+        },
         {"name": "className", "derive": true},
         {"name": "preventOverflow", "derive": true},
         {"name": "pinPosition", "derive": true},
