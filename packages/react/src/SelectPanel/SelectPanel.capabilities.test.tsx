@@ -2,11 +2,15 @@ import React from 'react'
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
+import {page, userEvent as browserUserEvent} from 'vitest/browser'
 import BaseStyles from '../BaseStyles'
 import {BookIcon} from '@primer/octicons-react'
 import axe from 'axe-core'
 import {ActionList} from '../ActionList'
 import FormControl from '../FormControl'
+import {PlatformOverrideProvider} from '../KeybindingHint/platform'
+import {implementsClassName} from '../utils/testing'
+import {asSlot} from '../utils/as-slot'
 import {SelectPanel, type SelectPanelRootProps, type SelectPanelValue} from '.'
 
 const items = [
@@ -598,6 +602,20 @@ describe('SelectPanel nested layers', () => {
   })
 
   describe('SelectPanel item secondary actions', () => {
+    implementsClassName(({className}) => (
+      <SelectPanel.Root>
+        <SelectPanel.List aria-label="Fruit">
+          <SelectPanel.Item
+            value="apple"
+            className={className}
+            secondaryActions={[{label: 'Apple details', icon: BookIcon, onClick: vi.fn()}]}
+          >
+            Apple
+          </SelectPanel.Item>
+        </SelectPanel.List>
+      </SelectPanel.Root>
+    ))
+
     it('has no WCAG A/AA violations or focusable descendants in options with pointer actions', async () => {
       render(
         <BaseStyles>
@@ -644,8 +662,45 @@ describe('SelectPanel nested layers', () => {
       const metadata = within(option).getByText('TypeScript')
       expect(metadata).toHaveAttribute('data-anatomy', 'Item.trailingVisual')
       expect(metadata).toHaveClass('metadata-slot')
-      expect(metadata.querySelector('[data-component="SelectPanel.Item.SecondaryAction"]')).not.toBeNull()
+      expect(within(option).getByTitle('Details')).toBeInTheDocument()
       expect(option.querySelectorAll('button, [tabindex]')).toHaveLength(0)
+    })
+
+    it.each([false, true])('renders wrapped trailing visuals with secondary actions: %s', async withActions => {
+      const WrappedTrailingVisual = asSlot(function WrappedTrailingVisual({count}: {count: number}) {
+        // eslint-disable-next-line primer-react/direct-slot-children -- asSlot registers this wrapper as the trailing visual.
+        return <ActionList.TrailingVisual className="metadata-slot">{count} updates</ActionList.TrailingVisual>
+      }, ActionList.TrailingVisual)
+      const onAction = vi.fn()
+      const onSelectedChange = vi.fn()
+      render(
+        <SelectPanel.Root focusStrategy="roving" onSelectedChange={onSelectedChange}>
+          <SelectPanel.List aria-label="Repositories">
+            <SelectPanel.Item
+              value="primer"
+              secondaryActions={withActions ? [{label: 'Details', icon: BookIcon, onClick: onAction}] : []}
+            >
+              Primer
+              <WrappedTrailingVisual count={2} />
+            </SelectPanel.Item>
+          </SelectPanel.List>
+        </SelectPanel.Root>,
+      )
+
+      const option = page.getByRole('option', {name: 'Primer 2 updates'})
+      const metadata = option.getByText('2 updates')
+      await expect.element(metadata).toBeVisible()
+      await expect.element(metadata).toHaveClass('metadata-slot')
+      expect(option.element().querySelector('[count]')).toBeNull()
+      for (const id of option.element().getAttribute('aria-labelledby')!.split(' ')) {
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1)
+      }
+
+      if (withActions) {
+        await browserUserEvent.click(option.getByTitle('Details'))
+        expect(onAction).toHaveBeenCalledOnce()
+        expect(onSelectedChange).not.toHaveBeenCalled()
+      }
     })
 
     it('preserves the native option height when adding pointer actions', () => {
@@ -667,6 +722,70 @@ describe('SelectPanel nested layers', () => {
       expect(screen.getByRole('option', {name: 'Apple'}).getBoundingClientRect().height).toBe(
         screen.getByRole('option', {name: 'Banana'}).getBoundingClientRect().height,
       )
+    })
+
+    it.each([
+      ['small', false],
+      ['medium', false],
+      ['large', false],
+      ['medium', true],
+    ] as const)('matches ActionList trailing-action layout (%s, description: %s)', (size, withDescription) => {
+      render(
+        <BaseStyles>
+          <SelectPanel.Root focusStrategy="roving">
+            <SelectPanel.List aria-label="Repositories">
+              <SelectPanel.Item
+                value="primer"
+                size={size}
+                secondaryActions={[{label: 'Repository details', icon: BookIcon, onClick: vi.fn()}]}
+              >
+                Primer
+                {/* eslint-disable-next-line primer-react/direct-slot-children -- SelectPanel.Item delegates these slots to ActionList.Item. */}
+                <ActionList.TrailingVisual>TypeScript</ActionList.TrailingVisual>
+                {withDescription ? (
+                  // eslint-disable-next-line primer-react/direct-slot-children -- SelectPanel.Item delegates these slots to ActionList.Item.
+                  <ActionList.Description variant="block">Repository description</ActionList.Description>
+                ) : null}
+              </SelectPanel.Item>
+            </SelectPanel.List>
+          </SelectPanel.Root>
+          <ActionList>
+            <ActionList.Item size={size}>
+              Reference
+              <ActionList.TrailingVisual>JavaScript</ActionList.TrailingVisual>
+              {withDescription ? (
+                <ActionList.Description variant="block">Repository description</ActionList.Description>
+              ) : null}
+              <ActionList.TrailingAction label="Reference details" icon={BookIcon} />
+            </ActionList.Item>
+          </ActionList>
+        </BaseStyles>,
+      )
+
+      const option = page.getByRole('option', {name: 'Primer TypeScript'}).element()
+      const action = page.getByTitle('Repository details').element()
+      const metadata = page.getByText('TypeScript', {exact: true}).element()
+      const reference = page.getByRole('button', {name: 'Reference details', exact: true}).element()
+      const referenceMetadata = page.getByText('JavaScript', {exact: true}).element()
+      const optionBounds = option.getBoundingClientRect()
+      const actionBounds = action.getBoundingClientRect()
+      const referenceBounds = reference.getBoundingClientRect()
+      const gap = actionBounds.left - metadata.getBoundingClientRect().right
+
+      expect(gap).toBeGreaterThan(0)
+      expect(gap).toBeCloseTo(referenceBounds.left - referenceMetadata.getBoundingClientRect().right)
+      expect(actionBounds.right).toBeCloseTo(optionBounds.right)
+      expect(actionBounds.top).toBeCloseTo(optionBounds.top)
+      expect(actionBounds.height).toBeCloseTo(referenceBounds.height)
+      expect(optionBounds.height).toBeCloseTo(page.getByRole('listitem').element().getBoundingClientRect().height)
+      expect(metadata.getBoundingClientRect().top - optionBounds.top).toBeCloseTo(
+        referenceMetadata.getBoundingClientRect().top - referenceBounds.top,
+      )
+      for (const property of ['width', 'border-radius', 'color', 'background-color', 'padding']) {
+        expect(getComputedStyle(action).getPropertyValue(property)).toBe(
+          getComputedStyle(reference).getPropertyValue(property),
+        )
+      }
     })
 
     function ActionPicker({
@@ -705,6 +824,32 @@ describe('SelectPanel nested layers', () => {
       )
     }
 
+    describe.each([
+      ['apple', 'command shift u'],
+      ['windows', 'control shift u'],
+      ['other', 'control shift u'],
+    ] as const)('on %s platforms', (platform, shortcut) => {
+      it.each([1, 2])('announces the platform shortcut for %i supplemental actions', async actionCount => {
+        const user = userEvent.setup()
+        const actions = [
+          {label: 'Inspect Apple', icon: BookIcon, onClick: vi.fn()},
+          {label: 'Edit Apple', icon: BookIcon, onClick: vi.fn()},
+        ].slice(0, actionCount)
+        render(
+          <PlatformOverrideProvider value={platform}>
+            <ActionPicker actions={actions} />
+          </PlatformOverrideProvider>,
+        )
+        await user.click(screen.getByRole('button', {name: 'Open actions'}))
+        expect(screen.getByRole('option', {name: 'Apple'})).toHaveAccessibleDescription(
+          actionCount === 1
+            ? `A tasty fruit Press ${shortcut} to activate "Inspect Apple".`
+            : `A tasty fruit Press ${shortcut} for more actions.`,
+        )
+        expect(screen.getByRole('option', {name: 'Banana'})).not.toHaveAttribute('aria-describedby')
+      })
+    })
+
     it.each(['metaKey', 'ctrlKey'])(
       'executes a sole action directly with %s and keeps selection intact',
       async modifier => {
@@ -721,7 +866,7 @@ describe('SelectPanel nested layers', () => {
         await user.keyboard('{ArrowDown}')
         const item = screen.getByRole('option', {name: 'Apple'})
         expect(item).toHaveAccessibleDescription(expect.stringContaining('A tasty fruit'))
-        expect(item).toHaveAccessibleDescription(expect.stringContaining('Cmd/Ctrl+Shift+U'))
+        expect(item).toHaveAccessibleDescription(expect.stringContaining('to activate "Inspect Apple".'))
         expect(item).toHaveAttribute('aria-keyshortcuts', 'Meta+Shift+U Control+Shift+U')
         fireEvent.keyDown(item, {key: 'U', shiftKey: true, [modifier]: true})
         expect(onAction).toHaveBeenCalledOnce()
@@ -796,6 +941,71 @@ describe('SelectPanel nested layers', () => {
       expect(screen.getByRole('dialog', {name: 'Fruit actions'})).toBeInTheDocument()
       await waitFor(() => expect(screen.getByRole('option', {name: 'Apple'})).toHaveFocus())
     })
+
+    it.each([
+      {focusStrategy: 'active-descendant', search: false, focusElsewhere: false},
+      {focusStrategy: 'roving', search: false, focusElsewhere: false},
+      {focusStrategy: 'roving', search: true, focusElsewhere: false},
+      {focusStrategy: 'roving', search: false, focusElsewhere: true},
+    ] as const)(
+      'restores focus after deleting an inline option through its dialog ($focusStrategy, search: $search, focus elsewhere: $focusElsewhere)',
+      async ({focusStrategy, search, focusElsewhere}) => {
+        const onSelectedChange = vi.fn()
+        function InlinePicker() {
+          const [showApple, setShowApple] = React.useState(true)
+          return (
+            <BaseStyles>
+              <SelectPanel.Root focusStrategy={focusStrategy} onSelectedChange={onSelectedChange}>
+                {search ? <SelectPanel.SearchInput aria-label="Filter fruit" /> : null}
+                <SelectPanel.List aria-label="Fruit">
+                  {showApple ? (
+                    <SelectPanel.Item
+                      value="apple"
+                      secondaryActions={[
+                        {label: 'Delete Apple', icon: BookIcon, onClick: () => setShowApple(false)},
+                        {label: 'Inspect Apple', icon: BookIcon, onClick: vi.fn()},
+                      ]}
+                    >
+                      Apple
+                    </SelectPanel.Item>
+                  ) : null}
+                  <SelectPanel.Item value="banana" disabled>
+                    Banana
+                  </SelectPanel.Item>
+                  <SelectPanel.Item value="cherry">Cherry</SelectPanel.Item>
+                </SelectPanel.List>
+              </SelectPanel.Root>
+              {!showApple && focusElsewhere ? <input aria-label="Next task" ref={element => element?.focus()} /> : null}
+            </BaseStyles>
+          )
+        }
+        render(<InlinePicker />)
+        const apple = page.getByRole('option', {name: 'Apple', exact: true})
+        act(() => apple.element().focus())
+        await browserUserEvent.keyboard('{Control>}{Shift>}u{/Shift}{/Control}')
+        const dialog = page.getByRole('dialog', {name: 'Supplemental actions'})
+        const deleteAction = dialog.getByRole('button', {name: 'Delete Apple'})
+        await expect.element(deleteAction).toHaveFocus()
+        await browserUserEvent.keyboard('{Enter}')
+
+        await expect.element(apple).not.toBeInTheDocument()
+        await expect.element(dialog).not.toBeInTheDocument()
+        await expect
+          .element(
+            focusElsewhere
+              ? page.getByRole('textbox', {name: 'Next task'})
+              : search
+                ? page.getByRole('textbox', {name: 'Filter fruit'})
+                : page.getByRole('option', {name: 'Cherry', exact: true}),
+          )
+          .toHaveFocus()
+        expect(onSelectedChange).not.toHaveBeenCalled()
+        if (!search && !focusElsewhere) {
+          await browserUserEvent.keyboard('{Enter}')
+          expect(onSelectedChange).toHaveBeenCalledExactlyOnceWith(['cherry'])
+        }
+      },
+    )
 
     it('dismisses only supplemental actions on Escape and restores the item', async () => {
       const user = userEvent.setup()

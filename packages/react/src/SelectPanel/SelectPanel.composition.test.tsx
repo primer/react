@@ -3,6 +3,7 @@ import {render} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {SelectPanel} from './SelectPanel'
+import {implementsClassName} from '../utils/testing'
 
 function Picker({
   focusStrategy = 'active-descendant',
@@ -39,6 +40,31 @@ function Picker({
 }
 
 describe('SelectPanel core composition', () => {
+  implementsClassName(({className}) => (
+    <SelectPanel.Root>
+      <SelectPanel.Content className={className} />
+    </SelectPanel.Root>
+  ))
+
+  it('forwards group heading variants and preserves the subtle default', async () => {
+    const picker = (variant?: 'filled' | 'subtle') => (
+      <SelectPanel.Root>
+        <SelectPanel.List aria-label="Fruit">
+          <SelectPanel.Group label="Citrus" variant={variant}>
+            <SelectPanel.Item value="orange">Orange</SelectPanel.Item>
+          </SelectPanel.Group>
+        </SelectPanel.List>
+      </SelectPanel.Root>
+    )
+    const {rerender} = render(picker('filled'))
+    const heading = page.getByText('Citrus', {exact: true})
+    await expect.element(heading).toBeVisible()
+    expect(heading.element().closest('[data-component="GroupHeadingWrap"]')).toHaveAttribute('data-variant', 'filled')
+
+    rerender(picker())
+    expect(heading.element().closest('[data-component="GroupHeadingWrap"]')).toHaveAttribute('data-variant', 'subtle')
+  })
+
   it('wires title, description, trigger and native heading semantics', async () => {
     render(<Picker />)
     const trigger = page.getByRole('button', {name: 'Choose fruit', exact: true})

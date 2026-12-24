@@ -20,12 +20,8 @@ import {DialogContext} from './DialogContext'
 
 /* Dialog Version 2 */
 
-/**
- * Ref count for data-dialog-scroll-disabled attribute management.
- * Tracks how many dialogs are currently open to know when to remove the attribute.
- * This is client-only: it is only accessed inside useEffect, which never runs on the server.
- */
-let dialogScrollDisabledCount = 0
+// A new body can host dialogs before the previous body's dialogs unmount.
+const dialogScrollLocks = new WeakMap<HTMLElement, {count: number}>()
 
 /**
  * Props that characterize a button to be rendered into the footer of
@@ -351,17 +347,21 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   )
 
   React.useEffect(() => {
-    const scrollbarWidth = window.innerWidth - document.body.clientWidth
+    const body = document.body
+    const scrollbarWidth = window.innerWidth - body.clientWidth
+    const lock = dialogScrollLocks.get(body) ?? {count: 0}
 
-    dialogScrollDisabledCount++
-    document.body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
-    document.body.setAttribute('data-dialog-scroll-disabled', '')
+    lock.count++
+    dialogScrollLocks.set(body, lock)
+    body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
+    body.setAttribute('data-dialog-scroll-disabled', '')
 
     return () => {
-      dialogScrollDisabledCount--
-      if (dialogScrollDisabledCount === 0) {
-        document.body.style.removeProperty('--prc-dialog-scrollgutter')
-        document.body.removeAttribute('data-dialog-scroll-disabled')
+      lock.count--
+      if (lock.count === 0) {
+        dialogScrollLocks.delete(body)
+        body.style.removeProperty('--prc-dialog-scrollgutter')
+        body.removeAttribute('data-dialog-scroll-disabled')
       }
     }
   }, [])

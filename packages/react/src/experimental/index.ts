@@ -8,6 +8,37 @@
 
 'use client'
 
+export {
+  Banner,
+  BannerRoot,
+  BannerVisual,
+  BannerContainer,
+  BannerContent,
+  BannerTitle,
+  BannerDescription,
+  BannerActions,
+  BannerPrimaryAction,
+  BannerSecondaryAction,
+  BannerClose,
+} from './Banner'
+export type {
+  BannerProps,
+  BannerPolymorphicProps,
+  BannerRootProps,
+  BannerVisualProps,
+  BannerContainerProps,
+  BannerContentProps,
+  BannerTitleProps,
+  BannerDescriptionProps,
+  BannerActionsProps,
+  BannerPrimaryActionProps,
+  BannerSecondaryActionProps,
+  BannerCloseProps,
+  BannerState,
+  BannerRenderProps,
+  BannerCloseRenderProps,
+} from './Banner'
+
 export {Blankslate} from '../Blankslate'
 export type {BlankslateProps} from '../Blankslate'
 
@@ -100,8 +131,21 @@ export type {
   SelectPanelDismissReason,
   SelectPanelOpenChangeReason,
 } from '../SelectPanel'
-export {Tooltip} from '../TooltipV2'
-export type {TooltipProps} from '../TooltipV2'
+export {Tooltip, TooltipRoot, TooltipTrigger, TooltipPopup} from '../TooltipV2'
+export type {
+  TooltipProps,
+  TooltipDirection,
+  TooltipOpenChange,
+  TooltipOpenChangeReason,
+  TooltipOpenChangeHandler,
+  TooltipRootProps,
+  TooltipTriggerProps,
+  TooltipTriggerRenderProps,
+  TooltipTriggerState,
+  TooltipPopupProps,
+  TooltipPopupRenderProps,
+  TooltipPopupState,
+} from '../TooltipV2'
 export * from '../ActionBar'
 
 export {ScrollableRegion} from '../ScrollableRegion'

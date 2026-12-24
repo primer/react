@@ -74,6 +74,46 @@ describe.each([1280, 390])('configured adapter at %ipx', width => {
 })
 
 describe('configured adapter boundaries', () => {
+  it('honors validation and canceled submission for a form-associated footer button', async () => {
+    const onOpenChange = vi.fn()
+    const onSubmit = vi.fn<React.FormEventHandler<HTMLFormElement>>(event => event.preventDefault())
+    render(
+      configured(
+        <SelectPanel
+          open
+          onOpenChange={onOpenChange}
+          items={[{id: 'one', text: 'One'}]}
+          selected={[]}
+          onSelectedChange={() => {}}
+          onFilterChange={() => {}}
+          footer={
+            <>
+              <SelectPanel.Form id="configured-selection" onSubmit={onSubmit}>
+                <input aria-label="Selection name" required />
+              </SelectPanel.Form>
+              <SelectPanel.SubmitButton form="configured-selection" />
+            </>
+          }
+        />,
+      ),
+    )
+    const save = page.getByRole('button', {name: 'Save', exact: true})
+    await expect.element(save).toHaveAttribute('type', 'submit')
+    await userEvent.click(save)
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await userEvent.fill(page.getByRole('textbox', {name: 'Selection name', exact: true}), 'Labels')
+    await userEvent.click(save)
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    onSubmit.mockImplementation(() => {})
+    await userEvent.click(save)
+    expect(onSubmit).toHaveBeenCalledTimes(2)
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, 'selection')
+  })
+
   it('uses the original configured renderer when the flag is omitted', async () => {
     const Default = defaultStories.Default.input.render
     render(<Default />)

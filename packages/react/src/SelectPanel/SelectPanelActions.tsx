@@ -6,11 +6,6 @@ import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useSelectPanelContext} from './SelectPanelContext'
 export {SelectPanelCloseButton, type SelectPanelCloseButtonProps} from './SelectPanelCloseButton'
 
-const SelectPanelFormContext = React.createContext<{
-  rootId: string
-  formRef: React.RefObject<HTMLFormElement>
-} | null>(null)
-
 export const SelectPanelCancelButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function SelectPanelCancelButton({onClick, children = 'Cancel', type = 'button', ...props}, ref) {
     const state = useSelectPanelContext()
@@ -36,17 +31,15 @@ export const SelectPanelCancelButton = React.forwardRef<HTMLButtonElement, Butto
 export const SelectPanelSubmitButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function SelectPanelSubmitButton({onClick, children = 'Save', type, ...props}, ref) {
     const state = useSelectPanelContext()
-    const formContext = React.useContext(SelectPanelFormContext)
     const buttonRef = React.useRef<HTMLButtonElement>(null)
     const mergedRef = useMergedRefs(ref, buttonRef)
     const [associatedForm, setAssociatedForm] = React.useState<HTMLFormElement | null>(null)
-    const isOwnForm = formContext?.rootId === state.id
-    const canSubmitForm = isOwnForm && associatedForm !== null && associatedForm === formContext.formRef.current
+    const canSubmitForm = associatedForm !== null && state.forms.has(associatedForm)
 
     // Portals and form attributes can make the DOM association differ from React ancestry.
     useLayoutEffect(() => {
       setAssociatedForm(buttonRef.current?.form ?? null)
-    }, [formContext, props.form])
+    }, [state.forms, props.form])
 
     return (
       <Button
@@ -56,8 +49,8 @@ export const SelectPanelSubmitButton = React.forwardRef<HTMLButtonElement, Butto
         onClick={event => {
           onClick?.(event)
           if (!event.defaultPrevented && !props.disabled) {
-            const form = isOwnForm ? formContext.formRef.current : null
-            if (form && event.currentTarget.form === form && event.currentTarget.type === 'submit') {
+            const form = event.currentTarget.form
+            if (form && state.forms.has(form) && event.currentTarget.type === 'submit') {
               return
             }
             // A portal or form attribute can associate the button with another form.
@@ -146,7 +139,8 @@ export type SelectPanelFormProps = React.ComponentPropsWithoutRef<'form'>
 /**
  * An opt-in native form adapter. Omit this part when the panel is already inside
  * a form; action buttons do not require a form to submit the current selection.
- * Associated SubmitButtons use native submission and validation.
+ * Associated SubmitButtons in the same Root use native submission and validation,
+ * including sibling buttons associated through the form attribute.
  */
 export const SelectPanelForm = React.forwardRef<HTMLFormElement, SelectPanelFormProps>(function SelectPanelForm(
   {onSubmit, ...props},
@@ -155,22 +149,25 @@ export const SelectPanelForm = React.forwardRef<HTMLFormElement, SelectPanelForm
   const state = useSelectPanelContext()
   const formRef = React.useRef<HTMLFormElement>(null)
   const mergedRef = useMergedRefs(ref, formRef)
-  const context = React.useMemo(() => ({rootId: state.id, formRef}), [state.id])
+  const {registerForm} = state
+  // An ID change can also change the native association of sibling buttons.
+  useLayoutEffect(() => {
+    const form = formRef.current
+    if (form) return registerForm(form)
+  }, [registerForm, props.id])
   return (
-    <SelectPanelFormContext.Provider value={context}>
-      <form
-        {...props}
-        data-component="SelectPanel.Form"
-        ref={mergedRef}
-        onSubmit={event => {
-          if (event.target !== event.currentTarget) return
-          event.stopPropagation()
-          onSubmit?.(event)
-          if (event.defaultPrevented) return
-          event.preventDefault()
-          state.submit()
-        }}
-      />
-    </SelectPanelFormContext.Provider>
+    <form
+      {...props}
+      data-component="SelectPanel.Form"
+      ref={mergedRef}
+      onSubmit={event => {
+        if (event.target !== event.currentTarget) return
+        event.stopPropagation()
+        onSubmit?.(event)
+        if (event.defaultPrevented) return
+        event.preventDefault()
+        state.submit()
+      }}
+    />
   )
 })

@@ -1,14 +1,16 @@
-import {InfoIcon, TagIcon, TriangleDownIcon} from '@primer/octicons-react'
+import {InfoIcon, TagIcon, TrashIcon, TriangleDownIcon} from '@primer/octicons-react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {expect, userEvent, within} from 'storybook/test'
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test'
 import {FeatureFlags} from '../FeatureFlags'
 import {useRef, useState, type RefObject} from 'react'
 import {ActionList} from '../ActionList'
 import {Button} from '../Button'
 import {Dialog} from '../Dialog/Dialog'
 import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
+import {useId} from '../hooks/useId'
 import FormControl from '../FormControl'
 import {SelectPanel, type SelectPanelValue} from '../SelectPanel'
+import {asSlot} from '../utils/as-slot'
 import classes from './SelectPanel.composition.stories.module.css'
 
 const meta = {
@@ -221,6 +223,67 @@ RovingFocus.parameters = {
   },
 }
 
+export const FormAssociatedSubmitButton: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The footer is a sibling of SelectPanel.Form. Its SubmitButton uses the form attribute to preserve native validation before saving the selection.',
+      },
+    },
+  },
+  render: () => {
+    const formId = useId()
+    const [saved, setSaved] = useState<SelectPanelValue[]>([])
+    return (
+      <div className={classes.Story}>
+        <SelectPanel.Root focusStrategy="roving" selectionMode="multiple" defaultSelected={['bug']} onSubmit={setSaved}>
+          <SelectPanel.Trigger trailingAction={TriangleDownIcon}>Choose labels</SelectPanel.Trigger>
+          <SelectPanel.Overlay>
+            <SelectPanel.Content>
+              <SelectPanel.Header>
+                <SelectPanel.Title>Save labels</SelectPanel.Title>
+                <SelectPanel.CloseButton size="small" variant="invisible" />
+              </SelectPanel.Header>
+              <SelectPanel.Form id={formId} className={classes.Form}>
+                <div className={classes.FormFields}>
+                  <label htmlFor={`${formId}-reason`}>Reason for change (required)</label>
+                  <input id={`${formId}-reason`} required />
+                </div>
+                <SelectPanel.List aria-label="Available labels">
+                  {items.slice(0, 2).map(item => (
+                    <LabelItem key={item.id} option={item} />
+                  ))}
+                </SelectPanel.List>
+              </SelectPanel.Form>
+              <SelectPanel.Footer className={classes.Footer}>
+                <SelectPanel.SubmitButton form={formId} size="small" variant="primary">
+                  Save
+                </SelectPanel.SubmitButton>
+              </SelectPanel.Footer>
+            </SelectPanel.Content>
+          </SelectPanel.Overlay>
+        </SelectPanel.Root>
+        <p className={classes.Muted}>Saved labels: {selectionLabel(saved)}</p>
+      </div>
+    )
+  },
+  play: async ({canvas, canvasElement, userEvent}) => {
+    const trigger = canvas.getByRole('button', {name: 'Choose labels'})
+    await userEvent.click(trigger)
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByRole('dialog', {name: 'Save labels'})).toBeVisible())
+    const save = body.getByRole('button', {name: 'Save'})
+    await userEvent.click(save)
+    await expect(body.getByRole('dialog', {name: 'Save labels'})).toBeVisible()
+    await expect(canvas.getByText('Saved labels: None')).toBeVisible()
+    await userEvent.type(body.getByRole('textbox', {name: 'Reason for change (required)'}), 'Clarify the issue type')
+    await userEvent.click(save)
+    await expect(canvas.getByText('Saved labels: Bug')).toBeVisible()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  },
+}
+
 export const HeaderActions = () => {
   const [selected, setSelected] = useState<SelectPanelValue[]>(['bug'])
 
@@ -373,6 +436,60 @@ export const ListWithNestedDetails = () => {
   )
 }
 
+const RepositoryLanguage = asSlot(function RepositoryLanguage({language}: {language: string}) {
+  // eslint-disable-next-line primer-react/direct-slot-children -- asSlot registers this wrapper as the trailing visual.
+  return <ActionList.TrailingVisual>{language}</ActionList.TrailingVisual>
+}, ActionList.TrailingVisual)
+const onRepositoryDetails = fn()
+
+export const WrappedTrailingVisualWithSecondaryActions: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Wrapped trailing visuals retain their content and spacing beside supplemental actions, which match ActionList styling and align with the edge of the option.',
+      },
+    },
+  },
+  beforeEach: () => {
+    onRepositoryDetails.mockClear()
+  },
+  render: () => (
+    <SelectPanel.Root focusStrategy="roving">
+      <SelectPanel.Trigger trailingAction={TriangleDownIcon}>Select repository</SelectPanel.Trigger>
+      <SelectPanel.Overlay width="medium">
+        <SelectPanel.Content>
+          <SelectPanel.Header>
+            <SelectPanel.Title>Choose a repository</SelectPanel.Title>
+            <SelectPanel.CloseButton size="small" variant="invisible" aria-label="Close repository picker" />
+          </SelectPanel.Header>
+          <SelectPanel.List aria-label="Repositories">
+            <SelectPanel.Item
+              value="primer"
+              secondaryActions={[{label: 'Repository details', icon: InfoIcon, onClick: onRepositoryDetails}]}
+            >
+              Primer
+              <RepositoryLanguage language="TypeScript" />
+            </SelectPanel.Item>
+          </SelectPanel.List>
+        </SelectPanel.Content>
+      </SelectPanel.Overlay>
+    </SelectPanel.Root>
+  ),
+  play: async ({canvas, canvasElement, userEvent}) => {
+    const trigger = canvas.getByRole('button', {name: 'Select repository'})
+    await userEvent.click(trigger)
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByRole('dialog', {name: 'Choose a repository'})).toBeVisible())
+    const option = body.getByRole('option', {name: 'Primer TypeScript'})
+    await expect(option).toBeVisible()
+    await userEvent.click(body.getByTitle('Repository details'))
+    await expect(onRepositoryDetails).toHaveBeenCalledOnce()
+    await expect(option).toHaveAttribute('aria-selected', 'false')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  },
+}
+
 export const WithoutSearchInput = () => {
   const [selected, setSelected] = useState<SelectPanelValue[]>([])
 
@@ -433,6 +550,66 @@ export const InlineList = () => {
       </SelectPanel.Content>
     </SelectPanel.Root>
   )
+}
+
+export const InlineItemActions: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'An inline picker without search or an enclosing dialog. Removing an option from its supplemental-action dialog returns focus to an enabled remaining option.',
+      },
+    },
+  },
+  render: () => {
+    const [availableItems, setAvailableItems] = useState(items)
+    const [inspected, setInspected] = useState('None')
+    return (
+      <div className={classes.Story}>
+        <SelectPanel.Root focusStrategy="roving">
+          <SelectPanel.Content className={classes.InlinePanel}>
+            <SelectPanel.Header>
+              <div>
+                <SelectPanel.Title as="h2">Label actions</SelectPanel.Title>
+                <SelectPanel.Description>
+                  Press Cmd/Ctrl+Shift+U on a label to inspect or remove it.
+                </SelectPanel.Description>
+              </div>
+            </SelectPanel.Header>
+            <SelectPanel.List aria-label="Available labels">
+              {availableItems.map(item => (
+                <SelectPanel.Item
+                  key={item.id}
+                  value={item.id}
+                  disabled={item.disabled}
+                  secondaryActions={[
+                    {
+                      label: `Remove ${item.name}`,
+                      icon: TrashIcon,
+                      onClick: () => setAvailableItems(current => current.filter(option => option.id !== item.id)),
+                    },
+                    {label: `Inspect ${item.name}`, icon: InfoIcon, onClick: () => setInspected(item.name)},
+                  ]}
+                >
+                  {item.name}
+                </SelectPanel.Item>
+              ))}
+            </SelectPanel.List>
+          </SelectPanel.Content>
+        </SelectPanel.Root>
+        <p className={classes.Muted}>Last inspected: {inspected}</p>
+      </div>
+    )
+  },
+  play: async ({canvas, canvasElement, userEvent}) => {
+    await userEvent.tab()
+    await expect(canvas.getByRole('option', {name: 'Bug'})).toHaveFocus()
+    await userEvent.keyboard('{Control>}{Shift>}u{/Shift}{/Control}')
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', {name: 'Remove Bug'}))
+    await waitFor(() => expect(canvas.getByRole('option', {name: 'Enhancement'})).toHaveFocus())
+    await expect(canvas.queryByRole('option', {name: 'Bug'})).not.toBeInTheDocument()
+  },
 }
 
 export const ResponsiveImmediateSelection = () => {

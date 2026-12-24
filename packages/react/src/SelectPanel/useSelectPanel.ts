@@ -41,10 +41,12 @@ export function getSelectedItems<T>(
   isItemEqual: (first: T, second: T) => boolean = Object.is,
 ): T[] {
   const isSelected = selected.some(value => isItemEqual(value, item))
+  // Selecting the current item clears it, including in single-selection mode.
   if (selectionMode === 'single') return isSelected ? [] : [item]
   return isSelected ? selected.filter(value => !isItemEqual(value, item)) : [...selected, item]
 }
 
+// Share state and actions between the panel parts. This hook does not render UI or filter items.
 export function useSelectPanel<T = SelectPanelValue>({
   id: externalId,
   open: controlledOpen,
@@ -105,6 +107,7 @@ export function useSelectPanel<T = SelectPanelValue>({
     'Single-selection panels accept at most one selected item.',
   )
 
+  // Request the change; when open is controlled, the caller decides whether to apply it.
   const requestOpenChange = React.useCallback(
     (nextOpen: boolean, reason: SelectPanelOpenChangeReason) => {
       if (nextOpen === open) return
@@ -128,6 +131,7 @@ export function useSelectPanel<T = SelectPanelValue>({
     requestOpenChange(false, 'submit')
   }, [onSubmit, requestOpenChange, selected])
 
+  // Cancel closes the panel without restoring the previous selection.
   const cancel = React.useCallback(() => {
     onCancel?.()
     requestOpenChange(false, 'cancel')

@@ -28,7 +28,7 @@ import {Banner} from '../Banner'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
 import {announceLoading, preventBubbling} from './utils/utils'
 import type {InitialLoadingType, SelectPanelMultiSelection, SelectPanelSingleSelection} from './types'
-import {SelectPanelContext} from './SelectPanelContext'
+import {SelectPanelContext, useSelectPanelFormRegistration} from './SelectPanelContext'
 import {useSelectPanel} from './useSelectPanel'
 import {ConfiguredSelectPanelOverlay} from './SelectPanelOverlay'
 import {ConfiguredSelectPanelCollection} from './ConfiguredSelectPanelAdapter'
@@ -777,6 +777,7 @@ function Panel({
     },
   })
 
+  const {forms, registerForm} = useSelectPanelFormRegistration()
   const {selectItem} = panelState
   const itemsToRender = useMemo(() => {
     // Pre-compute a Set of selected item IDs/references for O(1) lookups during sorting
@@ -982,7 +983,8 @@ function Panel({
           }
         : {}),
       style: {
-        transform: variant === 'modal' ? 'translate(-50%, -50%)' : undefined,
+        transform:
+          variant === 'modal' && currentResponsiveVariant !== 'fullscreen' ? 'translate(-50%, -50%)' : undefined,
         ...(isKeyboardVisible
           ? {
               maxHeight: availablePanelHeight !== undefined ? `${availablePanelHeight}px` : 'auto',
@@ -991,7 +993,17 @@ function Panel({
       } as React.CSSProperties,
       onKeyDown: onOverlayKeyDown,
     }),
-    [titleId, subtitle, subtitleId, overlayProps, variant, isKeyboardVisible, availablePanelHeight, onOverlayKeyDown],
+    [
+      titleId,
+      subtitle,
+      subtitleId,
+      overlayProps,
+      variant,
+      currentResponsiveVariant,
+      isKeyboardVisible,
+      availablePanelHeight,
+      onOverlayKeyDown,
+    ],
   )
 
   const content = (
@@ -1179,7 +1191,11 @@ function Panel({
       {variant === 'modal' && open ? <div className={classes.Backdrop} data-component="SelectPanel.Backdrop" /> : null}
     </>
   )
-  return composable ? <SelectPanelContext.Provider value={panelState}>{content}</SelectPanelContext.Provider> : content
+  return composable ? (
+    <SelectPanelContext.Provider value={{...panelState, forms, registerForm}}>{content}</SelectPanelContext.Provider>
+  ) : (
+    content
+  )
 }
 
 const SecondaryButton: React.FC<ButtonProps> = props => {

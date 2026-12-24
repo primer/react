@@ -2,6 +2,7 @@ import React from 'react'
 import {clsx} from 'clsx'
 import {SearchIcon} from '@primer/octicons-react'
 import {ActionList, type ActionListItemProps, type ActionListGroupProps, type ActionListProps} from '../ActionList'
+import actionListClasses from '../ActionList/ActionList.module.css'
 import {Button, type ButtonProps} from '../Button'
 import buttonClasses from '../Button/ButtonBase.module.css'
 import {Dialog} from '../Dialog/Dialog'
@@ -11,6 +12,8 @@ import {useOnOutsideClick} from '../hooks/useOnOutsideClick'
 import VisuallyHidden from '../_VisuallyHidden'
 import {useFormControlForwardedProps} from '../FormControl/_FormControlContext'
 import Heading from '../Heading'
+import {getAccessibleKeybindingHintString} from '../KeybindingHint'
+import {usePlatform} from '../KeybindingHint/platform'
 import TextInput, {type TextInputProps} from '../TextInput'
 import {useMergedRefs} from '../hooks/useMergedRefs'
 import {getListboxOptions, isListboxInputAvailable, useListboxFocus} from '../internal/hooks/useListboxFocus'
@@ -21,6 +24,7 @@ import {
   SelectPanelDialogContext,
   SelectPanelSelectionContext,
   useSelectPanelContext,
+  useSelectPanelFormRegistration,
   useSelectPanelSelection,
 } from './SelectPanelContext'
 import {useSelectPanel, type SelectPanelStateOptions, type SelectPanelValue} from './useSelectPanel'
@@ -33,11 +37,13 @@ export interface SelectPanelRootProps extends Omit<SelectPanelStateOptions, 'isI
 }
 
 export const SelectPanelRoot: React.FC<SelectPanelRootProps> = ({children, ...options}) => {
+  // Create shared state for this panel and keep the parent panel available for nested panels.
   const parent = React.useContext(SelectPanelContext)
   const state = useSelectPanel(options)
+  const {forms, registerForm} = useSelectPanelFormRegistration()
   return (
     <ParentPanelContext.Provider value={parent}>
-      <SelectPanelContext.Provider value={state}>
+      <SelectPanelContext.Provider value={{...state, forms, registerForm}}>
         <SelectPanelSelectionContext.Provider value={state}>
           <SelectPanelDialogContext.Provider value={false}>{children}</SelectPanelDialogContext.Provider>
         </SelectPanelSelectionContext.Provider>
@@ -133,6 +139,7 @@ export const SelectPanelTitle = React.forwardRef<HTMLElement, React.ComponentPro
     const {titleId, setLabelledBy} = useSelectPanelContext()
     const inDialog = React.useContext(SelectPanelDialogContext)
     const id = suppliedId ?? titleId
+    // Register the title so the panel and list can use it as their accessible name.
     const registerTitle = React.useCallback(
       (node: HTMLElement | null) => setLabelledBy(node ? id : undefined),
       [id, setLabelledBy],
@@ -201,6 +208,7 @@ export const SelectPanelSearchInput = React.forwardRef<HTMLInputElement, SelectP
           onKeyDown?.(event)
           if (event.defaultPrevented || event.nativeEvent.isComposing) return
           if (activeDescendant) {
+            // Keep focus in the search input while the list handles option navigation.
             state.collectionKeyDownRef.current?.(event)
             if (event.key === 'Enter') event.preventDefault()
             return
@@ -252,6 +260,7 @@ export const SelectPanelList = React.forwardRef<HTMLUListElement, React.Componen
         className={clsx(classes.List, className)}
         onMouseDown={event => {
           props.onMouseDown?.(event)
+          // Keep mouse selection from moving focus out of the search input.
           if (isListboxInputAvailable(input) && !event.defaultPrevented && event.target instanceof Element) {
             const option = event.target.closest('[role="option"]')
             if (option?.closest('[role="listbox"]') === event.currentTarget) {
@@ -341,6 +350,7 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
     const ref = useMergedRefs(itemRef, forwardedRef)
     const itemId = useId(props.id)
     const shortcutId = useId()
+    const platform = usePlatform()
     const [slots, childrenWithoutSlots] = useSlots(children, {
       description: ActionList.Description,
       trailingVisual: ActionList.TrailingVisual,
@@ -350,6 +360,9 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
     const unavailable = disabled || props.loading || Boolean(props.inactiveText)
     const hasActions = secondaryActions.length > 0
     const shortcutAvailable = !unavailable && secondaryActions.some(action => !action.disabled)
+    const shortcutText = shortcutAvailable
+      ? getAccessibleKeybindingHintString(`Shift+${platform === 'apple' ? 'Meta' : 'Control'}+U`, platform)
+      : undefined
     const closeActions = () => setActionsOpen(false)
     const activateAction = (action: SelectPanelItemAction) => {
       if (unavailable || action.disabled) return
@@ -385,14 +398,19 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
             ? {
                 'aria-describedby': [
                   props['aria-describedby'],
-                  slots.description?.props.variant === 'block' ? `${itemId}--block-description` : undefined,
+                  slots.description
+                    ? `${itemId}--${slots.description.props.variant === 'block' ? 'block' : 'inline'}-description`
+                    : undefined,
                   shortcutId,
                 ]
                   .filter(Boolean)
                   .join(' '),
+                'aria-keyshortcuts': [props['aria-keyshortcuts'], 'Meta+Shift+U Control+Shift+U']
+                  .filter(Boolean)
+                  .join(' '),
               }
             : {})}
-          aria-keyshortcuts={shortcutAvailable ? 'Meta+Shift+U Control+Shift+U' : undefined}
+          data-has-action-shortcut={shortcutAvailable || undefined}
           onClick={event => {
             if (unavailable) return
             onClick?.(event)
@@ -437,12 +455,19 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
           {slots.description}
           {shortcutAvailable ? (
             <VisuallyHidden id={shortcutId} aria-hidden="true">
-              Press Cmd/Ctrl+Shift+U for more actions.
+              {secondaryActions.length === 1
+                ? `Press ${shortcutText} to activate "${secondaryActions[0].label}".`
+                : `Press ${shortcutText} for more actions.`}
             </VisuallyHidden>
           ) : null}
           {hasActions ? (
-            <ActionList.TrailingVisual {...slots.trailingVisual?.props}>
-              {slots.trailingVisual?.props.children}
+            // The supplied visual owns the label ID; don't duplicate it on the grouping span.
+            <ActionList.TrailingVisual
+              {...(slots.trailingVisual ? {id: undefined} : {})}
+              className={classes.ItemTrailingVisual}
+              data-size={props.size}
+            >
+              {slots.trailingVisual}
               <span
                 className={classes.ItemActions}
                 aria-hidden="true"
@@ -457,13 +482,17 @@ export const SelectPanelItemBase = React.forwardRef<HTMLLIElement, SelectPanelIt
                   <span
                     key={index}
                     data-component="SelectPanel.Item.SecondaryAction"
-                    className={clsx(buttonClasses.ButtonBase, buttonClasses.IconButton)}
+                    className={clsx(
+                      buttonClasses.ButtonBase,
+                      buttonClasses.IconButton,
+                      actionListClasses.TrailingActionButton,
+                    )}
                     aria-hidden="true"
                     data-disabled={Boolean(unavailable || action.disabled) || undefined}
                     data-inactive={Boolean(unavailable || action.disabled) || undefined}
                     title={action.label}
                     data-variant="invisible"
-                    data-size="small"
+                    data-size="medium"
                     data-no-visuals="true"
                     onClick={() => activateAction(action)}
                   >
@@ -495,7 +524,24 @@ function SelectPanelItemActionDialog({
 }) {
   const dialogRef = React.useRef<HTMLDivElement>(null)
   const initialFocusRef = React.useRef<HTMLLIElement>(null)
+  const panel = React.useContext(SelectPanelContext)
+  const input = panel?.inputElement
+  const collectionElement = panel?.collectionElement
   const firstEnabledIndex = actions.findIndex(action => !action.disabled)
+  React.useEffect(() => {
+    const returnTarget = itemRef.current
+    const collection = collectionElement ?? returnTarget?.closest<HTMLElement>('[role="listbox"]')
+    return () => {
+      // Wait for row removal and the dialog's focus-trap cleanup before choosing a fallback.
+      queueMicrotask(() => {
+        if (!collection?.isConnected || returnTarget?.isConnected) return
+        if (collection.ownerDocument.activeElement !== collection.ownerDocument.body) return
+        const target =
+          input?.isConnected && isListboxInputAvailable(input) ? input : getListboxOptions(collection).at(0)
+        target?.focus()
+      })
+    }
+  }, [collectionElement, input, itemRef])
   useOnOutsideClick({
     containerRef: dialogRef,
     onClickOutside: event => {
@@ -533,9 +579,14 @@ function SelectPanelItemActionDialog({
   )
 }
 
-export const SelectPanelGroup: React.FC<ActionListGroupProps & {label: string}> = ({label, children, ...props}) => (
-  <ActionList.Group {...props}>
-    <ActionList.GroupHeading>{label}</ActionList.GroupHeading>
+export const SelectPanelGroup: React.FC<ActionListGroupProps & {label: string}> = ({
+  label,
+  children,
+  variant,
+  ...props
+}) => (
+  <ActionList.Group {...props} variant={variant}>
+    <ActionList.GroupHeading variant={variant}>{label}</ActionList.GroupHeading>
     {children}
   </ActionList.Group>
 )

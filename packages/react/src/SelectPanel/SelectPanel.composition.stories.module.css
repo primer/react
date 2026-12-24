@@ -12,6 +12,13 @@
   flex-direction: column;
 }
 
+.FormFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+  padding: var(--base-size-8) var(--base-size-16);
+}
+
 .Footer {
   align-items: center;
   justify-content: space-between;
