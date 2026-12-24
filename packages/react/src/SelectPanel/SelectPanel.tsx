@@ -1,8 +1,11 @@
 import {SearchIcon, TriangleDownIcon, XIcon, type IconProps} from '@primer/octicons-react'
-import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react'
-import type {AnchoredOverlayProps} from '../AnchoredOverlay'
-import {AnchoredOverlay} from '../AnchoredOverlay'
-import type {AnchoredOverlayWrapperAnchorProps} from '../AnchoredOverlay/AnchoredOverlay'
+import type React from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react'
+import {
+  InternalAnchoredOverlay,
+  type AnchoredOverlayProps,
+  type AnchoredOverlayWrapperAnchorProps,
+} from '../AnchoredOverlay/AnchoredOverlay'
 import type {FilteredActionListProps} from '../FilteredActionList'
 import {FilteredActionList} from '../FilteredActionList'
 import Heading from '../Heading'
@@ -257,6 +260,7 @@ function Panel({
   onFilterChange: externalOnFilterChange,
   items,
   footer,
+  inputRef: providedInputRef,
   textInputProps,
   overlayProps,
   loading,
@@ -325,7 +329,7 @@ function Panel({
   }
 
   const {dataLoadedOnce, isLoading} = loadingState
-  const [inputRef, setInputRef] = React.useState<React.RefObject<HTMLInputElement> | null>(null)
+  const inputRef = useProvidedRefOrCreate(providedInputRef)
   const [listContainerElement, setListContainerElement] = useState<HTMLElement | null>(null)
   const [needsNoItemsAnnouncement, setNeedsNoItemsAnnouncement] = useState<boolean>(false)
   const isNarrowScreenSize = useResponsiveValue({narrow: true, regular: false, wide: false}, false)
@@ -397,13 +401,6 @@ function Panel({
       }
     },
     [needsNoItemsAnnouncement],
-  )
-
-  const onInputRefChanged = useCallback(
-    (ref: React.RefObject<HTMLInputElement>) => {
-      setInputRef(ref)
-    },
-    [setInputRef],
   )
 
   const resetSort = useCallback(() => {
@@ -548,21 +545,6 @@ function Panel({
     // Only fire this effect if items have changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (inputRef?.current) {
-      const ref = inputRef.current
-
-      // We would normally expect AnchoredOverlay's focus trap to automatically focus the input,
-      // but for some reason the ref isn't populated until _after_ the panel is open, which is
-      // too late. So, we focus manually here.
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-      if (open) {
-        ref.focus()
-      }
-    }
-  }, [inputRef, open])
 
   // Manage loading announcements when loadingManagedExternally
   useEffect(() => {
@@ -850,8 +832,6 @@ function Panel({
     selectedOnSort,
   ])
 
-  const focusTrapSettings = useMemo(() => ({initialFocusRef: inputRef || undefined}), [inputRef])
-
   const extendedTextInputProps: Partial<TextInputProps> = useMemo(() => {
     return {
       className: classes.TextInput,
@@ -942,10 +922,7 @@ function Panel({
    */
   const showXCloseIcon = (onCancel !== undefined || !isMultiSelectVariant(selected)) && usingFullScreenOnNarrow
 
-  const currentResponsiveVariant = useResponsiveValue(
-    usingFullScreenOnNarrow ? {regular: 'anchored', narrow: 'fullscreen'} : undefined,
-    'anchored',
-  )
+  const currentResponsiveVariant = usingFullScreenOnNarrow && isNarrowScreenSize ? 'fullscreen' : 'anchored'
 
   const preventBubbling = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1009,7 +986,8 @@ function Panel({
 
   return (
     <>
-      <AnchoredOverlay
+      <InternalAnchoredOverlay
+        positionedByViewport={variant === 'modal' || currentResponsiveVariant === 'fullscreen'}
         renderAnchor={renderMenuAnchor}
         anchorRef={anchorRef}
         align={align}
@@ -1017,7 +995,7 @@ function Panel({
         onOpen={onOpen}
         onClose={onClose}
         overlayProps={mergedOverlayProps}
-        focusTrapSettings={focusTrapSettings}
+        focusTrapSettings={{initialFocusRef: inputRef}}
         focusZoneSettings={focusZoneSettings}
         height={height}
         width={width}
@@ -1028,12 +1006,7 @@ function Panel({
         displayCloseButton={showXCloseIcon}
         closeButtonProps={closeButtonProps}
         displayInViewport={displayInViewport}
-        // Modal variant is positioned manually so native CSS anchor positioning must not be used
-        // Other cssAnchorPositioningSettings (e.g. fallbackStrategy) may be passed in and are forwarded here
-        cssAnchorPositioningSettings={{
-          ...cssAnchorPositioningSettings,
-          disable: variant === 'modal' || cssAnchorPositioningSettings?.disable,
-        }}
+        cssAnchorPositioningSettings={cssAnchorPositioningSettings}
       >
         <div className={classes.Wrapper} data-variant={variant} data-component="SelectPanel">
           <div className={classes.Header} data-variant={currentResponsiveVariant} data-component="SelectPanel.Header">
@@ -1079,8 +1052,7 @@ function Panel({
             filterValue={filterValue}
             onFilterChange={onFilterChange}
             onListContainerRefChanged={onListContainerRefChanged}
-            // @ts-expect-error it needs a non nullable ref
-            onInputRefChanged={onInputRefChanged}
+            inputRef={inputRef}
             placeholderText={placeholderText}
             {...listProps}
             variant={listProps.groupMetadata?.length ? 'horizontal-inset' : 'inset'}
@@ -1180,7 +1152,7 @@ function Panel({
             </div>
           ) : null}
         </div>
-      </AnchoredOverlay>
+      </InternalAnchoredOverlay>
       {variant === 'modal' && open ? <div className={classes.Backdrop} data-component="SelectPanel.Backdrop" /> : null}
     </>
   )
