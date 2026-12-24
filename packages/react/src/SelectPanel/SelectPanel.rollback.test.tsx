@@ -4,8 +4,10 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {FeatureFlags} from '../FeatureFlags'
 import {getLiveRegion} from '../live-region/__tests__/test-helpers'
+import {implementsClassName} from '../utils/testing'
 import {SelectPanel} from './SelectPanel'
 import {SelectPanelMessage} from './SelectPanelMessage'
+import classes from './SelectPanel.module.css'
 
 describe.each([false, true])('configured SelectPanel rollback with adapter=%s', composable => {
   function withFlags(children: React.ReactNode) {
@@ -19,6 +21,22 @@ describe.each([false, true])('configured SelectPanel rollback with adapter=%s', 
   afterEach(() => {
     getLiveRegion().remove()
   })
+
+  implementsClassName(
+    props =>
+      withFlags(
+        <SelectPanel
+          open
+          onOpenChange={() => {}}
+          items={[{id: 'one', text: 'One'}]}
+          selected={[]}
+          onSelectedChange={() => {}}
+          onFilterChange={() => {}}
+          {...props}
+        />,
+      ),
+    classes.FilteredActionList,
+  )
 
   it('preserves legacy named-message markup without announcements in either flag state', () => {
     render(

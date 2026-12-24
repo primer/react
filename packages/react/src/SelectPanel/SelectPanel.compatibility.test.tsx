@@ -6,7 +6,9 @@ import axe from 'axe-core'
 import BaseStyles from '../BaseStyles'
 import {ThemeProvider} from '../ThemeProvider'
 import {FeatureFlags} from '../FeatureFlags'
+import {implementsClassName} from '../utils/testing'
 import {SelectPanel, type SelectPanelProps} from './SelectPanel'
+import classes from './SelectPanel.module.css'
 // eslint-disable-next-line import/no-namespace -- Include new configured stories in the compatibility matrix.
 import * as defaultStories from './SelectPanel.stories'
 // eslint-disable-next-line import/no-namespace
@@ -74,6 +76,22 @@ describe.each([1280, 390])('configured adapter at %ipx', width => {
 })
 
 describe('configured adapter boundaries', () => {
+  implementsClassName(
+    props =>
+      configured(
+        <SelectPanel
+          open
+          onOpenChange={() => {}}
+          items={[{id: 'one', text: 'One'}]}
+          selected={[]}
+          onSelectedChange={() => {}}
+          onFilterChange={() => {}}
+          {...props}
+        />,
+      ),
+    classes.FilteredActionList,
+  )
+
   it('honors validation and canceled submission for a form-associated footer button', async () => {
     const item = {id: 'one', text: 'One'}
     const onOpenChange = vi.fn()
