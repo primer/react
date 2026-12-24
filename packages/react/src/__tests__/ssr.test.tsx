@@ -7,6 +7,7 @@ import {renderToString} from 'react-dom/server'
 import Portal from '../Portal'
 import Breadcrumbs from '../Breadcrumbs'
 import {Dialog} from '../Dialog/Dialog'
+import {FilteredActionList, FilteredActionListLoadingTypes} from '../FilteredActionList'
 
 describe('server rendering', () => {
   it('has no DOM available', () => {
@@ -17,6 +18,16 @@ describe('server rendering', () => {
     // React's server renderer throws when it encounters a portal, so `Portal` must
     // render nothing, and must not create its host element, while server rendering.
     expect(renderToString(<Portal>portal content</Portal>)).toEqual('')
+  })
+
+  it.each([
+    ['Spinner', FilteredActionListLoadingTypes.bodySpinner],
+    ['Skeleton', FilteredActionListLoadingTypes.bodySkeleton],
+  ])('renders the FilteredActionList body %s', (name, loadingType) => {
+    const html = renderToString(
+      <FilteredActionList items={[]} onFilterChange={() => {}} loading loadingType={loadingType} />,
+    )
+    expect(html).toContain(`data-component="FilteredActionList.${name}"`)
   })
 
   it('renders the Breadcrumbs overflow menu without layout', () => {

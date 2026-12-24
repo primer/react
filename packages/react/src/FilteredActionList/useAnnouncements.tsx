@@ -80,7 +80,7 @@ export const useAnnouncements = (
 ) => {
   const usingRovingTabindex = focusManagement === 'roving-tabindex'
 
-  const liveRegion = document.querySelector('live-region')
+  const liveRegion = typeof document === 'undefined' ? null : document.querySelector('live-region')
 
   // Notify user of the number of items available
   const selectedItems = items.filter(item => item.selected).length
