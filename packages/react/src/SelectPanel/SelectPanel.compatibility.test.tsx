@@ -75,17 +75,21 @@ describe.each([1280, 390])('configured adapter at %ipx', width => {
 
 describe('configured adapter boundaries', () => {
   it('honors validation and canceled submission for a form-associated footer button', async () => {
+    const item = {id: 'one', text: 'One'}
     const onOpenChange = vi.fn()
+    const onSelectedChange = vi.fn()
     const onSubmit = vi.fn<React.FormEventHandler<HTMLFormElement>>(event => event.preventDefault())
     render(
       configured(
         <SelectPanel
           open
+          variant="modal"
           onOpenChange={onOpenChange}
-          items={[{id: 'one', text: 'One'}]}
-          selected={[]}
-          onSelectedChange={() => {}}
+          items={[item]}
+          selected={undefined}
+          onSelectedChange={onSelectedChange}
           onFilterChange={() => {}}
+          onCancel={() => {}}
           footer={
             <>
               <SelectPanel.Form id="configured-selection" onSubmit={onSubmit}>
@@ -97,21 +101,53 @@ describe('configured adapter boundaries', () => {
         />,
       ),
     )
+    await userEvent.click(page.getByRole('option', {name: 'One', exact: true}))
+    expect(onSelectedChange).not.toHaveBeenCalled()
     const save = page.getByRole('button', {name: 'Save', exact: true})
     await expect.element(save).toHaveAttribute('type', 'submit')
     await userEvent.click(save)
     expect(onSubmit).not.toHaveBeenCalled()
+    expect(onSelectedChange).not.toHaveBeenCalled()
     expect(onOpenChange).not.toHaveBeenCalled()
 
     await userEvent.fill(page.getByRole('textbox', {name: 'Selection name', exact: true}), 'Labels')
     await userEvent.click(save)
     expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSelectedChange).not.toHaveBeenCalled()
     expect(onOpenChange).not.toHaveBeenCalled()
 
     onSubmit.mockImplementation(() => {})
     await userEvent.click(save)
     expect(onSubmit).toHaveBeenCalledTimes(2)
+    expect(onSelectedChange).toHaveBeenCalledExactlyOnceWith(item)
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, 'selection')
+  })
+
+  it('calls the configured cancel callback without committing a pending single selection', async () => {
+    const onCancel = vi.fn()
+    const onOpenChange = vi.fn()
+    const onSelectedChange = vi.fn()
+    render(
+      configured(
+        <SelectPanel
+          open
+          variant="modal"
+          onOpenChange={onOpenChange}
+          items={[{id: 'one', text: 'One'}]}
+          selected={undefined}
+          onSelectedChange={onSelectedChange}
+          onFilterChange={() => {}}
+          onCancel={onCancel}
+          footer={<SelectPanel.CancelButton />}
+        />,
+      ),
+    )
+    await userEvent.click(page.getByRole('option', {name: 'One', exact: true}))
+    expect(onSelectedChange).not.toHaveBeenCalled()
+    await userEvent.click(page.getByRole('button', {name: 'Cancel', exact: true}))
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onSelectedChange).not.toHaveBeenCalled()
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, 'cancel')
   })
 
   it('uses the original configured renderer when the flag is omitted', async () => {

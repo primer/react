@@ -743,6 +743,12 @@ function Panel({
     if (isSingleSelectModal) return intermediateSelected ? [intermediateSelected] : []
     return Array.isArray(selected) ? selected : selected ? [selected] : []
   }, [selected, intermediateSelected, isSingleSelectModal])
+  const commitSelection = useCallback(() => {
+    if (isSingleSelectModal) {
+      const singleSelectOnChange = onSelectedChange as SelectPanelSingleSelection['onSelectedChange']
+      singleSelectOnChange(intermediateSelected)
+    }
+  }, [isSingleSelectModal, onSelectedChange, intermediateSelected])
   const panelState = useSelectPanel({
     open,
     onOpenChange: (nextOpen, reason) => {
@@ -758,6 +764,8 @@ function Panel({
     closeOnSelect: false,
     filterValue,
     onFilterChange,
+    onSubmit: commitSelection,
+    onCancel,
     onSelectedChange: nextSelected => {
       if (isMultiSelectVariant(selected)) {
         const onChange = onSelectedChange as SelectPanelMultiSelection['onSelectedChange']
@@ -1158,10 +1166,7 @@ function Panel({
                     size="medium"
                     data-component="SelectPanel.SaveButton"
                     onClick={() => {
-                      if (isSingleSelectModal) {
-                        const singleSelectOnChange = onSelectedChange as SelectPanelSingleSelection['onSelectedChange']
-                        singleSelectOnChange(intermediateSelected)
-                      }
+                      commitSelection()
                       onClose(variant === 'modal' ? 'selection' : 'click-outside')
                     }}
                   >
