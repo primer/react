@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
-import {page} from 'vitest/browser'
+import {page, userEvent} from 'vitest/browser'
 import Truncate from '../Truncate'
 import Link from '../Link'
 import {implementsClassName} from '../utils/testing'
@@ -22,6 +22,36 @@ describe('Truncate', () => {
   it('respects the inline prop', async () => {
     render(<Truncate inline title="a-long-branch-name" />)
     await expect.element(page.getByTitle('a-long-branch-name')).toHaveStyle('display: inline-block')
+  })
+
+  it('does not apply inline styles when the inline prop is false', async () => {
+    render(<Truncate inline={false} title="a-long-branch-name" />)
+    const truncate = page.getByTitle('a-long-branch-name')
+    await expect.element(truncate).toHaveStyle('display: block')
+    await expect.element(truncate).toHaveStyle('vertical-align: baseline')
+  })
+
+  it('expands on hover when the expandable prop is set', async () => {
+    render(
+      <Truncate expandable title="a-long-branch-name">
+        a-long-branch-name
+      </Truncate>,
+    )
+    const truncate = page.getByTitle('a-long-branch-name')
+    await userEvent.hover(truncate)
+    await expect.element(truncate).toHaveStyle('max-width: 10000px')
+  })
+
+  it('does not expand on hover when the expandable prop is false', async () => {
+    render(
+      <Truncate expandable={false} title="a-long-branch-name">
+        a-long-branch-name
+      </Truncate>,
+    )
+    const truncate = page.getByTitle('a-long-branch-name')
+    await userEvent.hover(truncate)
+    expect(truncate.element().matches(':hover')).toBe(true)
+    await expect.element(truncate).toHaveStyle('max-width: 125px')
   })
 
   it('passes the inline prop through to the `as` component', async () => {
