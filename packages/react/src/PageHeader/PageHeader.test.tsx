@@ -44,6 +44,28 @@ describe('PageHeader', () => {
     expect(ref.current).toBe(getByRole('heading', {name: 'Project'}))
   })
 
+  it('sets data-hidden to the boolean hidden value', () => {
+    const {container, rerender} = render(<PageHeader.Title hidden>Project</PageHeader.Title>)
+    const title = container.querySelector('[data-component="PH_Title"]')
+    expect(title).toHaveAttribute('data-hidden', 'true')
+
+    rerender(<PageHeader.Title hidden={false}>Project</PageHeader.Title>)
+    expect(title).toHaveAttribute('data-hidden', 'false')
+  })
+
+  it('omits data-hidden when hidden is a responsive value', () => {
+    const {container} = render(
+      <PageHeader>
+        <PageHeader.TitleArea>
+          <PageHeader.Title hidden={{narrow: true}}>Project</PageHeader.Title>
+        </PageHeader.TitleArea>
+      </PageHeader>,
+    )
+    const title = container.querySelector('[data-component="PH_Title"]')
+    expect(title).not.toHaveAttribute('data-hidden')
+    expect(title).toHaveAttribute('data-hidden-narrow', 'true')
+  })
+
   it('only warns about a title with tabIndex when it adds a Tab stop', () => {
     using warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
