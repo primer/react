@@ -144,6 +144,46 @@ describe('Select', () => {
     await expect.element(placeholderOption).toHaveAttribute('hidden')
   })
 
+  it('starts a required select on its placeholder and reports a missing value', async () => {
+    render(
+      <>
+        <label htmlFor="reqWithPlaceholder">Choice</label>
+        <Select id="reqWithPlaceholder" placeholder="Pick a choice" required>
+          <Select.Option value="one">Choice one</Select.Option>
+          <Select.Option value="two">Choice two</Select.Option>
+        </Select>
+      </>,
+    )
+
+    const select = page.getByLabelText('Choice')
+    const element = select.element() as HTMLSelectElement
+
+    expect(element.value).toBe('')
+    expect(element.validity.valueMissing).toBe(true)
+
+    await userEvent.selectOptions(select, 'two')
+
+    expect(element.value).toBe('two')
+    expect(element.validity.valueMissing).toBe(false)
+  })
+
+  it('starts a required select with a placeholder on its defaultValue', () => {
+    render(
+      <>
+        <label htmlFor="reqWithDefaultValue">Choice</label>
+        <Select id="reqWithDefaultValue" placeholder="Pick a choice" defaultValue="two" required>
+          <Select.Option value="one">Choice one</Select.Option>
+          <Select.Option value="two">Choice two</Select.Option>
+        </Select>
+      </>,
+    )
+
+    const element = page.getByLabelText('Choice').element() as HTMLSelectElement
+
+    expect(element.value).toBe('two')
+    expect(element.validity.valueMissing).toBe(false)
+  })
+
   it('renders a disabled select input', async () => {
     render(
       <>
