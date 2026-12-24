@@ -43,7 +43,7 @@ function LoadingSpinner({...props}): JSX.Element {
 
 function LoadingSkeleton({height, ...props}: {height: number}): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [rows, setRows] = useState(SKELETON_MIN_ROWS)
+  const [rows, setRows] = useState(() => Math.max(SKELETON_MIN_ROWS, Math.floor(height / SKELETON_ROW_HEIGHT)))
 
   // A taller body needs more rows. This runs before paint, and only a body that isn't full renders again.
   useIsomorphicLayoutEffect(() => {
