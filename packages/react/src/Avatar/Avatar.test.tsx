@@ -31,6 +31,21 @@ describe('Avatar', () => {
     await expect.element(avatar).toHaveAttribute('height', '40')
   })
 
+  it.each([
+    {width: 600, size: {regular: 32, wide: 48}, expected: 32},
+    {width: 1000, size: {narrow: 16, wide: 48}, expected: 16},
+    {width: 1500, size: {narrow: 16, regular: 32}, expected: 32},
+    {width: 1500, size: {regular: 32, wide: 48}, expected: 48},
+    {width: 1000, size: {wide: 48}, expected: 48},
+    {width: 1000, size: {}, expected: 20},
+  ])('resolves $size at $width pixels', async ({width, size, expected}) => {
+    await page.viewport(width, 600)
+    render(<Avatar size={size} src="primer.png" alt="Primer" square />)
+    const avatar = page.getByRole('img', {name: 'Primer'}).element()
+    expect(avatar.getBoundingClientRect()).toMatchObject({width: expected, height: expected})
+    expect(getComputedStyle(avatar).borderRadius).not.toBe('0px')
+  })
+
   it('passes through the src prop', async () => {
     render(<Avatar src="primer.png" alt="" data-testid="avatar" />)
     const avatar = page.getByTestId('avatar')
