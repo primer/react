@@ -104,6 +104,8 @@ export const ProgressBar = forwardRef<HTMLSpanElement, ProgressBarProps>(
       'aria-label': ariaLabel,
       'aria-valuenow': ariaValueNow,
       'aria-valuetext': ariaValueText,
+      'aria-labelledby': ariaLabelledBy,
+      'aria-describedby': ariaDescribedBy,
       className,
       inline,
       ...rest
@@ -118,6 +120,9 @@ export const ProgressBar = forwardRef<HTMLSpanElement, ProgressBarProps>(
     // booleans, null, and undefined
     const validChildren = React.Children.toArray(children).length
 
+    // Without children, these belong on the rendered Item, which has role="progressbar"
+    const labellingProps = {'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy}
+
     return (
       <span
         ref={forwardRef}
@@ -126,6 +131,7 @@ export const ProgressBar = forwardRef<HTMLSpanElement, ProgressBarProps>(
         data-progress-display={inline ? 'inline' : 'block'}
         data-progress-bar-size={barSize}
         {...rest}
+        {...(validChildren ? labellingProps : undefined)}
       >
         {validChildren ? (
           children
@@ -136,6 +142,7 @@ export const ProgressBar = forwardRef<HTMLSpanElement, ProgressBarProps>(
             aria-label={ariaLabel}
             aria-valuenow={ariaValueNow}
             aria-valuetext={ariaValueText}
+            {...labellingProps}
             bg={bg}
           />
         )}

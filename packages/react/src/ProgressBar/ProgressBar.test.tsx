@@ -60,6 +60,26 @@ describe('ProgressBar', () => {
     await expect.element(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '80 percent')
   })
 
+  it('passes `aria-labelledby` and `aria-describedby` down to the progress bar', async () => {
+    render(
+      <>
+        <span id="upload-name">Upload test.png</span>
+        <span id="upload-hint">About a minute left</span>
+        <ProgressBar
+          progress={80}
+          aria-labelledby="upload-name"
+          aria-describedby="upload-hint"
+          data-testid="progress-container"
+        />
+      </>,
+    )
+    const progressbar = page.getByRole('progressbar')
+    await expect.element(progressbar).toHaveAccessibleName('Upload test.png')
+    await expect.element(progressbar).toHaveAccessibleDescription('About a minute left')
+    await expect.element(page.getByTestId('progress-container')).not.toHaveAttribute('aria-labelledby')
+    await expect.element(page.getByTestId('progress-container')).not.toHaveAttribute('aria-describedby')
+  })
+
   it('does not pass the `aria-label` down to the progress bar if there are multiple items', async () => {
     render(
       <ProgressBar aria-label="Upload test.png">
@@ -67,6 +87,19 @@ describe('ProgressBar', () => {
       </ProgressBar>,
     )
     await expect.element(page.getByRole('progressbar')).not.toHaveAttribute('aria-label')
+  })
+
+  it('keeps `aria-labelledby` and `aria-describedby` on the container if there are multiple items', async () => {
+    render(
+      <ProgressBar aria-labelledby="upload-name" aria-describedby="upload-hint" data-testid="progress-container">
+        <ProgressBar.Item progress={80} />
+      </ProgressBar>,
+    )
+    const container = page.getByTestId('progress-container')
+    await expect.element(container).toHaveAttribute('aria-labelledby', 'upload-name')
+    await expect.element(container).toHaveAttribute('aria-describedby', 'upload-hint')
+    await expect.element(page.getByRole('progressbar')).not.toHaveAttribute('aria-labelledby')
+    await expect.element(page.getByRole('progressbar')).not.toHaveAttribute('aria-describedby')
   })
 
   it('passes aria attributes to the progress bar item', async () => {
