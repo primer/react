@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
 import AvatarStack from '.'
+import Avatar from '../Avatar'
+import Link from '../Link'
 import {implementsClassName} from '../utils/testing'
 import classes from './AvatarStack.module.css'
 
@@ -64,6 +66,40 @@ describe('AvatarStack', () => {
       await expect.poll(() => (root ? getComputedStyle(root).minWidth : null)).toBe(minimumWidth)
     },
   )
+
+  it.each([
+    {stackSize: 48, avatarSize: undefined, shape: 'circle', radius: '50%'},
+    {stackSize: undefined, avatarSize: 48, shape: 'circle', radius: '50%'},
+    {stackSize: 48, avatarSize: 48, shape: 'square', radius: '6px'},
+  ] as const)(
+    'sizes a linked avatar with stack size $stackSize and avatar size $avatarSize ($shape)',
+    ({stackSize, avatarSize, shape, radius}) => {
+      const {getByRole} = render(
+        <AvatarStack size={stackSize} shape={shape}>
+          <Link href="/primer">
+            <Avatar alt="Primer" src="/avatar.png" size={avatarSize} />
+          </Link>
+        </AvatarStack>,
+      )
+      const link = getByRole('link', {name: 'Primer'})
+      const avatar = getByRole('img', {name: 'Primer'})
+      expect(link.getBoundingClientRect()).toMatchObject({width: 48, height: 48})
+      expect(avatar.getBoundingClientRect()).toMatchObject({width: 48, height: 48})
+      expect(getComputedStyle(avatar).borderRadius).toBe(radius)
+    },
+  )
+
+  it('uses the smallest size across linked and unwrapped avatars', () => {
+    const {getByRole} = render(
+      <AvatarStack>
+        <Link href="/primer">
+          <Avatar alt="Primer" src="/avatar.png" size={48} />
+        </Link>
+        <Avatar alt="GitHub" src="/github.png" size={32} />
+      </AvatarStack>,
+    )
+    expect(getByRole('img', {name: 'Primer'}).getBoundingClientRect()).toMatchObject({width: 32, height: 32})
+  })
 
   it('respects alignRight props', async () => {
     const {container} = render(rightAvatarComp)

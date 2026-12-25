@@ -1,6 +1,7 @@
 import {clsx} from 'clsx'
 import React, {useEffect, useRef, useState} from 'react'
 import type {AvatarProps} from '../Avatar/Avatar'
+import {AvatarStackShapeContext} from './AvatarStackContext'
 import {DEFAULT_AVATAR_SIZE} from '../Avatar/Avatar'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {isResponsiveValue} from '../hooks/useResponsiveValue'
@@ -8,12 +9,15 @@ import type {WidthOnlyViewportRangeKeys} from '../utils/types/ViewportRangeKeys'
 import classes from './AvatarStack.module.css'
 import {hasInteractiveNodes} from '../internal/utils/hasInteractiveNodes'
 
-const transformChildren = (children: React.ReactNode, shape: AvatarStackProps['shape']) => {
+const getChildSize = (child: React.ReactNode): AvatarProps['size'] => {
+  if (!React.isValidElement<AvatarProps>(child)) return undefined
+  return child.props.size ?? getChildSize(child.props.children) ?? DEFAULT_AVATAR_SIZE
+}
+
+const transformChildren = (children: React.ReactNode) => {
   return React.Children.map(children, child => {
     if (!React.isValidElement(child)) return child
     return React.cloneElement(child, {
-      ...child.props,
-      square: (shape === 'square' ? true : undefined) || child.props.square,
       className: clsx(child.props.className, 'pc-AvatarItem', classes.AvatarItem),
     })
   })
@@ -106,19 +110,19 @@ const AvatarStack = ({
 
     return React.Children.toArray(children).reduce<Record<WidthOnlyViewportRangeKeys, number>>(
       (acc, child) => {
-        // if child is not an Avatar, return the default avatar sizes from the accumulator
-        if (!React.isValidElement<AvatarProps>(child)) return acc
+        const childSize = getChildSize(child)
+        if (childSize === undefined) return acc
 
         for (const responsiveKey of Object.keys(avatarSizeMap)) {
           // if the child has responsive `size` prop values, push the value to the appropriate viewport property in the avatarSizeMap
-          if (isResponsiveValue(child.props.size)) {
+          if (isResponsiveValue(childSize)) {
             avatarSizeMap[responsiveKey as WidthOnlyViewportRangeKeys].push(
-              child.props.size[responsiveKey as WidthOnlyViewportRangeKeys] || DEFAULT_AVATAR_SIZE,
+              childSize[responsiveKey as WidthOnlyViewportRangeKeys] || DEFAULT_AVATAR_SIZE,
             )
           }
-          // otherwise, the size is a number (or undefined), so push the value to all viewport properties in the avatarSizeMap
+          // Otherwise, use the same size for all viewport ranges.
           else {
-            avatarSizeMap[responsiveKey as WidthOnlyViewportRangeKeys].push(child.props.size || DEFAULT_AVATAR_SIZE)
+            avatarSizeMap[responsiveKey as WidthOnlyViewportRangeKeys].push(childSize)
           }
 
           // set the smallest size in each viewport property as the value for that viewport property in the accumulator
@@ -208,8 +212,7 @@ const AvatarStack = ({
         hasInteractiveChildren={hasInteractiveChildren}
         stackContainer={stackContainer}
       >
-        {' '}
-        {transformChildren(children, shape)}
+        <AvatarStackShapeContext.Provider value={shape}>{transformChildren(children)}</AvatarStackShapeContext.Provider>
       </AvatarStackBody>
     </span>
   )
