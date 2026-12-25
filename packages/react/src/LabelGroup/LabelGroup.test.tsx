@@ -189,6 +189,29 @@ describe('LabelGroup', () => {
     await expect.element(page.getByRole('button', {name: 'Show +2 more', exact: true})).toHaveFocus()
   })
 
+  it('should focus the first newly visible label in its own group when several groups are on the page', async () => {
+    render(
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount={3} overflowStyle="inline">
+          <a href="#one">One</a>
+          <a href="#two">Two</a>
+          <a href="#three">Three</a>
+          <a href="#four">Four</a>
+        </LabelGroup>
+        <LabelGroup visibleChildCount={2} overflowStyle="inline">
+          <a href="#five">Five</a>
+          <a href="#six">Six</a>
+          <a href="#seven">Seven</a>
+          <a href="#eight">Eight</a>
+        </LabelGroup>
+      </ThemeAndStyleContainer>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Show +2 more', exact: true}))
+
+    await expect.element(page.getByRole('link', {name: 'Seven', exact: true})).toHaveFocus()
+  })
+
   describe('should render as ul by default', () => {
     it('without truncation', async () => {
       render(

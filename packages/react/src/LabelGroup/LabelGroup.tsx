@@ -282,7 +282,10 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
     if (overflowStyle === 'overlay') {
       return
     }
-    const firstHiddenChildDOM = document.querySelector<HTMLElement>(`[data-index="${firstHiddenIndexRef.current}"]`)
+    // Scope the lookup to this group, since other groups on the page use the same `data-index` values.
+    const firstHiddenChildDOM = containerRef.current?.querySelector<HTMLElement>(
+      `:scope > [data-index="${firstHiddenIndexRef.current}"]`,
+    )
     const focusableChild = firstHiddenChildDOM ? getFocusableChild(firstHiddenChildDOM) : null
 
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
