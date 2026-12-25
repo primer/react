@@ -1,5 +1,6 @@
 import {clsx} from 'clsx'
 import React from 'react'
+import {AvatarStackShapeContext} from '../AvatarStack/AvatarStackContext'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import classes from './Avatar.module.css'
@@ -46,6 +47,8 @@ const Avatar = React.forwardRef<HTMLImageElement, AvatarProps>(function Avatar(
     cssSizeVars['--avatarSize-regular'] = `${size}px`
   }
 
+  const stackShape = React.useContext(AvatarStackShapeContext)
+
   return (
     <img
       data-component="Avatar"
@@ -53,7 +56,7 @@ const Avatar = React.forwardRef<HTMLImageElement, AvatarProps>(function Avatar(
       ref={ref}
       alt={alt}
       data-responsive={isResponsive ? '' : undefined}
-      data-square={square ? '' : undefined}
+      data-square={square || stackShape === 'square' ? '' : undefined}
       width={isResponsive ? undefined : size}
       height={isResponsive ? undefined : size}
       style={
