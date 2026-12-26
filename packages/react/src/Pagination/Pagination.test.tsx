@@ -29,6 +29,19 @@ describe('Pagination', () => {
     expect(container.querySelectorAll('a').length).toEqual(10)
   })
 
+  it.each(['ltr', 'rtl'] as const)('keeps the same gap between all items in %s', dir => {
+    const {container} = HTMLRender(
+      <div dir={dir}>
+        <Pagination pageCount={5} currentPage={2} />
+      </div>,
+    )
+    const items = Array.from(container.querySelectorAll(`.${classes.Page}`), item => item.getBoundingClientRect()).sort(
+      (a, b) => a.left - b.left,
+    )
+    const gaps = items.slice(1).map((item, index) => Math.round(item.left - items[index].right))
+    expect(gaps).toEqual([4, 4, 4, 4, 4, 4])
+  })
+
   describe('data-component attributes', () => {
     it('renders Pagination with data-component attribute', () => {
       const {container} = HTMLRender(<Pagination pageCount={5} currentPage={1} />)
