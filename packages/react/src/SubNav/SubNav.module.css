@@ -65,5 +65,9 @@
     background-color: var(--bgColor-accent-emphasis);
     /* stylelint-disable-next-line primer/colors */
     border-color: var(--bgColor-accent-emphasis);
+
+    @media (forced-colors: active) {
+      text-decoration: underline;
+    }
   }
 }
