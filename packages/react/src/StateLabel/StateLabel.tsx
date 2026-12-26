@@ -41,10 +41,7 @@ const octiconMap = {
   archived: ArchiveIcon,
 }
 
-const labelMap: Record<
-  keyof typeof octiconMap,
-  'Issue' | 'Issue, not planned' | 'Pull request' | 'Alert' | 'Archived' | ''
-> = {
+const labelMap: Record<keyof typeof octiconMap, 'Issue' | 'Issue, not planned' | 'Pull request' | 'Alert' | ''> = {
   issueOpened: 'Issue',
   pullOpened: 'Pull request',
   issueClosed: 'Issue',
@@ -59,7 +56,7 @@ const labelMap: Record<
   alertFixed: 'Alert',
   alertDismissed: 'Alert',
   alertClosed: 'Alert',
-  archived: 'Archived',
+  archived: '',
   open: '',
   closed: '',
 }
