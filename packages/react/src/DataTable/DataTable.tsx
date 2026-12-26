@@ -1,6 +1,16 @@
-import {useEffect, useId, useRef, type ReactElement, type ReactNode, type RefObject} from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useInsertionEffect,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import type {Column} from './column'
-import {useTable} from './useTable'
+import {useTable, type Cell} from './useTable'
 import type {SortDirection} from './sorting'
 import type {DataTableData, DataTableRowGroup, DataTableRowId, UniqueRow} from './row'
 import type {IsAny, ObjectPaths} from './utils'
@@ -72,7 +82,9 @@ type DataTableBaseProps<Data extends UniqueRow> = {
 
   /**
    * Provide the columns for the table and the fields in `data` to which they
-   * correspond
+   * correspond. Keep the same array between renders, for example with
+   * `useMemo`, so that only the rows that change render again. Create a new
+   * array when a value that `renderCell` reads from outside the row changes
    */
   columns: Array<Column<Data>>
 
@@ -207,7 +219,8 @@ type DataTableBaseProps<Data extends UniqueRow> = {
 export type DataTableProps<Data extends UniqueRow> = DataTableBaseProps<Data> & {
   /**
    * Provide rows, row groups, or a mixture of both to render in the table, in
-   * display order.
+   * display order. Keep the same array and row objects between renders, and
+   * replace a row object instead of mutating it when its data changes.
    */
   data: DataTableData<Data>
 }
@@ -224,7 +237,8 @@ type DataFromInput<Input extends DataTableData<UniqueRow>> =
 type InferredDataTableProps<Input extends DataTableData<UniqueRow>> = DataTableBaseProps<DataFromInput<Input>> & {
   /**
    * Provide rows, row groups, or a mixture of both to render in the table, in
-   * display order.
+   * display order. Keep the same array and row objects between renders, and
+   * replace a row object instead of mutating it when its data changes.
    */
   data: Input & DataTableData<DataFromInput<Input>>
 }
@@ -281,7 +295,7 @@ function DataTableImplementation<Data extends UniqueRow>({
     defaultExpandedGroups,
     onExpandedGroupsChange,
   })
-  const {headers, bodies, actions, selection, gridTemplateColumns} = table
+  const {headers, bodies, actions, selection, gridTemplateColumns, getCells} = table
   const hasBulkActions = Boolean(rowSelection && renderBulkActions)
   const bulkActionsActive = hasBulkActions && selection.selectedCount > 0
   const renderedBulkActions = bulkActionsActive
@@ -292,32 +306,31 @@ function DataTableImplementation<Data extends UniqueRow>({
       })
     : null
 
+  // Rows are memoized, so they need a handler that stays the same between renders.
+  // An insertion effect updates it before any layout effect or event can use it, and
+  // does not warn during server rendering
+  const toggleRowSelectionRef = useRef(actions.toggleRowSelection)
+  useInsertionEffect(() => {
+    toggleRowSelectionRef.current = actions.toggleRowSelection
+  })
+  const onToggleRowSelection = useCallback((rowId: DataTableRowId) => {
+    toggleRowSelectionRef.current(rowId)
+  }, [])
+
   const renderRow = (row: (typeof bodies)[number]['rows'][number]) => (
-    <TableRow key={`${typeof row.selectionId}:${row.selectionId}`}>
-      {rowSelection ? (
-        <TableRowSelection
-          selected={row.selected}
-          disabled={!row.selectable}
-          headers={selection.headerId}
-          aria-label={row.selectionLabelledBy ? undefined : `Select row ${row.selectionId}`}
-          aria-labelledby={row.selectionLabelledBy}
-          onToggleSelect={() => {
-            actions.toggleRowSelection(row)
-          }}
-        />
-      ) : null}
-      {row.getCells().map(cell => (
-        <TableCell
-          key={cell.id}
-          id={cell.domId}
-          scope={cell.rowHeader ? 'row' : undefined}
-          align={cell.column.align}
-          headers={cell.headers}
-        >
-          {cell.column.renderCell ? cell.column.renderCell(row.getValue()) : (cell.getValue() as ReactNode)}
-        </TableCell>
-      ))}
-    </TableRow>
+    <DataTableRow
+      key={`${typeof row.selectionId}:${row.selectionId}`}
+      data={row.getValue()}
+      rowId={row.selectionId}
+      rowIndex={row.index}
+      getCells={getCells}
+      rowSelection={rowSelection}
+      selected={row.selected}
+      selectable={row.selectable}
+      selectionHeaderId={selection.headerId}
+      selectionLabelledBy={row.selectionLabelledBy}
+      onToggleSelect={onToggleRowSelection}
+    />
   )
 
   const selectedCountForAnnouncement = rowSelection ? selection.selectedCount : null
@@ -490,6 +503,80 @@ function DataTableImplementation<Data extends UniqueRow>({
     </Table>
   )
 }
+
+interface DataTableCellContentProps<Data extends UniqueRow> {
+  column: Column<Data>
+  data: Data
+}
+
+function DataTableCellContentImplementation<Data extends UniqueRow>({column, data}: DataTableCellContentProps<Data>) {
+  return <>{column.renderCell?.(data)}</>
+}
+
+// Hooks called by `renderCell` belong to this component, so the row can skip it
+const DataTableCellContent = memo(DataTableCellContentImplementation) as typeof DataTableCellContentImplementation
+
+interface DataTableRowProps<Data extends UniqueRow> {
+  data: Data
+  rowId: DataTableRowId
+  rowIndex: number
+  getCells: (row: Data, rowId: DataTableRowId, rowIndex: number) => Array<Cell<Data>>
+  rowSelection: boolean
+  selected: boolean
+  selectable: boolean
+  selectionHeaderId: string
+  selectionLabelledBy: string | undefined
+  onToggleSelect: (rowId: DataTableRowId) => void
+}
+
+function DataTableRowImplementation<Data extends UniqueRow>({
+  data,
+  rowId,
+  rowIndex,
+  getCells,
+  rowSelection,
+  selected,
+  selectable,
+  selectionHeaderId,
+  selectionLabelledBy,
+  onToggleSelect,
+}: DataTableRowProps<Data>) {
+  return (
+    <TableRow>
+      {rowSelection ? (
+        <TableRowSelection
+          selected={selected}
+          disabled={!selectable}
+          headers={selectionHeaderId}
+          aria-label={selectionLabelledBy ? undefined : `Select row ${rowId}`}
+          aria-labelledby={selectionLabelledBy}
+          onToggleSelect={() => {
+            onToggleSelect(rowId)
+          }}
+        />
+      ) : null}
+      {getCells(data, rowId, rowIndex).map(cell => (
+        <TableCell
+          key={cell.id}
+          id={cell.domId}
+          scope={cell.rowHeader ? 'row' : undefined}
+          align={cell.column.align}
+          headers={cell.headers}
+        >
+          {cell.column.renderCell ? (
+            <DataTableCellContent column={cell.column} data={data} />
+          ) : (
+            (cell.getValue() as ReactNode)
+          )}
+        </TableCell>
+      ))}
+    </TableRow>
+  )
+}
+
+// Every prop is a primitive or keeps its identity between renders, so selecting
+// one row does not render the others
+const DataTableRow = memo(DataTableRowImplementation) as typeof DataTableRowImplementation
 
 const DataTable = DataTableImplementation as DataTableComponent
 

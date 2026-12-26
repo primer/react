@@ -969,3 +969,121 @@ describe('DataTable selection announcements', () => {
     expect(announce.mock.calls.map(([message]) => message)).toEqual(['2 selected', '0 selected'])
   })
 })
+
+describe('DataTable row rendering', () => {
+  function createTable() {
+    const renderCell = vi.fn((row: Row) => row.name)
+    const rows: Array<Row> = Array.from({length: 20}, (_, index) => ({id: index, name: `Row ${index}`}))
+    const memoColumns: Array<Column<Row>> = [
+      {header: 'Name', field: 'name', rowHeader: true, renderCell},
+      {header: 'Id', field: 'id', renderCell},
+    ]
+    // The ids of the rows that rendered a cell since the last call
+    const takeRenderedRows = () => {
+      const ids = new Set(renderCell.mock.calls.map(([row]) => row.id))
+      renderCell.mockClear()
+      return ids
+    }
+    return {rows, memoColumns, takeRenderedRows}
+  }
+
+  it('does not render custom cells again when a row is toggled', async () => {
+    const {rows, memoColumns, takeRenderedRows} = createTable()
+    const onSelectionChange = vi.fn()
+    render(<DataTable data={rows} columns={memoColumns} rowSelection onSelectionChange={onSelectionChange} />)
+    expect(takeRenderedRows().size).toBe(rows.length)
+
+    await browserUserEvent.click(page.getByRole('checkbox', {name: 'Select Row 3', exact: true}))
+    expect(takeRenderedRows()).toEqual(new Set())
+
+    // Rows that did not render again still toggle on top of the latest selection
+    await browserUserEvent.click(page.getByRole('checkbox', {name: 'Select Row 7', exact: true}))
+    expect(takeRenderedRows()).toEqual(new Set())
+    expect(onSelectionChange).toHaveBeenLastCalledWith({selectedRows: new Set([3, 7])})
+  })
+
+  it('does not render custom cells again in a controlled table with groups', async () => {
+    const {rows, memoColumns, takeRenderedRows} = createTable()
+    const groupedRows: DataTableData<Row> = [
+      {groupId: 'first', label: 'First', rows: rows.slice(0, 10)},
+      {groupId: 'second', label: 'Second', rows: rows.slice(10)},
+    ]
+    function ControlledTable() {
+      const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<string | number>>(() => new Set())
+      return (
+        <DataTable
+          data={groupedRows}
+          columns={memoColumns}
+          rowSelection
+          selectedRows={selectedRows}
+          onSelectionChange={selection => setSelectedRows(selection.selectedRows)}
+        />
+      )
+    }
+    render(<ControlledTable />)
+    takeRenderedRows()
+
+    await browserUserEvent.click(page.getByRole('checkbox', {name: 'Select Row 3', exact: true}))
+    expect(takeRenderedRows()).toEqual(new Set())
+    await browserUserEvent.click(page.getByRole('checkbox', {name: 'Select Row 12', exact: true}))
+    expect(takeRenderedRows()).toEqual(new Set())
+    await expect.element(page.getByRole('checkbox', {name: 'Select Row 3', exact: true})).toBeChecked()
+    await expect.element(page.getByRole('checkbox', {name: 'Select Row 12', exact: true})).toBeChecked()
+  })
+
+  it('toggles a row on top of a selection that was just committed', () => {
+    const {rows, memoColumns} = createTable()
+    const onSelectionChange = vi.fn()
+    function ControlledTable({selectedRows}: {selectedRows: ReadonlySet<string | number>}) {
+      React.useLayoutEffect(() => {
+        if (selectedRows.size > 0) {
+          screen.getByRole('checkbox', {name: 'Select Row 3'}).click()
+        }
+      }, [selectedRows])
+      return (
+        <DataTable
+          data={rows}
+          columns={memoColumns}
+          rowSelection
+          selectedRows={selectedRows}
+          onSelectionChange={onSelectionChange}
+        />
+      )
+    }
+    const {rerender} = render(<ControlledTable selectedRows={new Set()} />)
+    rerender(<ControlledTable selectedRows={new Set([1, 2])} />)
+    expect(onSelectionChange).toHaveBeenLastCalledWith({selectedRows: new Set([1, 2, 3])})
+  })
+
+  it('supports hooks in renderCell when a row is toggled', async () => {
+    const {rows} = createTable()
+    const useLabel = (row: Row) => React.useState(row.name)[0]
+    const hookColumns: Array<Column<Row>> = [{header: 'Name', field: 'name', rowHeader: true, renderCell: useLabel}]
+    render(<DataTable data={rows} columns={hookColumns} rowSelection />)
+
+    const checkbox = page.getByRole('checkbox', {name: 'Select Row 3', exact: true})
+    await browserUserEvent.click(checkbox)
+    await expect.element(checkbox).toBeChecked()
+  })
+
+  it('renders a row again when its data is replaced', () => {
+    const {rows, memoColumns, takeRenderedRows} = createTable()
+    const {rerender} = render(<DataTable data={rows} columns={memoColumns} rowSelection />)
+    takeRenderedRows()
+
+    const nextRows = rows.map(row => (row.id === 5 ? {...row, name: 'Renamed'} : row))
+    rerender(<DataTable data={nextRows} columns={memoColumns} rowSelection />)
+    expect(takeRenderedRows()).toEqual(new Set([5]))
+    expect(screen.getByRole('rowheader', {name: 'Renamed'})).toBeInTheDocument()
+  })
+
+  it('renders every row again when the columns change', () => {
+    const {rows} = createTable()
+    const getColumns = (suffix: string): Array<Column<Row>> => [
+      {header: 'Name', field: 'name', rowHeader: true, renderCell: row => `${row.name} ${suffix}`},
+    ]
+    const {rerender} = render(<DataTable data={rows} columns={getColumns('before')} rowSelection />)
+    rerender(<DataTable data={rows} columns={getColumns('after')} rowSelection />)
+    expect(screen.getAllByRole('rowheader', {name: /after$/})).toHaveLength(rows.length)
+  })
+})
