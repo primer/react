@@ -1,13 +1,39 @@
 import {describe, expect, it} from 'vitest'
 import SubNav from '.'
 import {render as HTMLRender} from '@testing-library/react'
-import {page} from 'vitest/browser'
+import {cdp, page} from 'vitest/browser'
 import {implementsClassName} from '../utils/testing'
 import classes from './SubNav.module.css'
 
 describe('SubNav', () => {
   implementsClassName(SubNav, classes.SubNav)
   implementsClassName(SubNav.Links, classes.Links)
+
+  it('underlines only the current link in forced colors', async () => {
+    HTMLRender(
+      <SubNav>
+        <SubNav.Links>
+          <SubNav.Link href="#home" selected>
+            Home
+          </SubNav.Link>
+          <SubNav.Link href="#support">Support</SubNav.Link>
+        </SubNav.Links>
+      </SubNav>,
+    )
+
+    const home = page.getByRole('link', {name: 'Home'}).element()
+    const support = page.getByRole('link', {name: 'Support'}).element()
+    expect(getComputedStyle(home).textDecorationLine).toBe('none')
+
+    const session = cdp()
+    try {
+      await session.send('Emulation.setEmulatedMedia', {features: [{name: 'forced-colors', value: 'active'}]})
+      expect(getComputedStyle(home).textDecorationLine).toBe('underline')
+      expect(getComputedStyle(support).textDecorationLine).toBe('none')
+    } finally {
+      await session.send('Emulation.setEmulatedMedia', {features: []})
+    }
+  })
 
   it('renders data-component attributes', async () => {
     HTMLRender(
