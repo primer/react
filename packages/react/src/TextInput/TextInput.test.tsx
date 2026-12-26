@@ -3,6 +3,7 @@ import {page, userEvent} from 'vitest/browser'
 import {render, act} from '@testing-library/react'
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import React, {createRef} from 'react'
+import FormControl from '../FormControl'
 import TextInput from '../TextInput'
 import {implementsClassName} from '../utils/testing'
 import {SCREEN_READER_DELAY} from '../utils/character-counter'
@@ -408,6 +409,37 @@ describe('TextInput', () => {
         .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
         .toHaveTextContent('5 characters remaining')
       await expect.element(input).not.toHaveAttribute('aria-invalid', 'true')
+    })
+
+    it('includes the over-limit count in the accessible description', async () => {
+      const renderField = (value: string) => (
+        <FormControl>
+          <FormControl.Label>Name</FormControl.Label>
+          <TextInput characterLimit={10} value={value} onChange={() => {}} />
+          <FormControl.Caption>Keep it concise</FormControl.Caption>
+        </FormControl>
+      )
+      const {rerender} = render(renderField('Hello World!'))
+      const input = page.getByRole('textbox', {name: 'Name'})
+
+      await expect
+        .element(input)
+        .toHaveAccessibleDescription('You can enter up to 10 characters Keep it concise 2 characters over')
+
+      rerender(renderField('Hello'))
+      await expect.element(input).toHaveAccessibleDescription('You can enter up to 10 characters Keep it concise')
+    })
+
+    it('updates the accessible description when typing over the limit', async () => {
+      render(<TextInput characterLimit={5} />)
+      const input = page.getByRole('textbox')
+
+      await userEvent.type(input, 'Hello World')
+      await expect.element(input).toHaveAccessibleDescription('You can enter up to 5 characters 6 characters over')
+
+      await userEvent.clear(input)
+      await userEvent.type(input, 'Hello')
+      await expect.element(input).toHaveAccessibleDescription('You can enter up to 5 characters')
     })
 
     it('should have aria-describedby pointing to static message', async () => {
