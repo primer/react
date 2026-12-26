@@ -132,7 +132,7 @@
 
 /* Remove button styling */
 .IssueLabel:where([data-has-remove-button='true']) {
-  padding-right: 0;
+  padding-inline-end: 0;
 }
 
 .RemoveButton:where([data-has-multiple-action-targets='true']) {
