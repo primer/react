@@ -1,24 +1,9 @@
 import React from 'react'
 import {ChevronLeftIcon, ChevronRightIcon} from '@primer/octicons-react'
-import {buildComponentData, buildPaginationModel, type PageDataProps} from './model'
+import {buildComponentData, buildPaginationModel, getHiddenPageRanges, type PageDataProps} from './model'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
-import {viewportRanges} from '../hooks/useResponsiveValue'
 import {clsx} from 'clsx'
 import classes from './Pagination.module.css'
-
-const getViewportRangesToHidePages = (showPages: PaginationProps['showPages']) => {
-  if (showPages && typeof showPages !== 'boolean') {
-    return Object.keys(showPages).filter(key => !showPages[key as keyof typeof viewportRanges]) as Array<
-      keyof typeof viewportRanges
-    >
-  }
-
-  if (showPages) {
-    return []
-  } else {
-    return Object.keys(viewportRanges) as Array<keyof typeof viewportRanges>
-  }
-}
 
 export type PageProps = {
   /* Unique key for the page number */
@@ -167,10 +152,7 @@ function Pagination({
       data-component="Pagination"
       {...rest}
     >
-      <div
-        className={classes.TablePaginationSteps}
-        data-hidden-viewport-ranges={getViewportRangesToHidePages(showPages).join(' ')}
-      >
+      <div className={classes.TablePaginationSteps} data-hidden-viewport-ranges={getHiddenPageRanges(showPages)}>
         {pageElements}
       </div>
     </nav>
