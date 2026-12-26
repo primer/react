@@ -6,7 +6,7 @@
   border-style: solid;
 }
 
-.Token:where([data-interactive='true']):hover {
+.Token:where([data-cursor-is-interactive='true']):hover {
   color: var(--fgColor-default);
   background-color: var(--bgColor-neutral-muted);
   box-shadow: var(--shadow-resting-medium);
