@@ -21,6 +21,7 @@ import {
   type CustomWidthOptions,
 } from './usePaneWidth'
 import {DragHandle} from './DragHandle'
+import {isRtl} from './paneUtils'
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const SPACING_MAP = {
@@ -280,11 +281,12 @@ const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
           }}
           onDrag={(value, isKeyboard) => {
             const maxWidth = isKeyboard ? getMaxPaneWidth() : dragMaxWidthRef.current
+            const isOnRight = (position === 'end') !== isRtl(handleRef.current)
 
             if (isKeyboard) {
-              // For position='end': invert the delta so arrow keys feel natural
+              // When the sidebar is on the right: invert the delta so arrow keys feel natural
               // ArrowRight should shrink (move divider right), ArrowLeft should expand
-              const delta = position === 'end' ? -value : value
+              const delta = isOnRight ? -value : value
               const newWidth = Math.max(minPaneWidth, Math.min(maxWidth, currentWidthRef.current! + delta))
               if (newWidth !== currentWidthRef.current) {
                 currentWidthRef.current = newWidth
@@ -294,9 +296,9 @@ const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
             } else {
               if (sidebarRef.current) {
                 const deltaX = value - dragStartClientXRef.current
-                // For position='end': cursor moving left (negative delta) increases width
-                // For position='start': cursor moving right (positive delta) increases width
-                const directedDelta = position === 'end' ? -deltaX : deltaX
+                // On the right: cursor moving left (negative delta) increases width
+                // On the left: cursor moving right (positive delta) increases width
+                const directedDelta = isOnRight ? -deltaX : deltaX
                 const newWidth = dragStartWidthRef.current + directedDelta
 
                 const clampedWidth = Math.max(minPaneWidth, Math.min(maxWidth, newWidth))
@@ -848,10 +850,13 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
               onDrag={(value, isKeyboard) => {
                 // Use cached max width for pointer drag, fresh value for keyboard (less frequent)
                 const maxWidth = isKeyboard ? getMaxPaneWidth() : dragMaxWidthRef.current
+                const rtl = isRtl(handleRef.current)
+                const isOnRight = (position === 'end') !== rtl
 
                 if (isKeyboard) {
                   // Keyboard: value is a delta (e.g., +3 or -3)
-                  const delta = value
+                  // In RTL, invert it for a pane on the right so the divider follows the arrow key
+                  const delta = rtl && isOnRight ? -value : value
                   const newWidth = Math.max(minPaneWidth, Math.min(maxWidth, currentWidthRef.current! + delta))
                   if (newWidth !== currentWidthRef.current) {
                     currentWidthRef.current = newWidth
@@ -863,9 +868,9 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
                   // This approach is immune to layout shifts during drag
                   if (paneRef.current) {
                     const deltaX = value - dragStartClientXRef.current
-                    // For position='end': cursor moving left (negative delta) increases width
-                    // For position='start': cursor moving right (positive delta) increases width
-                    const directedDelta = position === 'end' ? -deltaX : deltaX
+                    // On the right: cursor moving left (negative delta) increases width
+                    // On the left: cursor moving right (positive delta) increases width
+                    const directedDelta = isOnRight ? -deltaX : deltaX
                     const newWidth = dragStartWidthRef.current + directedDelta
 
                     const clampedWidth = Math.max(minPaneWidth, Math.min(maxWidth, newWidth))

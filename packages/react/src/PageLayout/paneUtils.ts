@@ -29,3 +29,8 @@ export function removeDraggingStyles({handle, pane, contentWrapper}: DraggingSty
   pane?.removeAttribute(DATA_DRAGGING_ATTR)
   contentWrapper?.removeAttribute(DATA_DRAGGING_ATTR)
 }
+
+/** Whether the element is laid out right-to-left */
+export function isRtl(element: HTMLElement | null) {
+  return element !== null && getComputedStyle(element).direction === 'rtl'
+}
