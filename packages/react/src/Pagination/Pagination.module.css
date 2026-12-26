@@ -111,7 +111,7 @@
   }
 }
 
-@media screen and (--viewportRange-regular) {
+@media screen and (--viewportRange-regular) and (not (--viewportRange-wide)) {
   .TablePaginationSteps[data-hidden-viewport-ranges*='regular'] > *:not(:first-child):not(:last-child) {
     display: none;
   }

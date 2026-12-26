@@ -9,6 +9,23 @@ import {page} from 'vitest/browser'
 describe('Pagination', () => {
   implementsClassName(props => <Pagination pageCount={5} currentPage={1} {...props} />, classes.PaginationContainer)
 
+  it.each([
+    {showPages: {regular: false, wide: true}, visible: true},
+    {showPages: {regular: false}, visible: false},
+  ])('resolves $showPages at the wide breakpoint', async ({showPages, visible}) => {
+    const {container} = HTMLRender(<Pagination pageCount={15} currentPage={5} showPages={showPages} />)
+    const pageNumber = container.querySelector('[data-component="Pagination.Page"]')
+
+    await page.viewport(1399, 728)
+    expect(pageNumber).not.toBeVisible()
+    await page.viewport(1400, 728)
+    if (visible) {
+      expect(pageNumber).toBeVisible()
+    } else {
+      expect(pageNumber).not.toBeVisible()
+    }
+  })
+
   it.each([true, false])('disables Next when there are no pages with showPages=%s', async showPages => {
     HTMLRender(<Pagination pageCount={0} currentPage={1} showPages={showPages} />)
 
