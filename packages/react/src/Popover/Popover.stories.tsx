@@ -85,3 +85,14 @@ export const Playground = meta.type<{args: PopoverProps & PopoverContentProps}>(
     },
   },
 })
+
+export const Nested = meta.story(() => (
+  <Popover open relative caret="bottom">
+    <Popover.Content>
+      Outer
+      <Popover open relative caret="top">
+        <Popover.Content>Inner</Popover.Content>
+      </Popover>
+    </Popover.Content>
+  </Popover>
+))
