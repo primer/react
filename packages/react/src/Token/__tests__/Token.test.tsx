@@ -1,4 +1,4 @@
-import {page, userEvent} from 'vitest/browser'
+import {cdp, page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import {render as HTMLRender, act} from '@testing-library/react'
 import type React from 'react'
@@ -129,6 +129,28 @@ describe('Token components', () => {
   describe('Token', () => {
     implementsClassName(Token, classes.Token)
     testTokenComponent(Token)
+
+    it('underlines only the selected token in forced colors', async () => {
+      HTMLRender(
+        <>
+          <Token text="One" />
+          <Token text="Two" isSelected />
+        </>,
+      )
+
+      const unselected = page.getByText('One').element()
+      const selected = page.getByText('Two').element()
+      expect(getComputedStyle(selected).textDecorationLine).toBe('none')
+
+      const session = cdp()
+      try {
+        await session.send('Emulation.setEmulatedMedia', {features: [{name: 'forced-colors', value: 'active'}]})
+        expect(getComputedStyle(selected).textDecorationLine).toBe('underline')
+        expect(getComputedStyle(unselected).textDecorationLine).toBe('none')
+      } finally {
+        await session.send('Emulation.setEmulatedMedia', {features: []})
+      }
+    })
 
     it('renders with a leadingVisual', () => {
       const {container} = HTMLRender(
