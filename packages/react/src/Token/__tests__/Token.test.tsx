@@ -127,6 +127,26 @@ const testTokenComponent = (Component: React.ComponentType<React.PropsWithChildr
 
 describe('Token components', () => {
   describe('Token', () => {
+    it('only shows the hover shadow on interactive tokens', async () => {
+      HTMLRender(
+        <>
+          <Token as="a" href="#" text="Link" />
+          <Token as="button" text="Button" />
+          <Token text="Static" data-testid="static-token" />
+        </>,
+      )
+
+      for (const role of ['link', 'button'] as const) {
+        const token = page.getByRole(role)
+        await userEvent.hover(token)
+        expect(getComputedStyle(token.element()).boxShadow).not.toBe('none')
+      }
+
+      const text = page.getByTestId('static-token')
+      await userEvent.hover(text)
+      expect(getComputedStyle(text.element()).boxShadow).toBe('none')
+    })
+
     implementsClassName(Token, classes.Token)
     testTokenComponent(Token)
 
