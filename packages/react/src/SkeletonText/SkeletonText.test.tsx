@@ -48,6 +48,35 @@ describe('SkeletonText', () => {
     expect(page.getByTestId('skeleton-text').all()).toHaveLength(3)
   })
 
+  it.each([
+    {size: 'bodyMedium', lines: 1, font: 'body', scale: '-medium'},
+    {size: 'bodySmall', lines: 2, font: 'body', scale: '-small'},
+    {size: 'display', lines: 3, font: 'display', scale: ''},
+    {size: 'bodyMedium', lines: 5, font: 'body', scale: '-medium'},
+  ] as const)('matches the height of $lines lines of $size text', ({size, lines, font, scale}) => {
+    render(
+      <>
+        <div data-testid="placeholder" style={{display: 'flow-root'}}>
+          <SkeletonText lines={lines} size={size} />
+        </div>
+        <div
+          data-testid="text"
+          style={{
+            fontSize: `var(--text-${font}-size${scale})`,
+            lineHeight: `var(--text-${font}-lineHeight${scale})`,
+            whiteSpace: 'pre',
+          }}
+        >
+          {Array(lines).fill('Text').join('\n')}
+        </div>
+      </>,
+    )
+
+    const placeholder = page.getByTestId('placeholder').element()
+    const text = page.getByTestId('text').element()
+    expect(placeholder.getBoundingClientRect().height).toBe(text.getBoundingClientRect().height)
+  })
+
   it('should apply maxWidth style', async () => {
     render(<SkeletonText data-testid="skeleton-text" maxWidth="200px" />)
     await expect.element(page.getByTestId('skeleton-text')).toHaveStyle({maxWidth: '200px'})

@@ -13,13 +13,11 @@
   margin-block: calc(var(--leading) / 2);
 
   &:where([data-in-multiline]) {
-    /* stylelint-disable-next-line primer/spacing */
-    margin-block-end: calc(var(--leading) * 2);
+    flex-shrink: 0;
 
     &:last-child {
       min-width: 50px;
       max-width: 65%;
-      margin-bottom: 0;
     }
   }
 
@@ -65,6 +63,7 @@
 }
 
 .SkeletonTextWrapper {
-  /* stylelint-disable-next-line primer/spacing */
-  padding-block: 0.1px;
+  /* Keep adjacent half-leading margins from collapsing. */
+  display: flex;
+  flex-direction: column;
 }
