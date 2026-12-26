@@ -25,6 +25,12 @@ const RemoveTokenButton = ({
   children: _children,
   ...rest
 }: React.PropsWithChildren<RemoveTokenButtonProps & {as?: React.ElementType}>) => {
+  const style: React.CSSProperties = {
+    position: 'relative',
+    insetInlineStart: borderOffset,
+    top: -borderOffset,
+  }
+
   if (isParentInteractive) {
     return (
       <span
@@ -33,9 +39,7 @@ const RemoveTokenButton = ({
         aria-label={ariaLabel}
         data-size={size}
         className={clsx(classes.TokenButton, className)}
-        style={{
-          transform: `translate(${borderOffset}px, -${borderOffset}px)`,
-        }}
+        style={style}
       >
         <XIcon size={size === 'small' || size === 'medium' ? 12 : 16} />
       </span>
@@ -48,9 +52,7 @@ const RemoveTokenButton = ({
       aria-label={ariaLabel ?? 'Remove token'}
       data-size={size}
       className={clsx(classes.TokenButton, className)}
-      style={{
-        transform: `translate(${borderOffset}px, -${borderOffset}px)`,
-      }}
+      style={style}
       type="button"
     >
       <XIcon size={size === 'small' || size === 'medium' ? 12 : 16} />
