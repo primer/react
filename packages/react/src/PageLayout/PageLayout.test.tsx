@@ -1,6 +1,7 @@
 import {describe, it, expect, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {act, render} from '@testing-library/react'
+import {renderToString} from 'react-dom/server'
 import 'react-intersection-observer/test-utils'
 import {viewportRanges} from '../hooks/useResponsiveValue'
 import {PageLayout} from './PageLayout'
@@ -169,6 +170,57 @@ describe('PageLayout', async () => {
     expect(page.getByRole('banner').element()).toHaveAccessibleName('header')
     expect(page.getByRole('main').element()).toHaveAccessibleName('content')
     expect(page.getByRole('contentinfo').element()).toHaveAccessibleName('footer')
+  })
+
+  it.each([
+    {component: 'Pane', key: 'paneWidth'},
+    {component: 'Sidebar', key: 'savedSidebar'},
+  ] as const)('restores the saved $component width after hydration', async ({component, key}) => {
+    await page.viewport(1200, 800)
+    const layout = (
+      <PageLayout>
+        <PageLayout.Content>Content</PageLayout.Content>
+        {component === 'Pane' ? (
+          <PageLayout.Pane resizable>Pane</PageLayout.Pane>
+        ) : (
+          <PageLayout.Sidebar resizable widthStorageKey={key}>
+            Sidebar
+          </PageLayout.Sidebar>
+        )}
+      </PageLayout>
+    )
+
+    const container = document.createElement('div')
+    const previous = localStorage.getItem(key)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      localStorage.removeItem(key)
+      container.innerHTML = renderToString(layout)
+      // React 18 warns about useLayoutEffect when rendering server markup in the browser.
+      consoleError.mockClear()
+      const pane = container.querySelector<HTMLElement>('[data-resizable]')!
+      expect(pane.style.getPropertyValue('--pane-width')).toBe('296px')
+
+      localStorage.setItem(key, '420')
+      document.body.appendChild(container)
+      const {getByRole} = render(layout, {container, hydrate: true})
+      const slider = getByRole('slider')
+      expect(slider).toHaveAttribute('aria-valuenow', '420')
+      expect(pane.style.getPropertyValue('--pane-width')).toBe('420px')
+      expect(pane.getBoundingClientRect().width).toBe(420)
+      expect(consoleError).not.toHaveBeenCalled()
+
+      slider.focus()
+      await userEvent.keyboard('{ArrowRight}')
+      expect(pane.getBoundingClientRect().width).toBe(423)
+      expect(slider).toHaveAttribute('aria-valuenow', '423')
+      expect(localStorage.getItem(key)).toBe('423')
+    } finally {
+      consoleError.mockRestore()
+      await page.viewport(1280, 800)
+      if (previous === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, previous)
+    }
   })
 
   describe('PageLayout.Pane', () => {
