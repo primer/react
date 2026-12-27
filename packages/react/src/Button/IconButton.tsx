@@ -35,7 +35,7 @@ const IconButton = forwardRef(
 
     // If the button has an active "popup" (like a menu), we don't want to show the tooltip.
     // This is mostly for `ActionMenu`, but could be applicable elsewhere.
-    const hasActivePopup = (isExpanded === true || isExpanded === 'true') && hasPopup === 'true'
+    const hasActivePopup = (isExpanded === true || isExpanded === 'true') && Boolean(hasPopup) && hasPopup !== 'false'
 
     const withoutTooltip =
       unsafeDisableTooltip || disabled || ariaLabel === undefined || ariaLabel === '' || hasExternalTooltip
