@@ -129,10 +129,10 @@
   }
 
   .KeybindingHintContainer.HasTextBefore {
-    margin-left: var(--base-size-6);
+    margin-inline-start: var(--base-size-6);
   }
 
   .KeybindingHintContainer.HasTextBefore.HasMultipleHints {
-    margin-left: var(--base-size-8);
+    margin-inline-start: var(--base-size-8);
   }
 }

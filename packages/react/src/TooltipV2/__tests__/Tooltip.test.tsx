@@ -415,6 +415,26 @@ describe('Tooltip data-component attributes', () => {
     const keybindingHintContainer = container.querySelector('[data-component="Tooltip.KeybindingHintContainer"]')
     expect(keybindingHintContainer).toBeInTheDocument()
   })
+
+  it('separates the text from keybinding hints using logical spacing so the gap is preserved in RTL', () => {
+    const {container} = HTMLRender(
+      <div dir="rtl">
+        <TooltipComponent keybindingHint="Control+K" />
+      </div>,
+    )
+    const keybindingHintContainer = container.querySelector('[data-component="Tooltip.KeybindingHintContainer"]')
+    expect(keybindingHintContainer).toHaveStyle({marginInlineStart: '6px'})
+  })
+
+  it('increases the logical spacing when multiple keybinding hints are provided', () => {
+    const {container} = HTMLRender(
+      <div dir="rtl">
+        <TooltipComponent keybindingHint={['Control+K', 'Control+L']} />
+      </div>,
+    )
+    const keybindingHintContainer = container.querySelector('[data-component="Tooltip.KeybindingHintContainer"]')
+    expect(keybindingHintContainer).toHaveStyle({marginInlineStart: '8px'})
+  })
 })
 
 describe('Tooltip forwarded ref', () => {
