@@ -1,4 +1,7 @@
+/* Shortcuts are read from left to right, also in right-to-left text */
 .KeybindingHint {
+  direction: ltr;
+  unicode-bidi: isolate;
   position: relative;
   padding: 0;
   overflow: visible;
