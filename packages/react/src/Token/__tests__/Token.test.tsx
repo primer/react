@@ -77,6 +77,38 @@ const testTokenComponent = (Component: React.ComponentType<React.PropsWithChildr
     },
   )
 
+  it.each(['a', 'button'] as const)(
+    'forwards attributes to the interactive "%s" element when a remove button is rendered',
+    async as => {
+      const onRemove = vi.fn()
+      const onClick = vi.fn()
+      HTMLRender(
+        <Component
+          as={as}
+          href={as === 'a' ? '#' : undefined}
+          target={as === 'a' ? '_blank' : undefined}
+          type={as === 'button' ? 'button' : undefined}
+          aria-label="Named"
+          text="label"
+          onClick={onClick}
+          onRemove={onRemove}
+        />,
+      )
+      const interactive = as === 'a' ? page.getByRole('link', {name: 'Named'}) : page.getByRole('button', {name: 'Named'})
+      await expect.element(interactive).toBeInTheDocument()
+      const element = interactive.element()
+      expect(element.parentElement).not.toHaveAttribute('target')
+      expect(element.parentElement).not.toHaveAttribute('type')
+      if (as === 'a') {
+        expect(element).toHaveAttribute('target', '_blank')
+      } else {
+        expect(element).toHaveAttribute('type', 'button')
+      }
+      await userEvent.click(interactive)
+      expect(onClick).toHaveBeenCalledTimes(1)
+    },
+  )
+
   it('calls onRemove when the user keys Backspace on a focused Token', async () => {
     const onRemoveMock = vi.fn()
     HTMLRender(<Component text="token" onRemove={onRemoveMock} tabIndex={0} data-testid="token" />)

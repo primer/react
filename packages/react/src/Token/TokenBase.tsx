@@ -44,6 +44,11 @@ export interface TokenBaseProps
    * Whether or not the token is disabled (non-interactive).
    */
   disabled?: boolean
+  /**
+   * Whether the token is interactive when the interactive element is rendered by a child of the token,
+   * such as a link or button with a separate remove button.
+   */
+  isInteractive?: boolean
 }
 
 const TokenBase = React.forwardRef<HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement | undefined, TokenBaseProps>(
@@ -55,6 +60,7 @@ const TokenBase = React.forwardRef<HTMLButtonElement | HTMLAnchorElement | HTMLS
       className,
       size = defaultTokenSize,
       isSelected: _isSelected,
+      isInteractive,
       as: Component = 'span',
       ...rest
     },
@@ -70,13 +76,16 @@ const TokenBase = React.forwardRef<HTMLButtonElement | HTMLAnchorElement | HTMLS
           }
         }}
         className={clsx(classes.TokenBase, className)}
-        data-cursor-is-interactive={isTokenInteractive({
-          as: Component,
-          onClick: rest.onClick,
-          onFocus: rest.onFocus,
-          tabIndex: rest.tabIndex,
-          disabled: rest.disabled,
-        })}
+        data-cursor-is-interactive={
+          isInteractive ??
+          isTokenInteractive({
+            as: Component,
+            onClick: rest.onClick,
+            onFocus: rest.onFocus,
+            tabIndex: rest.tabIndex,
+            disabled: rest.disabled,
+          })
+        }
         data-size={size}
         id={id?.toString()}
         {...(Component === 'button'

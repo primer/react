@@ -61,6 +61,10 @@ const Token = forwardRef((props, forwardedRef) => {
     href,
     onClick,
   }
+  // With a separate remove button the link or button is the inner element, so its remaining attributes
+  // (target, type, rel, aria-*, tabIndex, ...) belong there instead of on the wrapper span.
+  const {onKeyDown, ...separateInteractiveRest} = rest
+  const separateInteractiveProps = hasSeparateRemoveButton ? separateInteractiveRest : {}
   return (
     <TokenBase
       onRemove={onRemove}
@@ -71,7 +75,8 @@ const Token = forwardRef((props, forwardedRef) => {
       data-is-selected={props.isSelected}
       data-is-remove-btn={!(hideRemoveButton || !onRemove)}
       {...(!hasMultipleActionTargets ? interactiveTokenProps : {})}
-      {...rest}
+      isInteractive={isTokenInteractive(props)}
+      {...(hasSeparateRemoveButton ? {onKeyDown} : rest)}
       ref={forwardedRef}
       style={{borderWidth: `${tokenBorderWidthPx}px`, ...style}}
     >
@@ -80,7 +85,7 @@ const Token = forwardRef((props, forwardedRef) => {
           <LeadingVisual />
         </LeadingVisualContainer>
       ) : null}
-      <TokenTextContainer {...(hasMultipleActionTargets ? interactiveTokenProps : {})}>
+      <TokenTextContainer {...(hasMultipleActionTargets ? interactiveTokenProps : {})} {...separateInteractiveProps}>
         {text}
         {onRemove && <VisuallyHidden> (press backspace or delete to remove)</VisuallyHidden>}
       </TokenTextContainer>
