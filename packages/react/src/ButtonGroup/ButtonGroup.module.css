@@ -17,16 +17,16 @@
     &:first-child {
       button,
       a {
-        border-top-left-radius: var(--borderRadius-medium);
-        border-bottom-left-radius: var(--borderRadius-medium);
+        border-start-start-radius: var(--borderRadius-medium);
+        border-end-start-radius: var(--borderRadius-medium);
       }
     }
 
     &:last-child {
       button,
       a {
-        border-top-right-radius: var(--borderRadius-medium);
-        border-bottom-right-radius: var(--borderRadius-medium);
+        border-start-end-radius: var(--borderRadius-medium);
+        border-end-end-radius: var(--borderRadius-medium);
       }
     }
 
@@ -67,16 +67,16 @@
     &:first-child {
       button,
       a {
-        border-top-left-radius: var(--borderRadius-medium);
-        border-bottom-left-radius: var(--borderRadius-medium);
+        border-start-start-radius: var(--borderRadius-medium);
+        border-end-start-radius: var(--borderRadius-medium);
       }
     }
 
     &:last-child {
       button,
       a {
-        border-top-right-radius: var(--borderRadius-medium);
-        border-bottom-right-radius: var(--borderRadius-medium);
+        border-start-end-radius: var(--borderRadius-medium);
+        border-end-end-radius: var(--borderRadius-medium);
       }
     }
   }
