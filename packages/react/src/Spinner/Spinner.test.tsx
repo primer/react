@@ -71,6 +71,17 @@ describe('Spinner', () => {
       expect(container.querySelector('svg')).toBeInTheDocument()
     })
 
+    it('shows the spinner when a pending delay is removed and keeps it visible', () => {
+      const {rerender} = render(<Spinner delay="long" />)
+      expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
+
+      rerender(<Spinner />)
+      expect(screen.getByLabelText('Loading')).toBeInTheDocument()
+
+      rerender(<Spinner delay="short" />)
+      expect(screen.getByLabelText('Loading')).toBeInTheDocument()
+    })
+
     it('should not render immediately when delay is true', () => {
       const {container} = render(<Spinner delay={true} />)
       expect(container.querySelector('svg')).not.toBeInTheDocument()

@@ -40,6 +40,7 @@ export type SpinnerProps = {
   style?: React.CSSProperties
   /**
    * Controls whether and how long to delay rendering the spinner. Set to `true` to delay by 1000ms, `'short'` to delay by 300ms, `'long'` to delay by 1000ms, or provide a custom number of milliseconds.
+   * Removing the delay while waiting shows the spinner immediately. Once visible, it stays visible.
    *
    * @default false
    */
@@ -78,6 +79,9 @@ function Spinner({
   }, [delay])
 
   if (!isVisible) {
+    if (!delay) {
+      setVisibleState({isVisible: true, syncDelay: computeSyncDelay()})
+    }
     return null
   }
 

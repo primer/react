@@ -15,7 +15,10 @@ export type SkeletonBoxProps = {
   width?: CSSProperties['width']
   /** The className of the skeleton box */
   className?: string
-  /** Controls whether and how long to delay rendering the SkeletonBox. Set to 'short' to delay by 300ms, 'long' to delay by 1000ms, or provide a custom number of milliseconds.*/
+  /**
+   * Controls whether and how long to delay rendering the SkeletonBox. Set to 'short' to delay by 300ms, 'long' to delay by 1000ms, or provide a custom number of milliseconds.
+   * Removing the delay while waiting shows the box immediately. Once visible, it stays visible.
+   */
   delay?: 'short' | 'long' | number
   'data-component'?: string
 } & HTMLProps<HTMLElement>
@@ -40,6 +43,9 @@ export const SkeletonBox = React.forwardRef<HTMLElement, SkeletonBoxProps>(funct
   }, [delay])
 
   if (!isVisible) {
+    if (!delay) {
+      setIsVisible(true)
+    }
     return null
   }
 
