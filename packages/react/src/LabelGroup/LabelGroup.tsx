@@ -127,6 +127,8 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   const containerRef = React.useRef<HTMLElement>(null)
   const collapseButtonRef = React.useRef<HTMLButtonElement>(null)
   const firstHiddenIndexRef = React.useRef<number | undefined>(undefined)
+  // The element that had focus when an inline group was collapsed, until focus has been returned to the expand button.
+  const focusBeforeCollapseRef = React.useRef<Element | null>(null)
   const [visibilityMap, setVisibilityMap] = React.useState<Record<string, boolean>>({})
   const [isOverflowShown, setIsOverflowShown] = React.useState<boolean>(false)
   const [buttonClientRect, setButtonClientRect] = React.useState<DOMRect>({
@@ -198,14 +200,8 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
       hideChildrenAfterIndex(visibleChildCount)
     }
 
-    // We need to manually re-focus the collapse button if we're not showing the full
-    // list in an overlay.
-    // TODO: get rid of this hack
-    setTimeout(() => {
-      // @ts-ignore you can set `.current` on ref objects or ref callbacks in React
-      expandButtonRef.current?.focus()
-    }, 10)
-  }, [expandButtonRef, hideChildrenAfterIndex, visibleChildCount])
+    focusBeforeCollapseRef.current = document.activeElement
+  }, [hideChildrenAfterIndex, visibleChildCount])
 
   const showAllTokensInline = React.useCallback(() => {
     setVisibilityMap({})
@@ -296,6 +292,23 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
       }
     }
   }, [overflowStyle, isOverflowShown])
+
+  // Returns focus to the expand button after an inline group is collapsed.
+  // With `visibleChildCount="auto"`, that button is only rendered once the IntersectionObserver has reported.
+  React.useEffect(() => {
+    const focusBeforeCollapse = focusBeforeCollapseRef.current
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (!focusBeforeCollapse || isOverflowShown || !Object.keys(visibilityMap).length) {
+      return
+    }
+    focusBeforeCollapseRef.current = null
+
+    // If focus has moved somewhere else in the meantime, leave it there.
+    if (document.activeElement === focusBeforeCollapse || document.activeElement === document.body) {
+      // @ts-ignore you can set `.current` on ref objects or ref callbacks in React
+      expandButtonRef.current?.focus()
+    }
+  }, [expandButtonRef, isOverflowShown, visibilityMap])
 
   const isList = Component === 'ul' || Component === 'ol'
   const ToggleWrapper = isList ? 'li' : 'span'
