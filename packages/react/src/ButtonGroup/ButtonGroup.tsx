@@ -18,11 +18,14 @@ const ButtonGroup = React.forwardRef(function ButtonGroup(
 ) {
   const buttonRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRefs(buttonRef, forwardRef)
-  const buttons = React.Children.map(children, (child, index) => (
-    <div key={index} className={classes.Item}>
-      {child}
-    </div>
-  ))
+  const buttons = React.Children.map(children, (child, index) =>
+    // `Children.map` passes `false` and `undefined` as `null`, and an empty item would break the borders of the others
+    child === null || child === '' ? null : (
+      <div key={index} className={classes.Item}>
+        {child}
+      </div>
+    ),
+  )
 
   useFocusZone({
     containerRef: buttonRef,
