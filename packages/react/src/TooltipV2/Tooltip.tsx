@@ -313,11 +313,15 @@ const positionToDirection: Partial<Record<string, TooltipDirection>> = {
   'outside-top-end': 'nw',
   'outside-top-center': 'n',
   'outside-top-start': 'ne',
+  'outside-right-start': 'e',
   'outside-right-center': 'e',
+  'outside-right-end': 'e',
   'outside-bottom-start': 'se',
   'outside-bottom-center': 's',
   'outside-bottom-end': 'sw',
+  'outside-left-start': 'w',
   'outside-left-center': 'w',
+  'outside-left-end': 'w',
 }
 
 // The list is from GitHub's custom-axe-rules https://github.com/github/github/blob/master/app/assets/modules/github/axe-custom-rules.ts#L3
