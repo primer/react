@@ -9,6 +9,8 @@ export type UseOnOutsideClickSettings = {
   containerRef: React.RefObject<HTMLDivElement | null> | React.RefObject<HTMLUListElement | null>
   ignoreClickRefs?: React.RefObject<HTMLElement | null>[]
   onClickOutside: (e: TouchOrMouseEvent) => void
+  /** Register the outside-click handler. Defaults to true. */
+  enabled?: boolean
 }
 
 // Because events are handled at the document level, we provide a mechanism for early return.
@@ -42,7 +44,12 @@ function deregister(id: number) {
 // For auto-incrementing unique identifiers for registered handlers.
 let handlerId = 0
 
-export const useOnOutsideClick = ({containerRef, ignoreClickRefs, onClickOutside}: UseOnOutsideClickSettings) => {
+export const useOnOutsideClick = ({
+  containerRef,
+  ignoreClickRefs,
+  onClickOutside,
+  enabled = true,
+}: UseOnOutsideClickSettings) => {
   const [id] = useState(() => {
     const id = handlerId
     handlerId += 1
@@ -69,6 +76,8 @@ export const useOnOutsideClick = ({containerRef, ignoreClickRefs, onClickOutside
   })
 
   useEffect(() => {
+    if (!enabled) return
+
     if (Object.keys(registry).length === 0) {
       // use capture to ensure we get all events
       document.addEventListener('mousedown', handleClick, {capture: true})
@@ -81,5 +90,5 @@ export const useOnOutsideClick = ({containerRef, ignoreClickRefs, onClickOutside
         document.removeEventListener('mousedown', handleClick, {capture: true})
       }
     }
-  }, [id, handler])
+  }, [id, handler, enabled])
 }
