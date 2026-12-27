@@ -219,6 +219,31 @@ describe('Tooltip', () => {
     const hintContainer = container.querySelector('[aria-hidden="true"] [aria-hidden="true"]')
     expect(hintContainer?.textContent).toContain(' or ')
   })
+  it.each([
+    ['ltr', 'K', '6px', '0px'],
+    ['rtl', 'K', '6px', '0px'],
+    ['ltr', ['K', 'L'], '8px', '0px'],
+    ['rtl', ['K', 'L'], '8px', '0px'],
+  ] satisfies Array<[string, NonNullable<TooltipProps['keybindingHint']>, string, string]>)(
+    'spaces %s tooltip text and hints on the inline start side (%j)',
+    async (dir, hints, start, end) => {
+      const {container} = HTMLRender(
+        <div dir={dir}>
+          <TooltipComponent text={dir === 'rtl' ? 'ينسخ الرابط' : 'Copy link'} keybindingHint={hints} />
+        </div>,
+      )
+      await userEvent.tab()
+
+      const hint = container.querySelector('[data-component="Tooltip.KeybindingHintContainer"]')
+      expect(hint).toBeInTheDocument()
+      if (!hint) throw new Error('Expected tooltip keybinding hint')
+
+      expect(hint.closest('[popover]')?.matches(':popover-open')).toBe(true)
+      expect(getComputedStyle(hint).marginInlineStart).toBe(start)
+      expect(getComputedStyle(hint).marginInlineEnd).toBe(end)
+    },
+  )
+
   it('treats an empty array keybindingHint as if no hint was provided', async () => {
     HTMLRender(<TooltipComponent keybindingHint={[]} />)
     await expect.element(page.getByTestId('keybinding-hint')).not.toBeInTheDocument()
