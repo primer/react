@@ -151,7 +151,7 @@
     align-content: center;
 
     & > :not(:last-child) {
-      margin-right: var(--base-size-8);
+      margin-inline-end: var(--base-size-8);
     }
 
     /* Content alignment */
@@ -180,7 +180,7 @@
   }
 
   & :where([data-component='trailingAction']) {
-    margin-right: calc(var(--base-size-4) * -1);
+    margin-inline-end: calc(var(--base-size-4) * -1);
   }
 
   /* Size */
@@ -194,7 +194,7 @@
 
     & .ButtonContent > :not(:last-child) {
       /* stylelint-disable-next-line primer/spacing */
-      margin-right: var(--control-small-gap);
+      margin-inline-end: var(--control-small-gap);
     }
 
     & .Label {
@@ -210,7 +210,7 @@
 
     & .ButtonContent > :not(:last-child) {
       /* stylelint-disable-next-line primer/spacing */
-      margin-right: var(--control-large-gap);
+      margin-inline-end: var(--control-large-gap);
     }
 
     /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- scoped to CSS Module, audited (github/github-ui#17224) */
@@ -282,7 +282,7 @@
         [data-component='trailingAction']
       ) {
       grid-area: text;
-      margin-right: 0 !important;
+      margin-inline-end: 0 !important;
       place-self: center;
 
       & + .Label {
@@ -591,7 +591,7 @@
     padding: 0;
     font-size: inherit;
     color: var(--fgColor-link);
-    text-align: left;
+    text-align: start;
     border: unset;
     border-radius: 0;
 

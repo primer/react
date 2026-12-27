@@ -180,6 +180,47 @@ describe('Button', () => {
     expect(button.element()).toMatchSnapshot()
   })
 
+  it.each(['small', 'medium', 'large'] as const)('keeps gaps between %s button parts in RTL', size => {
+    render(
+      <div dir="rtl">
+        <Button
+          size={size}
+          leadingVisual={<SearchIcon data-testid="leading" />}
+          count={3}
+          trailingAction={() => <HeartIcon data-testid="action" />}
+        >
+          Issues
+        </Button>
+      </div>,
+    )
+
+    const gap = parseFloat(getComputedStyle(page.getByRole('button').element()).columnGap)
+    const leading = page.getByTestId('leading').element().getBoundingClientRect()
+    const label = page.getByText('Issues').element().getBoundingClientRect()
+    const count = page.getByText('3').element().getBoundingClientRect()
+    const action = page.getByTestId('action').element().getBoundingClientRect()
+
+    expect(leading.left - label.right).toBeCloseTo(gap, 1)
+    expect(label.left - count.right).toBeCloseTo(gap, 1)
+    expect(count.left - action.right).toBeCloseTo(gap, 1)
+  })
+
+  it('aligns multiple lines of a link button at the right edge in RTL', () => {
+    render(
+      <div dir="rtl">
+        <Button variant="link" labelWrap>
+          <span>More information</span>
+          <br />
+          <span>Here</span>
+        </Button>
+      </div>,
+    )
+
+    const first = page.getByText('More information').element().getBoundingClientRect()
+    const second = page.getByText('Here').element().getBoundingClientRect()
+    expect(second.right).toBeCloseTo(first.right, 1)
+  })
+
   it('styles primary button appropriately', () => {
     render(
       <Button variant="primary" id="test-button">
