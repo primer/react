@@ -51,7 +51,7 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
     ...rest
   } = props
   const ref = useRef<ElementRef<'div'>>(null)
-  const {announce, cancel} = useAnnounce(ref, {
+  const {announce} = useAnnounce(ref, {
     delayMs,
     hidden,
     politeness,
@@ -88,8 +88,6 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
       observer.disconnect()
     }
   }, [announce])
-
-  useEffect(() => cancel, [cancel])
 
   return (
     <BaseComponent {...rest} ref={ref}>

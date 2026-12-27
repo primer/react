@@ -78,6 +78,7 @@ export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnno
     // large DOM trees (e.g. TreeView with 14K+ nodes).
     const textContent = message === undefined ? getTextContent(element) : message.trim()
     if (!textContent) {
+      cancel()
       return
     }
 
@@ -108,7 +109,8 @@ export function useAnnounce(ref: RefObject<HTMLElement | null>, options: UseAnno
     previousAnnouncementText.current = textContent
   })
 
-  useEffect(() => cancelPendingAnnouncement, [cancelPendingAnnouncement])
+  // Cancel when the source becomes hidden or unmounts, even if its text hasn't changed.
+  useEffect(() => (hidden ? undefined : cancel), [hidden, cancel])
 
   return {announce, cancel}
 }
