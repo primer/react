@@ -9,7 +9,7 @@ import Link from '../Link'
 import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes'
 
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
-import {areAllValuesTheSame, haveRegularAndWideSameValue} from '../utils/getBreakpointDeclarations'
+import {areAllValuesTheSame} from '../utils/getBreakpointDeclarations'
 import {warning} from '../utils/warning'
 import {useMergedRefs} from '../hooks'
 import type {AriaRole, FCWithSlotMarker} from '../utils/types'
@@ -500,44 +500,15 @@ function getHiddenDataAttributes(
   if (isResponsiveValue(isHidden)) {
     const responsiveValue = isHidden
 
-    // Build media queries with the giving cssProperty and mapFn
-    const narrowMediaQuery =
-      'narrow' in responsiveValue
-        ? {
-            [narrow]: responsiveValue.narrow || undefined,
-          }
-        : {}
-
-    const regularMediaQuery =
-      'regular' in responsiveValue
-        ? {
-            [regular]: responsiveValue.regular || undefined,
-          }
-        : {}
-
-    const wideMediaQuery =
-      'wide' in responsiveValue
-        ? {
-            [wide]: responsiveValue.wide || undefined,
-          }
-        : {}
-
-    // check if all values are the same - this is not a recommended practice but we still should check for it
     if (areAllValuesTheSame(responsiveValue)) {
-      // if all the values are the same, we can just use one of the value to determine the CSS property's value
       return {[all]: responsiveValue.narrow || undefined}
-      // check if regular and wide have the same value, if so we can just return the narrow and regular media queries
-    } else if (haveRegularAndWideSameValue(responsiveValue)) {
-      return {
-        ...narrowMediaQuery,
-        ...regularMediaQuery,
-      }
-    } else {
-      return {
-        ...narrowMediaQuery,
-        ...regularMediaQuery,
-        ...wideMediaQuery,
-      }
+    }
+
+    // Wide viewports inherit regular visibility unless a wide value is supplied.
+    return {
+      [narrow]: responsiveValue.narrow || undefined,
+      [regular]: responsiveValue.regular || undefined,
+      [wide]: (responsiveValue.wide ?? responsiveValue.regular) || undefined,
     }
   } else {
     // If the given value is not a responsive value
