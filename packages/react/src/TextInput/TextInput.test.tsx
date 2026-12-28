@@ -208,6 +208,50 @@ describe('TextInput', () => {
     await expect.element(page.getByRole('button', {name: 'Icon label'})).toBeInTheDocument()
   })
 
+  it('renders an icon action named by another element', async () => {
+    using warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const handleAction = vi.fn()
+    render(
+      <>
+        <span id="action-label">Clear input</span>
+        <TextInput
+          aria-label="Search"
+          trailingAction={<TextInput.Action icon={SearchIcon} aria-labelledby="action-label" onClick={handleAction} />}
+        />
+      </>,
+    )
+
+    const button = page.getByRole('button', {name: 'Clear input', exact: true})
+    await expect.element(button).toHaveAttribute('aria-labelledby', 'action-label')
+    await expect.element(button.element().querySelector('svg')).toBeVisible()
+    await userEvent.click(button)
+    expect(handleAction).toHaveBeenCalledOnce()
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('forwards aria-labelledby to a text action', async () => {
+    render(
+      <>
+        <span id="action-label">Clear input</span>
+        <TextInput
+          aria-label="Search"
+          trailingAction={<TextInput.Action aria-labelledby="action-label">Clear</TextInput.Action>}
+        />
+      </>,
+    )
+
+    await expect
+      .element(page.getByRole('button', {name: 'Clear input', exact: true}))
+      .toHaveAttribute('aria-labelledby', 'action-label')
+  })
+
+  it('warns when an icon action has no accessible label', () => {
+    using warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<TextInput aria-label="Search" trailingAction={<TextInput.Action icon={SearchIcon} />} />)
+
+    expect(warn).toHaveBeenCalledOnce()
+  })
+
   it('focuses the text input if you do not click the input element', async () => {
     const {container} = render(
       <>

@@ -71,9 +71,11 @@ const TextInputAction = forwardRef<HTMLButtonElement, TextInputActionProps>(
   ) => {
     const styleProps = {className: clsx(variant === 'invisible' && styles.Invisible, className)}
 
-    if ((icon && !ariaLabel) || (!children && !ariaLabel)) {
+    if ((icon || !children) && !ariaLabel && !ariaLabelledBy) {
       // eslint-disable-next-line no-console
-      console.warn('Use the `aria-label` prop to provide an accessible label for assistive technology')
+      console.warn(
+        'Use the `aria-label` or `aria-labelledby` prop to provide an accessible label for assistive technology',
+      )
     }
 
     const accessibleLabel = ariaLabel
@@ -86,7 +88,7 @@ const TextInputAction = forwardRef<HTMLButtonElement, TextInputActionProps>(
 
     return (
       <span className={clsx('TextInput-action', styles.TextInputAction)} data-component="TextInput.Action">
-        {icon && !children && ariaLabel ? (
+        {icon && !children && (ariaLabel || ariaLabelledBy) ? (
           <IconButton
             {...accessibleLabel}
             tooltipDirection={tooltipDirection ?? 's'}
@@ -100,7 +102,14 @@ const TextInputAction = forwardRef<HTMLButtonElement, TextInputActionProps>(
           />
         ) : (
           <ConditionalTooltip aria-label={ariaLabel}>
-            <Button variant={variant} type="button" {...styleProps} {...rest} ref={forwardedRef}>
+            <Button
+              variant={variant}
+              type="button"
+              aria-labelledby={ariaLabelledBy}
+              {...styleProps}
+              {...rest}
+              ref={forwardedRef}
+            >
               {children}
             </Button>
           </ConditionalTooltip>
