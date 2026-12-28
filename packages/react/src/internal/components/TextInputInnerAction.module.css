@@ -36,7 +36,3 @@
   /* stylelint-disable-next-line primer/typography */
   line-height: 0;
 }
-
-.ConditionalTooltip {
-  display: inline-block;
-}
