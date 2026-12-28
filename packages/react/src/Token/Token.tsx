@@ -45,6 +45,8 @@ const Token = forwardRef((props, forwardedRef) => {
     hideRemoveButton,
     href,
     onClick,
+    onKeyDown,
+    isSelected,
     className,
     style,
     ...rest
@@ -68,10 +70,11 @@ const Token = forwardRef((props, forwardedRef) => {
       className={clsx(className, classes.Token)}
       text={text}
       size={size}
-      data-is-selected={props.isSelected}
+      onKeyDown={onKeyDown}
+      data-is-selected={isSelected}
       data-is-remove-btn={!(hideRemoveButton || !onRemove)}
       {...(!hasMultipleActionTargets ? interactiveTokenProps : {})}
-      {...rest}
+      {...(!hasSeparateRemoveButton ? rest : {})}
       ref={forwardedRef}
       style={{borderWidth: `${tokenBorderWidthPx}px`, ...style}}
     >
@@ -80,7 +83,10 @@ const Token = forwardRef((props, forwardedRef) => {
           <LeadingVisual />
         </LeadingVisualContainer>
       ) : null}
-      <TokenTextContainer {...(hasMultipleActionTargets ? interactiveTokenProps : {})}>
+      <TokenTextContainer
+        {...(hasMultipleActionTargets ? interactiveTokenProps : {})}
+        {...(hasSeparateRemoveButton ? rest : {})}
+      >
         {text}
         {onRemove && <VisuallyHidden> (press backspace or delete to remove)</VisuallyHidden>}
       </TokenTextContainer>

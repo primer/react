@@ -136,6 +136,68 @@ describe('Token components', () => {
       )
       expect(container.firstChild).toBeInTheDocument()
     })
+
+    it.each([false, true])('forwards link attributes with onRemove: %s', async removable => {
+      HTMLRender(
+        <Token
+          as="a"
+          href="/example"
+          target="_blank"
+          rel="noopener"
+          download="example.txt"
+          aria-label="Named link"
+          tabIndex={-1}
+          text="token"
+          onRemove={removable ? vi.fn() : undefined}
+        />,
+      )
+
+      const link = page.getByRole('link', {name: 'Named link', exact: true})
+      await expect.element(link).toHaveAttribute('href', '/example')
+      await expect.element(link).toHaveAttribute('target', '_blank')
+      await expect.element(link).toHaveAttribute('rel', 'noopener')
+      await expect.element(link).toHaveAttribute('download', 'example.txt')
+      await expect.element(link).toHaveAttribute('tabindex', '-1')
+    })
+
+    it.each([false, true])('forwards button attributes with onRemove: %s', async removable => {
+      const onSubmit = vi.fn(event => event.preventDefault())
+      HTMLRender(
+        <form onSubmit={onSubmit}>
+          <Token
+            as="button"
+            type="button"
+            name="choice"
+            value="selected"
+            aria-label="Named button"
+            aria-pressed="true"
+            text="token"
+            onRemove={removable ? vi.fn() : undefined}
+          />
+        </form>,
+      )
+
+      const button = page.getByRole('button', {name: 'Named button', exact: true})
+      await expect.element(button).toHaveAttribute('type', 'button')
+      await expect.element(button).toHaveAttribute('name', 'choice')
+      await expect.element(button).toHaveAttribute('value', 'selected')
+      await expect.element(button).toHaveAttribute('aria-pressed', 'true')
+      await userEvent.click(button)
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('handles keyboard removal once when the separate token button is focused', async () => {
+      const onRemove = vi.fn()
+      const onKeyDown = vi.fn()
+      HTMLRender(<Token as="button" text="token" onRemove={onRemove} onKeyDown={onKeyDown} />)
+
+      const button = page.getByRole('button', {name: /^token/})
+      act(() => button.element().focus())
+      await userEvent.keyboard('{Backspace}')
+
+      expect(onKeyDown).toHaveBeenCalledTimes(1)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('IssueLabelToken', () => {
