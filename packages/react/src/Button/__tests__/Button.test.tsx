@@ -158,6 +158,50 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalledTimes(0)
   })
 
+  describe.each([{disabled: true}, {'aria-disabled': true}] as const)(
+    'disabled and inactive styles with %o',
+    disabledProps => {
+      it.each(['default', 'primary', 'danger', 'invisible', 'link'] as const)(
+        'preserves disabled %s styles on hover',
+        async variant => {
+          render(
+            <>
+              <Button variant={variant} {...disabledProps}>
+                Disabled
+              </Button>
+              <Button variant={variant} {...disabledProps} inactive>
+                Disabled and inactive
+              </Button>
+              <Button variant={variant} inactive>
+                Inactive
+              </Button>
+            </>,
+          )
+
+          const disabledButton = page.getByRole('button', {name: 'Disabled', exact: true})
+          const combinedButton = page.getByRole('button', {name: 'Disabled and inactive', exact: true})
+          const inactiveButton = page.getByRole('button', {name: 'Inactive', exact: true})
+          const visualStyles = (element: Element) => {
+            const {backgroundColor, borderColor, color, cursor, boxShadow} = getComputedStyle(element)
+            return {backgroundColor, borderColor, color, cursor, boxShadow}
+          }
+          const disabledStyles = visualStyles(disabledButton.element())
+          const inactiveStyles = visualStyles(inactiveButton.element())
+
+          expect(disabledStyles.cursor).toBe('not-allowed')
+          expect(visualStyles(combinedButton.element())).toEqual(disabledStyles)
+          await userEvent.hover(combinedButton)
+          await expect.poll(() => combinedButton.element().matches(':hover')).toBe(true)
+          await expect.poll(() => visualStyles(combinedButton.element())).toEqual(disabledStyles)
+
+          await userEvent.hover(inactiveButton)
+          await expect.poll(() => visualStyles(inactiveButton.element())).toEqual(inactiveStyles)
+          expect(inactiveStyles.cursor).toBe('auto')
+        },
+      )
+    },
+  )
+
   it('respects the small size prop', () => {
     render(
       <Button size="small" id="test-button">

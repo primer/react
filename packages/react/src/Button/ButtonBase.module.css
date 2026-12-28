@@ -679,9 +679,9 @@
 
   /* Inactive */
 
-  &:where([data-inactive]),
-  &:where([data-inactive]):hover,
-  &:where([data-inactive]):active {
+  &:where([data-inactive]:not(:disabled)),
+  &:where([data-inactive]:not(:disabled)):hover,
+  &:where([data-inactive]:not(:disabled)):active {
     color: var(--button-inactive-fgColor);
     cursor: auto;
     background-color: var(--button-inactive-bgColor);
