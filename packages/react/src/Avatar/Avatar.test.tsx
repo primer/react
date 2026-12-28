@@ -9,13 +9,19 @@ import classes from './Avatar.module.css'
 describe('Avatar', () => {
   implementsClassName(Avatar, classes.Avatar)
 
-  it('respects hidden borders in modern appearance', async () => {
-    render(
-      <ThemeProvider appearance="modern">
-        <Avatar src="primer.png" alt="Primer" data-hide-border="" />
-      </ThemeProvider>,
+  it.each(['legacy', 'modern'] as const)('can hide the default border in %s appearance', async appearance => {
+    const example = (hideBorder?: boolean) => (
+      <ThemeProvider appearance={appearance}>
+        <Avatar src="primer.png" alt="Primer" hideBorder={hideBorder} />
+      </ThemeProvider>
     )
-    await expect.element(page.getByRole('img', {name: 'Primer'})).toHaveStyle({boxShadow: 'none'})
+    const {rerender} = render(example())
+    const avatar = page.getByRole('img', {name: 'Primer'})
+    await expect.element(avatar).not.toHaveStyle({boxShadow: 'none'})
+    rerender(example(true))
+    await expect.element(avatar).toHaveStyle({boxShadow: 'none'})
+    rerender(example(false))
+    await expect.element(avatar).not.toHaveStyle({boxShadow: 'none'})
   })
 
   describe('Avatar data-component attribute', () => {

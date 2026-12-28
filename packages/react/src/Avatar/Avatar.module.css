@@ -7,8 +7,11 @@
   line-height: 1;
   vertical-align: middle;
   border-radius: 50%;
-  /* stylelint-disable-next-line primer/box-shadow */
-  box-shadow: 0 0 0 1px var(--avatar-borderColor);
+
+  &:where(:not([data-hide-border])) {
+    /* stylelint-disable-next-line primer/box-shadow */
+    box-shadow: 0 0 0 1px var(--avatar-borderColor);
+  }
 
   &:where([data-square]) {
     /* stylelint-disable-next-line primer/borders */
@@ -36,11 +39,10 @@
 @scope ([data-component='ThemeProvider'][data-appearance='modern']) to ([data-component='ThemeProvider'][data-appearance='legacy']) {
   :where(.Avatar) {
     background-color: var(--bgColor-muted);
-    /* stylelint-disable-next-line primer/box-shadow */
-    box-shadow: inset 0 0 0 1px var(--avatar-borderColor);
 
-    &:where([data-hide-border]) {
-      box-shadow: none;
+    &:where(:not([data-hide-border])) {
+      /* stylelint-disable-next-line primer/box-shadow */
+      box-shadow: inset 0 0 0 1px var(--avatar-borderColor);
     }
   }
 }

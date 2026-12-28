@@ -35,6 +35,10 @@
       "derive": true
     },
     {
+      "name": "hideBorder",
+      "derive": true
+    },
+    {
       "name": "src",
       "derive": true
     },
