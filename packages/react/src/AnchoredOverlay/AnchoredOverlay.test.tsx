@@ -525,6 +525,72 @@ describe.each([true, false])(
 )
 
 describe('AnchoredOverlay scroll/resize cascade', () => {
+  it('notifies once per position change, including flips and reopening', async () => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(800, 600)
+    const onPositionChange = vi.fn()
+
+    function Demo() {
+      const [open, setOpen] = useState(false)
+      const [positions, setPositions] = useState<AnchorPosition[]>([])
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            onPositionChange={({position}) => {
+              onPositionChange(position)
+              setPositions(previous => [...previous, position])
+            }}
+            renderAnchor={props => (
+              <button {...props} type="button" style={{position: 'fixed', top: 200, left: 100}}>
+                Toggle
+              </button>
+            )}
+          >
+            <div style={{width: 200, height: 100}}>Content</div>
+          </AnchoredOverlay>
+          <output>{positions.length}</output>
+        </FeatureFlags>
+      )
+    }
+
+    try {
+      render(<Demo />)
+      const anchor = page.getByRole('button', {name: 'Toggle', exact: true})
+      await userEvent.click(anchor)
+      await expect.poll(() => onPositionChange.mock.calls.length).toBe(1)
+      expect(onPositionChange.mock.calls[0][0].anchorSide).toBe('outside-bottom')
+
+      await act(async () => {
+        window.dispatchEvent(new Event('scroll'))
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      })
+      expect(onPositionChange).toHaveBeenCalledTimes(1)
+
+      act(() => {
+        ;(anchor.element() as HTMLElement).style.left = '150px'
+        window.dispatchEvent(new Event('scroll'))
+      })
+      await expect.poll(() => onPositionChange.mock.calls.length).toBe(2)
+      expect(onPositionChange.mock.calls[1][0].left).not.toBe(onPositionChange.mock.calls[0][0].left)
+
+      await page.viewport(800, 270)
+      await expect.poll(() => onPositionChange.mock.calls.length).toBe(3)
+      expect(onPositionChange.mock.calls[2][0].anchorSide).toBe('outside-top')
+
+      await userEvent.keyboard('{Escape}')
+      await userEvent.click(anchor)
+      await expect.poll(() => onPositionChange.mock.calls.length).toBe(4)
+      expect(onPositionChange.mock.calls[3][0]).toMatchObject({anchorSide: 'outside-top', left: 150})
+      expect(onPositionChange.mock.calls[3][0].top).toBeCloseTo(onPositionChange.mock.calls[2][0].top)
+      expect(page.getByText('4', {exact: true}).element()).toBeInTheDocument()
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
   it('does not re-render after close when window scrolls (closed-overlay listeners detached)', async () => {
     // Before the `enabled: open` fix, useAnchoredPosition kept its scroll
     // listeners attached while the overlay was closed. The first scroll event
