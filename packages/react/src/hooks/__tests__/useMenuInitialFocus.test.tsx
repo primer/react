@@ -35,6 +35,9 @@ const Component = () => {
           <span>not focusable</span>
         </div>
       )}
+      <button type="button" onClick={onOpen}>
+        toggle externally
+      </button>
     </>
   )
 }
@@ -85,5 +88,16 @@ describe('useMenuInitialFocus', () => {
     await button.click()
 
     await expect.element(button).toHaveFocus()
+  })
+
+  it('should focus the first element when opened externally after a click', async () => {
+    render(<Component />)
+
+    await userEvent.click(page.getByRole('button', {name: 'open container'}))
+    const externalButton = page.getByRole('button', {name: 'toggle externally'})
+    await userEvent.click(externalButton)
+    await userEvent.click(externalButton)
+
+    await expect.element(page.getByRole('button', {name: 'first focusable element'})).toHaveFocus()
   })
 })
