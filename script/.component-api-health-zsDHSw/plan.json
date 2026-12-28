@@ -1,1 +1,0 @@
-{"run":{"id":"2","url":"https://github.com/primer/react/actions/runs/2","repoUrl":"https://github.com/primer/react","sha":"2128032dca65a1bd565fe382c2e91c638c6473a4","startedAt":"2026-12-02T07:00:00Z"},"entries":[{"name":"Button","slug":"button","decision":"grade"},{"name":"Link","slug":"link","decision":"grade"}],"batch":["Button","Link"],"errors":[]}
