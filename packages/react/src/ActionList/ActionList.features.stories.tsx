@@ -1,5 +1,6 @@
 import preview from '../../.storybook/preview'
 import React from 'react'
+import {expect} from 'storybook/test'
 import {ActionList} from '.'
 import {Item} from './Item'
 import {LinkItem} from './LinkItem'
@@ -1017,6 +1018,27 @@ export const WithTrailingAction = meta.story(() => {
       </ActionList.Item>
     </ActionList>
   )
+})
+
+export const RightToLeftActiveAndTrailingAction = meta.story({
+  render: () => (
+    <div dir="rtl">
+      <ActionList>
+        <ActionList.LinkItem href="#code" active aria-current="page">
+          Code
+        </ActionList.LinkItem>
+        <ActionList.Item>
+          Issues
+          <ActionList.TrailingAction label="Pin" />
+        </ActionList.Item>
+      </ActionList>
+    </div>
+  ),
+  play: async ({canvas, userEvent}) => {
+    const action = canvas.getByRole('button', {name: 'Pin'})
+    await userEvent.hover(action)
+    await expect(action).toBeVisible()
+  },
 })
 
 export const WithTrailingActionOnGroupHeading = meta.story({

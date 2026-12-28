@@ -1,7 +1,7 @@
 @define-mixin activeIndicatorLine {
   position: absolute;
   top: var(--base-size-4);
-  left: calc(-1 * var(--base-size-8));
+  inset-inline-start: calc(-1 * var(--base-size-8));
   width: var(--base-size-4);
   height: calc(100% - var(--base-size-8));
   content: '';
