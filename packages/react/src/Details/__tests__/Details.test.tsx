@@ -94,6 +94,33 @@ describe('Details', () => {
   })
 
   describe('Details.Summary', () => {
+    it.each([
+      ['default', undefined],
+      ['summary', 'summary'],
+      ['span', 'span'],
+      ['button', 'button'],
+      ['Button', Button],
+    ] as const)('renders a working summary with as=%s', async (_name, as) => {
+      render(
+        <Details data-testid="details">
+          <Details.Summary as={as} data-testid="summary">
+            See
+          </Details.Summary>
+          <div>Content</div>
+        </Details>,
+      )
+
+      const summary = page.getByTestId('summary')
+      const details = page.getByTestId('details')
+      expect(summary.element().tagName).toBe('SUMMARY')
+      await expect.element(summary).toHaveAttribute('data-component', 'Details.Summary')
+      await expect.element(details).not.toHaveAttribute('open')
+      await userEvent.click(summary)
+      await expect.element(details).toHaveAttribute('open')
+      await userEvent.click(summary)
+      await expect.element(details).not.toHaveAttribute('open')
+    })
+
     it('should support a custom `className` on the container element', async () => {
       render(<Details.Summary className="custom-class">test summary</Details.Summary>)
       await expect.element(page.getByText('test summary', {exact: true})).toHaveClass('custom-class')
