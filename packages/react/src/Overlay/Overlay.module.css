@@ -173,23 +173,23 @@
   }
 
   &:where([data-max-width-small]) {
-    max-width: 256px;
+    max-width: min(256px, 100vw - 2rem);
   }
 
   &:where([data-max-width-medium]) {
-    max-width: 320px;
+    max-width: min(320px, 100vw - 2rem);
   }
 
   &:where([data-max-width-large]) {
-    max-width: 480px;
+    max-width: min(480px, 100vw - 2rem);
   }
 
   &:where([data-max-width-xlarge]) {
-    max-width: 640px;
+    max-width: min(640px, 100vw - 2rem);
   }
 
   &:where([data-max-width-xxlarge]) {
-    max-width: 960px;
+    max-width: min(960px, 100vw - 2rem);
   }
 
   &:where([data-visibility-visible]) {

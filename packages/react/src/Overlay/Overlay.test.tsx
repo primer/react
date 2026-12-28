@@ -97,6 +97,79 @@ describe('Overlay', () => {
     )
   }, classes.Overlay)
 
+  it.each([true, false])('limits maxWidth to the viewport with preventOverflow=%s', async preventOverflow => {
+    const originalViewport = {width: window.innerWidth, height: window.innerHeight}
+    const returnFocusRef = React.createRef<HTMLButtonElement>()
+    const widths = [
+      ['small', 256],
+      ['medium', 320],
+      ['large', 480],
+      ['xlarge', 640],
+      ['xxlarge', 960],
+    ] as const
+
+    try {
+      await page.viewport(320, 800)
+      const {rerender} = render(
+        <Overlay role="dialog" returnFocusRef={returnFocusRef} onEscape={() => {}} onClickOutside={() => {}}>
+          <div style={{width: 1200}}>Wide content</div>
+        </Overlay>,
+      )
+      const overlay = page.getByRole('dialog').element()
+      expect(overlay.getBoundingClientRect().width).toBe(288)
+
+      for (const [maxWidth, width] of widths) {
+        rerender(
+          <Overlay
+            role="dialog"
+            returnFocusRef={returnFocusRef}
+            onEscape={() => {}}
+            onClickOutside={() => {}}
+            maxWidth={maxWidth}
+            preventOverflow={preventOverflow}
+          >
+            <div style={{width: 1200}}>Wide content</div>
+          </Overlay>,
+        )
+        expect(overlay.getBoundingClientRect().width).toBe(Math.min(width, 288))
+      }
+
+      rerender(
+        <Overlay
+          role="dialog"
+          returnFocusRef={returnFocusRef}
+          onEscape={() => {}}
+          onClickOutside={() => {}}
+          maxWidth="small"
+          preventOverflow={preventOverflow}
+          responsiveVariant="fullscreen"
+        >
+          <div style={{width: 1200}}>Wide content</div>
+        </Overlay>,
+      )
+      expect(overlay.getBoundingClientRect().width).toBe(320)
+
+      await page.viewport(1400, 800)
+      for (const [maxWidth, width] of widths) {
+        rerender(
+          <Overlay
+            role="dialog"
+            returnFocusRef={returnFocusRef}
+            onEscape={() => {}}
+            onClickOutside={() => {}}
+            maxWidth={maxWidth}
+            preventOverflow={preventOverflow}
+          >
+            <div style={{width: 1200}}>Wide content</div>
+          </Overlay>,
+        )
+        expect(overlay.getBoundingClientRect().width).toBe(width)
+      }
+    } finally {
+      await page.viewport(originalViewport.width, originalViewport.height)
+    }
+  })
+
   it('should focus initialFocusRef element passed into function on open', async () => {
     const user = userEvent
     render(<TestComponent initialFocus="button" />)
