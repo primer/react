@@ -1,6 +1,7 @@
 import preview from '../../.storybook/preview'
 import AvatarStack from './AvatarStack'
 import Avatar from '../Avatar'
+import {SkeletonAvatar} from '../SkeletonAvatar'
 
 const meta = preview.meta({
   title: 'Components/AvatarStack/Features',
@@ -68,6 +69,22 @@ export const WithSquareAvatars = meta.story(() => (
     <Avatar alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
+  </AvatarStack>
+))
+
+export const WithSkeletonAvatars = meta.story(() => (
+  <AvatarStack size={40}>
+    <SkeletonAvatar />
+    <SkeletonAvatar size={24} />
+    <SkeletonAvatar />
+  </AvatarStack>
+))
+
+export const WithSquareSkeletonAvatars = meta.story(() => (
+  <AvatarStack shape="square" size={40}>
+    <SkeletonAvatar />
+    <SkeletonAvatar size={24} />
+    <SkeletonAvatar />
   </AvatarStack>
 ))
 
