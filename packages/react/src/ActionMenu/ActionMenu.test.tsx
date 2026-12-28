@@ -608,9 +608,13 @@ describe('ActionMenu', () => {
 
       expect(onOpenChange).not.toHaveBeenCalled()
       await expect.element(page.getByRole('menu')).toBeInTheDocument()
-      expect(page.getByRole('menu').element().closest('[data-component="ActionMenu.Overlay"]')).toContainElement(
-        document.activeElement,
-      )
+      expect(
+        page
+          .getByRole('menu')
+          .element()
+          .closest('[data-component="ActionMenu.Overlay"]')
+          ?.contains(document.activeElement),
+      ).toBe(true)
     } finally {
       await page.viewport(viewport.width, viewport.height)
     }
