@@ -486,6 +486,27 @@ describe('ActionMenu', () => {
     await expect.element(page.getByLabelText('Clear Group by', {exact: true})).toHaveAttribute('role', 'menuitem')
   })
 
+  it('should not make items selectable in a group with selectionVariant={false}', async () => {
+    HTMLRender(
+      <ActionMenu open>
+        <ActionMenu.Button>View</ActionMenu.Button>
+        <ActionMenu.Overlay>
+          <ActionList selectionVariant="multiple">
+            <ActionList.Item selected>Show whitespace</ActionList.Item>
+            <ActionList.Group selectionVariant={false}>
+              <ActionList.Item>Settings</ActionList.Item>
+            </ActionList.Group>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>,
+    )
+
+    await expect
+      .element(page.getByRole('menuitemcheckbox', {name: 'Show whitespace'}))
+      .toHaveAttribute('aria-checked', 'true')
+    await expect.element(page.getByRole('menuitem', {name: 'Settings'})).toBeInTheDocument()
+  })
+
   it('should be able to select an Item with aria-keyshortcuts after opening Menu with click', async () => {
     HTMLRender(<Example />)
     const button = page.getByRole('button')
