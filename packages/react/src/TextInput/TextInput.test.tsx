@@ -166,6 +166,29 @@ describe('TextInput', () => {
     await expect.element(page.getByTestId('forward-ref')).toBeInTheDocument()
   })
 
+  it('applies visual spacing in RTL', async () => {
+    render(
+      <div dir="rtl">
+        <TextInput aria-label="Weight" trailingVisual="kg" />
+        <TextInput aria-label="Large price" size="large" leadingVisual="$" />
+      </div>,
+    )
+
+    const trailingInput = page.getByRole('textbox', {name: 'Weight', exact: true}).element()
+    const trailingWrapper = trailingInput.closest<HTMLElement>('[data-component="TextInput"]')
+    expect(trailingWrapper).not.toBeNull()
+    await expect.poll(() => getComputedStyle(trailingWrapper!).paddingInlineEnd).toBe('8px')
+    await expect.poll(() => getComputedStyle(trailingInput).paddingInlineStart).toBe('8px')
+    await expect.poll(() => getComputedStyle(trailingInput).marginInlineEnd).toBe('8px')
+
+    const largeWrapper = page
+      .getByRole('textbox', {name: 'Large price', exact: true})
+      .element()
+      .closest<HTMLElement>('[data-component="TextInput"]')
+    expect(largeWrapper).not.toBeNull()
+    await expect.poll(() => getComputedStyle(largeWrapper!).paddingInlineStart).toBe('12px')
+  })
+
   it('renders trailingAction text button', async () => {
     const handleAction = vi.fn()
     render(

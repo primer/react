@@ -66,6 +66,25 @@ describe('Select', () => {
     await expect.element(select).toBeInTheDocument()
   })
 
+  it('keeps the arrow and reserved spacing aligned in RTL', async () => {
+    render(
+      <div dir="rtl">
+        <label htmlFor="choice">Choice</label>
+        <Select id="choice">
+          <Select.Option value="one">Choice one</Select.Option>
+        </Select>
+      </div>,
+    )
+
+    const select = page.getByLabelText('Choice').element()
+    const wrapper = select.closest<HTMLElement>('[data-component="TextInput"]')
+    expect(wrapper).not.toBeNull()
+    const arrow = wrapper!.querySelector<SVGElement>('svg')
+    expect(arrow).not.toBeNull()
+    await expect.poll(() => getComputedStyle(select).marginInlineEnd).toBe('8px')
+    await expect.poll(() => getComputedStyle(arrow!).insetInlineEnd).toBe('4px')
+  })
+
   it('renders a select input with grouped options', () => {
     render(
       <>
