@@ -14,6 +14,56 @@ describe('ActionList', () => {
   implementsClassName(ActionList.TrailingVisual, classes.TrailingVisual)
   implementsClassName(ActionList.TrailingAction, classes.TrailingAction)
   implementsClassName(ActionList.Divider, classes.Divider)
+
+  it('exposes multiple selection on a listbox and updates when the variant changes', async () => {
+    const {rerender} = HTMLRender(
+      <ActionList role="listbox" selectionVariant="multiple" aria-label="Projects">
+        <ActionList.Item selected>Primer</ActionList.Item>
+        <ActionList.Item selected>Octicons</ActionList.Item>
+      </ActionList>,
+    )
+
+    await expect.element(page.getByRole('listbox', {name: 'Projects'})).toHaveAttribute('aria-multiselectable', 'true')
+    await expect.element(page.getByRole('option', {name: 'Primer'})).toHaveAttribute('aria-selected', 'true')
+    await expect.element(page.getByRole('option', {name: 'Octicons'})).toHaveAttribute('aria-selected', 'true')
+
+    rerender(<ActionList role="listbox" selectionVariant="single" aria-label="Projects" />)
+    await expect.element(page.getByRole('listbox', {name: 'Projects'})).not.toHaveAttribute('aria-multiselectable')
+
+    rerender(<ActionList role="listbox" aria-label="Projects" />)
+    await expect.element(page.getByRole('listbox', {name: 'Projects'})).not.toHaveAttribute('aria-multiselectable')
+  })
+
+  it('uses the container role and selection variant for multiselectable listboxes', async () => {
+    const {rerender} = HTMLRender(
+      <ActionListContainerContext.Provider value={{listRole: 'listbox', selectionVariant: 'multiple'}}>
+        <ActionList aria-label="Projects" />
+      </ActionListContainerContext.Provider>,
+    )
+
+    await expect.element(page.getByRole('listbox', {name: 'Projects'})).toHaveAttribute('aria-multiselectable', 'true')
+
+    rerender(
+      <ActionListContainerContext.Provider value={{listRole: 'listbox', selectionVariant: 'multiple'}}>
+        <ActionList selectionVariant="single" aria-label="Projects" />
+      </ActionListContainerContext.Provider>,
+    )
+    await expect.element(page.getByRole('listbox', {name: 'Projects'})).not.toHaveAttribute('aria-multiselectable')
+  })
+
+  it('does not infer multiselectable for other roles and preserves explicit values', async () => {
+    const {rerender} = HTMLRender(<ActionList role="menu" selectionVariant="multiple" aria-label="Projects" />)
+    await expect.element(page.getByRole('menu', {name: 'Projects'})).not.toHaveAttribute('aria-multiselectable')
+
+    rerender(<ActionList role="tree" selectionVariant="multiple" aria-label="Projects" />)
+    await expect.element(page.getByRole('tree', {name: 'Projects'})).not.toHaveAttribute('aria-multiselectable')
+
+    rerender(
+      <ActionList role="listbox" selectionVariant="multiple" aria-label="Projects" aria-multiselectable={false} />,
+    )
+    await expect.element(page.getByRole('listbox', {name: 'Projects'})).toHaveAttribute('aria-multiselectable', 'false')
+  })
+
   it('should warn when selected is provided without a selectionVariant on parent', async () => {
     // we expect console.warn to be called, so we spy on that in the test
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => vi.fn())
