@@ -1,5 +1,5 @@
 import type {MouseEventHandler} from 'react'
-import React, {useCallback, useState, useId, useRef} from 'react'
+import React, {useCallback, useEffect, useState, useId, useRef} from 'react'
 import {isValidElementType} from 'react-is'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 import {clsx} from 'clsx'
@@ -135,6 +135,35 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
       defaultValue !== undefined ? String(defaultValue).length : 0,
     )
     const currentLength = isControlled ? String(value).length : uncontrolledLength
+
+    useEffect(() => {
+      const input = inputRef.current
+      if (!input || isControlled || !characterLimit) return
+
+      let active = true
+      let resetTimeout: ReturnType<typeof setTimeout>
+      const syncLength = () => {
+        if (active) setUncontrolledLength(input.value.length)
+      }
+      // The DOM owns uncontrolled values, including changes made before hydration.
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription
+      syncLength()
+
+      const handleReset = (event: Event) => {
+        if (event.target === input.form) {
+          // Reset events and their microtasks run before the browser updates the input value.
+          clearTimeout(resetTimeout)
+          resetTimeout = setTimeout(syncLength, 0)
+        }
+      }
+      const root = input.ownerDocument
+      root.addEventListener('reset', handleReset, true)
+      return () => {
+        active = false
+        clearTimeout(resetTimeout)
+        root.removeEventListener('reset', handleReset, true)
+      }
+    }, [characterLimit, isControlled])
 
     // The counter and validation state are derived directly from the current
     // length, so they stay in sync with the input without an extra render.
