@@ -14,7 +14,6 @@ const stories = [
   {
     title: 'CSS Size Override Regression',
     id: 'components-avatar-dev--css-size-override-regression',
-    expectedSize: 16,
   },
   {
     title: 'Size Responsive',
@@ -41,14 +40,8 @@ test.describe('Avatar', () => {
                 },
               })
 
-              if ('expectedSize' in story) {
-                const avatar = page.getByRole('img')
-                await expect(avatar).toHaveCSS('width', `${story.expectedSize}px`)
-                await expect(avatar).toHaveCSS('height', `${story.expectedSize}px`)
-              } else {
-                const suffix = mode === 'modern' ? '.modern' : ''
-                await expect(page).toHaveScreenshot(`Avatar.${story.title}.${theme}${suffix}.png`)
-              }
+              const suffix = mode === 'modern' ? '.modern' : ''
+              await expect(page).toHaveScreenshot(`Avatar.${story.title}.${theme}${suffix}.png`)
             })
           }
         })
