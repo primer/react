@@ -12,7 +12,7 @@ export type ColorMode = 'day' | 'night' | 'light' | 'dark'
 export type ColorModeWithAuto = ColorMode | 'auto'
 
 export type ThemeProviderProps = {
-  /** Selects the Avatar appearance. Inherits from the parent provider and defaults to `legacy`. */
+  /** Sets the Avatar appearance for DOM descendants. Defaults to inherited or `legacy`. Has no effect with `contextOnly`. */
   appearance?: 'modern' | 'legacy'
   colorMode?: ColorModeWithAuto
   dayScheme?: string
@@ -50,7 +50,7 @@ export const ThemeProvider: React.FC<React.PropsWithChildren<ThemeProviderProps>
   )
 
   return (
-    <ThemeProviderBase contextOnly={props.contextOnly} value={contextValue}>
+    <ThemeProviderBase appearance={props.appearance} contextOnly={props.contextOnly} value={contextValue}>
       {children}
     </ThemeProviderBase>
   )

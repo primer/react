@@ -10,16 +10,6 @@
   /* stylelint-disable-next-line primer/box-shadow */
   box-shadow: 0 0 0 1px var(--avatar-borderColor);
 
-  &:where([data-appearance='modern']) {
-    background-color: var(--bgColor-muted);
-    /* stylelint-disable-next-line primer/box-shadow */
-    box-shadow: inset 0 0 0 1px var(--avatar-borderColor);
-
-    &:where([data-hide-border]) {
-      box-shadow: none;
-    }
-  }
-
   &:where([data-square]) {
     /* stylelint-disable-next-line primer/borders */
     border-radius: clamp(4px, calc(var(--avatarSize-regular) - 24px), var(--borderRadius-medium));
@@ -39,6 +29,18 @@
     @media screen and (--viewportRange-wide) {
       width: var(--avatarSize-wide);
       height: var(--avatarSize-wide);
+    }
+  }
+}
+
+@scope ([data-component='ThemeProvider'][data-appearance='modern']) to ([data-component='ThemeProvider'][data-appearance='legacy']) {
+  :where(.Avatar) {
+    background-color: var(--bgColor-muted);
+    /* stylelint-disable-next-line primer/box-shadow */
+    box-shadow: inset 0 0 0 1px var(--avatar-borderColor);
+
+    &:where([data-hide-border]) {
+      box-shadow: none;
     }
   }
 }

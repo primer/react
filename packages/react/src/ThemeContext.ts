@@ -1,8 +1,7 @@
 import React from 'react'
-import type {ColorMode, ColorModeWithAuto, Theme, ThemeProviderProps} from './ThemeProvider'
+import type {ColorMode, ColorModeWithAuto, Theme} from './ThemeProvider'
 
 export interface ThemeContextValue {
-  appearance?: ThemeProviderProps['appearance']
   /** @deprecated Use `ThemeProvider` and `useTheme` from `@primer/react/next` to migrate away from JavaScript theme values. */
   theme?: Theme
   colorScheme?: string

@@ -41,14 +41,8 @@ test.describe('Avatar', () => {
                 },
               })
 
-              const avatar = page.locator('[data-component="Avatar"]').first()
-              if (mode === 'modern') {
-                await expect(avatar).toHaveCSS('box-shadow', /inset/)
-              } else {
-                await expect(avatar).not.toHaveCSS('box-shadow', /inset/)
-              }
-
               if ('expectedSize' in story) {
+                const avatar = page.getByRole('img')
                 await expect(avatar).toHaveCSS('width', `${story.expectedSize}px`)
                 await expect(avatar).toHaveCSS('height', `${story.expectedSize}px`)
               } else {

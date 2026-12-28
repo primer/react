@@ -20,7 +20,7 @@ describe('Avatar', () => {
 
     rerender(
       <ThemeProvider appearance="modern">
-        <OriginalThemeProvider contextOnly>{avatar}</OriginalThemeProvider>
+        <OriginalThemeProvider>{avatar}</OriginalThemeProvider>
       </ThemeProvider>,
     )
     await expect.poll(() => style().boxShadow).toContain('inset')
