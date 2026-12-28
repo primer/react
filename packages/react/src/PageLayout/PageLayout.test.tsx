@@ -173,6 +173,47 @@ describe('PageLayout', async () => {
 
   describe('PageLayout.Pane', () => {
     implementsClassName(PageLayout.Pane, classes.PaneWrapper)
+
+    it.each([
+      {regular: 'end', wide: 'start'},
+      {regular: 'start', wide: 'end'},
+    ] as const)(
+      'keeps the gap between content and pane when position changes from $regular to $wide',
+      async position => {
+        try {
+          await page.viewport(1280, 800)
+          render(
+            <PageLayout padding="none" containerWidth="full">
+              <PageLayout.Header>Header</PageLayout.Header>
+              <PageLayout.Content>Content</PageLayout.Content>
+              <PageLayout.Pane position={position}>Pane</PageLayout.Pane>
+            </PageLayout>,
+          )
+
+          for (const [width, side] of [
+            [1280, position.regular],
+            [1500, position.wide],
+            [1280, position.regular],
+          ] as const) {
+            await page.viewport(width, 800)
+            const header = page.getByText('Header').element().getBoundingClientRect()
+            const content = page.getByText('Content').element().getBoundingClientRect()
+            const pane = page.getByText('Pane').element().getBoundingClientRect()
+
+            if (side === 'start') {
+              expect(pane.left).toBe(header.left)
+              expect(content.left - pane.right).toBe(24)
+            } else {
+              expect(pane.right).toBe(header.right)
+              expect(pane.left - content.right).toBe(24)
+            }
+          }
+        } finally {
+          await page.viewport(1280, 800)
+        }
+      },
+    )
+
     it('should support a ref on the element wrapping the contents of Pane', () => {
       const ref = vi.fn()
       render(
