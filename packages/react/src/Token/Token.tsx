@@ -54,7 +54,7 @@ const Token = forwardRef((props, forwardedRef) => {
   const hasSeparateRemoveButton = hasMultipleActionTargets && (as === 'a' || as === 'button')
   const onRemoveClick: MouseEventHandler = e => {
     e.stopPropagation()
-    onRemove && onRemove()
+    if (!props.disabled) onRemove && onRemove()
   }
   const interactiveTokenProps = {
     as,
@@ -82,7 +82,7 @@ const Token = forwardRef((props, forwardedRef) => {
       ) : null}
       <TokenTextContainer {...(hasMultipleActionTargets ? interactiveTokenProps : {})}>
         {text}
-        {onRemove && <VisuallyHidden> (press backspace or delete to remove)</VisuallyHidden>}
+        {onRemove && !props.disabled && <VisuallyHidden> (press backspace or delete to remove)</VisuallyHidden>}
       </TokenTextContainer>
 
       {!hideRemoveButton && onRemove ? (
@@ -90,9 +90,9 @@ const Token = forwardRef((props, forwardedRef) => {
           borderOffset={tokenBorderWidthPx}
           onClick={onRemoveClick}
           size={size}
-          isParentInteractive={isTokenInteractive(props) && !hasSeparateRemoveButton}
+          isParentInteractive={props.disabled || (isTokenInteractive(props) && !hasSeparateRemoveButton)}
           aria-label={hasSeparateRemoveButton && typeof text === 'string' ? `Remove ${text}` : undefined}
-          aria-hidden={hasMultipleActionTargets && !hasSeparateRemoveButton ? 'true' : 'false'}
+          aria-hidden={props.disabled || (hasMultipleActionTargets && !hasSeparateRemoveButton) ? 'true' : 'false'}
         />
       ) : null}
     </TokenBase>

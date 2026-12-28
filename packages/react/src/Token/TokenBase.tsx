@@ -65,7 +65,7 @@ const TokenBase = React.forwardRef<HTMLButtonElement | HTMLAnchorElement | HTMLS
         onKeyDown={(event: KeyboardEvent<HTMLSpanElement & HTMLAnchorElement & HTMLButtonElement>) => {
           onKeyDown && onKeyDown(event)
 
-          if ((event.key === 'Backspace' || event.key === 'Delete') && onRemove) {
+          if (!rest.disabled && (event.key === 'Backspace' || event.key === 'Delete') && onRemove) {
             onRemove()
           }
         }}

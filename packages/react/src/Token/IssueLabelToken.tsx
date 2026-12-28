@@ -61,7 +61,7 @@ const IssueLabelToken = forwardRef((props, forwardedRef) => {
   const hasSeparateRemoveButton = hasMultipleActionTargets && (as === 'a' || as === 'button')
   const onRemoveClick: MouseEventHandler = e => {
     e.stopPropagation()
-    onRemove && onRemove()
+    if (!props.disabled) onRemove && onRemove()
   }
 
   const customProperties: React.CSSProperties = useMemo(() => {
@@ -100,8 +100,8 @@ const IssueLabelToken = forwardRef((props, forwardedRef) => {
           onClick={onRemoveClick}
           size={size}
           aria-label={hasSeparateRemoveButton && typeof text === 'string' ? `Remove ${text}` : undefined}
-          aria-hidden={hasMultipleActionTargets && !hasSeparateRemoveButton ? 'true' : 'false'}
-          isParentInteractive={isTokenInteractive(props) && !hasSeparateRemoveButton}
+          aria-hidden={props.disabled || (hasMultipleActionTargets && !hasSeparateRemoveButton) ? 'true' : 'false'}
+          isParentInteractive={props.disabled || (isTokenInteractive(props) && !hasSeparateRemoveButton)}
           data-has-multiple-action-targets={hasMultipleActionTargets}
           className={classes.RemoveButton}
         />
