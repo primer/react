@@ -73,4 +73,53 @@ describe('SubNav', () => {
     await expect.element(page.getByTestId('foo')).toHaveAttribute('aria-current', 'true')
     await expect.element(page.getByTestId('bar')).not.toHaveAttribute('aria-current')
   })
+
+  it.each(['ltr', 'rtl'] as const)('renders link groups correctly in %s', direction => {
+    HTMLRender(
+      <div dir={direction}>
+        <SubNav>
+          <SubNav.Links>
+            <SubNav.Link href="#home">Home</SubNav.Link>
+            <SubNav.Link href="#documentation">Documentation</SubNav.Link>
+            <SubNav.Link href="#support">Support</SubNav.Link>
+          </SubNav.Links>
+          <SubNav.Links>
+            <SubNav.Link href="#other">Other</SubNav.Link>
+          </SubNav.Links>
+        </SubNav>
+      </div>,
+    )
+
+    const first = page.getByRole('link', {name: 'Home'}).element()
+    const middle = page.getByRole('link', {name: 'Documentation'}).element()
+    const last = page.getByRole('link', {name: 'Support'}).element()
+    const single = page.getByRole('link', {name: 'Other'}).element()
+    const start = direction === 'ltr' ? 'Left' : 'Right'
+    const end = direction === 'ltr' ? 'Right' : 'Left'
+
+    for (const [link, roundedStart, roundedEnd] of [
+      [first, true, false],
+      [middle, false, false],
+      [last, false, true],
+      [single, true, true],
+    ] as const) {
+      const style = getComputedStyle(link)
+      expect(parseFloat(style[`border${start}Width`]) > 0).toBe(roundedStart)
+      expect(parseFloat(style[`border${end}Width`])).toBeGreaterThan(0)
+      for (const edge of ['Top', 'Bottom'] as const) {
+        expect(parseFloat(style[`border${edge}${start}Radius`]) > 0).toBe(roundedStart)
+        expect(parseFloat(style[`border${edge}${end}Radius`]) > 0).toBe(roundedEnd)
+      }
+    }
+
+    const firstGroup = first.parentElement!
+    const secondGroup = single.parentElement!
+    const firstRect = firstGroup.getBoundingClientRect()
+    const secondRect = secondGroup.getBoundingClientRect()
+    expect(parseFloat(getComputedStyle(firstGroup).marginInlineStart)).toBe(0)
+    expect(parseFloat(getComputedStyle(secondGroup).marginInlineStart)).toBeGreaterThan(0)
+    expect(direction === 'ltr' ? secondRect.left - firstRect.right : firstRect.left - secondRect.right).toBeGreaterThan(
+      0,
+    )
+  })
 })
