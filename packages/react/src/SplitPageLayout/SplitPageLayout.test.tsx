@@ -53,7 +53,7 @@ describe('SplitPageLayout', () => {
 
   it('extends the sidebar and its default divider to the height of the layout', () => {
     const {container} = render(
-      <SplitPageLayout padding="none">
+      <SplitPageLayout>
         <SplitPageLayout.Sidebar>Sidebar</SplitPageLayout.Sidebar>
         <SplitPageLayout.Content>
           <div style={{height: 400}}>Content</div>
