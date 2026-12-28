@@ -211,6 +211,175 @@ describe('PageLayout', async () => {
       expect(finalWidth).not.toEqual(initialWidth)
     })
 
+    it.each(['controlled', 'stored'] as const)('restores the %s pane width after the viewport expands', async mode => {
+      const onResizeEnd = vi.fn()
+      const storageKey = 'pane-viewport-resize-test'
+      localStorage.setItem(storageKey, '600')
+      await page.viewport(1600, 800)
+      const {unmount} = render(
+        <PageLayout>
+          <PageLayout.Content>Content</PageLayout.Content>
+          {mode === 'controlled' ? (
+            <PageLayout.Pane resizable currentWidth={600} onResizeEnd={onResizeEnd}>
+              Pane
+            </PageLayout.Pane>
+          ) : (
+            <PageLayout.Pane resizable widthStorageKey={storageKey}>
+              Pane
+            </PageLayout.Pane>
+          )}
+        </PageLayout>,
+      )
+
+      try {
+        const pane = page.getByText('Pane', {exact: true}).element()
+        const slider = page.getByRole('slider')
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(600)
+        await page.viewport(1280, 800)
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(321)
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '321')
+        await page.viewport(1500, 800)
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(541)
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '541')
+        await page.viewport(1600, 800)
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(600)
+
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '600')
+        expect(onResizeEnd).not.toHaveBeenCalled()
+        expect(localStorage.getItem(storageKey)).toBe('600')
+      } finally {
+        unmount()
+        localStorage.removeItem(storageKey)
+        await page.viewport(1280, 800)
+      }
+    })
+
+    it('uses the latest controlled width after the viewport expands', async () => {
+      await page.viewport(1280, 800)
+      const onResizeEnd = vi.fn()
+      const layout = (width: number) => (
+        <PageLayout>
+          <PageLayout.Content>Content</PageLayout.Content>
+          <PageLayout.Pane resizable currentWidth={width} onResizeEnd={onResizeEnd}>
+            Pane
+          </PageLayout.Pane>
+        </PageLayout>
+      )
+      const {rerender, unmount} = render(layout(600))
+
+      try {
+        const pane = page.getByText('Pane', {exact: true}).element()
+        const slider = page.getByRole('slider')
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '321')
+        rerender(layout(500))
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(321)
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '321')
+        await page.viewport(1600, 800)
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(500)
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '500')
+        expect(onResizeEnd).not.toHaveBeenCalled()
+      } finally {
+        unmount()
+        await page.viewport(1280, 800)
+      }
+    })
+
+    it('keeps a new user-selected width after a constrained viewport expands', async () => {
+      const storageKey = 'pane-constrained-resize-test'
+      localStorage.setItem(storageKey, '600')
+      await page.viewport(1600, 800)
+      const {unmount} = render(
+        <PageLayout>
+          <PageLayout.Content>Content</PageLayout.Content>
+          <PageLayout.Pane resizable widthStorageKey={storageKey}>
+            Pane
+          </PageLayout.Pane>
+        </PageLayout>,
+      )
+
+      try {
+        const pane = page.getByText('Pane', {exact: true}).element()
+        await page.viewport(1280, 800)
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(321)
+        const slider = page.getByRole('slider')
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '321')
+        act(() => slider.element().focus())
+        await userEvent.keyboard('{ArrowLeft}')
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(318)
+        expect(localStorage.getItem(storageKey)).toBe('318')
+        await page.viewport(1600, 800)
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(318)
+      } finally {
+        unmount()
+        localStorage.removeItem(storageKey)
+        await page.viewport(1280, 800)
+      }
+    })
+
+    it('preserves the live width and slider value when the viewport changes during a resize', async () => {
+      await page.viewport(1280, 800)
+      const onResizeEnd = vi.fn()
+      const {unmount} = render(
+        <PageLayout>
+          <PageLayout.Content>Content</PageLayout.Content>
+          <PageLayout.Pane resizable currentWidth={600} onResizeEnd={onResizeEnd}>
+            Pane
+          </PageLayout.Pane>
+        </PageLayout>,
+      )
+
+      try {
+        const pane = page.getByText('Pane', {exact: true}).element()
+        const slider = page.getByRole('slider')
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '321')
+        act(() => slider.element().focus())
+        await userEvent.keyboard('{ArrowLeft>}')
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(318)
+        await page.viewport(1500, 800)
+        await expect.element(slider).toHaveAttribute('aria-valuemax', '541')
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '318')
+        expect(pane.getBoundingClientRect().width).toBe(318)
+        await userEvent.keyboard('{/ArrowLeft}')
+        expect(onResizeEnd).toHaveBeenCalledWith(318)
+      } finally {
+        unmount()
+        await page.viewport(1280, 800)
+      }
+    })
+
+    it('does not restore the requested width while a pointer drag is active', async () => {
+      await page.viewport(1280, 800)
+      const onResizeEnd = vi.fn()
+      const {unmount} = render(
+        <PageLayout>
+          <PageLayout.Content>Content</PageLayout.Content>
+          <PageLayout.Pane resizable currentWidth={600} onResizeEnd={onResizeEnd}>
+            Pane
+          </PageLayout.Pane>
+        </PageLayout>,
+      )
+
+      try {
+        const pane = page.getByText('Pane', {exact: true}).element()
+        const slider = page.getByRole('slider')
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '321')
+        act(() => {
+          slider.element().dispatchEvent(new PointerEvent('pointerdown', {button: 0, pointerId: 1, bubbles: true}))
+        })
+        await page.viewport(1600, 800)
+        await expect.element(slider).toHaveAttribute('aria-valuemax', '641')
+        await expect.element(slider).toHaveAttribute('aria-valuenow', '321')
+        expect(pane.getBoundingClientRect().width).toBe(321)
+        act(() => {
+          slider.element().dispatchEvent(new PointerEvent('lostpointercapture', {pointerId: 1, bubbles: true}))
+        })
+        expect(onResizeEnd).toHaveBeenCalledWith(321)
+      } finally {
+        unmount()
+        await page.viewport(1280, 800)
+      }
+    })
+
     it('should set optimization styles during pointer drag', async () => {
       const {container} = render(
         <PageLayout>

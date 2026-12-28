@@ -315,6 +315,7 @@ describe('usePaneWidth', () => {
 
   describe('saveWidth', () => {
     it('should update state and localStorage', () => {
+      vi.stubGlobal('innerWidth', 1600)
       const refs = createMockRefs()
       const {result} = renderHook(() =>
         usePaneWidth({

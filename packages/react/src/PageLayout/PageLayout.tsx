@@ -272,7 +272,7 @@ const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
           contentWrapperRef={sidebarContentWrapperRef}
           aria-valuemin={minPaneWidth}
           aria-valuemax={maxPaneWidth}
-          aria-valuenow={currentWidth}
+          aria-valuenow={Math.min(currentWidth, maxPaneWidth)}
           onDragStart={clientX => {
             dragStartClientXRef.current = clientX
             dragStartWidthRef.current = sidebarRef.current?.getBoundingClientRect().width ?? currentWidthRef.current!
@@ -835,7 +835,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
               contentWrapperRef={contentWrapperRef}
               aria-valuemin={minPaneWidth}
               aria-valuemax={maxPaneWidth}
-              aria-valuenow={currentWidth}
+              aria-valuenow={Math.min(currentWidth, maxPaneWidth)}
               onDragStart={clientX => {
                 // Cache cursor position and pane width at drag start
                 // Using relative delta (current - start) is immune to layout shifts
