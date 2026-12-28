@@ -478,7 +478,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
             <div className={classes.ResponsiveCloseButtonContainer}>
               <IconButton
                 {...(closeButtonProps as IconButtonProps)}
-                hidden={!isNarrowViewport}
+                hidden={closeButtonProps.hidden || !isNarrowViewport}
                 data-component="AnchoredOverlay.CloseButton"
                 type="button"
                 variant="invisible"
