@@ -211,6 +211,81 @@ describe('PageLayout', async () => {
       expect(finalWidth).not.toEqual(initialWidth)
     })
 
+    it('uses the visible width when a stored width exceeds the viewport maximum', async () => {
+      await page.viewport(900, 800)
+      localStorage.setItem('test-pane-width', '700')
+      try {
+        const {container, rerender} = render(
+          <PageLayout>
+            <PageLayout.Pane resizable widthStorageKey="test-pane-width">
+              Pane
+            </PageLayout.Pane>
+            <PageLayout.Content>Content</PageLayout.Content>
+          </PageLayout>,
+        )
+
+        const pane = container.querySelector<HTMLElement>('[data-component="PageLayout.Pane"]')!
+        const divider = page.getByRole('slider')
+        await expect.element(divider).toHaveAttribute('aria-valuemax', '389')
+        await expect.element(divider).toHaveAttribute('aria-valuenow', '389')
+        await expect.element(divider).toHaveAttribute('aria-valuetext', 'Pane width 389 pixels')
+        expect(pane.getBoundingClientRect().width).toBe(389)
+        expect(localStorage.getItem('test-pane-width')).toBe('700')
+
+        rerender(
+          <PageLayout>
+            <PageLayout.Pane resizable widthStorageKey="test-pane-width">
+              Pane
+            </PageLayout.Pane>
+            <PageLayout.Content>Updated content</PageLayout.Content>
+          </PageLayout>,
+        )
+        await expect.element(divider).toHaveAttribute('aria-valuenow', '389')
+
+        act(() => divider.element().focus())
+        await userEvent.keyboard('{ArrowLeft}')
+        await expect.element(divider).toHaveAttribute('aria-valuenow', '386')
+        expect(pane.getBoundingClientRect().width).toBe(386)
+      } finally {
+        localStorage.removeItem('test-pane-width')
+        await page.viewport(1280, 800)
+      }
+    })
+
+    it('clamps controlled widths to the visible range without calling onResizeEnd', async () => {
+      await page.viewport(900, 800)
+      try {
+        const onResizeEnd = vi.fn()
+        const {container, rerender} = render(
+          <PageLayout>
+            <PageLayout.Pane resizable currentWidth={700} onResizeEnd={onResizeEnd}>
+              Pane
+            </PageLayout.Pane>
+            <PageLayout.Content>Content</PageLayout.Content>
+          </PageLayout>,
+        )
+        const pane = container.querySelector<HTMLElement>('[data-component="PageLayout.Pane"]')!
+        const divider = page.getByRole('slider')
+        await expect.element(divider).toHaveAttribute('aria-valuenow', '389')
+        expect(pane.getBoundingClientRect().width).toBe(389)
+        expect(onResizeEnd).not.toHaveBeenCalled()
+
+        rerender(
+          <PageLayout>
+            <PageLayout.Pane resizable currentWidth={100} onResizeEnd={onResizeEnd}>
+              Pane
+            </PageLayout.Pane>
+            <PageLayout.Content>Content</PageLayout.Content>
+          </PageLayout>,
+        )
+        await expect.element(divider).toHaveAttribute('aria-valuenow', '256')
+        expect(pane.getBoundingClientRect().width).toBe(256)
+        expect(onResizeEnd).not.toHaveBeenCalled()
+      } finally {
+        await page.viewport(1280, 800)
+      }
+    })
+
     it('should set optimization styles during pointer drag', async () => {
       const {container} = render(
         <PageLayout>
