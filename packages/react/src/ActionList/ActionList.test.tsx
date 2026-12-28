@@ -2,7 +2,7 @@ import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
 import {render as HTMLRender, act, fireEvent} from '@testing-library/react'
 import {ActionList} from '.'
-import {createRef} from 'react'
+import {createRef, useState} from 'react'
 import {ActionListContainerContext} from './ActionListContainerContext'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionList.module.css'
@@ -14,6 +14,78 @@ describe('ActionList', () => {
   implementsClassName(ActionList.TrailingVisual, classes.TrailingVisual)
   implementsClassName(ActionList.TrailingAction, classes.TrailingAction)
   implementsClassName(ActionList.Divider, classes.Divider)
+
+  it('updates label weights when individual items add or remove descriptions', async () => {
+    function Project({name}: {name: string}) {
+      const [shown, setShown] = useState(true)
+      return (
+        <ActionList.Item onSelect={() => setShown(!shown)}>
+          {name}
+          {shown && <ActionList.Description>GitHub</ActionList.Description>}
+        </ActionList.Item>
+      )
+    }
+
+    HTMLRender(
+      <ActionList>
+        <Project name="Primer" />
+        <Project name="Octicons" />
+      </ActionList>,
+    )
+
+    const primer = page.getByRole('button', {name: 'Primer', exact: true})
+    const octicons = page.getByRole('button', {name: 'Octicons', exact: true})
+    const weight = (name: string) => getComputedStyle(page.getByText(name, {exact: true}).element()).fontWeight
+    const semibold = weight('Primer')
+    expect(weight('Octicons')).toBe(semibold)
+
+    await userEvent.click(primer)
+    await expect.poll(() => weight('Octicons')).toBe(weight('Primer'))
+    const normal = weight('Primer')
+    expect(Number(normal)).toBeLessThan(Number(semibold))
+
+    await userEvent.click(octicons)
+    await expect.poll(() => weight('Octicons')).toBe(normal)
+    await userEvent.click(primer)
+    await expect.poll(() => weight('Primer')).toBe(normal)
+    await userEvent.click(octicons)
+    await expect.poll(() => weight('Primer')).toBe(semibold)
+    expect(weight('Octicons')).toBe(semibold)
+  })
+
+  it('updates label weights when a descendant adds or removes items', async () => {
+    function Projects() {
+      const [shown, setShown] = useState(false)
+      return (
+        <ActionList.Group>
+          <ActionList.Item onSelect={() => setShown(!shown)}>
+            Toggle project<ActionList.Description>GitHub</ActionList.Description>
+          </ActionList.Item>
+          {shown && <ActionList.Item>Octicons</ActionList.Item>}
+        </ActionList.Group>
+      )
+    }
+
+    HTMLRender(
+      <ActionList>
+        <ActionList.Item>
+          Primer<ActionList.Description>GitHub</ActionList.Description>
+        </ActionList.Item>
+        <Projects />
+      </ActionList>,
+    )
+
+    const primerWeight = () => getComputedStyle(page.getByText('Primer', {exact: true}).element()).fontWeight
+    const semibold = primerWeight()
+    await userEvent.click(page.getByRole('button', {name: 'Toggle project'}))
+    await expect
+      .poll(() => primerWeight())
+      .toBe(getComputedStyle(page.getByText('Octicons', {exact: true}).element()).fontWeight)
+    expect(Number(primerWeight())).toBeLessThan(Number(semibold))
+    await userEvent.click(page.getByRole('button', {name: 'Toggle project'}))
+    await expect.poll(primerWeight).toBe(semibold)
+  })
+
   it('should warn when selected is provided without a selectionVariant on parent', async () => {
     // we expect console.warn to be called, so we spy on that in the test
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => vi.fn())
