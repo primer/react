@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {page} from 'vitest/browser'
 import {SkeletonAvatar} from '../SkeletonAvatar'
 import {SkeletonBox} from '../Skeleton'
+import Avatar from '../Avatar'
 import {DEFAULT_AVATAR_SIZE} from '../Avatar/Avatar'
 import {implementsClassName} from '../utils/testing'
 import classes from './SkeletonAvatar.module.css'
@@ -23,6 +24,23 @@ describe('SkeletonAvatar', () => {
   it('uses the default size when size is not provided', async () => {
     render(<SkeletonAvatar data-testid="avatar" />)
     await expect.element(page.getByTestId('avatar')).toHaveStyle(`--avatarSize-regular: ${DEFAULT_AVATAR_SIZE}px`)
+  })
+
+  it.each([undefined, 20, 32, 48])('matches Avatar line height at size %s', size => {
+    render(
+      <>
+        <div data-testid="skeleton-line" style={{fontSize: 14, lineHeight: 1.5}}>
+          <SkeletonAvatar size={size} /> monalisa
+        </div>
+        <div data-testid="avatar-line" style={{fontSize: 14, lineHeight: 1.5}}>
+          <Avatar size={size} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" /> monalisa
+        </div>
+      </>,
+    )
+
+    expect(page.getByTestId('skeleton-line').element().getBoundingClientRect().height).toBe(
+      page.getByTestId('avatar-line').element().getBoundingClientRect().height,
+    )
   })
 
   it('renders as a square when square prop is true', async () => {

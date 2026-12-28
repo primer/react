@@ -2,6 +2,7 @@ import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import {SkeletonAvatar} from './SkeletonAvatar'
 import AvatarStack from '../AvatarStack'
+import Avatar from '../Avatar'
 
 const meta = preview.type<{args: ComponentProps<typeof SkeletonAvatar>}>().meta({
   title: 'Components/Skeleton/SkeletonAvatar/Features',
@@ -9,6 +10,17 @@ const meta = preview.type<{args: ComponentProps<typeof SkeletonAvatar>}>().meta(
 })
 
 export const Square = meta.story(() => <SkeletonAvatar square />)
+
+export const InlineWithText = meta.story(() => (
+  <div style={{fontSize: 14, lineHeight: 1.5}}>
+    <div>
+      <SkeletonAvatar size={32} /> monalisa
+    </div>
+    <div>
+      <Avatar size={32} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" /> monalisa
+    </div>
+  </div>
+))
 
 export const Size = meta.story(() => (
   <div>

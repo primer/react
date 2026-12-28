@@ -5,6 +5,7 @@
     height: var(--avatarSize-regular);
     /* stylelint-disable-next-line primer/typography */
     line-height: 1;
+    vertical-align: middle;
     border-radius: 50%;
   }
 
