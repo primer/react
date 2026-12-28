@@ -6,6 +6,10 @@
     padding-top: var(--base-size-36);
   }
 
+  .SubmenuChevron:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
   /* Overflow variants */
   &:where([data-overflow-auto]) {
     overflow: auto;

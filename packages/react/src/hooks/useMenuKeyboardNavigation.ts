@@ -22,7 +22,7 @@ export const useMenuKeyboardNavigation = (
   useMnemonics(open, containerRef)
   useCloseMenuOnTab(open, onClose, containerRef, anchorRef)
   useMoveFocusToMenuItem(open, containerRef, anchorRef)
-  useCloseSubmenuOnArrow(open, isSubmenu, onClose, containerRef)
+  useCloseSubmenuOnArrow(open, isSubmenu, onClose, containerRef, anchorRef)
 }
 
 /**
@@ -53,26 +53,29 @@ const useCloseMenuOnTab = (
 }
 
 /**
- * Close submenu when left arrow key is pressed
+ * Close submenu when the arrow key toward its parent is pressed
  */
 const useCloseSubmenuOnArrow = (
   open: boolean,
   isSubmenu: boolean,
   onClose: MenuCloseHandler | undefined,
   containerRef?: React.RefObject<HTMLElement | null>,
+  anchorRef?: React.RefObject<HTMLElement | null>,
 ) => {
   React.useEffect(() => {
     const container = containerRef?.current
 
     const handler = (event: KeyboardEvent) => {
-      if (open && isSubmenu && event.key === 'ArrowLeft') onClose?.('arrow-left')
+      const closeKey =
+        anchorRef?.current && getComputedStyle(anchorRef.current).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+      if (open && isSubmenu && event.key === closeKey) onClose?.('arrow-left')
     }
 
     container?.addEventListener('keydown', handler)
     return () => {
       container?.removeEventListener('keydown', handler)
     }
-  }, [open, onClose, containerRef, isSubmenu])
+  }, [open, onClose, containerRef, anchorRef, isSubmenu])
 }
 
 /**
