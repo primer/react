@@ -81,7 +81,7 @@ const OverlayToggle: React.FC<
   overlayWidth,
   totalLength,
 }) =>
-  hiddenItemIds.length ? (
+  hiddenItemIds.length || isOverflowShown ? (
     <AnchoredOverlay
       open={isOverflowShown}
       onOpen={openOverflowOverlay}
@@ -143,6 +143,12 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
 
   const overlayPaddingPx = 8 // var(--base-size-8), hardcoded to do some math
   const hiddenItemIds = Object.keys(visibilityMap).filter(key => !visibilityMap[key])
+  const childStructure = JSON.stringify([
+    // eslint-disable-next-line @eslint-react/no-children-count
+    React.Children.count(children),
+    // eslint-disable-next-line @eslint-react/no-children-to-array
+    React.Children.toArray(children).map(child => (typeof child === 'object' && 'key' in child ? child.key : null)),
+  ])
 
   // `overlayWidth` is only needed when we render an overlay
   // if we don't use an overlay, we can skip the width calculation
@@ -215,14 +221,26 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   React.useEffect(() => {
     // If we're not truncating, we don't need to run this useEffect.
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (!visibleChildCount || isOverflowShown) {
+    if (!visibleChildCount || (isOverflowShown && overflowStyle === 'inline')) {
       return
     }
 
     if (visibleChildCount === 'auto') {
+      let active = true
+      const items = Array.from(containerRef.current?.children || []).filter(item => item.hasAttribute('data-index'))
+      const currentIds = new Set(items.map(item => item.getAttribute('data-index')))
+      const observations = new Map<Element, boolean>()
+      // Discard observations for DOM children that no longer exist.
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
+      setVisibilityMap(previous => {
+        const entries = Object.entries(previous).filter(([id]) => currentIds.has(id))
+        return entries.length === Object.keys(previous).length ? previous : Object.fromEntries(entries)
+      })
+
       // Instantiates the IntersectionObserver to track when children fit in the container.
       const observer = new IntersectionObserver(
         (entries: IntersectionObserverEntry[]) => {
+          if (!active) return
           const updatedEntries: Record<string, boolean> = {}
 
           for (const entry of entries) {
@@ -230,14 +248,20 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
             const targetId = entry.target.getAttribute('data-index')
             if (targetId) {
               updatedEntries[targetId] = entry.isIntersecting
+              observations.set(entry.target, entry.isIntersecting)
             }
           }
 
+          if (isOverflowShown && items.every(item => observations.get(item) === true)) {
+            setIsOverflowShown(false)
+          }
+
           // Updates the visibility map based on the intersection results.
-          setVisibilityMap(prev => ({
-            ...prev,
-            ...updatedEntries,
-          }))
+          setVisibilityMap(prev =>
+            Object.entries(updatedEntries).some(([id, visible]) => prev[id] !== visible)
+              ? {...prev, ...updatedEntries}
+              : prev,
+          )
         },
         {
           root: containerRef.current,
@@ -246,20 +270,34 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
         },
       )
 
-      for (const item of containerRef.current?.children || []) {
-        if (item.getAttribute('data-index')) {
-          observer.observe(item)
-        }
+      for (const item of items) {
+        observer.observe(item)
       }
 
-      return () => observer.disconnect()
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+      if (isOverflowShown && items.length === 0) {
+        // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
+        setIsOverflowShown(false)
+      }
+
+      return () => {
+        active = false
+        observer.disconnect()
+      }
     }
     // We're not auto truncating, so we need to hide children after the given `visibleChildCount`.
     else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       hideChildrenAfterIndex(visibleChildCount)
     }
-  }, [buttonClientRect, visibleChildCount, hideChildrenAfterIndex, isOverflowShown])
+  }, [buttonClientRect, childStructure, visibleChildCount, hideChildrenAfterIndex, isOverflowShown, overflowStyle])
+
+  React.useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (overflowStyle === 'overlay' && visibleChildCount !== 'auto' && isOverflowShown && hiddenItemIds.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
+      setIsOverflowShown(false)
+    }
+  }, [overflowStyle, visibleChildCount, isOverflowShown, hiddenItemIds.length])
 
   // Updates the index of the first hidden child.
   // We need to keep track of this so we can focus the first hidden child when the overflow is shown inline.
