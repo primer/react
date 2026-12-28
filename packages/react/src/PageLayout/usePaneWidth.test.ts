@@ -31,6 +31,54 @@ describe('usePaneWidth', () => {
     vi.unstubAllGlobals()
   })
 
+  it.each([
+    {width: 'medium' as const, initialMax: 1024, resizedMax: 544},
+    {width: {min: '256px', default: '296px', max: '900px'} as const, initialMax: 900, resizedMax: 544},
+    {width: {min: '256px', default: '296px', max: '400px'} as const, initialMax: 400, resizedMax: 400},
+  ])(
+    'keeps the sidebar viewport limit across breakpoint changes for $width',
+    async ({width, initialMax, resizedMax}) => {
+      vi.useFakeTimers()
+      const refs = createMockRefs()
+      const {result} = renderHook(() =>
+        usePaneWidth({
+          width,
+          minWidth: 256,
+          resizable: true,
+          constrainToViewport: true,
+          ...refs,
+        }),
+      )
+
+      expect(result.current.getMaxPaneWidth()).toBe(initialMax)
+      expect(refs.handleRef.current).toHaveAttribute('aria-valuemax', String(initialMax))
+      expect(refs.paneRef.current?.style.getPropertyValue('--pane-max-width')).toBe(`${initialMax}px`)
+      result.current.currentWidthRef.current = initialMax
+
+      vi.stubGlobal('innerWidth', 800)
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'))
+        await vi.runAllTimersAsync()
+      })
+
+      expect(result.current.getMaxPaneWidth()).toBe(resizedMax)
+      expect(result.current.currentWidthRef.current).toBe(resizedMax)
+      expect(refs.handleRef.current).toHaveAttribute('aria-valuemax', String(resizedMax))
+      expect(refs.handleRef.current).toHaveAttribute('aria-valuenow', String(resizedMax))
+      expect(refs.paneRef.current?.style.getPropertyValue('--pane-max-width')).toBe(`${resizedMax}px`)
+
+      vi.stubGlobal('innerWidth', 1280)
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'))
+        await vi.runAllTimersAsync()
+      })
+
+      expect(result.current.getMaxPaneWidth()).toBe(initialMax)
+      expect(refs.handleRef.current).toHaveAttribute('aria-valuemax', String(initialMax))
+      vi.useRealTimers()
+    },
+  )
+
   describe('initialization', () => {
     it('should initialize with default width for preset size', () => {
       const refs = createMockRefs()
