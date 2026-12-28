@@ -13,6 +13,7 @@ export type BannerVariant = 'critical' | 'info' | 'success' | 'upsell' | 'warnin
 
 type BannerContextValue = {
   titleId: string
+  hideTitle?: boolean
 }
 
 const BannerContext = React.createContext<BannerContextValue | undefined>(undefined)
@@ -165,7 +166,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
   }, [title])
 
   return (
-    <BannerContext.Provider value={{titleId}}>
+    <BannerContext.Provider value={{titleId, hideTitle}}>
       <section
         data-component="Banner"
         {...rest}
@@ -187,15 +188,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
         </div>
         <div className={classes.BannerContainer}>
           <div data-component="Banner.Content" className={classes.BannerContent}>
-            {title ? (
-              hideTitle ? (
-                <VisuallyHidden>
-                  <BannerTitle>{title}</BannerTitle>
-                </VisuallyHidden>
-              ) : (
-                <BannerTitle>{title}</BannerTitle>
-              )
-            ) : null}
+            {title ? <BannerTitle>{title}</BannerTitle> : null}
             {description ? <BannerDescription>{description}</BannerDescription> : null}
             {children}
           </div>
@@ -236,7 +229,7 @@ export function BannerTitle<As extends HeadingElement>(props: BannerTitleProps<A
   const context = React.useContext(BannerContext)
   const titleId = id ?? context?.titleId
 
-  return (
+  const heading = (
     <Heading
       {...rest}
       id={titleId}
@@ -247,6 +240,8 @@ export function BannerTitle<As extends HeadingElement>(props: BannerTitleProps<A
       {children}
     </Heading>
   )
+
+  return context?.hideTitle ? <VisuallyHidden>{heading}</VisuallyHidden> : heading
 }
 
 export type BannerDescriptionProps = React.ComponentPropsWithoutRef<'div'>

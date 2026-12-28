@@ -137,6 +137,34 @@ describe('Banner', () => {
     await expect.element(page.getByRole('heading')).toHaveAttribute('id', 'custom-title-id')
   })
 
+  it.each(['prop', 'child'] as const)('visually hides and restores the %s title', async titleSource => {
+    function Title() {
+      return <Banner.Title as="h3">Billing</Banner.Title>
+    }
+
+    function Example({hideTitle}: {hideTitle: boolean}) {
+      return titleSource === 'prop' ? (
+        <Banner hideTitle={hideTitle} title="Billing" description="Update your address." />
+      ) : (
+        <Banner hideTitle={hideTitle}>
+          <Title />
+          <Banner.Description>Update your address.</Banner.Description>
+        </Banner>
+      )
+    }
+
+    const {rerender} = render(<Example hideTitle />)
+    const region = page.getByRole('region', {name: 'Billing'})
+    const heading = page.getByRole('heading', {name: 'Billing', level: titleSource === 'prop' ? 2 : 3})
+    await expect.element(region).toHaveAttribute('aria-labelledby', heading.element().id)
+    await expect.element(page.getByText('Update your address.')).toBeVisible()
+    expect(heading.element().getBoundingClientRect().width).toBeLessThanOrEqual(1)
+
+    rerender(<Example hideTitle={false} />)
+    await expect.element(region).toHaveAttribute('aria-labelledby', heading.element().id)
+    expect(heading.element().getBoundingClientRect().width).toBeGreaterThan(1)
+  })
+
   it('should default the title to a h2', async () => {
     render(<Banner title="test" />)
     await expect.element(page.getByRole('heading', {level: 2})).toBeInTheDocument()
