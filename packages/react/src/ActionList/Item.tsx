@@ -26,23 +26,24 @@ type ActionListSubItemProps = {
  * Wraps button-semantic items with Tooltip, disabled when not truncated
  * For non-button-semantic items, renders children directly.
  */
-const ConditionalTooltip = React.forwardRef<
-  HTMLElement,
-  {
-    text: string | undefined
-    enabled: boolean
-    children: React.ReactElement
-  }
->(function ConditionalTooltip({text, enabled, children}, forwardedRef) {
-  if (!enabled || !text) {
+const ConditionalTooltip = ({
+  text,
+  enabled,
+  children,
+}: {
+  text: string | undefined
+  enabled: boolean
+  children: React.ReactElement
+}) => {
+  if (!enabled) {
     return children
   }
   return (
-    <Tooltip ref={forwardedRef} text={text || ''} direction="e" delay="medium">
+    <Tooltip text={text || ''} direction="e" delay="medium">
       {children}
     </Tooltip>
   )
-})
+}
 
 export const SubItem: React.FC<ActionListSubItemProps> = ({children}) => {
   return <>{children}</>
@@ -334,7 +335,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
         data-trailing-action-loading={trailingActionRendered && slots.trailingAction?.props.loading ? true : undefined}
         className={clsx(classes.ActionListItem, className)}
       >
-        <ConditionalTooltip ref={forwardedRef} text={_PrivateTooltipText ?? truncatedText} enabled={buttonSemantics}>
+        <ConditionalTooltip text={_PrivateTooltipText ?? truncatedText} enabled={buttonSemantics}>
           <ItemWrapper
             {...wrapperProps}
             className={classes.ActionListContent}

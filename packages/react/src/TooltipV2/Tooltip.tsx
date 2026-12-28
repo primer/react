@@ -8,7 +8,8 @@ import React, {
   useState,
   type ForwardRefExoticComponent,
 } from 'react'
-import {useId, useOnEscapePress, useMergedRefs} from '../hooks'
+import {useId, useMergedRefs} from '../hooks'
+import {useOnEscapePressWhen} from '../hooks/useOnEscapePress'
 import {invariant} from '../utils/invariant'
 import {warning} from '../utils/warning'
 import {mergeProps} from '../utils/mergeProps'
@@ -498,6 +499,7 @@ function TooltipRootImpl({
   }, [])
 
   const openTimeoutRef = useRef<number | null>(null)
+  const [hasPendingOpen, setHasPendingOpen] = useState(false)
   const {safeSetTimeout, safeClearTimeout} = useSafeTimeout()
 
   const latestRef = useRef({
@@ -567,6 +569,7 @@ function TooltipRootImpl({
     if (openTimeoutRef.current !== null) {
       safeClearTimeout(openTimeoutRef.current)
       openTimeoutRef.current = null
+      setHasPendingOpen(false)
     }
   }, [safeClearTimeout])
 
@@ -644,7 +647,8 @@ function TooltipRootImpl({
     previousHasContent.current = hasContent
   }, [hasContent])
 
-  useOnEscapePress(
+  useOnEscapePressWhen(
+    hasContent || hasPendingOpen,
     (event: KeyboardEvent) => {
       if (openTimeoutRef.current !== null) {
         clearPendingOpenTimeout()
@@ -696,9 +700,11 @@ function TooltipRootImpl({
       }
       const delayTime = delayTimeMap[latestRef.current.delay] || 50
       const nativeEvent = event.nativeEvent
+      setHasPendingOpen(true)
       openTimeoutRef.current = safeSetTimeout(() => {
         if (openTimeoutRef.current === null) return
         openTimeoutRef.current = null
+        setHasPendingOpen(false)
         requestOpenChange(true, {reason: 'trigger-hover', event: nativeEvent})
       }, delayTime)
     },
