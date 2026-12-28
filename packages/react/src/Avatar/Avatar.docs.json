@@ -15,6 +15,9 @@
     },
     {
       "id": "components-avatar-features--size-responsive"
+    },
+    {
+      "id": "components-avatar-examples--transparent-copilot"
     }
   ],
   "importPath": "@primer/react",
