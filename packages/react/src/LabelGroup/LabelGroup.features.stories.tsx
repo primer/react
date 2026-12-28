@@ -4,6 +4,7 @@ import LabelGroup from './LabelGroup'
 import Token from '../Token/Token'
 import Label from '../Label/Label'
 import classes from './LabelGroup.stories.module.css'
+import {expect} from 'storybook/test'
 
 const meta = preview.meta({
   title: 'Components/LabelGroup/Features',
@@ -82,6 +83,22 @@ export const TruncateAfterFive = meta.story(() => (
     <Label>Sixteen</Label>
   </LabelGroup>
 ))
+
+export const TruncateInNarrowContainer = meta.story({
+  render: () => (
+    <div style={{width: 244}}>
+      <LabelGroup visibleChildCount={6}>
+        {['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'].map(name => (
+          <Label key={name}>{name}</Label>
+        ))}
+      </LabelGroup>
+    </div>
+  ),
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Show +2 more'}))
+    await expect(canvas.getByRole('dialog', {name: 'All 8 labels'})).toBeVisible()
+  },
+})
 
 export const TruncateAutoExpandInline = meta.story(() => (
   <ResizableContainer>

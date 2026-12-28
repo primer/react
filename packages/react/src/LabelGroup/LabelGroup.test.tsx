@@ -1,4 +1,5 @@
 import type React from 'react'
+import {renderToString} from 'react-dom/server'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
@@ -126,6 +127,84 @@ describe('LabelGroup', () => {
     const expandButton = page.getByText('+2', {exact: true})
 
     await expect.element(expandButton).toBeInTheDocument()
+  })
+
+  it.each(['overlay', 'inline'] as const)(
+    'keeps the numeric truncation toggle reachable in a narrow container with %s overflow',
+    async overflowStyle => {
+      render(
+        <ThemeAndStyleContainer>
+          <div style={{width: 100}}>
+            <LabelGroup visibleChildCount={3} overflowStyle={overflowStyle}>
+              <Label>One</Label>
+              <Label>Two</Label>
+              <Label>Three</Label>
+              <Label>Four</Label>
+              <Label>Five</Label>
+            </LabelGroup>
+          </div>
+        </ThemeAndStyleContainer>,
+      )
+
+      const list = page.getByRole('list')
+      const toggle = page.getByRole('button', {name: 'Show +2 more', exact: true})
+      await expect.element(toggle).toBeVisible()
+      const listRect = list.element().getBoundingClientRect()
+      const toggleRect = toggle.element().getBoundingClientRect()
+      expect(toggleRect.left).toBeGreaterThanOrEqual(listRect.left)
+      expect(toggleRect.right).toBeLessThanOrEqual(listRect.right)
+      expect(toggleRect.bottom).toBe(listRect.bottom)
+
+      await userEvent.click(toggle)
+      if (overflowStyle === 'overlay') {
+        await expect.element(page.getByRole('dialog', {name: 'All 5 labels'})).toBeVisible()
+        await expect.element(page.getByRole('button', {name: 'Close', exact: true})).toBeVisible()
+      } else {
+        await expect.element(page.getByText('Four', {exact: true})).toBeVisible()
+        await userEvent.click(page.getByRole('button', {name: 'Show less', exact: true}))
+        await expect.element(toggle).toHaveFocus()
+      }
+    },
+  )
+
+  it('wraps all labels when the numeric limit exceeds the number of children', async () => {
+    render(
+      <ThemeAndStyleContainer>
+        <div style={{width: 100}}>
+          <LabelGroup visibleChildCount={5}>
+            <Label>One</Label>
+            <Label>Two</Label>
+            <Label>Three</Label>
+          </LabelGroup>
+        </div>
+      </ThemeAndStyleContainer>,
+    )
+
+    const listRect = page.getByRole('list').element().getBoundingClientRect()
+    const lastLabelRect = page.getByText('Three', {exact: true}).element().getBoundingClientRect()
+    expect(lastLabelRect.right).toBeLessThanOrEqual(listRect.right)
+    expect(lastLabelRect.bottom).toBeLessThanOrEqual(listRect.bottom)
+    await expect.element(page.getByRole('button', {name: /Show \+/})).not.toBeInTheDocument()
+  })
+
+  it('does not wrap untruncated labels before hydration', () => {
+    const container = document.createElement('div')
+    container.style.width = '60px'
+    container.innerHTML = renderToString(
+      <LabelGroup visibleChildCount={1}>
+        <Label>One</Label>
+        <Label>Two</Label>
+        <Label>Three</Label>
+      </LabelGroup>,
+    )
+    document.body.appendChild(container)
+    try {
+      const list = container.querySelector('ul')!
+      const firstItem = container.querySelector('[data-index="0"]')!
+      expect(list.getBoundingClientRect().bottom).toBe(firstItem.getBoundingClientRect().bottom)
+    } finally {
+      container.remove()
+    }
   })
 
   it('should expand all tokens into an overlay when overflowStyle="overlay"', async () => {
