@@ -537,5 +537,32 @@ describe('PageLayout', async () => {
       const sidebarWrapper = container.querySelector<HTMLElement>('[class*="SidebarWrapper"]')
       expect(sidebarWrapper).not.toBeNull()
     })
+
+    it.each(['start', 'end'] as const)('covers the narrow viewport with a fullscreen %s sidebar', async position => {
+      const viewport = {width: window.innerWidth, height: window.innerHeight}
+      try {
+        await page.viewport(600, 800)
+        const {container} = render(
+          <PageLayout padding="none" containerWidth="full">
+            <PageLayout.Content>Content</PageLayout.Content>
+            <PageLayout.Sidebar position={position} responsiveVariant="fullscreen">
+              Sidebar
+            </PageLayout.Sidebar>
+          </PageLayout>,
+        )
+
+        const sidebar = container.querySelector<HTMLElement>('[data-component="PageLayout.Sidebar"]')!
+        const rect = sidebar.getBoundingClientRect()
+        expect(rect.left).toBe(0)
+        expect(rect.right).toBe(window.innerWidth)
+
+        await page.viewport(1000, 800)
+        const wrapper = sidebar.parentElement!
+        expect(getComputedStyle(wrapper).position).not.toBe('fixed')
+        expect(getComputedStyle(wrapper)[position === 'start' ? 'marginRight' : 'marginLeft']).toBe('16px')
+      } finally {
+        await page.viewport(viewport.width, viewport.height)
+      }
+    })
   })
 })
