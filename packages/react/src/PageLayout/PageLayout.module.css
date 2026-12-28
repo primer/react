@@ -774,7 +774,6 @@
   display: flex;
   flex-direction: row;
   flex-shrink: 0;
-  height: 100%;
 
   &:where([data-is-hidden='true']) {
     display: none;

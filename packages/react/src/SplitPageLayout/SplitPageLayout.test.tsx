@@ -51,6 +51,26 @@ describe('SplitPageLayout', () => {
     await expect.element(pane).toHaveAttribute('id', 'customId')
   })
 
+  it('extends the sidebar and its default divider to the height of the layout', () => {
+    const {container} = render(
+      <SplitPageLayout padding="none">
+        <SplitPageLayout.Sidebar>Sidebar</SplitPageLayout.Sidebar>
+        <SplitPageLayout.Content>
+          <div style={{height: 400}}>Content</div>
+        </SplitPageLayout.Content>
+      </SplitPageLayout>,
+    )
+
+    const layout = container.querySelector<HTMLElement>('[data-component="SplitPageLayout"]')!
+    const sidebar = page.getByText('Sidebar').element()
+    const divider = container.querySelector<HTMLElement>('[data-component="PageLayout.VerticalDivider"]')!
+    const layoutHeight = layout.getBoundingClientRect().height
+
+    expect(layoutHeight).toBeGreaterThanOrEqual(400)
+    expect(sidebar.getBoundingClientRect().height).toBe(layoutHeight)
+    expect(divider.getBoundingClientRect().height).toBe(layoutHeight)
+  })
+
   it('applies custom className', async () => {
     const {container} = render(
       <SplitPageLayout className="custom-class">

@@ -343,6 +343,50 @@ describe('PageLayout', async () => {
 
   describe('PageLayout.Sidebar', () => {
     it.each([
+      {position: 'start', style: undefined, resizable: false},
+      {position: 'end', style: {minHeight: 600}, resizable: true},
+      {position: 'start', style: {height: 600}, resizable: false},
+    ] as const)('spans the layout and its divider with $position position', ({position, style, resizable}) => {
+      const {container} = render(
+        <PageLayout padding="none" style={style}>
+          <PageLayout.Sidebar position={position} divider="line" resizable={resizable}>
+            Sidebar
+          </PageLayout.Sidebar>
+          <PageLayout.Content>
+            <div style={{height: 400}}>Content</div>
+          </PageLayout.Content>
+        </PageLayout>,
+      )
+
+      const layout = container.querySelector<HTMLElement>('[data-component="PageLayout"]')!
+      const sidebar = page.getByText('Sidebar').element()
+      const divider = container.querySelector<HTMLElement>('[data-component="PageLayout.VerticalDivider"]')!
+      const layoutHeight = layout.getBoundingClientRect().height
+
+      expect(layoutHeight).toBeGreaterThanOrEqual(400)
+      expect(sidebar.getBoundingClientRect().height).toBe(layoutHeight)
+      expect(divider.getBoundingClientRect().height).toBe(layoutHeight)
+    })
+
+    it('keeps a sticky sidebar and divider at viewport height', () => {
+      const {container} = render(
+        <PageLayout padding="none">
+          <PageLayout.Sidebar sticky divider="line">
+            Sidebar
+          </PageLayout.Sidebar>
+          <PageLayout.Content>
+            <div style={{height: 1200}}>Content</div>
+          </PageLayout.Content>
+        </PageLayout>,
+      )
+
+      const sidebar = page.getByText('Sidebar').element()
+      const divider = container.querySelector<HTMLElement>('[data-component="PageLayout.VerticalDivider"]')!
+      expect(sidebar.getBoundingClientRect().height).toBe(window.innerHeight)
+      expect(divider.getBoundingClientRect().height).toBe(window.innerHeight)
+    })
+
+    it.each([
       {padding: 'condensed', expectedPadding: '16px'},
       {padding: 'normal', expectedPadding: '24px'},
     ] as const)('applies $padding padding when the layout has no padding', ({padding, expectedPadding}) => {
