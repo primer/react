@@ -1,6 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi, beforeEach} from 'vitest'
-import {render as HTMLRender, waitFor, act, within} from '@testing-library/react'
+import {render as HTMLRender, waitFor, act, within, fireEvent} from '@testing-library/react'
 import rtlUserEvent from '@testing-library/user-event'
 import type React from 'react'
 import {useRef, useState} from 'react'
@@ -822,6 +822,166 @@ describe('ActionMenu', () => {
   })
 
   describe('submenus', () => {
+    it.each([
+      {state: 'disabled', props: {disabled: true}, controlled: false},
+      {state: 'loading', props: {loading: true}, controlled: false},
+      {state: 'disabled', props: {disabled: true}, controlled: true},
+      {state: 'loading', props: {loading: true}, controlled: true},
+    ])(
+      'does not open a $state submenu anchor by click or keyboard (controlled: $controlled)',
+      async ({props, controlled}) => {
+        const onOpenChange = vi.fn()
+        const onClick = vi.fn()
+        const onKeyDown = vi.fn()
+        HTMLRender(
+          <ActionMenu>
+            <ActionMenu.Button>Edit</ActionMenu.Button>
+            <ActionMenu.Overlay>
+              <ActionList>
+                <ActionMenu open={controlled ? false : undefined} onOpenChange={onOpenChange}>
+                  <ActionMenu.Anchor>
+                    <ActionList.Item {...props} onClick={onClick} onKeyDown={onKeyDown}>
+                      Paste special
+                    </ActionList.Item>
+                  </ActionMenu.Anchor>
+                  <ActionMenu.Overlay>
+                    <ActionList>
+                      <ActionList.Item>Text only</ActionList.Item>
+                    </ActionList>
+                  </ActionMenu.Overlay>
+                </ActionMenu>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>,
+        )
+
+        await userEvent.click(page.getByRole('button', {name: 'Edit'}))
+        const anchor = page.getByRole('menuitem', {name: /Paste special/})
+        fireEvent.click(anchor.element())
+        expect(onOpenChange).not.toHaveBeenCalled()
+        act(() => {
+          anchor.element().focus()
+        })
+        for (const key of ['{Enter}', ' ', '{ArrowRight}', '{ArrowDown}', '{ArrowUp}']) {
+          await userEvent.keyboard(key)
+          expect(onOpenChange).not.toHaveBeenCalled()
+        }
+
+        expect(onClick).toHaveBeenCalledOnce()
+        expect(onKeyDown).toHaveBeenCalledTimes(5)
+        await expect.element(anchor).not.toHaveAttribute('aria-expanded', 'true')
+        await expect.element(page.getByRole('menuitem', {name: 'Text only'})).not.toBeInTheDocument()
+        await expect.element(page.getByRole('menu', {name: 'Edit'})).toBeVisible()
+      },
+    )
+
+    it.each([
+      {state: 'disabled', props: {disabled: true}},
+      {state: 'loading', props: {loading: true}},
+    ])('does not open a tooltip-wrapped $state item', async ({props}) => {
+      const onOpenChange = vi.fn()
+      HTMLRender(
+        <ActionMenu>
+          <ActionMenu.Button>Edit</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList>
+              <ActionMenu onOpenChange={onOpenChange}>
+                <ActionMenu.Anchor>
+                  <TooltipV2 text="Paste options">
+                    <ActionList.Item {...props} role="button">
+                      Paste special
+                    </ActionList.Item>
+                  </TooltipV2>
+                </ActionMenu.Anchor>
+                <ActionMenu.Overlay>
+                  <ActionList>
+                    <ActionList.Item>Text only</ActionList.Item>
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>,
+      )
+
+      await userEvent.click(page.getByRole('button', {name: 'Edit'}))
+      const anchor = page.getByRole('button', {name: /Paste special/})
+      fireEvent.click(anchor.element())
+      expect(onOpenChange).not.toHaveBeenCalled()
+      act(() => {
+        anchor.element().focus()
+      })
+      for (const key of ['{Enter}', ' ', '{ArrowRight}', '{ArrowDown}', '{ArrowUp}']) {
+        await userEvent.keyboard(key)
+        expect(onOpenChange).not.toHaveBeenCalled()
+      }
+      await expect.element(page.getByRole('menuitem', {name: 'Text only'})).not.toBeInTheDocument()
+    })
+
+    it.each(['disabled', 'loading'] as const)('opens a submenu after its %s state clears', async state => {
+      const menu = (unavailable: boolean) => (
+        <ActionMenu>
+          <ActionMenu.Button>Edit</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList>
+              <ActionMenu>
+                <ActionMenu.Anchor>
+                  <ActionList.Item {...{[state]: unavailable}}>Paste special</ActionList.Item>
+                </ActionMenu.Anchor>
+                <ActionMenu.Overlay>
+                  <ActionList>
+                    <ActionList.Item>Text only</ActionList.Item>
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      )
+      const {rerender} = HTMLRender(menu(true))
+      await userEvent.click(page.getByRole('button', {name: 'Edit'}))
+      rerender(menu(false))
+      await userEvent.click(page.getByRole('menuitem', {name: 'Paste special'}))
+      await expect.element(page.getByRole('menuitem', {name: 'Text only'})).toBeVisible()
+    })
+
+    it.each(['click', '{Enter}', ' ', '{ArrowRight}'])(
+      'continues to open an inactive submenu anchor with %s',
+      async gesture => {
+        HTMLRender(
+          <ActionMenu>
+            <ActionMenu.Button>Edit</ActionMenu.Button>
+            <ActionMenu.Overlay>
+              <ActionList>
+                <ActionMenu>
+                  <ActionMenu.Anchor>
+                    <ActionList.Item inactiveText="Unavailable">Paste special</ActionList.Item>
+                  </ActionMenu.Anchor>
+                  <ActionMenu.Overlay>
+                    <ActionList>
+                      <ActionList.Item>Text only</ActionList.Item>
+                    </ActionList>
+                  </ActionMenu.Overlay>
+                </ActionMenu>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>,
+        )
+
+        await userEvent.click(page.getByRole('button', {name: 'Edit'}))
+        const anchor = page.getByRole('menuitem', {name: 'Paste special'})
+        if (gesture === 'click') {
+          await userEvent.click(anchor)
+        } else {
+          act(() => {
+            anchor.element().focus()
+          })
+          await userEvent.keyboard(gesture)
+        }
+        await expect.element(page.getByRole('menuitem', {name: 'Text only'})).toBeVisible()
+      },
+    )
+
     it('sets `aria-haspopup` and `aria-expanded` on submenu anchors', async () => {
       HTMLRender(<ExampleWithSubmenus />)
 
