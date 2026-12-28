@@ -1,5 +1,5 @@
 import type React from 'react'
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import type {TooltipOpenChange, TooltipProps} from '../Tooltip'
 import {Tooltip} from '../Tooltip'
@@ -406,6 +406,17 @@ describe('Tooltip with empty text', () => {
 describe('Tooltip positioning', () => {
   const getTooltipElement = (container: HTMLElement) =>
     container.querySelector<HTMLElement>('[data-component="Tooltip"]')!
+  let viewport: {width: number; height: number}
+
+  beforeEach(async () => {
+    viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(1000, 800)
+    window.scrollTo(0, 0)
+  })
+
+  afterEach(async () => {
+    await page.viewport(viewport.width, viewport.height)
+  })
 
   it('repositions when its text, trigger size, or surrounding layout changes', async () => {
     const example = (text: string, buttonWidth: number, spaceAbove: number) => (
