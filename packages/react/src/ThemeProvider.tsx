@@ -12,7 +12,11 @@ export type ColorMode = 'day' | 'night' | 'light' | 'dark'
 export type ColorModeWithAuto = ColorMode | 'auto'
 
 export type ThemeProviderProps = {
-  /** Sets the Avatar appearance for DOM descendants. Defaults to inherited or `legacy`. Has no effect with `contextOnly`. */
+  /**
+   * Sets the appearance of descendant components that support it.
+   * Inherits from the nearest ancestor provider that sets an appearance, or defaults to `legacy`.
+   * Has no effect with `contextOnly`.
+   */
   appearance?: 'modern' | 'legacy'
   colorMode?: ColorModeWithAuto
   dayScheme?: string
