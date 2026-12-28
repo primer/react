@@ -84,6 +84,7 @@ export const DragHandle = memo<DragHandleProps>(function DragHandle({
 
   // Dragging state as a ref - cheaper than reading from DOM style
   const isDraggingRef = React.useRef(false)
+  const isKeyboardResizingRef = React.useRef(false)
 
   // Set inline styles for drag optimizations - zero overhead at rest
   const startDragging = React.useCallback(() => {
@@ -106,6 +107,13 @@ export const DragHandle = memo<DragHandleProps>(function DragHandle({
     isDraggingRef.current = false
   }, [handleRef, contentWrapperRef, dragTargetRef])
 
+  const endKeyboardResize = React.useCallback(() => {
+    if (!isKeyboardResizingRef.current) return
+    isKeyboardResizingRef.current = false
+    endDragging()
+    stableOnDragEnd.current()
+  }, [endDragging])
+
   /**
    * Pointer down starts a drag operation
    * Capture the pointer to continue receiving events outside the handle area
@@ -114,6 +122,7 @@ export const DragHandle = memo<DragHandleProps>(function DragHandle({
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (event.button !== 0) return
       event.preventDefault()
+      endKeyboardResize()
       const target = event.currentTarget
       // Try to capture pointer - may fail in test environments or if pointer is already released
       try {
@@ -124,7 +133,7 @@ export const DragHandle = memo<DragHandleProps>(function DragHandle({
       stableOnDragStart.current(event.clientX)
       startDragging()
     },
-    [startDragging],
+    [endKeyboardResize, startDragging],
   )
 
   // Simple rAF throttle - one update per frame, latest position wins
@@ -192,12 +201,14 @@ export const DragHandle = memo<DragHandleProps>(function DragHandle({
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (!isArrowKey(event.key)) return
       event.preventDefault()
+      if (isDraggingRef.current && !isKeyboardResizingRef.current) return
 
       // https://github.com/github/accessibility/issues/5101#issuecomment-1822870655
       const delta = isShrinkKey(event.key) ? -ARROW_KEY_STEP : ARROW_KEY_STEP
 
       // Only set dragging on first keydown (not repeats)
       if (!isDraggingRef.current) {
+        isKeyboardResizingRef.current = true
         startDragging()
       }
       stableOnDrag.current(delta, true)
@@ -209,10 +220,9 @@ export const DragHandle = memo<DragHandleProps>(function DragHandle({
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (!isArrowKey(event.key)) return
       event.preventDefault()
-      endDragging()
-      stableOnDragEnd.current()
+      endKeyboardResize()
     },
-    [endDragging],
+    [endKeyboardResize],
   )
 
   // Cleanup rAF on unmount to prevent stale callbacks
@@ -244,6 +254,7 @@ export const DragHandle = memo<DragHandleProps>(function DragHandle({
       onLostPointerCapture={handleLostPointerCapture}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
+      onBlur={endKeyboardResize}
       onDoubleClick={onDoubleClick}
     />
   )

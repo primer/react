@@ -42,7 +42,7 @@ export type UsePaneWidthOptions = {
    * @default false
    */
   constrainToViewport?: boolean
-  /** Callback fired when a resize operation ends (drag release or keyboard key up) */
+  /** Callback fired when a resize operation ends (drag release, keyboard key up, or focus loss) */
   onResizeEnd?: (width: number) => void
   /** Current/controlled width value in pixels (used instead of internal state; default from `width` is still used for reset) */
   currentWidth?: number
