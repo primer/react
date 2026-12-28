@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {render} from '@testing-library/react'
+import {act, render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {Banner} from '../Banner'
 import {implementsClassName} from '../utils/testing'
@@ -169,7 +169,7 @@ describe('Banner', () => {
       />,
     )
 
-    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(2)
+    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(1)
 
     await userEvent.click(page.getByRole('button', {name: 'test primary action'}))
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -185,7 +185,7 @@ describe('Banner', () => {
       />,
     )
 
-    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(2)
+    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(1)
 
     await userEvent.click(page.getByRole('button', {name: 'test secondary action'}))
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -201,8 +201,90 @@ describe('Banner', () => {
       />,
     )
 
-    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(2)
-    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(2)
+    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(1)
+    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(1)
+  })
+
+  it.each([false, true])('keeps action IDs unique and focusable when resized (dismissible: %s)', async dismissible => {
+    const {container} = render(
+      <div style={{width: 700}}>
+        <Banner
+          title="Billing address"
+          onDismiss={dismissible ? () => {} : undefined}
+          primaryAction={
+            <Banner.PrimaryAction id="update-address">
+              <span id="action-label">Update address</span>
+            </Banner.PrimaryAction>
+          }
+          secondaryAction={<Banner.SecondaryAction id="later">Later</Banner.SecondaryAction>}
+        />
+      </div>,
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    const primary = document.getElementById('update-address') as HTMLButtonElement
+    for (const width of [700, 400, 700]) {
+      wrapper.style.width = `${width}px`
+      expect(container.querySelectorAll('#update-address')).toHaveLength(1)
+      expect(container.querySelectorAll('#action-label')).toHaveLength(1)
+      expect(container.querySelectorAll('#later')).toHaveLength(1)
+      await expect.element(primary).toBeVisible()
+      act(() => primary.focus())
+      expect(primary).toHaveFocus()
+    }
+  })
+
+  it.each([
+    {width: 700, dismissible: false, hideTitle: false, actionsLayout: 'default'},
+    {width: 400, dismissible: false, hideTitle: false, actionsLayout: 'default'},
+    {width: 700, dismissible: true, hideTitle: false, actionsLayout: 'default'},
+    {width: 700, dismissible: true, hideTitle: true, actionsLayout: 'default'},
+    {width: 700, dismissible: false, hideTitle: false, actionsLayout: 'stacked'},
+    {width: 700, dismissible: true, hideTitle: false, actionsLayout: 'inline'},
+  ] as const)(
+    'keeps action order consistent: $actionsLayout at $width px',
+    ({width, dismissible, hideTitle, actionsLayout}) => {
+      render(
+        <div style={{width}}>
+          <Banner
+            title="Billing address"
+            hideTitle={hideTitle}
+            actionsLayout={actionsLayout}
+            onDismiss={dismissible ? () => {} : undefined}
+            primaryAction={<Banner.PrimaryAction>Update</Banner.PrimaryAction>}
+            secondaryAction={<Banner.SecondaryAction>Later</Banner.SecondaryAction>}
+          />
+        </div>,
+      )
+      const primary = page.getByRole('button', {name: 'Update'}).element()
+      const secondary = page.getByRole('button', {name: 'Later'}).element()
+      expect(primary.getBoundingClientRect().left).toBeLessThan(secondary.getBoundingClientRect().left)
+    },
+  )
+
+  it('keeps inline actions visible and in keyboard order on a narrow viewport', async () => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(400, 800)
+    try {
+      render(
+        <Banner
+          title="Billing address"
+          actionsLayout="inline"
+          primaryAction={<Banner.PrimaryAction>Update</Banner.PrimaryAction>}
+          secondaryAction={<Banner.SecondaryAction>Later</Banner.SecondaryAction>}
+        />,
+      )
+      const primary = page.getByRole('button', {name: 'Update'})
+      const secondary = page.getByRole('button', {name: 'Later'})
+      await userEvent.tab()
+      await expect.element(primary).toHaveFocus()
+      await userEvent.tab()
+      await expect.element(secondary).toHaveFocus()
+      expect(primary.element().getBoundingClientRect().left).toBeLessThan(
+        secondary.element().getBoundingClientRect().left,
+      )
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
   })
 
   it('should call `onDismiss` when the dismiss button is activated', async () => {
@@ -419,7 +501,7 @@ describe('Banner', () => {
           />
         </div>,
       )
-      const group = container.querySelector<HTMLElement>('[data-primary-action="leading"]')!
+      const group = container.querySelector<HTMLElement>(`.${classes.BannerActionsContainer}`)!
       const [first, second] = group.querySelectorAll('button')
       expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth)
       expect(second.getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().top)
@@ -436,10 +518,11 @@ describe('Banner', () => {
           />
         </div>,
       )
-      const group = container.querySelector<HTMLElement>('[data-primary-action="trailing"]')!
-      const [secondary, primary] = group.querySelectorAll('button')
+      const group = container.querySelector<HTMLElement>(`.${classes.BannerActionsContainer}`)!
+      const [primary, secondary] = group.querySelectorAll('button')
       expect(getComputedStyle(group).display).toBe('flex')
       expect(primary.getBoundingClientRect().top).toBeCloseTo(secondary.getBoundingClientRect().top, 0)
+      expect(primary.getBoundingClientRect().left).toBeLessThan(secondary.getBoundingClientRect().left)
     })
   })
 })

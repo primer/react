@@ -229,11 +229,11 @@ export const BannerDescription = forwardRef<HTMLDivElement, BannerDescriptionPro
 
 type BannerActionsOwnProps = {
   /**
-   * Configured primary action. Use children instead for authored order without responsive duplication.
+   * Configured primary action. Use children instead for authored order.
    */
   primaryAction?: React.ReactNode
   /**
-   * Configured secondary action. Use children instead for authored order without responsive duplication.
+   * Configured secondary action. Use children instead for authored order.
    */
   secondaryAction?: React.ReactNode
 }
@@ -264,24 +264,10 @@ export const BannerActions = forwardRef<HTMLDivElement, BannerActionsProps>(func
       }}
     >
       {children ?? (
-        <>
-          <div
-            className={classes.BannerActionsContainer}
-            data-component="Banner.ActionGroup"
-            data-primary-action="trailing"
-          >
-            {secondaryAction ?? null}
-            {primaryAction ?? null}
-          </div>
-          <div
-            className={classes.BannerActionsContainer}
-            data-component="Banner.ActionGroup"
-            data-primary-action="leading"
-          >
-            {primaryAction ?? null}
-            {secondaryAction ?? null}
-          </div>
-        </>
+        <div className={classes.BannerActionsContainer} data-component="Banner.ActionGroup">
+          {primaryAction ?? null}
+          {secondaryAction ?? null}
+        </div>
       )}
     </RenderPart>
   )
