@@ -87,5 +87,6 @@ export const useMnemonics = (open: boolean, providedRef?: React.RefObject<HTMLEl
 }
 
 export const isAlphabetKey = (event: KeyboardEvent) => {
-  return event.key.length === 1 && /[a-z\d]/i.test(event.key)
+  // Any letter, not only a to z, so that items such as "Ф" or "É" can be reached too
+  return event.key.length === 1 && /[\p{L}\d]/u.test(event.key)
 }
