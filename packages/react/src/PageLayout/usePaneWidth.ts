@@ -42,7 +42,7 @@ export type UsePaneWidthOptions = {
    * @default false
    */
   constrainToViewport?: boolean
-  /** Callback fired when a resize operation ends (drag release or keyboard key up) */
+  /** Callback fired when a width is saved */
   onResizeEnd?: (width: number) => void
   /** Current/controlled width value in pixels (used instead of internal state; default from `width` is still used for reset) */
   currentWidth?: number
@@ -66,8 +66,8 @@ export type UsePaneWidthResult = {
   maxPaneWidth: number
   /** Calculate current max width constraint */
   getMaxPaneWidth: () => number
-  /** Persist width to localStorage and sync React state */
-  saveWidth: (value: number) => void
+  /** Persist width to localStorage and sync React state; optionally skip unchanged values */
+  saveWidth: (value: number, onlyIfChanged?: boolean) => void
   /** Reset to default width */
   getDefaultWidth: () => number
 }
@@ -298,6 +298,7 @@ export function usePaneWidth({
 
   // Mutable ref for drag operations - avoids re-renders on every pixel move
   const currentWidthRef = React.useRef(currentWidth)
+  const savedWidthRef = React.useRef(currentWidth)
   // Max width for ARIA - SSR uses custom max or a sensible default, updated on mount
   const [maxPaneWidth, setMaxPaneWidth] = React.useState(() => customMaxWidth ?? SSR_DEFAULT_MAX_WIDTH)
   // Track last maxPaneWidth to skip redundant startTransition calls on resize (see #7801)
@@ -306,15 +307,18 @@ export function usePaneWidth({
   // Keep currentWidthRef in sync with state (ref is used during drag to avoid re-renders)
   useIsomorphicLayoutEffect(() => {
     currentWidthRef.current = currentWidth
+    savedWidthRef.current = currentWidth
   }, [currentWidth])
 
   // --- Callbacks ---
   const getDefaultWidth = React.useCallback(() => getDefaultPaneWidth(width), [width])
 
   const saveWidth = React.useCallback(
-    (value: number) => {
+    (value: number, onlyIfChanged = false) => {
       // Round to integer — sub-pixel values are meaningless for persistence and ARIA
       const rounded = Math.round(value)
+      if (onlyIfChanged && rounded === Math.round(savedWidthRef.current)) return
+      savedWidthRef.current = rounded
       currentWidthRef.current = rounded
       // Visual update already done via inline styles - React state sync is non-urgent.
       // In controlled mode, this keeps internal state in sync as a fallback if

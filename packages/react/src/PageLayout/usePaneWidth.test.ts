@@ -390,6 +390,37 @@ describe('usePaneWidth', () => {
       expect(localStorage.getItem('test-onResizeEnd')).toBeNull()
     })
 
+    it('can skip unchanged saves while tracking controlled width changes', () => {
+      const onResizeEnd = vi.fn()
+      const refs = createMockRefs()
+      const {result, rerender} = renderHook(
+        ({currentWidth}) =>
+          usePaneWidth({
+            width: 'medium',
+            minWidth: 256,
+            resizable: true,
+            onResizeEnd,
+            currentWidth,
+            ...refs,
+          }),
+        {initialProps: {currentWidth: 300}},
+      )
+
+      act(() => result.current.saveWidth(300, true))
+      expect(onResizeEnd).not.toHaveBeenCalled()
+      act(() => result.current.saveWidth(320, true))
+      expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(320)
+      onResizeEnd.mockClear()
+      act(() => result.current.saveWidth(320, true))
+      expect(onResizeEnd).not.toHaveBeenCalled()
+
+      rerender({currentWidth: 340})
+      act(() => result.current.saveWidth(340, true))
+      expect(onResizeEnd).not.toHaveBeenCalled()
+      act(() => result.current.saveWidth(340))
+      expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(340)
+    })
+
     it('should handle errors from onResizeEnd gracefully', () => {
       const onResizeEnd = vi.fn(() => {
         throw new Error('Consumer callback error')
