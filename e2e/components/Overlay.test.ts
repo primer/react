@@ -46,6 +46,32 @@ const stories = [
 ] as const
 
 test.describe('Overlay ', () => {
+  test('preserves its outline in forced colors when focused @aat', async ({page}) => {
+    await page.emulateMedia({forcedColors: 'active'})
+    await visit(page, {
+      id: 'private-components-overlay--playground',
+      args: {open: true},
+    })
+
+    const overlay = page.getByRole('dialog', {name: 'Sample overlay'})
+    await overlay.evaluate(element => element.setAttribute('tabindex', '-1'))
+    await overlay.focus()
+    await expect(overlay).toBeFocused()
+    await expect(overlay).toHaveCSS('outline-style', 'solid')
+    await expect(overlay).toHaveCSS('outline-width', '1px')
+
+    const closeButton = page.getByRole('button', {name: 'Close'})
+    await closeButton.focus()
+    await expect(closeButton).toBeFocused()
+    await expect(overlay).toHaveCSS('outline-style', 'solid')
+    await expect(overlay).toHaveCSS('outline-width', '1px')
+
+    await page.emulateMedia({forcedColors: 'none'})
+    await overlay.focus()
+    await expect(overlay).toBeFocused()
+    await expect(overlay).toHaveCSS('outline-style', 'none')
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
