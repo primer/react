@@ -10,8 +10,8 @@ export type AnnounceProps<As extends React.ElementType> = PolymorphicProps<
   {
     /**
      * Specify if the content of the element should be announced when this
-     * component is rendered and is not hidden
-     * @default false
+     * component is rendered or becomes visible via the `hidden` prop
+     * @default true
      */
     announceOnShow?: boolean
 
@@ -57,15 +57,19 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
     politeness,
   })
 
-  const announceOnMount = useEffectCallback(() => {
+  const announceOnShowEffect = useEffectCallback(() => {
     if (announceOnShow) {
       announce()
     }
   })
 
   useEffect(() => {
-    announceOnMount()
-  }, [announceOnMount])
+    if (hidden) {
+      cancel()
+    } else {
+      announceOnShowEffect()
+    }
+  }, [hidden, cancel, announceOnShowEffect])
 
   useEffect(() => {
     const {current: container} = ref

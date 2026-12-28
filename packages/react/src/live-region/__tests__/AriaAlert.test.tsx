@@ -1,5 +1,5 @@
-import {describe, expect, it, beforeEach, afterEach} from 'vitest'
-import {render} from '@testing-library/react'
+import {describe, expect, it, beforeEach, afterEach, vi} from 'vitest'
+import {act, render} from '@testing-library/react'
 import React from 'react'
 import {page, userEvent} from 'vitest/browser'
 import {AriaAlert} from '../AriaAlert'
@@ -25,6 +25,51 @@ describe('AriaAlert', () => {
 
     const liveRegion = getLiveRegion()
     expect(liveRegion.getMessage('assertive')).toBe('test')
+  })
+
+  it('announces unchanged content each time a hidden alert is shown', () => {
+    const liveRegion = getLiveRegion()
+    const announce = vi.spyOn(liveRegion, 'announce')
+    const {rerender} = render(
+      <AriaAlert hidden style={{display: 'none'}}>
+        Could not send
+      </AriaAlert>,
+    )
+
+    expect(announce).not.toHaveBeenCalled()
+    rerender(<AriaAlert style={{display: 'block'}}>Could not send</AriaAlert>)
+    expect(liveRegion.getMessage('assertive')).toBe('Could not send')
+    expect(announce).toHaveBeenCalledTimes(1)
+
+    rerender(<AriaAlert hidden>Could not send</AriaAlert>)
+    expect(announce).toHaveBeenCalledTimes(1)
+    rerender(<AriaAlert>Could not send</AriaAlert>)
+    expect(announce).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not announce on reveal when announceOnShow is false', () => {
+    const liveRegion = getLiveRegion()
+    const announce = vi.spyOn(liveRegion, 'announce')
+    const {rerender} = render(
+      <AriaAlert hidden announceOnShow={false}>
+        Could not send
+      </AriaAlert>,
+    )
+
+    rerender(<AriaAlert announceOnShow={false}>Could not send</AriaAlert>)
+    expect(announce).not.toHaveBeenCalled()
+  })
+
+  it('announces changed content only once when revealed', async () => {
+    const liveRegion = getLiveRegion()
+    const announce = vi.spyOn(liveRegion, 'announce')
+    const {rerender} = render(<AriaAlert hidden>Old message</AriaAlert>)
+
+    rerender(<AriaAlert>New message</AriaAlert>)
+    await act(async () => {})
+
+    expect(liveRegion.getMessage('assertive')).toBe('New message')
+    expect(announce).toHaveBeenCalledTimes(1)
   })
 
   it('should pass additional props to the container element', () => {
