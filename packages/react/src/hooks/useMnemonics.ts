@@ -20,11 +20,12 @@ export const useMnemonics = (open: boolean, providedRef?: React.RefObject<HTMLEl
       const focusableItems = [...iterateFocusableElements(container)]
 
       focusableItems.map(item => {
-        // if item already has aria-keyshortcuts defined by user, skip
-        if (item.getAttribute('aria-keyshortcuts')) return
+        const keyshortcuts = item.getAttribute('aria-keyshortcuts')
+        if (keyshortcuts?.split(/\s+/).some(shortcut => /^[a-z\d]$/i.test(shortcut))) return
 
         const firstLetter = item.textContent.toLowerCase()[0]
-        if (firstLetter) item.setAttribute('aria-keyshortcuts', firstLetter)
+        if (firstLetter)
+          item.setAttribute('aria-keyshortcuts', keyshortcuts ? `${keyshortcuts} ${firstLetter}` : firstLetter)
       })
     },
     [open, containerRef],
@@ -59,7 +60,7 @@ export const useMnemonics = (open: boolean, providedRef?: React.RefObject<HTMLEl
         const itemsMatchingKey = focusableItems.filter(item => {
           const keyshortcuts = item
             .getAttribute('aria-keyshortcuts')
-            ?.split(' ')
+            ?.split(/\s+/)
             .map(shortcut => shortcut.toLowerCase())
           return keyshortcuts && keyshortcuts.includes(query)
         })
