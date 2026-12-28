@@ -41,6 +41,9 @@ export const NotificationIndicator = meta.story(() => (
         <div>Use when the notification applies to the whole control.</div>
       </div>
       <Stack direction="horizontal" gap="normal">
+        <Button notificationIndicator="button" aria-label="Inbox (new activity)">
+          Inbox
+        </Button>
         <IconButton icon={InboxIcon} aria-label="Inbox (new activity)" notificationIndicator="button" />
       </Stack>
     </Stack>

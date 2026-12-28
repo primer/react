@@ -110,6 +110,47 @@ const stories = [
 ] as const
 
 test.describe('Button', () => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`notification indicators remain visible in ${colorScheme} forced colors @aat`, async ({page}) => {
+      await page.emulateMedia({forcedColors: 'active', colorScheme})
+      await visit(page, {id: 'components-button-features--notification-indicator'})
+
+      const buttons = [
+        page.getByRole('button', {name: 'Inbox (new activity)'}).filter({hasText: 'Inbox'}),
+        page.getByRole('button', {name: 'Inbox (new activity)'}).filter({hasNotText: 'Inbox'}),
+        page
+          .getByRole('button', {name: 'Saved view menu (update available)'})
+          .locator('[data-component="leadingVisual"]'),
+        page.getByRole('button', {name: 'More options (new activity)'}),
+      ]
+
+      for (const button of buttons) {
+        const colors = await button.evaluate(element => {
+          const indicator = getComputedStyle(element, '::before')
+          const probe = document.createElement('span')
+          probe.style.color = 'ButtonText'
+          probe.style.backgroundColor = 'Canvas'
+          document.body.append(probe)
+          const systemColors = getComputedStyle(probe)
+          const result = {
+            background: indicator.backgroundColor,
+            outline: indicator.outlineColor,
+            outlineStyle: indicator.outlineStyle,
+            outlineWidth: indicator.outlineWidth,
+            buttonText: systemColors.color,
+            canvas: systemColors.backgroundColor,
+          }
+          probe.remove()
+          return result
+        })
+        expect(colors.background).toBe(colors.buttonText)
+        expect(colors.outline).toBe(colors.canvas)
+        expect(colors.outlineStyle).toBe('solid')
+        expect(parseFloat(colors.outlineWidth)).toBeGreaterThan(0)
+      }
+    })
+  }
+
   test('disabled variants reflow at 320 pixels @aat', async ({page}) => {
     await page.setViewportSize({width: 320, height: 256})
     await visit(page, {id: 'components-button-features--disabled'})
