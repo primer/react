@@ -1,7 +1,7 @@
 import type React from 'react'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
-import {describe, it, expect, vi} from 'vitest'
+import {afterEach, describe, it, expect, vi} from 'vitest'
 import BaseStyles from '../BaseStyles'
 import LabelGroup from '.'
 import Label from '../Label'
@@ -19,17 +19,7 @@ const observe = vi.fn()
 describe('LabelGroup', () => {
   implementsClassName(LabelGroup, classes.Container)
 
-  window.IntersectionObserver = vi.fn(function () {
-    return {
-      observe,
-      unobserve: vi.fn(),
-      takeRecords: vi.fn(),
-      disconnect: vi.fn(),
-      root: null,
-      rootMargin: '',
-      thresholds: [],
-    }
-  }) as unknown as typeof IntersectionObserver
+  afterEach(() => vi.unstubAllGlobals())
 
   it('renders data-component="LabelGroup" on the root element', async () => {
     render(
@@ -83,6 +73,20 @@ describe('LabelGroup', () => {
   })
 
   it('observers intersections on each child', async () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      vi.fn(function () {
+        return {
+          observe,
+          unobserve: vi.fn(),
+          takeRecords: vi.fn(),
+          disconnect: vi.fn(),
+          root: null,
+          rootMargin: '',
+          thresholds: [],
+        }
+      }),
+    )
     render(
       <ThemeAndStyleContainer>
         <AutoTruncateContainer width={600}>
@@ -110,6 +114,42 @@ describe('LabelGroup', () => {
 
     expect(observe).toHaveBeenCalledTimes(16)
   })
+
+  it.each(['overlay', 'inline'] as const)(
+    'shows all labels after growing and truncates again after shrinking with %s overflow',
+    async overflowStyle => {
+      const names = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight']
+      const group = (width: number) => (
+        <ThemeAndStyleContainer>
+          <AutoTruncateContainer width={width}>
+            <LabelGroup visibleChildCount="auto" overflowStyle={overflowStyle}>
+              {names.map(name => (
+                <Label key={name}>{name}</Label>
+              ))}
+            </LabelGroup>
+          </AutoTruncateContainer>
+        </ThemeAndStyleContainer>
+      )
+      const {rerender} = render(group(244))
+
+      await expect.element(page.getByText('Eight', {exact: true})).not.toBeVisible()
+      await expect.element(page.getByRole('button', {name: /Show \+\d+ more/})).toBeVisible()
+
+      rerender(group(300))
+      await expect.element(page.getByText('Eight', {exact: true})).not.toBeVisible()
+      await expect.element(page.getByRole('button', {name: /Show \+\d+ more/})).toBeVisible()
+
+      rerender(group(350))
+      for (const name of names) {
+        await expect.element(page.getByText(name, {exact: true})).toBeVisible()
+      }
+      await expect.element(page.getByRole('button', {name: /Show \+\d+ more/})).not.toBeInTheDocument()
+
+      rerender(group(244))
+      await expect.element(page.getByText('Eight', {exact: true})).not.toBeVisible()
+      await expect.element(page.getByRole('button', {name: /Show \+\d+ more/})).toBeVisible()
+    },
+  )
 
   it('should truncate labels to a specified number', async () => {
     render(

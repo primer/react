@@ -213,6 +213,24 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   }, [setVisibilityMap, setIsOverflowShown])
 
   React.useEffect(() => {
+    if (visibleChildCount !== 'auto' || isOverflowShown || !containerRef.current) {
+      return
+    }
+
+    let previousWidth = containerRef.current.getBoundingClientRect().width
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.target.getBoundingClientRect().width
+      if (width > previousWidth) {
+        setVisibilityMap({})
+        setButtonClientRect(previous => ({...previous, width: 0}))
+      }
+      previousWidth = width
+    })
+    observer.observe(containerRef.current)
+    return () => observer.disconnect()
+  }, [visibleChildCount, isOverflowShown])
+
+  React.useEffect(() => {
     // If we're not truncating, we don't need to run this useEffect.
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (!visibleChildCount || isOverflowShown) {
