@@ -81,6 +81,182 @@ const AnchoredOverlayTestComponent = ({
   return content
 }
 
+describe('AnchoredOverlay text direction', () => {
+  let viewport: {width: number; height: number}
+
+  beforeEach(async () => {
+    viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(1000, 800)
+  })
+
+  afterEach(async () => {
+    await page.viewport(viewport.width, viewport.height)
+  })
+
+  it.each([false, true])('aligns the logical edges in both directions (native=%s)', async native => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      for (const align of [undefined, 'start', 'end'] as const) {
+        const {unmount} = render(
+          <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+            <BaseStyles>
+              <div dir={dir}>
+                <AnchoredOverlay
+                  open
+                  align={align}
+                  renderAnchor={props => (
+                    <button {...props} type="button" style={{position: 'fixed', left: 400, top: 200, width: 80}}>
+                      Anchor
+                    </button>
+                  )}
+                  overlayProps={{role: 'dialog', 'aria-label': 'Overlay'}}
+                  cssAnchorPositioningSettings={{fallbackStrategy: 'none'}}
+                >
+                  <div style={{width: 200, height: 40}}>Content</div>
+                </AnchoredOverlay>
+              </div>
+            </BaseStyles>
+          </FeatureFlags>,
+        )
+        const anchor = page.getByRole('button', {name: 'Anchor'}).element()
+        const overlay = page.getByRole('dialog', {name: 'Overlay'})
+        await expect.element(overlay).toBeVisible()
+        expect(overlay.element()).toHaveAttribute('data-anchor-position', String(native))
+        expect(getComputedStyle(overlay.element()).direction).toBe(dir)
+        const edge = (align ?? 'start') === (dir === 'rtl' ? 'end' : 'start') ? 'left' : 'right'
+        await expect
+          .poll(() => Math.abs(overlay.element().getBoundingClientRect()[edge] - anchor.getBoundingClientRect()[edge]))
+          .toBeLessThan(1)
+        unmount()
+      }
+    }
+  })
+
+  it.each([false, true])('places the fullscreen close button at inline end (native=%s)', async native => {
+    await page.viewport(375, 667)
+    for (const dir of ['ltr', 'rtl'] as const) {
+      const {unmount} = render(
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+          <BaseStyles>
+            <div dir={dir}>
+              <AnchoredOverlay
+                open
+                onClose={() => {}}
+                variant={{regular: 'anchored', narrow: 'fullscreen'}}
+                renderAnchor={props => (
+                  <button {...props} type="button">
+                    Anchor
+                  </button>
+                )}
+                overlayProps={{role: 'dialog', 'aria-label': 'Overlay'}}
+              >
+                Content
+              </AnchoredOverlay>
+            </div>
+          </BaseStyles>
+        </FeatureFlags>,
+      )
+      const overlay = page.getByRole('dialog', {name: 'Overlay'})
+      const close = page.getByRole('button', {name: 'Close'})
+      await expect.element(close).toBeVisible()
+      expect(overlay.element()).toHaveAttribute('data-anchor-position', String(native))
+      const overlayRect = overlay.element().getBoundingClientRect()
+      const closeRect = close.element().getBoundingClientRect()
+      expect(dir === 'rtl' ? closeRect.left - overlayRect.left : overlayRect.right - closeRect.right).toBeCloseTo(8)
+      unmount()
+    }
+  })
+
+  it('keeps start aligned to the top for a left or right side in RTL', async () => {
+    const {unmount} = render(
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+        <BaseStyles>
+          <div dir="rtl">
+            <AnchoredOverlay
+              open
+              side="outside-right"
+              renderAnchor={props => (
+                <button {...props} type="button" style={{position: 'fixed', left: 400, top: 200}}>
+                  Anchor
+                </button>
+              )}
+              overlayProps={{role: 'dialog', 'aria-label': 'Overlay'}}
+            >
+              Content
+            </AnchoredOverlay>
+          </div>
+        </BaseStyles>
+      </FeatureFlags>,
+    )
+    const anchor = page.getByRole('button', {name: 'Anchor'}).element()
+    const overlay = page.getByRole('dialog', {name: 'Overlay'})
+    await expect.element(overlay).toBeVisible()
+    await expect
+      .poll(() => Math.abs(overlay.element().getBoundingClientRect().top - anchor.getBoundingClientRect().top))
+      .toBeLessThan(1)
+    unmount()
+  })
+
+  it('preserves an explicit overlay direction', async () => {
+    const {unmount} = render(
+      <BaseStyles>
+        <div dir="rtl">
+          <AnchoredOverlay
+            open
+            renderAnchor={props => (
+              <button {...props} type="button">
+                Anchor
+              </button>
+            )}
+            overlayProps={{role: 'dialog', 'aria-label': 'Overlay', dir: 'ltr'}}
+          >
+            Content
+          </AnchoredOverlay>
+        </div>
+      </BaseStyles>,
+    )
+    const overlay = page.getByRole('dialog', {name: 'Overlay'})
+    await expect.element(overlay).toBeVisible()
+    expect(getComputedStyle(overlay.element()).direction).toBe('ltr')
+    unmount()
+  })
+
+  it.each([false, true])('updates direction while open (native=%s)', async native => {
+    const example = (dir: 'ltr' | 'rtl') => (
+      <FeatureFlags flags={{primer_react_css_anchor_positioning: native}}>
+        <BaseStyles>
+          <div dir={dir}>
+            <AnchoredOverlay
+              open
+              renderAnchor={props => (
+                <button {...props} type="button" style={{position: 'fixed', left: 400, top: 200, width: 80}}>
+                  Anchor
+                </button>
+              )}
+              overlayProps={{role: 'dialog', 'aria-label': 'Overlay'}}
+              cssAnchorPositioningSettings={{fallbackStrategy: 'none'}}
+            >
+              <div style={{width: 200}}>Content</div>
+            </AnchoredOverlay>
+          </div>
+        </BaseStyles>
+      </FeatureFlags>
+    )
+    const {rerender, unmount} = render(example('ltr'))
+    const anchor = page.getByRole('button', {name: 'Anchor'}).element()
+    const overlay = page.getByRole('dialog', {name: 'Overlay'})
+    await expect.element(overlay).toBeVisible()
+    await expect
+      .poll(() => Math.abs(overlay.element().getBoundingClientRect().left - anchor.getBoundingClientRect().left))
+      .toBeLessThan(1)
+    rerender(example('rtl'))
+    await expect.poll(() => getComputedStyle(overlay.element()).direction).toBe('rtl')
+    await expect
+      .poll(() => Math.abs(overlay.element().getBoundingClientRect().right - anchor.getBoundingClientRect().right))
+      .toBeLessThan(1)
+    unmount()
+  })
+})
+
 describe('AnchoredOverlay opening motion', () => {
   let viewport: {width: number; height: number}
 

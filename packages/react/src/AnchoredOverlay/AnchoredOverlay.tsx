@@ -18,6 +18,7 @@ import {useFeatureFlag} from '../FeatureFlags'
 import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
 import {animateOverlay} from '../internal/animateOverlay'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
@@ -218,6 +219,15 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   }
   const [overlayRef, updateOverlayRef] = useRenderForcingRef<HTMLDivElement>()
   const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null)
+  const [direction, setDirection] = useState<'ltr' | 'rtl'>('ltr')
+  // Direction can change through an ancestor without changing the anchor element.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (anchorElement) {
+      const currentDirection = getComputedStyle(anchorElement).direction === 'rtl' ? 'rtl' : 'ltr'
+      if (currentDirection !== direction) setDirection(currentDirection)
+    }
+  })
   const openingHandledFor = useRef<HTMLElement | null>(null)
   const visibility = overlayProps?.visibility ?? 'visible'
   const mergedOverlayRef = useMergedRefs(updateOverlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
@@ -256,9 +266,22 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     [open, onOpen, onClose, cssAnchorPositioning],
   )
 
+  const horizontalAlignment = side.endsWith('top') || side.endsWith('bottom') || side === 'inside-center'
+  const resolvedAlign =
+    direction === 'rtl' && horizontalAlignment && align !== 'center' ? (align === 'start' ? 'end' : 'start') : align
+
   const positionChange = (position: AnchorPosition | undefined) => {
     if (onPositionChange && position) {
-      onPositionChange({position})
+      const horizontal =
+        position.anchorSide.endsWith('top') ||
+        position.anchorSide.endsWith('bottom') ||
+        position.anchorSide === 'inside-center'
+      onPositionChange({
+        position:
+          direction === 'rtl' && horizontal && position.anchorAlign !== 'center'
+            ? {...position, anchorAlign: position.anchorAlign === 'start' ? 'end' : 'start'}
+            : position,
+      })
     }
   }
 
@@ -268,7 +291,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       floatingElementRef: overlayRef,
       pinPosition,
       side,
-      align,
+      align: resolvedAlign,
       alignmentOffset,
       anchorOffset,
       displayInViewport,
@@ -282,7 +305,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       enabled: open && !cssAnchorPositioning,
     },
 
-    [overlayElement],
+    [overlayElement, resolvedAlign, side, alignmentOffset, anchorOffset, displayInViewport],
   )
 
   useEffect(() => {
@@ -361,13 +384,15 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         const fallbackWidth = width ? parseInt(widthMap[width]) : parseInt(widthMap.small)
         const result = getDefaultPosition(anchorElement, currentOverlay, fallbackWidth)
 
-        currentOverlay.setAttribute('data-align', result.horizontal)
+        const horizontal =
+          horizontalAlignment && align !== 'center' ? (resolvedAlign === 'end' ? 'left' : 'right') : result.horizontal
+        currentOverlay.setAttribute('data-align', horizontal)
         if (result.suggestedSide) {
           currentOverlay.setAttribute('data-side', result.suggestedSide)
         }
 
-        const offset = result.horizontal === 'left' ? result.leftOffset : result.rightOffset
-        currentOverlay.style.setProperty(`--anchored-overlay-anchor-offset-${result.horizontal}`, `${offset || 0}px`)
+        const offset = horizontal === 'left' ? result.leftOffset : result.rightOffset
+        currentOverlay.style.setProperty(`--anchored-overlay-anchor-offset-${horizontal}`, `${offset || 0}px`)
 
         // Set y-axis offset to prevent overflow if needed.
         const settledRect = currentOverlay.getBoundingClientRect()
@@ -424,6 +449,10 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     id,
     width,
     side,
+    align,
+    direction,
+    horizontalAlignment,
+    resolvedAlign,
     cssAnchorPositioningSettings?.fallbackStrategy,
   ])
 
@@ -464,6 +493,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           className={clsx(className, overlayClassName, cssAnchorPositioning ? classes.AnchoredOverlay : undefined)}
           preventOverflow={preventOverflow}
           data-component="AnchoredOverlay"
+          dir={direction}
           _PrivateDisablePortal={_PrivateDisablePortal}
           {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
           {...restOverlayProps}
