@@ -456,6 +456,55 @@ describe('ActionList.Item', () => {
     await expect.element(page.getByRole('menu')).toBeInTheDocument()
   })
 
+  it('keeps focus when a description starts and stops truncating', async () => {
+    const ref = vi.fn<(node: HTMLLIElement | null) => void>()
+    function Example() {
+      const [failed, setFailed] = React.useState(false)
+      return (
+        <div style={{width: 220}}>
+          <ActionList>
+            <ActionList.Item ref={ref} onSelect={() => setFailed(value => !value)}>
+              Primer
+              <ActionList.Description truncate>
+                {failed ? 'Could not be saved, as the network is down' : 'Saved'}
+              </ActionList.Description>
+            </ActionList.Item>
+          </ActionList>
+        </div>
+      )
+    }
+
+    const {unmount} = HTMLRender(<Example />)
+    const item = page.getByRole('button', {name: 'Primer', exact: true})
+    const originalItem = item.element()
+    expect(ref.mock.calls).toEqual([[originalItem]])
+    await userEvent.tab()
+    expect(originalItem).toHaveFocus()
+    expect(document.querySelector('[data-component="Tooltip"]:popover-open')).toBeNull()
+
+    await userEvent.keyboard('{Enter}')
+    const description = item.getByText('Could not be saved, as the network is down', {exact: true})
+    await expect.poll(() => description.element().scrollWidth > description.element().clientWidth).toBe(true)
+    await expect.poll(() => item.element().getAttribute('aria-describedby')?.split(' ').length).toBe(2)
+    expect(item.element()).toBe(originalItem)
+    expect(originalItem).toHaveFocus()
+
+    await userEvent.hover(item)
+    await expect
+      .poll(() => document.querySelector('[data-component="Tooltip"]:popover-open')?.textContent)
+      .toBe('Could not be saved, as the network is down')
+
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByText('Saved', {exact: true})).toBeInTheDocument()
+    await expect.poll(() => item.element().getAttribute('aria-describedby')?.split(' ').length).toBe(1)
+    await expect.poll(() => document.querySelector('[data-component="Tooltip"]:popover-open')).toBeNull()
+    expect(item.element()).toBe(originalItem)
+    expect(originalItem).toHaveFocus()
+    expect(ref.mock.calls).toEqual([[originalItem]])
+    unmount()
+    expect(ref.mock.calls).toEqual([[originalItem], [null]])
+  })
+
   describe('data attributes derived from slots', () => {
     it('sets data-has-trailing-action when a TrailingAction slot is present', () => {
       const {container} = HTMLRender(
