@@ -44,9 +44,9 @@ const TextInputInnerVisualSlot: React.FC<
       className="TextInput-icon"
       data-component={isLeading ? `${componentPrefix}.LeadingVisual` : `${componentPrefix}.TrailingVisual`}
     >
-      <div className={styles.Box} id={id}>
+      <span className={styles.Box} id={id}>
         {children && (
-          <div className={clsx(showLoadingIndicator ? styles.SpinnerHidden : styles.SpinnerVisible)}>{children}</div>
+          <span className={clsx(showLoadingIndicator ? styles.SpinnerHidden : styles.SpinnerVisible)}>{children}</span>
         )}
         <Spinner
           srText={null}
@@ -57,7 +57,7 @@ const TextInputInnerVisualSlot: React.FC<
           )}
           size={children ? undefined : 'small'}
         />
-      </div>
+      </span>
     </span>
   )
 }
