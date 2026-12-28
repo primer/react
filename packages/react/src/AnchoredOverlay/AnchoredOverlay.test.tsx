@@ -576,6 +576,87 @@ describe('AnchoredOverlay scroll/resize cascade', () => {
   })
 })
 
+describe('AnchoredOverlay pinPosition', () => {
+  function PinnedOverlay({
+    contentHeight,
+    anchorTop,
+    pinPosition = true,
+    minHeight,
+  }: {
+    contentHeight: number
+    anchorTop: number
+    pinPosition?: boolean
+    minHeight?: number
+  }) {
+    return (
+      <BaseStyles>
+        <AnchoredOverlay
+          open
+          pinPosition={pinPosition}
+          side="outside-top"
+          cssAnchorPositioningSettings={{disable: true}}
+          renderAnchor={props => (
+            <Button {...props} style={{position: 'fixed', top: anchorTop, left: 100}}>
+              Anchor
+            </Button>
+          )}
+          overlayProps={{role: 'dialog', 'aria-label': 'Pinned overlay', style: {minHeight}}}
+        >
+          <div style={{height: contentHeight, width: 200}}>Content</div>
+        </AnchoredOverlay>
+      </BaseStyles>
+    )
+  }
+
+  it('preserves its height on shrink and grows again with its content', async () => {
+    const {rerender} = render(<PinnedOverlay contentHeight={120} anchorTop={400} />)
+    const overlay = page.getByRole('dialog', {name: 'Pinned overlay'})
+    await expect.element(overlay).toHaveAttribute('data-side', 'outside-top')
+    for (const animation of overlay.element().getAnimations()) animation.finish()
+    const originalHeight = overlay.element().getBoundingClientRect().height
+    const originalBottom = overlay.element().getBoundingClientRect().bottom
+
+    rerender(<PinnedOverlay contentHeight={40} anchorTop={400} />)
+    await expect.poll(() => overlay.element().getBoundingClientRect().height).toBe(originalHeight)
+    await expect.poll(() => overlay.element().getBoundingClientRect().bottom).toBe(originalBottom)
+
+    rerender(<PinnedOverlay contentHeight={200} anchorTop={400} />)
+    await expect.poll(() => overlay.element().getBoundingClientRect().height).toBeGreaterThan(originalHeight)
+    await expect.poll(() => overlay.element().getBoundingClientRect().bottom).toBe(originalBottom)
+
+    rerender(<PinnedOverlay contentHeight={40} anchorTop={400} />)
+    await expect.poll(() => overlay.element().getBoundingClientRect().height).toBe(200)
+  })
+
+  it('releases its pinned height when it moves below the anchor', async () => {
+    const {rerender} = render(<PinnedOverlay contentHeight={120} anchorTop={400} />)
+    const overlay = page.getByRole('dialog', {name: 'Pinned overlay'})
+    await expect.element(overlay).toHaveAttribute('data-side', 'outside-top')
+    const originalHeight = overlay.element().getBoundingClientRect().height
+
+    rerender(<PinnedOverlay contentHeight={40} anchorTop={400} />)
+    await expect.poll(() => overlay.element().getBoundingClientRect().height).toBe(originalHeight)
+
+    rerender(<PinnedOverlay contentHeight={40} anchorTop={20} />)
+    act(() => window.dispatchEvent(new Event('scroll')))
+    await expect.element(overlay).toHaveAttribute('data-side', 'outside-bottom')
+    await expect.poll(() => overlay.element().getBoundingClientRect().height).toBeLessThan(originalHeight)
+  })
+
+  it('restores the original minimum height when pinning is disabled', async () => {
+    const {rerender} = render(<PinnedOverlay contentHeight={120} anchorTop={400} minHeight={30} />)
+    const overlay = page.getByRole('dialog', {name: 'Pinned overlay'})
+    await expect.element(overlay).toHaveAttribute('data-side', 'outside-top')
+
+    rerender(<PinnedOverlay contentHeight={40} anchorTop={400} minHeight={30} />)
+    await expect.poll(() => overlay.element().getBoundingClientRect().height).toBe(120)
+
+    rerender(<PinnedOverlay contentHeight={40} anchorTop={400} minHeight={30} pinPosition={false} />)
+    await expect.poll(() => overlay.element().getBoundingClientRect().height).toBe(40)
+    expect(overlay.element()).toHaveStyle({minHeight: '30px'})
+  })
+})
+
 describe('AnchoredOverlay feature flag specific behavior', () => {
   describe('with primer_react_css_anchor_positioning feature flag enabled', () => {
     it('should render overlay as visible immediately when flag is enabled', () => {
