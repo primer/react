@@ -4,7 +4,7 @@ import LabelGroup from './LabelGroup'
 import Token from '../Token/Token'
 import Label from '../Label/Label'
 import classes from './LabelGroup.stories.module.css'
-import {expect} from 'storybook/test'
+import {expect, waitFor} from 'storybook/test'
 
 const meta = preview.meta({
   title: 'Components/LabelGroup/Features',
@@ -96,7 +96,7 @@ export const TruncateInNarrowContainer = meta.story({
   ),
   play: async ({canvas, userEvent}) => {
     await userEvent.click(canvas.getByRole('button', {name: 'Show +2 more'}))
-    await expect(canvas.getByRole('dialog', {name: 'All 8 labels'})).toBeVisible()
+    await waitFor(() => expect(canvas.getByRole('dialog', {name: 'All 8 labels'})).toBeVisible())
   },
 })
 
