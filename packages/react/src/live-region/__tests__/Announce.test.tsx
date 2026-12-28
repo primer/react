@@ -1,9 +1,12 @@
 import {describe, expect, it, beforeEach, afterEach, vi} from 'vitest'
 import React, {StrictMode} from 'react'
 import {render, act, waitFor} from '@testing-library/react'
-import {page} from 'vitest/browser'
+import {page, userEvent} from 'vitest/browser'
 import {Announce} from '../Announce'
+import {AriaAlert} from '../AriaAlert'
+import {AriaStatus} from '../AriaStatus'
 import {getLiveRegion} from './test-helpers'
+import type {LiveRegionElement} from '@primer/live-region-element'
 import {implementsClassName} from '../../utils/testing'
 import {createRenderCounter} from '../../utils/testing/profiler'
 
@@ -34,6 +37,70 @@ describe('Announce', () => {
     const liveRegion = getLiveRegion()
     expect(liveRegion.getMessage('assertive')).toBe('test')
     expect(liveRegion.getMessage('polite')).toBe('')
+  })
+
+  it.each([
+    {name: 'AriaAlert', Component: AriaAlert, politeness: 'assertive', hasPageRegion: true},
+    {name: 'AriaAlert', Component: AriaAlert, politeness: 'assertive', hasPageRegion: false},
+    {name: 'AriaStatus', Component: AriaStatus, politeness: 'polite', hasPageRegion: true},
+    {name: 'AriaStatus', Component: AriaStatus, politeness: 'polite', hasPageRegion: false},
+  ] as const)(
+    '$name announces changes inside a modal dialog (page region: $hasPageRegion)',
+    async ({Component, politeness, hasPageRegion}) => {
+      const pageRegion = getLiveRegion()
+      if (!hasPageRegion) {
+        pageRegion.remove()
+      }
+      const dialog = document.createElement('dialog')
+      document.body.appendChild(dialog)
+      dialog.showModal()
+
+      function Demo() {
+        const [message, setMessage] = React.useState('')
+        return (
+          <>
+            <button type="button" onClick={() => setMessage('Updated message')}>
+              Update
+            </button>
+            <Component>{message}</Component>
+          </>
+        )
+      }
+
+      try {
+        render(<Demo />, {container: dialog})
+        await userEvent.click(page.getByRole('button', {name: 'Update'}))
+        await expect
+          .poll(() => dialog.querySelector<LiveRegionElement>('live-region')?.getMessage(politeness))
+          .toBe('Updated message')
+        expect(pageRegion.getMessage(politeness)).toBe('')
+        expect(document.body.querySelectorAll('live-region')).toHaveLength(hasPageRegion ? 2 : 1)
+      } finally {
+        dialog.remove()
+        if (!hasPageRegion) {
+          document.body.appendChild(pageRegion)
+        }
+      }
+    },
+  )
+
+  it('uses an existing live region in a modal dialog before one on the page', async () => {
+    const pageRegion = getLiveRegion()
+    const dialog = document.createElement('dialog')
+    document.body.appendChild(dialog)
+    dialog.showModal()
+
+    try {
+      const {rerender} = render(<AriaAlert />, {container: dialog})
+      const dialogRegion = document.createElement('live-region') as LiveRegionElement
+      dialog.appendChild(dialogRegion)
+      rerender(<AriaAlert>Action failed</AriaAlert>)
+      await expect.poll(() => dialogRegion.getMessage('assertive')).toBe('Action failed')
+      expect(pageRegion.getMessage('assertive')).toBe('')
+      expect(dialog.querySelectorAll('live-region')).toHaveLength(1)
+    } finally {
+      dialog.remove()
+    }
   })
 
   it('announces delayed content when rendered in StrictMode', async () => {
