@@ -81,21 +81,24 @@ describe('ActionList', () => {
   ] as const)('hides adjacent dividers while a $kind item is focused (inline: $inline)', async ({kind, inline}) => {
     const labels = ['First', 'Second', 'Third', 'Fourth']
     const {container} = HTMLRender(
-      <ActionList showDividers role={kind === 'option' ? 'listbox' : undefined} aria-label="Projects">
-        {labels.map(label =>
-          kind === 'link' ? (
-            <ActionList.LinkItem key={label} href={`#${label}`}>
-              {label}
-              {inline && <ActionList.Description>Details</ActionList.Description>}
-            </ActionList.LinkItem>
-          ) : (
-            <ActionList.Item key={label} role={kind === 'option' ? 'option' : undefined}>
-              {label}
-              {inline && <ActionList.Description>Details</ActionList.Description>}
-            </ActionList.Item>
-          ),
-        )}
-      </ActionList>,
+      <>
+        <ActionList showDividers role={kind === 'option' ? 'listbox' : undefined} aria-label="Projects">
+          {labels.map(label =>
+            kind === 'link' ? (
+              <ActionList.LinkItem key={label} href={`#${label}`}>
+                {label}
+                {inline && <ActionList.Description>Details</ActionList.Description>}
+              </ActionList.LinkItem>
+            ) : (
+              <ActionList.Item key={label} role={kind === 'option' ? 'option' : undefined}>
+                {label}
+                {inline && <ActionList.Description>Details</ActionList.Description>}
+              </ActionList.Item>
+            ),
+          )}
+        </ActionList>
+        <button type="button">Outside</button>
+      </>,
     )
     const items = Array.from(container.querySelectorAll('li[data-component="ActionList.Item"]'))
     const dividerVisibility = (index: number) => {
@@ -122,7 +125,7 @@ describe('ActionList', () => {
     expect(dividerVisibility(2)).toBe('hidden')
     expect(dividerVisibility(3)).toBe('visible')
 
-    await userEvent.keyboard('{Tab}')
+    await userEvent.click(page.getByRole('button', {name: 'Outside'}))
     expect(dividerVisibility(1)).toBe('visible')
   })
 
