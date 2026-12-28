@@ -41,6 +41,13 @@ describe('Avatar', () => {
     await expect.element(avatar).toHaveAttribute('height', '40')
   })
 
+  it('allows inline width and height to override the default size', async () => {
+    render(<Avatar src="primer.png" alt="Primer" style={{width: 16, height: 16}} />)
+
+    const avatar = page.getByRole('img', {name: 'Primer'})
+    await expect.element(avatar).toHaveStyle({width: '16px', height: '16px'})
+  })
+
   it('passes through the src prop', async () => {
     render(<Avatar src="primer.png" alt="" data-testid="avatar" />)
     const avatar = page.getByTestId('avatar')
