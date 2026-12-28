@@ -339,6 +339,20 @@ describe('TextInput', () => {
         .toHaveTextContent('20 characters remaining')
     })
 
+    it('treats a characterLimit of 0 as a limit', async () => {
+      const {container} = render(<TextInput characterLimit={0} />)
+      const input = page.getByRole('textbox')
+      const counter = container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]')
+
+      await expect.element(counter).toHaveTextContent('0 characters remaining')
+      await expect.element(input).toHaveAccessibleDescription('You can enter up to 0 characters')
+      await expect.element(input).not.toHaveAttribute('aria-invalid', 'true')
+
+      await userEvent.type(input, 'a')
+      await expect.element(counter).toHaveTextContent('1 character over')
+      await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+    })
+
     it('derives the counter and validation state from a controlled value', async () => {
       const {rerender} = render(<TextInput characterLimit={10} value="Hello" onChange={() => {}} />)
       await expect
