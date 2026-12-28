@@ -56,7 +56,7 @@ const IconButton = forwardRef(
         />
       )
     } else {
-      const tooltipText = description ?? ariaLabel
+      const tooltipText = description || ariaLabel
       return (
         <Tooltip
           ref={forwardedRef}

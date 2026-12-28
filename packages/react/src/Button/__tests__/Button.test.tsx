@@ -615,6 +615,20 @@ describe('Button', () => {
     await expect.element(triggerEl).toHaveAttribute('aria-labelledby', tooltipEl.element().id)
     await expect.element(triggerEl).not.toHaveAttribute('aria-label')
   })
+  it('uses the label as the name and tooltip when the description is empty', async () => {
+    const {rerender} = render(<IconButton icon={HeartIcon} aria-label="Heart" description="" />)
+    const button = page.getByRole('button', {name: 'Heart', exact: true})
+    await expect.element(button).toBeVisible()
+    await userEvent.hover(button)
+    await expect.element(page.getByText('Heart', {exact: true})).toBeVisible()
+
+    rerender(<IconButton icon={HeartIcon} aria-label="Heart" description="Love is all around" />)
+    await expect.element(button).toHaveAccessibleDescription('Love is all around')
+
+    rerender(<IconButton icon={HeartIcon} aria-label="Heart" description="" />)
+    await expect.element(button).toHaveAccessibleName('Heart')
+    await expect.element(page.getByText('Heart', {exact: true})).toBeVisible()
+  })
   it('should render aria-keyshorts on an icon button when keyshortcuts prop is passed', async () => {
     render(<IconButton icon={HeartIcon} aria-label="Heart" keyshortcuts="Command+H" />)
     const triggerEl = page.getByRole('button')
