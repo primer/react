@@ -209,6 +209,39 @@ function ExampleWithSubmenus(): JSX.Element {
 describe('ActionMenu', () => {
   implementsClassName(ActionMenu.Button)
 
+  it('navigates to items added and renamed while the menu is open', async () => {
+    function Menu({items}: {items: string[]}) {
+      return (
+        <ActionMenu>
+          <ActionMenu.Button>Branches</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList>
+              {items.map((item, index) => (
+                <ActionList.Item key={index}>{item}</ActionList.Item>
+              ))}
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      )
+    }
+
+    const {rerender} = HTMLRender(<Menu items={[]} />)
+    await userEvent.click(page.getByRole('button', {name: 'Branches'}))
+    rerender(<Menu items={['main', 'release']} />)
+    await expect.element(page.getByRole('menuitem', {name: 'release'})).toHaveAttribute('aria-keyshortcuts', 'r')
+
+    await userEvent.keyboard('{ArrowDown}')
+    await expect.element(page.getByRole('menuitem', {name: 'main'})).toHaveFocus()
+    await userEvent.keyboard('r')
+    await expect.element(page.getByRole('menuitem', {name: 'release'})).toHaveFocus()
+
+    rerender(<Menu items={['main', 'staging']} />)
+    await expect.element(page.getByRole('menuitem', {name: 'staging'})).toHaveAttribute('aria-keyshortcuts', 's')
+    await userEvent.keyboard('m')
+    await userEvent.keyboard('s')
+    await expect.element(page.getByRole('menuitem', {name: 'staging'})).toHaveFocus()
+  })
+
   it('renders data-component attributes for ActionMenu parts', async () => {
     const component = HTMLRender(<Example />)
 

@@ -13,19 +13,83 @@ export const useMnemonics = (open: boolean, providedRef?: React.RefObject<HTMLEl
 
   React.useEffect(
     function addAriaKeyshortcuts() {
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (!open || !containerRef.current) return
       const container = containerRef.current
+      const generatedShortcuts = new Map<HTMLElement, string>()
 
-      const focusableItems = [...iterateFocusableElements(container)]
+      const updateShortcuts = () => {
+        const focusableItems = [...iterateFocusableElements(container)]
+        const focusableSet = new Set(focusableItems)
 
-      focusableItems.map(item => {
-        // if item already has aria-keyshortcuts defined by user, skip
-        if (item.getAttribute('aria-keyshortcuts')) return
+        for (const item of generatedShortcuts.keys()) {
+          if (!focusableSet.has(item)) {
+            if (item.getAttribute('aria-keyshortcuts') === generatedShortcuts.get(item)) {
+              item.removeAttribute('aria-keyshortcuts')
+            }
+            generatedShortcuts.delete(item)
+          }
+        }
 
-        const firstLetter = item.textContent.toLowerCase()[0]
-        if (firstLetter) item.setAttribute('aria-keyshortcuts', firstLetter)
+        for (const item of focusableItems) {
+          const currentShortcut = item.getAttribute('aria-keyshortcuts')
+          const generatedShortcut = generatedShortcuts.get(item)
+          if (currentShortcut && currentShortcut !== generatedShortcut) {
+            generatedShortcuts.delete(item)
+            continue
+          }
+
+          const firstLetter = item.textContent.toLowerCase()[0]
+          if (firstLetter) {
+            if (currentShortcut !== firstLetter) item.setAttribute('aria-keyshortcuts', firstLetter)
+            generatedShortcuts.set(item, firstLetter)
+          } else if (generatedShortcut) {
+            item.removeAttribute('aria-keyshortcuts')
+            generatedShortcuts.delete(item)
+          }
+        }
+      }
+
+      updateShortcuts()
+      const markExternalShortcuts = (mutations: MutationRecord[]) => {
+        for (const mutation of mutations) {
+          if (mutation.type === 'attributes' && mutation.attributeName === 'aria-keyshortcuts') {
+            generatedShortcuts.delete(mutation.target as HTMLElement)
+          }
+        }
+      }
+
+      const observer = new MutationObserver(mutations => {
+        markExternalShortcuts(mutations)
+        updateShortcuts()
+        // Ignore the attribute mutations made by updateShortcuts itself.
+        observer.takeRecords()
       })
+      observer.observe(container, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: [
+          'aria-keyshortcuts',
+          'disabled',
+          'hidden',
+          'tabindex',
+          'href',
+          'inert',
+          'contenteditable',
+          'class',
+          'style',
+        ],
+      })
+      return () => {
+        markExternalShortcuts(observer.takeRecords())
+        observer.disconnect()
+        for (const item of generatedShortcuts.keys()) {
+          if (item.getAttribute('aria-keyshortcuts') === generatedShortcuts.get(item)) {
+            item.removeAttribute('aria-keyshortcuts')
+          }
+        }
+      }
     },
     [open, containerRef],
   )
