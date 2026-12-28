@@ -103,6 +103,44 @@ describe('PageLayout', async () => {
     expect(page.getByText('Pane').element()).toBeVisible()
   })
 
+  it('respects responsive hidden values for every layout part', async () => {
+    const renderLayout = (hidden: boolean | {narrow?: boolean; regular?: boolean; wide?: boolean}) => (
+      <PageLayout>
+        <PageLayout.Header hidden={hidden}>Header</PageLayout.Header>
+        <PageLayout.Content hidden={hidden}>Content</PageLayout.Content>
+        <PageLayout.Pane hidden={hidden}>Pane</PageLayout.Pane>
+        <PageLayout.Sidebar hidden={hidden}>Sidebar</PageLayout.Sidebar>
+        <PageLayout.Footer hidden={hidden}>Footer</PageLayout.Footer>
+      </PageLayout>
+    )
+    const {rerender} = render(renderLayout(false))
+
+    try {
+      for (const {hidden, visibility} of [
+        {hidden: {narrow: false, regular: true, wide: false}, visibility: [true, false, true]},
+        {hidden: {regular: true}, visibility: [true, false, false]},
+        {hidden: {regular: false, wide: true}, visibility: [true, true, false]},
+        {hidden: {narrow: true, regular: false, wide: false}, visibility: [false, true, true]},
+        {hidden: true, visibility: [false, false, false]},
+        {hidden: false, visibility: [true, true, true]},
+      ]) {
+        rerender(renderLayout(hidden))
+        for (const [index, width] of [700, 1000, 1500].entries()) {
+          await page.viewport(width, 800)
+          for (const part of ['Header', 'Content', 'Pane', 'Sidebar', 'Footer']) {
+            if (visibility[index]) {
+              await expect.element(page.getByText(part, {exact: true})).toBeVisible()
+            } else {
+              await expect.element(page.getByText(part, {exact: true})).not.toBeVisible()
+            }
+          }
+        }
+      }
+    } finally {
+      await page.viewport(1280, 800)
+    }
+  })
+
   it('renders data-component attributes for PageLayout and exported subcomponents', () => {
     const {container} = render(
       <PageLayout>
