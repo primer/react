@@ -31,23 +31,32 @@ test.describe('Avatar', () => {
     test.describe(story.title, () => {
       for (const theme of themes) {
         test.describe(theme, () => {
-          test('default @vrt', async ({page}) => {
-            await visit(page, {
-              id: story.id,
-              globals: {
-                colorScheme: theme,
-              },
-            })
+          for (const mode of ['default', 'modern'] as const) {
+            test(`${mode} @vrt`, async ({page}) => {
+              await visit(page, {
+                id: story.id,
+                globals: {
+                  colorScheme: theme,
+                  ...(mode === 'modern' ? {appearance: mode} : {}),
+                },
+              })
 
-            if ('expectedSize' in story) {
-              const avatar = page.getByRole('img')
-              await expect(avatar).toHaveCSS('width', `${story.expectedSize}px`)
-              await expect(avatar).toHaveCSS('height', `${story.expectedSize}px`)
-            } else {
-              // Default state
-              await expect(page).toHaveScreenshot(`Avatar.${story.title}.${theme}.png`)
-            }
-          })
+              const avatar = page.locator('[data-component="Avatar"]').first()
+              if (mode === 'modern') {
+                await expect(avatar).toHaveCSS('box-shadow', /inset/)
+              } else {
+                await expect(avatar).not.toHaveCSS('box-shadow', /inset/)
+              }
+
+              if ('expectedSize' in story) {
+                await expect(avatar).toHaveCSS('width', `${story.expectedSize}px`)
+                await expect(avatar).toHaveCSS('height', `${story.expectedSize}px`)
+              } else {
+                const suffix = mode === 'modern' ? '.modern' : ''
+                await expect(page).toHaveScreenshot(`Avatar.${story.title}.${theme}${suffix}.png`)
+              }
+            })
+          }
         })
       }
     })
