@@ -702,9 +702,6 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
         ? {regular: responsiveDivider, narrow: dividerWhenNarrow}
         : responsiveDivider
 
-    // For components that need responsive values in JavaScript logic, we'll use a fallback value
-    // The actual responsive behavior will be handled by CSS through data attributes
-    const position = isResponsiveValue(positionProp) ? 'end' : positionProp
     const dividerVariant = isResponsiveValue(dividerProp) ? 'none' : dividerProp
 
     const {rowGap, columnGap, paneRef, contentWrapperRef} = React.useContext(PageLayoutContext)
@@ -716,6 +713,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
     // This approach is immune to layout shifts (scrollbars appearing/disappearing)
     const dragStartClientXRef = React.useRef<number>(0)
     const dragStartWidthRef = React.useRef<number>(0)
+    const dragDirectionRef = React.useRef<number>(1)
     // Cache max width at drag start - won't change during a drag operation
     const dragMaxWidthRef = React.useRef<number>(0)
 
@@ -842,6 +840,11 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
                 // (e.g., scrollbars appearing/disappearing during drag)
                 dragStartClientXRef.current = clientX
                 dragStartWidthRef.current = paneRef.current?.getBoundingClientRect().width ?? currentWidthRef.current!
+                const wrapper = paneRef.current?.parentElement
+                if (wrapper) {
+                  const {flexDirection, direction} = getComputedStyle(wrapper)
+                  dragDirectionRef.current = (flexDirection === 'row-reverse') !== (direction === 'rtl') ? -1 : 1
+                }
                 // Cache max width - won't change during drag
                 dragMaxWidthRef.current = getMaxPaneWidth()
               }}
@@ -863,10 +866,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
                   // This approach is immune to layout shifts during drag
                   if (paneRef.current) {
                     const deltaX = value - dragStartClientXRef.current
-                    // For position='end': cursor moving left (negative delta) increases width
-                    // For position='start': cursor moving right (positive delta) increases width
-                    const directedDelta = position === 'end' ? -deltaX : deltaX
-                    const newWidth = dragStartWidthRef.current + directedDelta
+                    const newWidth = dragStartWidthRef.current + deltaX * dragDirectionRef.current
 
                     const clampedWidth = Math.max(minPaneWidth, Math.min(maxWidth, newWidth))
 
