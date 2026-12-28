@@ -14,6 +14,7 @@ import {useMergedRefs} from '../hooks'
 import {createDescendantRegistry} from '../utils/descendant-registry'
 import {OverflowObserverProvider} from '../internal/components/OverflowObserverProvider'
 import {useIsClipped} from '../internal/hooks/useOverflowObserver'
+import {getNextToolbarFocusable} from '../internal/utils/getNextToolbarFocusable'
 
 const renderIcon = (icon: IconButtonProps['icon']): React.ReactNode =>
   isValidElementType(icon) && typeof icon !== 'string' ? React.createElement(icon) : (icon as React.ReactNode)
@@ -162,6 +163,7 @@ const ActionBarItemsRegistry = createDescendantRegistry<ChildProps | null>()
 
 const FOCUSABLE_ITEM_SELECTOR =
   ':is(button, a, input, [tabindex]):not(:disabled):not([data-overflowing]):not([data-more-button-inactive])'
+const isFocusableItem = (element: HTMLElement) => element.matches(FOCUSABLE_ITEM_SELECTOR)
 
 const renderMenuItem = (item: ActionBarMenuItemProps, index: number): React.ReactNode => {
   if (item.type === 'divider') {
@@ -230,7 +232,8 @@ export const ActionBar: React.FC<React.PropsWithChildren<ActionBarProps>> = ({
     {
       bindKeys: FocusKeys.ArrowHorizontal | FocusKeys.HomeAndEnd,
       focusOutBehavior: 'wrap',
-      focusableElementFilter: element => element.matches(FOCUSABLE_ITEM_SELECTOR),
+      focusableElementFilter: isFocusableItem,
+      getNextFocusable: getNextToolbarFocusable(isFocusableItem),
     },
     [overflowItems],
   )

@@ -4,6 +4,7 @@ import {clsx} from 'clsx'
 import {FocusKeys, useFocusZone} from '../hooks/useFocusZone'
 import {useMergedRefs} from '../hooks'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import {getNextToolbarFocusable} from '../internal/utils/getNextToolbarFocusable'
 
 export type ButtonGroupProps = PropsWithChildren<{
   /** The role of the group. Set to `toolbar` to enable arrow key navigation between buttons. */
@@ -29,6 +30,7 @@ const ButtonGroup = React.forwardRef(function ButtonGroup(
     disabled: role !== 'toolbar',
     bindKeys: FocusKeys.ArrowHorizontal,
     focusOutBehavior: 'wrap',
+    getNextFocusable: getNextToolbarFocusable(),
   })
 
   return (
