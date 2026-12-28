@@ -152,6 +152,8 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     const isSegmentedInputType = type === 'date' || type === 'time' || type === 'datetime-local'
 
     const focusInput: MouseEventHandler = e => {
+      if (e.target instanceof Element && e.target.closest('button')) return
+
       // Don't call focus() if the input itself was clicked on date/time inputs.
       if (e.target !== inputRef.current || !isSegmentedInputType) {
         inputRef.current?.focus()
