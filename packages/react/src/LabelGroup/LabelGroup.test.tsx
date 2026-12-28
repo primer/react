@@ -14,6 +14,7 @@ const AutoTruncateContainer: React.FC<React.PropsWithChildren & {width?: number}
   <div style={{width}}>{children}</div>
 )
 
+const NativeIntersectionObserver = window.IntersectionObserver
 const observe = vi.fn()
 
 describe('LabelGroup', () => {
@@ -80,6 +81,106 @@ describe('LabelGroup', () => {
 
     const toggleSpan = container.querySelector<HTMLSpanElement>('span[data-component="LabelGroup.Toggle"]')
     await expect.element(toggleSpan).toBeInTheDocument()
+  })
+
+  it.each(['auto', 3, 4] as const)(
+    'does not render a toggle list item when all labels fit (visibleChildCount=%s)',
+    async visibleChildCount => {
+      render(
+        <ThemeAndStyleContainer>
+          <LabelGroup visibleChildCount={visibleChildCount}>
+            <Label>One</Label>
+            <Label>Two</Label>
+            <Label>Three</Label>
+          </LabelGroup>
+        </ThemeAndStyleContainer>,
+      )
+
+      const list = page.getByRole('list').element()
+      expect(list.querySelectorAll(':scope > li')).toHaveLength(3)
+      expect(list.querySelector('[data-component="LabelGroup.Toggle"]')).not.toBeInTheDocument()
+    },
+  )
+
+  it('adds and removes the toggle as the visible count changes', async () => {
+    const {rerender} = render(
+      <LabelGroup visibleChildCount={3}>
+        <Label>One</Label>
+        <Label>Two</Label>
+        <Label>Three</Label>
+      </LabelGroup>,
+    )
+
+    expect(page.getByRole('list').element().querySelectorAll(':scope > li')).toHaveLength(3)
+
+    rerender(
+      <LabelGroup visibleChildCount={2}>
+        <Label>One</Label>
+        <Label>Two</Label>
+        <Label>Three</Label>
+      </LabelGroup>,
+    )
+    await expect.element(page.getByRole('button', {name: 'Show +1 more', exact: true})).toBeInTheDocument()
+    expect(page.getByRole('list').element().querySelectorAll(':scope > li')).toHaveLength(4)
+
+    rerender(
+      <LabelGroup visibleChildCount={3}>
+        <Label>One</Label>
+        <Label>Two</Label>
+        <Label>Three</Label>
+      </LabelGroup>,
+    )
+    expect(page.getByRole('list').element().querySelectorAll(':scope > li')).toHaveLength(3)
+  })
+
+  it('updates the toggle when an automatically truncated list is resized', async () => {
+    const mockedObserver = window.IntersectionObserver
+    window.IntersectionObserver = NativeIntersectionObserver
+    try {
+      const {rerender} = render(
+        <ThemeAndStyleContainer>
+          <AutoTruncateContainer width={600}>
+            <LabelGroup visibleChildCount="auto">
+              <Label>One</Label>
+              <Label>Two</Label>
+              <Label>Three</Label>
+            </LabelGroup>
+          </AutoTruncateContainer>
+        </ThemeAndStyleContainer>,
+      )
+
+      const list = page.getByRole('list')
+      expect(list.element().querySelectorAll(':scope > li')).toHaveLength(3)
+
+      rerender(
+        <ThemeAndStyleContainer>
+          <AutoTruncateContainer width={70}>
+            <LabelGroup visibleChildCount="auto">
+              <Label>One</Label>
+              <Label>Two</Label>
+              <Label>Three</Label>
+            </LabelGroup>
+          </AutoTruncateContainer>
+        </ThemeAndStyleContainer>,
+      )
+      await expect.element(page.getByRole('button', {name: /Show \+\d more/})).toBeInTheDocument()
+      expect(list.element().querySelectorAll(':scope > li')).toHaveLength(4)
+
+      rerender(
+        <ThemeAndStyleContainer>
+          <AutoTruncateContainer width={600}>
+            <LabelGroup visibleChildCount="auto">
+              <Label>One</Label>
+              <Label>Two</Label>
+              <Label>Three</Label>
+            </LabelGroup>
+          </AutoTruncateContainer>
+        </ThemeAndStyleContainer>,
+      )
+      await expect.poll(() => list.element().querySelectorAll(':scope > li').length).toBe(3)
+    } finally {
+      window.IntersectionObserver = mockedObserver
+    }
   })
 
   it('observers intersections on each child', async () => {
@@ -165,6 +266,7 @@ describe('LabelGroup', () => {
     await userEvent.click(expandButton)
 
     await expect.element(fourthLabel).toBeVisible()
+    await expect.element(page.getByRole('button', {name: 'Show less', exact: true})).toBeVisible()
   })
 
   it('should focus the collapse button when expanded, and the expand button when collapsed', async () => {

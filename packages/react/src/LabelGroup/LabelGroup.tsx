@@ -323,32 +323,34 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
           {child}
         </ItemWrapperComponent>
       ))}
-      <ToggleWrapper data-component="LabelGroup.Toggle">
-        {overflowStyle === 'inline' ? (
-          <InlineToggle
-            collapseButtonRef={collapseButtonRef}
-            collapseInlineExpandedChildren={collapseInlineExpandedChildren}
-            expandButtonRef={expandButtonRef}
-            hiddenItemIds={hiddenItemIds}
-            isOverflowShown={isOverflowShown}
-            showAllTokensInline={showAllTokensInline}
-            totalLength={React.Children.toArray(children).length}
-          />
-        ) : (
-          <OverlayToggle
-            closeOverflowOverlay={closeOverflowOverlay}
-            expandButtonRef={expandButtonRef}
-            hiddenItemIds={hiddenItemIds}
-            isOverflowShown={isOverflowShown}
-            openOverflowOverlay={openOverflowOverlay}
-            overlayPaddingPx={overlayPaddingPx}
-            overlayWidth={overlayWidth}
-            totalLength={React.Children.toArray(children).length}
-          >
-            {children}
-          </OverlayToggle>
-        )}
-      </ToggleWrapper>
+      {(hiddenItemIds.length > 0 || (overflowStyle === 'inline' && isOverflowShown)) && (
+        <ToggleWrapper data-component="LabelGroup.Toggle">
+          {overflowStyle === 'inline' ? (
+            <InlineToggle
+              collapseButtonRef={collapseButtonRef}
+              collapseInlineExpandedChildren={collapseInlineExpandedChildren}
+              expandButtonRef={expandButtonRef}
+              hiddenItemIds={hiddenItemIds}
+              isOverflowShown={isOverflowShown}
+              showAllTokensInline={showAllTokensInline}
+              totalLength={React.Children.toArray(children).length}
+            />
+          ) : (
+            <OverlayToggle
+              closeOverflowOverlay={closeOverflowOverlay}
+              expandButtonRef={expandButtonRef}
+              hiddenItemIds={hiddenItemIds}
+              isOverflowShown={isOverflowShown}
+              openOverflowOverlay={openOverflowOverlay}
+              overlayPaddingPx={overlayPaddingPx}
+              overlayWidth={overlayWidth}
+              totalLength={React.Children.toArray(children).length}
+            >
+              {children}
+            </OverlayToggle>
+          )}
+        </ToggleWrapper>
+      )}
     </Component>
   ) : (
     <Component
