@@ -1,5 +1,39 @@
 # @primer/react
 
+## 38.50.0
+
+### Minor Changes
+
+- [#8989](https://github.com/primer/react/pull/8989) [`52e6fb8`](https://github.com/primer/react/commit/52e6fb8ebac81c583625fdfed2a68bf3d2f6954a) Thanks [@adierkens](https://github.com/adierkens)! - Banner: Add an experimental composable API with optional visuals and React-node titles. The existing import keeps its legacy behavior unless `primer_react_banner_parts` is enabled.
+
+- [#9073](https://github.com/primer/react/pull/9073) [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6) Thanks [@adierkens](https://github.com/adierkens)! - Card: Support refs on the image and icon.
+
+- [#9123](https://github.com/primer/react/pull/9123) [`cc48130`](https://github.com/primer/react/commit/cc48130055d8bf1c7ff59d7e54cb58d0929fdc1d) Thanks [@llastflowers](https://github.com/llastflowers)! - Blankslate: Support flexible button and link configurations
+
+- [#9073](https://github.com/primer/react/pull/9073) [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6) Thanks [@adierkens](https://github.com/adierkens)! - ConfirmationDialog: Support a ref to the dialog.
+
+- [#9090](https://github.com/primer/react/pull/9090) [`70c86e6`](https://github.com/primer/react/commit/70c86e6fc0e8a979ef0051e9a06bd8ba9b321691) Thanks [@copilot-swe-agent](https://github.com/apps/copilot-swe-agent)! - Label: Support `as="button"` with hover, active, and focus styles
+
+- [#8685](https://github.com/primer/react/pull/8685) [`3a87b76`](https://github.com/primer/react/commit/3a87b767beab6427e343327fd8f1e93a6b6f1111) Thanks [@mattcosta7](https://github.com/mattcosta7)! - PageLayout: Skip resizable pane updates on height-only viewport resizes and stop toggling layout containment on viewport resize. Deprecate the unused `contentWrapperRef` option of `usePaneWidth`.
+
+- [#8954](https://github.com/primer/react/pull/8954) [`29beb51`](https://github.com/primer/react/commit/29beb515eb68d43e8bcd5d901560a3e2ef0760e7) Thanks [@rickyzhangca](https://github.com/rickyzhangca)! - Tooltip: Add composable Root, Trigger, and Popup parts for custom triggers, tooltip content, and open-state control.
+
+### Patch Changes
+
+- [#9105](https://github.com/primer/react/pull/9105) [`55e871a`](https://github.com/primer/react/commit/55e871a4e4915be88ae4cea8348b958ebb109655) Thanks [@TylerJDev](https://github.com/TylerJDev)! - AnchoredOverlay: Restore directional opening motion with CSS anchor positioning, including flipped placements. Respect reduced-motion preferences for overlay slides.
+
+- [#8710](https://github.com/primer/react/pull/8710) [`9fa3cde`](https://github.com/primer/react/commit/9fa3cdea838e155f09c24e6c0ebded856892c4b0) Thanks [@junkerderprovinz](https://github.com/junkerderprovinz)! - DataTable: The `alphanumeric` sort strategy keeps rows with equal values in their original order.
+
+- [#8710](https://github.com/primer/react/pull/8710) [`9fa3cde`](https://github.com/primer/react/commit/9fa3cdea838e155f09c24e6c0ebded856892c4b0) Thanks [@junkerderprovinz](https://github.com/junkerderprovinz)! - DataTable: Sort rows on the first render when `initialSortColumn` or `initialSortDirection` is set. Server-rendered tables are sorted right after hydration. Columns with a custom `sortBy` and no `field` now sort too, and rows with a missing nested value sort last.
+
+- [#9097](https://github.com/primer/react/pull/9097) [`fd69ec4`](https://github.com/primer/react/commit/fd69ec4a95041490399e3b4397bc6d1aefc6b66a) Thanks [@adierkens](https://github.com/adierkens)! - Restore the `process.env.NODE_ENV` check around development-only code in the published build, so production bundles strip development warnings and checks again.
+
+- [#9129](https://github.com/primer/react/pull/9129) [`a3cf225`](https://github.com/primer/react/commit/a3cf2256d753ec2c846d8e7a239d6e93b93d0e1a) Thanks [@lukasoppermann](https://github.com/lukasoppermann)! - Timeline: Align `Timeline.Body` in items without a `Timeline.Badge` with the body of items that have a badge.
+
+- [#9130](https://github.com/primer/react/pull/9130) [`dcfe3fe`](https://github.com/primer/react/commit/dcfe3fee9022183b71c44288d8eb44ba1aa83781) Thanks [@adierkens](https://github.com/adierkens)! - Tooltip: Avoid an error when a pending hover opens a tooltip after it leaves the page.
+
+- [#9128](https://github.com/primer/react/pull/9128) [`5e0e703`](https://github.com/primer/react/commit/5e0e7037ac67b59cf8e629f14e5caf81b0bb7c6c) Thanks [@lukasoppermann](https://github.com/lukasoppermann)! - Timeline: Make gaps around condensed badges transparent so they show the surrounding surface.
+
 ## 38.49.0
 
 ### Minor Changes

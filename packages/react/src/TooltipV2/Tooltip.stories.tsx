@@ -16,3 +16,18 @@ export const Default = meta.story(() => (
     </Tooltip>
   </div>
 ))
+
+export const DefaultWithParts = meta.story({
+  name: 'Default (With Parts)',
+  render: () => (
+    <div className={classes.PaddedContainer}>
+      <Tooltip.Root>
+        <Tooltip.Trigger>Delete</Tooltip.Trigger>
+        <Tooltip.Popup>This change can&apos;t be undone.</Tooltip.Popup>
+      </Tooltip.Root>
+    </div>
+  ),
+  play: async ({userEvent}) => {
+    await userEvent.tab()
+  },
+})

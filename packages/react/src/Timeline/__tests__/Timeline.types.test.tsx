@@ -80,6 +80,22 @@ export function shouldNotAcceptInvalidClipSidebarValues() {
   )
 }
 
+export function shouldAcceptTrailingConnector() {
+  return (
+    <>
+      <Timeline showTrailingConnector />
+      <Timeline showTrailingConnector={false} />
+    </>
+  )
+}
+
+export function shouldNotAcceptInvalidTrailingConnectorValues() {
+  return (
+    // @ts-expect-error showTrailingConnector is a boolean
+    <Timeline showTrailingConnector="false" />
+  )
+}
+
 export function shouldNotAcceptSystemProps() {
   return (
     <>

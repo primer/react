@@ -28,3 +28,9 @@ export const Sponsors = meta.story(() => <Label variant="sponsors">Sponsors</Lab
 export const SizeLarge = meta.story(() => <Label size="large">Default</Label>)
 
 export const SizeSmall = meta.story(() => <Label size="small">Default</Label>)
+
+export const AsButton = meta.story(() => (
+  <Label as="button" onClick={() => alert('Clicked!')}>
+    Clickable
+  </Label>
+))

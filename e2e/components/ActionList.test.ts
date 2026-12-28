@@ -173,6 +173,25 @@ test.describe('ActionList', () => {
     })
   }
 
+  test('Listbox Multi Select exposes options and preserves selection as focus moves @aat', async ({page}) => {
+    await visit(page, {id: 'components-actionlist-features--listbox-multi-select'})
+
+    const listbox = page.getByRole('listbox', {name: 'Projects'})
+    const backlog = listbox.getByRole('option', {name: 'Primer Backlog', exact: true})
+    const accessibility = listbox.getByRole('option', {name: 'Accessibility', exact: true})
+
+    await expect(listbox).toHaveAttribute('aria-multiselectable', 'true')
+    await expect(backlog).toHaveAccessibleDescription('GitHub')
+    await page.keyboard.press('Tab')
+    await expect(backlog).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(accessibility).toBeFocused()
+    await expect(accessibility).toHaveAttribute('aria-selected', 'false')
+    await page.keyboard.press('Space')
+    await expect(accessibility).toHaveAttribute('aria-selected', 'true')
+    await expect(backlog).toHaveAttribute('aria-selected', 'true')
+  })
+
   test.describe('Truncated Description Tooltip', () => {
     for (const theme of themes) {
       // eslint-disable-next-line playwright/no-skipped-test

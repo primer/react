@@ -3,6 +3,8 @@ import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
 import {action} from 'storybook/actions'
 import React from 'react'
 import {Banner} from '../Banner'
+import {Banner as StableBanner} from '..'
+import {FeatureFlags} from '../FeatureFlags'
 import Link from '../Link'
 import {Dialog} from '../Dialog'
 import {Stack} from '../Stack'
@@ -188,7 +190,7 @@ export const WithHiddenTitleAndActions = meta.story(() => {
 export const DismissibleWithHiddenTitleAndActions = meta.story(() => {
   return (
     <Banner
-      title="Warning"
+      title="Two-factor authentication required"
       hideTitle
       description={
         <>
@@ -426,5 +428,18 @@ export const WrappingActions = meta.story(() => {
         }
       />
     </Stack>
+  )
+})
+
+export const WithPartsFlag = meta.story(() => {
+  return (
+    <FeatureFlags flags={{primer_react_banner_parts: true}}>
+      <StableBanner
+        primaryAction={<StableBanner.PrimaryAction onClick={action('Continue')}>Continue</StableBanner.PrimaryAction>}
+      >
+        <StableBanner.Title>Account notice</StableBanner.Title>
+        <StableBanner.Description>Review your account settings.</StableBanner.Description>
+      </StableBanner>
+    </FeatureFlags>
   )
 })

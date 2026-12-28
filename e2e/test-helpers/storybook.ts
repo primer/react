@@ -5,7 +5,7 @@ import type {Page} from '@playwright/test'
 import {kebabCase} from 'change-case'
 import {waitForImages} from './waitForImages'
 
-const AVATAR_IMAGE_PATH = path.join(__dirname, '../../packages/react/static/mock-avatar.png')
+const AVATAR_IMAGE_PATH = path.join(import.meta.dirname, '../../packages/react/static/mock-avatar.png')
 
 type Value =
   | string

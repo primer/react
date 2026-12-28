@@ -1,4 +1,3 @@
-import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
 export const rubricVersion = '0.18.0'
@@ -14,7 +13,7 @@ export const sections = {
 // The check catalog. Every other description of a check (the `catalog` command, scorecard and issue links)
 // is generated from these entries.
 // method: deterministic (script verdict), assisted (script gathers evidence, a reviewer decides), manual.
-// sources: exact quotes from pinned documents. `resolveSource` finds their lines at run time.
+// sources: exact quotes from source documents. `resolveSource` finds their lines at run time.
 export const checks = {
   'PART-01': {
     section: 1,
@@ -589,28 +588,26 @@ export const checks = {
 }
 
 const adrPath = name => `contributor-docs/adrs/${name}.md`
-const mainSha = '825fa0b85b3e602c73cbd5c23e432a6dfc11e39e'
-
-// Pinned documents that checks quote.
+// Documents that checks quote, read from the current checkout.
 export const sourceDocuments = {
-  'ADR-001': {path: adrPath('adr-001-typescript'), sha: mainSha},
-  'ADR-003': {path: adrPath('adr-003-prop-norms'), sha: mainSha},
-  'ADR-004': {path: adrPath('adr-004-children-as-api'), sha: mainSha},
-  'ADR-009': {path: adrPath('adr-009-behavior-isolation'), sha: mainSha},
-  'ADR-011': {path: adrPath('adr-011-snapshot-tests'), sha: mainSha},
-  'ADR-012': {path: adrPath('adr-012-development-warnings'), sha: mainSha},
-  'ADR-013': {path: adrPath('adr-013-file-structure'), sha: mainSha},
-  'ADR-015': {path: adrPath('adr-015-internal-modules'), sha: mainSha},
-  'ADR-018': {path: adrPath('adr-018-responsive-values'), sha: mainSha},
-  'ADR-019': {path: adrPath('adr-019-deprecating-props'), sha: mainSha},
-  'ADR-020': {path: adrPath('adr-020-live-regions'), sha: mainSha},
-  'ADR-021': {path: adrPath('adr-021-css-layers'), sha: mainSha},
-  'ADR-022': {path: adrPath('adr-022-css-layer-names'), sha: mainSha},
-  'ADR-023': {path: adrPath('adr-023-stable-selectors-api'), sha: mainSha},
-  'ADR-024': {path: adrPath('adr-024-modular-ds'), sha: mainSha},
-  'ADR-025': {path: adrPath('adr-025-prop-merging'), sha: mainSha},
-  'ADR-026': {path: adrPath('adr-026-parts-based-composition'), sha: mainSha},
-  'Prop naming guide': {path: '.agents/skills/style-guide/docs/component-prop-naming.md', sha: mainSha},
+  'ADR-001': {path: adrPath('adr-001-typescript')},
+  'ADR-003': {path: adrPath('adr-003-prop-norms')},
+  'ADR-004': {path: adrPath('adr-004-children-as-api')},
+  'ADR-009': {path: adrPath('adr-009-behavior-isolation')},
+  'ADR-011': {path: adrPath('adr-011-snapshot-tests')},
+  'ADR-012': {path: adrPath('adr-012-development-warnings')},
+  'ADR-013': {path: adrPath('adr-013-file-structure')},
+  'ADR-015': {path: adrPath('adr-015-internal-modules')},
+  'ADR-018': {path: adrPath('adr-018-responsive-values')},
+  'ADR-019': {path: adrPath('adr-019-deprecating-props')},
+  'ADR-020': {path: adrPath('adr-020-live-regions')},
+  'ADR-021': {path: adrPath('adr-021-css-layers')},
+  'ADR-022': {path: adrPath('adr-022-css-layer-names')},
+  'ADR-023': {path: adrPath('adr-023-stable-selectors-api')},
+  'ADR-024': {path: adrPath('adr-024-modular-ds')},
+  'ADR-025': {path: adrPath('adr-025-prop-merging')},
+  'ADR-026': {path: adrPath('adr-026-parts-based-composition')},
+  'Prop naming guide': {path: '.agents/skills/style-guide/docs/component-prop-naming.md'},
 }
 
 export const rubricPath = '.agents/skills/component-api-design/references/rubric.md'
@@ -645,10 +642,11 @@ function catalogLine(key) {
   return index + 1
 }
 
-export function documentUrl(doc) {
+// Links use `ref`, the commit the rubric was run at, or `main` when there is none.
+export function documentUrl(doc, ref = 'main') {
   const document = sourceDocuments[doc]
   assert(document, `Unknown source document ${doc}`)
-  return githubBlob(document.sha, document.path)
+  return githubBlob(ref, document.path)
 }
 
 export function catalogUrl(rubricSha, key) {
@@ -657,29 +655,9 @@ export function catalogUrl(rubricSha, key) {
   return `${githubBlob(rubricSha, catalogPath)}?plain=1#${lineAnchor({start: line, end: line})}`
 }
 
-// Reads a pinned document with git. A shallow checkout fetches the commit once, then reads again.
-const documentCache = new Map()
-const gitDirectory = new URL('.', import.meta.url).pathname
-export function readPinnedDocument({path, sha}) {
-  const key = `${sha}:${path}`
-  if (documentCache.has(key)) return documentCache.get(key)
-  const show = () => execFileSync('git', ['show', key], {cwd: gitDirectory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})
-  let text
-  // Parallel test files can fetch at once and collide on git's lock, so read again after each attempt.
-  for (let attempt = 0; text === undefined && attempt < 4; attempt++) {
-    try {
-      text = show()
-    } catch {
-      try {
-        execFileSync('git', ['fetch', '--no-tags', '--quiet', '--depth=1', 'origin', sha], {cwd: gitDirectory, stdio: 'ignore'})
-      } catch {
-        execFileSync('sleep', [String(attempt + 1)])
-      }
-    }
-  }
-  if (text === undefined) throw new Error(`Cannot read ${key}. Fetch commit ${sha} so check sources can be resolved.`)
-  documentCache.set(key, text)
-  return text
+const repoRoot = new URL('../../../../', import.meta.url)
+export function readSourceDocument({path}) {
+  return readFileSync(new URL(path, repoRoot), 'utf8')
 }
 
 const normalize = text => text.replace(/\s+/g, ' ')
@@ -707,24 +685,24 @@ export function findQuote(text, quote) {
   return {start: lineOf[index], end: lineOf[index + normalize(quote).trim().length - 1]}
 }
 
-export function resolveSource({doc, quote}, readDocument = readPinnedDocument) {
+export function resolveSource({doc, quote}, readDocument = readSourceDocument, ref = 'main') {
   const document = sourceDocuments[doc]
   assert(document, `Unknown source document ${doc}`)
   const range = findQuote(readDocument(document), quote)
-  assert(range, `Quote not found in ${doc} (${document.path} at ${document.sha}): "${quote}"`)
+  assert(range, `Quote not found in ${doc} (${document.path}): "${quote}"`)
   const lines = range.start === range.end ? `${range.start}` : `${range.start}-${range.end}`
   return {
     doc,
     path: document.path,
-    sha: document.sha,
+    sha: ref,
     quote,
     lines,
-    url: `${githubBlob(document.sha, document.path)}?plain=1#${lineAnchor(range)}`,
+    url: `${githubBlob(ref, document.path)}?plain=1#${lineAnchor(range)}`,
   }
 }
 
 // Link data for every check, for scorecards and issue sync.
-export function checkReferences(rubricSha, readDocument = readPinnedDocument) {
+export function checkReferences(rubricSha, readDocument = readSourceDocument) {
   assertSha(rubricSha)
   return Object.fromEntries(
     Object.entries(checks).map(([id, check]) => [
@@ -737,14 +715,14 @@ export function checkReferences(rubricSha, readDocument = readPinnedDocument) {
         url: catalogUrl(rubricSha, id),
         sectionUrl: catalogUrl(rubricSha, check.section),
         rule: check.sources[0].quote,
-        sources: check.sources.map(source => resolveSource(source, readDocument)),
+        sources: check.sources.map(source => resolveSource(source, readDocument, rubricSha)),
       },
     ]),
   )
 }
 
 // The check catalog as Markdown, for run artifacts and the grading agent.
-export function renderCatalog(readDocument = readPinnedDocument) {
+export function renderCatalog(readDocument = readSourceDocument) {
   const sourceLinks = check =>
     check.sources
       .map(source => resolveSource(source, readDocument))

@@ -268,12 +268,12 @@ export const BackwardCompatibilityTest = meta.story({
       <PageLayout.Header divider="line" dividerWhenNarrow="filled">
         <Placeholder height={64} label="Header using deprecated dividerWhenNarrow prop" />
       </PageLayout.Header>
+      <PageLayout.Pane position="start" positionWhenNarrow="start" divider="line" dividerWhenNarrow="filled">
+        <Placeholder height={200} label="Pane using deprecated positionWhenNarrow and dividerWhenNarrow props" />
+      </PageLayout.Pane>
       <PageLayout.Content>
         <Placeholder height={400} label="Content" />
       </PageLayout.Content>
-      <PageLayout.Pane position="start" positionWhenNarrow="end" divider="line" dividerWhenNarrow="filled">
-        <Placeholder height={200} label="Pane using deprecated positionWhenNarrow and dividerWhenNarrow props" />
-      </PageLayout.Pane>
       <PageLayout.Footer divider="line" dividerWhenNarrow="filled">
         <Placeholder height={64} label="Footer using deprecated dividerWhenNarrow prop" />
       </PageLayout.Footer>

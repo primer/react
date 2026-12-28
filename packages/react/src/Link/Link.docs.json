@@ -41,6 +41,10 @@
       "name": "as",
       "derive": true,
       "defaultValue": "'a'"
+    },
+    {
+      "name": "className",
+      "derive": true
     }
   ],
   "subcomponents": []

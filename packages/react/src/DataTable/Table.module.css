@@ -37,8 +37,10 @@
 /* TableActions */
 .TableActions {
   display: flex;
-  column-gap: var(--base-size-8);
+  flex-wrap: wrap;
+  gap: var(--base-size-8);
   align-items: center;
+  justify-content: flex-end;
   grid-area: actions;
   justify-self: end;
 }

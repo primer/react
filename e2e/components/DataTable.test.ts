@@ -79,6 +79,23 @@ const stories: ReadonlyArray<{
 ]
 
 test.describe('DataTable', () => {
+  test('group actions fit at a narrow viewport @aat', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 256})
+    await visit(page, {id: 'experimental-components-datatable-features--with-collapsible-groups'})
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    const collapse = page.getByRole('button', {name: 'Collapse all groups'})
+    const expand = page.getByRole('button', {name: 'Expand all groups'})
+    const disclosure = page.getByRole('button', {name: 'Public', exact: true})
+    await expect(collapse).toBeInViewport({ratio: 1})
+    await expect(expand).toBeInViewport({ratio: 1})
+
+    await collapse.press('Enter')
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+    await expand.press('Enter')
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
+  })
+
   test('group expansion hides rows without changing selection scope @aat', async ({page}) => {
     await visit(page, {id: 'experimental-components-datatable-features--with-collapsible-groups'})
     const disclosure = page.getByRole('button', {name: 'Public', exact: true})

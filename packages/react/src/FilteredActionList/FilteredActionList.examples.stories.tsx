@@ -14,6 +14,7 @@ const meta = preview.meta({
 })
 
 export const WithLongItems = meta.story(() => {
+  const instructionsId = React.useId()
   const [filter, setFilter] = React.useState('')
 
   const items = useMemo(() => {
@@ -40,9 +41,10 @@ export const WithLongItems = meta.story(() => {
   return (
     <>
       <h1>Filtered Action List with Long Items</h1>
-      <div>Please select labels that describe your issue:</div>
+      <div id={instructionsId}>Please select labels that describe your issue:</div>
       <FilteredActionList
         placeholderText="Filter Labels"
+        actionListProps={{'aria-labelledby': instructionsId}}
         onFilterChange={setFilter}
         items={items}
         className={classes.FilteredActionListContainer}

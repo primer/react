@@ -124,6 +124,19 @@ const stories: Array<{
 const theme = 'light'
 
 test.describe('AnchoredOverlay', () => {
+  test('keeps the portal story heading clear of the scrolling region at 320x256 @aat', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 256})
+    await visit(page, {id: 'components-anchoredoverlay-features--portal-inside-scrolling-element'})
+
+    const heading = page.getByRole('heading', {name: 'Header or some such'})
+    const scrollingRegion = page.getByRole('table').locator('..')
+    await expect(heading).toBeInViewport({ratio: 1})
+    const headingBottom = await heading.evaluate(element => element.getBoundingClientRect().bottom)
+    const scrollingRegionTop = await scrollingRegion.evaluate(element => element.getBoundingClientRect().top)
+    expect(headingBottom).toBeLessThanOrEqual(scrollingRegionTop)
+    await expect(scrollingRegion.getByRole('button', {name: 'Button', exact: true}).first()).toBeInViewport({ratio: 1})
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const withCSSAnchorPositioning of [false, true]) {

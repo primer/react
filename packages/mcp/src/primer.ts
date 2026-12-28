@@ -9,6 +9,10 @@ type Component = {
 }
 
 function idToSlug(id: string): string {
+  if (id === 'banner_experimental') {
+    return 'banner'
+  }
+
   if (id === 'actionbar') {
     return 'action-bar'
   }

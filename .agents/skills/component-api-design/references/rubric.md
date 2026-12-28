@@ -1,6 +1,6 @@
 # Component API rubric
 
-How to grade a component. Each check's criteria, weight and ADR sources live in `scorecard-calculator.mjs`. Print them with `node script/component-api-checks.mjs catalog`. Scores from different `rubricVersion`s are not comparable.
+How to grade a component. Each check's criteria, weight and ADR sources live in `scorecard-calculator.mjs`. Print them with `node script/component-api-checks.ts catalog`. Scores from different `rubricVersion`s are not comparable.
 
 ## Table of contents
 
@@ -18,16 +18,16 @@ How to grade a component. Each check's criteria, weight and ADR sources live in 
    ```sh
    npm run build --workspace @primer/doc-gen
    VITE_COMPONENT_API_HARNESS=<Component> npx vitest run --project '@primer/react' packages/react/src/__tests__/component-api-merge.test.tsx --reporter=json --outputFile=harness.json
-   node script/component-api-checks.mjs <Component> --type-check --harness harness.json
+   node script/component-api-checks.ts <Component> --type-check --harness harness.json
    ```
 
-3. Copy every `PASS`, `GAP` and `N/A` row unchanged. Lint-backed rows come from the rules in `script/component-api/lint.mjs`. A location marked `suppressed` is a known violation recorded in `eslint-suppressions.json`. Settle each `UNRESOLVED` row from the evidence it lists, and grade the checks the script doesn't cover against the catalog.
+3. Copy every `PASS`, `GAP` and `N/A` row unchanged. Lint-backed rows come from the rules in `script/component-api/lint.ts`. A location marked `suppressed` is a known violation recorded in `eslint-suppressions.json`. Settle each `UNRESOLVED` row from the evidence it lists, and grade the checks the script doesn't cover against the catalog.
 4. Give each cause one finding. Checks that share a cause and fix share a `findingId`.
 5. Validate and render. Don't write the scorecard by hand.
 
    ```sh
    node .agents/skills/component-api-design/references/scorecard-calculator.mjs <audit.json>
-   node script/component-api-report.mjs <audit.json>
+   node script/component-api-report.ts <audit.json>
    ```
 
 For a PR review, pin the base and head and report findings only for API the diff adds or changes.

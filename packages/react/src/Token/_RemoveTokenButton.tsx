@@ -45,7 +45,7 @@ const RemoveTokenButton = ({
   return (
     <button
       {...rest}
-      aria-label={'Remove token'}
+      aria-label={ariaLabel ?? 'Remove token'}
       data-size={size}
       className={clsx(classes.TokenButton, className)}
       style={{

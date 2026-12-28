@@ -151,7 +151,7 @@ function parseExamples(stories: ReadonlyArray<RawStory>): Array<Example> {
  * defaults applied for optional `.docs.json` fields.
  */
 export function parseComponentDocs(component: RawComponent): ComponentDocs {
-  if (!/^[A-Z][A-Za-z0-9]*$/.test(component.name)) {
+  if (!/^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*$/.test(component.name)) {
     throw new Error(`Unsafe component name: ${JSON.stringify(component.name)}.`)
   }
   return {

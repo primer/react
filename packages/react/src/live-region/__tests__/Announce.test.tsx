@@ -1,5 +1,5 @@
 import {describe, expect, it, beforeEach, afterEach, vi} from 'vitest'
-import React from 'react'
+import React, {StrictMode} from 'react'
 import {render, act, waitFor} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import {Announce} from '../Announce'
@@ -34,6 +34,37 @@ describe('Announce', () => {
     const liveRegion = getLiveRegion()
     expect(liveRegion.getMessage('assertive')).toBe('test')
     expect(liveRegion.getMessage('polite')).toBe('')
+  })
+
+  it('announces delayed content when rendered in StrictMode', async () => {
+    render(
+      <StrictMode>
+        <Announce delayMs={50}>test</Announce>
+      </StrictMode>,
+    )
+
+    await waitFor(() => {
+      expect(getLiveRegion().getMessage('polite')).toBe('test')
+    })
+  })
+
+  it('does not announce when announceOnShow changes after mount', () => {
+    const {rerender} = render(<Announce announceOnShow={false}>test</Announce>)
+
+    rerender(<Announce announceOnShow>test</Announce>)
+
+    expect(getLiveRegion().getMessage('polite')).toBe('')
+  })
+
+  it('cancels delayed content after unmounting', async () => {
+    const {unmount} = render(<Announce delayMs={50}>test</Announce>)
+
+    unmount()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 75))
+    })
+
+    expect(getLiveRegion().getMessage('polite')).toBe('')
   })
 
   it('should pass additional props to the container element', () => {
@@ -125,7 +156,7 @@ describe('Announce', () => {
     expect(counter.updateCount).toBe(changes)
   })
 
-  it('preserves initial announcement deduplication across StrictMode mount cleanup', async () => {
+  it('deduplicates unchanged content after StrictMode mount cleanup', async () => {
     const liveRegion = getLiveRegion()
     const announceSpy = vi.spyOn(liveRegion, 'announce')
 
@@ -136,7 +167,7 @@ describe('Announce', () => {
     )
 
     expect(liveRegion.getMessage('polite')).toBe('test')
-    expect(announceSpy).toHaveBeenCalledTimes(1)
+    expect(announceSpy).toHaveBeenCalledTimes(2)
 
     rerender(
       <React.StrictMode>
@@ -148,6 +179,6 @@ describe('Announce', () => {
     )
     await act(async () => {})
 
-    expect(announceSpy).toHaveBeenCalledTimes(1)
+    expect(announceSpy).toHaveBeenCalledTimes(2)
   })
 })

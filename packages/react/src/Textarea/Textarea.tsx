@@ -70,7 +70,8 @@ export type TextareaProps = {
   style?: React.CSSProperties
   /**
    * Optional character limit for the textarea. If provided, a character counter will be displayed below the textarea.
-   * When the limit is exceeded, validation styling will be applied.
+   * When the value exceeds the limit, the textarea uses validation styling and includes the over-limit count in its
+   * accessible description.
    */
   characterLimit?: number
 } & TextareaHTMLAttributes<HTMLTextAreaElement>
@@ -166,7 +167,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             {...rest}
             aria-describedby={
               characterLimit
-                ? [characterCountStaticMessageId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined
+                ? [characterCountStaticMessageId, rest['aria-describedby'], isOverLimit ? characterCountId : undefined]
+                    .filter(Boolean)
+                    .join(' ')
                 : rest['aria-describedby']
             }
           />

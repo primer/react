@@ -501,7 +501,7 @@ export const CustomOverlayMenuAnchor = autocompleteStoryMeta.story(() => {
           <Autocomplete>
             <Autocomplete.Input
               id="autocompleteInput"
-              aria-describedby="autocompleteCaption autocompleteValidation"
+              aria-describedby="autocompleteCaption"
               className={classes.AnchorInput}
             />
             <Autocomplete.Overlay menuAnchorRef={menuAnchorRef}>
@@ -509,7 +509,7 @@ export const CustomOverlayMenuAnchor = autocompleteStoryMeta.story(() => {
             </Autocomplete.Overlay>
           </Autocomplete>
         </div>
-        <FormControl.Caption>
+        <FormControl.Caption id="autocompleteCaption">
           The overlay menu position is anchored to the div with the black border instead of to the text input
         </FormControl.Caption>
       </FormControl>

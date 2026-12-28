@@ -415,6 +415,29 @@ describe('DataTable grouping', () => {
     }
   })
 
+  it('sorts each contiguous row run and each group on the first render with an initial sort', () => {
+    render(<DataTable data={mixedData} columns={columns} initialSortColumn="name" />)
+
+    expect(screen.getByRole('columnheader', {name: 'Repository'})).toHaveAttribute('aria-sort', 'ascending')
+    expect(screen.getAllByRole('rowheader').map(header => header.textContent)).toEqual([
+      'outside-a',
+      'outside-z',
+      'alpha',
+      'zeta',
+      'beta',
+      'gamma',
+      'middle-a',
+      'middle-z',
+      'tail-a',
+      'tail-z',
+    ])
+    expect(
+      screen
+        .getAllByRole('columnheader', {name: /Internal|Public|Empty/})
+        .map(header => header.closest('tbody')?.getAttribute('data-group-id')),
+    ).toEqual(['5', 'public', 'empty'])
+  })
+
   it('preserves grouped row order when sorting is external', async () => {
     const user = userEvent.setup()
     render(<DataTable data={groups} columns={columns} externalSorting />)

@@ -90,7 +90,7 @@ jobs:
           if [ -n "$COMPONENTS" ]; then args+=(--components "$COMPONENTS"); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           if [ -n "$PR" ]; then args+=(--pr "$PR"); fi
-          node script/component-api-health.mjs "${args[@]}"
+          node script/component-api-health.ts "${args[@]}"
       - name: Upload the plan
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -136,9 +136,9 @@ steps:
       name: component-api-health-plan
       path: /tmp/gh-aw/component-api-health-plan
   - name: Check out the PR's components
-    run: node script/component-api-health.mjs checkout --plan /tmp/gh-aw/component-api-health-plan
+    run: node script/component-api-health.ts checkout --plan /tmp/gh-aw/component-api-health-plan
   - name: Prepare the component list
-    run: node script/component-api-health.mjs prepare --plan /tmp/gh-aw/component-api-health-plan --out /tmp/gh-aw/agent/component-api-grades
+    run: node script/component-api-health.ts prepare --plan /tmp/gh-aw/component-api-health-plan --out /tmp/gh-aw/agent/component-api-grades
   - name: Install locked dependencies
     run: npm ci
   - name: Build doc-gen
@@ -157,13 +157,13 @@ steps:
       dir=/tmp/gh-aw/agent/component-api-grades
       harness=()
       if [ -s "$dir/harness.json" ]; then harness=(--harness "$dir/harness.json"); fi
-      node script/component-api-checks.mjs doc-gen > "$dir/docgen.json"
+      node script/component-api-checks.ts doc-gen > "$dir/docgen.json"
       node -e 'for (const name of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).components) console.log(name)' "$dir/components.json" |
         while IFS= read -r name; do
-          node script/component-api-checks.mjs "$name" --type-check --doc-gen "$dir/docgen.json" "${harness[@]}" > "$dir/${name// /-}.checks.json"
+          node script/component-api-checks.ts "$name" --type-check --doc-gen "$dir/docgen.json" "${harness[@]}" > "$dir/${name// /-}.checks.json"
         done
   - name: Write the check catalog
-    run: node script/component-api-checks.mjs catalog > /tmp/gh-aw/agent/component-api-grades/catalog.md
+    run: node script/component-api-checks.ts catalog > /tmp/gh-aw/agent/component-api-grades/catalog.md
 
 safe-outputs:
   # Nothing in this workflow writes to issues, including gh-aw's own failure reports.
@@ -206,7 +206,7 @@ safe-outputs:
             name: component-api-health-plan
             path: ${{ runner.temp }}/component-api-health/plan
         - name: Check out the PR's components
-          run: node script/component-api-health.mjs checkout --plan "$RUNNER_TEMP/component-api-health/plan"
+          run: node script/component-api-health.ts checkout --plan "$RUNNER_TEMP/component-api-health/plan"
         - name: Validate the grades and build one bundle per component
           run: |
             list=$(find "$RUNNER_TEMP/gh-aw/safe-jobs" -path '*/component-api-grades/components.json' -print -quit)
@@ -214,7 +214,7 @@ safe-outputs:
               echo "No component list found in the agent artifact" >&2
               exit 1
             fi
-            node script/component-api-health.mjs record \
+            node script/component-api-health.ts record \
               --plan "$RUNNER_TEMP/component-api-health/plan" \
               --input "$(dirname "$list")" \
               --out "$RUNNER_TEMP/component-api-health/out"
@@ -280,7 +280,7 @@ safe-outputs:
             ARTIFACT_URL_4: ${{ steps.slot4.outputs.artifact-url }}
             ARTIFACT_URL_5: ${{ steps.slot5.outputs.artifact-url }}
           run: |
-            node script/component-api-health.mjs summarize \
+            node script/component-api-health.ts summarize \
               --plan "$RUNNER_TEMP/component-api-health/plan" \
               --out "$RUNNER_TEMP/component-api-health/out"
 

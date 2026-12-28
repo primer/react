@@ -44,6 +44,25 @@ const scenarios = matrix({
 })
 
 test.describe('SelectPanel', () => {
+  test('selected labels reflow at a 320-pixel viewport @aat', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 256})
+    await visit(page, {id: 'components-selectpanel-features--with-placeholder-for-search-input'})
+
+    await page.getByRole('button', {name: 'Labels bug, good first issue'}).press('Enter')
+    const filter = page.getByRole('combobox', {name: 'Filter labels'})
+    await expect(filter).toBeFocused()
+
+    for (const name of ['enhancement', 'design', 'blocker', 'backend', 'frontend']) {
+      await page.getByRole('option', {name, exact: true}).click()
+    }
+
+    await filter.press('Escape')
+    await expect(
+      page.getByRole('button', {name: 'Labels bug, good first issue, enhancement, design, blocker, backend, frontend'}),
+    ).toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  })
+
   for (const scenario of scenarios) {
     const name = scenario.story.name
     const theme = scenario.theme

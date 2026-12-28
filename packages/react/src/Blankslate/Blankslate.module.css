@@ -102,6 +102,32 @@
   }
 }
 
+.Blankslate .Actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: var(--base-size-8);
+  row-gap: var(--base-size-16);
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+
+  &:empty {
+    display: none;
+  }
+
+  & > * {
+    flex-basis: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  & > .ButtonAction {
+    flex-basis: auto;
+  }
+}
+
 /* At the time these styles were written, 34rem was our "small" breakpoint width */
 @container blankslate (max-width: 34rem) {
   .Blankslate {
@@ -135,6 +161,10 @@
     &:last-of-type {
       margin-bottom: calc(var(--base-size-8) / 2);
     }
+  }
+
+  .Blankslate .Actions {
+    row-gap: var(--base-size-8);
   }
 }
 
@@ -181,8 +211,17 @@
   & .Visual {
     margin-block-end: var(--base-size-8);
   }
+
+  & .Actions {
+    row-gap: var(--base-size-16);
+  }
 }
 
 .Blankslate:where([data-compact-default][data-size='large']) .Visual {
   max-width: none;
+}
+
+.Blankslate .Actions > .Action,
+.Blankslate .Actions > .Action:last-of-type {
+  margin: 0;
 }

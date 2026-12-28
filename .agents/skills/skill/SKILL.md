@@ -27,6 +27,8 @@ These conventions apply only to locally maintained skills, not installed externa
 - Avoid duplicating information across references, instead consolidate or extract out information
 - Always report contradictions in references and recommend a resolution. Obtain permission before modifying files to resolve them
 - Write descriptions that identify the specific tasks that should trigger the skill. Avoid broad wording that causes it to load for unrelated work
+- Test scripts bundled with a skill using Vitest. Colocate `<name>.test.<ext>` next to the script, using the script's extension (`.mjs` or `.ts`), and import `test` and `expect` from `vitest`
+- The root `skills` Vitest project runs these tests in Node as part of `npm test`. Run only them with `npm test -- --run --project skills`
 
 ### Examples
 
