@@ -472,6 +472,70 @@ describe('ActionMenu', () => {
     await expect.element(page.getByRole('menuitemradio').all()[0]).toHaveAttribute('aria-checked', 'true')
   })
 
+  it.each(['list', 'group'] as const)('exposes radio selection on %s menu items', async placement => {
+    function RadioMenu() {
+      const [selected, setSelected] = useState('Newest')
+      const items = (
+        <>
+          <ActionList.Item selected={selected === 'Newest'} onSelect={() => setSelected('Newest')}>
+            Newest
+          </ActionList.Item>
+          <ActionList.Item selected={selected === 'Oldest'} onSelect={() => setSelected('Oldest')}>
+            Oldest
+          </ActionList.Item>
+        </>
+      )
+      return (
+        <ActionMenu>
+          <ActionMenu.Button>Sort</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList selectionVariant={placement === 'list' ? 'radio' : undefined}>
+              {placement === 'group' ? <ActionList.Group selectionVariant="radio">{items}</ActionList.Group> : items}
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      )
+    }
+
+    HTMLRender(<RadioMenu />)
+    const button = page.getByRole('button', {name: 'Sort', exact: true})
+    await userEvent.click(button)
+
+    const newest = page.getByRole('menuitemradio', {name: 'Newest', exact: true})
+    const oldest = page.getByRole('menuitemradio', {name: 'Oldest', exact: true})
+    await expect.element(newest).toHaveAttribute('aria-checked', 'true')
+    await expect.element(oldest).toHaveAttribute('aria-checked', 'false')
+    expect(page.getByRole('radio').all()).toHaveLength(0)
+
+    await userEvent.click(oldest)
+    await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+    await userEvent.click(button)
+    await expect.element(newest).toHaveAttribute('aria-checked', 'false')
+    await expect.element(oldest).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('allows a group to disable selection in a radio menu', async () => {
+    HTMLRender(
+      <ActionMenu>
+        <ActionMenu.Button>Sort</ActionMenu.Button>
+        <ActionMenu.Overlay>
+          <ActionList selectionVariant="radio">
+            <ActionList.Item selected>Newest</ActionList.Item>
+            <ActionList.Group selectionVariant={false}>
+              <ActionList.Item>Reset</ActionList.Item>
+            </ActionList.Group>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Sort', exact: true}))
+    await expect
+      .element(page.getByRole('menuitemradio', {name: 'Newest', exact: true}))
+      .toHaveAttribute('aria-checked', 'true')
+    await expect.element(page.getByRole('menuitem', {name: 'Reset', exact: true})).not.toHaveAttribute('aria-checked')
+  })
+
   it('should assign the right roles with groups & mixed selectionVariant', async () => {
     HTMLRender(<MixedSelection.Component />)
 

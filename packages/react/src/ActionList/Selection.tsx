@@ -30,7 +30,7 @@ export const Selection: React.FC<React.PropsWithChildren<SelectionProps>> = ({se
 
   if (selectionVariant === 'radio') {
     return (
-      <VisualContainer className={className} data-component="ActionList.Selection">
+      <VisualContainer className={className} data-component="ActionList.Selection" aria-hidden="true">
         {/* This is just a way to get the visuals from Radio, but it should be ignored in terms of accessibility */}
         <Radio value="unused" checked={selected} aria-hidden tabIndex={-1} />
       </VisualContainer>
