@@ -165,9 +165,13 @@
 
     &:focus-visible {
       @mixin focusOutline 0;
+    }
 
+    &:focus-within {
       & .ActionListSubContent::before,
-      & + .ActionListItem .ActionListSubContent::before {
+      & + .ActionListItem .ActionListSubContent::before,
+      & [data-description-variant='inline']::before,
+      & + .ActionListItem [data-description-variant='inline']::before {
         visibility: hidden;
       }
     }

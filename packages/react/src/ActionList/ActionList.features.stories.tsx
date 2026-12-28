@@ -32,6 +32,7 @@ import {
 } from '@primer/octicons-react'
 import {KeybindingHint} from '../KeybindingHint'
 import {FeatureFlags} from '../FeatureFlags'
+import {expect} from 'storybook/test'
 import classes from './ActionList.features.stories.module.css'
 
 const meta = preview.meta({
@@ -211,6 +212,23 @@ export const ItemDividers = meta.story(() => (
     <ActionList.Item>Edit comment</ActionList.Item>
   </ActionList>
 ))
+
+export const FocusedItemDividers = meta.story({
+  render: () => (
+    <ActionList showDividers>
+      <ActionList.Item>Primer</ActionList.Item>
+      <ActionList.Item>
+        Octicons<ActionList.Description>Icons</ActionList.Description>
+      </ActionList.Item>
+      <ActionList.LinkItem href="#primitives">Primitives</ActionList.LinkItem>
+    </ActionList>
+  ),
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Primer'}))
+    await userEvent.tab()
+    await expect(canvas.getByRole('button', {name: 'Octicons'})).toHaveFocus()
+  },
+})
 
 export const DisableItemGap = meta.story(() => (
   <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>

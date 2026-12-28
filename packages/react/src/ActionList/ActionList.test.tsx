@@ -71,6 +71,61 @@ describe('ActionList', () => {
     await expect.element(page.getByRole('option', {name: 'Option 4', exact: true})).toHaveFocus()
   })
 
+  it.each([
+    {kind: 'button', inline: false},
+    {kind: 'button', inline: true},
+    {kind: 'link', inline: false},
+    {kind: 'link', inline: true},
+    {kind: 'option', inline: false},
+    {kind: 'option', inline: true},
+  ] as const)('hides adjacent dividers while a $kind item is focused (inline: $inline)', async ({kind, inline}) => {
+    const labels = ['First', 'Second', 'Third', 'Fourth']
+    const {container} = HTMLRender(
+      <ActionList showDividers role={kind === 'option' ? 'listbox' : undefined} aria-label="Projects">
+        {labels.map(label =>
+          kind === 'link' ? (
+            <ActionList.LinkItem key={label} href={`#${label}`}>
+              {label}
+              {inline && <ActionList.Description>Details</ActionList.Description>}
+            </ActionList.LinkItem>
+          ) : (
+            <ActionList.Item key={label} role={kind === 'option' ? 'option' : undefined}>
+              {label}
+              {inline && <ActionList.Description>Details</ActionList.Description>}
+            </ActionList.Item>
+          ),
+        )}
+      </ActionList>,
+    )
+    const items = Array.from(container.querySelectorAll('li[data-component="ActionList.Item"]'))
+    const dividerVisibility = (index: number) => {
+      const divider = items[index].querySelector(
+        inline ? '[data-description-variant="inline"]' : '[data-component="ActionList.Item--DividerContainer"]',
+      )
+      expect(divider).not.toBeNull()
+      return getComputedStyle(divider!, '::before').visibility
+    }
+
+    expect(dividerVisibility(1)).toBe('visible')
+    expect(dividerVisibility(2)).toBe('visible')
+    expect(dividerVisibility(3)).toBe('visible')
+
+    await userEvent.tab()
+    if (kind === 'option') {
+      await userEvent.keyboard('{ArrowDown}')
+    } else {
+      await userEvent.tab()
+    }
+
+    expect(items[1].contains(document.activeElement)).toBe(true)
+    expect(dividerVisibility(1)).toBe('hidden')
+    expect(dividerVisibility(2)).toBe('hidden')
+    expect(dividerVisibility(3)).toBe('visible')
+
+    await userEvent.keyboard('{Tab}')
+    expect(dividerVisibility(1)).toBe('visible')
+  })
+
   it('divider should support a custom `className`', () => {
     const Element = () => {
       return (
