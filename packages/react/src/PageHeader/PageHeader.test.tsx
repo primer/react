@@ -70,6 +70,25 @@ describe('PageHeader', () => {
     )
   })
 
+  it.each(['button', 'link'])('warns about an item with role="%s" in the title area', role => {
+    using warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    render(
+      <PageHeader>
+        <PageHeader.ContextArea hidden={false}>Context</PageHeader.ContextArea>
+        <PageHeader.TitleArea>
+          <PageHeader.Title>Title</PageHeader.Title>
+          <span role={role}>Edit</span>
+        </PageHeader.TitleArea>
+      </PageHeader>,
+    )
+
+    expect(warn).toHaveBeenCalledWith(
+      'Warning:',
+      expect.stringContaining('not to include any interactive items in the PageHeader.TitleArea'),
+    )
+  })
+
   it('renders data-component attributes for PageHeader and exported subcomponents', () => {
     const {container} = render(
       <PageHeader aria-label="Title" role="banner">
