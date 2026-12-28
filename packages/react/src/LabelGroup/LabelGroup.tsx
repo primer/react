@@ -220,6 +220,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
     }
 
     if (visibleChildCount === 'auto') {
+      const isRtl = containerRef.current && getComputedStyle(containerRef.current).direction === 'rtl'
       // Instantiates the IntersectionObserver to track when children fit in the container.
       const observer = new IntersectionObserver(
         (entries: IntersectionObserverEntry[]) => {
@@ -241,7 +242,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
         },
         {
           root: containerRef.current,
-          rootMargin: `0px -${buttonClientRect.width}px 0px 0px`,
+          rootMargin: isRtl ? `0px 0px 0px -${buttonClientRect.width}px` : `0px -${buttonClientRect.width}px 0px 0px`,
           threshold: 1,
         },
       )

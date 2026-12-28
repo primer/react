@@ -15,6 +15,7 @@ const AutoTruncateContainer: React.FC<React.PropsWithChildren & {width?: number}
 )
 
 const observe = vi.fn()
+const NativeIntersectionObserver = window.IntersectionObserver
 
 describe('LabelGroup', () => {
   implementsClassName(LabelGroup, classes.Container)
@@ -109,6 +110,44 @@ describe('LabelGroup', () => {
     )
 
     expect(observe).toHaveBeenCalledTimes(16)
+  })
+
+  it.each(['ltr', 'rtl'] as const)('keeps the first labels visible when auto-truncating in %s', async direction => {
+    const mockedIntersectionObserver = window.IntersectionObserver
+    window.IntersectionObserver = NativeIntersectionObserver
+
+    try {
+      const {container} = render(
+        <ThemeAndStyleContainer>
+          <div dir={direction} style={{width: 244}}>
+            <LabelGroup visibleChildCount="auto">
+              {['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'].map(name => (
+                <Label key={name}>{name}</Label>
+              ))}
+            </LabelGroup>
+          </div>
+        </ThemeAndStyleContainer>,
+      )
+
+      await expect.element(page.getByRole('button', {name: /Show \+\d+ more/})).toBeVisible()
+      const items = Array.from(container.querySelectorAll<HTMLElement>('[data-index]'))
+      const visibility = () => items.map(item => getComputedStyle(item).visibility !== 'hidden')
+
+      await expect.poll(() => visibility()[0]).toBe(true)
+      const frames: boolean[][] = []
+      for (let frame = 0; frame < 30; frame++) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+        frames.push(visibility())
+      }
+
+      const firstFrame = frames[0]
+      expect(firstFrame[0]).toBe(true)
+      expect(firstFrame.at(-1)).toBe(false)
+      expect(firstFrame).toEqual([...firstFrame].sort((a, b) => Number(b) - Number(a)))
+      expect(frames.every(frame => frame.every((visible, index) => visible === firstFrame[index]))).toBe(true)
+    } finally {
+      window.IntersectionObserver = mockedIntersectionObserver
+    }
   })
 
   it('should truncate labels to a specified number', async () => {
