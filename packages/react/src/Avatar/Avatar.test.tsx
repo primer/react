@@ -2,11 +2,46 @@ import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import Avatar from '../Avatar'
+import {ThemeProvider} from '../next/ThemeProvider'
+import {ThemeProvider as OriginalThemeProvider} from '../ThemeProvider'
 import {implementsClassName} from '../utils/testing'
 import classes from './Avatar.module.css'
 
 describe('Avatar', () => {
   implementsClassName(Avatar, classes.Avatar)
+
+  it('inherits modern styling and lets nested providers restore the default', async () => {
+    const avatar = <Avatar src="primer.png" alt="Primer" />
+    const {rerender} = render(<ThemeProvider>{avatar}</ThemeProvider>)
+    const image = page.getByRole('img', {name: 'Primer'})
+    const style = () => getComputedStyle(image.element())
+    const originalShadow = style().boxShadow
+    const originalBackground = style().backgroundColor
+
+    rerender(
+      <ThemeProvider appearance="modern">
+        <OriginalThemeProvider contextOnly>{avatar}</OriginalThemeProvider>
+      </ThemeProvider>,
+    )
+    await expect.poll(() => style().boxShadow).toContain('inset')
+    expect(style().backgroundColor).not.toBe(originalBackground)
+
+    rerender(
+      <ThemeProvider appearance="modern">
+        <OriginalThemeProvider appearance="legacy">{avatar}</OriginalThemeProvider>
+      </ThemeProvider>,
+    )
+    await expect.element(image).toHaveStyle({boxShadow: originalShadow, backgroundColor: originalBackground})
+  })
+
+  it('respects hidden borders in modern appearance', async () => {
+    render(
+      <ThemeProvider appearance="modern">
+        <Avatar src="primer.png" alt="Primer" data-hide-border="" />
+      </ThemeProvider>,
+    )
+    await expect.element(page.getByRole('img', {name: 'Primer'})).toHaveStyle({boxShadow: 'none'})
+  })
 
   describe('Avatar data-component attribute', () => {
     it('renders Avatar with data-component attribute', async () => {

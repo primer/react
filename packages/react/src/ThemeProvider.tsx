@@ -12,6 +12,8 @@ export type ColorMode = 'day' | 'night' | 'light' | 'dark'
 export type ColorModeWithAuto = ColorMode | 'auto'
 
 export type ThemeProviderProps = {
+  /** Selects the Avatar appearance. Inherits from the parent provider and defaults to `legacy`. */
+  appearance?: 'modern' | 'legacy'
   colorMode?: ColorModeWithAuto
   dayScheme?: string
   nightScheme?: string
