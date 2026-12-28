@@ -122,6 +122,38 @@ describe('ActionList.Item', () => {
     await expect.element(options[0]).toHaveAttribute('aria-selected', 'true')
     await expect.element(options[3]).toHaveAttribute('aria-selected', 'false')
   })
+  it('announces loading once when the spinner replaces the trailing visual', async () => {
+    const item = (loading: boolean) => (
+      <ActionList>
+        <ActionList.Item loading={loading}>
+          Issues
+          <ActionList.TrailingVisual>12</ActionList.TrailingVisual>
+        </ActionList.Item>
+      </ActionList>
+    )
+    const {rerender} = HTMLRender(item(true))
+    const button = page.getByRole('button')
+    await expect.element(button).toHaveAccessibleName('Issues Loading')
+
+    rerender(item(false))
+    await expect.element(button).toHaveAccessibleName('Issues 12')
+  })
+
+  it('keeps the trailing visual in the name when the spinner replaces the leading visual', async () => {
+    HTMLRender(
+      <ActionList>
+        <ActionList.Item loading>
+          <ActionList.LeadingVisual>
+            <BookIcon />
+          </ActionList.LeadingVisual>
+          Issues
+          <ActionList.TrailingVisual>12</ActionList.TrailingVisual>
+        </ActionList.Item>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('button')).toHaveAccessibleName('Issues Loading 12')
+  })
+
   it('should skip onSelect on loading items', async () => {
     HTMLRender(<SingleSelectListStory />)
     const options = page.getByRole('option').all()
