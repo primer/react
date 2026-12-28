@@ -195,6 +195,38 @@ describe('TextInput', () => {
     await expect.element(page.getByRole('button', {name: 'Clear'})).toBeInTheDocument()
   })
 
+  it('renders a disabled text action without a tooltip and restores it when enabled', async () => {
+    const handleAction = vi.fn()
+    const action = (disabled: boolean) => (
+      <TextInput
+        aria-label="Name"
+        trailingAction={
+          <TextInput.Action aria-label="Clears the name" disabled={disabled} onClick={handleAction}>
+            Clear
+          </TextInput.Action>
+        }
+      />
+    )
+    const {rerender} = render(action(true))
+    const button = page.getByRole('button', {name: 'Clear'})
+
+    await expect.element(page.getByRole('textbox', {name: 'Name'})).toBeInTheDocument()
+    await expect.element(button).toBeDisabled()
+    expect(page.getByText('Clears the name').query()).not.toBeInTheDocument()
+
+    rerender(action(false))
+    await expect.element(button).toBeEnabled()
+    const tooltip = page.getByText('Clears the name')
+    await expect.element(tooltip).toBeInTheDocument()
+    expect(button.element().getAttribute('aria-describedby')).toContain(tooltip.element().id)
+    await userEvent.click(button)
+    expect(handleAction).toHaveBeenCalledTimes(1)
+
+    rerender(action(true))
+    await expect.element(button).toBeDisabled()
+    expect(page.getByText('Clears the name').query()).not.toBeInTheDocument()
+  })
+
   it('renders trailingAction icon button', async () => {
     const handleAction = vi.fn()
     render(
