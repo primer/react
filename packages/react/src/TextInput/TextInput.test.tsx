@@ -236,6 +236,53 @@ describe('TextInput', () => {
     expect(container.querySelector('span[aria-busy=true]')).not.toBeNull()
   })
 
+  it.each([
+    {name: 'default', props: {}},
+    {name: 'small', props: {size: 'small' as const}},
+    {name: 'large', props: {size: 'large' as const}},
+    {name: 'block', props: {block: true}},
+    {name: 'leading visual', props: {leadingVisual: SearchIcon, loaderPosition: 'trailing' as const}},
+    {name: 'trailing visual', props: {trailingVisual: SearchIcon}},
+    {
+      name: 'trailing action',
+      props: {trailingAction: <TextInput.Action icon={SearchIcon} aria-label="Search" />},
+    },
+  ])('keeps the input layout stable while toggling a trailing loader with $name', ({props}) => {
+    const {rerender} = render(<TextInput aria-label="Name" defaultValue="Text" {...props} loading={false} />)
+    const input = page.getByRole('textbox', {name: 'Name'}).element()
+    const wrapper = input.parentElement!
+    const getLayout = () => {
+      const inputRect = input.getBoundingClientRect()
+      const wrapperRect = wrapper.getBoundingClientRect()
+      const inputStyle = getComputedStyle(input)
+      return {
+        left: wrapperRect.left,
+        right: wrapperRect.right,
+        textLeft: inputRect.left + parseFloat(inputStyle.paddingLeft),
+        textRight: inputRect.right - parseFloat(inputStyle.paddingRight),
+      }
+    }
+    const initialLayout = getLayout()
+
+    rerender(<TextInput aria-label="Name" defaultValue="Text" {...props} loading />)
+    expect(getLayout()).toEqual(initialLayout)
+
+    rerender(<TextInput aria-label="Name" defaultValue="Text" {...props} loading={false} />)
+    expect(getLayout()).toEqual(initialLayout)
+  })
+
+  it.each([
+    {name: 'explicit leading position', props: {loaderPosition: 'leading' as const}},
+    {name: 'automatic leading position', props: {leadingVisual: SearchIcon}},
+  ])('does not apply trailing visual spacing for $name', async ({props}) => {
+    const {rerender} = render(<TextInput aria-label="Name" {...props} loading={false} />)
+    const wrapper = page.getByRole('textbox', {name: 'Name'}).element().parentElement
+
+    await expect.element(wrapper).not.toHaveAttribute('data-trailing-visual')
+    rerender(<TextInput aria-label="Name" {...props} loading />)
+    await expect.element(wrapper).not.toHaveAttribute('data-trailing-visual')
+  })
+
   it('should call onChange prop with input value', async () => {
     const onChange = vi.fn()
     render(<TextInput onChange={onChange} value="" />)

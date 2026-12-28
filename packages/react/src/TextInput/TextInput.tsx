@@ -145,8 +145,9 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     const wrapperClasses = clsx(className, 'TextInput-wrapper')
     const showLeadingLoadingIndicator =
       loading && (loaderPosition === 'leading' || Boolean(LeadingVisual && loaderPosition !== 'trailing'))
-    const showTrailingLoadingIndicator =
-      loading && (loaderPosition === 'trailing' || Boolean(loaderPosition === 'auto' && !LeadingVisual))
+    const hasTrailingLoadingIndicator =
+      loaderPosition === 'trailing' || Boolean(loaderPosition === 'auto' && !LeadingVisual)
+    const showTrailingLoadingIndicator = loading && hasTrailingLoadingIndicator
 
     // Date/time input types that have segment-based focus
     const isSegmentedInputType = type === 'date' || type === 'time' || type === 'datetime-local'
@@ -215,7 +216,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
           maxWidth={maxWidthProp}
           variant={variantProp}
           hasLeadingVisual={Boolean(LeadingVisual || showLeadingLoadingIndicator)}
-          hasTrailingVisual={Boolean(TrailingVisual || showTrailingLoadingIndicator)}
+          hasTrailingVisual={Boolean(TrailingVisual || (typeof loading === 'boolean' && hasTrailingLoadingIndicator))}
           hasTrailingAction={Boolean(trailingAction)}
           isInputFocused={isInputFocused}
           onClick={focusInput}
