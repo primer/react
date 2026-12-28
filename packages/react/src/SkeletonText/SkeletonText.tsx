@@ -44,7 +44,7 @@ function SkeletonText({
           height,
           width: width ?? '100%',
           ...style,
-          maxWidth,
+          maxWidth: maxWidth ?? style?.maxWidth,
         }}
         {...rest}
         data-component="SkeletonText"
@@ -59,7 +59,7 @@ function SkeletonText({
       className={classes.SkeletonTextWrapper}
       style={{
         ...style,
-        maxWidth,
+        maxWidth: maxWidth ?? style?.maxWidth,
       }}
     >
       {Array.from({length: lines}, (_, index) => (

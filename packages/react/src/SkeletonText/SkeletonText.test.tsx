@@ -53,6 +53,22 @@ describe('SkeletonText', () => {
     await expect.element(page.getByTestId('skeleton-text')).toHaveStyle({maxWidth: '200px'})
   })
 
+  it.each([1, 3])('preserves inline maxWidth for %i line(s), unless the prop is provided', async lines => {
+    const {container, rerender} = render(<SkeletonText lines={lines} style={{maxWidth: 200, color: 'red'}} />)
+    const root = container.firstElementChild as HTMLElement
+
+    await expect.element(root).toHaveStyle({maxWidth: '200px', color: 'rgb(255, 0, 0)'})
+
+    rerender(<SkeletonText lines={lines} maxWidth={0} style={{maxWidth: 200, color: 'red'}} />)
+    await expect.element(root).toHaveStyle({maxWidth: '0px', color: 'rgb(255, 0, 0)'})
+
+    rerender(<SkeletonText lines={lines} style={{maxWidth: '50%', color: 'red'}} />)
+    await expect.element(root).toHaveStyle({maxWidth: '50%', color: 'rgb(255, 0, 0)'})
+
+    rerender(<SkeletonText lines={lines} />)
+    expect(root.style.maxWidth).toBe('')
+  })
+
   it('renders data-component="SkeletonText" for a single line', async () => {
     render(<SkeletonText data-testid="skeleton-text" />)
     await expect.element(page.getByTestId('skeleton-text')).toHaveAttribute('data-component', 'SkeletonText')
