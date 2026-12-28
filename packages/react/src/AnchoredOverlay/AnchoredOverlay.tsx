@@ -9,7 +9,8 @@ import {useFocusZone} from '../hooks/useFocusZone'
 import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate, useRenderForcingRef} from '../hooks'
 import {useId} from '../hooks/useId'
 import type {AnchorPosition, AnchorSide, PositionSettings} from '@primer/behaviors'
-import {type ResponsiveValue} from '../hooks/useResponsiveValue'
+import {viewportRanges, type ResponsiveValue} from '../hooks/useResponsiveValue'
+import {useMedia} from '../hooks/useMedia'
 import {IconButton, type IconButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
 import classes from './AnchoredOverlay.module.css'
@@ -193,6 +194,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   cssAnchorPositioningSettings,
 }) => {
   const cssAnchorPositioningFlag = useFeatureFlag('primer_react_css_anchor_positioning')
+  const isNarrowViewport = useMedia(viewportRanges.narrow, false)
   // Lazy initial state so feature detection runs once per mount on the client.
   // Guarded for SSR where `document` is undefined.
   const [supportsNativeCSSAnchorPositioning] = useState(
@@ -476,6 +478,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
             <div className={classes.ResponsiveCloseButtonContainer}>
               <IconButton
                 {...(closeButtonProps as IconButtonProps)}
+                hidden={!isNarrowViewport}
                 data-component="AnchoredOverlay.CloseButton"
                 type="button"
                 variant="invisible"
