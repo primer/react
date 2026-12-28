@@ -263,6 +263,46 @@ describe('ActionMenu', () => {
     await expect.element(page.getByRole('menu')).toBeInTheDocument()
   })
 
+  it.each([false, true])('focuses fullscreen menu items after a click (CSS positioning: %s)', async cssPositioning => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(375, 667)
+    try {
+      HTMLRender(
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: cssPositioning}}>
+          <ActionMenu>
+            <ActionMenu.Button>Edit</ActionMenu.Button>
+            <ActionMenu.Overlay variant={{regular: 'anchored', narrow: 'fullscreen'}}>
+              <ActionList>
+                <ActionList.Item>Cut</ActionList.Item>
+                <ActionList.Item>Copy</ActionList.Item>
+                <ActionList.Item>Paste</ActionList.Item>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+        </FeatureFlags>,
+      )
+
+      await userEvent.click(page.getByRole('button', {name: 'Edit', exact: true}))
+      const cut = page.getByRole('menuitem', {name: 'Cut', exact: true})
+      const copy = page.getByRole('menuitem', {name: 'Copy', exact: true})
+      const paste = page.getByRole('menuitem', {name: 'Paste', exact: true})
+      await expect.element(cut).toHaveFocus()
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(copy).toHaveFocus()
+      await userEvent.keyboard('{Home}')
+      await expect.element(cut).toHaveFocus()
+      await userEvent.keyboard('p')
+      await expect.element(paste).toHaveFocus()
+      await page.viewport(1000, 667)
+      await expect
+        .poll(() => page.getByRole('menu').element().parentElement?.getAttribute('data-variant'))
+        .toBe('anchored')
+      await expect.element(paste).toHaveFocus()
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
   it('should open Menu on MenuButton keypress', async () => {
     HTMLRender(<Example />)
     const button = page.getByRole('button')
