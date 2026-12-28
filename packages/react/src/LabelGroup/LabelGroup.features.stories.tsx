@@ -1,5 +1,6 @@
 import preview from '../../.storybook/preview'
 import type React from 'react'
+import {expect} from 'storybook/test'
 import LabelGroup from './LabelGroup'
 import Token from '../Token/Token'
 import Label from '../Label/Label'
@@ -82,6 +83,25 @@ export const TruncateAfterFive = meta.story(() => (
     <Label>Sixteen</Label>
   </LabelGroup>
 ))
+
+export const RightToLeftOverlay = meta.story({
+  render: () => (
+    <div dir="rtl">
+      <LabelGroup visibleChildCount={3}>
+        <Label>One</Label>
+        <Label>Two</Label>
+        <Label>Three</Label>
+        <Label>Four</Label>
+        <Label>Five</Label>
+      </LabelGroup>
+    </div>
+  ),
+  play: async ({canvas, userEvent}) => {
+    const button = canvas.getByRole('button', {name: 'Show +2 more'})
+    await userEvent.click(button)
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+  },
+})
 
 export const TruncateAutoExpandInline = meta.story(() => (
   <ResizableContainer>
