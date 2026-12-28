@@ -1,8 +1,10 @@
 import {page, userEvent} from 'vitest/browser'
 import {SearchIcon, HeartIcon} from '@primer/octicons-react'
-import {render, fireEvent} from '@testing-library/react'
+import {act, render, fireEvent} from '@testing-library/react'
 import {describe, it, expect, vi} from 'vitest'
 import React from 'react'
+import {hydrateRoot, type Root} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
 import {IconButton, Button, LinkButton} from '../../Button'
 import classes from '../ButtonBase.module.css'
 import {implementsClassName} from '../../utils/testing'
@@ -85,6 +87,61 @@ describe('LinkButton', () => {
 
 describe('Button', () => {
   implementsClassName(Button, classes.ButtonBase)
+
+  it.each([false, true])('hydrates a loading-capable button inside a paragraph (loading: %s)', async loading => {
+    const element = (
+      <p>
+        Could not load the list.{' '}
+        <Button variant="link" loading={loading}>
+          Try again
+        </Button>
+      </p>
+    )
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(element)
+    document.body.appendChild(container)
+    const paragraph = container.querySelector('p')
+    const button = container.querySelector('button')
+    const recoverableErrors: unknown[] = []
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let root: Root | undefined
+
+    try {
+      expect(paragraph).toContainElement(button)
+      await act(async () => {
+        root = hydrateRoot(container, element, {onRecoverableError: error => recoverableErrors.push(error)})
+      })
+      expect(recoverableErrors).toEqual([])
+      expect(consoleErrorSpy).not.toHaveBeenCalled()
+      expect(container.querySelector('button')).toBe(button)
+      expect(paragraph).toContainElement(button)
+      if (loading) {
+        const descriptionId = button?.getAttribute('aria-describedby')
+        expect(descriptionId).toBeTruthy()
+        expect(document.getElementById(descriptionId!)).toHaveTextContent('Loading')
+      }
+    } finally {
+      await act(async () => root?.unmount())
+      consoleErrorSpy.mockRestore()
+      container.remove()
+    }
+  })
+
+  it.each([
+    {variant: 'default', block: false, display: 'block'},
+    {variant: 'link', block: false, display: 'inline-flex'},
+    {variant: 'link', block: true, display: 'block'},
+  ] as const)(
+    'preserves the loading wrapper layout for $variant buttons (block: $block)',
+    ({variant, block, display}) => {
+      const {container} = render(
+        <Button variant={variant} block={block} loading={false}>
+          Submit
+        </Button>,
+      )
+      expect(getComputedStyle(container.querySelector('[data-loading-wrapper]')!).display).toBe(display)
+    },
+  )
 
   it('renders a <button>', () => {
     render(<Button id="test-button">Default</Button>)

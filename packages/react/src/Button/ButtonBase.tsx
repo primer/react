@@ -102,7 +102,8 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
       // when `loading` is `false`.
       // Then, the component re-renders in a way that the button will lose focus when switching between loading states.
       if={typeof loading !== 'undefined'}
-      className={block ? classes.ConditionalWrapper : variant === 'link' ? classes.ConditionalWrapperLink : undefined}
+      as="span"
+      className={!block && variant === 'link' ? classes.ConditionalWrapperLink : classes.ConditionalWrapper}
       data-loading-wrapper
     >
       <Component
@@ -200,7 +201,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
       </Component>
       {loading && (
         <VisuallyHidden>
-          <AriaStatus id={loadingAnnouncementID} announceOnShow>
+          <AriaStatus as="span" id={loadingAnnouncementID} announceOnShow>
             {loadingAnnouncement}
           </AriaStatus>
         </VisuallyHidden>
