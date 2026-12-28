@@ -431,7 +431,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']
   const XButtonAriaLabel = closeButtonProps['aria-label']
 
-  const {className: overlayClassName, _PrivateDisablePortal, ...restOverlayProps} = overlayProps || {}
+  const {className: overlayClassName, _PrivateDisablePortal, ignoreClickRefs, ...restOverlayProps} = overlayProps || {}
 
   return (
     <>
@@ -451,7 +451,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         <Overlay
           returnFocusRef={anchorRef}
           onClickOutside={onClickOutside}
-          ignoreClickRefs={[anchorRef]}
+          ignoreClickRefs={[anchorRef, ...(ignoreClickRefs ?? [])]}
           onEscape={onEscape}
           role="none"
           visibility={cssAnchorPositioning || position ? 'visible' : 'hidden'}

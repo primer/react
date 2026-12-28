@@ -427,6 +427,65 @@ describe.each([true, false])(
       expect(mockCloseCallback).toHaveBeenCalledWith('click-outside')
     })
 
+    it('ignores the anchor and consumer refs for outside clicks', async () => {
+      const onOpen = vi.fn()
+      const onClose = vi.fn()
+
+      function Example() {
+        const [open, setOpen] = useState(false)
+        const toolbarRef = useRef<HTMLDivElement>(null)
+        const otherRef = useRef<HTMLDivElement>(null)
+
+        return (
+          <FeatureFlags flags={{primer_react_css_anchor_positioning: withCSSAnchorPositioningFeatureFlag}}>
+            <BaseStyles>
+              <AnchoredOverlay
+                open={open}
+                onOpen={gesture => {
+                  onOpen(gesture)
+                  setOpen(true)
+                }}
+                onClose={gesture => {
+                  onClose(gesture)
+                  setOpen(false)
+                }}
+                renderAnchor={props => <Button {...props}>Menu</Button>}
+                overlayProps={{ignoreClickRefs: [toolbarRef, otherRef]}}
+              >
+                <button type="button">Overlay content</button>
+              </AnchoredOverlay>
+              <div ref={toolbarRef} style={{position: 'fixed', right: 0, bottom: 40}}>
+                <button type="button">Toolbar</button>
+              </div>
+              <div ref={otherRef} style={{position: 'fixed', right: 0, bottom: 80}}>
+                <button type="button">Other ignored element</button>
+              </div>
+              <button type="button" style={{position: 'fixed', left: 0, bottom: 0}}>
+                Outside
+              </button>
+            </BaseStyles>
+          </FeatureFlags>
+        )
+      }
+
+      render(<Example />)
+      const anchor = page.getByRole('button', {name: 'Menu', exact: true})
+      await userEvent.click(anchor)
+      await userEvent.click(page.getByRole('button', {name: 'Toolbar', exact: true}))
+      await userEvent.click(page.getByRole('button', {name: 'Other ignored element', exact: true}))
+      expect(onClose).not.toHaveBeenCalled()
+      await userEvent.click(anchor)
+      expect(onClose).toHaveBeenCalledExactlyOnceWith('anchor-click')
+      expect(onOpen).toHaveBeenCalledExactlyOnceWith('anchor-click')
+      expect(anchor.element()).toHaveAttribute('aria-expanded', 'false')
+
+      await userEvent.click(anchor)
+      await userEvent.click(page.getByRole('button', {name: 'Outside', exact: true}))
+      expect(onClose).toHaveBeenLastCalledWith('click-outside')
+      expect(onClose).toHaveBeenCalledTimes(2)
+      expect(anchor.element()).toHaveAttribute('aria-expanded', 'false')
+    })
+
     it('should call onClose when the escape key is pressed', async () => {
       const mockOpenCallback = vi.fn()
       const mockCloseCallback = vi.fn()
