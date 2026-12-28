@@ -128,6 +128,77 @@ describe('LabelGroup', () => {
     await expect.element(expandButton).toBeInTheDocument()
   })
 
+  it('shows all labels without a toggle when visibleChildCount is undefined', async () => {
+    render(
+      <ThemeAndStyleContainer>
+        <LabelGroup>
+          <Label>One</Label>
+          <Label>Two</Label>
+          <Label>Three</Label>
+        </LabelGroup>
+      </ThemeAndStyleContainer>,
+    )
+
+    for (const label of ['One', 'Two', 'Three']) {
+      await expect.element(page.getByText(label, {exact: true})).toBeVisible()
+    }
+    await expect.element(page.getByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows zero labels and expands them in an overlay', async () => {
+    render(
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount={0}>
+          <Label>One</Label>
+          <Label>Two</Label>
+          <Label>Three</Label>
+        </LabelGroup>
+      </ThemeAndStyleContainer>,
+    )
+
+    const expandButton = page.getByRole('button', {name: 'Show +3 more', exact: true})
+    await expect.element(expandButton).toBeVisible()
+    for (const label of ['One', 'Two', 'Three']) {
+      await expect.element(page.getByText(label, {exact: true})).not.toBeVisible()
+    }
+
+    await userEvent.click(expandButton)
+    const dialog = page.getByRole('dialog', {name: 'All 3 labels', exact: true})
+    for (const label of ['One', 'Two', 'Three']) {
+      await expect.element(dialog.getByText(label, {exact: true})).toBeVisible()
+    }
+    await userEvent.click(page.getByRole('button', {name: 'Close', exact: true}))
+    await expect.element(expandButton).toBeVisible()
+  })
+
+  it('shows zero labels and expands and collapses them inline', async () => {
+    render(
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount={0} overflowStyle="inline">
+          <Label>One</Label>
+          <Label>Two</Label>
+          <Label>Three</Label>
+        </LabelGroup>
+      </ThemeAndStyleContainer>,
+    )
+
+    const expandButton = page.getByRole('button', {name: 'Show +3 more', exact: true})
+    await expect.element(expandButton).toBeVisible()
+    for (const label of ['One', 'Two', 'Three']) {
+      await expect.element(page.getByText(label, {exact: true})).not.toBeVisible()
+    }
+
+    await userEvent.click(expandButton)
+    for (const label of ['One', 'Two', 'Three']) {
+      await expect.element(page.getByText(label, {exact: true})).toBeVisible()
+    }
+    await userEvent.click(page.getByRole('button', {name: 'Show less', exact: true}))
+    await expect.element(expandButton).toBeVisible()
+    for (const label of ['One', 'Two', 'Three']) {
+      await expect.element(page.getByText(label, {exact: true})).not.toBeVisible()
+    }
+  })
+
   it('should expand all tokens into an overlay when overflowStyle="overlay"', async () => {
     render(
       <ThemeAndStyleContainer>

@@ -194,7 +194,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   const collapseInlineExpandedChildren = React.useCallback(() => {
     setIsOverflowShown(false)
 
-    if (visibleChildCount && typeof visibleChildCount === 'number') {
+    if (typeof visibleChildCount === 'number') {
       hideChildrenAfterIndex(visibleChildCount)
     }
 
@@ -215,7 +215,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   React.useEffect(() => {
     // If we're not truncating, we don't need to run this useEffect.
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (!visibleChildCount || isOverflowShown) {
+    if (visibleChildCount === undefined || isOverflowShown) {
       return
     }
 
@@ -303,7 +303,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   const ItemWrapperComponent = isList ? 'li' : 'span'
 
   // If truncation is enabled, we need to render based on truncation logic.
-  return visibleChildCount ? (
+  return visibleChildCount !== undefined ? (
     <Component
       ref={containerRef}
       data-overflow={overflowStyle === 'inline' && isOverflowShown ? 'inline' : undefined}
