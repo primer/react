@@ -18,6 +18,7 @@ import {getCharacterCountState, SCREEN_READER_DELAY} from '../utils/character-co
 import {AriaStatus} from '../live-region'
 import Text from '../Text'
 import {useMergedRefs} from '../hooks'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 
 export type TextInputNonPassthroughProps = {
   /**
@@ -125,6 +126,12 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     const [isInputFocused, setIsInputFocused] = useState<boolean>(false)
     const inputRef = useRef<HTMLInputElement>(null)
     const mergedRef = useMergedRefs(inputRef, ref)
+
+    useIsomorphicLayoutEffect(() => {
+      if (inputRef.current && document.activeElement === inputRef.current) {
+        setIsInputFocused(true)
+      }
+    }, [])
 
     // For uncontrolled usage we track the length of the input's content so the
     // character counter can be derived during render rather than synced from an
