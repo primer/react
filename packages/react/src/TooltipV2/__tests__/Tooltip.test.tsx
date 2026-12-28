@@ -68,6 +68,29 @@ describe('Tooltip', () => {
     HTMLRender(<TooltipComponent direction="n" />)
     await expect.element(page.getByText('Tooltip text')).toHaveAttribute('data-direction', 'n')
   })
+  it.each(['ltr', 'rtl'] as const)('keeps the west tooltip hoverable across the gap in %s', async dir => {
+    HTMLRender(
+      <div dir={dir} style={{padding: 200}}>
+        <TooltipComponent direction="w" />
+      </div>,
+    )
+    const trigger = page.getByRole('button', {name: 'Button Text', exact: true})
+    const tooltip = page.getByText('Tooltip text')
+
+    await userEvent.hover(trigger)
+    await expect.element(tooltip).toBeVisible()
+    await expect.element(tooltip).toHaveAttribute('data-direction', 'w')
+
+    const triggerRect = trigger.element().getBoundingClientRect()
+    const tooltipRect = tooltip.element().getBoundingClientRect()
+    expect(tooltipRect.right).toBeLessThan(triggerRect.left)
+    expect(
+      document.elementFromPoint((tooltipRect.right + triggerRect.left) / 2, triggerRect.y + triggerRect.height / 2),
+    ).toBe(tooltip.element())
+
+    await userEvent.hover(tooltip)
+    await expect.element(tooltip).toBeVisible()
+  })
   it('labels the trigger element by its tooltip when the tooltip type is label', async () => {
     HTMLRender(<TooltipComponent type="label" />)
     const triggerEL = page.getByRole('button')
