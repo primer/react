@@ -68,19 +68,7 @@ export default definePreview({
         dynamicTitle: true,
       },
     },
-    appearance: {
-      name: 'Appearance',
-      description: 'Switch component appearance',
-      toolbar: {
-        icon: 'paintbrush',
-        items: [
-          {value: 'legacy', title: 'Legacy'},
-          {value: 'modern', title: 'Modern'},
-        ],
-        showName: true,
-        dynamicTitle: true,
-      },
-    },
+    appearance: {},
     featureFlags: {
       name: 'Feature flags',
       description: 'Toggle feature flags',
