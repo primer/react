@@ -552,8 +552,10 @@ describe('AnchoredOverlay native CSS positioning behavior', () => {
     {settings: {alignmentOffset: 0}, left: 300, gap: 4},
     {settings: {alignmentOffset: 100}, left: 400, gap: 4},
     {settings: {alignmentOffset: -16}, left: 284, gap: 4},
+    {settings: {side: 'inside-top'}, left: 304, gap: -28},
+    {settings: {side: 'inside-center'}, left: 250, gap: -28},
   ] satisfies {
-    settings: Partial<Pick<AnchoredOverlayProps, 'align' | 'anchorOffset' | 'alignmentOffset'>>
+    settings: Partial<Pick<AnchoredOverlayProps, 'align' | 'anchorOffset' | 'alignmentOffset' | 'side'>>
     left: number
     gap: number
   }[])(
@@ -565,7 +567,7 @@ describe('AnchoredOverlay native CSS positioning behavior', () => {
             open
             {...settings}
             renderAnchor={props => (
-              <Button {...props} style={{position: 'fixed', left: 300, top: 100, width: 100}}>
+              <Button {...props} style={{position: 'fixed', left: 300, top: 100, width: 100, height: 32}}>
                 Anchor
               </Button>
             )}

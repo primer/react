@@ -137,7 +137,7 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
   /**
    * Settings for CSS anchor positioning behavior when CSS anchor positioning is active.
    * Explicit `align`, `anchorOffset`, `alignmentOffset`, or `onPositionChange` props use JavaScript
-   * positioning instead to preserve their behavior.
+   * positioning instead to preserve their behavior, as do `inside-*` sides.
    *
    * `fallbackStrategy` controls CSS fallback behavior:
    *
@@ -208,6 +208,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     supportsNativeCSSAnchorPositioning &&
     !overlayProps?.portalContainerName &&
     !cssAnchorPositioningSettings?.disable &&
+    !side.startsWith('inside-') &&
     align === undefined &&
     anchorOffset === undefined &&
     alignmentOffset === undefined &&

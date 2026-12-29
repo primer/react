@@ -2633,7 +2633,7 @@ describe('SelectPanel displayInViewport prop', () => {
   })
 
   it('should forward displayInViewport={true} to getAnchoredPosition', async () => {
-    render(<BasicSelectPanel displayInViewport={true} />)
+    render(<BasicSelectPanel displayInViewport={true} cssAnchorPositioningSettings={{disable: true}} />)
 
     await userEvent.click(page.getByRole('button', {name: 'Select items'}))
 
@@ -2651,7 +2651,7 @@ describe('SelectPanel displayInViewport prop', () => {
   })
 
   it('should not set displayInViewport when prop is not provided', async () => {
-    render(<BasicSelectPanel />)
+    render(<BasicSelectPanel cssAnchorPositioningSettings={{disable: true}} />)
 
     await userEvent.click(page.getByRole('button', {name: 'Select items'}))
 

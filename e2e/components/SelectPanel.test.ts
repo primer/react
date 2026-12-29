@@ -51,6 +51,11 @@ test.describe('SelectPanel', () => {
     await page.getByRole('button', {name: 'Labels bug, good first issue'}).press('Enter')
     const filter = page.getByRole('combobox', {name: 'Filter labels'})
     await expect(filter).toBeFocused()
+    const overlay = page.getByRole('dialog', {name: 'Select labels'})
+    await expect.poll(() => overlay.evaluate(element => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0)
+    await expect
+      .poll(() => overlay.evaluate(element => element.getBoundingClientRect().bottom))
+      .toBeLessThanOrEqual(256)
 
     for (const name of ['enhancement', 'design', 'blocker', 'backend', 'frontend']) {
       await page.getByRole('option', {name, exact: true}).click()

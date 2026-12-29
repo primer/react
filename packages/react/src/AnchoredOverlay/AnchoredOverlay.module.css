@@ -37,7 +37,7 @@
   &[data-side='outside-bottom'],
   &[data-side='inside-bottom'] {
     /* stylelint-disable primer/spacing */
-    top: calc(anchor(bottom) + var(--base-size-4));
+    top: var(--anchored-overlay-top-override, calc(anchor(bottom) + var(--base-size-4)));
     left: anchor(left);
 
     &[data-align='left'] {
