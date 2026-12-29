@@ -56,8 +56,8 @@ export function useAnchoredPosition(
   const enabled = settings?.enabled ?? true
   const savedOnPositionChange = React.useRef(settings?.onPositionChange)
   const [position, setPosition] = React.useState<AnchorPosition | undefined>(undefined)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [_, setPrevHeight] = React.useState<number | undefined>(undefined)
+  const previousPosition = React.useRef<AnchorPosition | undefined>(undefined)
+  const previousHeight = React.useRef<number | undefined>(undefined)
 
   const topPositionChanged = (prevPosition: AnchorPosition | undefined, newPosition: AnchorPosition) => {
     return (
@@ -68,48 +68,44 @@ export function useAnchoredPosition(
     )
   }
 
-  const updateElementHeight = () => {
-    let heightUpdated = false
-    setPrevHeight(prevHeight => {
-      // if the element is trying to shrink in height, restore to old height to prevent it from jumping
-      if (prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
-        requestAnimationFrame(() => {
-          ;(floatingElementRef.current as HTMLElement).style.height = `${prevHeight}px`
-        })
-        heightUpdated = true
-      }
-      return prevHeight
-    })
-    return heightUpdated
-  }
-
   const updatePosition = React.useCallback(
     () => {
       if (!enabled) return
       if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
-        const newPosition = getAnchoredPosition(floatingElementRef.current, anchorElementRef.current, settings)
-        setPosition(prev => {
-          if (settings?.pinPosition && topPositionChanged(prev, newPosition)) {
-            const anchorTop = anchorElementRef.current?.getBoundingClientRect().top ?? 0
-            const elementStillFitsOnTop = anchorTop > (floatingElementRef.current?.clientHeight ?? 0)
-
-            if (elementStillFitsOnTop && updateElementHeight()) {
-              return prev
+        const floatingElement = floatingElementRef.current
+        const newPosition = getAnchoredPosition(floatingElement, anchorElementRef.current, settings)
+        const prev = previousPosition.current
+        const prevHeight = previousHeight.current
+        const height = floatingElement.clientHeight
+        if (
+          settings?.pinPosition &&
+          topPositionChanged(prev, newPosition) &&
+          prevHeight &&
+          prevHeight > height &&
+          anchorElementRef.current.getBoundingClientRect().top > height &&
+          floatingElement instanceof HTMLElement
+        ) {
+          // Decide synchronously; React may defer state updaters until a later render.
+          requestAnimationFrame(() => {
+            if (floatingElementRef.current === floatingElement) {
+              floatingElement.style.height = `${prevHeight}px`
             }
-          }
+          })
+          return
+        }
 
-          if (prev && prev.anchorSide === newPosition.anchorSide) {
-            // if the position hasn't changed, don't update
-            savedOnPositionChange.current?.(newPosition)
-          }
-
-          return newPosition
-        })
+        previousPosition.current = newPosition
+        previousHeight.current = height
+        setPosition(newPosition)
+        if (prev && prev.anchorSide === newPosition.anchorSide) {
+          savedOnPositionChange.current?.(newPosition)
+        }
       } else {
+        previousPosition.current = undefined
+        previousHeight.current = undefined
         setPosition(undefined)
         savedOnPositionChange.current?.(undefined)
       }
-      setPrevHeight(floatingElementRef.current?.clientHeight)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
     [floatingElementRef, anchorElementRef, enabled, ...dependencies],

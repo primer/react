@@ -298,14 +298,16 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     }
   }, [open, overlayRef, updateOverlayRef])
 
+  const overlayReady = cssAnchorPositioning ? Boolean(overlayElement) : Boolean(position)
+
   useFocusZone({
     containerRef: overlayRef,
-    disabled: !open || (!position && !cssAnchorPositioning),
+    disabled: !open || !overlayReady,
     ...focusZoneSettings,
   })
   useFocusTrap({
     containerRef: overlayRef,
-    disabled: !open || (!position && !cssAnchorPositioning),
+    disabled: !open || !overlayReady,
     ...focusTrapSettings,
   })
 
@@ -459,7 +461,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           ignoreClickRefs={[anchorRef]}
           onEscape={onEscape}
           role="none"
-          visibility={cssAnchorPositioning || position ? 'visible' : 'hidden'}
+          visibility={overlayReady ? 'visible' : 'hidden'}
           height={height}
           width={width}
           top={cssAnchorPositioning ? undefined : position?.top || 0}

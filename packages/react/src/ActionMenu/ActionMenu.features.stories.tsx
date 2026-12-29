@@ -18,6 +18,18 @@ const meta = preview.meta({
   title: 'Components/ActionMenu/Features',
 })
 
+export const DisableNativePositioning = meta.story(() => (
+  <ActionMenu>
+    <ActionMenu.Button>Open menu</ActionMenu.Button>
+    <ActionMenu.Overlay cssAnchorPositioningSettings={{disable: true}}>
+      <ActionList>
+        <ActionList.Item>New file</ActionList.Item>
+        <ActionList.Item>Copy link</ActionList.Item>
+      </ActionList>
+    </ActionMenu.Overlay>
+  </ActionMenu>
+))
+
 export const LinksAndActions = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button>Open menu</ActionMenu.Button>

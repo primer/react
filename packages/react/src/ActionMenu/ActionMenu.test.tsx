@@ -213,6 +213,58 @@ function ExampleWithSubmenus(): JSX.Element {
 describe('ActionMenu', () => {
   implementsClassName(ActionMenu.Button)
 
+  it.each([undefined, false, true])(
+    'forwards the positioning opt-out and preserves keyboard behavior (disable=%s)',
+    async disable => {
+      const component = HTMLRender(
+        <BaseStyles>
+          <ActionMenu>
+            <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
+            <ActionMenu.Overlay cssAnchorPositioningSettings={disable === undefined ? undefined : {disable}}>
+              <ActionList>
+                <ActionList.Item>New file</ActionList.Item>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+        </BaseStyles>,
+      )
+      const anchor = page.getByRole('button', {name: 'Toggle Menu'})
+      act(() => anchor.element().focus())
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(page.getByRole('menuitem', {name: 'New file'})).toHaveFocus()
+      const overlay = component.baseElement.querySelector('[data-component="ActionMenu.Overlay"]')
+      expect(overlay).toHaveAttribute('data-anchor-position', String(!disable))
+      expect(overlay).not.toHaveAttribute('cssAnchorPositioningSettings')
+
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+      await expect.element(anchor).toHaveFocus()
+    },
+  )
+
+  it.each([
+    {fallbackStrategy: 'default', expected: ''},
+    {fallbackStrategy: 'none', expected: 'none'},
+    {fallbackStrategy: 'opposite-side', expected: 'flip-block'},
+  ] as const)('forwards the $fallbackStrategy CSS fallback strategy', async ({fallbackStrategy, expected}) => {
+    const component = HTMLRender(
+      <BaseStyles>
+        <ActionMenu open>
+          <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
+          <ActionMenu.Overlay cssAnchorPositioningSettings={{fallbackStrategy}}>
+            <ActionList>
+              <ActionList.Item>New file</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      </BaseStyles>,
+    )
+    await expect.element(page.getByRole('menu')).toBeVisible()
+    const overlay = component.baseElement.querySelector<HTMLElement>('[data-component="ActionMenu.Overlay"]')
+    expect(overlay).toHaveAttribute('data-anchor-position', 'true')
+    expect(overlay?.style.getPropertyValue('position-try-fallbacks')).toBe(expected)
+  })
+
   it.each([undefined, 'start', 'center', 'end'] as const)(
     'uses native positioning only when alignment is omitted (align=%s)',
     async align => {

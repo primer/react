@@ -1,5 +1,5 @@
 import {page, userEvent} from 'vitest/browser'
-import {createRef, useCallback, useRef, useState} from 'react'
+import {createRef, useCallback, useEffect, useRef, useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
@@ -530,6 +530,163 @@ describe('AnchoredOverlay scroll/resize cascade', () => {
     })
 
     expect(counter.updateCount).toBe(0)
+  })
+})
+
+describe('AnchoredOverlay pinned pagination', () => {
+  it.each([
+    {pinPosition: true, reactStrictMode: false, top: 192},
+    {pinPosition: true, reactStrictMode: true, top: 192},
+    {pinPosition: false, reactStrictMode: false, top: 224},
+  ])(
+    'handles an empty last page (pinPosition=$pinPosition, Strict Mode=$reactStrictMode)',
+    async ({pinPosition, reactStrictMode, top}) => {
+      const viewport = {width: window.innerWidth, height: window.innerHeight}
+      await page.viewport(1024, 600)
+      let resolveLoad!: () => void
+      const pendingPage = new Promise<void>(resolve => {
+        resolveLoad = resolve
+      })
+      const load = vi.fn(() => pendingPage)
+
+      function Pagination({onComplete}: {onComplete: () => void}) {
+        const buttonRef = useRef<HTMLButtonElement>(null)
+        useEffect(() => {
+          async function loadPage() {
+            await load()
+            onComplete()
+          }
+          const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+              observer.disconnect()
+              void loadPage()
+            }
+          })
+          if (buttonRef.current) observer.observe(buttonRef.current)
+          return () => observer.disconnect()
+        }, [onComplete])
+        return (
+          <Button ref={buttonRef} style={{height: 32}}>
+            Show more
+          </Button>
+        )
+      }
+
+      function Example() {
+        const [open, setOpen] = useState(false)
+        const [hasMore, setHasMore] = useState(true)
+        return (
+          <BaseStyles>
+            <div style={{paddingTop: 400}}>
+              <AnchoredOverlay
+                open={open}
+                onOpen={() => setOpen(true)}
+                onClose={() => setOpen(false)}
+                renderAnchor={props => <Button {...props}>Linked pull requests</Button>}
+                align="end"
+                pinPosition={pinPosition}
+                displayInViewport
+                focusZoneSettings={{focusOutBehavior: 'wrap'}}
+                overlayProps={{maxHeight: 'medium', role: 'dialog', 'aria-label': 'Linked pull requests'}}
+              >
+                <div style={{paddingTop: 4}}>
+                  {[1, 2, 3].map(number => (
+                    <div key={number} style={{height: 56}}>
+                      Pull request {number}
+                    </div>
+                  ))}
+                  {hasMore && <Pagination onComplete={() => setHasMore(false)} />}
+                </div>
+              </AnchoredOverlay>
+            </div>
+          </BaseStyles>
+        )
+      }
+
+      try {
+        render(<Example />, {reactStrictMode})
+        act(() => page.getByRole('button', {name: 'Linked pull requests'}).element().focus())
+        await userEvent.keyboard('{Enter}')
+        const overlay = page.getByRole('dialog', {name: 'Linked pull requests'})
+        await expect.element(overlay).toHaveAttribute('data-anchor-position', 'false')
+        await expect.poll(() => load.mock.calls.length).toBe(1)
+        await new Promise(resolve => setTimeout(resolve, 300))
+        const edges = () => {
+          const rect = overlay.element().getBoundingClientRect()
+          return {top: Math.round(rect.top), bottom: Math.round(rect.bottom)}
+        }
+        const opened = edges()
+        expect(opened).toEqual({top: 192, bottom: 396})
+        await act(async () => resolveLoad())
+        await expect.element(page.getByRole('button', {name: 'Show more'})).not.toBeInTheDocument()
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        expect(edges()).toEqual({top, bottom: opened.bottom})
+      } finally {
+        await page.viewport(viewport.width, viewport.height)
+      }
+    },
+  )
+})
+
+describe.each([false, true])('AnchoredOverlay focus readiness (native disabled=%s)', disable => {
+  it('traps focus when mounted initially open', async () => {
+    render(
+      <BaseStyles>
+        <Button>Outside</Button>
+        <AnchoredOverlay
+          open
+          renderAnchor={props => <Button {...props}>Anchor</Button>}
+          cssAnchorPositioningSettings={{disable}}
+          focusZoneSettings={{disabled: true}}
+          overlayProps={{role: 'dialog', 'aria-label': 'Hovercard'}}
+        >
+          <Button>First action</Button>
+          <Button>Last action</Button>
+        </AnchoredOverlay>
+      </BaseStyles>,
+    )
+
+    await expect
+      .element(page.getByRole('dialog', {name: 'Hovercard'}))
+      .toHaveAttribute('data-anchor-position', String(!disable))
+    const first = page.getByRole('button', {name: 'First action'})
+    const last = page.getByRole('button', {name: 'Last action'})
+    await expect.element(first).toHaveFocus()
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+    await expect.element(last).toHaveFocus()
+    await userEvent.keyboard('{Tab}')
+    await expect.element(first).toHaveFocus()
+  })
+
+  it('focuses the selected icon radio instead of the first radio on opening', async () => {
+    function IconPicker() {
+      const [open, setOpen] = useState(false)
+      const selectedRef = useRef<HTMLInputElement>(null)
+      return (
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAnchor={props => <Button {...props}>Choose icon</Button>}
+            cssAnchorPositioningSettings={{disable}}
+            focusTrapSettings={{initialFocusRef: selectedRef}}
+            overlayProps={{role: 'dialog', 'aria-label': 'Icons'}}
+          >
+            <input type="radio" name="icon" aria-label="First icon" />
+            <input ref={selectedRef} type="radio" name="icon" aria-label="Selected icon" defaultChecked />
+          </AnchoredOverlay>
+        </BaseStyles>
+      )
+    }
+
+    render(<IconPicker />)
+    await userEvent.click(page.getByRole('button', {name: 'Choose icon'}))
+    await expect
+      .element(page.getByRole('dialog', {name: 'Icons'}))
+      .toHaveAttribute('data-anchor-position', String(!disable))
+    await expect.element(page.getByRole('radio', {name: 'Selected icon'})).toHaveFocus()
+    await expect.element(page.getByRole('radio', {name: 'First icon'})).not.toHaveFocus()
   })
 })
 
