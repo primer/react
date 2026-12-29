@@ -112,6 +112,7 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
   variant?: ResponsiveValue<'anchored', 'anchored' | 'fullscreen'>
   /**
    * Called with the overlay's new position whenever it changes.
+   * Uses JavaScript positioning when provided.
    */
   onPositionChange?: ({position}: {position: AnchorPosition}) => void
   /**
@@ -127,14 +128,16 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
    */
   closeButtonProps?: Partial<IconButtonProps>
   /**
-   * When `"popover"`, uses the Popover API only if the CSS anchor positioning feature flag is enabled
-   * and the browser supports native CSS anchor positioning. Has no effect otherwise.
+   * When `"popover"`, uses the Popover API only when native CSS anchor positioning is active.
+   * Has no effect when JavaScript positioning is used.
    *
    * @default 'portal'
    */
   renderAs?: 'portal' | 'popover'
   /**
    * Settings for CSS anchor positioning behavior when CSS anchor positioning is active.
+   * Explicit `align`, `anchorOffset`, `alignmentOffset`, or `onPositionChange` props use JavaScript
+   * positioning instead to preserve their behavior.
    *
    * `fallbackStrategy` controls CSS fallback behavior:
    *
@@ -177,7 +180,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   focusTrapSettings,
   focusZoneSettings,
   side = overlayProps?.['anchorSide'] || 'outside-bottom',
-  align = 'start',
+  align,
   alignmentOffset,
   anchorOffset,
   displayInViewport,
@@ -202,8 +205,14 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   )
 
   const cssAnchorPositioning =
-    supportsNativeCSSAnchorPositioning && !overlayProps?.portalContainerName && !cssAnchorPositioningSettings?.disable
-  // Only use Popover API when both CSS anchor positioning is enabled AND renderAs is true
+    supportsNativeCSSAnchorPositioning &&
+    !overlayProps?.portalContainerName &&
+    !cssAnchorPositioningSettings?.disable &&
+    align === undefined &&
+    anchorOffset === undefined &&
+    alignmentOffset === undefined &&
+    !onPositionChange
+  // Only use Popover API when native CSS anchor positioning is active.
   const shouldRenderAsPopover = cssAnchorPositioning && renderAs === 'popover'
   const anchorRef = useProvidedRefOrCreate(externalAnchorRef)
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null)
@@ -263,7 +272,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       floatingElementRef: overlayRef,
       pinPosition,
       side,
-      align,
+      align: align ?? 'start',
       alignmentOffset,
       anchorOffset,
       displayInViewport,

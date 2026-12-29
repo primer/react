@@ -299,7 +299,7 @@ type MenuOverlayProps = Partial<OverlayProps> &
   }
 const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
   children,
-  align = 'start',
+  align,
   side,
   onPositionChange,
   displayInViewport,

@@ -413,15 +413,9 @@ describe('AnchoredOverlay', () => {
     expect(mockCloseCallback).toHaveBeenCalledWith('escape')
   })
 
-  it('should call onPositionChange when provided and native positioning is disabled', async () => {
+  it('should call onPositionChange without explicitly disabling native positioning', async () => {
     const mockPositionChangeCallback = vi.fn(({position}: {position: AnchorPosition}) => position)
-    render(
-      <AnchoredOverlayTestComponent
-        initiallyOpen={true}
-        onPositionChange={mockPositionChangeCallback}
-        cssAnchorPositioningSettings={{disable: true}}
-      />,
-    )
+    render(<AnchoredOverlayTestComponent initiallyOpen={true} onPositionChange={mockPositionChangeCallback} />)
 
     await userEvent.keyboard('{Escape}')
 
@@ -538,6 +532,64 @@ describe('AnchoredOverlay scroll/resize cascade', () => {
 })
 
 describe('AnchoredOverlay native CSS positioning behavior', () => {
+  let viewport: {width: number; height: number}
+
+  beforeEach(async () => {
+    viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(1000, 800)
+  })
+
+  afterEach(async () => {
+    await page.viewport(viewport.width, viewport.height)
+  })
+
+  it.each([
+    {settings: {align: 'start'}, left: 300, gap: 4},
+    {settings: {align: 'center'}, left: 250, gap: 4},
+    {settings: {align: 'end'}, left: 200, gap: 4},
+    {settings: {anchorOffset: 0}, left: 300, gap: 0},
+    {settings: {anchorOffset: 100}, left: 300, gap: 100},
+    {settings: {alignmentOffset: 0}, left: 300, gap: 4},
+    {settings: {alignmentOffset: 100}, left: 400, gap: 4},
+    {settings: {alignmentOffset: -16}, left: 284, gap: 4},
+  ] satisfies {
+    settings: Partial<Pick<AnchoredOverlayProps, 'align' | 'anchorOffset' | 'alignmentOffset'>>
+    left: number
+    gap: number
+  }[])(
+    'honors explicit positioning $settings without opting out of native positioning',
+    async ({settings, left, gap}) => {
+      render(
+        <BaseStyles>
+          <AnchoredOverlay
+            open
+            {...settings}
+            renderAnchor={props => (
+              <Button {...props} style={{position: 'fixed', left: 300, top: 100, width: 100}}>
+                Anchor
+              </Button>
+            )}
+            overlayProps={{
+              role: 'dialog',
+              'aria-label': 'Positioned overlay',
+              style: {width: 200, height: 60},
+            }}
+          >
+            <button type="button">Content</button>
+          </AnchoredOverlay>
+        </BaseStyles>,
+      )
+
+      const anchor = page.getByRole('button', {name: 'Anchor', exact: true})
+      const overlay = page.getByRole('dialog', {name: 'Positioned overlay'})
+      await expect.element(overlay).toHaveAttribute('data-anchor-position', 'false')
+      await expect.poll(() => overlay.element().getBoundingClientRect().left).toBeCloseTo(left)
+      await expect
+        .poll(() => overlay.element().getBoundingClientRect().top - anchor.element().getBoundingClientRect().bottom)
+        .toBeCloseTo(gap)
+    },
+  )
+
   it('should render overlay as visible immediately', () => {
     const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
 

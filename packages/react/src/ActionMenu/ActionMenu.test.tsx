@@ -213,6 +213,30 @@ function ExampleWithSubmenus(): JSX.Element {
 describe('ActionMenu', () => {
   implementsClassName(ActionMenu.Button)
 
+  it.each([undefined, 'start', 'center', 'end'] as const)(
+    'uses native positioning only when alignment is omitted (align=%s)',
+    async align => {
+      const component = HTMLRender(
+        <BaseStyles>
+          <ActionMenu open>
+            <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
+            <ActionMenu.Overlay align={align}>
+              <ActionList>
+                <ActionList.Item>New file</ActionList.Item>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+        </BaseStyles>,
+      )
+
+      await expect.element(page.getByRole('menu')).toBeVisible()
+      expect(component.baseElement.querySelector('[data-component="ActionMenu.Overlay"]')).toHaveAttribute(
+        'data-anchor-position',
+        String(align === undefined),
+      )
+    },
+  )
+
   it('renders data-component attributes for ActionMenu parts', async () => {
     const component = HTMLRender(<Example />)
 
