@@ -14,22 +14,32 @@ export type CheckboxOrRadioGroupProps = {
   /** Class name for custom styling */
   className?: string
   /**
-   * Used when associating the input group with a label other than `CheckboxOrRadioGroup.Label`
+   * Used when associating the input group with a label other than the group's `Label` subcomponent
    */
   ['aria-labelledby']?: string
   /**
    * Whether the input group allows user input
+   *
+   * @default false
    */
   disabled?: boolean
   /**
    * The unique identifier for this input group. Used to associate the label, validation text, and caption text.
    * You may want a custom ID to make it easier to select elements in integration tests.
+   * Defaults to a generated ID.
    */
   id?: string
   /**
    * If true, the user must make a selection before the owning form can be submitted
+   *
+   * @default false
    */
   required?: boolean
+  /**
+   * Set by `CheckboxGroup` and `RadioGroup` to identify the rendered group.
+   *
+   * @private
+   */
   'data-component'?: string
 }
 

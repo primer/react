@@ -1,5 +1,7 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
-import {ActionMenu, ActionList} from '../'
+import {ActionMenu} from '.'
+import {ActionList} from '../ActionList'
 import {
   WorkflowIcon,
   ArchiveIcon,
@@ -12,11 +14,11 @@ import {
 } from '@primer/octicons-react'
 import classes from './ActionMenu.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/ActionMenu/Features',
-}
+})
 
-export const LinksAndActions = () => (
+export const LinksAndActions = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button>Open menu</ActionMenu.Button>
     <ActionMenu.Overlay width="auto">
@@ -70,9 +72,9 @@ export const LinksAndActions = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const SingleSelect = () => {
+export const SingleSelect = meta.story(() => {
   const options = [
     {name: 'Fast forward'},
     {name: 'Recursive'},
@@ -100,9 +102,9 @@ export const SingleSelect = () => {
       </ActionMenu.Overlay>
     </ActionMenu>
   )
-}
+})
 
-export const MultiSelect = () => {
+export const MultiSelect = meta.story(() => {
   type Option = {name: string; selected: boolean}
 
   const [options, setOptions] = React.useState<Option[]>([
@@ -134,9 +136,46 @@ export const MultiSelect = () => {
       </ActionMenu.Overlay>
     </ActionMenu>
   )
-}
+})
 
-export const InactiveItems = () => (
+export const MultiSelectWithLongValues = meta.story({
+  render: function MultiSelectWithLongValues() {
+    const [options, setOptions] = React.useState([
+      {name: 'Show code folding buttons next to all collapsible blocks of code in the editor', selected: true},
+      {name: 'Wrap long lines of code to fit within the available width of the editor', selected: false},
+      {name: 'Center the editor content to keep code readable on wide screens', selected: false},
+    ])
+
+    return (
+      <ActionMenu>
+        <ActionMenu.Button>Display</ActionMenu.Button>
+        <ActionMenu.Overlay width="medium">
+          <ActionList selectionVariant="multiple">
+            {options.map(option => (
+              <ActionList.Item
+                key={option.name}
+                selected={option.selected}
+                onSelect={() => {
+                  setOptions(previousOptions =>
+                    previousOptions.map(previousOption =>
+                      previousOption.name === option.name
+                        ? {...previousOption, selected: !previousOption.selected}
+                        : previousOption,
+                    ),
+                  )
+                }}
+              >
+                {option.name}
+              </ActionList.Item>
+            ))}
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
+    )
+  },
+})
+
+export const InactiveItems = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button>Open menu</ActionMenu.Button>
     <ActionMenu.Overlay width="auto">
@@ -190,9 +229,9 @@ export const InactiveItems = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const LoadingItems = () => (
+export const LoadingItems = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button>Open menu</ActionMenu.Button>
     <ActionMenu.Overlay width="auto">
@@ -240,9 +279,9 @@ export const LoadingItems = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const Submenus = () => (
+export const Submenus = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button>Edit</ActionMenu.Button>
     <ActionMenu.Overlay>
@@ -282,9 +321,9 @@ export const Submenus = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))
 
-export const DisabledItems = () => (
+export const DisabledItems = meta.story(() => (
   <ActionMenu>
     <ActionMenu.Button>Open menu</ActionMenu.Button>
     <ActionMenu.Overlay width="auto">
@@ -338,4 +377,4 @@ export const DisabledItems = () => (
       </ActionList>
     </ActionMenu.Overlay>
   </ActionMenu>
-)
+))

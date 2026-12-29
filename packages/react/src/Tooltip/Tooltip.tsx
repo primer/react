@@ -3,6 +3,7 @@ import React, {useMemo} from 'react'
 import {useId} from '../hooks'
 import classes from './Tooltip.module.css'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import {TooltipContext} from './TooltipContext'
 
 /* Tooltip v1 */
 
@@ -10,14 +11,29 @@ import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../uti
  * @deprecated
  */
 export type TooltipProps = {
+  /**
+   * Sets where the tooltip renders in relation to the target.
+   *
+   * @default 'n'
+   */
   direction?: 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'
+  /**
+   * The text displayed in the tooltip. It is also used as the tooltip's `aria-label`.
+   */
   text?: string
+  /**
+   * When set to `true`, tooltip appears without any delay.
+   */
   noDelay?: boolean
+  /**
+   * Aligns the tooltip to the left or right edge of the target.
+   */
   align?: 'left' | 'right'
+  /**
+   * Use `true` to allow text within tooltip to wrap.
+   */
   wrap?: boolean
 } & React.ComponentProps<'span'>
-
-export const TooltipContext = React.createContext<{tooltipId?: string}>({})
 
 /**
  * @deprecated

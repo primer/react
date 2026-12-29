@@ -1,22 +1,63 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
-import {useEffect, useRef, useState, type JSX} from 'react'
-import type {Args, Meta} from '@storybook/react-vite'
+import {useEffect, useId, useRef, useState, type JSX} from 'react'
 import {FocusKeys} from '@primer/behaviors'
-import {Avatar, Dialog, Link, Text} from '..'
+import Avatar from '../Avatar'
+import {Dialog} from '../Dialog'
+import Link from '../Link'
+import Text from '../Text'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import Heading from '../Heading'
 import Octicon from '../Octicon'
 import {Button} from '../Button'
 import {registerPortalRoot} from '../Portal'
-import {Playground} from './AnchoredOverlay.stories'
+import {renderPlayground} from './AnchoredOverlay.stories'
+import type {PlaygroundArgs} from './AnchoredOverlay.stories'
 import {LocationIcon, RepoIcon} from '@primer/octicons-react'
 import {Stack} from '../Stack/Stack'
 import classes from './AnchoredOverlay.features.stories.module.css'
+import {expect, screen} from 'storybook/test'
 
-export default {
+const meta = preview.type<{args: PlaygroundArgs}>().meta({
   title: 'Components/AnchoredOverlay/Features',
   component: AnchoredOverlay,
-} as Meta
+})
+
+export const OpeningMotionAtViewportEdge = meta.story({
+  render: () => {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <p>Open the overlay near the bottom edge. It should slide down into its flipped position above the anchor.</p>
+        <AnchoredOverlay
+          open={open}
+          onOpen={() => setOpen(true)}
+          onClose={() => setOpen(false)}
+          side="outside-bottom"
+          width="small"
+          height="xsmall"
+          renderAnchor={props => (
+            <Button {...props} className={classes.OpeningMotionTrigger}>
+              Open overlay
+            </Button>
+          )}
+          overlayProps={{role: 'dialog', 'aria-label': 'Opening motion'}}
+        >
+          <div className={classes.PlaygroundCell}>
+            The browser flips this overlay above its anchor.
+            <Button onClick={() => setOpen(false)}>Close overlay</Button>
+          </div>
+        </AnchoredOverlay>
+      </>
+    )
+  },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Open overlay'}))
+    await expect(screen.getByRole('dialog', {name: 'Opening motion'})).toBeVisible()
+    await userEvent.click(screen.getByRole('button', {name: 'Close overlay'}))
+    await expect(screen.queryByRole('dialog', {name: 'Opening motion'})).not.toBeInTheDocument()
+  },
+})
 
 const hoverCard = (
   <Stack gap="condensed" style={{padding: '16px'}}>
@@ -64,35 +105,45 @@ const HeaderAndLayout = ({children}: {children: JSX.Element}) => {
   )
 }
 
-export const PortalInsideScrollingElement = (args: Args) => {
-  const rows = 20
-  const columns = 10
-  return (
-    <HeaderAndLayout>
-      <table>
-        <tbody>
-          {Array(rows)
-            .fill(null)
-            .map((_, i) => (
-              <tr key={i}>
-                {Array(columns)
-                  .fill(null)
-                  .map((_1, j) => (
-                    <td key={`${i}${j}`}>
-                      <div className={classes.PlaygroundCell}>
-                        <Playground {...{...args, portalContainerName: 'scrollingPortal'}} />
-                      </div>
-                    </td>
-                  ))}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </HeaderAndLayout>
-  )
-}
+export const PortalInsideScrollingElement = meta.story({
+  render: (args: PlaygroundArgs) => {
+    const rows = 20
+    const columns = 10
+    return (
+      <HeaderAndLayout>
+        <table>
+          <tbody>
+            {Array(rows)
+              .fill(null)
+              .map((_, i) => (
+                <tr key={i}>
+                  {Array(columns)
+                    .fill(null)
+                    .map((_1, j) => (
+                      <td key={`${i}${j}`}>
+                        <div className={classes.PlaygroundCell}>
+                          {renderPlayground({...args, portalContainerName: 'scrollingPortal'})}
+                        </div>
+                      </td>
+                    ))}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </HeaderAndLayout>
+    )
+  },
+  args: {
+    width: 'auto',
+    height: 'auto',
+    portalContainerName: 'Portal name',
+    side: 'outside-bottom',
+    open: false,
+    renderAnchor: () => <Button>Button</Button>,
+  },
+})
 
-export const CustomAnchorId = () => {
+export const CustomAnchorId = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -114,9 +165,9 @@ export const CustomAnchorId = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const Height = () => {
+export const Height = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -138,9 +189,9 @@ export const Height = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const Width = () => {
+export const Width = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -162,9 +213,9 @@ export const Width = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const AnchorAlignment = () => {
+export const AnchorAlignment = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -190,9 +241,9 @@ export const AnchorAlignment = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const AnchorSide = () => {
+export const AnchorSide = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -214,9 +265,9 @@ export const AnchorSide = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const OffsetPositionFromAnchor = () => {
+export const OffsetPositionFromAnchor = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -238,9 +289,9 @@ export const OffsetPositionFromAnchor = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const OffsetAlignmentFromAnchor = () => {
+export const OffsetAlignmentFromAnchor = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -262,9 +313,9 @@ export const OffsetAlignmentFromAnchor = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const FocusTrapOverrides = () => {
+export const FocusTrapOverrides = meta.story(() => {
   const initialFocusRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 
@@ -284,14 +335,23 @@ export const FocusTrapOverrides = () => {
       focusZoneSettings={{disabled: true}}
       preventOverflow={false}
     >
-      <Button>First button</Button>
-      <Button ref={initialFocusRef}>Initial focus</Button>
+      {/* Safari needs an explicit role when list markers are hidden. */}
+      {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+      <ul role="list" style={{listStyle: 'none', margin: 0, padding: 0}}>
+        <li>
+          <Button>First button</Button>
+        </li>
+        <li>
+          <Button ref={initialFocusRef}>Initial focus</Button>
+        </li>
+      </ul>
     </AnchoredOverlay>
   )
-}
+})
 
-export const FocusZoneOverrides = () => {
+export const FocusZoneOverrides = meta.story(() => {
   const [open, setOpen] = useState(false)
+  const instructionsId = useId()
 
   return (
     <AnchoredOverlay
@@ -304,11 +364,12 @@ export const FocusZoneOverrides = () => {
         role: 'dialog',
         'aria-modal': true,
         'aria-label': 'Focus Zone Demo Overlay',
+        'aria-describedby': instructionsId,
         className: classes.Overlay,
       }}
       preventOverflow={false}
     >
-      <p>
+      <p id={instructionsId}>
         Use <kbd>J</kbd> and <kbd>K</kbd> keys to move focus.
       </p>
       <Button>First</Button>
@@ -316,9 +377,9 @@ export const FocusZoneOverrides = () => {
       <Button>Third</Button>
     </AnchoredOverlay>
   )
-}
+})
 
-export const OverlayPropsOverrides = () => {
+export const OverlayPropsOverrides = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -346,9 +407,9 @@ export const OverlayPropsOverrides = () => {
       <div className={classes.FlexColFill}>{hoverCard}</div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const FullscreenVariant = () => {
+export const FullscreenVariant = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -385,9 +446,9 @@ export const FullscreenVariant = () => {
       </div>
     </AnchoredOverlay>
   )
-}
+})
 
-export const CenteredOnPage = () => {
+export const CenteredOnPage = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -402,6 +463,7 @@ export const CenteredOnPage = () => {
           'aria-modal': true,
           'aria-label': 'Centered Overlay Demo',
         }}
+        cssAnchorPositioningSettings={{fallbackStrategy: 'default'}}
         focusZoneSettings={{disabled: true}}
         preventOverflow={false}
       >
@@ -409,7 +471,7 @@ export const CenteredOnPage = () => {
       </AnchoredOverlay>
     </div>
   )
-}
+})
 
 const gridPositions = [
   {row: 'start', col: 'start'},
@@ -423,7 +485,7 @@ const gridPositions = [
   {row: 'end', col: 'end'},
 ]
 
-export const AnchorPositionGrid = () => {
+export const AnchorPositionGrid = meta.story(() => {
   const [openCell, setOpenCell] = useState<string | null>(null)
 
   return (
@@ -463,7 +525,7 @@ export const AnchorPositionGrid = () => {
       </div>
     </div>
   )
-}
+})
 
 const AnchorPositionOverlay = ({
   children,
@@ -493,7 +555,7 @@ const AnchorPositionOverlay = ({
   )
 }
 
-export const ScrollWithAnchor = () => {
+export const ScrollWithAnchor = meta.story(() => {
   return (
     <div className={classes.ScrollContainer}>
       <div className={classes.ScrollContent}>
@@ -501,9 +563,9 @@ export const ScrollWithAnchor = () => {
       </div>
     </div>
   )
-}
+})
 
-export const WithinDialog = () => {
+export const WithinDialog = meta.story(() => {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   return (
@@ -521,9 +583,9 @@ export const WithinDialog = () => {
       )}
     </div>
   )
-}
+})
 
-export const WithinNestedDialog = () => {
+export const WithinNestedDialog = meta.story(() => {
   const [isOuterOpen, setIsOuterOpen] = useState(false)
   const [isInnerOpen, setIsInnerOpen] = useState(false)
 
@@ -552,9 +614,9 @@ export const WithinNestedDialog = () => {
       )}
     </div>
   )
-}
+})
 
-export const WithinDialogOverflowing = () => {
+export const WithinDialogOverflowing = meta.story(() => {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   return (
@@ -573,9 +635,9 @@ export const WithinDialogOverflowing = () => {
       )}
     </div>
   )
-}
+})
 
-export const MultipleOverlays = () => {
+export const MultipleOverlays = meta.story(() => {
   const [openOverlay, setOpenOverlay] = useState<string | null>(null)
   const externalAnchorRefA = useRef<HTMLButtonElement>(null)
   const externalAnchorRefB = useRef<HTMLButtonElement>(null)
@@ -584,7 +646,7 @@ export const MultipleOverlays = () => {
   const close = () => setOpenOverlay(null)
 
   return (
-    <Stack direction="horizontal" gap="normal" align="start" style={{padding: '16px'}}>
+    <Stack direction="horizontal" gap="normal" align="start" wrap="wrap" style={{padding: '16px'}}>
       <AnchoredOverlay
         open={openOverlay === 'render-1'}
         onOpen={open('render-1')}
@@ -662,9 +724,9 @@ export const MultipleOverlays = () => {
       </AnchoredOverlay>
     </Stack>
   )
-}
+})
 
-export const WithinStickyElement = () => {
+export const WithinStickyElement = meta.story(() => {
   return (
     <div className={classes.ScrollContainer}>
       <div className={classes.StickyHeader}>
@@ -676,4 +738,4 @@ export const WithinStickyElement = () => {
       </div>
     </div>
   )
-}
+})

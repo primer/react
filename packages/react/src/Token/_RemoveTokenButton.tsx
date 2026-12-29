@@ -2,7 +2,7 @@ import type React from 'react'
 import {XIcon} from '@primer/octicons-react'
 import {clsx} from 'clsx'
 import type {TokenSizeKeys} from './TokenBase'
-import {defaultTokenSize} from './TokenBase'
+import {defaultTokenSize} from './constants'
 
 import classes from './_RemoveTokenButton.module.css'
 
@@ -12,7 +12,8 @@ interface TokenButtonProps {
   isParentInteractive?: boolean
 }
 
-type RemoveTokenButtonProps = TokenButtonProps & Omit<React.HTMLProps<HTMLSpanElement | HTMLButtonElement>, 'size'>
+type RemoveTokenButtonProps = TokenButtonProps &
+  Omit<React.HTMLProps<HTMLSpanElement | HTMLButtonElement>, 'size' | 'ref'>
 
 const RemoveTokenButton = ({
   'aria-label': ariaLabel,
@@ -43,16 +44,13 @@ const RemoveTokenButton = ({
 
   return (
     <button
-      // eslint-disable-next-line react-hooks/refs
       {...rest}
-      aria-label={'Remove token'}
+      aria-label={ariaLabel ?? 'Remove token'}
       data-size={size}
       className={clsx(classes.TokenButton, className)}
       style={{
         transform: `translate(${borderOffset}px, -${borderOffset}px)`,
       }}
-      // eslint-disable-next-line react-hooks/refs
-      ref={rest.ref as React.Ref<HTMLButtonElement>}
       type="button"
     >
       <XIcon size={size === 'small' || size === 'medium' ? 12 : 16} />

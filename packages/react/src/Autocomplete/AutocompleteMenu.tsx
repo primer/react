@@ -64,7 +64,9 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
   }
 
   /**
-   * The text that appears in the menu when there are no options in the array passed to the `items` prop.
+   * The text that appears in the menu when there are no options in the array passed to the `items` prop. Pass `false` or `null` to render nothing.
+   *
+   * @default 'No selectable options'
    */
   emptyStateText?: React.ReactNode | false | null
 
@@ -81,7 +83,7 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
   items: T[]
 
   /**
-   * Whether the data is loaded for the menu items
+   * Whether the data is loading for the menu items
    */
   loading?: boolean
 
@@ -99,6 +101,8 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
 
   /**
    * Whether there can be one item selected from the menu or multiple items selected from the menu
+   *
+   * @default 'single'
    */
   selectionVariant?: 'single' | 'multiple'
 
@@ -118,6 +122,9 @@ export type AutocompleteMenuInternalProps<T extends AutocompleteItemProps> = {
    * scrolls when the user highlights an item in the menu that is outside the scroll container
    */
   customScrollContainerRef?: React.MutableRefObject<HTMLElement | null>
+  /**
+   * The ID of the element that labels the menu.
+   */
   // TODO: instead of making this required, maybe we can infer aria-labelledby from the ID of the text input somehow?
   ['aria-labelledby']: string
 }
@@ -287,6 +294,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   useFocusZone(
     {
       containerRef: listContainerRef,
+      disabled: !showMenu,
       focusOutBehavior: 'wrap',
       focusableElementFilter: element => {
         return !(element instanceof HTMLInputElement)
@@ -316,6 +324,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   useEffect(() => {
     // Use deferredInputValue to avoid running this effect on every keystroke
     // The Input component guards against stale suggestions
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-pass-live-state-to-parent
     if (highlightedItem?.text?.startsWith(deferredInputValue) && !selectedItemIds.includes(highlightedItem.id)) {
       setAutocompleteSuggestion(highlightedItem.text)
     } else {
@@ -331,15 +340,18 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
       itemIdSortResult.length === sortedItemIds.length &&
       itemIdSortResult.every((element, index) => element === sortedItemIds[index])
 
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (showMenu === false && !sortResultMatchesState) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-derived-state
       setSortedItemIds(itemIdSortResult)
     }
 
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent
     onOpenChange && onOpenChange(Boolean(showMenu))
   }, [showMenu, onOpenChange, selectedItemIds, sortOnCloseFn, sortedItemIds])
 
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (selectedItemIds.length) {
       setSelectedItemLength(selectedItemIds.length)
     }
@@ -350,7 +362,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   }
 
   return (
-    <VisuallyHidden isVisible={showMenu}>
+    <VisuallyHidden isVisible={showMenu} hidden={!showMenu}>
       {loading ? (
         <div className={classes.SpinnerWrapper}>
           <Spinner />
@@ -359,6 +371,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
         <div ref={listContainerRef}>
           {allItemsToRender.length ? (
             <ActionList
+              data-component="Autocomplete.Menu"
               selectionVariant={selectionVariant} // TODO: make this configurable
               role="listbox"
               id={`${id}-listbox`}

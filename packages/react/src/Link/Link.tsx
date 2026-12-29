@@ -1,6 +1,8 @@
 import {clsx} from 'clsx'
 import React, {type ForwardedRef, type ElementRef} from 'react'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
+import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
 import {useMergedRefs} from '../hooks'
 import classes from './Link.module.css'
 import type {ComponentProps} from '../utils/types'
@@ -8,10 +10,23 @@ import {type PolymorphicProps, fixedForwardRef} from '../utils/modern-polymorphi
 
 type StyledLinkProps<As extends React.ElementType = 'a'> = {
   as?: As
-  /** @deprecated use CSS modules to style hover color */
+  /**
+   * Has no effect. Use CSS modules to style the hover color instead.
+   *
+   * @deprecated use CSS modules to style hover color
+   */
   hoverColor?: string
+  /**
+   * Uses a less prominent shade for Link color, and the default link shade on hover.
+   *
+   * @default false
+   */
   muted?: boolean
-  // Link inside a text block
+  /**
+   * Set to true for links adjacent to text, underlining them for clear visibility and improved accessibility.
+   *
+   * @default false
+   */
   inline?: boolean
 }
 
@@ -19,9 +34,11 @@ export const UnwrappedLink = <As extends React.ElementType = 'a'>(
   props: PolymorphicProps<As, 'a', StyledLinkProps>,
   ref: ForwardedRef<unknown>,
 ) => {
-  const {as: Component = 'a', className, inline, muted, hoverColor, ...restProps} = props
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const {as: Component = 'a', className, inline, muted, hoverColor: _hoverColor, ...restProps} = props
   const innerRef = React.useRef<ElementRef<As>>(null)
   const mergedRef = useMergedRefs(ref, innerRef)
+  useFunctionClassNameWarning('Link', className)
 
   useDevOnlyEffect(() => {
     if (
@@ -44,7 +61,6 @@ export const UnwrappedLink = <As extends React.ElementType = 'a'>(
       data-component="Link"
       data-muted={muted}
       data-inline={inline}
-      data-hover-color={hoverColor}
       {...restProps}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ref={mergedRef as any}
@@ -52,7 +68,7 @@ export const UnwrappedLink = <As extends React.ElementType = 'a'>(
   )
 }
 
-const LinkComponent = fixedForwardRef(UnwrappedLink)
+const LinkComponent: StringClassNamePolymorphicComponent<'a', StyledLinkProps> = fixedForwardRef(UnwrappedLink)
 
 const Link = Object.assign(LinkComponent, {displayName: 'Link'})
 

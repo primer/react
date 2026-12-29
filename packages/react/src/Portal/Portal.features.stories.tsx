@@ -1,15 +1,17 @@
+import preview from '../../.storybook/preview'
 import React, {useEffect} from 'react'
-import type {Meta} from '@storybook/react-vite'
-import {Portal, PortalContext, registerPortalRoot} from './Portal'
+import {Portal} from './Portal'
+import {PortalContext} from './PortalContext'
+import {registerPortalRoot} from './portalRoot'
 import classes from './Portal.stories.module.css'
 import {clsx} from 'clsx'
 
-export default {
+const meta = preview.meta({
   title: 'Behaviors/Portal/Features',
   component: Portal,
-} as Meta<typeof Portal>
+})
 
-export const CustomPortalRootById = () => (
+export const CustomPortalRootById = meta.story(() => (
   <>
     Root position
     <div className={clsx(classes.PortalContainer, classes.OuterContainer)} id="__primerPortalRoot__">
@@ -20,14 +22,15 @@ export const CustomPortalRootById = () => (
       </div>
     </div>
   </>
-)
+))
 
-export const CustomPortalRootByRegistration: React.FC<React.PropsWithChildren<Record<string, never>>> = () => {
+export const CustomPortalRootByRegistration = meta.story(() => {
   const outerContainerRef = React.useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => {
     if (outerContainerRef.current instanceof HTMLElement) {
       registerPortalRoot(outerContainerRef.current)
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-initialize-state
       setMounted(true)
     }
   }, [])
@@ -47,9 +50,9 @@ export const CustomPortalRootByRegistration: React.FC<React.PropsWithChildren<Re
       </div>
     </>
   )
-}
+})
 
-export const MultiplePortalRoots: React.FC<React.PropsWithChildren<Record<string, never>>> = () => {
+export const MultiplePortalRoots = meta.story(() => {
   const outerContainerRef = React.useRef<HTMLDivElement>(null)
   const innerContainerRef = React.useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = React.useState(false)
@@ -80,9 +83,9 @@ export const MultiplePortalRoots: React.FC<React.PropsWithChildren<Record<string
       </div>
     </>
   )
-}
+})
 
-export const WithPortalContext = () => {
+export const WithPortalContext = meta.story(() => {
   const customContainerRef = React.useRef<HTMLDivElement>(null)
   const overrideContainerRef = React.useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = React.useState(false)
@@ -90,6 +93,7 @@ export const WithPortalContext = () => {
     if (customContainerRef.current instanceof HTMLElement && overrideContainerRef.current instanceof HTMLElement) {
       registerPortalRoot(customContainerRef.current, 'custom-portal')
       registerPortalRoot(overrideContainerRef.current, 'override-portal')
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-initialize-state
       setMounted(true)
     }
   }, [])
@@ -147,4 +151,4 @@ export const WithPortalContext = () => {
       </div>
     </>
   )
-}
+})

@@ -1,24 +1,23 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../../.storybook/preview'
 import {action} from 'storybook/actions'
 import React from 'react'
-import {Tabs, TabPanel, useTabList, useTab} from './Tabs'
+import {Tabs, TabPanel} from './Tabs'
+import {useTab} from './useTab'
+import {useTabList} from './useTabList'
 import {ActionList} from '../../ActionList'
 import Flash from '../../Flash'
 
-const meta = {
+const meta = preview.meta({
   title: 'Experimental/Components/Tabs/Examples',
   component: Tabs,
-} satisfies Meta<typeof Tabs>
-
-export default meta
+})
 
 const CustomTabList = (props: React.PropsWithChildren) => {
   const {tabListProps} = useTabList<HTMLUListElement>({'aria-label': 'Tabs', 'aria-orientation': 'vertical'})
 
   return (
     <div style={{width: '200px'}}>
-      {/* @ts-expect-error it needs a non nullable ref */}
-      <ActionList {...tabListProps}>{props.children}</ActionList>
+      <ActionList {...(tabListProps as React.ComponentProps<typeof ActionList>)}>{props.children}</ActionList>
     </div>
   )
 }
@@ -33,7 +32,7 @@ const CustomTab = (props: React.PropsWithChildren<{value: string; disabled?: boo
   )
 }
 
-export const WithCustomComponents = () => {
+export const WithCustomComponents = meta.story(() => {
   const [value, setValue] = React.useState('one')
   return (
     <>
@@ -82,4 +81,4 @@ export const WithCustomComponents = () => {
       </button>
     </>
   )
-}
+})

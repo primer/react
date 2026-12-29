@@ -1,8 +1,8 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../../.storybook/preview'
 import {Component} from '.'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/CSSComponent',
-} as Meta<typeof Component>
+})
 
-export const Default = () => <Component>Default</Component>
+export const Default = meta.story(() => <Component>Default</Component>)

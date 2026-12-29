@@ -1,8 +1,7 @@
-import {announceFromElement} from '@primer/live-region-element'
 import type React from 'react'
-import {useEffect, useRef, useState, type ElementRef} from 'react'
-import {useEffectOnce} from '../internal/hooks/useEffectOnce'
+import {useEffect, useRef, type ElementRef} from 'react'
 import {useEffectCallback} from '../internal/hooks/useEffectCallback'
+import {useAnnounce} from '../internal/hooks/useAnnounce'
 import type {PolymorphicProps} from '../utils/modern-polymorphic'
 
 export type AnnounceProps<As extends React.ElementType> = PolymorphicProps<
@@ -52,62 +51,21 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
     ...rest
   } = props
   const ref = useRef<ElementRef<'div'>>(null)
-  const [previousAnnouncementText, setPreviousAnnouncementText] = useState<string | null>(null)
-  const savedAnnouncement = useRef<ReturnType<typeof announceFromElement> | null>(null)
-  const announce = useEffectCallback(() => {
-    const {current: element} = ref
-    if (!element) {
-      return
-    }
-
-    if (hidden) {
-      return
-    }
-
-    // PERFORMANCE: Check text content before getComputedStyle to avoid forcing
-    // a style recalculation when there's nothing to announce. getComputedStyle
-    // triggers a synchronous reflow that can cost hundreds of milliseconds on
-    // large DOM trees (e.g. TreeView with 14K+ nodes).
-    const textContent = getTextContent(element)
-    if (!textContent) {
-      return
-    }
-
-    if (textContent === previousAnnouncementText) {
-      return
-    }
-
-    const style = window.getComputedStyle(element)
-    if (style.display === 'none') {
-      return
-    }
-
-    if (style.visibility === 'hidden') {
-      return
-    }
-
-    savedAnnouncement.current?.cancel()
-    savedAnnouncement.current = announceFromElement(
-      element,
-      politeness === 'assertive'
-        ? {
-            politeness,
-          }
-        : {
-            politeness,
-            delayMs,
-          },
-    )
-    setPreviousAnnouncementText(textContent)
+  const {announce, cancel} = useAnnounce(ref, {
+    delayMs,
+    hidden,
+    politeness,
   })
 
-  // Announce the initial message, this is wrapped in `useEffectOnce` so that it
-  // does not announce twice in StrictMode
-  useEffectOnce(() => {
+  const announceOnMount = useEffectCallback(() => {
     if (announceOnShow) {
       announce()
     }
   })
+
+  useEffect(() => {
+    announceOnMount()
+  }, [announceOnMount])
 
   useEffect(() => {
     const {current: container} = ref
@@ -131,28 +89,11 @@ export function Announce<As extends React.ElementType = 'div'>(props: AnnouncePr
     }
   }, [announce])
 
-  useEffect(() => {
-    return () => {
-      if (savedAnnouncement.current !== null) {
-        savedAnnouncement.current.cancel()
-        savedAnnouncement.current = null
-      }
-    }
-  }, [])
+  useEffect(() => cancel, [cancel])
 
   return (
     <BaseComponent {...rest} ref={ref}>
       {children}
     </BaseComponent>
   )
-}
-
-function getTextContent(element: HTMLElement): string {
-  let value = ''
-  if (element.hasAttribute('aria-label')) {
-    value = element.getAttribute('aria-label')!
-  } else if (element.textContent) {
-    value = element.textContent
-  }
-  return value ? value.trim() : ''
 }

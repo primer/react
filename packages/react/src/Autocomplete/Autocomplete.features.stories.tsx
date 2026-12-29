@@ -1,9 +1,10 @@
+import preview from '../../.storybook/preview'
 import type {ChangeEventHandler, RefObject} from 'react'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
-import type {Meta} from '@storybook/react-vite'
 
 import BaseStyles from '../BaseStyles'
-import {Stack, registerPortalRoot} from '..'
+import {Stack} from '../Stack'
+import {registerPortalRoot} from '../Portal'
 import {Dialog} from '../deprecated/DialogV1'
 import TextInputTokens from '../TextInputWithTokens'
 import Autocomplete from './Autocomplete'
@@ -12,12 +13,7 @@ import FormControl from '../FormControl'
 import {Button} from '../Button'
 import type {ComponentProps} from '../utils/types'
 import type {FormControlArgs} from '../utils/story-helpers'
-import {
-  formControlArgs,
-  formControlArgTypes,
-  getFormControlArgsByChildComponent,
-  getTextInputArgTypes,
-} from '../utils/story-helpers'
+import {formControlArgTypes, getFormControlArgsByChildComponent, getTextInputArgTypes} from '../utils/story-helpers'
 import classes from './Autocomplete.features.stories.module.css'
 
 type AutocompleteOverlayArgs = ComponentProps<typeof Autocomplete.Overlay>
@@ -103,7 +99,7 @@ const items: Datum[] = [
   {text: 'design-systems', id: '6'},
 ]
 
-const autocompleteStoryMeta: Meta = {
+const autocompleteStoryMeta = preview.meta({
   title: 'Components/Autocomplete/Features',
   decorators: [
     Story => {
@@ -128,7 +124,18 @@ const autocompleteStoryMeta: Meta = {
   ],
   parameters: {controls: {exclude: excludedControlKeys}},
   args: {
-    ...formControlArgs,
+    required: false,
+    disabled: false,
+    labelChildren: 'Label',
+    visuallyHidden: false,
+    captionChildren: '',
+    validationChildren: '',
+    variant: 'error',
+    requiredText: '',
+    requiredIndicator: false,
+    'aria-labelledby': 'autocompleteLabel',
+    items: [],
+    selectedItemIds: [],
     emptyStateText: 'No selectable options',
     menuLoading: false,
     selectionVariant: 'single',
@@ -214,9 +221,9 @@ const autocompleteStoryMeta: Meta = {
     ...getTextInputArgTypes('TextInput props'),
     ...formControlArgTypes,
   },
-} as Meta
+})
 
-export const WithTokenInput = () => {
+export const WithTokenInput = autocompleteStoryMeta.story(() => {
   const [tokens, setTokens] = useState<Datum[]>([])
   const selectedTokenIds = tokens.map(token => token.id)
   const [selectedItemIds, setSelectedItemIds] = useState<Array<string>>(selectedTokenIds)
@@ -264,9 +271,9 @@ export const WithTokenInput = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const AddNewItem = () => {
+export const AddNewItem = autocompleteStoryMeta.story(() => {
   const [inputValue, setInputValue] = React.useState<string>('')
 
   return (
@@ -304,9 +311,9 @@ export const AddNewItem = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const CustomSearchFilterFn = () => {
+export const CustomSearchFilterFn = autocompleteStoryMeta.story(() => {
   const [filterVal, setFilterVal] = useState<string>('')
   const handleChange: ChangeEventHandler<HTMLInputElement> = e => {
     setFilterVal(e.currentTarget.value)
@@ -334,9 +341,9 @@ export const CustomSearchFilterFn = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const CustomSortAfterMenuClose = () => {
+export const CustomSortAfterMenuClose = autocompleteStoryMeta.story(() => {
   const [selectedItemIds, setSelectedItemIds] = useState<Array<string>>([])
   const isItemSelected = (itemId: string) => selectedItemIds.includes(itemId)
   const onSelectedChange = (newlySelectedItems: Datum | Datum[]) => {
@@ -369,9 +376,9 @@ export const CustomSortAfterMenuClose = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const WithCallbackWhenOverlayOpenStateChanges = () => {
+export const WithCallbackWhenOverlayOpenStateChanges = autocompleteStoryMeta.story(() => {
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false)
   const onOpenChange = (isOpen: boolean) => {
     setIsMenuOpen(isOpen)
@@ -403,48 +410,71 @@ export const WithCallbackWhenOverlayOpenStateChanges = () => {
       </div>
     </Stack>
   )
-}
+})
 
-export const AsyncLoadingOfItems = (args: FormControlArgs<AutocompleteArgs>) => {
-  const {parentArgs, labelArgs, captionArgs, validationArgs} = getFormControlArgsByChildComponent(args)
-  const {menuArgs, overlayArgs, textInputArgs} = getArgsByChildComponent(args)
-  const [loadedItems, setLoadedItems] = useState<Datum[]>([])
-  const onOpenChange = (isOpen: boolean) => {
-    if (isOpen) {
-      setTimeout(() => {
-        setLoadedItems(items)
-      }, 1500)
+export const AsyncLoadingOfItems = autocompleteStoryMeta.type<{args: FormControlArgs<AutocompleteArgs>}>().story({
+  render: (args: FormControlArgs<AutocompleteArgs>) => {
+    const {parentArgs, labelArgs, captionArgs, validationArgs} = getFormControlArgsByChildComponent(args)
+    const {menuArgs, overlayArgs, textInputArgs} = getArgsByChildComponent(args)
+    const [loadedItems, setLoadedItems] = useState<Datum[]>([])
+    const onOpenChange = (isOpen: boolean) => {
+      if (isOpen) {
+        setTimeout(() => {
+          setLoadedItems(items)
+        }, 1500)
+      }
     }
-  }
 
-  return (
-    <form className={classes.FormPadding}>
-      <FormControl {...parentArgs}>
-        <FormControl.Label id="autocompleteLabel" {...labelArgs} />
-        <Autocomplete>
-          <Autocomplete.Input {...textInputArgs} size={textInputArgs.inputSize} />
-          <Autocomplete.Overlay {...overlayArgs}>
-            <Autocomplete.Menu
-              items={loadedItems}
-              selectedItemIds={[]}
-              onOpenChange={onOpenChange}
-              aria-labelledby="autocompleteLabel"
-              {...menuArgs}
-              loading={loadedItems.length === 0}
-            />
-          </Autocomplete.Overlay>
-        </Autocomplete>
-        {captionArgs.children && <FormControl.Caption {...captionArgs} />}
-        {validationArgs.children && validationArgs.variant && (
-          <FormControl.Validation {...validationArgs} variant={validationArgs.variant} />
-        )}
-      </FormControl>
-    </form>
-  )
-}
-AsyncLoadingOfItems.parameters = {controls: {exclude: [...excludedControlKeys, 'loading']}}
+    return (
+      <form className={classes.FormPadding}>
+        <FormControl {...parentArgs}>
+          <FormControl.Label id="autocompleteLabel" {...labelArgs} />
+          <Autocomplete>
+            <Autocomplete.Input {...textInputArgs} size={textInputArgs.inputSize} />
+            <Autocomplete.Overlay {...overlayArgs}>
+              <Autocomplete.Menu
+                items={loadedItems}
+                selectedItemIds={[]}
+                onOpenChange={onOpenChange}
+                aria-labelledby="autocompleteLabel"
+                {...menuArgs}
+                loading={loadedItems.length === 0}
+              />
+            </Autocomplete.Overlay>
+          </Autocomplete>
+          {captionArgs.children && <FormControl.Caption {...captionArgs} />}
+          {validationArgs.children && validationArgs.variant && (
+            <FormControl.Validation {...validationArgs} variant={validationArgs.variant} />
+          )}
+        </FormControl>
+      </form>
+    )
+  },
+  parameters: {controls: {exclude: [...excludedControlKeys, 'loading']}},
+  args: {
+    required: false,
+    disabled: false,
+    labelChildren: 'Label',
+    visuallyHidden: false,
+    captionChildren: '',
+    validationChildren: '',
+    variant: 'error',
+    requiredText: '',
+    requiredIndicator: false,
+    'aria-labelledby': 'autocompleteLabel',
+    items: [],
+    selectedItemIds: [],
+    emptyStateText: 'No selectable options',
+    menuLoading: false,
+    selectionVariant: 'single',
+    anchorSide: undefined,
+    height: 'auto',
+    overlayMaxHeight: undefined,
+    width: 'auto',
+  },
+})
 
-export const RenderingTheMenuOutsideAnOverlay = () => {
+export const RenderingTheMenuOutsideAnOverlay = autocompleteStoryMeta.story(() => {
   return (
     <form className={classes.FormPadding}>
       <FormControl>
@@ -456,9 +486,9 @@ export const RenderingTheMenuOutsideAnOverlay = () => {
       </FormControl>
     </form>
   )
-}
+})
 
-export const CustomOverlayMenuAnchor = () => {
+export const CustomOverlayMenuAnchor = autocompleteStoryMeta.story(() => {
   const menuAnchorRef = useRef<HTMLElement>(null)
 
   return (
@@ -471,7 +501,7 @@ export const CustomOverlayMenuAnchor = () => {
           <Autocomplete>
             <Autocomplete.Input
               id="autocompleteInput"
-              aria-describedby="autocompleteCaption autocompleteValidation"
+              aria-describedby="autocompleteCaption"
               className={classes.AnchorInput}
             />
             <Autocomplete.Overlay menuAnchorRef={menuAnchorRef}>
@@ -479,15 +509,15 @@ export const CustomOverlayMenuAnchor = () => {
             </Autocomplete.Overlay>
           </Autocomplete>
         </div>
-        <FormControl.Caption>
+        <FormControl.Caption id="autocompleteCaption">
           The overlay menu position is anchored to the div with the black border instead of to the text input
         </FormControl.Caption>
       </FormControl>
     </form>
   )
-}
+})
 
-export const InOverlayWithCustomScrollContainerRef = () => {
+export const InOverlayWithCustomScrollContainerRef = autocompleteStoryMeta.story(() => {
   const scrollContainerRef = useRef<HTMLElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -546,9 +576,9 @@ export const InOverlayWithCustomScrollContainerRef = () => {
       </AnchoredOverlay>
     </form>
   )
-}
+})
 
-export const InADialog = () => {
+export const InADialog = autocompleteStoryMeta.story(() => {
   const outerContainerRef = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState(false)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -556,6 +586,7 @@ export const InADialog = () => {
   useEffect(() => {
     if (outerContainerRef.current instanceof HTMLElement) {
       registerPortalRoot(outerContainerRef.current, 'outerContainer')
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates
       setMounted(true)
     }
   }, [isDialogOpen])
@@ -591,6 +622,4 @@ export const InADialog = () => {
       </p>
     </>
   )
-}
-
-export default autocompleteStoryMeta
+})

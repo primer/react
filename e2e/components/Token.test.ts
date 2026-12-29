@@ -46,6 +46,15 @@ const stories = [
 ]
 
 test.describe('Token', () => {
+  test('Token with onRemove fn preserves interactive labels @vrt', async ({page}) => {
+    await visit(page, {
+      id: 'components-token-features--token-with-on-remove-fn',
+    })
+
+    await expect(page.getByRole('link', {name: /^Link/})).toBeVisible()
+    await expect(page.getByRole('button', {name: /^Button/})).toBeVisible()
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {

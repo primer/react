@@ -3,7 +3,7 @@ import {useId} from '../hooks/useId'
 import {useSlots} from '../hooks/useSlots'
 import {ActionListContainerContext} from './ActionListContainerContext'
 import {Description} from './Description'
-import {GroupContext} from './Group'
+import {GroupContext} from './GroupContext'
 import type {ActionListItemProps, ActionListProps} from './shared'
 import {Selection} from './Selection'
 import {LeadingVisual, TrailingVisual, VisualOrIndicator} from './Visuals'
@@ -16,7 +16,7 @@ import classes from './ActionList.module.css'
 import {clsx} from 'clsx'
 import {fixedForwardRef} from '../utils/modern-polymorphic'
 import {Tooltip} from '../TooltipV2'
-import {TooltipContext} from '../TooltipV2/Tooltip'
+import {TooltipContext} from '../TooltipV2/TooltipContext'
 
 type ActionListSubItemProps = {
   children?: React.ReactNode
@@ -96,6 +96,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     role,
     loading,
     _PrivateItemWrapper,
+    _PrivateTooltipText,
     className,
     groupId: _groupId,
     renderItem: _renderItem,
@@ -333,13 +334,13 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
         data-trailing-action-loading={trailingActionRendered && slots.trailingAction?.props.loading ? true : undefined}
         className={clsx(classes.ActionListItem, className)}
       >
-        <ConditionalTooltip ref={forwardedRef} text={truncatedText} enabled={buttonSemantics}>
+        <ConditionalTooltip ref={forwardedRef} text={_PrivateTooltipText ?? truncatedText} enabled={buttonSemantics}>
           <ItemWrapper
             {...wrapperProps}
             className={classes.ActionListContent}
             data-size={size}
             // @ts-ignore: ItemWrapper is polymorphic and the ref type depends on the rendered element ('button' or 'li')
-            ref={forwardedRef}
+            ref={listSemantics ? null : forwardedRef}
           >
             {/* Reset TooltipContext so that child components don't detect
                 the ConditionalTooltip and suppress their own internal tooltips. */}

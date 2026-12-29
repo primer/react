@@ -27,20 +27,28 @@ type LabelColorVariant =
   | 'yellow'
 
 type BaseProps = {
+  /** Class name for custom styling */
   className?: string
+  /** The hex code for a custom background color */
   fillColor?: Hex
+  /**
+   * Color variant for the background and text color
+   * @default 'gray'
+   */
   variant?: LabelColorVariant
 }
 
 type ButtonProps = React.ComponentPropsWithoutRef<'button'> &
   BaseProps & {
     as?: never
+    /** Renders the label as a `button` and calls this function when clicked. */
     onClick: React.MouseEventHandler<HTMLButtonElement>
   }
 
 type LinkProps = React.ComponentPropsWithoutRef<'a'> &
   BaseProps & {
     as?: never
+    /** Renders the label as a link to this URL. */
     href: string
   }
 
@@ -52,6 +60,7 @@ type SpanProps = Omit<React.ComponentPropsWithoutRef<'span'>, 'onClick'> &
   }
 
 type IssueLabelAsProps<As extends React.ElementType> = {
+  /** The HTML element or React component to render as the root element */
   as: As
 } & BaseProps &
   Omit<React.ComponentPropsWithoutRef<As>, keyof BaseProps>

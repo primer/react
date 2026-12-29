@@ -2,7 +2,9 @@ import type {MouseEventHandler} from 'react'
 import type React from 'react'
 import {forwardRef} from 'react'
 import type {TokenBaseProps} from './TokenBase'
-import TokenBase, {defaultTokenSize, isTokenInteractive} from './TokenBase'
+import TokenBase from './TokenBase'
+import {defaultTokenSize} from './constants'
+import {isTokenInteractive} from './utils'
 import RemoveTokenButton from './_RemoveTokenButton'
 import TokenTextContainer from './_TokenTextContainer'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
@@ -15,8 +17,7 @@ import {clsx} from 'clsx'
 // TODO: This is a temporary solution until we figure out why these methods are causing type errors.
 export interface TokenProps extends TokenBaseProps {
   /**
-   * A component that renders before the token text
-   * disabled when size is 'small'
+   * A component that renders before the token text. It is not rendered when `size` is `'small'`.
    */
   leadingVisual?: React.ElementType
 }
@@ -49,6 +50,8 @@ const Token = forwardRef((props, forwardedRef) => {
     ...rest
   } = props
   const hasMultipleActionTargets = isTokenInteractive(props) && Boolean(onRemove) && !hideRemoveButton
+  // When the token renders its own link or button, the remove control is a sibling and must stay keyboard focusable.
+  const hasSeparateRemoveButton = hasMultipleActionTargets && (as === 'a' || as === 'button')
   const onRemoveClick: MouseEventHandler = e => {
     e.stopPropagation()
     onRemove && onRemove()
@@ -87,8 +90,9 @@ const Token = forwardRef((props, forwardedRef) => {
           borderOffset={tokenBorderWidthPx}
           onClick={onRemoveClick}
           size={size}
-          isParentInteractive={isTokenInteractive(props)}
-          aria-hidden={hasMultipleActionTargets ? 'true' : 'false'}
+          isParentInteractive={isTokenInteractive(props) && !hasSeparateRemoveButton}
+          aria-label={hasSeparateRemoveButton && typeof text === 'string' ? `Remove ${text}` : undefined}
+          aria-hidden={hasMultipleActionTargets && !hasSeparateRemoveButton ? 'true' : 'false'}
         />
       ) : null}
     </TokenBase>

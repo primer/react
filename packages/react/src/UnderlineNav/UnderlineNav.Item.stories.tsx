@@ -1,10 +1,10 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {UnderlineNav} from './index'
 import {UnderlineNavItem} from './UnderlineNavItem'
 import {CodeIcon, GitPullRequestIcon, PeopleIcon} from '@primer/octicons-react'
 import {OcticonArgType} from '../utils/story-helpers'
 
-export default {
+const meta = preview.meta({
   title: 'Components/UnderlineNav/UnderlineNav.Item',
   component: UnderlineNavItem,
   decorators: [
@@ -36,12 +36,14 @@ export default {
     },
     icon: OcticonArgType([CodeIcon, GitPullRequestIcon, PeopleIcon]),
   },
-} as Meta<typeof UnderlineNavItem>
+})
 
-export const Playground: StoryFn = args => {
-  return (
-    <UnderlineNavItem aria-current="page" {...args}>
-      {args.children}
-    </UnderlineNavItem>
-  )
-}
+export const Playground = meta.story({
+  render: args => {
+    return (
+      <UnderlineNavItem aria-current="page" {...args}>
+        {args.children}
+      </UnderlineNavItem>
+    )
+  },
+})

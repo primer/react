@@ -5,11 +5,14 @@ import {FlatCompat} from '@eslint/eslintrc'
 import js from '@eslint/js'
 import eslintReact from '@eslint-react/eslint-plugin'
 import vitest from '@vitest/eslint-plugin'
+import primerLocal from './script/eslint-rules/index.ts'
 import {defineConfig, globalIgnores} from 'eslint/config'
 import githubPlugin from 'eslint-plugin-github'
 import storybook from 'eslint-plugin-storybook'
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefreshPlugin from 'eslint-plugin-react-refresh'
+import reactYouMightNotNeedAnEffect from 'eslint-plugin-react-you-might-not-need-an-effect'
 import {unsupportedPatterns as reactCompilerUnsupported} from './packages/react/script/react-compiler.mjs'
 import playwright from 'eslint-plugin-playwright'
 import prettierRecommended from 'eslint-plugin-prettier/recommended'
@@ -33,6 +36,7 @@ const github = githubPlugin.getFlatConfigs()
  */
 const config = defineConfig([
   globalIgnores([
+    '.agents/**/*',
     '**/.cache',
     'coverage/**/*',
     'docs/public/**/*',
@@ -41,7 +45,6 @@ const config = defineConfig([
     'contributor-docs/adrs/*',
     'examples/codesandbox/**/*',
     'packages/react/src/utils/polymorphic.ts',
-    'packages/styled-react/src/polymorphic.ts',
     '**/storybook-static',
     '**/CHANGELOG.md',
     '**/node_modules/**/*',
@@ -49,7 +52,6 @@ const config = defineConfig([
     '**/.next/**/*',
     'dist/**/*',
     '**/dist/**/*',
-    'script/**/*.ts',
     '**/*.module.css.d.ts',
     '**/.playwright/**',
   ]),
@@ -58,6 +60,22 @@ const config = defineConfig([
 
   ...fixupConfigRules([react.configs.flat.recommended, react.configs.flat['jsx-runtime']]),
   reactHooks.configs.flat['recommended-latest'],
+  {
+    files: ['**/*.{jsx,tsx}'],
+    plugins: {
+      'react-refresh': reactRefreshPlugin,
+    },
+    rules: {
+      'react-refresh/only-export-components': [
+        'error',
+        {
+          allowConstantExport: true,
+          allowExportNames: ['metadata'],
+          extraHOCs: ['assign', 'fixedForwardRef'],
+        },
+      ],
+    },
+  },
   // Disable react-compiler rule for files not yet migrated
   {
     files: reactCompilerUnsupported.map(p => `packages/react/${p}`),
@@ -97,6 +115,32 @@ const config = defineConfig([
     },
   },
 
+  // Component rules. Existing violations are in eslint-suppressions.json.
+  {
+    files: ['packages/react/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.*', '**/__tests__/**', '**/*.stories.*', '**/*.figma.*', '**/*.d.ts'],
+    plugins: {'primer-local': primerLocal},
+    rules: {
+      '@eslint-react/no-children-count': 'error',
+      '@eslint-react/no-children-for-each': 'error',
+      '@eslint-react/no-children-map': 'error',
+      '@eslint-react/no-children-only': 'error',
+      '@eslint-react/no-children-to-array': 'error',
+      '@eslint-react/no-clone-element': 'error',
+      'primer-local/console-warning': 'error',
+      'primer-local/element-type-check': 'error',
+      'primer-local/own-live-region': 'error',
+    },
+  },
+  {
+    files: ['packages/react/src/**/*.test.{ts,tsx}'],
+    plugins: {'primer-local': primerLocal},
+    rules: {'primer-local/render-tree-snapshot': 'error'},
+  },
+
+  // eslint-plugin-react-you-might-not-need-an-effect
+  reactYouMightNotNeedAnEffect.configs.recommended,
+
   {
     extends: fixupConfigRules(compat.extends('plugin:clsx/recommended', 'plugin:ssr-friendly/recommended')),
   },
@@ -108,14 +152,11 @@ const config = defineConfig([
     },
     rules: {
       'primer-react/direct-slot-children': 'error',
-      'primer-react/no-system-props': 'error',
       'primer-react/a11y-tooltip-interactive-trigger': 'error',
       'primer-react/new-color-css-vars': 'error',
       'primer-react/a11y-explicit-heading': 'error',
       'primer-react/no-deprecated-props': 'error',
       'primer-react/a11y-remove-disable-tooltip': 'error',
-      'primer-react/a11y-use-next-tooltip': 'error',
-      'primer-react/no-unnecessary-components': 'error',
       'primer-react/prefer-action-list-item-onselect': 'error',
     },
   },
@@ -173,14 +214,19 @@ const config = defineConfig([
       'github/filenames-match-regex': 'off',
       'github/no-inner-html': 'off',
       'github/role-supports-aria-props': 'off',
-      'no-restricted-syntax': 'off',
-      'primer-react/a11y-use-next-tooltip': 'off',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExpressionStatement[directive="use no memo"]',
+          message: 'The "use no memo" directive is not allowed.',
+        },
+      ],
     },
   },
 
   // rules which apply only to JS
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,mjs}'],
     rules: {
       'eslint-comments/no-use': 'off',
       'import/no-namespace': 'off',
@@ -333,12 +379,25 @@ const config = defineConfig([
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  {
+    files: ['script/check-classname-tests.ts'],
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
+    files: ['script/eslint-rules/rules/__tests__/*.test.ts'],
+    rules: {
+      'github/unescaped-html-literal': 'off',
+    },
+  },
 
   // Packages that may run in a Node.js context
   {
     files: [
       'packages/postcss-preset-primer/**/**.{ts,tsx,mts,mtsx,cjs,js,mjs}',
-      'packages/rollup-plugin-import-css/**/**.{ts,tsx,mts,mtsx,cjs,js,mjs}',
+      'packages/rolldown-plugin-import-css/**/**.{ts,tsx,mts,mtsx,cjs,js,mjs}',
+      'packages/rolldown-plugin-preserve-directives/**/**.{ts,tsx,mts,mtsx,cjs,js,mjs}',
     ],
     rules: {
       'import/no-nodejs-modules': 'off',
@@ -379,22 +438,6 @@ const config = defineConfig([
     files: ['**/next-env.d.ts'],
     rules: {
       '@typescript-eslint/triple-slash-reference': 'off',
-    },
-  },
-
-  // packages/styled-react overrides
-  {
-    files: ['packages/styled-react/**/*.{ts,tsx}'],
-    rules: {
-      'primer-react/no-unnecessary-components': 'off',
-    },
-  },
-  {
-    files: ['packages/styled-react/**/*.test.{ts,tsx}'],
-    rules: {
-      'github/a11y-aria-label-is-well-formatted': 'off',
-      'github/a11y-svg-has-accessible-name': 'off',
-      'primer-react/direct-slot-children': 'off',
     },
   },
 ])

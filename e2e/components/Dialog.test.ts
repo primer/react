@@ -42,6 +42,13 @@ const stories = [
 ] as const
 
 test.describe('Dialog', () => {
+  test('With Direct Subcomponents has an accessible name @aat', async ({page}) => {
+    await visit(page, {id: 'components-dialog-features--with-direct-subcomponents'})
+    await page.getByRole('button', {name: 'Show dialog'}).click()
+
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('My dialog')
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
@@ -55,8 +62,14 @@ test.describe('Dialog', () => {
             })
 
             // Default state
-            const isDialogOpen = await page.locator('role=dialog').isVisible()
-            if (!isDialogOpen) {
+            if (story.title === 'Default') {
+              // Reopen with a real pointer after the story's play function.
+              await expect(page.getByRole('dialog')).toBeVisible()
+              await page.getByRole('button', {name: 'Close', exact: true}).click()
+              await page.getByRole('button', {name: 'Show dialog'}).click()
+              await page.getByRole('heading', {name: 'My Dialog'}).click()
+              await expect(page.locator('[data-component="Tooltip"]').filter({hasText: 'Close'})).toBeHidden()
+            } else if (!(await page.locator('role=dialog').isVisible())) {
               await page.getByRole('button', {name: 'Show dialog'}).click()
             }
             expect(await page.screenshot({animations: 'disabled'})).toMatchSnapshot(

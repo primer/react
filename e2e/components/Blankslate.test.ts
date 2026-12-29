@@ -31,8 +31,8 @@ const stories: Array<{title: string; id: string; viewports?: Array<keyof typeof 
     viewports: ['primer.breakpoint.sm'],
   },
   {
-    title: 'With Secondary Action',
-    id: 'experimental-components-blankslate-features--with-secondary-action',
+    title: 'With Link Only',
+    id: 'experimental-components-blankslate-features--with-link-only',
     viewports: ['primer.breakpoint.sm'],
   },
   {

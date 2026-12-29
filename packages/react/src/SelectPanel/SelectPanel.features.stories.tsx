@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React, {useState, useRef, useEffect} from 'react'
-import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Button} from '../Button'
 import type {ItemInput, GroupedListProps} from '.'
 import Link from '../Link'
@@ -27,13 +27,49 @@ import FormControl from '../FormControl'
 import {SegmentedControl} from '../SegmentedControl'
 import {Stack} from '../Stack'
 import classes from './SelectPanel.features.stories.module.css'
+import {FeatureFlags} from '../FeatureFlags'
+import {Default} from './SelectPanel.stories'
+import {expect, within} from 'storybook/test'
 
-const meta: Meta<typeof SelectPanel> = {
+const meta = preview.type<{args: SelectPanelProps}>().meta({
   title: 'Components/SelectPanel/Features',
   component: SelectPanel,
-} satisfies Meta<SelectPanelProps>
+  args: {
+    open: false,
+    onFilterChange: () => {},
+    items: [],
+    selected: [],
+    onSelectedChange: () => {},
+    onOpenChange: () => {},
+    renderAnchor: () => <span />,
+    variant: 'anchored',
+  },
+})
 
-export default meta
+type Story = ReturnType<typeof meta.story>
+
+export const LegacyContrast: Story = meta.story({
+  render: () => {
+    const DefaultRender = Default.input.render
+    return (
+      <FeatureFlags flags={{primer_react_select_panel_legacy_contrast: true}}>
+        <DefaultRender />
+      </FeatureFlags>
+    )
+  },
+  play: async ({canvas, canvasElement, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: /bug/}))
+    const body = within(canvasElement.ownerDocument.body)
+    const input = body.getByRole('combobox', {name: 'Filter items'})
+    await expect(input.closest('[data-component="TextInput"]')).toHaveAttribute('data-contrast')
+    await expect(input).toBeEnabled()
+    await expect(input).toHaveFocus()
+    await userEvent.type(input, 'enhancement')
+    await expect(body.getAllByRole('option')).toHaveLength(1)
+    await expect(body.getByRole('option', {name: /enhancement/})).toBeVisible()
+    await userEvent.clear(input)
+  },
+})
 
 const NoResultsMessage = (filter: string): {variant: 'empty'; title: string; body: string} => {
   return {
@@ -84,7 +120,7 @@ const items = [
   {leadingVisual: getColorCircle('#8dc6fc'), text: 'frontend', id: 7},
 ]
 
-export const WithItemDividers = () => {
+export const WithItemDividers = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -115,9 +151,9 @@ export const WithItemDividers = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithPlaceholderForSearchInput = () => {
+export const WithPlaceholderForSearchInput = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -132,7 +168,7 @@ export const WithPlaceholderForSearchInput = () => {
         placeholder="Select labels" // button text when no items are selected
         subtitle="Use labels to organize issues and pull requests"
         renderAnchor={({children, ...anchorProps}) => (
-          <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog">
+          <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog" labelWrap>
             {children}
           </Button>
         )}
@@ -148,9 +184,9 @@ export const WithPlaceholderForSearchInput = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const SingleSelect = () => {
+export const SingleSelect = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput | undefined>(items[0])
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -177,9 +213,9 @@ export const SingleSelect = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const MultiSelect = () => {
+export const MultiSelect = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -208,9 +244,49 @@ export const MultiSelect = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithDisabledItem = () => {
+export const MultiSelectWithLongValues = meta.story(() => {
+  const longItems = [
+    {id: 1, text: 'Enhancement requests that improve the experience for new contributors'},
+    {id: 2, text: 'Bugs that prevent users from completing their most important workflows'},
+    {id: 3, text: 'Good first issues with detailed instructions and support from maintainers'},
+  ]
+  const [selected, setSelected] = useState<ItemInput[]>(longItems.slice(0, 1))
+  const [filter, setFilter] = useState('')
+  const [open, setOpen] = useState(false)
+  const filteredItems = longItems.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
+
+  return (
+    <FormControl>
+      <FormControl.Label>Labels</FormControl.Label>
+      <SelectPanel
+        title="Select labels"
+        placeholder="Select labels"
+        subtitle="Use labels to organize issues and pull requests"
+        renderAnchor={anchorProps => (
+          <Button trailingAction={TriangleDownIcon} {...anchorProps} aria-haspopup="dialog">
+            Select labels
+          </Button>
+        )}
+        open={open}
+        onOpenChange={setOpen}
+        items={filteredItems}
+        selected={selected}
+        onSelectedChange={setSelected}
+        onFilterChange={setFilter}
+        width="medium"
+        message={
+          filteredItems.length === 0
+            ? {variant: 'empty', title: 'No labels found', body: 'Try a different search term'}
+            : undefined
+        }
+      />
+    </FormControl>
+  )
+})
+
+export const WithDisabledItem = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.map((item, index) => (index === 3 ? {...item, disabled: true} : item))
@@ -239,9 +315,9 @@ export const WithDisabledItem = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithExternalAnchor = () => {
+export const WithExternalAnchor = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -269,9 +345,9 @@ export const WithExternalAnchor = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithSecondaryActionButton = () => {
+export const WithSecondaryActionButton = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -300,9 +376,9 @@ export const WithSecondaryActionButton = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithSecondaryActionLink = () => {
+export const WithSecondaryActionLink = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -331,9 +407,9 @@ export const WithSecondaryActionLink = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithNotice = () => {
+export const WithNotice = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -405,7 +481,7 @@ export const WithNotice = () => {
       </FormControl>
     </Stack>
   )
-}
+})
 
 const listOfItems: Array<ItemInput> = [
   {
@@ -452,7 +528,7 @@ const groupMetadata: GroupedListProps['groupMetadata'] = [
   {groupId: '2', header: {title: 'Layout', variant: 'filled'}},
 ]
 
-export const WithGroups = () => {
+export const WithGroups = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>([])
   const [filter, setFilter] = useState('')
   const filteredItems = listOfItems.filter(item => item.text?.toLowerCase().startsWith(filter.toLowerCase()))
@@ -484,9 +560,9 @@ export const WithGroups = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithLabelVisuallyHidden = () => {
+export const WithLabelVisuallyHidden = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -516,9 +592,9 @@ export const WithLabelVisuallyHidden = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithLabelInternally = () => {
+export const WithLabelInternally = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -542,10 +618,10 @@ export const WithLabelInternally = () => {
       message={filteredItems.length === 0 ? NoResultsMessage(filter) : undefined}
     />
   )
-}
+})
 
-export const AsyncFetch: StoryObj<SelectPanelProps> = {
-  render: ({initialLoadingType, height}: SelectPanelProps) => {
+export const AsyncFetch: Story = meta.story({
+  render: ({initialLoadingType, height}) => {
     const [selected, setSelected] = React.useState<ItemInput[]>([])
     const [filteredItems, setFilteredItems] = React.useState<ItemInput[]>([])
     const [open, setOpen] = useState(false)
@@ -608,6 +684,14 @@ export const AsyncFetch: StoryObj<SelectPanelProps> = {
   args: {
     initialLoadingType: 'spinner',
     height: 'medium',
+    open: false,
+    onFilterChange: () => {},
+    items: [],
+    selected: [],
+    onSelectedChange: () => {},
+    onOpenChange: () => {},
+    renderAnchor: () => <span />,
+    variant: 'anchored',
   },
   argTypes: {
     initialLoadingType: {
@@ -619,9 +703,9 @@ export const AsyncFetch: StoryObj<SelectPanelProps> = {
       options: ['auto', 'xsmall', 'small', 'medium', 'large', 'xlarge'],
     },
   },
-}
+})
 
-export const CustomisedNoInitialItems = () => {
+export const CustomisedNoInitialItems = meta.story(() => {
   const [selected, setSelected] = React.useState<ItemInput[]>([])
   const [filteredItems, setFilteredItems] = React.useState<ItemInput[]>([])
   const [open, setOpen] = useState(false)
@@ -671,9 +755,9 @@ export const CustomisedNoInitialItems = () => {
       />
     </>
   )
-}
+})
 
-export const CustomisedNoResults: StoryObj<typeof SelectPanel> = {
+export const CustomisedNoResults: Story = meta.story({
   render: ({initialLoadingType, height}) => {
     const [selected, setSelected] = React.useState<ItemInput[]>([])
     const [filteredItems, setFilteredItems] = React.useState<ItemInput[]>([])
@@ -731,6 +815,14 @@ export const CustomisedNoResults: StoryObj<typeof SelectPanel> = {
   args: {
     initialLoadingType: 'spinner',
     height: 'medium',
+    open: false,
+    onFilterChange: () => {},
+    items: [],
+    selected: [],
+    onSelectedChange: () => {},
+    onOpenChange: () => {},
+    renderAnchor: () => <span />,
+    variant: 'anchored',
   },
   argTypes: {
     initialLoadingType: {
@@ -742,9 +834,9 @@ export const CustomisedNoResults: StoryObj<typeof SelectPanel> = {
       options: ['auto', 'xsmall', 'small', 'medium', 'large', 'xlarge'],
     },
   },
-}
+})
 
-export const WithOnCancel = () => {
+export const WithOnCancel = meta.story(() => {
   const [initialSelection, setInitialSelection] = React.useState<ItemInput[]>(items.slice(1, 3))
 
   const [selected, setSelected] = React.useState<ItemInput[]>(initialSelection)
@@ -753,7 +845,7 @@ export const WithOnCancel = () => {
 
   const [open, setOpen] = useState(false)
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-derived-state, react-you-might-not-need-an-effect/no-event-handler
     if (!open) setInitialSelection(selected) // set initialSelection for next time
   }, [open, selected])
 
@@ -780,9 +872,9 @@ export const WithOnCancel = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const MultiSelectModal = () => {
+export const MultiSelectModal = meta.story(() => {
   const [initialSelection, setInitialSelection] = React.useState<ItemInput[]>(items.slice(1, 3))
   const [selected, setSelected] = React.useState<ItemInput[]>(initialSelection)
   const [savedSelection, setSavedSelection] = React.useState<ItemInput[]>(initialSelection)
@@ -792,7 +884,7 @@ export const MultiSelectModal = () => {
   React.useEffect(() => {
     // Sync initialSelection with the last committed selection after the modal closes.
     // onCancel uses initialSelection to discard unsaved changes made while the modal is open.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-derived-state, react-you-might-not-need-an-effect/no-event-handler
     if (!open) setInitialSelection(selected)
   }, [open, selected])
 
@@ -824,9 +916,9 @@ export const MultiSelectModal = () => {
       width="medium"
     />
   )
-}
+})
 
-export const SingleSelectModal = () => {
+export const SingleSelectModal = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput | undefined>(undefined)
   const [filter, setFilter] = useState('')
   const [open, setOpen] = useState(false)
@@ -853,7 +945,7 @@ export const SingleSelectModal = () => {
       width="medium"
     />
   )
-}
+})
 
 type Items = ItemInput & {
   inactiveText?: string
@@ -871,7 +963,7 @@ const itemsWithInactive: Items[] = [
   },
 ]
 
-export const WithInactiveItems = () => {
+export const WithInactiveItems = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>(items.slice(1, 3))
   const [filter, setFilter] = useState('')
   const filteredItems = itemsWithInactive.filter(item => item.text?.toLowerCase().startsWith(filter.toLowerCase()))
@@ -901,9 +993,9 @@ export const WithInactiveItems = () => {
       />
     </FormControl>
   )
-}
+})
 
-export const WithMessage = () => {
+export const WithMessage = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>([])
   const [filter, setFilter] = useState('')
   const [open, setOpen] = useState(false)
@@ -953,7 +1045,7 @@ export const WithMessage = () => {
   const filteredItems = itemsToShow.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-chain-state-updates
     setFilter('')
   }, [messageVariant])
 
@@ -999,9 +1091,9 @@ export const WithMessage = () => {
       </FormControl>
     </Stack>
   )
-}
+})
 
-export const WithSelectAll = () => {
+export const WithSelectAll = meta.story(() => {
   const [selected, setSelected] = useState<ItemInput[]>([])
   const [filter, setFilter] = useState('')
   const filteredItems = items.filter(item => item.text.toLowerCase().startsWith(filter.toLowerCase()))
@@ -1040,4 +1132,4 @@ export const WithSelectAll = () => {
       />
     </FormControl>
   )
-}
+})

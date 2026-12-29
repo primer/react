@@ -1,13 +1,13 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../../.storybook/preview'
 import UnderlineNav from './UnderlineNav'
 import {Button} from '../../Button'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/UnderlineNav/Features',
   component: UnderlineNav,
-} as Meta<typeof UnderlineNav>
+})
 
-export const Actions: StoryFn<typeof UnderlineNav> = () => (
+export const Actions = meta.story(() => (
   <UnderlineNav aria-label="Main" actions={<Button>Click me</Button>}>
     <UnderlineNav.Link href="#home" selected>
       Home
@@ -15,4 +15,4 @@ export const Actions: StoryFn<typeof UnderlineNav> = () => (
     <UnderlineNav.Link href="#documentation">Documentation</UnderlineNav.Link>
     <UnderlineNav.Link href="#support">Support</UnderlineNav.Link>
   </UnderlineNav>
-)
+))

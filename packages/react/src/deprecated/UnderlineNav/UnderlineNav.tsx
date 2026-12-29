@@ -4,8 +4,11 @@ import React from 'react'
 import classes from './UnderlineNav.module.css'
 
 export type UnderlineNavProps = {
+  /** Place another element, such as a button, to the opposite side of the navigation items. */
   actions?: React.ReactNode
+  /** Use `right` to have navigation items aligned right. */
   align?: 'right'
+  /** Used to make navigation fill the width of the container. */
   full?: boolean
   label?: string
 } & React.ComponentProps<'nav'>
@@ -37,6 +40,7 @@ const UnderlineNavLink = React.forwardRef<HTMLAnchorElement, UnderlineNavLinkPro
   forwardRef,
 ) {
   const linkClasses = clsx(classes.UnderlineNavItem, className, classes.UnderlineNavLink)
+  // eslint-disable-next-line jsx-a11y/anchor-has-content
   return <a ref={forwardRef} data-selected={selected ? '' : undefined} className={linkClasses} {...props} />
 })
 

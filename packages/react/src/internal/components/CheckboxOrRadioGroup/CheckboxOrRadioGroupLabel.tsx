@@ -11,6 +11,8 @@ export type CheckboxOrRadioGroupLabelProps = {
   className?: string
   /**
    * Whether to visually hide the fieldset legend
+   *
+   * @default false
    */
   visuallyHidden?: boolean
 }

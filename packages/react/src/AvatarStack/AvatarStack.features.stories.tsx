@@ -1,78 +1,78 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import AvatarStack from './AvatarStack'
 import Avatar from '../Avatar'
 
-export default {
+const meta = preview.meta({
   title: 'Components/AvatarStack/Features',
   component: AvatarStack,
-} as Meta<typeof AvatarStack>
+})
 
-export const AlignLeft = () => (
+export const AlignLeft = meta.story(() => (
   <AvatarStack>
     <Avatar alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
   </AvatarStack>
-)
+))
 
-export const AlignRight = () => (
+export const AlignRight = meta.story(() => (
   <AvatarStack alignRight>
     <Avatar alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
   </AvatarStack>
-)
+))
 
-export const DisableExpandOnHover = () => (
+export const DisableExpandOnHover = meta.story(() => (
   <AvatarStack disableExpand>
     <Avatar alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
   </AvatarStack>
-)
+))
 
-export const CustomSizeOnParent = () => (
+export const CustomSizeOnParent = meta.story(() => (
   <AvatarStack size={32}>
     <Avatar alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
   </AvatarStack>
-)
+))
 
-export const CustomSizeOnParentResponsive = () => (
+export const CustomSizeOnParentResponsive = meta.story(() => (
   <AvatarStack size={{narrow: 32, regular: 48, wide: 64}}>
     <Avatar alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
   </AvatarStack>
-)
+))
 
 // the smallest size of the children avatars will be used
-export const CustomSizeOnChildren = () => (
+export const CustomSizeOnChildren = meta.story(() => (
   <AvatarStack>
     <Avatar size={20} alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar size={32} alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar size={48} alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar size={64} alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
   </AvatarStack>
-)
+))
 
-export const WithSquareAvatars = () => (
+export const WithSquareAvatars = meta.story(() => (
   <AvatarStack shape="square">
     <Avatar alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
     <Avatar alt="GitHub logo" src="https://avatars.githubusercontent.com/github" />
     <Avatar alt="Atom logo" src="https://avatars.githubusercontent.com/atom" />
     <Avatar alt="GitHub Desktop logo" src="https://avatars.githubusercontent.com/u/13171334?v=4" />
   </AvatarStack>
-)
+))
 
 // the smallest size of the children avatars will be used at each breakpoint
-export const CustomSizeOnChildrenResponsive = () => (
+export const CustomSizeOnChildrenResponsive = meta.story(() => (
   <AvatarStack>
     <Avatar
       size={{narrow: 16, regular: 32, wide: 48}}
@@ -95,10 +95,10 @@ export const CustomSizeOnChildrenResponsive = () => (
       src="https://avatars.githubusercontent.com/u/13171334?v=4"
     />
   </AvatarStack>
-)
+))
 
-export const WithSingleAvatar = () => (
+export const WithSingleAvatar = meta.story(() => (
   <AvatarStack>
     <Avatar alt="Primer logo" src="https://avatars.githubusercontent.com/u/7143434?v=4" />
   </AvatarStack>
-)
+))

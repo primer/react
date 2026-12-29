@@ -10,6 +10,9 @@ on:
     types:
       - checks_requested
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -19,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -30,13 +33,68 @@ jobs:
       - name: Check for unformatted files
         run: npm run format:diff
 
+  agentic-workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up gh-aw
+        uses: github/gh-aw-actions/setup-cli@77d9990c6365a3aec005be071518ac236abafce5 # v1.4.8
+        with:
+          version: v1.4.0
+      - name: Check agentic workflows
+        run: |
+          gh aw compile --validate
+
+          paths=(
+            .gitattributes
+            .github/aw
+            .github/dependabot.yml
+            '.github/workflows/*.lock.yml'
+            .github/workflows/agentics-maintenance.yml
+          )
+          changes="$(git status --short --untracked-files=all -- "${paths[@]}")"
+
+          if [ -n "$changes" ]; then
+            printf '%s\n' "$changes"
+            git --no-pager diff -- "${paths[@]}"
+            printf '%s\n' "::error::Agentic workflow files are out of date. Run 'gh aw compile' and commit the changes."
+            exit 1
+          fi
+
+  internal-mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Check lockfiles only resolve packages from the npm registry
+        shell: bash
+        run: |
+          if git grep -nE '"resolved": "https?://' -- '*package-lock.json' '*npm-shrinkwrap.json' \
+              | grep -v '"resolved": "https://registry\.npmjs\.org/'; then
+            echo "::error::A lockfile resolves packages from a registry other than https://registry.npmjs.org. Replace them with public registry URLs using script/update-registry-download-urls."
+            exit 1
+          fi
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: '.nvmrc'
+      - name: Check new locked packages are at least 7 days old
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: node script/check-package-release-age.ts --diff "$BASE_REF"
+
   lint:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -48,10 +106,14 @@ jobs:
         run: npm run lint:css
       - name: Lint markdown
         run: npm run lint:md
+      - name: Lint component documentation
+        run: npm run lint:docs
       - name: Lint npm packages
         run: npx turbo run lint:npm
       - name: Check className test coverage
         run: npm run test:classname-coverage
+      - name: Check react compiler coverage
+        run: npx turbo run lint:react-compiler
 
   test:
     runs-on: ubuntu-latest
@@ -61,32 +123,53 @@ jobs:
         react-version: ['react-18', 'react-19']
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
       - name: Set up turbo cache
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .turbo
           key: ${{ runner.os }}-turbo-${{ github.job }}-${{ matrix.react-version }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-turbo-${{ github.job }}-${{ matrix.react-version }}-
-            ${{ runner.os }}-turbo-${{ github.job }}-
-            ${{ runner.os }}-turbo-
       - name: Install dependencies
         run: npm ci
       - if: ${{ matrix.react-version == 'react-19' }}
-        run: node script/setup-react-19.mts
+        run: node script/setup-react-19.ts
       - name: Build
         run: npm run build
         continue-on-error: ${{ matrix.react-version == 'react-19' }}
       - name: Run tests defined in vitest
-        uses: docker://mcr.microsoft.com/playwright:v1.60.0-jammy
+        uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
+        env:
+          # Script tests read Git objects from the host-owned checkout.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: /github/workspace
         with:
-          args: npm test
+          args: npm test -- --retry=1 --reporter=default --reporter=github-actions --reporter=./packages/vitest-config/src/flaky-test-reporter.ts --reporter=json --outputFile=.test/vitest-timings.json
+      - name: Upload Vitest timings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vitest-timings-${{ matrix.react-version }}
+          path: .test/vitest-timings.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload flaky test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vitest-flaky-tests-${{ matrix.react-version }}
+          path: .test/vitest-flaky-tests.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
 
   type-check:
     runs-on: ubuntu-latest
@@ -96,25 +179,23 @@ jobs:
         react-version: ['react-18', 'react-19']
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
       - name: Set up turbo cache
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .turbo
           key: ${{ runner.os }}-turbo-${{ github.job }}-${{ matrix.react-version }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-turbo-${{ github.job }}-${{ matrix.react-version }}-
-            ${{ runner.os }}-turbo-${{ github.job }}-
-            ${{ runner.os }}-turbo-
       - name: Install dependencies
         run: npm ci
       - if: ${{ matrix.react-version == 'react-19' }}
-        run: node script/setup-react-19.mts
+        run: node script/setup-react-19.ts
       - name: Build project
         run: npm run build
         continue-on-error: ${{ matrix.react-version == 'react-19' }}
@@ -130,25 +211,23 @@ jobs:
         react-version: ['react-18', 'react-19']
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
       - name: Set up turbo cache
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .turbo
           key: ${{ runner.os }}-turbo-${{ github.job }}-${{ matrix.react-version }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-turbo-${{ github.job }}-${{ matrix.react-version }}-
-            ${{ runner.os }}-turbo-${{ github.job }}-
-            ${{ runner.os }}-turbo-
       - name: Install dependencies
         run: npm ci
       - if: ${{ matrix.react-version == 'react-19' }}
-        run: node script/setup-react-19.mts
+        run: node script/setup-react-19.ts
       - name: Build
         run: npx turbo run build
         continue-on-error: ${{ matrix.react-version == 'react-19' }}
@@ -157,25 +236,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
       - name: Set up turbo cache
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .turbo
           key: ${{ runner.os }}-turbo-${{ github.job }}-default-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-turbo-${{ github.job }}-default-
-            ${{ runner.os }}-turbo-${{ github.job }}-
-            ${{ runner.os }}-turbo-
       - name: Install dependencies
         run: npm ci
-      - name: Build storybook to generate story IDs
-        run: npx turbo run build:storybook --filter=@primer/react
+      - name: Build doc-gen
+        run: npx turbo run build --filter=@primer/doc-gen
+      - name: Generate story IDs
+        working-directory: packages/react
+        run: |
+          if ! npx tsx script/components-json/storybook-index.ts storybook-static/index.json; then
+            echo "::warning title=Storybook index fallback::Generating the Storybook index without a full build failed, so falling back to a full Storybook build"
+            npx turbo run build:storybook --filter=@primer/react
+          fi
       - name: Build components.json
         run: npx tsx script/components-json/build.ts --storybook-data 'storybook-static/index.json'
         working-directory: packages/react
@@ -187,21 +271,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
       - name: Set up turbo cache
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .turbo
           key: ${{ runner.os }}-turbo-${{ github.job }}-default-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-turbo-${{ github.job }}-default-
-            ${{ runner.os }}-turbo-${{ github.job }}-
-            ${{ runner.os }}-turbo-
       - name: Install dependencies
         run: npm ci
       - name: Build

@@ -1,6 +1,6 @@
 import type {ChangeEventHandler, InputHTMLAttributes, ReactElement} from 'react'
 import React, {useContext} from 'react'
-import {RadioGroupContext} from '../RadioGroup/RadioGroup'
+import {RadioGroupContext} from '../RadioGroup/RadioGroupContext'
 import {clsx} from 'clsx'
 import sharedClasses from '../Checkbox/shared.module.css'
 import classes from './Radio.module.css'
@@ -17,7 +17,7 @@ export type RadioProps = {
    */
   name?: string
   /**
-   * Apply inactive visual appearance to the radio button
+   * Modifies the native disabled state of the radio button
    */
   disabled?: boolean
   /**
@@ -80,6 +80,7 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
         onChange={handleOnChange}
         className={clsx(className, sharedClasses.Input, classes.Radio)}
         {...rest}
+        data-component="Radio"
       />
     )
   },

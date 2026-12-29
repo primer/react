@@ -1,12 +1,12 @@
+import preview from '../../.storybook/preview'
 import {GrabberIcon, GearIcon, IssueClosedIcon, GitPullRequestIcon} from '@primer/octicons-react'
-import type {StoryFn, Meta} from '@storybook/react-vite'
 import React from 'react'
 import {TreeView} from './TreeView'
 import {IconButton} from '../Button'
 import {Dialog} from '../Dialog'
 import classes from './TreeView.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/TreeView/Examples',
   component: TreeView,
   decorators: [
@@ -19,9 +19,9 @@ const meta: Meta = {
       )
     },
   ],
-}
+})
 
-export const DraggableListItem: StoryFn = () => {
+export const DraggableListItem = meta.story(() => {
   return (
     <div className={classes.DraggableItemContainer}>
       <TreeView aria-label="Issues">
@@ -37,7 +37,7 @@ export const DraggableListItem: StoryFn = () => {
       </TreeView>
     </div>
   )
-}
+})
 
 const ControlledDraggableItem: React.FC<{id: string; children: React.ReactNode}> = ({id, children}) => {
   const [expanded, setExpanded] = React.useState(false)
@@ -64,7 +64,7 @@ const ControlledDraggableItem: React.FC<{id: string; children: React.ReactNode}>
   )
 }
 
-export const TrailingActions: StoryFn = () => {
+export const TrailingActions = meta.story(() => {
   return (
     <div>
       <h2>Trailing Actions: Example with dialog</h2>
@@ -94,7 +94,7 @@ export const TrailingActions: StoryFn = () => {
       </TreeView>
     </div>
   )
-}
+})
 
 const TrailingAction: React.FC<{id: string; children: React.ReactNode; dialogOnOpen?: boolean}> = ({
   id,
@@ -134,5 +134,3 @@ const TrailingAction: React.FC<{id: string; children: React.ReactNode; dialogOnO
     </>
   )
 }
-
-export default meta

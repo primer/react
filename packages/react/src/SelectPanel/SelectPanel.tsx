@@ -9,7 +9,7 @@ import Heading from '../Heading'
 import type {OverlayProps} from '../Overlay'
 import type {TextInputProps} from '../TextInput'
 import type {ItemProps, ItemInput} from './'
-import {SelectPanelMessage} from './SelectPanelMessage'
+import {ComposableSelectPanelMessage, SelectPanelMessage} from './SelectPanelMessage'
 
 import {Button, IconButton, LinkButton} from '../Button'
 import {useProvidedRefOrCreate} from '../hooks'
@@ -29,6 +29,29 @@ import type {ButtonProps, LinkButtonProps} from '../Button/types'
 import {Banner} from '../Banner'
 import {isAlphabetKey} from '../hooks/useMnemonics'
 import {useFormControlContext} from '../FormControl/_FormControlContext'
+import type {SelectPanelSingleSelection, SelectPanelMultiSelection, InitialLoadingType} from './types'
+import {
+  isMultiSelectVariant,
+  areItemsEqual,
+  doesItemsIncludeItem,
+  getSelectedItems,
+} from '../internal/selectPanelSelection'
+import {
+  SelectPanelRoot,
+  SelectPanelTrigger,
+  SelectPanelOverlay,
+  SelectPanelContent,
+  SelectPanelHeader,
+  SelectPanelTitle,
+  SelectPanelDescription,
+  SelectPanelSearchInput,
+  SelectPanelList,
+  SelectPanelItem,
+  SelectPanelGroup,
+  SelectPanelFooter,
+} from './SelectPanelParts'
+import {SelectPanelCloseButton} from './SelectPanelCloseButton'
+import {SelectPanelLoading} from './SelectPanelLoading'
 
 // we add a delay so that it does not interrupt default screen reader announcement and queues after it
 const SHORT_DELAY_MS = 500
@@ -59,43 +82,69 @@ async function announceLoading() {
   await announceText('Loading.')
 }
 
-interface SelectPanelSingleSelection {
-  selected: ItemInput | undefined
-  onSelectedChange: (selected: ItemInput | undefined) => void
-}
-
-interface SelectPanelMultiSelection {
-  selected: ItemInput[]
-  onSelectedChange: (selected: ItemInput[]) => void
-}
-
-export type InitialLoadingType = 'spinner' | 'skeleton'
+export type {InitialLoadingType} from './types'
 export type SelectPanelSecondaryAction =
   | React.ReactElement<typeof SecondaryButton>
   | React.ReactElement<typeof SecondaryLink>
 
 interface SelectPanelBaseProps {
   // TODO: Make `title` required in the next major version
+  /**
+   * A descriptive title for the panel.
+   *
+   * @default 'Select an item' for single-select, 'Select items' for multi-select
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   title?: string | React.ReactElement<any>
+  /**
+   * When provided, a subtitle is displayed below the title.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   subtitle?: string | React.ReactElement<any>
+  /**
+   * Called when the panel opens or closes, with the new open state and the gesture that caused it.
+   */
   onOpenChange: (
     open: boolean,
     gesture: 'anchor-click' | 'anchor-key-press' | 'click-outside' | 'escape' | 'selection' | 'cancel',
   ) => void
+  /**
+   * Secondary action rendered in the footer of the panel. Use `SelectPanel.SecondaryActionButton` or `SelectPanel.SecondaryActionLink`.
+   */
   secondaryAction?: SelectPanelSecondaryAction
+  /**
+   * Text shown in the anchor when no items are selected.
+   */
   placeholder?: string
   // TODO: Make `inputLabel` required in next major version
+  /**
+   * The `aria-label` for the filter input.
+   *
+   * @default The value of `placeholderText`
+   */
   inputLabel?: string
+  /**
+   * Props passed to the internal `Overlay`. See [Overlay props](/react/Overlay#props).
+   */
   overlayProps?: Partial<OverlayProps>
+  /**
+   * The loading indicator shown in the list body before items load for the first time. Later loads show a spinner in the filter input.
+   *
+   * @default 'spinner'
+   */
   initialLoadingType?: InitialLoadingType
   className?: string
+  /**
+   * Notice displayed at the top of the panel.
+   */
   notice?: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     text: string | React.ReactElement<any>
     variant: 'info' | 'warning' | 'error'
   }
+  /**
+   * Message displayed in the panel for errors or empty results. When omitted and there are no items, a default empty message is shown.
+   */
   message?: {
     title: string
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,10 +155,17 @@ interface SelectPanelBaseProps {
     action?: React.ReactElement<any>
   }
   /**
+   * Content rendered in the footer of the panel. Use `secondaryAction` instead.
+   *
    * @deprecated Use `secondaryAction` instead.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   footer?: string | React.ReactElement<any>
+  /**
+   * Whether to display the selected items at the top of the list.
+   *
+   * @default true
+   */
   showSelectedOptionsFirst?: boolean
   /**
    * Whether to disable fullscreen behavior on narrow viewports.
@@ -118,29 +174,56 @@ interface SelectPanelBaseProps {
    * @default undefined (uses feature flag default)
    */
   disableFullscreenOnNarrow?: boolean
+  /**
+   * When `true` on a multi-select panel, displays a checkbox that selects or deselects all visible items. Its label switches between "Select all" and "Deselect all", and it shows an indeterminate state when some items are selected.
+   *
+   * @default false
+   */
   showSelectAll?: boolean
   /**
    * Set to true to allow focus to move to elements that are dynamically prepended to the container.
-   * Default is false.
+   *
+   * @default false
    */
   focusPrependedElements?: boolean
 }
 
 // onCancel is optional with variant=anchored, but required with variant=modal
-type SelectPanelVariantProps = {variant?: 'anchored'; onCancel?: () => void} | {variant: 'modal'; onCancel: () => void}
+type SelectPanelVariantProps =
+  | {
+      /**
+       * Whether the panel is anchored to its trigger or opens as a modal dialog.
+       *
+       * @default 'anchored'
+       */
+      variant?: 'anchored'
+      /**
+       * Called when the user presses the cancel or close button, or clicks outside a modal panel. Required when `variant` is `'modal'`.
+       */
+      onCancel?: () => void
+    }
+  | {
+      /**
+       * Whether the panel is anchored to its trigger or opens as a modal dialog.
+       *
+       * @default 'anchored'
+       */
+      variant: 'modal'
+      /**
+       * Called when the user presses the cancel or close button, or clicks outside a modal panel. Required when `variant` is `'modal'`.
+       */
+      onCancel: () => void
+    }
 
 export type SelectPanelProps = SelectPanelBaseProps &
   Omit<FilteredActionListProps, 'selectionVariant' | 'variant' | 'message'> &
-  Pick<AnchoredOverlayProps, 'open' | 'height' | 'width' | 'align' | 'displayInViewport'> &
+  Pick<
+    AnchoredOverlayProps,
+    'open' | 'height' | 'width' | 'align' | 'displayInViewport' | 'cssAnchorPositioningSettings'
+  > &
   AnchoredOverlayWrapperAnchorProps &
   (SelectPanelSingleSelection | SelectPanelMultiSelection) &
   SelectPanelVariantProps
-
-function isMultiSelectVariant(
-  selected: SelectPanelSingleSelection['selected'] | SelectPanelMultiSelection['selected'],
-): selected is SelectPanelMultiSelection['selected'] {
-  return Array.isArray(selected)
-}
 
 const focusZoneSettings: Partial<FocusZoneHookSettings> = {
   // Let FilteredActionList handle focus zone
@@ -148,16 +231,6 @@ const focusZoneSettings: Partial<FocusZoneHookSettings> = {
 }
 
 const closeButtonProps = {'aria-label': 'Cancel and close'}
-
-const areItemsEqual = (itemA: ItemInput, itemB: ItemInput) => {
-  // prefer checking equivality by item.id
-  if (typeof itemA.id !== 'undefined') return itemA.id === itemB.id
-  else return itemA === itemB
-}
-
-const doesItemsIncludeItem = (items: ItemInput[], item: ItemInput) => {
-  return items.some(i => areItemsEqual(i, item))
-}
 
 const defaultRenderAnchor: NonNullable<SelectPanelProps['renderAnchor']> = props => {
   const {children, ...rest} = props
@@ -192,6 +265,7 @@ function Panel({
   height,
   width,
   id,
+  anchorId: externalAnchorId,
   message,
   notice,
   onCancel,
@@ -204,22 +278,75 @@ function Panel({
   focusPrependedElements,
   virtualized,
   displayInViewport,
+  cssAnchorPositioningSettings,
   ...listProps
 }: SelectPanelProps): JSX.Element {
+  // FormControl injects validationStatus, which is not a valid list attribute.
+  if ('validationStatus' in listProps) {
+    delete listProps.validationStatus
+  }
+
   const titleId = useId()
   const subtitleId = useId()
-  const [dataLoadedOnce, setDataLoadedOnce] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
   const [filterValue, setInternalFilterValue] = useProvidedStateOrCreate(externalFilterValue, undefined, '')
   const {safeSetTimeout, safeClearTimeout} = useSafeTimeout()
   const loadingDelayTimeoutId = useRef<number | null>(null)
   const loadingManagedInternally = loading === undefined
   const loadingManagedExternally = !loadingManagedInternally
+  const [loadingState, setLoadingState] = useState(() => ({
+    dataLoadedOnce: items.length > 0,
+    isLoading: loadingManagedInternally && open && items.length === 0,
+    items,
+    open,
+  }))
+
+  if (loadingState.items !== items || loadingState.open !== open) {
+    let {dataLoadedOnce, isLoading} = loadingState
+
+    if (loadingState.items !== items) {
+      if (loadingManagedExternally) {
+        dataLoadedOnce ||= items.length > 0
+      } else if (isLoading || items.length > 0) {
+        dataLoadedOnce = true
+        isLoading = false
+      }
+    }
+
+    if (loadingState.open !== open && open && loadingManagedInternally && !dataLoadedOnce && items.length === 0) {
+      isLoading = true
+    }
+
+    setLoadingState({
+      dataLoadedOnce,
+      isLoading,
+      items,
+      open,
+    })
+  }
+
+  const {dataLoadedOnce, isLoading} = loadingState
   const [inputRef, setInputRef] = React.useState<React.RefObject<HTMLInputElement> | null>(null)
   const [listContainerElement, setListContainerElement] = useState<HTMLElement | null>(null)
   const [needsNoItemsAnnouncement, setNeedsNoItemsAnnouncement] = useState<boolean>(false)
   const isNarrowScreenSize = useResponsiveValue({narrow: true, regular: false, wide: false}, false)
-  const [selectedOnSort, setSelectedOnSort] = useState<ItemInput[]>([])
+  const itemsAreEmpty = items.length === 0
+  const [sortState, setSortState] = useState(() => ({
+    itemsWereEmpty: itemsAreEmpty,
+    open,
+    selected: getSelectedItems(selected),
+  }))
+
+  if (sortState.open !== open || sortState.itemsWereEmpty !== itemsAreEmpty) {
+    const shouldResetSelection = sortState.open !== open || (sortState.itemsWereEmpty && !itemsAreEmpty)
+
+    setSortState({
+      itemsWereEmpty: itemsAreEmpty,
+      open,
+      selected: shouldResetSelection ? getSelectedItems(selected) : sortState.selected,
+    })
+  }
+
+  const selectedOnSort = sortState.selected
   const initialHeightRef = useRef(0)
   const initialScaleRef = useRef(1)
   const noticeRef = useRef<HTMLDivElement>(null)
@@ -228,24 +355,39 @@ function Panel({
   const KEYBOARD_VISIBILITY_THRESHOLD = 10
 
   const featureFlagFullScreenOnNarrow = useFeatureFlag('primer_react_select_panel_fullscreen_on_narrow')
+  const legacyContrast = useFeatureFlag('primer_react_select_panel_legacy_contrast')
   const usingFullScreenOnNarrow = disableFullscreenOnNarrow ? false : featureFlagFullScreenOnNarrow
   const shouldOrderSelectedFirst =
     useFeatureFlag('primer_react_select_panel_order_selected_at_top') && showSelectedOptionsFirst
   const {isReferenced, labelId} = useFormControlContext()
-  const selectedValueId = id ? `${id}-selected-value` : undefined
+  const anchorId = externalAnchorId ?? id
+  const selectedValueId = anchorId ? `${anchorId}-selected-value` : undefined
 
   // Single select modals work differently, they have an intermediate state where the user has selected an item but
   // has not yet confirmed the selection. This is the only time the user can cancel the selection.
   const isSingleSelectModal = variant === 'modal' && !isMultiSelectVariant(selected)
-  const [intermediateSelected, setIntermediateSelected] = useState<ItemInput | undefined>(
-    isSingleSelectModal ? selected : undefined,
-  )
+  const selectedForSingleSelectModal = isSingleSelectModal && !isMultiSelectVariant(selected) ? selected : undefined
+  const [intermediateSelectionState, setIntermediateSelectionState] = useState(() => ({
+    isSingleSelectModal,
+    open,
+    selected,
+    value: selectedForSingleSelectModal,
+  }))
 
-  // Reset the intermediate selected item when the panel is open/closed
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIntermediateSelected(isSingleSelectModal ? selected : undefined)
-  }, [isSingleSelectModal, open, selected])
+  if (
+    intermediateSelectionState.isSingleSelectModal !== isSingleSelectModal ||
+    intermediateSelectionState.open !== open ||
+    intermediateSelectionState.selected !== selected
+  ) {
+    setIntermediateSelectionState({
+      isSingleSelectModal,
+      open,
+      selected,
+      value: selectedForSingleSelectModal,
+    })
+  }
+
+  const intermediateSelected = intermediateSelectionState.value
 
   const onListContainerRefChanged: FilteredActionListProps['onListContainerRefChanged'] = useCallback(
     (node: HTMLElement | null) => {
@@ -265,13 +407,14 @@ function Panel({
   )
 
   const resetSort = useCallback(() => {
-    if (isMultiSelectVariant(selected)) {
-      setSelectedOnSort(selected)
-    } else if (selected) {
-      setSelectedOnSort([selected])
-    } else {
-      setSelectedOnSort([])
-    }
+    const nextSelected = getSelectedItems(selected)
+    setSortState(current => {
+      if (current.selected === nextSelected) {
+        return current
+      }
+
+      return {...current, selected: nextSelected}
+    })
   }, [selected])
 
   const onFilterChange: FilteredActionListProps['onFilterChange'] = useCallback(
@@ -287,7 +430,9 @@ function Panel({
           // not async.
 
           loadingDelayTimeoutId.current = safeSetTimeout(() => {
-            setIsLoading(true)
+            setLoadingState(current => {
+              return current.isLoading ? current : {...current, isLoading: true}
+            })
             announceLoading()
           }, LONG_DELAY_MS)
         } else {
@@ -295,7 +440,9 @@ function Panel({
           // immediately
 
           if (items.length === 0) {
-            setIsLoading(true)
+            setLoadingState(current => {
+              return current.isLoading ? current : {...current, isLoading: true}
+            })
           }
 
           // We still want to announce if loading is taking too long
@@ -365,6 +512,7 @@ function Panel({
 
   // disable body scroll when the panel is open in modal mode or on narrow screens
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (open && (variant === 'modal' || (isNarrowScreenSize && usingFullScreenOnNarrow))) {
       const bodyOverflowStyle = document.body.style.overflow || ''
       // If the body is already set to overflow: hidden, it likely means
@@ -383,25 +531,14 @@ function Panel({
   }, [isNarrowScreenSize, open, usingFullScreenOnNarrow, variant])
 
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (open) {
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (items.length === 0 && !(isLoading || loading)) {
         // we need to wait for the listContainerElement to disappear before announcing no items, otherwise it will be interrupted
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+        // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
         setNeedsNoItemsAnnouncement(true)
       }
-    }
-
-    if (loadingManagedExternally) {
-      if (items.length > 0) {
-        setDataLoadedOnce(true)
-      }
-
-      return
-    }
-
-    if (isLoading || items.length > 0) {
-      setIsLoading(false)
-      setDataLoadedOnce(true)
     }
 
     if (loadingDelayTimeoutId.current) {
@@ -413,12 +550,14 @@ function Panel({
   }, [items])
 
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (inputRef?.current) {
       const ref = inputRef.current
 
       // We would normally expect AnchoredOverlay's focus trap to automatically focus the input,
       // but for some reason the ref isn't populated until _after_ the panel is open, which is
       // too late. So, we focus manually here.
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (open) {
         ref.focus()
       }
@@ -427,6 +566,7 @@ function Panel({
 
   // Manage loading announcements when loadingManagedExternally
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (loadingManagedExternally) {
       if (isLoading) {
         // Delay the announcement a bit, just in case the loading is quick
@@ -444,14 +584,18 @@ function Panel({
 
   // Populate panel with items on first open
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (loadingManagedExternally) return
 
     // If data was already loaded once, do nothing
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (dataLoadedOnce) return
 
     // Only load data when the panel is open
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (open) {
       // Only trigger filter change event if there are no items
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (items.length === 0) {
         // Trigger filter event to populate panel on first open
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -512,6 +656,7 @@ function Panel({
       })
     }
 
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (open && notice) {
       announceNotice()
     }
@@ -654,9 +799,19 @@ function Panel({
             if (isSingleSelectModal) {
               if (intermediateSelected?.id === item.id) {
                 // if the item is already selected, we need to unselect it
-                setIntermediateSelected(undefined)
+                setIntermediateSelectionState({
+                  isSingleSelectModal,
+                  open,
+                  selected,
+                  value: undefined,
+                })
               } else {
-                setIntermediateSelected(item)
+                setIntermediateSelectionState({
+                  isSingleSelectModal,
+                  open,
+                  selected,
+                  value: item,
+                })
               }
               return
             }
@@ -690,41 +845,22 @@ function Panel({
     isItemCurrentlySelected,
     isSingleSelectModal,
     intermediateSelected,
+    open,
     shouldOrderSelectedFirst,
     selectedOnSort,
   ])
-
-  // Track previous items and reset sort when items first load
-  const prevItemsRef = useRef(items)
-  useEffect(() => {
-    if (prevItemsRef.current !== items) {
-      if (prevItemsRef.current.length === 0 && items.length > 0) {
-        resetSort()
-      }
-      prevItemsRef.current = items
-    }
-  }, [items, resetSort])
-
-  // Reset sort when panel opens
-  const prevOpenRef = useRef(open)
-  useEffect(() => {
-    if (prevOpenRef.current !== open) {
-      resetSort()
-      prevOpenRef.current = open
-    }
-  }, [open, resetSort])
 
   const focusTrapSettings = useMemo(() => ({initialFocusRef: inputRef || undefined}), [inputRef])
 
   const extendedTextInputProps: Partial<TextInputProps> = useMemo(() => {
     return {
       className: classes.TextInput,
-      contrast: true,
+      contrast: legacyContrast,
       leadingVisual: SearchIcon,
       'aria-label': inputLabel,
       ...textInputProps,
     }
-  }, [inputLabel, textInputProps])
+  }, [inputLabel, legacyContrast, textInputProps])
 
   const loadingType = (): FilteredActionListLoadingType => {
     if (dataLoadedOnce) {
@@ -848,7 +984,8 @@ function Panel({
           }
         : {}),
       style: {
-        transform: variant === 'modal' ? 'translate(-50%, -50%)' : undefined,
+        transform:
+          variant === 'modal' && currentResponsiveVariant !== 'fullscreen' ? 'translate(-50%, -50%)' : undefined,
         ...(isKeyboardVisible
           ? {
               maxHeight: availablePanelHeight !== undefined ? `${availablePanelHeight}px` : 'auto',
@@ -857,7 +994,17 @@ function Panel({
       } as React.CSSProperties,
       onKeyDown: preventBubbling,
     }),
-    [titleId, subtitle, subtitleId, overlayProps, variant, isKeyboardVisible, availablePanelHeight, preventBubbling],
+    [
+      titleId,
+      subtitle,
+      subtitleId,
+      overlayProps,
+      variant,
+      currentResponsiveVariant,
+      isKeyboardVisible,
+      availablePanelHeight,
+      preventBubbling,
+    ],
   )
 
   return (
@@ -874,13 +1021,19 @@ function Panel({
         focusZoneSettings={focusZoneSettings}
         height={height}
         width={width}
-        anchorId={id}
+        anchorId={anchorId}
         variant={usingFullScreenOnNarrow ? {regular: 'anchored', narrow: 'fullscreen'} : undefined}
         pinPosition={!height}
         className={classes.Overlay}
         displayCloseButton={showXCloseIcon}
         closeButtonProps={closeButtonProps}
         displayInViewport={displayInViewport}
+        // Modal variant is positioned manually so native CSS anchor positioning must not be used
+        // Other cssAnchorPositioningSettings (e.g. fallbackStrategy) may be passed in and are forwarded here
+        cssAnchorPositioningSettings={{
+          ...cssAnchorPositioningSettings,
+          disable: variant === 'modal' || cssAnchorPositioningSettings?.disable,
+        }}
       >
         <div className={classes.Wrapper} data-variant={variant} data-component="SelectPanel">
           <div className={classes.Header} data-variant={currentResponsiveVariant} data-component="SelectPanel.Header">
@@ -1053,5 +1206,19 @@ export const SelectPanel = Object.assign(Panel, {
   __SLOT__: Symbol('SelectPanel'),
   SecondaryActionButton: SecondaryButton,
   SecondaryActionLink: SecondaryLink,
-  Message: SelectPanelMessage,
+  Root: SelectPanelRoot,
+  Trigger: SelectPanelTrigger,
+  Overlay: SelectPanelOverlay,
+  Content: SelectPanelContent,
+  Header: SelectPanelHeader,
+  Title: SelectPanelTitle,
+  Description: SelectPanelDescription,
+  SearchInput: SelectPanelSearchInput,
+  List: SelectPanelList,
+  Item: SelectPanelItem,
+  Group: SelectPanelGroup,
+  Footer: SelectPanelFooter,
+  CloseButton: SelectPanelCloseButton,
+  Loading: SelectPanelLoading,
+  Message: ComposableSelectPanelMessage,
 })

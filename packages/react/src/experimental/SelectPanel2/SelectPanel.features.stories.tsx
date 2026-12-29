@@ -1,19 +1,26 @@
+import preview from '../../../.storybook/preview'
 import React from 'react'
 import {SelectPanel} from './SelectPanel'
-import {ActionList, Avatar, Button, Link, SegmentedControl, ToggleSwitch, useResponsiveValue} from '../../index'
+import {ActionList} from '../../ActionList'
+import Avatar from '../../Avatar'
+import {Button} from '../../Button'
+import Link from '../../Link'
+import {SegmentedControl} from '../../SegmentedControl'
+import ToggleSwitch from '../../ToggleSwitch'
+import {useResponsiveValue} from '../../hooks/useResponsiveValue'
 import {TagIcon, GearIcon, ArrowBothIcon} from '@primer/octicons-react'
 import data from './mock-story-data'
 import sharedClasses from './SelectPanel2.stories.module.css'
 import classes from './SelectPanel.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/SelectPanel/Features',
   component: SelectPanel,
-}
+})
 
 const getCircle = (color: string) => <div className={sharedClasses.Circle} style={{backgroundColor: `#${color}`}} />
 
-export const InstantSelectionVariant = () => {
+export const InstantSelectionVariant = meta.story(() => {
   const [selectedTag, setSelectedTag] = React.useState<string>()
 
   const onSubmit = () => {
@@ -43,11 +50,11 @@ export const InstantSelectionVariant = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const SingleSelection = () => <h1>TODO</h1>
+export const SingleSelection = meta.story(() => <h1>TODO</h1>)
 
-export const WithWarning = () => {
+export const WithWarning = meta.story(() => {
   /* Selection */
 
   const initialAssigneeIds = data.issue.assigneeIds // mock initial state
@@ -154,9 +161,9 @@ export const WithWarning = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const WithErrors = () => {
+export const WithErrors = meta.story(() => {
   const [searchBroken, setSearchBroken] = React.useState(true)
   const [issuesBroken, setIssuesBroken] = React.useState(true)
 
@@ -305,9 +312,9 @@ export const WithErrors = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const ExternalAnchor = () => {
+export const ExternalAnchor = meta.story(() => {
   const initialSelectedLabels = data.issue.labelIds // mock initial state: has selected labels
   const [selectedLabelIds, setSelectedLabelIds] = React.useState<string[]>(initialSelectedLabels)
 
@@ -389,9 +396,9 @@ export const ExternalAnchor = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const AsModal = () => {
+export const AsModal = meta.story(() => {
   const initialSelectedLabels = data.issue.labelIds // mock initial state: has selected labels
   const [selectedLabelIds, setSelectedLabelIds] = React.useState<string[]>(initialSelectedLabels)
 
@@ -446,9 +453,9 @@ export const AsModal = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
-export const ResponsiveVariants = () => {
+export const ResponsiveVariants = meta.story(() => {
   /* Selection */
   const initialAssigneeIds = data.issue.assigneeIds // mock initial state
   const [selectedAssigneeIds, setSelectedAssigneeIds] = React.useState<string[]>(initialAssigneeIds)
@@ -541,7 +548,7 @@ export const ResponsiveVariants = () => {
       </SelectPanel>
     </>
   )
-}
+})
 
 // pulling this out of story so that the docs look clean
 const useResponsiveControlsForStory = () => {

@@ -1,12 +1,12 @@
-import type {StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Heading from './Heading'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Heading/Features',
-}
+})
 
-export const Small: StoryFn<typeof Heading> = () => <Heading variant="small">Small heading</Heading>
+export const Small = meta.story(() => <Heading variant="small">Small heading</Heading>)
 
-export const Medium: StoryFn<typeof Heading> = () => <Heading variant="medium">Medium heading</Heading>
+export const Medium = meta.story(() => <Heading variant="medium">Medium heading</Heading>)
 
-export const Large: StoryFn<typeof Heading> = () => <Heading variant="large">Large heading</Heading>
+export const Large = meta.story(() => <Heading variant="large">Large heading</Heading>)

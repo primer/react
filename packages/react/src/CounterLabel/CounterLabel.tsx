@@ -7,9 +7,15 @@ import classes from './CounterLabel.module.css'
 
 export type CounterLabelProps = React.PropsWithChildren<
   HTMLAttributes<HTMLSpanElement> & {
-    /** @deprecated use variant instead */
+    /**
+     * Use `variant` instead.
+     *
+     * @deprecated use variant instead
+     */
     scheme?: 'primary' | 'secondary'
+    /** Pass in 'primary' for a darker background and inverse text, or 'secondary' for a lighter background and primary text. Omitting the variant prop renders the default counter scheme */
     variant?: 'primary' | 'secondary'
+    /** Class name(s) for custom styling. */
     className?: string
     'data-component'?: string
   }

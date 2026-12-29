@@ -1,6 +1,6 @@
 import {SortAscIcon, SortDescIcon} from '@primer/octicons-react'
 import {clsx} from 'clsx'
-import React, {type JSX} from 'react'
+import React, {type JSX, useContext} from 'react'
 import Text from '../Text'
 import VisuallyHidden from '../_VisuallyHidden'
 import type {Column, CellAlignment} from './column'
@@ -10,6 +10,8 @@ import {useTableLayout} from './useTable'
 import {SkeletonText} from '../SkeletonText'
 import {ScrollableRegion} from '../ScrollableRegion'
 import {Button} from '../internal/components/ButtonReset'
+import Checkbox from '../Checkbox'
+import {TableGroupContext} from './TableGroupContext'
 import classes from './Table.module.css'
 import type {PolymorphicProps} from '../utils/modern-polymorphic'
 
@@ -36,6 +38,8 @@ export type TableProps = React.ComponentPropsWithoutRef<'table'> & {
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 }
@@ -44,7 +48,8 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(function Table(
   {'aria-labelledby': labelledby, cellPadding = 'normal', className, gridTemplateColumns, ...rest},
   ref,
 ) {
-  return (
+  const inheritedGroup = useContext(TableGroupContext)
+  const table = (
     // TODO update type to be non-optional in next major release
     // @ts-expect-error this type should be required in the next major version
     <ScrollableRegion
@@ -63,6 +68,8 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(function Table(
       />
     </ScrollableRegion>
   )
+
+  return inheritedGroup ? <TableGroupContext.Provider value={undefined}>{table}</TableGroupContext.Provider> : table
 })
 
 // ----------------------------------------------------------------------------
@@ -71,11 +78,16 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(function Table(
 
 export type TableHeadProps = React.ComponentPropsWithoutRef<'thead'>
 
-function TableHead({children}: TableHeadProps) {
+function TableHead({children, className, ...rest}: TableHeadProps) {
   return (
     // We need to explicitly pass this role because some ATs and browsers drop table semantics
     // when we use `display: contents` or `display: grid` in the table
-    <thead className={clsx('TableHead', classes.TableHead)} role="rowgroup" data-component="Table.Head">
+    <thead
+      {...rest}
+      className={clsx('TableHead', classes.TableHead, className)}
+      role="rowgroup"
+      data-component="Table.Head"
+    >
       {children}
     </thead>
   )
@@ -87,11 +99,16 @@ function TableHead({children}: TableHeadProps) {
 
 export type TableBodyProps = React.ComponentPropsWithoutRef<'tbody'>
 
-function TableBody({children}: TableBodyProps) {
+function TableBody({children, className, ...rest}: TableBodyProps) {
   return (
     // We need to explicitly pass this role because some ATs and browsers drop table semantics
     // when we use `display: contents` or `display: grid` in the table
-    <tbody className={clsx('TableBody', classes.TableBody)} role="rowgroup" data-component="Table.Body">
+    <tbody
+      {...rest}
+      className={clsx('TableBody', classes.TableBody, className)}
+      role="rowgroup"
+      data-component="Table.Body"
+    >
       {children}
     </tbody>
   )
@@ -108,12 +125,12 @@ export type TableHeaderProps = Omit<React.ComponentPropsWithoutRef<'th'>, 'align
   align?: CellAlignment
 }
 
-function TableHeader({align, children, ...rest}: TableHeaderProps) {
+function TableHeader({align, className, children, ...rest}: TableHeaderProps) {
   return (
     <th
       data-component="Table.Header"
       {...rest}
-      className={clsx('TableHeader', classes.TableHeader)}
+      className={clsx('TableHeader', className, classes.TableHeader)}
       role="columnheader"
       scope="col"
       data-cell-align={align}
@@ -138,6 +155,7 @@ type TableSortHeaderProps = TableHeaderProps & {
 
 function TableSortHeader({align, children, direction, onToggleSort, ...rest}: TableSortHeaderProps) {
   const ariaSort = direction === 'DESC' ? 'descending' : direction === 'ASC' ? 'ascending' : undefined
+  const sortAction = direction === SortDirection.ASC ? 'Sort descending' : 'Sort ascending'
 
   return (
     <TableHeader {...rest} aria-sort={ariaSort} align={align} data-component="Table.SortHeader">
@@ -145,6 +163,7 @@ function TableSortHeader({align, children, direction, onToggleSort, ...rest}: Ta
         type="button"
         className={clsx('TableSortButton', classes.TableSortButton)}
         data-component="Table.SortHeader.Button"
+        aria-description={sortAction}
         onClick={() => {
           onToggleSort()
         }}
@@ -160,7 +179,6 @@ function TableSortHeader({align, children, direction, onToggleSort, ...rest}: Ta
                 classes['TableSortIcon--ascending'],
               )}
             />
-            {direction === SortDirection.NONE ? <VisuallyHidden>sort ascending</VisuallyHidden> : null}
           </>
         ) : null}
         {direction === SortDirection.DESC ? (
@@ -179,14 +197,88 @@ function TableSortHeader({align, children, direction, onToggleSort, ...rest}: Ta
 }
 
 // ----------------------------------------------------------------------------
+// TableSelectionHeader
+// ----------------------------------------------------------------------------
+
+export type TableSelectionHeaderProps = Omit<
+  React.ComponentPropsWithoutRef<'th'>,
+  'align' | 'children' | 'onChange'
+> & {
+  /**
+   * Whether all, some, or none of the selectable rows are selected.
+   */
+  selection: 'all' | 'some' | 'none'
+
+  /**
+   * Whether row selection is unavailable.
+   */
+  disabled?: boolean
+
+  /**
+   * Requests toggling selection for all selectable rows.
+   */
+  onToggleSelect?: () => void
+
+  /**
+   * Forwards a ref to the selection checkbox.
+   */
+  checkboxRef?: React.Ref<HTMLInputElement>
+
+  /**
+   * Provides an accessible name for the selection checkbox.
+   *
+   * @default 'Select rows'
+   */
+  'aria-label'?: string
+
+  /**
+   * Describes the select-all scope for the selection checkbox, for example
+   * "Select all 10 rows".
+   */
+  'aria-description'?: string
+}
+
+function TableSelectionHeader({
+  selection,
+  checkboxRef,
+  className,
+  disabled,
+  onToggleSelect,
+  'aria-label': ariaLabel = 'Select rows',
+  'aria-description': ariaDescription,
+  ...rest
+}: TableSelectionHeaderProps) {
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  React.useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(checkboxRef, () => inputRef.current, [])
+
+  return (
+    <TableHeader
+      {...rest}
+      className={clsx(className, classes.TableSelectionHeader)}
+      data-component="Table.SelectionHeader"
+    >
+      <Checkbox
+        ref={inputRef}
+        checked={selection === 'all'}
+        indeterminate={selection === 'some'}
+        disabled={disabled}
+        onChange={() => onToggleSelect?.()}
+        aria-label={ariaLabel}
+        aria-description={ariaDescription}
+      />
+    </TableHeader>
+  )
+}
+
+// ----------------------------------------------------------------------------
 // TableRow
 // ----------------------------------------------------------------------------
 
 export type TableRowProps = React.ComponentPropsWithoutRef<'tr'>
 
-function TableRow({children, ...rest}: TableRowProps) {
+function TableRow({children, className, ...rest}: TableRowProps) {
   return (
-    <tr {...rest} className={clsx('TableRow', classes.TableRow)} role="row" data-component="Table.Row">
+    <tr {...rest} className={clsx('TableRow', classes.TableRow, className)} role="row" data-component="Table.Row">
       {children}
     </tr>
   )
@@ -209,9 +301,12 @@ export type TableCellProps = Omit<React.ComponentPropsWithoutRef<'td'>, 'align'>
   scope?: 'row'
 }
 
-function TableCell({align, className, children, scope, ...rest}: TableCellProps) {
+function TableCell({align, className, children, scope, headers, ...rest}: TableCellProps) {
   const BaseComponent = scope ? 'th' : 'td'
   const role = scope ? 'rowheader' : 'cell'
+
+  const group = useContext(TableGroupContext)
+  const resolvedHeaders = [group?.headerId, headers].filter(Boolean).join(' ') || undefined
 
   return (
     <BaseComponent
@@ -221,9 +316,85 @@ function TableCell({align, className, children, scope, ...rest}: TableCellProps)
       role={role}
       data-cell-align={align}
       data-component="Table.Cell"
+      headers={resolvedHeaders}
     >
       {children}
     </BaseComponent>
+  )
+}
+
+// ----------------------------------------------------------------------------
+// TableRowSelection
+// ----------------------------------------------------------------------------
+
+export type TableRowSelectionProps = Omit<React.ComponentPropsWithoutRef<'td'>, 'align' | 'children' | 'onChange'> & {
+  /**
+   * Whether the row is selected.
+   */
+  selected: boolean
+
+  /**
+   * Whether the row cannot be selected.
+   */
+  disabled?: boolean
+
+  /**
+   * Requests toggling selection for the row.
+   */
+  onToggleSelect?: () => void
+
+  /**
+   * Forwards a ref to the row selection checkbox.
+   */
+  checkboxRef?: React.Ref<HTMLInputElement>
+
+  /**
+   * Names the row checkbox when `aria-labelledby` is not provided.
+   *
+   * @default 'Select row'
+   */
+  'aria-label'?: string
+
+  /**
+   * References the row header or headers that label the checkbox. The
+   * selection action is automatically prepended to the referenced labels.
+   */
+  'aria-labelledby'?: string
+}
+
+function TableRowSelection({
+  selected,
+  checkboxRef,
+  className,
+  disabled,
+  headers,
+  onToggleSelect,
+  'aria-label': ariaLabel = 'Select row',
+  'aria-labelledby': ariaLabelledBy,
+  ...rest
+}: TableRowSelectionProps) {
+  const actionLabelId = React.useId()
+  const group = useContext(TableGroupContext)
+  const resolvedHeaders = [group?.headerId, headers].filter(Boolean).join(' ') || undefined
+
+  return (
+    <td
+      {...rest}
+      className={clsx(className, classes.TableCell, classes.TableRowSelection)}
+      role="cell"
+      headers={resolvedHeaders}
+      data-component="Table.RowSelection"
+    >
+      {ariaLabelledBy ? <VisuallyHidden id={actionLabelId}>Select</VisuallyHidden> : null}
+      <Checkbox
+        ref={checkboxRef}
+        checked={selected}
+        disabled={disabled}
+        onChange={() => onToggleSelect?.()}
+        aria-label={ariaLabelledBy ? undefined : ariaLabel}
+        aria-labelledby={ariaLabelledBy ? `${actionLabelId} ${ariaLabelledBy}` : undefined}
+      />
+    </td>
   )
 }
 
@@ -261,13 +432,15 @@ export type TableTitleProps = React.PropsWithChildren<
   {
     /**
      * Provide an alternate element or component to use as the container for
-     * `TableSubtitle`. This is useful when specifying markup that is more
+     * `TableTitle`. This is useful when specifying markup that is more
      * semantic for your use-case, such as a heading tag.
+     *
+     * @default 'h2'
      */
     as?: keyof JSX.IntrinsicElements | React.ComponentType
 
     /**
-     * Provide a unique id for the table subtitle. This should be used along with
+     * Provide a unique id for the table title. This should be used along with
      * `aria-labelledby` on `DataTable`
      */
     id: string
@@ -276,12 +449,18 @@ export type TableTitleProps = React.PropsWithChildren<
 >
 
 const TableTitle = React.forwardRef<HTMLElement, TableTitleProps>(function TableTitle(
-  {as: Component = 'h2', children, id},
+  {as: Component = 'h2', children, className, id, ...rest},
   ref,
 ) {
   const BaseComponent = Component as React.ElementType
   return (
-    <BaseComponent className={clsx('TableTitle', classes.TableTitle)} id={id} ref={ref} data-component="Table.Title">
+    <BaseComponent
+      {...rest}
+      className={clsx('TableTitle', classes.TableTitle, className)}
+      id={id}
+      ref={ref}
+      data-component="Table.Title"
+    >
       {children}
     </BaseComponent>
   )
@@ -293,6 +472,8 @@ export type TableSubtitleProps = React.PropsWithChildren<
      * Provide an alternate element or component to use as the container for
      * `TableSubtitle`. This is useful when specifying markup that is more
      * semantic for your use-case
+     *
+     * @default 'div'
      */
     as?: keyof JSX.IntrinsicElements | React.ComponentType
 
@@ -304,9 +485,15 @@ export type TableSubtitleProps = React.PropsWithChildren<
   } & React.HTMLAttributes<HTMLElement>
 >
 
-function TableSubtitle({as: BaseComponent = 'div', children, id}: TableSubtitleProps) {
+function TableSubtitle({as: Component = 'div', children, className, id, ...rest}: TableSubtitleProps) {
+  const BaseComponent = Component as React.ElementType
   return (
-    <BaseComponent className={clsx('TableSubtitle', classes.TableSubtitle)} id={id} data-component="Table.Subtitle">
+    <BaseComponent
+      {...rest}
+      className={clsx('TableSubtitle', classes.TableSubtitle, className)}
+      id={id}
+      data-component="Table.Subtitle"
+    >
       {children}
     </BaseComponent>
   )
@@ -335,6 +522,8 @@ export type TableSkeletonProps<Data extends UniqueRow> = React.ComponentPropsWit
   /**
    * Specify the amount of space that should be available around the contents of
    * a cell
+   *
+   * @default 'normal'
    */
   cellPadding?: 'condensed' | 'normal' | 'spacious'
 
@@ -347,6 +536,8 @@ export type TableSkeletonProps<Data extends UniqueRow> = React.ComponentPropsWit
   /**
    * Optionally specify the number of rows which should be included in the
    * skeleton state of the component
+   *
+   * @default 10
    */
   rows?: number
 }
@@ -404,7 +595,9 @@ export {
   TableRow,
   TableHeader,
   TableSortHeader,
+  TableSelectionHeader,
   TableCell,
+  TableRowSelection,
   TableCellPlaceholder,
   TableSkeleton,
 }

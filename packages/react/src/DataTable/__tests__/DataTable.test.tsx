@@ -1,13 +1,15 @@
+import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
-import userEvent from '@testing-library/user-event'
-import {render, screen, getByRole, queryByRole, queryAllByRole, renderHook} from '@testing-library/react'
+import {act, render, renderHook} from '@testing-library/react'
+import {hydrateRoot, type Root} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
 import {DataTable, Table} from '../../DataTable'
 import type {Column} from '../column'
 import {createColumnHelper} from '../column'
 import {getGridTemplateFromColumns, useTable} from '../useTable'
 
 describe('DataTable', () => {
-  it('should render a semantic <table> through `data` and `columns`', () => {
+  it('should render a semantic <table> through `data` and `columns`', async () => {
     const columnHelper = createColumnHelper<{id: number; name: string}>()
     const columns = [
       columnHelper.column({
@@ -32,19 +34,19 @@ describe('DataTable', () => {
     render(<DataTable data={data} columns={columns} />)
 
     // <table>
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    await expect.element(page.getByRole('table')).toBeInTheDocument()
 
     // <th>
-    expect(screen.getAllByRole('columnheader')).toHaveLength(1)
-    expect(screen.getByRole('columnheader', {name: 'Name'})).toBeInTheDocument()
+    expect(page.getByRole('columnheader').elements()).toHaveLength(1)
+    await expect.element(page.getByRole('columnheader', {name: 'Name'})).toBeInTheDocument()
 
     // <tr>
-    expect(screen.getAllByRole('row').length).toBe(4)
+    expect(page.getByRole('row').elements().length).toBe(4)
     // <td>
-    expect(screen.getAllByRole('cell').length).toBe(3)
+    expect(page.getByRole('cell').elements().length).toBe(3)
   })
 
-  it('should support custom cell rendering with `renderCell`', () => {
+  it('should support custom cell rendering with `renderCell`', async () => {
     const data = [
       {
         id: 1,
@@ -81,11 +83,11 @@ describe('DataTable', () => {
     )
 
     for (const row of data) {
-      expect(screen.getByRole('cell', {name: row.name.value})).toBeInTheDocument()
+      await expect.element(page.getByRole('cell', {name: row.name.value})).toBeInTheDocument()
     }
   })
 
-  it('should support custom labeling through `aria-labelledby`', () => {
+  it('should support custom labeling through `aria-labelledby`', async () => {
     const columnHelper = createColumnHelper<{id: number; name: string}>()
     const columns = [
       columnHelper.column({
@@ -113,10 +115,10 @@ describe('DataTable', () => {
         <DataTable data={data} columns={columns} aria-labelledby="custom-title" />
       </>,
     )
-    expect(screen.getByRole('table', {name: 'custom-title'})).toBeInTheDocument()
+    await expect.element(page.getByRole('table', {name: 'custom-title'})).toBeInTheDocument()
   })
 
-  it('should support custom labeling through `aria-labelledby` and `Table.Title`', () => {
+  it('should support custom labeling through `aria-labelledby` and `Table.Title`', async () => {
     const columnHelper = createColumnHelper<{id: number; name: string}>()
     const columns = [
       columnHelper.column({
@@ -146,10 +148,10 @@ describe('DataTable', () => {
         <DataTable data={data} columns={columns} aria-labelledby="custom-title" />
       </Table.Container>,
     )
-    expect(screen.getByRole('table', {name: 'custom-title'})).toBeInTheDocument()
+    await expect.element(page.getByRole('table', {name: 'custom-title'})).toBeInTheDocument()
   })
 
-  it('should support custom descriptions through `aria-describedby`', () => {
+  it('should support custom descriptions through `aria-describedby`', async () => {
     const columnHelper = createColumnHelper<{id: number; name: string}>()
     const columns = [
       columnHelper.column({
@@ -177,10 +179,11 @@ describe('DataTable', () => {
         <DataTable data={data} columns={columns} aria-describedby="custom-description" />
       </>,
     )
-    expect(screen.getByRole('table', {description: 'custom-description'})).toBeInTheDocument()
+    await expect.element(page.getByRole('table')).toBeInTheDocument()
+    await expect.element(page.getByRole('table')).toHaveAccessibleDescription('custom-description')
   })
 
-  it('should support custom descriptions through `aria-describedby` and `Table.Subtitle`', () => {
+  it('should support custom descriptions through `aria-describedby` and `Table.Subtitle`', async () => {
     const columnHelper = createColumnHelper<{id: number; name: string}>()
     const columns = [
       columnHelper.column({
@@ -210,10 +213,11 @@ describe('DataTable', () => {
         <DataTable data={data} columns={columns} aria-describedby="custom-description" />
       </Table.Container>,
     )
-    expect(screen.getByRole('table', {description: 'custom-description'})).toBeInTheDocument()
+    await expect.element(page.getByRole('table')).toBeInTheDocument()
+    await expect.element(page.getByRole('table')).toHaveAccessibleDescription('custom-description')
   })
 
-  it('should support customizing the `cellPadding` of cells', () => {
+  it('should support customizing the `cellPadding` of cells', async () => {
     const columnHelper = createColumnHelper<{id: number; name: string}>()
     const columns = [
       columnHelper.column({
@@ -237,16 +241,16 @@ describe('DataTable', () => {
     ]
     const {rerender} = render(<DataTable data={data} columns={columns} />)
 
-    expect(screen.getByRole('table')).toHaveAttribute('data-cell-padding', 'normal')
+    await expect.element(page.getByRole('table')).toHaveAttribute('data-cell-padding', 'normal')
 
     rerender(<DataTable data={data} columns={columns} cellPadding="condensed" />)
-    expect(screen.getByRole('table')).toHaveAttribute('data-cell-padding', 'condensed')
+    await expect.element(page.getByRole('table')).toHaveAttribute('data-cell-padding', 'condensed')
 
     rerender(<DataTable data={data} columns={columns} cellPadding="spacious" />)
-    expect(screen.getByRole('table')).toHaveAttribute('data-cell-padding', 'spacious')
+    await expect.element(page.getByRole('table')).toHaveAttribute('data-cell-padding', 'spacious')
   })
 
-  it('should support specifying a rowHeader through `rowHeader` in `columns`', () => {
+  it('should support specifying a rowHeader through `rowHeader` in `columns`', async () => {
     const columnHelper = createColumnHelper<{id: number; name: string}>()
     const columns = [
       columnHelper.column({
@@ -271,13 +275,37 @@ describe('DataTable', () => {
     ]
     render(<DataTable data={data} columns={columns} />)
     for (const row of data) {
-      expect(screen.getByRole('rowheader', {name: row.name})).toBeInTheDocument()
+      await expect.element(page.getByRole('rowheader', {name: row.name})).toBeInTheDocument()
     }
+  })
+
+  it('should rely on native scope associations for ungrouped cells', async () => {
+    const columns: Array<Column<{id: number; name: string; visibility: string}>> = [
+      {
+        header: 'Name',
+        field: 'name',
+        rowHeader: true,
+      },
+      {
+        header: 'Visibility',
+        field: 'visibility',
+      },
+    ]
+    render(<DataTable data={[{id: 1, name: 'one', visibility: 'public'}]} columns={columns} />)
+
+    const columnHeaders = page.getByRole('columnheader').elements()
+    const rowHeader = page.getByRole('rowheader', {name: 'one'})
+
+    await expect.element(columnHeaders[0]).not.toHaveAttribute('id')
+    await expect.element(columnHeaders[1]).not.toHaveAttribute('id')
+    await expect.element(rowHeader).not.toHaveAttribute('id')
+    await expect.element(rowHeader).not.toHaveAttribute('headers')
+    await expect.element(page.getByRole('cell', {name: 'public'})).not.toHaveAttribute('headers')
   })
 
   describe('sorting', () => {
     describe('initial state', () => {
-      it('should set the default sort state of a sortable table', () => {
+      it('should set the default sort state of a sortable table', async () => {
         render(
           <DataTable
             data={[
@@ -306,24 +334,19 @@ describe('DataTable', () => {
           />,
         )
 
-        const header = screen.getByRole('columnheader', {
+        const header = page.getByRole('columnheader', {
           name: 'Value',
         })
-        expect(header).toHaveAttribute('aria-sort', 'ascending')
+        await expect.element(header).toHaveAttribute('aria-sort', 'ascending')
 
-        const rows = screen
-          .getAllByRole('row')
-          .filter(row => {
-            return queryByRole(row, 'cell')
-          })
-          .map(row => {
-            const cell = getByRole(row, 'cell')
-            return cell.textContent
-          })
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
         expect(rows).toEqual(['1', '2', '3'])
       })
 
-      it('should set the default sort state if `initialSortColumn` is provided', () => {
+      it('should set the default sort state if `initialSortColumn` is provided', async () => {
         render(
           <DataTable
             data={[
@@ -358,13 +381,13 @@ describe('DataTable', () => {
           />,
         )
 
-        const header = screen.getByRole('columnheader', {
+        const header = page.getByRole('columnheader', {
           name: 'Field One',
         })
-        expect(header).toHaveAttribute('aria-sort', 'ascending')
+        await expect.element(header).toHaveAttribute('aria-sort', 'ascending')
       })
 
-      it('should not set a default sort state if `initialSortColumn` is provided but no columns are sortable', () => {
+      it('should not set a default sort state if `initialSortColumn` is provided but no columns are sortable', async () => {
         const spy = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
 
         render(
@@ -400,16 +423,16 @@ describe('DataTable', () => {
           />,
         )
 
-        const headers = screen.getAllByRole('columnheader')
+        const headers = page.getByRole('columnheader').elements()
         for (const header of headers) {
-          expect(header).not.toHaveAttribute('aria-sort')
+          await expect.element(header).not.toHaveAttribute('aria-sort')
         }
 
         expect(spy).toHaveBeenCalled()
         spy.mockRestore()
       })
 
-      it('should not set a default sort state if `initialSortColumn` is provided but does not correspond to a column', () => {
+      it('should not set a default sort state if `initialSortColumn` is provided but does not correspond to a column', async () => {
         const spy = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
         render(
           <DataTable
@@ -444,16 +467,16 @@ describe('DataTable', () => {
           />,
         )
 
-        const headers = screen.getAllByRole('columnheader')
+        const headers = page.getByRole('columnheader').elements()
         for (const header of headers) {
-          expect(header).not.toHaveAttribute('aria-sort')
+          await expect.element(header).not.toHaveAttribute('aria-sort')
         }
 
         expect(spy).toHaveBeenCalled()
         spy.mockRestore()
       })
 
-      it('should set the default sort state of the first sortable column if only `initialSortDirection` is provided', () => {
+      it('should set the default sort state of the first sortable column if only `initialSortDirection` is provided', async () => {
         render(
           <DataTable
             data={[
@@ -488,26 +511,433 @@ describe('DataTable', () => {
           />,
         )
 
-        const header = screen.getByRole('columnheader', {
+        const header = page.getByRole('columnheader', {
           name: 'Field Two',
         })
-        expect(header).toHaveAttribute('aria-sort', 'ascending')
+        await expect.element(header).toHaveAttribute('aria-sort', 'ascending')
 
-        const body = screen.getByRole('table').querySelector('tbody') as HTMLTableSectionElement
-        const rows = queryAllByRole(body, 'row').map(row => {
-          const cells = queryAllByRole(row, 'cell').map(cell => {
-            return cell.textContent
+        const body = page.getByRole('rowgroup').last()
+        const rows = body
+          .getByRole('row')
+          .all()
+          .map(row => {
+            const cells = row
+              .getByRole('cell')
+              .elements()
+              .map(cell => {
+                return cell.textContent
+              })
+            return cells
           })
-          return cells
-        })
         expect(rows).toEqual([
-          ['a', 'c'],
-          ['b', 'b'],
           ['c', 'a'],
+          ['b', 'b'],
+          ['a', 'c'],
         ])
       })
 
-      it('should not set a default sort state if `initialSortDirection` is provided but no columns are sortable', () => {
+      it('should sort the rows on the first render using `initialSortColumn`', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                value: 3,
+              },
+              {
+                id: 2,
+                value: 1,
+              },
+              {
+                id: 3,
+                value: 2,
+              },
+            ]}
+            columns={[
+              {
+                header: 'Value',
+                field: 'value',
+                sortBy: true,
+              },
+            ]}
+            initialSortColumn="value"
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['1', '2', '3'])
+      })
+
+      it('should sort the rows on the first render when `initialSortColumn` is the field of a column with an id', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                value: 3,
+              },
+              {
+                id: 2,
+                value: 1,
+              },
+              {
+                id: 3,
+                value: 2,
+              },
+            ]}
+            columns={[
+              {
+                id: 'val',
+                header: 'Value',
+                field: 'value',
+                sortBy: true,
+              },
+            ]}
+            initialSortColumn="value"
+          />,
+        )
+
+        const header = page.getByRole('columnheader', {
+          name: 'Value',
+        })
+        await expect.element(header).toHaveAttribute('aria-sort', 'ascending')
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['1', '2', '3'])
+      })
+
+      it('should sort the rows on the first render using `initialSortDirection` and the column strategy', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                value: 'z2',
+              },
+              {
+                id: 2,
+                value: 'z11',
+              },
+              {
+                id: 3,
+                value: 'z3',
+              },
+            ]}
+            columns={[
+              {
+                header: 'Value',
+                field: 'value',
+                sortBy: 'alphanumeric',
+              },
+            ]}
+            initialSortColumn="value"
+            initialSortDirection="DESC"
+          />,
+        )
+
+        const header = page.getByRole('columnheader', {
+          name: 'Value',
+        })
+        await expect.element(header).toHaveAttribute('aria-sort', 'descending')
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['z11', 'z3', 'z2'])
+      })
+
+      it('should keep the given row order when `externalSorting` is set', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                value: 3,
+              },
+              {
+                id: 2,
+                value: 1,
+              },
+              {
+                id: 3,
+                value: 2,
+              },
+            ]}
+            columns={[
+              {
+                header: 'Value',
+                field: 'value',
+                sortBy: true,
+              },
+            ]}
+            initialSortColumn="value"
+            externalSorting
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['3', '1', '2'])
+      })
+
+      it('should keep the order of rows with equal values on the first render', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                name: 'repo',
+                owner: 'first',
+              },
+              {
+                id: 2,
+                name: 'repo',
+                owner: 'second',
+              },
+              {
+                id: 3,
+                name: 'repo',
+                owner: 'third',
+              },
+            ]}
+            columns={[
+              {
+                header: 'Name',
+                field: 'name',
+                sortBy: 'alphanumeric',
+              },
+              {
+                header: 'Owner',
+                field: 'owner',
+              },
+            ]}
+            initialSortColumn="name"
+          />,
+        )
+
+        const owners = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+          .filter(text => text !== 'repo')
+        expect(owners).toEqual(['first', 'second', 'third'])
+      })
+
+      it('should prefer the column whose id matches `initialSortColumn` over a column with that field', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                name: 'a',
+                other: 'c',
+              },
+              {
+                id: 2,
+                name: 'b',
+                other: 'a',
+              },
+              {
+                id: 3,
+                name: 'c',
+                other: 'b',
+              },
+            ]}
+            columns={[
+              {
+                id: 'alias',
+                header: 'Alias',
+                field: 'name',
+                sortBy: true,
+              },
+              {
+                id: 'name',
+                header: 'Name',
+                field: 'other',
+                sortBy: true,
+              },
+            ]}
+            initialSortColumn="name"
+          />,
+        )
+
+        await expect.element(page.getByRole('columnheader', {name: 'Name'})).toHaveAttribute('aria-sort', 'ascending')
+        await expect.element(page.getByRole('columnheader', {name: 'Alias'})).not.toHaveAttribute('aria-sort')
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['b', 'a', 'c', 'b', 'a', 'c'])
+      })
+
+      it('should sort the rows on the first render with a custom sort function on a column without a field', async () => {
+        render(
+          <DataTable
+            data={[
+              {
+                id: 1,
+                value: 2,
+              },
+              {
+                id: 2,
+                value: 3,
+              },
+              {
+                id: 3,
+                value: 1,
+              },
+            ]}
+            columns={[
+              {
+                id: 'custom',
+                header: 'Value',
+                renderCell: row => row.value,
+                sortBy: (a, b) => a.value - b.value,
+              },
+            ]}
+            initialSortColumn="custom"
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['1', '2', '3'])
+      })
+
+      it('should sort rows with a missing nested value last on the first render', async () => {
+        type Repository = {
+          id: number
+          owner?: {
+            login: string
+          }
+        }
+        const columns: Array<Column<Repository>> = [
+          {
+            header: 'Owner',
+            field: 'owner.login',
+            renderCell: row => row.owner?.login ?? 'none',
+            sortBy: 'alphanumeric',
+          },
+        ]
+
+        render(
+          <DataTable
+            data={[{id: 1, owner: {login: 'zed'}}, {id: 2}, {id: 3, owner: {login: 'amy'}}]}
+            columns={columns}
+            initialSortColumn="owner.login"
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['amy', 'zed', 'none'])
+      })
+
+      it('should sort the rows on the first render by a numeric field', async () => {
+        type Pair = {
+          id: number
+          0: string
+        }
+        const columns: Array<Column<Pair>> = [
+          {
+            id: 'first',
+            header: 'First',
+            field: 0,
+            renderCell: row => row[0],
+            sortBy: 'alphanumeric',
+          },
+        ]
+
+        render(
+          <DataTable
+            data={[
+              {id: 1, 0: 'b'},
+              {id: 2, 0: 'c'},
+              {id: 3, 0: 'a'},
+            ]}
+            columns={columns}
+            initialSortColumn="first"
+          />,
+        )
+
+        const rows = page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
+        expect(rows).toEqual(['a', 'b', 'c'])
+      })
+
+      it('should hydrate server markup when the server collates text differently than the browser', async () => {
+        const table = (
+          <DataTable
+            data={[
+              {id: 1, name: 'b'},
+              {id: 2, name: 'c'},
+              {id: 3, name: 'a'},
+            ]}
+            columns={[
+              {
+                header: 'Name',
+                field: 'name',
+                sortBy: 'alphanumeric',
+              },
+            ]}
+            initialSortColumn="name"
+          />
+        )
+
+        // Node and the browser can ship different ICU data, so the server may
+        // order the same text the other way round
+        const localeCompare = String.prototype.localeCompare
+        const localeCompareSpy = vi.spyOn(String.prototype, 'localeCompare').mockImplementation(function (
+          this: string,
+          that: string,
+        ) {
+          return localeCompare.call(that, this)
+        })
+        const container = document.createElement('div')
+        try {
+          container.innerHTML = renderToString(table)
+        } finally {
+          localeCompareSpy.mockRestore()
+        }
+        document.body.appendChild(container)
+
+        const recoverableErrors: unknown[] = []
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        let root: Root | undefined
+        try {
+          await act(async () => {
+            root = hydrateRoot(container, table, {
+              onRecoverableError: error => recoverableErrors.push(error),
+            })
+          })
+
+          expect(recoverableErrors).toEqual([])
+          expect(consoleErrorSpy).not.toHaveBeenCalled()
+          expect(Array.from(container.querySelectorAll('tbody td'), cell => cell.textContent)).toEqual(['a', 'b', 'c'])
+        } finally {
+          consoleErrorSpy.mockRestore()
+          await act(async () => root?.unmount())
+          container.remove()
+        }
+      })
+
+      it('should not set a default sort state if `initialSortDirection` is provided but no columns are sortable', async () => {
         const spy = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
         render(
           <DataTable
@@ -542,9 +972,9 @@ describe('DataTable', () => {
           />,
         )
 
-        const headers = screen.getAllByRole('columnheader')
+        const headers = page.getByRole('columnheader').elements()
         for (const header of headers) {
-          expect(header).not.toHaveAttribute('aria-sort')
+          await expect.element(header).not.toHaveAttribute('aria-sort')
         }
 
         expect(spy).toHaveBeenCalled()
@@ -553,8 +983,6 @@ describe('DataTable', () => {
     })
 
     it('should sort sparsely populated columns with blank values at the end', async () => {
-      const user = userEvent.setup()
-
       render(
         <DataTable
           data={[
@@ -595,45 +1023,33 @@ describe('DataTable', () => {
         />,
       )
 
-      const header = screen.getByRole('columnheader', {
+      const header = page.getByRole('columnheader', {
         name: 'Value',
       })
-      expect(header).toHaveAttribute('aria-sort', 'ascending')
+      await expect.element(header).toHaveAttribute('aria-sort', 'ascending')
 
       // Change to descending
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
 
-      let rows = screen
-        .getAllByRole('row')
-        .filter(row => {
-          return queryByRole(row, 'cell')
-        })
-        .map(row => {
-          const cell = getByRole(row, 'cell')
-          return cell.textContent
-        })
+      let rows = page
+        .getByRole('cell')
+        .elements()
+        .map(cell => cell.textContent)
 
       expect(rows).toEqual(['3', '2', '1', '0', '', ''])
 
       // Change to ascending
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
 
-      rows = screen
-        .getAllByRole('row')
-        .filter(row => {
-          return queryByRole(row, 'cell')
-        })
-        .map(row => {
-          const cell = getByRole(row, 'cell')
-          return cell.textContent
-        })
+      rows = page
+        .getByRole('cell')
+        .elements()
+        .map(cell => cell.textContent)
 
       expect(rows).toEqual(['0', '1', '2', '3', '', ''])
     })
 
     it('should treat zero as a populated value when sorting numeric columns', async () => {
-      const user = userEvent.setup()
-
       render(
         <DataTable
           data={[
@@ -661,26 +1077,20 @@ describe('DataTable', () => {
       )
 
       function getRowOrder() {
-        return screen
-          .getAllByRole('row')
-          .filter(row => {
-            return queryByRole(row, 'cell')
-          })
-          .map(row => {
-            const cell = getByRole(row, 'cell')
-            return cell.textContent
-          })
+        return page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
       }
 
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
       expect(getRowOrder()).toEqual(['0', '1', '2'])
 
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
       expect(getRowOrder()).toEqual(['2', '1', '0'])
     })
 
     it('should change the sort direction on mouse click', async () => {
-      const user = userEvent.setup()
       render(
         <DataTable
           data={[
@@ -710,30 +1120,66 @@ describe('DataTable', () => {
       )
 
       function getRowOrder() {
-        return screen
-          .getAllByRole('row')
-          .filter(row => {
-            return queryByRole(row, 'cell')
-          })
-          .map(row => {
-            const cell = getByRole(row, 'cell')
-            return cell.textContent
-          })
+        return page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
       }
 
       expect(getRowOrder()).toEqual(['1', '2', '3'])
 
       // Transition from ASC -> DESC order
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
       expect(getRowOrder()).toEqual(['3', '2', '1'])
 
       // Transition from DESC -> ASC order
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
       expect(getRowOrder()).toEqual(['1', '2', '3'])
     })
 
+    it('should keep the sort action in the button description', async () => {
+      render(
+        <DataTable
+          data={[
+            {
+              id: 1,
+              value: 1,
+            },
+          ]}
+          columns={[
+            {
+              header: 'Value',
+              field: 'value',
+              sortBy: true,
+            },
+          ]}
+        />,
+      )
+
+      const header = page.getByRole('columnheader', {name: 'Value'})
+      const sortButton = page.getByRole('button', {name: 'Value'})
+
+      await expect.element(header).toHaveAccessibleName('Value')
+      await expect.element(header).not.toHaveAttribute('aria-sort')
+      await expect.element(sortButton).toHaveAccessibleName('Value')
+      await expect.element(sortButton).toHaveAccessibleDescription('Sort ascending')
+
+      await userEvent.click(sortButton)
+
+      await expect.element(header).toHaveAccessibleName('Value')
+      await expect.element(header).toHaveAttribute('aria-sort', 'ascending')
+      await expect.element(sortButton).toHaveAccessibleName('Value')
+      await expect.element(sortButton).toHaveAccessibleDescription('Sort descending')
+
+      await userEvent.click(sortButton)
+
+      await expect.element(header).toHaveAccessibleName('Value')
+      await expect.element(header).toHaveAttribute('aria-sort', 'descending')
+      await expect.element(sortButton).toHaveAccessibleName('Value')
+      await expect.element(sortButton).toHaveAccessibleDescription('Sort ascending')
+    })
+
     it('should change the sort direction on keyboard Enter or Space', async () => {
-      const user = userEvent.setup()
       render(
         <DataTable
           data={[
@@ -763,52 +1209,46 @@ describe('DataTable', () => {
       )
 
       function getRowOrder() {
-        return screen
-          .getAllByRole('row')
-          .filter(row => {
-            return queryByRole(row, 'cell')
-          })
-          .map(row => {
-            const cell = getByRole(row, 'cell')
-            return cell.textContent
-          })
+        return page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
       }
 
       function getSortHeader() {
-        return screen.getByRole('columnheader', {
+        return page.getByRole('columnheader', {
           name: 'Value',
         })
       }
 
       expect(getRowOrder()).toEqual(['1', '2', '3'])
-      expect(getSortHeader()).toHaveAttribute('aria-sort', 'ascending')
+      await expect.element(getSortHeader()).toHaveAttribute('aria-sort', 'ascending')
 
       // Focus columnheader, it should be the first focusable element
-      await user.tab()
+      await userEvent.tab()
 
       // Transition from ASC -> DESC order
-      await user.keyboard('{Enter}')
+      await userEvent.keyboard('{Enter}')
       expect(getRowOrder()).toEqual(['3', '2', '1'])
-      expect(getSortHeader()).toHaveAttribute('aria-sort', 'descending')
+      await expect.element(getSortHeader()).toHaveAttribute('aria-sort', 'descending')
 
       // Transition from DESC -> ASC order
-      await user.keyboard('{Enter}')
+      await userEvent.keyboard('{Enter}')
       expect(getRowOrder()).toEqual(['1', '2', '3'])
-      expect(getSortHeader()).toHaveAttribute('aria-sort', 'ascending')
+      await expect.element(getSortHeader()).toHaveAttribute('aria-sort', 'ascending')
 
       // Transition from ASC -> DESC order
-      await user.keyboard(' ')
+      await userEvent.keyboard(' ')
       expect(getRowOrder()).toEqual(['3', '2', '1'])
-      expect(getSortHeader()).toHaveAttribute('aria-sort', 'descending')
+      await expect.element(getSortHeader()).toHaveAttribute('aria-sort', 'descending')
 
       // Transition from DESC -> ASC order
-      await user.keyboard(' ')
+      await userEvent.keyboard(' ')
       expect(getRowOrder()).toEqual(['1', '2', '3'])
-      expect(getSortHeader()).toHaveAttribute('aria-sort', 'ascending')
+      await expect.element(getSortHeader()).toHaveAttribute('aria-sort', 'ascending')
     })
 
     it('should reset the sort direction when a new column is selected', async () => {
-      const user = userEvent.setup()
       render(
         <DataTable
           data={[
@@ -845,13 +1285,14 @@ describe('DataTable', () => {
       )
 
       function getRowOrder() {
-        return screen
-          .getAllByRole('row')
+        return page
+          .getByRole('row')
+          .all()
           .filter(row => {
-            return queryAllByRole(row, 'cell').length > 0
+            return row.getByRole('cell').elements().length > 0
           })
           .map(row => {
-            const cells = queryAllByRole(row, 'cell')
+            const cells = row.getByRole('cell').elements()
             return [cells[0].textContent, cells[1].textContent].map(value => {
               return parseInt(value as string, 10)
             })
@@ -859,13 +1300,13 @@ describe('DataTable', () => {
       }
 
       function getSortHeader(name: string) {
-        return screen.getByRole('columnheader', {
+        return page.getByRole('columnheader', {
           name,
         })
       }
 
       // Start in an ASC sort order
-      expect(getSortHeader('Column A')).toHaveAttribute('aria-sort', 'ascending')
+      await expect.element(getSortHeader('Column A')).toHaveAttribute('aria-sort', 'ascending')
       expect(getRowOrder()).toEqual([
         [1, 3],
         [2, 2],
@@ -873,13 +1314,13 @@ describe('DataTable', () => {
       ])
 
       // Transition to a DESC sort order
-      await user.click(screen.getByText('Column A'))
-      expect(getSortHeader('Column A')).toHaveAttribute('aria-sort', 'descending')
+      await userEvent.click(page.getByText('Column A'))
+      await expect.element(getSortHeader('Column A')).toHaveAttribute('aria-sort', 'descending')
 
       // When interacting with Column B, sort order should reset to ASC
-      await user.click(screen.getByText('Column B'))
-      expect(getSortHeader('Column A sort ascending')).not.toHaveAttribute('aria-sort')
-      expect(getSortHeader('Column B')).toHaveAttribute('aria-sort', 'ascending')
+      await userEvent.click(page.getByText('Column B'))
+      await expect.element(getSortHeader('Column A')).not.toHaveAttribute('aria-sort')
+      await expect.element(getSortHeader('Column B')).toHaveAttribute('aria-sort', 'ascending')
       expect(getRowOrder()).toEqual([
         [3, 1],
         [2, 2],
@@ -888,7 +1329,6 @@ describe('DataTable', () => {
     })
 
     it('should support a custom sort function', async () => {
-      const user = userEvent.setup()
       const customSortFn = vi.fn().mockImplementation((a, b) => {
         return a.value - b.value
       })
@@ -898,15 +1338,15 @@ describe('DataTable', () => {
           data={[
             {
               id: 1,
-              value: 1,
-            },
-            {
-              id: 2,
               value: 2,
             },
             {
-              id: 3,
+              id: 2,
               value: 3,
+            },
+            {
+              id: 3,
+              value: 1,
             },
           ]}
           columns={[
@@ -922,24 +1362,20 @@ describe('DataTable', () => {
       )
 
       function getRowOrder() {
-        return screen
-          .getAllByRole('row')
-          .filter(row => {
-            return queryByRole(row, 'cell')
-          })
-          .map(row => {
-            const cell = getByRole(row, 'cell')
-            return cell.textContent
-          })
+        return page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
       }
 
-      await user.click(screen.getByText('Value'))
       expect(customSortFn).toHaveBeenCalled()
+      expect(getRowOrder()).toEqual(['1', '2', '3'])
+
+      await userEvent.click(page.getByText('Value'))
       expect(getRowOrder()).toEqual(['3', '2', '1'])
     })
 
     it('invokes onToggleSort with column id and next direction', async () => {
-      const user = userEvent.setup()
       const handler = vi.fn()
 
       render(
@@ -963,18 +1399,17 @@ describe('DataTable', () => {
       expect(handler).not.toHaveBeenCalled()
 
       // Same column, flips ASC to DESC
-      await user.click(screen.getByText('First'))
+      await userEvent.click(page.getByText('First'))
       expect(handler).toHaveBeenLastCalledWith('first', 'DESC')
 
       // Different column, resets to ASC on that column
-      await user.click(screen.getByText('Second'))
+      await userEvent.click(page.getByText('Second'))
       expect(handler).toHaveBeenLastCalledWith('second', 'ASC')
 
       expect(handler).toHaveBeenCalledTimes(2)
     })
 
     it('should not sort rows when externalSorting is true', async () => {
-      const user = userEvent.setup()
       const handler = vi.fn()
 
       render(
@@ -997,22 +1432,17 @@ describe('DataTable', () => {
       )
 
       function getRowOrder() {
-        return screen
-          .getAllByRole('row')
-          .filter(row => {
-            return queryByRole(row, 'cell')
-          })
-          .map(row => {
-            const cell = getByRole(row, 'cell')
-            return cell.textContent
-          })
+        return page
+          .getByRole('cell')
+          .elements()
+          .map(cell => cell.textContent)
       }
 
       // Initial order should be preserved (no client-side sorting)
       expect(getRowOrder()).toEqual(['3', '1', '2'])
 
       // Click the header to trigger sort
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
 
       // Data order should NOT change (external sorting is enabled)
       expect(getRowOrder()).toEqual(['3', '1', '2'])
@@ -1021,20 +1451,20 @@ describe('DataTable', () => {
       expect(handler).toHaveBeenCalledWith('value', 'ASC')
 
       // The header should still show sort direction
-      const header = screen.getByRole('columnheader', {
+      const header = page.getByRole('columnheader', {
         name: 'Value',
       })
-      expect(header).toHaveAttribute('aria-sort', 'ascending')
+      await expect.element(header).toHaveAttribute('aria-sort', 'ascending')
 
       // Click again
-      await user.click(screen.getByText('Value'))
+      await userEvent.click(page.getByText('Value'))
 
       // Data order should still NOT change
       expect(getRowOrder()).toEqual(['3', '1', '2'])
 
       // onToggleSort should be called with DESC
       expect(handler).toHaveBeenLastCalledWith('value', 'DESC')
-      expect(header).toHaveAttribute('aria-sort', 'descending')
+      await expect.element(header).toHaveAttribute('aria-sort', 'descending')
     })
   })
 
@@ -1194,7 +1624,7 @@ describe('DataTable', () => {
       }
     })
 
-    it('sets a custom property style to define the column grid template', () => {
+    it('sets a custom property style to define the column grid template', async () => {
       const columnHelper = createColumnHelper<{id: number; name: string}>()
       const columns = [
         columnHelper.column({
@@ -1210,7 +1640,7 @@ describe('DataTable', () => {
       ]
       render(<DataTable data={data} columns={columns} />)
 
-      expect(screen.getByRole('table')).toHaveStyle({
+      await expect.element(page.getByRole('table')).toHaveStyle({
         '--grid-template-columns': 'minmax(max-content, 1fr)',
       } as Partial<CSSStyleDeclaration>)
     })
@@ -1232,8 +1662,8 @@ describe('DataTable', () => {
       }),
     )
 
-    expect(result.current.rows[0].id).toBe('abc123')
-    expect(result.current.rows[1].id).toBe('abc12334')
+    expect(result.current.bodies[0].rows[0].id).toBe('abc123')
+    expect(result.current.bodies[0].rows[1].id).toBe('abc12334')
   })
 
   it('uses default row.id when getRowId is not provided', () => {
@@ -1252,7 +1682,7 @@ describe('DataTable', () => {
       }),
     )
 
-    expect(result.current.rows[0].id).toBe('1')
-    expect(result.current.rows[1].id).toBe('2')
+    expect(result.current.bodies[0].rows[0].id).toBe('1')
+    expect(result.current.bodies[0].rows[1].id).toBe('2')
   })
 })

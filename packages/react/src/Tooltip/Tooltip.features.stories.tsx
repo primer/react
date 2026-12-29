@@ -1,17 +1,17 @@
-import type {Meta} from '@storybook/react-vite'
-import {IconButton, Button} from '..'
+import preview from '../../.storybook/preview'
+import {IconButton, Button} from '../Button'
 import Tooltip from './Tooltip'
 import {SearchIcon} from '@primer/octicons-react'
 import classes from './Tooltip.features.stories.module.css'
 
 /* Tooltip v1 */
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/Tooltip/Features',
   component: Tooltip,
-} as Meta
+})
 
-export const AllDirections = () => (
+export const AllDirections = meta.story(() => (
   <div className={classes.AllDirectionsRow}>
     <Tooltip direction="n" aria-label="Supplementary text">
       <Button>North</Button>
@@ -38,12 +38,12 @@ export const AllDirections = () => (
       <Button>Southwest</Button>
     </Tooltip>
   </div>
-)
+))
 
-export const IconButtonTooltip = () => (
+export const IconButtonTooltip = meta.story(() => (
   <div className={classes.PaddedContainer}>
     <Tooltip aria-label="Search">
       <IconButton icon={SearchIcon} aria-label="Search" />
     </Tooltip>
   </div>
-)
+))

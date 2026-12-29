@@ -1,9 +1,12 @@
 'use client'
 
 export {default as theme, type ThemeColorPaths, type ThemeShadowPaths} from './theme'
+export {AriaStatus, AriaAlert} from './live-region'
+export type {AriaStatusProps, AriaAlertProps} from './live-region'
 export {default as BaseStyles} from './BaseStyles'
 export type {BaseStylesProps} from './BaseStyles'
-export {default as ThemeProvider, useTheme, useColorSchemeVar} from './ThemeProvider'
+export {default as ThemeProvider} from './ThemeProvider'
+export {useTheme, useColorSchemeVar} from './useTheme'
 export type {ThemeProviderProps} from './ThemeProvider'
 
 // Layout
@@ -15,6 +18,15 @@ export type {
   PageLayoutContentProps,
   PageLayoutPaneProps,
   PageLayoutFooterProps,
+} from './PageLayout'
+export {usePaneWidth, defaultPaneWidth, DragHandle} from './PageLayout'
+export type {
+  DragHandleProps,
+  UsePaneWidthOptions,
+  UsePaneWidthResult,
+  PaneWidth,
+  PaneWidthValue,
+  CustomWidthOptions,
 } from './PageLayout'
 export {SplitPageLayout} from './SplitPageLayout'
 export type {
@@ -33,7 +45,7 @@ export type {TouchOrMouseEvent} from './hooks/useOnOutsideClick'
 export {useOpenAndCloseFocus} from './hooks/useOpenAndCloseFocus'
 export {useOnEscapePress} from './hooks/useOnEscapePress'
 export {useOverlay} from './hooks/useOverlay'
-export {useConfirm} from './ConfirmationDialog/ConfirmationDialog'
+export {useConfirm} from './ConfirmationDialog/useConfirm'
 export {useFocusTrap} from './hooks/useFocusTrap'
 export type {FocusTrapHookSettings} from './hooks/useFocusTrap'
 export {FocusKeys, useFocusZone} from './hooks/useFocusZone'
@@ -41,6 +53,7 @@ export type {FocusZoneHookSettings} from './hooks/useFocusZone'
 export {useRefObjectAsForwardedRef} from './hooks/useRefObjectAsForwardedRef'
 export {useMergedRefs} from './hooks/useMergedRefs'
 export {useResizeObserver} from './hooks/useResizeObserver'
+export {useScrollAnchor, type UseScrollAnchorSettings} from './hooks/useScrollAnchor'
 export {useResponsiveValue, type ResponsiveValue} from './hooks/useResponsiveValue'
 export {default as useIsomorphicLayoutEffect} from './utils/useIsomorphicLayoutEffect'
 export {useProvidedRefOrCreate} from './hooks/useProvidedRefOrCreate'
@@ -82,8 +95,8 @@ export {default as Avatar} from './Avatar'
 export type {AvatarProps} from './Avatar'
 export {default as AvatarStack} from './AvatarStack'
 export type {AvatarStackProps} from './AvatarStack'
-export {Banner} from './Banner'
-export type {BannerProps} from './Banner'
+export {Banner} from './Banner/BannerRollout'
+export type {BannerProps} from './Banner/BannerRollout'
 
 export {default as BranchName} from './BranchName'
 export type {BranchNameProps} from './BranchName'
@@ -153,6 +166,8 @@ export type {
   SegmentedControlProps,
   SegmentedControlButtonProps,
   SegmentedControlIconButtonProps,
+  SegmentedControlActionProps,
+  SegmentedControlDividerProps,
 } from './SegmentedControl'
 // Currently there is a duplicate Select component at the root of the dir, so need to be explicit about exporting from the src/Select dir
 export {default as Select} from './Select'
@@ -160,6 +175,17 @@ export type {SelectProps} from './Select'
 export {SelectPanel} from './SelectPanel'
 export type {
   SelectPanelProps,
+  SelectPanelRootProps,
+  SelectPanelTriggerProps,
+  SelectPanelSearchInputProps,
+  SelectPanelOverlayProps,
+  SelectPanelOptionProps,
+  SelectPanelOpenChangeReason,
+  SelectPanelValue,
+  SelectPanelDismissReason,
+  SelectPanelCloseButtonProps,
+  ComposableSelectPanelMessageProps,
+  SelectPanelLoadingProps,
   ItemProps as SelectPanelItemProps,
   GroupedListProps as SelectPanelGroupedListProps,
   ItemInput as SelectPanelItemInput,
@@ -194,8 +220,21 @@ export type {
 } from './Timeline'
 export {default as Token, IssueLabelToken} from './Token'
 export type {TokenProps, IssueLabelTokenProps} from './Token'
-export {Tooltip} from './TooltipV2'
-export type {TooltipProps} from './TooltipV2'
+export {Tooltip, TooltipRoot, TooltipTrigger, TooltipPopup} from './TooltipV2'
+export type {
+  TooltipProps,
+  TooltipDirection,
+  TooltipOpenChange,
+  TooltipOpenChangeReason,
+  TooltipOpenChangeHandler,
+  TooltipRootProps,
+  TooltipTriggerProps,
+  TooltipTriggerRenderProps,
+  TooltipTriggerState,
+  TooltipPopupProps,
+  TooltipPopupRenderProps,
+  TooltipPopupState,
+} from './TooltipV2'
 export {default as Truncate} from './Truncate'
 export type {TruncateProps} from './Truncate'
 

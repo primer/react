@@ -1,5 +1,6 @@
 import type React from 'react'
-import type {CheckboxGroup, FormControl} from '../index'
+import type CheckboxGroup from '../CheckboxGroup'
+import type FormControl from '../FormControl'
 import type {ComponentProps} from './types'
 import type {ArgTypes} from '@storybook/react'
 import type {InputType} from 'storybook/internal/csf'
@@ -29,63 +30,54 @@ export type FormControlArgs<TInputProps = unknown> = FormControlParentArgs &
   FormControlLabelArgs &
   FormControlCaptionArgs &
   Partial<FormControlValidationMessageArgs> & // partial because we don't pass use validation for checkbox or radio
-  TInputProps
+  Omit<TInputProps, keyof FormControlValidationMessageArgs>
 
-export const inputWrapperArgTypes: ArgTypes = {
+export const inputWrapperArgTypes: ArgTypes<Record<string, unknown>> = {
   block: {
-    defaultValue: false,
     control: {
       type: 'boolean',
     },
   },
   contrast: {
-    defaultValue: false,
     control: {
       type: 'boolean',
     },
   },
   disabled: {
-    defaultValue: false,
     control: {
       type: 'boolean',
     },
   },
   placeholder: {
-    defaultValue: '',
     control: {
       type: 'text',
     },
   },
   size: {
     name: 'size (input)', // TODO: remove '(input)'
-    defaultValue: 'medium',
     options: ['small', 'medium', 'large'],
     control: {type: 'radio'},
   },
   validationStatus: {
-    defaultValue: undefined,
     options: ['error', 'success', undefined],
     control: {type: 'radio'},
   },
 }
 
-const textInputArgTypesUnsorted: ArgTypes = {
+const textInputArgTypesUnsorted: ArgTypes<Record<string, unknown>> = {
   ...inputWrapperArgTypes,
   loading: {
-    defaultValue: false,
     control: {
       type: 'boolean',
     },
   },
   loaderPosition: {
-    defaultValue: 'auto',
     options: ['auto', 'leading', 'trailing'],
     control: {
       type: 'radio',
     },
   },
   monospace: {
-    defaultValue: false,
     control: {
       type: 'boolean',
     },
@@ -111,9 +103,8 @@ export const getTextInputArgTypes = (category?: string) =>
 
 export const textInputExcludedControlKeys = ['as', 'icon', 'leadingVisual', 'trailingVisual', 'trailingAction']
 
-export const textInputWithTokensArgTypes: ArgTypes = {
+export const textInputWithTokensArgTypes: ArgTypes<Record<string, unknown>> = {
   hideTokenRemoveButtons: {
-    defaultValue: false,
     type: 'boolean',
     table: {
       category: 'TextInputWithTokens props',
@@ -121,14 +112,12 @@ export const textInputWithTokensArgTypes: ArgTypes = {
   },
   maxHeight: {
     type: 'string',
-    defaultValue: 'none',
     description: 'Any valid value for the CSS max-height property',
     table: {
       category: 'TextInputWithTokens props',
     },
   },
   preventTokenWrapping: {
-    defaultValue: false,
     type: 'boolean',
     table: {
       category: 'TextInputWithTokens props',
@@ -136,7 +125,6 @@ export const textInputWithTokensArgTypes: ArgTypes = {
   },
   size: {
     name: 'size (token size)',
-    defaultValue: 'xlarge',
     options: ['small', 'medium', 'large', 'xlarge'],
     control: {
       type: 'radio',
@@ -146,7 +134,6 @@ export const textInputWithTokensArgTypes: ArgTypes = {
     },
   },
   visibleTokenCount: {
-    defaultValue: 999,
     type: 'number',
     table: {
       category: 'TextInputWithTokens props',
@@ -154,7 +141,7 @@ export const textInputWithTokensArgTypes: ArgTypes = {
   },
 }
 
-export const formControlArgs = {
+export const formControlArgs: FormControlArgs = {
   required: false,
   disabled: false,
   labelChildren: 'Label',
@@ -164,7 +151,7 @@ export const formControlArgs = {
   variant: 'error',
 }
 
-export const formControlArgTypes: ArgTypes = {
+export const formControlArgTypes: ArgTypes<Record<string, unknown>> = {
   // FormControl
   required: {
     control: {

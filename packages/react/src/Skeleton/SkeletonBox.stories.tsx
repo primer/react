@@ -1,21 +1,21 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {SkeletonBox} from './SkeletonBox'
 import type {ComponentProps} from '../utils/types'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SkeletonBox>}>().meta({
   title: 'Components/Skeleton/SkeletonBox',
   component: SkeletonBox,
-} as Meta<ComponentProps<typeof SkeletonBox>>
+})
 
-export const Default = () => <SkeletonBox />
+export const Default = meta.story(() => <SkeletonBox />)
 
-export const Playground: StoryFn<ComponentProps<typeof SkeletonBox>> = args => <SkeletonBox {...args} />
-
-Playground.argTypes = {
-  height: {
-    type: 'string',
+export const Playground = meta.story({
+  argTypes: {
+    height: {
+      type: 'string',
+    },
+    width: {
+      type: 'string',
+    },
   },
-  width: {
-    type: 'string',
-  },
-}
+})

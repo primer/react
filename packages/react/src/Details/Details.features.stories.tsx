@@ -1,13 +1,13 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Details from './Details'
 import useDetails from '../hooks/useDetails'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Details/Features',
   component: Details,
-} as Meta<typeof Details>
+})
 
-export const WithCustomSummary: StoryFn<typeof Details> = () => {
+export const WithCustomSummary = meta.story(() => {
   const {getDetailsProps} = useDetails({closeOnOutsideClick: true})
   return (
     <Details {...getDetailsProps()}>
@@ -15,4 +15,4 @@ export const WithCustomSummary: StoryFn<typeof Details> = () => {
       This is some content
     </Details>
   )
-}
+})

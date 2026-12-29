@@ -9,7 +9,13 @@ import classes from './Heading.module.css'
 type HeadingLevels = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
 type StyledHeadingProps = {
+  /**
+   * The heading level to render.
+   *
+   * @default 'h2'
+   */
   as?: HeadingLevels
+  /** Sets the font size of the heading independently of its level. */
   variant?: 'large' | 'medium' | 'small'
 }
 

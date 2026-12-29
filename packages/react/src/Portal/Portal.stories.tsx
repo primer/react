@@ -1,14 +1,14 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {Portal} from './Portal'
 import classes from './Portal.stories.module.css'
 import {clsx} from 'clsx'
 
-export default {
+const meta = preview.meta({
   title: 'Behaviors/Portal',
   component: Portal,
-} as Meta<typeof Portal>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <>
     Root position
     <div className={clsx(classes.PortalContainer, classes.OuterContainer)}>
@@ -21,4 +21,4 @@ export const Default = () => (
       </div>
     </div>
   </>
-)
+))

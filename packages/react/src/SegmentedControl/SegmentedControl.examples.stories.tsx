@@ -1,13 +1,13 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {SegmentedControl} from '.'
 import {EyeIcon, FileCodeIcon, PeopleIcon} from '@primer/octicons-react'
 
-export default {
+const meta = preview.meta({
   title: 'Components/SegmentedControl/Examples',
   component: SegmentedControl,
-} as Meta<typeof SegmentedControl>
+})
 
-export const WithDisabledButtons = () => (
+export const WithDisabledButtons = meta.story(() => (
   <SegmentedControl aria-label="File view">
     <SegmentedControl.Button defaultSelected aria-label={'Preview'} leadingIcon={EyeIcon} disabled>
       Preview
@@ -19,4 +19,4 @@ export const WithDisabledButtons = () => (
       Blame
     </SegmentedControl.Button>
   </SegmentedControl>
-)
+))

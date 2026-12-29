@@ -2,6 +2,30 @@
 
 **ALWAYS reference these instructions first and fallback to search or bash commands only when you encounter unexpected information that does not match the info here.**
 
+## Shared authoring and review rules
+
+Read the applicable files in `.github/instructions/` before authoring or reviewing
+changes. Apply the same rules in both roles. Limit findings to concrete impact
+from introduced or expanded behavior and contracts, not unrelated migration debt.
+
+- Use `component-review.instructions.md` for component contracts and internal module placement.
+- Use `typescript-react.instructions.md` for behavior and regression tests, and `polymorphic-components.instructions.md` for `as` typing.
+- Use `general-coding.instructions.md` for reference checks after renames or status changes.
+- Use `changeset-files.instructions.md` for release notes and `adr.instructions.md` for ADR structure and status changes.
+- For script reviews, use `script-review.instructions.md` to distinguish concrete failures from speculative hardening.
+
+Before pushing, run a review subagent on the complete branch diff against the
+intended base, including uncommitted changes. Give it the same applicable
+instruction files. Address concrete findings before pushing. If review subagents
+are unavailable, report that limitation; do not claim an independent review.
+This step does not authorize a push.
+
+## User feedback on skills
+
+- When a user explicitly corrects guidance from an active skill or requests a conflicting approach, point out the difference and ask whether it is a one-off exception or a lasting change
+- If it is a lasting change, propose a specific update to the relevant skill or reference and obtain permission before editing
+- Do not infer permanent guidance from a single action or exception
+
 ## Repository Organization
 
 The project is the React implementation of GitHub's Primer Design System authored as a monorepo with separate npm workspaces.
@@ -13,7 +37,6 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 - `examples/`: Example applications (nextjs, theming, codesandbox) demonstrating design system usage
 - `packages/react/`: Primary package containing all React components and main development workspace
 - `packages/mcp/`: Model Context Protocol server for AI tools integration
-- `packages/styled-react/`: Legacy styled-components package (being migrated from)
 - `script/`: Repository-wide build and utility scripts
 - `contributor-docs/`: Contributing guidelines, testing docs, and Architecture Decision Records (ADRs)
 
@@ -26,9 +49,15 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 - `npm run build` -- builds all packages. NEVER CANCEL. Takes 90 seconds without turbo cache, ~1 second with cache. Set timeout to 120+ minutes.
 - `npx turbo run build` -- builds all packages including example applications. Takes ~33 seconds.
 
+**Node.js version updates:**
+
+- When updating Node.js, update `.nvmrc` and `.devcontainer/devcontainer.json` together. Also check contributor documentation for any hardcoded Node.js version guidance, such as `contributor-docs/CONTRIBUTING.md`.
+- GitHub Actions workflows use `node-version-file: '.nvmrc'`; only update workflow files if they stop using `.nvmrc`.
+
 **Run tests:**
 
 - `npm test` -- runs unit tests. NEVER CANCEL. Takes 75 seconds. Set timeout to 90+ minutes. Runs 1500+ tests using Vitest in both node and chromium environments.
+- Vitest console enforcement is enabled by default in CI. For local debugging, it is disabled unless you opt in with `VITEST_FAIL_ON_CONSOLE=true npm test`.
 - `npm run type-check` -- runs TypeScript type checking across all packages. Takes 42 seconds. Set timeout to 60+ minutes.
 
 **Development workflow:**
@@ -46,7 +75,7 @@ The primary workspace is `packages/react` which contains the `@primer/react` pac
 **Linting and formatting:**
 
 - `npm run lint` -- lints JavaScript/TypeScript/Markdown. Takes 73 seconds.
-- `npm run lint:fix` -- auto-fixes linting issues where possible
+- `npm run lint:fix` -- auto-fixes linting issues where possible and prunes stale entries from `eslint-suppressions.json`
 - `npm run lint:css` -- lints CSS files using Stylelint. Takes 6 seconds.
 - `npm run lint:css:fix` -- auto-fixes CSS linting issues
 - `npm run format` -- formats code using Prettier
@@ -85,6 +114,7 @@ ComponentName/
 ├── index.ts              // Re-exports
 ├── ComponentName.tsx     // Main component
 ├── ComponentName.stories.tsx  // Storybook stories
+├── ComponentName.features.stories.tsx  // (optional) Storybook feature stories
 ├── ComponentName.test.tsx     // Unit tests
 ├── ComponentName.docs.json    // Documentation metadata
 └── __snapshots__/        // Test snapshots (being migrated to VRT)
@@ -94,7 +124,8 @@ ComponentName/
 
 - `*.module.css` -- CSS Modules for component styling
 - `*.test.tsx` -- Unit tests using Vitest and Testing Library
-- `*.stories.tsx` -- Storybook stories for documentation and testing
+- `[ComponentName].stories.tsx` -- Default Storybook stories for documentation and testing
+- `[ComponentName].features.stories.tsx` -- Storybook feature stories
 - `*.docs.json` -- Component metadata for documentation generation
 
 ## CI/CD and Workflows
@@ -103,7 +134,6 @@ ComponentName/
 
 - `.github/workflows/ci.yml` -- Main CI pipeline (format, lint, test, type-check, build)
 - `.github/workflows/vrt.yml` -- Visual regression testing
-- `.github/workflows/storybook-tests.yml` -- Storybook interaction tests
 
 **The CI will fail if:**
 
@@ -142,11 +172,28 @@ npm run lint:fix        # Auto-fix linting issues
 
 ## Storybook
 
-When working on UI components, always use the `primer-storybook` MCP tools to access Storybook's component and documentation knowledge before answering or taking any action. Reference the `.github/skills/storybook/SKILL.md` file for detailed instructions on using the Storybook MCP effectively and accurately.
+When working on Storybook-backed UI changes, use the official Storybook skills in this order:
+
+1. `/component-docs`: look up existing components, props, and usage examples before editing.
+2. `/write-stories`: write stories for each component created or changed.
+3. `/ui-review`: tell the user how to review visible changes with this skill.
+
+For local Storybook commands and preview-server details, use `.agents/skills/storybook/SKILL.md`.
+
+Storybook's `tools test run` command requires `@storybook/addon-vitest`, which is not configured in this repository. Use the existing unit, accessibility, and visual test workflows instead.
+
+Use `npx --no-install` for local Storybook commands when their packages are installed. Use CFS only when acquiring new packages.
+
+**Story conventions:**
+
+- Each component should have a default stories file colocated with the component (for most components: `packages/react/src/[ComponentName]/[ComponentName].stories.tsx`).
+- The default stories file should use the `Components/[ComponentName]` Storybook title and include `Default` and `Playground` stories when the component supports configurable controls.
+- Put feature-specific stories colocated with the component (for most components: `packages/react/src/[ComponentName]/[ComponentName].features.stories.tsx`) with the `Components/[ComponentName]/Features` Storybook title.
+- Keep examples or scenario-based stories in separate files, such as `[ComponentName].examples.stories.tsx`, when they are distinct from core feature coverage
 
 ## Slots
 
-When building, modifying, or wrapping compound components that use child-component "slots" (anything involving `__SLOT__`, `useSlots`, `isSlot`, or `asSlot`), reference the `.github/skills/slots/SKILL.md` file. It documents when to add slot markers, naming conventions for `Symbol(...)` descriptions, the public slot APIs, and common pitfalls.
+When building, modifying, or wrapping compound components that use child-component "slots" (anything involving `__SLOT__`, `useSlots`, `isSlot`, or `asSlot`), reference the `.agent/skills/slots/SKILL.md` file. It documents when to add slot markers, naming conventions for `Symbol(...)` descriptions, the public slot APIs, and common pitfalls.
 
 ## Known Issues and Workarounds
 
@@ -169,5 +216,5 @@ When building, modifying, or wrapping compound components that use child-compone
 When creating a pull request, you MUST:
 
 1. Use the template in `.github/pull_request_template.md` to structure the PR description. Read the template file, fill in all sections appropriately, and include it in the PR body.
-2. Include a changeset file in the PR if the change affects the published package (bug fix, new feature, breaking change, etc.). Create a `.changeset/<descriptive-name>.md` file with the appropriate semver bump type. Reference the `changesets` skill (`.github/skills/changesets/SKILL.md`) for detailed guidance on file format, choosing the correct bump type, and when a changeset can be skipped.
+2. Include a changeset file in the PR if the change affects the published package (bug fix, new feature, breaking change, etc.). Create a `.changeset/<descriptive-name>.md` file with the appropriate semver bump type. Reference the `changesets` skill (`.agents/skills/changesets/SKILL.md`) for detailed guidance on file format, choosing the correct bump type, and when a changeset can be skipped.
 3. If no changeset is needed (docs-only, test-only, CI/infra changes), add the `skip changeset` label to the pull request to bypass the CI changeset check.

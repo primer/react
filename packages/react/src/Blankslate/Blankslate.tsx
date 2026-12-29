@@ -2,6 +2,7 @@ import {clsx} from 'clsx'
 import {useMemo} from 'react'
 import type React from 'react'
 import {Button} from '../Button'
+import {useFeatureFlag} from '../FeatureFlags'
 import Link from '../Link'
 import {Provider, useBlankslate} from './BlankslateContext'
 import classes from './Blankslate.module.css'
@@ -13,7 +14,7 @@ type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
   border?: boolean
 
   /**
-   * Provide an optional class name to be applied to the container element
+   * Class name(s) for custom styling, applied to the blankslate element
    */
   className?: string
 
@@ -29,16 +30,20 @@ type BlankslateProps = React.HTMLAttributes<HTMLElement> & {
 
   /**
    * Specify the size of this component
+   *
+   * @default 'medium'
    */
   size?: 'small' | 'medium' | 'large'
 }
 
 function Blankslate({border, children, narrow, spacious, className, size = 'medium', ...rest}: BlankslateProps) {
+  const compactDefault = useFeatureFlag('primer_react_blankslate_compact_default')
   const value = useMemo(() => {
     return {
       size,
+      compactDefault,
     }
-  }, [size])
+  }, [size, compactDefault])
 
   return (
     <Provider value={value}>
@@ -49,7 +54,8 @@ function Blankslate({border, children, narrow, spacious, className, size = 'medi
           data-border={border ? '' : undefined}
           data-narrow={narrow ? '' : undefined}
           data-spacious={spacious ? '' : undefined}
-          data-size={size}
+          data-compact-default={compactDefault ? '' : undefined}
+          data-size={compactDefault && size === 'small' ? 'medium' : size}
         >
           {children}
         </div>
@@ -69,6 +75,11 @@ function Visual({children, className, ...rest}: BlankslateVisualProps) {
 }
 
 type BlankslateHeadingProps = React.HTMLAttributes<HTMLElement> & {
+  /**
+   * The heading level to render
+   *
+   * @default 'h2'
+   */
   as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 }
 
@@ -104,19 +115,41 @@ type BlankslatePrimaryActionProps =
     }> &
       React.ComponentPropsWithoutRef<'button'>)
   | React.PropsWithChildren<{
+      /** Destination for the action. If defined, will render as an anchor instead of a button. */
       href: string
     }>
 
-function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps) {
-  const {size} = useBlankslate()
+type BlankslateActionsProps = React.HTMLAttributes<HTMLDivElement>
+
+function Actions({children, className, ...props}: BlankslateActionsProps) {
   return (
-    <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.PrimaryAction">
+    <div {...props} className={clsx(classes.Action, classes.Actions, className)} data-component="Blankslate.Actions">
+      {children}
+    </div>
+  )
+}
+
+type BlankslateDefaultActionProps = BlankslatePrimaryActionProps
+
+function ButtonAction({
+  children,
+  href,
+  variant,
+  componentName,
+  ...props
+}: BlankslatePrimaryActionProps & {
+  variant: 'primary' | 'default'
+  componentName: string
+}) {
+  const {size, compactDefault} = useBlankslate()
+  return (
+    <div className={clsx('Blankslate-Action', classes.Action, classes.ButtonAction)} data-component={componentName}>
       <Button
         {...props}
         as={href ? 'a' : 'button'}
         href={href}
-        variant="primary"
-        size={size === 'small' ? 'small' : undefined}
+        variant={variant}
+        size={!compactDefault && size === 'small' ? 'small' : undefined}
       >
         {children}
       </Button>
@@ -124,11 +157,19 @@ function PrimaryAction({children, href, ...props}: BlankslatePrimaryActionProps)
   )
 }
 
-type BlankslateSecondaryActionProps = React.PropsWithChildren<{
+function PrimaryAction(props: BlankslatePrimaryActionProps) {
+  return <ButtonAction {...props} variant="primary" componentName="Blankslate.PrimaryAction" />
+}
+function DefaultAction(props: BlankslateDefaultActionProps) {
+  return <ButtonAction {...props} variant="default" componentName="Blankslate.DefaultAction" />
+}
+
+type BlankslateLinkProps = React.PropsWithChildren<{
+  /** Destination for the link */
   href: string
 }>
 
-function SecondaryAction({children, href}: BlankslateSecondaryActionProps) {
+function SecondaryAction({children, href}: BlankslateLinkProps) {
   return (
     <div className={clsx('Blankslate-Action', classes.Action)} data-component="Blankslate.SecondaryAction">
       <Link href={href}>{children}</Link>
@@ -136,12 +177,20 @@ function SecondaryAction({children, href}: BlankslateSecondaryActionProps) {
   )
 }
 
-export {Blankslate, Visual, Heading, Description, PrimaryAction, SecondaryAction}
+/**
+ * @deprecated Use BlankslateLinkProps instead.
+ */
+type BlankslateSecondaryActionProps = BlankslateLinkProps
+
+export {Blankslate, Visual, Heading, Description, Actions, PrimaryAction, DefaultAction, SecondaryAction}
 export type {
   BlankslateProps,
   BlankslateVisualProps,
   BlankslateHeadingProps,
   BlankslateDescriptionProps,
+  BlankslateActionsProps,
   BlankslatePrimaryActionProps,
+  BlankslateDefaultActionProps,
+  BlankslateLinkProps,
   BlankslateSecondaryActionProps,
 }

@@ -19,50 +19,165 @@ import navListClasses from './NavList.module.css'
 import {flushSync} from 'react-dom'
 import {useSlots} from '../hooks/useSlots'
 import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
+import HeadingComponent from '../Heading'
+import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
+import type {FCWithSlotMarker} from '../utils/types/Slots'
+import {asSlot} from '../utils/as-slot'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
+import type {StringClassNamePolymorphicComponent} from '../internal/types/StringClassNameComponent'
+
+type HeadingLevels = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+
+// NavList establishes a shallow hierarchy: the NavList itself is named by a
+// heading (h2 or h3) and its groups render one level deeper (h3 or h4). We don't
+// expose an h1 (that's the page title) and we don't go deeper than h4.
+type NavListHeadingLevels = 'h2' | 'h3'
+
+// Publishes the resolved numeric level of a NavList.Heading (e.g. 2 for an h2) so
+// NavList.Group/NavList.GroupHeading can default to one level deeper. `null` when
+// there is no NavList.Heading, in which case groups keep their historical h3 default.
+const NavListHeadingLevelContext = React.createContext<number | null>(null)
+
+function headingTagToLevel(as: NavListHeadingLevels): number {
+  return Number.parseInt(as.slice(1), 10)
+}
+
+function levelToHeadingTag(level: number): HeadingLevels {
+  // Clamp to h4 so group headings never go deeper than the supported hierarchy.
+  const clamped = Math.min(Math.max(level, 1), 4)
+  return `h${clamped}` as HeadingLevels
+}
 
 // ----------------------------------------------------------------------------
 // NavList
 
 export type NavListProps = {
+  /** The list content: `NavList.Item`, `NavList.Group`, and `NavList.Divider` elements, plus an optional `NavList.Heading`. */
   children: React.ReactNode
+  /**
+   * Disable the gap between items when the item gap feature is enabled.
+   *
+   * @default false
+   */
+  disableItemGap?: boolean
 } & React.ComponentProps<'nav'>
 
-const Root = React.forwardRef<HTMLElement, NavListProps>(({children, ...props}, ref) => {
-  return (
-    <nav {...props} ref={ref}>
-      <ActionListContainerContext.Provider
-        value={{
-          container: 'NavList',
-        }}
-      >
-        <ActionList>{children}</ActionList>
-      </ActionListContainerContext.Provider>
-    </nav>
-  )
-})
+const Root = React.forwardRef<HTMLElement, NavListProps>(
+  ({children, disableItemGap, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, ...props}, ref) => {
+    const [slots, childrenWithoutHeading] = useSlots(children, {
+      heading: Heading,
+    })
+
+    const fallbackHeadingId = useId()
+    const heading = slots.heading
+    const headingId = heading ? (heading.props.id ?? fallbackHeadingId) : undefined
+    const headingLevel = heading ? headingTagToLevel(heading.props.as ?? 'h2') : null
+
+    // Don't override a consumer-supplied accessible name; otherwise label the
+    // <nav> landmark with the heading so it gets an accessible name automatically.
+    const navLabelledby = ariaLabelledby ?? (ariaLabel ? undefined : headingId)
+
+    return (
+      <nav {...props} aria-label={ariaLabel} aria-labelledby={navLabelledby} ref={ref} data-component="NavList">
+        <NavListHeadingLevelContext.Provider value={headingLevel}>
+          {heading ? React.cloneElement(heading, {id: headingId}) : null}
+          <ActionListContainerContext.Provider
+            value={{
+              container: 'NavList',
+            }}
+          >
+            <ActionList disableItemGap={disableItemGap}>{childrenWithoutHeading}</ActionList>
+          </ActionListContainerContext.Provider>
+        </NavListHeadingLevelContext.Provider>
+      </nav>
+    )
+  },
+)
 
 Root.displayName = 'NavList'
 
 // ----------------------------------------------------------------------------
+// NavList.Heading
+
+export type NavListHeadingProps = {
+  /**
+   * Semantic heading level for the NavList. Also sets the default level for child group headings, which render one level deeper (h3 under an h2, h4 under an h3). Constrained to h2/h3 so the hierarchy stays shallow.
+   *
+   * @default 'h2'
+   */
+  as?: NavListHeadingLevels
+  /**
+   * Visually hide the heading while keeping it available to assistive technology and as the accessible name for the `nav` landmark.
+   *
+   * @default false
+   */
+  visuallyHidden?: boolean
+} & React.ComponentPropsWithoutRef<'h2'>
+
+const Heading: FCWithSlotMarker<NavListHeadingProps> = ({
+  as = 'h2',
+  visuallyHidden = false,
+  className,
+  children,
+  ...props
+}) => {
+  return (
+    <HeadingComponent
+      as={as}
+      variant="small"
+      className={clsx(
+        // Apply the visually-hidden styles directly to the heading rather than wrapping
+        // it in a span (a heading isn't valid phrasing content inside a span).
+        visuallyHidden ? visuallyHiddenClasses.InternalVisuallyHidden : navListClasses.Heading,
+        className,
+      )}
+      data-component="NavList.Heading"
+      {...props}
+    >
+      {children}
+    </HeadingComponent>
+  )
+}
+
+Heading.displayName = 'NavList.Heading'
+Heading.__SLOT__ = Symbol('NavList.Heading')
+
+// ----------------------------------------------------------------------------
 // NavList.Item
+
+type NavListItemOwnProps = {
+  /** The item's content, including its label, visuals, `NavList.TrailingAction`, and an optional `NavList.SubNav`. */
+  children: React.ReactNode
+  /** The open state of the item when it is initially rendered if the item has a SubNav. */
+  defaultOpen?: boolean
+  /**
+   * The URL that the item navigates to. `href` is passed to the underlying `<a>` element. If `as` is specified, the component may need different props. If the item contains a sub-nav, the item is rendered as a `<button>` and `href` is ignored.
+   */
+  href?: string
+  /**
+   * Set `aria-current` to `"page"` to indicate that the item represents the current page. Set `aria-current` to `"location"` to indicate that the item represents the current location on a page. For more information about `aria-current`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-current).
+   *
+   * @default false
+   */
+  'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
+  /** Text to explain why this item is currently inactive and cannot be activated. */
+  inactiveText?: string
+  /** Text shown in a tooltip when the item is hovered or focused. */
+  tooltipText?: string
+}
 
 export type NavListItemProps<As extends React.ElementType = React.ElementType> = PolymorphicProps<
   As,
   'a',
-  {
-    children: React.ReactNode
-    defaultOpen?: boolean
-    href?: string
-    'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean
-    inactiveText?: string
-  }
+  NavListItemOwnProps
 >
 
-const ItemComponent = fixedForwardRef(
+const ItemComponent: StringClassNamePolymorphicComponent<'a', NavListItemOwnProps> = fixedForwardRef(
   <As extends React.ElementType = 'a'>(
-    {'aria-current': ariaCurrent, children, defaultOpen, as: Component, ...props}: NavListItemProps<As>,
+    {'aria-current': ariaCurrent, children, defaultOpen, tooltipText, as: Component, ...props}: NavListItemProps<As>,
     ref: React.ForwardedRef<unknown>,
   ) => {
+    useFunctionClassNameWarning('NavList.Item', props.className)
     const {depth} = React.useContext(SubNavContext)
 
     // Extract SubNav from children; useSlots also returns `rest` with TrailingAction filtered out.
@@ -83,6 +198,7 @@ const ItemComponent = fixedForwardRef(
           subNav={subNav}
           depth={depth}
           defaultOpen={defaultOpen}
+          tooltipText={tooltipText}
           style={{'--subitem-depth': depth} as React.CSSProperties}
         >
           {childrenWithoutSubNavOrTrailingAction}
@@ -102,6 +218,8 @@ const ItemComponent = fixedForwardRef(
         aria-current={ariaCurrent}
         active={Boolean(ariaCurrent) && ariaCurrent !== 'false'}
         style={{'--subitem-depth': depth} as React.CSSProperties}
+        data-component="NavList.Item"
+        _PrivateTooltipText={tooltipText}
         {...props}
       >
         {children}
@@ -120,6 +238,7 @@ type ItemWithSubNavProps = {
   subNav: React.ReactNode
   depth: number
   defaultOpen?: boolean
+  tooltipText?: string
   style: React.CSSProperties
 }
 
@@ -151,7 +270,7 @@ function hasCurrentNavItem(node: React.ReactNode): boolean {
   return React.Children.toArray(node.props.children).some(hasCurrentNavItem)
 }
 
-function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, style}: ItemWithSubNavProps) {
+function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, tooltipText, style}: ItemWithSubNavProps) {
   const buttonId = useId()
   const subNavId = useId()
 
@@ -184,6 +303,8 @@ function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, style}: I
         active={!isOpen && containsCurrentItem}
         onSelect={() => setIsOpen(open => !open)}
         style={style}
+        data-component="NavList.Item"
+        _PrivateTooltipText={tooltipText}
       >
         {children}
         {/* What happens if the user provides a TrailingVisual? */}
@@ -201,6 +322,7 @@ function ItemWithSubNav({children, subNav, depth: _depth, defaultOpen, style}: I
 // NavList.SubNav
 
 export type NavListSubNavProps = {
+  /** The nested `NavList.Item` elements. */
   children: React.ReactNode
 }
 
@@ -216,15 +338,22 @@ const SubNav = React.forwardRef<HTMLUListElement, NavListSubNavProps>(({children
   }
 
   if (depth > 3) {
-    // TODO: write a more informative error message that directs people to rethink their IA
     // eslint-disable-next-line no-console
-    console.error('NavList.SubNav only supports four levels of nesting')
+    console.error(
+      'NavList.SubNav only supports four levels of nesting. Consider flattening your navigation hierarchy or rethinking your information architecture.',
+    )
     return null
   }
 
   return (
     <SubNavContext.Provider value={{depth: depth + 1}}>
-      <ul className={classes.SubGroup} id={subNavId} aria-labelledby={buttonId} ref={forwardedRef}>
+      <ul
+        className={classes.SubGroup}
+        id={subNavId}
+        aria-labelledby={buttonId}
+        ref={forwardedRef}
+        data-component="NavList.SubNav"
+      >
         {children}
       </ul>
     </SubNavContext.Provider>
@@ -272,22 +401,70 @@ TrailingAction.displayName = 'NavList.TrailingAction'
 // NavList.Group
 
 export type NavListGroupProps = React.HTMLAttributes<HTMLLIElement> & {
+  /** A related set of `NavList.Item` elements. */
   children: React.ReactNode
+  /**
+   * The text that gets rendered as the group's heading. Alternatively, you can pass the `NavList.GroupHeading` component as a child of `NavList.Group`.
+   * If both `title` and `NavList.GroupHeading` are passed, `NavList.GroupHeading` will be rendered as the heading.
+   */
   title?: string
+  /**
+   * Whether to hide the divider that is rendered before the group.
+   *
+   * @default false
+   */
+  hideDivider?: boolean
 }
 
-const Group: React.FC<NavListGroupProps> = ({title, children, ...props}) => {
+function flattenFragmentChildren(children: React.ReactNode): React.ReactNode[] {
+  const flattenedChildren: React.ReactNode[] = []
+  // eslint-disable-next-line github/array-foreach -- React.Children.toArray changes element identity, which is needed to remove the slotted child from its fragment.
+  React.Children.forEach(children, child => {
+    if (React.isValidElement(child) && child.type === React.Fragment) {
+      flattenedChildren.push(...flattenFragmentChildren((child.props as {children?: React.ReactNode}).children))
+    } else {
+      flattenedChildren.push(child)
+    }
+  })
+  return flattenedChildren
+}
+
+function removeChildFromFragments(children: React.ReactNode, childToRemove: React.ReactElement): React.ReactNode {
+  return React.Children.map(children, child => {
+    if (child === childToRemove) return null
+    if (React.isValidElement(child) && child.type === React.Fragment) {
+      return React.cloneElement(
+        child,
+        undefined,
+        removeChildFromFragments((child.props as {children?: React.ReactNode}).children, childToRemove),
+      )
+    }
+    return child
+  })
+}
+
+const Group: React.FC<NavListGroupProps> = ({title, children, hideDivider, ...props}) => {
+  const headingLevel = React.useContext(NavListHeadingLevelContext)
+  const [slots] = useSlots(flattenFragmentChildren(children), {
+    groupHeading: GroupHeading,
+  })
+  const childrenWithoutHeading = slots.groupHeading ? removeChildFromFragments(children, slots.groupHeading) : children
+  // Default the group heading to one level below the NavList.Heading (h3 under an
+  // h2, h4 under an h3), falling back to h3 when there is no NavList.Heading. To
+  // use a different level, pass NavList.GroupHeading with an explicit `as` instead.
+  const groupHeadingAs = headingLevel ? levelToHeadingTag(headingLevel + 1) : 'h3'
   return (
     <>
-      <ActionList.Divider />
+      {!hideDivider && <ActionList.Divider />}
       <ActionList.Group {...props}>
-        {/* Setting up the default value for the heading level. TODO: API update to give flexibility to NavList.Group title's heading level */}
-        {title ? (
-          <ActionList.GroupHeading as="h3" data-component="ActionList.GroupHeading">
+        {slots.groupHeading ? (
+          React.cloneElement(slots.groupHeading, {headingWrapElement: 'div'})
+        ) : title ? (
+          <ActionList.GroupHeading as={groupHeadingAs} data-component="ActionList.GroupHeading">
             {title}
           </ActionList.GroupHeading>
         ) : null}
-        {children}
+        {childrenWithoutHeading}
       </ActionList.Group>
     </>
   )
@@ -304,9 +481,25 @@ type GroupItem = {
 } & Omit<NavListItemProps, 'children'>
 
 export type NavListGroupExpandProps = {
+  /**
+   * Text of the button that shows more items. It is also the button's accessible name.
+   *
+   * @default 'Show more'
+   */
   label?: string
+  /**
+   * The total number of pages, used to calculate the number of items to show at a given time. When `0`, all items are shown on the first click.
+   *
+   * @default 0
+   */
   pages?: number
+  /**
+   * The items to render in the group. Each item takes `text`, optional `leadingVisual`, `trailingVisual`, and `trailingAction`, plus any `NavList.Item` props.
+   */
   items: GroupItem[]
+  /**
+   * A function that returns a ReactNode to render for each item. If this is not provided, each item renders as a `NavList.Item`.
+   */
   renderItem?: (item: GroupItem) => React.ReactNode
 }
 
@@ -401,10 +594,12 @@ export type NavListGroupHeadingProps = ActionListGroupHeadingProps
  * This is an alternative to the `title` prop on `NavList.Group`.
  * It was primarily added to allow links in group headings.
  */
-const GroupHeading: React.FC<NavListGroupHeadingProps> = ({as = 'h3', className, ...rest}) => {
+const GroupHeadingImpl: React.FC<NavListGroupHeadingProps> = ({as, className, ...rest}) => {
+  const headingLevel = React.useContext(NavListHeadingLevelContext)
+  const resolvedAs = as ?? (headingLevel ? levelToHeadingTag(headingLevel + 1) : 'h3')
   return (
     <ActionList.GroupHeading
-      as={as}
+      as={resolvedAs}
       className={clsx(navListClasses.GroupHeading, className)}
       data-component="NavList.GroupHeading"
       headingWrapElement="li"
@@ -413,11 +608,14 @@ const GroupHeading: React.FC<NavListGroupHeadingProps> = ({as = 'h3', className,
   )
 }
 
+const GroupHeading = asSlot(GroupHeadingImpl, ActionList.GroupHeading)
+
 // ----------------------------------------------------------------------------
 // Export
 
 export const NavList = Object.assign(Root, {
   Description: ActionList.Description,
+  Heading,
   Item,
   SubNav,
   LeadingVisual,

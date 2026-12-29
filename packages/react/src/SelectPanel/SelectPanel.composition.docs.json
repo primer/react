@@ -1,0 +1,74 @@
+{
+  "id": "select-panel-composition",
+  "docsId": "select_panel",
+  "name": "SelectPanel.Root",
+  "status": "alpha",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react",
+  "props": [
+    {
+      "name": "children",
+      "derive": true,
+      "description": "Compose Trigger, Overlay and accessible content in consumer-authored order."
+    },
+    {"name": "id", "derive": true, "description": "Base ID used to link the trigger and panel."},
+    {
+      "name": "open",
+      "derive": true,
+      "description": "Controlled open state. Use defaultOpen for uncontrolled state."
+    },
+    {"name": "defaultOpen", "derive": true, "description": "Initial open state when uncontrolled."},
+    {
+      "name": "selected",
+      "derive": true,
+      "type": "SelectPanelValue[]",
+      "description": "Controlled selected values, including values outside rendered results."
+    },
+    {
+      "name": "defaultSelected",
+      "derive": true,
+      "type": "SelectPanelValue[]",
+      "description": "Initial selected values when uncontrolled."
+    },
+    {"name": "selectionMode", "derive": true, "defaultValue": "'single'"},
+    {
+      "name": "closeOnSelect",
+      "derive": true,
+      "defaultValue": "false",
+      "description": "Close the panel when an option is selected."
+    },
+    {
+      "name": "focusStrategy",
+      "derive": true,
+      "defaultValue": "'active-descendant'",
+      "description": "Active descendant keeps input focus; roving moves DOM focus between options."
+    },
+    {
+      "name": "filterValue",
+      "derive": true,
+      "description": "Controlled query. Consumers filter their composed children."
+    },
+    {"name": "defaultFilterValue", "derive": true, "description": "Initial query when uncontrolled."},
+    {"name": "onFilterChange", "derive": true, "description": "Called when the search query changes."},
+    {
+      "name": "onSelectedChange",
+      "derive": true,
+      "type": "(selected: SelectPanelValue[]) => void",
+      "description": "Called with the next selected values."
+    },
+    {"name": "onOpenChange", "derive": true, "description": "Called when the panel requests an open state change."},
+    {
+      "name": "onSubmit",
+      "derive": true,
+      "type": "(selected: SelectPanelValue[]) => void",
+      "description": "Reserved for submit actions. The current SelectPanel parts do not invoke this callback."
+    },
+    {
+      "name": "onCancel",
+      "derive": true,
+      "description": "Reserved for cancel actions. The current SelectPanel parts do not invoke this callback."
+    },
+    {"name": "onDismiss", "derive": true, "description": "Called with the reason the panel is dismissed."}
+  ]
+}

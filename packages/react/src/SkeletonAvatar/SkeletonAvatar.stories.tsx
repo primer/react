@@ -1,13 +1,13 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import {SkeletonAvatar, type SkeletonAvatarProps} from './SkeletonAvatar'
 import {parseSizeFromArgs} from '../Avatar/storyHelpers'
 import {DEFAULT_AVATAR_SIZE} from '../Avatar/Avatar'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SkeletonAvatar>}>().meta({
   title: 'Components/Skeleton/SkeletonAvatar',
   component: SkeletonAvatar,
-} as Meta<ComponentProps<typeof SkeletonAvatar>>
+})
 
 type Args = {
   size?: number
@@ -16,44 +16,44 @@ type Args = {
   sizeAtWide?: number
 } & Omit<SkeletonAvatarProps, 'size'>
 
-export const Default = () => <SkeletonAvatar />
+export const Default = meta.story(() => <SkeletonAvatar />)
 
-export const Playground: StoryFn<Args> = args => {
-  return <SkeletonAvatar size={parseSizeFromArgs(args)} square={args.square} />
-}
-
-Playground.args = {
-  size: DEFAULT_AVATAR_SIZE,
-  square: false,
-}
-
-Playground.argTypes = {
-  square: {
-    control: {
-      type: 'boolean',
+export const Playground = meta.type<{args: Args}>().story({
+  render: args => {
+    return <SkeletonAvatar size={parseSizeFromArgs(args)} square={args.square} />
+  },
+  args: {
+    size: DEFAULT_AVATAR_SIZE,
+    square: false,
+  },
+  argTypes: {
+    square: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    size: {
+      control: {
+        type: 'number',
+      },
+    },
+    sizeAtNarrow: {
+      name: 'size.narrow',
+      control: {
+        type: 'number',
+      },
+    },
+    sizeAtRegular: {
+      name: 'size.regular',
+      control: {
+        type: 'number',
+      },
+    },
+    sizeAtWide: {
+      name: 'size.wide',
+      control: {
+        type: 'number',
+      },
     },
   },
-  size: {
-    control: {
-      type: 'number',
-    },
-  },
-  sizeAtNarrow: {
-    name: 'size.narrow',
-    control: {
-      type: 'number',
-    },
-  },
-  sizeAtRegular: {
-    name: 'size.regular',
-    control: {
-      type: 'number',
-    },
-  },
-  sizeAtWide: {
-    name: 'size.wide',
-    control: {
-      type: 'number',
-    },
-  },
-}
+})

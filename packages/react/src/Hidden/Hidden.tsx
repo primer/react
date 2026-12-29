@@ -7,9 +7,13 @@ import classes from './Hidden.module.css'
 type Viewport = 'narrow' | 'regular' | 'wide'
 
 export type HiddenProps = {
+  /** In which viewport(s) the children are going to be hidden */
   when: Array<Viewport> | Viewport
+  /** The content to hide in the given viewport(s) */
   children: React.ReactNode
+  /** Class name(s) for custom styling */
   className?: string
+  /** Inline styles applied to the wrapping element */
   style?: CSSProperties
 }
 

@@ -3,14 +3,32 @@ import {clsx} from 'clsx'
 import classes from './ProgressBar.module.css'
 
 type ProgressProp = {
+  /** Class name for custom styling */
   className?: string
+  /**
+   * Used to set the size of the green bar
+   * @default 0
+   */
   progress?: string | number
+  /**
+   * Set the progress bar color
+   * @default 'success.emphasis'
+   */
   bg?: string
 }
 
 type StyledProgressContainerProps = {
+  /**
+   * Styles the progress bar inline
+   * @default false
+   */
   inline?: boolean
+  /**
+   * Controls the height of the progress bar. If omitted, height is set to the default height.
+   * @default 'default'
+   */
   barSize?: 'small' | 'default' | 'large'
+  /** Whether the filled in area(s) of the progress bar will be animated or not */
   animated?: boolean
 }
 
@@ -54,6 +72,7 @@ export const Item = forwardRef<HTMLSpanElement, ProgressBarItemProps>(
 
     return (
       <span
+        data-component="ProgressBar.Item"
         className={clsx(className, classes.ProgressBarItem)}
         {...rest}
         role="progressbar"
@@ -102,6 +121,7 @@ export const ProgressBar = forwardRef<HTMLSpanElement, ProgressBarProps>(
     return (
       <span
         ref={forwardRef}
+        data-component="ProgressBar"
         className={clsx(className, classes.ProgressBarContainer)}
         data-progress-display={inline ? 'inline' : 'block'}
         data-progress-bar-size={barSize}

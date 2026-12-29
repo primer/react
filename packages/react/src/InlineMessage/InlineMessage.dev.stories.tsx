@@ -1,14 +1,12 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {InlineMessage} from '.'
 
-const meta = {
+const meta = preview.meta({
   title: 'Experimental/Components/InlineMessage/Dev',
   component: InlineMessage,
-} satisfies Meta<typeof InlineMessage>
-
-export default meta
+})
 
 // Previous Styled version of the component didn't accept an sx prop so no need to test if that works.
-export const DevDefault = () => {
+export const DevDefault = meta.story(() => {
   return <InlineMessage variant="unavailable">An example inline message</InlineMessage>
-}
+})

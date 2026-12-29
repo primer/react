@@ -101,15 +101,15 @@ const stories = [
     id: 'components-actionlist-features--full-variant',
   },
   {
-    title: 'Group Heading with Classname',
+    title: 'Group Heading With Classname',
     id: 'components-actionlist-dev--group-heading-custom-classname',
   },
   {
-    title: 'Heading with Classname',
+    title: 'Heading With Classname',
     id: 'components-actionlist-dev--heading-custom-classname',
   },
   {
-    title: 'Visuals with Classnames',
+    title: 'Visuals With Classnames',
     id: 'components-actionlist-dev--visual-custom-classname',
   },
   {
@@ -127,6 +127,10 @@ const stories = [
   {
     title: 'Large Item',
     id: 'components-actionlist-features--large-item',
+  },
+  {
+    title: 'Small Item',
+    id: 'components-actionlist-features--small-item',
   },
   {
     title: 'Trailing count',
@@ -168,6 +172,25 @@ test.describe('ActionList', () => {
       }
     })
   }
+
+  test('Listbox Multi Select exposes options and preserves selection as focus moves @aat', async ({page}) => {
+    await visit(page, {id: 'components-actionlist-features--listbox-multi-select'})
+
+    const listbox = page.getByRole('listbox', {name: 'Projects'})
+    const backlog = listbox.getByRole('option', {name: 'Primer Backlog', exact: true})
+    const accessibility = listbox.getByRole('option', {name: 'Accessibility', exact: true})
+
+    await expect(listbox).toHaveAttribute('aria-multiselectable', 'true')
+    await expect(backlog).toHaveAccessibleDescription('GitHub')
+    await page.keyboard.press('Tab')
+    await expect(backlog).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(accessibility).toBeFocused()
+    await expect(accessibility).toHaveAttribute('aria-selected', 'false')
+    await page.keyboard.press('Space')
+    await expect(accessibility).toHaveAttribute('aria-selected', 'true')
+    await expect(backlog).toHaveAttribute('aria-selected', 'true')
+  })
 
   test.describe('Truncated Description Tooltip', () => {
     for (const theme of themes) {

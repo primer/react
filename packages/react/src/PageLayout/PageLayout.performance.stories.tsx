@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React, {useState} from 'react'
-import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageLayout} from './PageLayout'
 import {SplitPageLayout} from '../SplitPageLayout'
 import {Button} from '../Button'
@@ -8,14 +8,10 @@ import Heading from '../Heading'
 import Autocomplete from '../Autocomplete'
 import FormControl from '../FormControl'
 
-const meta: Meta<typeof PageLayout> = {
+const meta = preview.meta({
   title: 'Components/PageLayout/Performance Tests',
   component: PageLayout,
-}
-
-export default meta
-
-type Story = StoryObj<typeof PageLayout>
+})
 
 // Autocomplete suggestions data
 const suggestions = [
@@ -62,7 +58,7 @@ function SearchInput() {
 // Story 1: Baseline - Light Content (~100 elements)
 // ============================================================================
 
-export const BaselineLight: Story = {
+export const BaselineLight = meta.story({
   name: '1. Light Content - Baseline (~100 elements)',
   render: () => {
     return (
@@ -87,13 +83,13 @@ export const BaselineLight: Story = {
       </PageLayout>
     )
   },
-}
+})
 
 // ============================================================================
 // Story 2: Medium Content - Virtualized Table (~3000 elements)
 // ============================================================================
 
-export const MediumContent: Story = {
+export const MediumContent = meta.story({
   name: '2. Medium Content - Large Table (~3000 elements)',
   render: () => {
     return (
@@ -125,6 +121,7 @@ export const MediumContent: Story = {
             {/* Large table with complex cells */}
             <h2 style={{marginTop: '16px', marginBottom: '16px'}}>Data Table (300 rows × 10 columns)</h2>
             <div
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
               tabIndex={0}
               style={{
                 overflowY: 'auto',
@@ -209,13 +206,13 @@ export const MediumContent: Story = {
       </PageLayout>
     )
   },
-}
+})
 
 // ============================================================================
 // Story 3: Heavy Content - Multiple Sections (~5000 elements)
 // ============================================================================
 
-export const HeavyContent: Story = {
+export const HeavyContent = meta.story({
   name: '3. Heavy Content - Multiple Sections (~5000 elements)',
   render: () => {
     return (
@@ -253,6 +250,7 @@ export const HeavyContent: Story = {
         </PageLayout.Pane>
 
         <PageLayout.Content>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
           <div tabIndex={0} style={{padding: '16px', overflowY: 'auto', height: '600px'}}>
             <SearchInput />
             {/* Section 1: Large card grid */}
@@ -381,9 +379,9 @@ export const HeavyContent: Story = {
       </PageLayout>
     )
   },
-}
+})
 
-export const ResponsiveConstraintsTest: Story = {
+export const ResponsiveConstraintsTest = meta.story({
   render: () => {
     const [viewportWidth, setViewportWidth] = React.useState(typeof window !== 'undefined' ? window.innerWidth : 1280)
 
@@ -418,9 +416,9 @@ export const ResponsiveConstraintsTest: Story = {
       </PageLayout>
     )
   },
-}
+})
 
-export const KeyboardARIATest: Story = {
+export const KeyboardARIATest = meta.story({
   name: 'Keyboard & ARIA Test',
   render: () => {
     const [ariaAttributes, setAriaAttributes] = React.useState({
@@ -535,14 +533,14 @@ export const KeyboardARIATest: Story = {
       </PageLayout>
     )
   },
-}
+})
 
 // ============================================================================
 // Story: Re-render test — reproduces unnecessary re-renders from usePaneWidth
 // https://github.com/primer/react/issues/7801
 // ============================================================================
 
-export const ResizablePaneReRenderCounter: Story = {
+export const ResizablePaneReRenderCounter = meta.story({
   name: 'Re-render Counter',
   render: () => {
     return (
@@ -579,4 +577,4 @@ export const ResizablePaneReRenderCounter: Story = {
       </SplitPageLayout>
     )
   },
-}
+})

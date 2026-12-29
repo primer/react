@@ -1,5 +1,5 @@
-import type {Meta} from '@storybook/react-vite'
-import {Button} from '..'
+import preview from '../../.storybook/preview'
+import {Button} from '../Button'
 import Link from '../Link'
 import {Banner} from '../Banner'
 import Tooltip from './Tooltip'
@@ -7,12 +7,12 @@ import classes from './Tooltip.stories.module.css'
 
 /* Tooltip v1 */
 
-export default {
+const meta = preview.meta({
   title: 'Deprecated/Components/Tooltip',
   component: Tooltip,
-} as Meta
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <>
     <div className={classes.BannerContainer}>
       <Banner
@@ -35,4 +35,4 @@ export const Default = () => (
       </Tooltip>
     </div>
   </>
-)
+))

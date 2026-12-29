@@ -1,0 +1,81 @@
+{
+  "id": "button_base",
+  "name": "ButtonBase",
+  "status": "alpha",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react",
+  "props": [
+    {
+      "name": "as",
+      "derive": true
+    },
+    {
+      "name": "variant",
+      "derive": true
+    },
+    {
+      "name": "size",
+      "derive": true
+    },
+    {
+      "name": "disabled",
+      "derive": true
+    },
+    {
+      "name": "block",
+      "derive": true
+    },
+    {
+      "name": "loading",
+      "derive": true
+    },
+    {
+      "name": "loadingAnnouncement",
+      "derive": true
+    },
+    {
+      "name": "inactive",
+      "derive": true
+    },
+    {
+      "name": "labelWrap",
+      "derive": true
+    },
+    {
+      "name": "alignContent",
+      "derive": true
+    },
+    {
+      "name": "icon",
+      "derive": true,
+      "type": "React.ElementType"
+    },
+    {
+      "name": "leadingVisual",
+      "derive": true,
+      "type": "React.ElementType"
+    },
+    {
+      "name": "trailingVisual",
+      "derive": true,
+      "type": "React.ElementType"
+    },
+    {
+      "name": "trailingAction",
+      "derive": true
+    },
+    {
+      "name": "children",
+      "derive": true
+    },
+    {
+      "name": "count",
+      "derive": true
+    },
+    {
+      "name": "notificationIndicator",
+      "derive": true
+    }
+  ]
+}

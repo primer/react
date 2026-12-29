@@ -24,10 +24,18 @@ export interface ToggleSwitchProps extends Omit<React.HTMLAttributes<HTMLDivElem
   onChange?: (checked: boolean) => void
   /** The callback that is called when the switch is clicked */
   onClick?: MouseEventHandler
-  /** Size of the switch */
+  /**
+   * Size of the switch
+   *
+   * @default 'medium'
+   */
   size?: 'small' | 'medium'
-  /** Whether the "on" and "off" labels should appear before or after the switch.
+  /**
+   * Whether the "on" and "off" labels should appear before or after the switch.
+   *
    * **This should only be changed when the switch's alignment needs to be adjusted.** For example: It needs to be left-aligned because the label appears above it and the caption appears below it.
+   *
+   * @default 'start'
    */
   statusLabelPosition?: CellAlignment
   /**
@@ -36,15 +44,30 @@ export interface ToggleSwitchProps extends Omit<React.HTMLAttributes<HTMLDivElem
    * @default 2000
    */
   loadingLabelDelay?: number
-  /** The text to describe what is loading. It should be descriptive and not verbose.
+  /**
+   * The text to describe what is loading. It should be descriptive and not verbose.
    * This is primarily used for AT (screen readers) to convey what is currently loading.
+   *
+   * @default 'Loading'
    */
   loadingLabel?: string
-  /** type of button to account for behavior when added to a form*/
+  /**
+   * Controls whether the button is of type `button`, `submit`, or `reset`, which determines its behavior inside a form.
+   *
+   * @default 'button'
+   */
   buttonType?: 'button' | 'submit' | 'reset'
-  /** Text to display when the toggle switch is in the 'on' position. Defaults to 'On'. Only customize this label if there is a more specific label for the context. For example, you might use 'Show' if the setting is 'Show images'. */
+  /**
+   * Text to display when the toggle switch is in the 'on' position. Only customize this label if there is a more specific label for the context. For example, you might use 'Show' if the setting is 'Show images'.
+   *
+   * @default 'On'
+   */
   buttonLabelOn?: string
-  /** Text to display when the toggle switch is in the 'off' position. Defaults to 'Off'. Only customize this label if there is a more specific label for the context. For example, you might use 'Hide' if the setting is 'Show images'. */
+  /**
+   * Text to display when the toggle switch is in the 'off' position. Only customize this label if there is a more specific label for the context. For example, you might use 'Hide' if the setting is 'Show images'.
+   *
+   * @default 'Off'
+   */
   buttonLabelOff?: string
 }
 
@@ -109,24 +132,26 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
     e => {
       if (disabled || loading) return
 
-      if (!isControlled) {
+      if (isControlled) {
+        // For controlled usage the click is the source of the change, so notify the
+        // consumer here rather than echoing the `checked` prop back from an effect
+        // (which fired on mount and whenever any of its dependencies — `checked`,
+        // `disabled`, or `onChange` — changed).
+        onChange?.(!isOn)
+      } else {
+        // `setIsOn` notifies `onChange` for uncontrolled usage.
         setIsOn(!isOn)
       }
       onClick && onClick(e)
     },
-    [disabled, isControlled, loading, onClick, setIsOn, isOn],
+    [disabled, isControlled, loading, onClick, onChange, setIsOn, isOn],
   )
 
   useEffect(() => {
-    if (onChange && isControlled && !disabled) {
-      onChange(Boolean(checked))
-    }
-  }, [onChange, checked, isControlled, disabled])
-
-  useEffect(() => {
     if (!loading && isLoadingLabelVisible) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect, react-you-might-not-need-an-effect/no-chain-state-updates
       setIsLoadingLabelVisible(false)
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     } else if (loading && !isLoadingLabelVisible) {
       safeSetTimeout(() => {
         setIsLoadingLabelVisible(true)

@@ -1,4 +1,4 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {
   AlertIcon,
   CheckCircleIcon,
@@ -11,16 +11,14 @@ import {
 } from '@primer/octicons-react'
 import {InlineMessage} from '../InlineMessage'
 
-const meta = {
+const meta = preview.meta({
   title: 'Experimental/Components/InlineMessage',
   component: InlineMessage,
-} satisfies Meta<typeof InlineMessage>
+})
 
-export default meta
-
-export const Default = () => {
+export const Default = meta.story(() => {
   return <InlineMessage variant="unavailable">An example inline message</InlineMessage>
-}
+})
 
 const iconMap = {
   default: undefined,
@@ -34,7 +32,7 @@ const iconMap = {
   StarIcon,
 } as const
 
-export const Playground: StoryObj<typeof InlineMessage> = {
+export const Playground = meta.story({
   render(args) {
     const {leadingVisual: leadingVisualOption, ...rest} = args
     const leadingVisual = leadingVisualOption ? iconMap[leadingVisualOption as keyof typeof iconMap] : undefined
@@ -71,4 +69,4 @@ export const Playground: StoryObj<typeof InlineMessage> = {
     variant: 'success',
     leadingVisual: 'default',
   },
-}
+})

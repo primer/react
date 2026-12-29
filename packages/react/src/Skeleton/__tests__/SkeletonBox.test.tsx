@@ -1,12 +1,15 @@
-import {render} from '@testing-library/react'
+import {act, render} from '@testing-library/react'
 import {beforeEach, afterEach, describe, expect, it, vi} from 'vitest'
 import {SkeletonBox} from '../SkeletonBox'
 import classes from '../SkeletonBox.module.css'
 import {implementsClassName} from '../../utils/testing'
-import {act} from 'react'
 
 describe('SkeletonBox', () => {
   implementsClassName(SkeletonBox, classes.SkeletonBox)
+  it('renders data-component attribute', () => {
+    const {container} = render(<SkeletonBox />)
+    expect(container.firstChild).toHaveAttribute('data-component', 'SkeletonBox')
+  })
 
   it('uses the default size when size is not provided', () => {
     const {container} = render(<SkeletonBox width={200} height={100} />)

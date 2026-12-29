@@ -9,6 +9,9 @@ import {Tooltip} from '../TooltipV2'
 import type {FCWithSlotMarker} from '../utils/types'
 
 export type SegmentedControlIconButtonProps = {
+  /**
+   * Accessible label for the button. It is also shown in the tooltip unless `description` is set.
+   */
   'aria-label': string
   /** The icon that represents the segmented control item */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -19,7 +22,11 @@ export type SegmentedControlIconButtonProps = {
   defaultSelected?: boolean
   /** Supplementary description that renders inside tooltip in place of the label.*/
   description?: string
-  /** The direction for the tooltip.*/
+  /**
+   * The direction for the tooltip.
+   *
+   * @default 's'
+   */
   tooltipDirection?: TooltipDirection
   /** Whether the button is disabled. */
   disabled?: boolean
@@ -38,7 +45,11 @@ export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildre
   const {'aria-disabled': ariaDisabled, ...rest} = props
 
   return (
-    <li className={clsx(classes.Item, className)} data-selected={selected || undefined}>
+    <li
+      className={clsx(classes.Item, className)}
+      data-selected={selected || undefined}
+      data-component="SegmentedControl.IconButton"
+    >
       <Tooltip
         type={description ? undefined : 'label'}
         text={description ? description : ariaLabel}
@@ -46,7 +57,7 @@ export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildre
       >
         <button
           type="button"
-          aria-current={selected}
+          aria-pressed={selected}
           // If description is provided, we will use the tooltip to describe the button, so we need to keep the aria-label to label the button.
           aria-label={description ? ariaLabel : undefined}
           aria-disabled={disabled || ariaDisabled || undefined}

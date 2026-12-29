@@ -16,16 +16,11 @@ import {
   updateAriaValues,
   isCustomWidthOptions,
   isPaneWidth,
-  ARROW_KEY_STEP,
   type PaneWidthValue,
   type PaneWidth,
   type CustomWidthOptions,
 } from './usePaneWidth'
-import {setDraggingStyles, removeDraggingStyles} from './paneUtils'
-
-const isArrowKey = (key: string) =>
-  key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown'
-const isShrinkKey = (key: string) => key === 'ArrowLeft' || key === 'ArrowDown'
+import {DragHandle} from './DragHandle'
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const SPACING_MAP = {
@@ -56,17 +51,33 @@ const PageLayoutContext = React.createContext<{
 // PageLayout
 
 export type PageLayoutProps = {
-  /** The maximum width of the page container */
+  /**
+   * The maximum width of the page container.
+   * @default 'xlarge'
+   */
   containerWidth?: 'full' | 'medium' | 'large' | 'xlarge'
-  /** The spacing between the outer edges of the page container and the viewport */
+  /**
+   * The spacing between the outer edges of the page container and the viewport.
+   * @default 'normal'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The vertical spacing between the header, content, and footer.
+   * @default 'normal'
+   */
   rowGap?: keyof typeof SPACING_MAP
+  /**
+   * The horizontal spacing between the content and the pane or sidebar.
+   * @default 'normal'
+   */
   columnGap?: keyof typeof SPACING_MAP
 
   /** Private prop to allow SplitPageLayout to customize slot components */
   _slotsConfig?: Record<'header' | 'footer' | 'sidebar', React.ElementType>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
+  'data-component'?: string
 }
 
 // TODO: refs
@@ -79,6 +90,7 @@ const Root: React.FC<React.PropsWithChildren<PageLayoutProps>> = ({
   className,
   style,
   _slotsConfig: slotsConfig,
+  'data-component': dataComponent = 'PageLayout',
 }) => {
   const paneRef = useRef<HTMLDivElement>(null)
   const contentWrapperRef = useRef<HTMLDivElement>(null)
@@ -101,7 +113,13 @@ const Root: React.FC<React.PropsWithChildren<PageLayoutProps>> = ({
 
   return (
     <PageLayoutContext.Provider value={memoizedContextValue}>
-      <RootWrapper style={style} padding={padding} className={className} hasSidebar={!!slots.sidebar}>
+      <RootWrapper
+        style={style}
+        padding={padding}
+        className={className}
+        hasSidebar={!!slots.sidebar}
+        dataComponent={dataComponent}
+      >
         {slots.sidebar}
         <div ref={sidebarContentWrapperRef} className={classes.PageLayoutWrapper} data-width={containerWidth}>
           {slots.header}
@@ -120,7 +138,10 @@ const RootWrapper = memo(
     children,
     className,
     hasSidebar,
-  }: React.PropsWithChildren<Pick<PageLayoutProps, 'style' | 'padding' | 'className'> & {hasSidebar?: boolean}>) => {
+    dataComponent,
+  }: React.PropsWithChildren<
+    Pick<PageLayoutProps, 'style' | 'padding' | 'className'> & {hasSidebar?: boolean; dataComponent: string}
+  >) => {
     return (
       <div
         style={
@@ -130,6 +151,7 @@ const RootWrapper = memo(
           } as React.CSSProperties
         }
         className={clsx(classes.PageLayoutRoot, className)}
+        data-component={dataComponent}
         data-has-sidebar={hasSidebar || undefined}
       >
         {children}
@@ -157,6 +179,7 @@ const HorizontalDivider = memo<React.PropsWithChildren<DividerProps>>(
     return (
       <div
         className={clsx(classes.HorizontalDivider, className)}
+        data-component="PageLayout.HorizontalDivider"
         {...getResponsiveAttributes('variant', variant)}
         {...getResponsiveAttributes('position', position)}
         style={
@@ -181,6 +204,7 @@ const VerticalDivider = memo<React.PropsWithChildren<VerticalDividerProps>>(
     return (
       <div
         className={clsx(classes.VerticalDivider, className)}
+        data-component="PageLayout.VerticalDivider"
         {...getResponsiveAttributes('variant', variant)}
         {...getResponsiveAttributes('position', position)}
         style={style}
@@ -228,7 +252,7 @@ const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
   getDefaultWidth,
   saveWidth,
 }) {
-  const {columnGap} = React.useContext(PageLayoutContext)
+  const {columnGap, sidebarContentWrapperRef} = React.useContext(PageLayoutContext)
 
   return (
     <VerticalDivider
@@ -244,6 +268,8 @@ const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
       {resizable ? (
         <DragHandle
           handleRef={handleRef}
+          dragTargetRef={sidebarRef}
+          contentWrapperRef={sidebarContentWrapperRef}
           aria-valuemin={minPaneWidth}
           aria-valuemax={maxPaneWidth}
           aria-valuenow={currentWidth}
@@ -301,216 +327,6 @@ const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
   )
 })
 
-type DragHandleProps = {
-  /** Ref for imperative ARIA updates during drag */
-  handleRef: React.RefObject<HTMLDivElement>
-  /** Called once when drag starts with initial cursor X position */
-  onDragStart: (clientX: number) => void
-  /** Called on each drag tick with cursor position (pointer) or delta (keyboard) */
-  onDrag: (value: number, isKeyboard: boolean) => void
-  /** Called when drag operation completes */
-  onDragEnd: () => void
-  /** Reset width on double-click */
-  onDoubleClick?: React.MouseEventHandler<HTMLDivElement>
-  /** ARIA slider min value */
-  'aria-valuemin'?: number
-  /** ARIA slider max value */
-  'aria-valuemax'?: number
-  /** ARIA slider current value */
-  'aria-valuenow'?: number
-}
-
-/**
- * DragHandle - handles all pointer and keyboard interactions for resizing
- * ARIA values are set in JSX for SSR accessibility,
- * then updated via DOM manipulation during drag for performance
- */
-const DragHandle = memo<DragHandleProps>(function DragHandle({
-  handleRef,
-  onDragStart,
-  onDrag,
-  onDragEnd,
-  onDoubleClick,
-  'aria-valuemin': ariaValueMin,
-  'aria-valuemax': ariaValueMax,
-  'aria-valuenow': ariaValueNow,
-}) {
-  const stableOnDragStart = React.useRef(onDragStart)
-  const stableOnDrag = React.useRef(onDrag)
-  const stableOnDragEnd = React.useRef(onDragEnd)
-  React.useEffect(() => {
-    stableOnDragStart.current = onDragStart
-    stableOnDrag.current = onDrag
-    stableOnDragEnd.current = onDragEnd
-  })
-
-  const {paneRef, contentWrapperRef} = React.useContext(PageLayoutContext)
-
-  // Dragging state as a ref - cheaper than reading from DOM style
-  const isDraggingRef = React.useRef(false)
-
-  // Set inline styles for drag optimizations - zero overhead at rest
-  const startDragging = React.useCallback(() => {
-    if (isDraggingRef.current) return
-    setDraggingStyles({
-      handle: handleRef.current,
-      pane: paneRef.current,
-      contentWrapper: contentWrapperRef.current,
-    })
-    isDraggingRef.current = true
-  }, [handleRef, contentWrapperRef, paneRef])
-
-  const endDragging = React.useCallback(() => {
-    if (!isDraggingRef.current) return
-    removeDraggingStyles({
-      handle: handleRef.current,
-      pane: paneRef.current,
-      contentWrapper: contentWrapperRef.current,
-    })
-    isDraggingRef.current = false
-  }, [handleRef, contentWrapperRef, paneRef])
-
-  /**
-   * Pointer down starts a drag operation
-   * Capture the pointer to continue receiving events outside the handle area
-   */
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return
-      event.preventDefault()
-      const target = event.currentTarget
-      // Try to capture pointer - may fail in test environments or if pointer is already released
-      try {
-        target.setPointerCapture(event.pointerId)
-      } catch {
-        // Ignore - pointer capture is a nice-to-have for dragging outside the element
-      }
-      stableOnDragStart.current(event.clientX)
-      startDragging()
-    },
-    [startDragging],
-  )
-
-  // Simple rAF throttle - one update per frame, latest position wins
-  const rafIdRef = React.useRef<number | null>(null)
-  const pendingClientXRef = React.useRef<number | null>(null)
-
-  /**
-   * Pointer move during drag
-   * Calls onDrag with absolute cursor X position
-   * Uses rAF to coalesce updates to one per frame
-   */
-  const handlePointerMove = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return
-    event.preventDefault()
-
-    // Store latest position - only the final position before rAF fires matters
-    pendingClientXRef.current = event.clientX
-
-    // Schedule update if not already scheduled
-    if (rafIdRef.current === null) {
-      rafIdRef.current = requestAnimationFrame(() => {
-        rafIdRef.current = null
-        if (pendingClientXRef.current !== null) {
-          stableOnDrag.current(pendingClientXRef.current, false)
-          pendingClientXRef.current = null
-        }
-      })
-    }
-  }, [])
-
-  /**
-   * Pointer up - cleanup is handled by onLostPointerCapture event
-   * which fires when pointer capture is released (including on pointerup)
-   */
-  const handlePointerUp = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return
-    event.preventDefault()
-  }, [])
-
-  /**
-   * Lost pointer capture ends a drag operation
-   * Cleans up dragging state and cancels any pending rAF
-   * Calls onDragEnd callback
-   */
-  const handleLostPointerCapture = React.useCallback(() => {
-    if (!isDraggingRef.current) return
-    // Cancel any pending rAF to prevent stale updates
-    if (rafIdRef.current !== null) {
-      cancelAnimationFrame(rafIdRef.current)
-      rafIdRef.current = null
-      pendingClientXRef.current = null
-    }
-    endDragging()
-    stableOnDragEnd.current()
-  }, [endDragging])
-
-  /**
-   * Keyboard handling for accessibility
-   * Arrow keys adjust the pane size in 3px increments
-   * Prevents default scrolling behavior
-   * Sets and clears dragging state via data attribute
-   * Calls onDrag
-   */
-  const handleKeyDown = React.useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!isArrowKey(event.key)) return
-      event.preventDefault()
-
-      // https://github.com/github/accessibility/issues/5101#issuecomment-1822870655
-      const delta = isShrinkKey(event.key) ? -ARROW_KEY_STEP : ARROW_KEY_STEP
-
-      // Only set dragging on first keydown (not repeats)
-      if (!isDraggingRef.current) {
-        startDragging()
-      }
-      stableOnDrag.current(delta, true)
-    },
-    [startDragging],
-  )
-
-  const handleKeyUp = React.useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!isArrowKey(event.key)) return
-      event.preventDefault()
-      endDragging()
-      stableOnDragEnd.current()
-    },
-    [endDragging],
-  )
-
-  // Cleanup rAF on unmount to prevent stale callbacks
-  React.useEffect(() => {
-    return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current)
-        rafIdRef.current = null
-      }
-    }
-  }, [])
-
-  return (
-    <div
-      ref={handleRef}
-      className={classes.DraggableHandle}
-      role="slider"
-      aria-label="Draggable pane splitter"
-      aria-valuemin={ariaValueMin}
-      aria-valuemax={ariaValueMax}
-      aria-valuenow={ariaValueNow}
-      aria-valuetext={ariaValueNow !== undefined ? `Pane width ${ariaValueNow} pixels` : undefined}
-      tabIndex={0}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onLostPointerCapture={handleLostPointerCapture}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleKeyUp}
-      onDoubleClick={onDoubleClick}
-    />
-  )
-})
-
 // ----------------------------------------------------------------------------
 // PageLayout.Header
 
@@ -525,9 +341,19 @@ export type PageLayoutHeaderProps = {
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
 
+  /**
+   * The amount of padding inside the header.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The divider below the header. Accepts a responsive value, where `'filled'` is also available at the narrow breakpoint.
+   * @default 'none'
+   */
   divider?: 'none' | 'line' | ResponsiveValue<'none' | 'line', 'none' | 'line' | 'filled'>
   /**
+   * The divider below the header at narrow viewport widths. Use the `divider` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `divider` prop with a responsive value instead.
    *
    * Before:
@@ -542,9 +368,15 @@ export type PageLayoutHeaderProps = {
    * ```
    */
   dividerWhenNarrow?: 'inherit' | 'none' | 'line' | 'filled'
+  /**
+   * Whether the header is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
+  'data-component'?: string
 }
 
 const Header: FCWithSlotMarker<React.PropsWithChildren<PageLayoutHeaderProps>> = ({
@@ -557,6 +389,7 @@ const Header: FCWithSlotMarker<React.PropsWithChildren<PageLayoutHeaderProps>> =
   children,
   style,
   className,
+  'data-component': dataComponent = 'PageLayout.Header',
 }) => {
   // Combine divider and dividerWhenNarrow for backwards compatibility
   const dividerProp =
@@ -570,6 +403,7 @@ const Header: FCWithSlotMarker<React.PropsWithChildren<PageLayoutHeaderProps>> =
     <header
       aria-label={label}
       aria-labelledby={labelledBy}
+      data-component={dataComponent}
       {...getResponsiveAttributes('hidden', hidden)}
       className={clsx(classes.Header, className)}
       style={
@@ -622,11 +456,25 @@ export type PageLayoutContentProps = {
    * An id to an element which uniquely labels the rendered main landmark
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
+  /**
+   * The maximum width of the content region.
+   * @default 'full'
+   */
   width?: 'full' | 'medium' | 'large' | 'xlarge'
+  /**
+   * The amount of padding inside the content.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * Whether the content is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
+  'data-component'?: string
 }
 
 // TODO: Account for pane width when centering content
@@ -640,6 +488,7 @@ const Content: FCWithSlotMarker<React.PropsWithChildren<PageLayoutContentProps>>
   children,
   className,
   style,
+  'data-component': dataComponent = 'PageLayout.Content',
 }) => {
   const Component = as
   const {contentWrapperRef} = React.useContext(PageLayoutContext)
@@ -649,6 +498,7 @@ const Content: FCWithSlotMarker<React.PropsWithChildren<PageLayoutContentProps>>
       ref={contentWrapperRef}
       aria-label={label}
       aria-labelledby={labelledBy}
+      data-component={dataComponent}
       style={style}
       className={clsx(classes.ContentWrapper, className)}
       {...getResponsiveAttributes('is-hidden', hidden)}
@@ -673,8 +523,14 @@ Content.displayName = 'PageLayout.Content'
 // PageLayout.Pane
 
 export type PageLayoutPaneBaseProps = {
+  /**
+   * Which side of the page the pane is on. Accepts a responsive value to change the side at different viewport widths.
+   * @default 'end'
+   */
   position?: 'start' | 'end' | ResponsiveValue<'start' | 'end'>
   /**
+   * Which side of the page the pane is on at narrow viewport widths. Use the `position` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `position` prop with a responsive value instead.
    *
    * Before:
@@ -689,20 +545,29 @@ export type PageLayoutPaneBaseProps = {
    * ```
    */
   positionWhenNarrow?: 'inherit' | 'start' | 'end'
+  /**
+   * Id of an element that labels the pane. Required if the pane overflows and doesn't have `aria-label`.
+   */
   'aria-labelledby'?: string
+  /**
+   * Label for the pane. Required if the pane overflows and doesn't have `aria-labelledby`.
+   */
   'aria-label'?: string
   /**
    * The width of the pane.
+   *
    * - Named sizes: `'small'` | `'medium'` | `'large'`
    * - Custom object: `{min: string, default: string, max: string}`
    *
    * When `resizable` is enabled, this defines the default width and constraints
    * (min/max bounds for dragging). Use `currentWidth` to control the displayed width.
+   * @default 'medium'
    */
   width?: PaneWidthValue
   /**
    * Minimum width of the pane in pixels. Only used with named `width` sizes.
    * Ignored when `width` is a custom object (use `width.min` instead).
+   * @default 256
    */
   minWidth?: number
   /**
@@ -711,9 +576,19 @@ export type PageLayoutPaneBaseProps = {
    * @default 'paneWidth'
    */
   widthStorageKey?: string
+  /**
+   * The amount of padding inside the pane.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The divider between the pane and the content. Accepts a responsive value, where `'filled'` is also available at the narrow breakpoint.
+   * @default 'none'
+   */
   divider?: 'none' | 'line' | ResponsiveValue<'none' | 'line', 'none' | 'line' | 'filled'>
   /**
+   * The divider between the pane and the content at narrow viewport widths. Use the `divider` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `divider` prop with a responsive value instead.
    *
    * Before:
@@ -728,8 +603,20 @@ export type PageLayoutPaneBaseProps = {
    * ```
    */
   dividerWhenNarrow?: 'inherit' | 'none' | 'line' | 'filled'
+  /**
+   * Whether the pane sticks to the top of the viewport while the content scrolls.
+   * @default false
+   */
   sticky?: boolean
+  /**
+   * Pushes a sticky pane down to make room for a sticky header. A number is treated as pixels; use a string to include a unit, such as `'5rem'`.
+   * @default 0
+   */
   offsetHeader?: string | number
+  /**
+   * Whether the pane is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
   /**
    * Enable resizable pane behavior.
@@ -739,11 +626,17 @@ export type PageLayoutPaneBaseProps = {
    * Note: With default localStorage persistence in SSR, the server-rendered
    * width may differ from the stored client width, causing a brief layout
    * shift on hydration. Use `onResizeEnd` with server-aware storage to avoid this.
+   * @default false
    */
   resizable?: boolean
+  /**
+   * Id for the pane element.
+   */
   id?: string
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
+  'data-component'?: string
 }
 
 export type PageLayoutPaneProps = PageLayoutPaneBaseProps &
@@ -751,11 +644,11 @@ export type PageLayoutPaneProps = PageLayoutPaneBaseProps &
     | {
         /**
          * Callback fired when a resize operation ends (drag release or keyboard key up).
-         * When provided, this callback is used instead of localStorage persistence.
+         * When provided, this callback is used instead of localStorage persistence. Requires `currentWidth`.
          */
         onResizeEnd: (width: number) => void
         /**
-         * Current/controlled width value in pixels.
+         * Current/controlled width value in pixels. Required when `onResizeEnd` is provided.
          * When provided, this is used as the current pane width instead of internal state.
          * The `width` prop still defines the default used when resetting (e.g., double-click).
          * Pass `undefined` when the persisted value has not loaded yet (e.g., async fetch).
@@ -793,6 +686,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
       id,
       className,
       style,
+      'data-component': dataComponent = 'PageLayout.Pane',
     },
     forwardRef,
   ) => {
@@ -833,7 +727,6 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
         widthStorageKey,
         paneRef,
         handleRef,
-        contentWrapperRef,
         onResizeEnd,
         currentWidth: controlledWidth,
       })
@@ -896,6 +789,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
           {...labelProp}
           {...(id && {id: paneId})}
           className={classes.Pane}
+          data-component={dataComponent}
           data-resizable={resizable || undefined}
           style={
             {
@@ -937,6 +831,8 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
           {resizable ? (
             <DragHandle
               handleRef={handleRef}
+              dragTargetRef={paneRef}
+              contentWrapperRef={contentWrapperRef}
               aria-valuemin={minPaneWidth}
               aria-valuemax={maxPaneWidth}
               aria-valuenow={currentWidth}
@@ -1014,17 +910,17 @@ Pane.displayName = 'PageLayout.Pane'
 
 export type PageLayoutSidebarBaseProps = {
   /**
-   * A unique label for the sidebar region
+   * A unique label for the sidebar region.
    */
   'aria-label'?: React.AriaAttributes['aria-label']
 
   /**
-   * An id to an element which uniquely labels the sidebar region
+   * An id to an element which uniquely labels the sidebar region.
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
 
   /**
-   * Position of the sidebar relative to the page layout
+   * Position of the sidebar relative to the page layout. The sidebar spans the full height of the layout, adjacent to the header, content, and footer.
    * @default 'start'
    */
   position?: 'start' | 'end'
@@ -1034,6 +930,7 @@ export type PageLayoutSidebarBaseProps = {
    *
    * When `resizable` is enabled, this defines the default width and constraints
    * (min/max bounds for dragging). Use `currentWidth` to control the displayed width.
+   * @default 'medium'
    */
   width?: PaneWidth | CustomWidthOptions
 
@@ -1044,7 +941,7 @@ export type PageLayoutSidebarBaseProps = {
   minWidth?: number
 
   /**
-   * Whether the sidebar can be resized
+   * Whether the sidebar can be resized by the user. No persistence is applied by default; pass `widthStorageKey` to persist the width to localStorage, or use `onResizeEnd` with `currentWidth` for controlled persistence.
    * @default false
    */
   resizable?: boolean
@@ -1057,12 +954,14 @@ export type PageLayoutSidebarBaseProps = {
   widthStorageKey?: string
 
   /**
-   * Padding inside the sidebar
+   * The amount of padding inside the sidebar.
+   * @default 'none'
    */
   padding?: keyof typeof SPACING_MAP
 
   /**
-   * Divider style between sidebar and content
+   * Divider style between the sidebar and the rest of the layout.
+   * @default 'none'
    */
   divider?: 'none' | 'line'
 
@@ -1075,6 +974,7 @@ export type PageLayoutSidebarBaseProps = {
 
   /**
    * Controls sidebar behavior at narrow viewport widths (below 768px).
+   *
    * - `'default'`: the sidebar retains its normal inline layout.
    * - `'fullscreen'`: the sidebar expands to cover the full viewport like a dialog overlay.
    * @default 'default'
@@ -1082,7 +982,8 @@ export type PageLayoutSidebarBaseProps = {
   responsiveVariant?: 'default' | 'fullscreen'
 
   /**
-   * Whether the sidebar is hidden
+   * Whether the sidebar is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
    */
   hidden?: boolean | ResponsiveValue<boolean>
 
@@ -1091,8 +992,10 @@ export type PageLayoutSidebarBaseProps = {
    */
   id?: string
 
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
+  'data-component'?: string
 }
 
 export type PageLayoutSidebarProps = PageLayoutSidebarBaseProps &
@@ -1100,11 +1003,11 @@ export type PageLayoutSidebarProps = PageLayoutSidebarBaseProps &
     | {
         /**
          * Callback fired when a resize operation ends (drag release or keyboard key up).
-         * When provided, this callback is used instead of localStorage persistence.
+         * When provided, this callback is used instead of localStorage persistence. Requires `currentWidth`.
          */
         onResizeEnd: (width: number) => void
         /**
-         * Current/controlled width value in pixels.
+         * Current/controlled width value in pixels. Required when `onResizeEnd` is provided.
          * When provided, this is used as the current sidebar width instead of internal state.
          * The `width` prop still defines the default used when resetting (e.g., double-click).
          * Pass `undefined` when the persisted value has not loaded yet (e.g., async fetch).
@@ -1138,10 +1041,11 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLay
       id,
       className,
       style,
+      'data-component': dataComponent = 'PageLayout.Sidebar',
     },
     forwardRef,
   ) => {
-    const {columnGap, sidebarRef, sidebarContentWrapperRef} = React.useContext(PageLayoutContext)
+    const {columnGap, sidebarRef} = React.useContext(PageLayoutContext)
 
     // Ref to the drag handle for updating ARIA attributes
     const handleRef = React.useRef<HTMLDivElement>(null)
@@ -1159,7 +1063,6 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLay
         widthStorageKey,
         paneRef: sidebarRef,
         handleRef,
-        contentWrapperRef: sidebarContentWrapperRef,
         constrainToViewport: true,
         onResizeEnd,
         currentWidth: controlledWidth,
@@ -1230,6 +1133,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLay
           {...labelProp}
           {...(id && {id: sidebarId})}
           className={classes.Sidebar}
+          data-component={dataComponent}
           data-resizable={resizable || undefined}
           style={
             {
@@ -1285,9 +1189,19 @@ export type PageLayoutFooterProps = {
    * An id to an element which uniquely labels the rendered contentinfo landmark
    */
   'aria-labelledby'?: React.AriaAttributes['aria-labelledby']
+  /**
+   * The amount of padding inside the footer.
+   * @default 'none'
+   */
   padding?: keyof typeof SPACING_MAP
+  /**
+   * The divider above the footer. Accepts a responsive value, where `'filled'` is also available at the narrow breakpoint.
+   * @default 'none'
+   */
   divider?: 'none' | 'line' | ResponsiveValue<'none' | 'line', 'none' | 'line' | 'filled'>
   /**
+   * The divider above the footer at narrow viewport widths. Use the `divider` prop with a responsive value instead.
+   * @default 'inherit'
    * @deprecated Use the `divider` prop with a responsive value instead.
    *
    * Before:
@@ -1302,9 +1216,15 @@ export type PageLayoutFooterProps = {
    * ```
    */
   dividerWhenNarrow?: 'inherit' | 'none' | 'line' | 'filled'
+  /**
+   * Whether the footer is hidden. Accepts a responsive value to hide it at specific viewport widths.
+   * @default false
+   */
   hidden?: boolean | ResponsiveValue<boolean>
+  /** Class name for custom styling. */
   className?: string
   style?: React.CSSProperties
+  'data-component'?: string
 }
 
 const Footer: FCWithSlotMarker<React.PropsWithChildren<PageLayoutFooterProps>> = ({
@@ -1317,6 +1237,7 @@ const Footer: FCWithSlotMarker<React.PropsWithChildren<PageLayoutFooterProps>> =
   children,
   className,
   style,
+  'data-component': dataComponent = 'PageLayout.Footer',
 }) => {
   // Combine divider and dividerWhenNarrow for backwards compatibility
   const dividerProp =
@@ -1330,6 +1251,7 @@ const Footer: FCWithSlotMarker<React.PropsWithChildren<PageLayoutFooterProps>> =
     <footer
       aria-label={label}
       aria-labelledby={labelledBy}
+      data-component={dataComponent}
       {...getResponsiveAttributes('hidden', hidden)}
       className={clsx(classes.FooterWrapper, className)}
       style={

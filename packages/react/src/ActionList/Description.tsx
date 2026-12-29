@@ -11,13 +11,23 @@ export type ActionListDescriptionProps = {
    *
    * - `"inline"` - Secondary text is positioned beside primary text.
    * - `"block"` - Secondary text is positioned below primary text.
+   *
+   * @default 'inline'
    */
   variant?: 'inline' | 'block'
 
+  /**
+   * Class name applied to the description element.
+   */
   className?: string
+  /**
+   * Inline styles applied to the description element.
+   */
   style?: React.CSSProperties
   /**
    * Whether the inline description should truncate the text on overflow.
+   *
+   * @default false
    */
   truncate?: boolean
 }
@@ -35,9 +45,11 @@ export const Description: FCWithSlotMarker<React.PropsWithChildren<ActionListDes
 
   // Extract text content from rendered DOM for tooltip
   React.useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (truncate && containerRef.current) {
       const el = containerRef.current
       const textContent = el.textContent || ''
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
       setComputedTitle(textContent)
       if (setTruncatedText) {
         setTruncatedText(

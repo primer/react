@@ -1,30 +1,35 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {SegmentedControl} from '.'
 import SegmentedControlIconButton from './SegmentedControlIconButton'
 import SegmentedControlButton from './SegmentedControlButton'
-import {EyeIcon, FileCodeIcon, PeopleIcon} from '@primer/octicons-react'
+import {EyeIcon, FileCodeIcon, PeopleIcon, PlusIcon} from '@primer/octicons-react'
+import type {ComponentProps} from '../utils/types'
 
-type ResponsiveVariantOptions = 'dropdown' | 'hideLabels' | 'default'
-type Args = {
+type ResponsiveVariantOptions = 'dropdown' | 'hideLabels' | 'default' | 'subtle'
+type Args = Omit<ComponentProps<typeof SegmentedControl>, 'variant' | 'fullWidth'> & {
+  size?: 'small' | 'medium'
+  variant: 'default' | 'subtle'
+  variantAtNarrow: ResponsiveVariantOptions
+  variantAtRegular: ResponsiveVariantOptions
+  variantAtWide: ResponsiveVariantOptions
   fullWidth?: boolean
   fullWidthAtNarrow?: boolean
   fullWidthAtRegular?: boolean
   fullWidthAtWide?: boolean
-  size?: 'small' | 'medium'
-  variantAtNarrow: ResponsiveVariantOptions
-  variantAtRegular: ResponsiveVariantOptions
-  variantAtWide: ResponsiveVariantOptions
+  showDivider?: boolean
+  showAction?: boolean
 }
 
-const excludedControlKeys = ['variant']
+const variantOptions = ['dropdown', 'hideLabels', 'default', 'subtle']
 
-const variantOptions = ['dropdown', 'hideLabels', 'default']
-
-const parseVariantFromArgs = ({variantAtNarrow, variantAtRegular, variantAtWide}: Args) => ({
-  narrow: variantAtNarrow,
-  regular: variantAtRegular,
-  wide: variantAtWide,
-})
+const parseVariantFromArgs = ({variant, variantAtNarrow, variantAtRegular, variantAtWide}: Args) =>
+  variant === 'subtle'
+    ? variant
+    : {
+        narrow: variantAtNarrow,
+        regular: variantAtRegular,
+        wide: variantAtWide,
+      }
 
 const parseFullWidthFromArgs = ({fullWidth, fullWidthAtNarrow, fullWidthAtRegular, fullWidthAtWide}: Args) =>
   fullWidth
@@ -35,21 +40,57 @@ const parseFullWidthFromArgs = ({fullWidth, fullWidthAtNarrow, fullWidthAtRegula
         wide: fullWidthAtWide,
       }
 
-export default {
+const meta = preview.type<{args: Args}>().meta({
   title: 'Components/SegmentedControl',
   component: SegmentedControl,
   subcomponents: {SegmentedControlButton, SegmentedControlIconButton},
   args: {
+    size: 'medium',
+    variant: 'default',
+    variantAtNarrow: 'default',
+    variantAtRegular: 'default',
+    variantAtWide: 'default',
     fullWidth: false,
     fullWidthAtNarrow: false,
     fullWidthAtRegular: false,
     fullWidthAtWide: false,
-    size: 'medium',
-    variantAtNarrow: 'default',
-    variantAtRegular: 'default',
-    variantAtWide: 'default',
+    showDivider: false,
+    showAction: false,
   },
   argTypes: {
+    size: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'medium'],
+    },
+    variant: {
+      control: {
+        type: 'radio',
+      },
+      options: ['default', 'subtle'],
+    },
+    variantAtNarrow: {
+      name: 'variant.narrow',
+      control: {
+        type: 'radio',
+      },
+      options: variantOptions,
+    },
+    variantAtRegular: {
+      name: 'variant.regular',
+      control: {
+        type: 'radio',
+      },
+      options: variantOptions,
+    },
+    variantAtWide: {
+      name: 'variant.wide',
+      control: {
+        type: 'radio',
+      },
+      options: variantOptions,
+    },
     fullWidth: {
       control: {
         type: 'boolean',
@@ -73,60 +114,48 @@ export default {
         type: 'boolean',
       },
     },
-    size: {
+    showDivider: {
       control: {
-        type: 'radio',
+        type: 'boolean',
       },
-      options: ['small', 'medium'],
+      name: 'divider',
     },
-    variantAtNarrow: {
-      name: 'variant.narrow',
+    showAction: {
       control: {
-        type: 'radio',
+        type: 'boolean',
       },
-      options: variantOptions,
-    },
-    variantAtRegular: {
-      name: 'variant.regular',
-      control: {
-        type: 'radio',
-      },
-      options: variantOptions,
-    },
-    variantAtWide: {
-      name: 'variant.wide',
-      control: {
-        type: 'radio',
-      },
-      options: variantOptions,
+      name: 'action',
     },
   },
-  parameters: {controls: {exclude: excludedControlKeys}},
-} as Meta<typeof SegmentedControl>
+})
 
-export const Playground: StoryFn<Args> = args => (
-  <SegmentedControl
-    aria-label="File view"
-    fullWidth={parseFullWidthFromArgs(args)}
-    variant={parseVariantFromArgs(args)}
-    size={args.size}
-  >
-    <SegmentedControl.Button defaultSelected aria-label={'Preview'} leadingVisual={EyeIcon}>
-      Preview
-    </SegmentedControl.Button>
-    <SegmentedControl.Button aria-label={'Raw'} leadingVisual={FileCodeIcon}>
-      Raw
-    </SegmentedControl.Button>
-    <SegmentedControl.Button aria-label={'Blame'} leadingVisual={PeopleIcon}>
-      Blame
-    </SegmentedControl.Button>
-  </SegmentedControl>
-)
+export const Playground = meta.story({
+  render: args => (
+    <SegmentedControl
+      aria-label="File view"
+      fullWidth={parseFullWidthFromArgs(args)}
+      variant={parseVariantFromArgs(args)}
+      size={args.size}
+    >
+      <SegmentedControl.Button defaultSelected aria-label={'Preview'} leadingVisual={EyeIcon}>
+        Preview
+      </SegmentedControl.Button>
+      {args.showDivider && <SegmentedControl.Divider />}
+      <SegmentedControl.Button aria-label={'Raw'} leadingVisual={FileCodeIcon}>
+        Raw
+      </SegmentedControl.Button>
+      <SegmentedControl.Button aria-label={'Blame'} leadingVisual={PeopleIcon}>
+        Blame
+      </SegmentedControl.Button>
+      {args.showAction && <SegmentedControl.Action label="Add view" icon={PlusIcon} onClick={() => undefined} />}
+    </SegmentedControl>
+  ),
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <SegmentedControl aria-label="File view">
     <SegmentedControl.Button defaultSelected>Preview</SegmentedControl.Button>
     <SegmentedControl.Button>Raw</SegmentedControl.Button>
     <SegmentedControl.Button>Blame</SegmentedControl.Button>
   </SegmentedControl>
-)
+))

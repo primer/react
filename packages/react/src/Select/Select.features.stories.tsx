@@ -1,12 +1,14 @@
-import {FormControl, Heading} from '..'
+import preview from '../../.storybook/preview'
+import FormControl from '../FormControl'
+import Heading from '../Heading'
 import Select from './Select'
 import classes from './Select.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Select/Features',
-}
+})
 
-export const WithOptionGroups = () => (
+export const WithOptionGroups = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -24,9 +26,9 @@ export const WithOptionGroups = () => (
       </Select>
     </FormControl>
   </form>
-)
+))
 
-export const Disabled = () => (
+export const Disabled = meta.story(() => (
   <form>
     <FormControl disabled>
       <FormControl.Label>Default label</FormControl.Label>
@@ -40,9 +42,9 @@ export const Disabled = () => (
       </Select>
     </FormControl>
   </form>
-)
+))
 
-export const WithCaption = () => (
+export const WithCaption = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -57,9 +59,9 @@ export const WithCaption = () => (
       </Select>
     </FormControl>
   </form>
-)
+))
 
-export const VisuallyHiddenLabel = () => (
+export const VisuallyHiddenLabel = meta.story(() => (
   <form>
     <Heading as="h2" variant="small">
       Primer form title
@@ -77,9 +79,9 @@ export const VisuallyHiddenLabel = () => (
       <FormControl.Caption>Label is visually hidden; the title describes the purpose visually</FormControl.Caption>
     </FormControl>
   </form>
-)
+))
 
-export const Error = () => (
+export const Error = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -94,9 +96,9 @@ export const Error = () => (
       <FormControl.Validation variant="error">Something went wrong</FormControl.Validation>
     </FormControl>
   </form>
-)
+))
 
-export const Success = () => (
+export const Success = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -111,9 +113,9 @@ export const Success = () => (
       <FormControl.Validation variant="success">Success</FormControl.Validation>
     </FormControl>
   </form>
-)
+))
 
-export const Block = () => (
+export const Block = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -127,9 +129,9 @@ export const Block = () => (
       </Select>
     </FormControl>
   </form>
-)
+))
 
-export const Small = () => (
+export const Small = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -143,9 +145,9 @@ export const Small = () => (
       </Select>
     </FormControl>
   </form>
-)
+))
 
-export const Large = () => (
+export const Large = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -159,9 +161,9 @@ export const Large = () => (
       </Select>
     </FormControl>
   </form>
-)
+))
 
-export const WithCustomStyling = () => (
+export const WithCustomStyling = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -175,9 +177,9 @@ export const WithCustomStyling = () => (
       </Select>
     </FormControl>
   </form>
-)
+))
 
-export const WithPlaceholderOption = () => (
+export const WithPlaceholderOption = meta.story(() => (
   <form>
     <FormControl>
       <FormControl.Label>Default label</FormControl.Label>
@@ -191,4 +193,4 @@ export const WithPlaceholderOption = () => (
       </Select>
     </FormControl>
   </form>
-)
+))

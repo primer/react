@@ -1,11 +1,11 @@
-import {act, createRef, useCallback, useRef, useState} from 'react'
-import {describe, expect, it, vi} from 'vitest'
-import {render} from '@testing-library/react'
-import {userEvent} from 'vitest/browser'
+import {page, userEvent} from 'vitest/browser'
+import {createRef, useCallback, useRef, useState} from 'react'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
 import BaseStyles from '../BaseStyles'
-import type {AnchorPosition} from '@primer/behaviors'
+import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {implementsClassName} from '../utils/testing'
 import {createRenderCounter} from '../utils/testing/profiler'
 import {registerPortalRoot} from '../Portal'
@@ -13,6 +13,7 @@ import {registerPortalRoot} from '../Portal'
 import overlayClasses from '../Overlay/Overlay.module.css'
 import anchoredOverlayClasses from './AnchoredOverlay.module.css'
 import type {OverlayProps} from '../Overlay'
+import type {AnchoredOverlayProps} from './AnchoredOverlay'
 
 type TestComponentSettings = {
   initiallyOpen?: boolean
@@ -20,6 +21,7 @@ type TestComponentSettings = {
   onCloseCallback?: (gesture: string) => void
   onPositionChange?: ({position}: {position: AnchorPosition}) => void
   className?: string
+  cssAnchorPositioningSettings?: AnchoredOverlayProps['cssAnchorPositioningSettings']
   overlayProps?: Pick<OverlayProps, '_PrivateDisablePortal'>
   renderAs?: 'portal' | 'popover'
 }
@@ -30,6 +32,7 @@ const AnchoredOverlayTestComponent = ({
   onCloseCallback,
   onPositionChange,
   className,
+  cssAnchorPositioningSettings,
   overlayProps,
   renderAs,
 }: TestComponentSettings = {}) => {
@@ -59,6 +62,7 @@ const AnchoredOverlayTestComponent = ({
         onPositionChange={onPositionChange}
         className={className}
         renderAs={renderAs}
+        cssAnchorPositioningSettings={cssAnchorPositioningSettings}
         {...overlayProps}
       >
         <button type="button">Focusable Child</button>
@@ -69,19 +73,284 @@ const AnchoredOverlayTestComponent = ({
   return content
 }
 
+describe('AnchoredOverlay opening motion', () => {
+  let viewport: {width: number; height: number}
+
+  beforeEach(async () => {
+    viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(1000, 800)
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await page.viewport(viewport.width, viewport.height)
+  })
+
+  const placements = [
+    {side: 'outside-bottom', start: 'translate(0px, -8px)', flippedStart: 'translate(0px, 8px)', edge: {bottom: 16}},
+    {side: 'outside-top', start: 'translate(0px, 8px)', flippedStart: 'translate(0px, -8px)', edge: {top: 16}},
+    {side: 'outside-left', start: 'translate(8px, 0px)', flippedStart: 'translate(-8px, 0px)', edge: {left: 16}},
+    {side: 'outside-right', start: 'translate(-8px, 0px)', flippedStart: 'translate(8px, 0px)', edge: {right: 16}},
+  ] satisfies {
+    side: AnchorSide
+    start: string
+    flippedStart: string
+    edge: React.CSSProperties
+  }[]
+
+  function MotionOverlay({
+    side = 'outside-bottom',
+    atEdge = false,
+    disableNative = false,
+    ...props
+  }: Partial<
+    Pick<
+      AnchoredOverlayProps,
+      'open' | 'width' | 'height' | 'side' | 'renderAs' | 'variant' | 'overlayProps' | 'cssAnchorPositioningSettings'
+    >
+  > & {
+    atEdge?: boolean
+    disableNative?: boolean
+    renderAnchor?: NonNullable<AnchoredOverlayProps['renderAnchor']>
+  } = {}) {
+    const edge = placements.find(placement => placement.side === side)?.edge
+    const vertical = side.endsWith('top') || side.endsWith('bottom')
+    return (
+      <BaseStyles>
+        <AnchoredOverlay
+          open
+          side={side}
+          width="small"
+          height="xsmall"
+          renderAnchor={anchorProps => (
+            <Button
+              {...anchorProps}
+              style={{
+                position: 'fixed',
+                ...(atEdge ? (vertical ? {left: 400, ...edge} : {top: 300, ...edge}) : {left: 400, top: 300}),
+              }}
+            >
+              Motion anchor
+            </Button>
+          )}
+          overlayProps={{role: 'dialog', 'aria-label': 'Motion overlay'}}
+          {...props}
+          cssAnchorPositioningSettings={disableNative ? {disable: true} : props.cssAnchorPositioningSettings}
+        >
+          <button type="button">Overlay content</button>
+        </AnchoredOverlay>
+      </BaseStyles>
+    )
+  }
+
+  function renderOverlay(props: React.ComponentProps<typeof MotionOverlay> = {}) {
+    return render(<MotionOverlay {...props} />)
+  }
+
+  describe.each(['portal', 'popover'] as const)('%s', renderAs => {
+    it.each(placements)('slides toward its resolved $side placement', async ({side, start}) => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      renderOverlay({side, renderAs})
+
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      expect(animate).toHaveBeenCalledWith(
+        {transform: [start, 'translate(0, 0)']},
+        {duration: 200, easing: 'cubic-bezier(0.33, 1, 0.68, 1)'},
+      )
+      expect(page.getByRole('dialog', {name: 'Motion overlay'}).element()).toHaveAttribute(
+        'data-anchor-position',
+        'true',
+      )
+    })
+
+    it.each(placements)('follows the browser flip rather than the requested $side', async ({side, flippedStart}) => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      renderOverlay({side, atEdge: true, renderAs})
+
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      expect(animate.mock.calls[0][0]).toEqual({transform: [flippedStart, 'translate(0, 0)']})
+      animate.mock.results[0].value.finish()
+
+      const overlay = page.getByRole('dialog', {name: 'Motion overlay'}).element()
+      const anchor = page.getByRole('button', {name: 'Motion anchor'}).element().getBoundingClientRect()
+      const rect = overlay.getBoundingClientRect()
+      expect(overlay).toHaveAttribute('data-side', side)
+      if (side === 'outside-bottom') expect(rect.bottom).toBeLessThanOrEqual(anchor.top)
+      if (side === 'outside-top') expect(rect.top).toBeGreaterThanOrEqual(anchor.bottom)
+      if (side === 'outside-left') expect(rect.left).toBeGreaterThanOrEqual(anchor.right)
+      if (side === 'outside-right') expect(rect.right).toBeLessThanOrEqual(anchor.left)
+      if (renderAs === 'popover') expect(overlay.matches(':popover-open')).toBe(true)
+    })
+
+    it.each(['finished', 'running'])('does not replay a %s opening slide when width changes', async state => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      const {rerender} = renderOverlay({renderAs})
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      const animation: Animation = animate.mock.results[0].value
+      if (state === 'finished') {
+        animation.finish()
+      } else {
+        animation.pause()
+        animation.currentTime = 50
+      }
+
+      rerender(<MotionOverlay renderAs={renderAs} width="medium" />)
+      await new Promise(requestAnimationFrame)
+
+      const overlay = page.getByRole('dialog', {name: 'Motion overlay'}).element()
+      expect(overlay.getBoundingClientRect().width).toBe(320)
+      expect(animation.playState).toBe('idle')
+      expect(getComputedStyle(overlay).transform).toBe('none')
+      expect(animate).toHaveBeenCalledTimes(1)
+    })
+
+    it('slides when shown after being hidden, including subsequent hide/show cycles', async () => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      const hiddenProps = {
+        role: 'dialog',
+        'aria-label': 'Motion overlay',
+        visibility: 'hidden',
+      } satisfies AnchoredOverlayProps['overlayProps']
+      const {rerender} = renderOverlay({renderAs, overlayProps: hiddenProps})
+      await new Promise(requestAnimationFrame)
+      expect(animate).not.toHaveBeenCalled()
+
+      rerender(<MotionOverlay renderAs={renderAs} />)
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+      const animation: Animation = animate.mock.results[0].value
+      animation.finish()
+
+      rerender(<MotionOverlay renderAs={renderAs} overlayProps={hiddenProps} />)
+      await new Promise(requestAnimationFrame)
+      rerender(<MotionOverlay renderAs={renderAs} />)
+      await expect.poll(() => animate.mock.calls.length).toBe(2)
+    })
+
+    it('slides again after closing and reopening', async () => {
+      const animate = vi.spyOn(Element.prototype, 'animate')
+      const {rerender} = renderOverlay({renderAs})
+      await expect.poll(() => animate.mock.calls.length).toBe(1)
+
+      const overlay = page.getByRole('dialog', {name: 'Motion overlay'}).element()
+      rerender(<MotionOverlay renderAs={renderAs} open={false} />)
+      expect(overlay).not.toBeInTheDocument()
+      rerender(<MotionOverlay renderAs={renderAs} />)
+      await expect.poll(() => animate.mock.calls.length).toBe(2)
+    })
+
+    it('preserves viewport clamping when a hidden overlay is shown', async () => {
+      const ref = createRef<HTMLDivElement>()
+      const props = {
+        renderAs,
+        side: 'outside-right',
+        height: 'xlarge',
+        cssAnchorPositioningSettings: {fallbackStrategy: 'none'},
+      } satisfies Partial<AnchoredOverlayProps>
+      const overlayProps = {
+        ref,
+        role: 'dialog',
+        'aria-label': 'Motion overlay',
+      } satisfies AnchoredOverlayProps['overlayProps']
+      const {rerender} = renderOverlay({...props, overlayProps: {...overlayProps, visibility: 'hidden'}})
+      await new Promise(requestAnimationFrame)
+      const hiddenBottom = ref.current?.getBoundingClientRect().bottom
+      expect(hiddenBottom).toBe(792)
+
+      rerender(<MotionOverlay {...props} overlayProps={overlayProps} />)
+      await new Promise(requestAnimationFrame)
+      expect(ref.current?.getBoundingClientRect().bottom).toBe(hiddenBottom)
+    })
+  })
+
+  it('keeps the legacy opening slide when native positioning is disabled', async () => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({disableNative: true})
+    await expect.poll(() => animate.mock.calls.length).toBeGreaterThan(0)
+    expect(animate.mock.lastCall?.[0]).toEqual({transform: ['translate(0px, -8px)', 'translate(0, 0)']})
+  })
+
+  it.each([false, true])('does not slide with reduced motion (native positioning disabled=%s)', async disableNative => {
+    const matchMedia = window.matchMedia.bind(window)
+    let reducedMotion = true
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => {
+      const result = matchMedia(query)
+      if (query === '(prefers-reduced-motion: reduce)') {
+        Object.defineProperty(result, 'matches', {value: reducedMotion})
+      }
+      return result
+    })
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    const {rerender} = renderOverlay({disableNative})
+    await expect.element(page.getByRole('dialog', {name: 'Motion overlay'})).toBeVisible()
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+
+    reducedMotion = false
+    rerender(<MotionOverlay disableNative={disableNative} width="medium" />)
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it('does not slide a fullscreen overlay on a narrow viewport', async () => {
+    await page.viewport(375, 667)
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({
+      variant: {regular: 'anchored', narrow: 'fullscreen'},
+      renderAnchor: anchorProps => <Button {...anchorProps}>Motion anchor</Button>,
+    })
+    const overlay = page.getByRole('dialog', {name: 'Motion overlay'})
+    await expect.element(overlay).toBeVisible()
+    await new Promise(requestAnimationFrame)
+    const rect = overlay.element().getBoundingClientRect()
+    expect(rect.width).toBe(375)
+    expect(rect.height).toBe(667)
+    expect(rect.top).toBe(0)
+    expect(rect.left).toBe(0)
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {top: 290, left: 390},
+    {top: 500, left: 700},
+  ])('does not slide an ambiguously placed overlay (%j)', async style => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({
+      overlayProps: {role: 'dialog', 'aria-label': 'Motion overlay', style},
+    })
+    await expect.element(page.getByRole('dialog', {name: 'Motion overlay'})).toBeVisible()
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it('cancels the opening slide when the overlay unmounts', async () => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    const {unmount} = renderOverlay()
+    await expect.poll(() => animate.mock.calls.length).toBe(1)
+    const animation: Animation = animate.mock.results[0].value
+    animation.pause()
+    animation.currentTime = 0
+    const cancel = vi.spyOn(animation, 'cancel')
+    unmount()
+    expect(cancel).toHaveBeenCalled()
+  })
+
+  it('does not slide a hidden overlay', async () => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    renderOverlay({overlayProps: {visibility: 'hidden'}})
+    await new Promise(requestAnimationFrame)
+    expect(animate).not.toHaveBeenCalled()
+  })
+})
+
 describe('AnchoredOverlay', () => {
   implementsClassName(props => <AnchoredOverlayTestComponent initiallyOpen={true} {...props} />, overlayClasses.Overlay)
 
   it('should call onOpen when the anchor is clicked', async () => {
     const mockOpenCallback = vi.fn()
     const mockCloseCallback = vi.fn()
-    const anchoredOverlay = render(
-      <AnchoredOverlayTestComponent onOpenCallback={mockOpenCallback} onCloseCallback={mockCloseCallback} />,
-    )
-    const anchor = anchoredOverlay.baseElement.querySelector('[aria-haspopup="true"]')!
-    await act(async () => {
-      await userEvent.click(anchor)
-    })
+    render(<AnchoredOverlayTestComponent onOpenCallback={mockOpenCallback} onCloseCallback={mockCloseCallback} />)
+    const anchor = page.getByRole('button', {name: 'Anchor Button', exact: true})
+    await userEvent.click(anchor)
 
     expect(mockOpenCallback).toHaveBeenCalledTimes(1)
     expect(mockOpenCallback).toHaveBeenCalledWith('anchor-click')
@@ -91,13 +360,12 @@ describe('AnchoredOverlay', () => {
   it('should call onOpen when the anchor activated by a key press', async () => {
     const mockOpenCallback = vi.fn()
     const mockCloseCallback = vi.fn()
-    const anchoredOverlay = render(
-      <AnchoredOverlayTestComponent onOpenCallback={mockOpenCallback} onCloseCallback={mockCloseCallback} />,
-    )
-    const anchor = anchoredOverlay.baseElement.querySelector('[aria-haspopup="true"]')!
-    await act(async () => {
-      await userEvent.type(anchor, '{Space}')
+    render(<AnchoredOverlayTestComponent onOpenCallback={mockOpenCallback} onCloseCallback={mockCloseCallback} />)
+    const anchor = page.getByRole('button', {name: 'Anchor Button', exact: true})
+    act(() => {
+      anchor.element().focus()
     })
+    await userEvent.keyboard(' ')
 
     expect(mockOpenCallback).toHaveBeenCalledTimes(1)
     expect(mockOpenCallback).toHaveBeenCalledWith('anchor-key-press')
@@ -107,16 +375,19 @@ describe('AnchoredOverlay', () => {
   it('should call onClose when the user clicks off of the overlay', async () => {
     const mockOpenCallback = vi.fn()
     const mockCloseCallback = vi.fn()
-    const anchoredOverlay = render(
-      <AnchoredOverlayTestComponent
-        initiallyOpen={true}
-        onOpenCallback={mockOpenCallback}
-        onCloseCallback={mockCloseCallback}
-      />,
+    render(
+      <>
+        <AnchoredOverlayTestComponent
+          initiallyOpen={true}
+          onOpenCallback={mockOpenCallback}
+          onCloseCallback={mockCloseCallback}
+        />
+        <button type="button" style={{position: 'fixed', right: 0, bottom: 0}}>
+          Outside overlay
+        </button>
+      </>,
     )
-    await act(async () => {
-      await userEvent.click(anchoredOverlay.baseElement)
-    })
+    await userEvent.click(page.getByRole('button', {name: 'Outside overlay', exact: true}))
 
     expect(mockOpenCallback).toHaveBeenCalledTimes(0)
     expect(mockCloseCallback).toHaveBeenCalledTimes(1)
@@ -135,13 +406,52 @@ describe('AnchoredOverlay', () => {
       />,
     )
 
-    await act(async () => {
-      await userEvent.keyboard('{Escape}')
-    })
+    await userEvent.keyboard('{Escape}')
 
     expect(mockOpenCallback).toHaveBeenCalledTimes(0)
     expect(mockCloseCallback).toHaveBeenCalledTimes(1)
     expect(mockCloseCallback).toHaveBeenCalledWith('escape')
+  })
+
+  it('should call onPositionChange when provided and native positioning is disabled', async () => {
+    const mockPositionChangeCallback = vi.fn(({position}: {position: AnchorPosition}) => position)
+    render(
+      <AnchoredOverlayTestComponent
+        initiallyOpen={true}
+        onPositionChange={mockPositionChangeCallback}
+        cssAnchorPositioningSettings={{disable: true}}
+      />,
+    )
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(mockPositionChangeCallback).toHaveBeenCalled()
+    expect(mockPositionChangeCallback).toHaveBeenCalledWith({
+      position: {
+        anchorAlign: 'start',
+        anchorSide: 'outside-bottom',
+        left: 0,
+        top: 36,
+      },
+    })
+  })
+
+  it('renders data-component attributes for AnchoredOverlay parts when shown', () => {
+    const {baseElement} = render(
+      <BaseStyles>
+        <AnchoredOverlay
+          open={true}
+          onOpen={() => {}}
+          onClose={() => {}}
+          renderAnchor={props => <Button {...props}>Anchor Button</Button>}
+          variant={{regular: 'anchored', narrow: 'fullscreen'}}
+        >
+          <div>content</div>
+        </AnchoredOverlay>
+      </BaseStyles>,
+    )
+    expect(baseElement.querySelector('[data-component="AnchoredOverlay"]')).toBeInTheDocument()
+    expect(baseElement.querySelector('[data-component="AnchoredOverlay.CloseButton"]')).toBeInTheDocument()
   })
 
   it('should support a `ref` through `overlayProps` on the overlay element', () => {
@@ -207,7 +517,7 @@ describe('AnchoredOverlay scroll/resize cascade', () => {
     )
 
     // Open then close the overlay so position has a non-undefined last value.
-    await userEvent.click(document.body.querySelector('button')!)
+    await userEvent.click(page.getByRole('button', {name: 'Toggle', exact: true}))
     await userEvent.keyboard('{Escape}')
 
     // Let any pending close-time effects flush.
@@ -227,149 +537,187 @@ describe('AnchoredOverlay scroll/resize cascade', () => {
   })
 })
 
-describe('AnchoredOverlay CSS anchor positioning behavior', () => {
-  describe('when the browser supports native CSS anchor positioning', () => {
-    it('should render overlay as visible immediately', () => {
-      const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
+describe('AnchoredOverlay native CSS positioning behavior', () => {
+  it('should render overlay as visible immediately', () => {
+    const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
 
-      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlay).toHaveAttribute('data-visibility-visible', '')
-    })
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlay).toHaveAttribute('data-visibility-visible', '')
+  })
 
-    it('should use portal by default', () => {
+  it('should use a portal by default', () => {
+    const {baseElement} = render(
+      <AnchoredOverlayTestComponent initiallyOpen={true} overlayProps={{_PrivateDisablePortal: false}} />,
+    )
+
+    const portalRoot = baseElement.querySelector('#__primerPortalRoot__')
+    const overlayInPortal = portalRoot?.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlayInPortal).toBeInTheDocument()
+  })
+
+  it('should not use portal when _PrivateDisablePortal is passed via overlayProps', () => {
+    const {baseElement, container} = render(
+      <BaseStyles>
+        <AnchoredOverlay
+          open={true}
+          onOpen={() => {}}
+          onClose={() => {}}
+          renderAnchor={props => <Button {...props}>Anchor Button</Button>}
+          overlayProps={{_PrivateDisablePortal: true}}
+        >
+          <button type="button">Focusable Child</button>
+        </AnchoredOverlay>
+      </BaseStyles>,
+    )
+
+    // The overlay should not be inside the portal root
+    const portalRoot = baseElement.querySelector('#__primerPortalRoot__')
+    const overlayInPortal = portalRoot?.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlayInPortal).toBeNull()
+
+    // The overlay should be inside the container
+    const overlayInContainer = container.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlayInContainer).toBeInTheDocument()
+  })
+
+  it('should apply AnchoredOverlay class to overlay', () => {
+    const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
+
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlay).toHaveClass(anchoredOverlayClasses.AnchoredOverlay)
+  })
+
+  it('should set data-anchor-position when native positioning is active', () => {
+    const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
+
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlay).toHaveAttribute('data-anchor-position', 'true')
+  })
+
+  it('should set popover="manual" on overlay when renderAs is "popover"', () => {
+    const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} renderAs="popover" />)
+
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlay).toHaveAttribute('popover', 'manual')
+  })
+
+  it('should set popovertarget on anchor when renderAs is "popover"', () => {
+    const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} renderAs="popover" />)
+
+    const anchor = baseElement.querySelector('[aria-haspopup="true"]')
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+    expect(anchor).toHaveAttribute('popovertarget')
+    expect(anchor!.getAttribute('popovertarget')).toBe(overlay!.getAttribute('id'))
+  })
+
+  it('should not set popover attribute on overlay when renderAs is "portal"', () => {
+    const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} renderAs="portal" />)
+
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlay).not.toHaveAttribute('popover')
+  })
+
+  it('should not set popover attribute on overlay when renderAs defaults to "portal"', () => {
+    const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
+
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+    expect(overlay).not.toHaveAttribute('popover')
+  })
+
+  it('should disable CSS side fallbacks when cssAnchorPositioningSettings.fallbackStrategy is "none"', () => {
+    const {baseElement} = render(
+      <BaseStyles>
+        <AnchoredOverlay
+          open={true}
+          onOpen={() => {}}
+          onClose={() => {}}
+          renderAnchor={props => <Button {...props}>Anchor Button</Button>}
+          side="outside-bottom"
+          cssAnchorPositioningSettings={{fallbackStrategy: 'none'}}
+        >
+          <button type="button">Focusable Child</button>
+        </AnchoredOverlay>
+      </BaseStyles>,
+    )
+
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]') as HTMLElement
+    expect(overlay.style.getPropertyValue('position-try-fallbacks')).toBe('none')
+  })
+
+  it('should only allow opposite-side CSS fallback when cssAnchorPositioningSettings.fallbackStrategy is "opposite-side"', () => {
+    const {baseElement} = render(
+      <BaseStyles>
+        <AnchoredOverlay
+          open={true}
+          onOpen={() => {}}
+          onClose={() => {}}
+          renderAnchor={props => <Button {...props}>Anchor Button</Button>}
+          side="outside-bottom"
+          cssAnchorPositioningSettings={{fallbackStrategy: 'opposite-side'}}
+        >
+          <button type="button">Focusable Child</button>
+        </AnchoredOverlay>
+      </BaseStyles>,
+    )
+
+    const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]') as HTMLElement
+    expect(overlay.style.getPropertyValue('position-try-fallbacks')).toBe('flip-block')
+  })
+
+  describe('when overlayProps.portalContainerName is provided', () => {
+    it('should fall back to JS positioning (data-anchor-position="false")', () => {
+      const portalRoot = document.createElement('div')
+      document.body.appendChild(portalRoot)
+      registerPortalRoot(portalRoot, 'anchoredOverlayTestPortal')
+
       const {baseElement} = render(
-        <AnchoredOverlayTestComponent initiallyOpen={true} overlayProps={{_PrivateDisablePortal: false}} />,
-      )
-
-      const portalRoot = baseElement.querySelector('#__primerPortalRoot__')
-      const overlayInPortal = portalRoot?.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlayInPortal).toBeInTheDocument()
-    })
-
-    it('should not use portal when _PrivateDisablePortal is passed via overlayProps', () => {
-      const {baseElement, container} = render(
         <BaseStyles>
           <AnchoredOverlay
             open={true}
             onOpen={() => {}}
             onClose={() => {}}
             renderAnchor={props => <Button {...props}>Anchor Button</Button>}
-            overlayProps={{_PrivateDisablePortal: true}}
+            overlayProps={{portalContainerName: 'anchoredOverlayTestPortal'}}
           >
             <button type="button">Focusable Child</button>
           </AnchoredOverlay>
         </BaseStyles>,
       )
 
-      // The overlay should not be inside the portal root
-      const portalRoot = baseElement.querySelector('#__primerPortalRoot__')
-      const overlayInPortal = portalRoot?.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlayInPortal).toBeNull()
+      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
+      expect(overlay).toHaveAttribute('data-anchor-position', 'false')
+      expect(overlay).not.toHaveClass(anchoredOverlayClasses.AnchoredOverlay)
 
-      // The overlay should be inside the container
-      const overlayInContainer = container.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlayInContainer).toBeInTheDocument()
+      portalRoot.remove()
     })
 
-    it('should apply AnchoredOverlay class to overlay', () => {
-      const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
+    it('should not opt into the Popover API even when renderAs="popover"', () => {
+      const portalRoot = document.createElement('div')
+      document.body.appendChild(portalRoot)
+      registerPortalRoot(portalRoot, 'anchoredOverlayTestPortalPopover')
+
+      const {baseElement} = render(
+        <BaseStyles>
+          <AnchoredOverlay
+            open={true}
+            onOpen={() => {}}
+            onClose={() => {}}
+            renderAnchor={props => <Button {...props}>Anchor Button</Button>}
+            renderAs="popover"
+            overlayProps={{portalContainerName: 'anchoredOverlayTestPortalPopover'}}
+          >
+            <button type="button">Focusable Child</button>
+          </AnchoredOverlay>
+        </BaseStyles>,
+      )
 
       const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlay).toHaveClass(anchoredOverlayClasses.AnchoredOverlay)
-    })
-
-    it('should set data-anchor-position attribute', () => {
-      const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
-
-      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlay).toHaveAttribute('data-anchor-position', 'true')
-    })
-
-    it('should set popover="manual" on overlay when renderAs is "popover"', () => {
-      const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} renderAs="popover" />)
-
-      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlay).toHaveAttribute('popover', 'manual')
-    })
-
-    it('should set popovertarget on anchor when renderAs is "popover"', () => {
-      const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} renderAs="popover" />)
+      expect(overlay).not.toHaveAttribute('popover')
 
       const anchor = baseElement.querySelector('[aria-haspopup="true"]')
-      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-      expect(anchor).toHaveAttribute('popovertarget')
-      expect(anchor!.getAttribute('popovertarget')).toBe(overlay!.getAttribute('id'))
-    })
+      expect(anchor).not.toHaveAttribute('popovertarget')
 
-    it('should not set popover attribute on overlay when renderAs is "portal"', () => {
-      const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} renderAs="portal" />)
-
-      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlay).not.toHaveAttribute('popover')
-    })
-
-    it('should not set popover attribute on overlay when renderAs defaults to "portal"', () => {
-      const {baseElement} = render(<AnchoredOverlayTestComponent initiallyOpen={true} />)
-
-      const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-      expect(overlay).not.toHaveAttribute('popover')
-    })
-
-    describe('when overlayProps.portalContainerName is provided', () => {
-      it('should fall back to JS positioning (data-anchor-position="false")', () => {
-        const portalRoot = document.createElement('div')
-        document.body.appendChild(portalRoot)
-        registerPortalRoot(portalRoot, 'anchoredOverlayTestPortal')
-
-        const {baseElement} = render(
-          <BaseStyles>
-            <AnchoredOverlay
-              open={true}
-              onOpen={() => {}}
-              onClose={() => {}}
-              renderAnchor={props => <Button {...props}>Anchor Button</Button>}
-              overlayProps={{portalContainerName: 'anchoredOverlayTestPortal'}}
-            >
-              <button type="button">Focusable Child</button>
-            </AnchoredOverlay>
-          </BaseStyles>,
-        )
-
-        const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-        expect(overlay).toHaveAttribute('data-anchor-position', 'false')
-        expect(overlay).not.toHaveClass(anchoredOverlayClasses.AnchoredOverlay)
-
-        portalRoot.remove()
-      })
-
-      it('should not opt into the Popover API even when renderAs="popover"', () => {
-        const portalRoot = document.createElement('div')
-        document.body.appendChild(portalRoot)
-        registerPortalRoot(portalRoot, 'anchoredOverlayTestPortalPopover')
-
-        const {baseElement} = render(
-          <BaseStyles>
-            <AnchoredOverlay
-              open={true}
-              onOpen={() => {}}
-              onClose={() => {}}
-              renderAnchor={props => <Button {...props}>Anchor Button</Button>}
-              renderAs="popover"
-              overlayProps={{portalContainerName: 'anchoredOverlayTestPortalPopover'}}
-            >
-              <button type="button">Focusable Child</button>
-            </AnchoredOverlay>
-          </BaseStyles>,
-        )
-
-        const overlay = baseElement.querySelector('[data-component="AnchoredOverlay"]')
-        expect(overlay).not.toHaveAttribute('popover')
-
-        const anchor = baseElement.querySelector('[aria-haspopup="true"]')
-        expect(anchor).not.toHaveAttribute('popovertarget')
-
-        portalRoot.remove()
-      })
+      portalRoot.remove()
     })
   })
 })
@@ -491,7 +839,34 @@ describe('AnchoredOverlay CSS anchor positioning viewport handling', () => {
 })
 
 describe('AnchoredOverlay anchor element replacement', () => {
-  it('should re-apply anchor-name to a new anchor DOM element when the overlay reopens', () => {
+  it('passes the provided ref object to the anchor renderer', () => {
+    const anchorRef = createRef<HTMLElement>()
+    let renderedRef: React.Ref<HTMLElement> | undefined
+
+    render(
+      <AnchoredOverlay
+        open={false}
+        onOpen={() => {}}
+        onClose={() => {}}
+        anchorRef={anchorRef}
+        renderAnchor={props => {
+          renderedRef = (props as typeof props & {ref?: React.Ref<HTMLElement>}).ref
+          return (
+            <button type="button" {...props}>
+              Anchor
+            </button>
+          )
+        }}
+      >
+        Content
+      </AnchoredOverlay>,
+    )
+
+    expect(renderedRef).toBe(anchorRef)
+    expect(anchorRef.current).toBeInstanceOf(HTMLButtonElement)
+  })
+
+  it('should re-apply anchor-name to a new anchor DOM element when the overlay reopens', async () => {
     function TestComponent() {
       const anchorRef = useRef<HTMLButtonElement>(null)
       const [open, setOpen] = useState(true)
@@ -521,32 +896,89 @@ describe('AnchoredOverlay anchor element replacement', () => {
       )
     }
 
-    const {baseElement} = render(<TestComponent />)
+    render(<TestComponent />)
 
     // Verify anchor-name is set on the initial anchor element
-    const initialAnchor = baseElement.querySelector('[data-testid="anchor"]') as HTMLElement
+    const initialAnchor = page.getByTestId('anchor').element()
     expect(initialAnchor.style.getPropertyValue('anchor-name')).not.toBe('')
     const anchorName = initialAnchor.style.getPropertyValue('anchor-name')
 
     // Close the overlay
-    const toggleButton = baseElement.querySelector('[data-testid="toggle"]') as HTMLElement
-    act(() => {
-      toggleButton.click()
-    })
+    const toggleButton = page.getByTestId('toggle')
+    await userEvent.click(toggleButton)
 
     // Replace the anchor DOM element by changing its key while overlay is closed
-    const switchButton = baseElement.querySelector('[data-testid="switch"]') as HTMLElement
-    act(() => {
-      switchButton.click()
-    })
+    const switchButton = page.getByTestId('switch')
+    await userEvent.click(switchButton)
 
     // Reopen the overlay — the new anchor should get anchor-name before paint
-    act(() => {
-      toggleButton.click()
-    })
+    await userEvent.click(toggleButton)
 
-    const newAnchor = baseElement.querySelector('[data-testid="anchor"]') as HTMLElement
+    const newAnchor = page.getByTestId('anchor').element()
     expect(newAnchor).not.toBe(initialAnchor)
     expect(newAnchor.style.getPropertyValue('anchor-name')).toBe(anchorName)
+  })
+})
+
+describe('AnchoredOverlay overlay forwarded ref', () => {
+  it('forwards a ref object to the overlay', () => {
+    const ref = createRef<HTMLDivElement>()
+    render(
+      <BaseStyles>
+        <AnchoredOverlay
+          open
+          onClose={() => {}}
+          onOpen={() => {}}
+          renderAnchor={props => <Button {...props}>Anchor</Button>}
+          overlayProps={{ref}}
+        >
+          <button type="button">Child</button>
+        </AnchoredOverlay>
+      </BaseStyles>,
+    )
+    expect(ref.current).toBeInstanceOf(HTMLDivElement)
+  })
+
+  it('calls a callback ref with the overlay', () => {
+    const refCallback = vi.fn()
+    render(
+      <BaseStyles>
+        <AnchoredOverlay
+          open
+          onClose={() => {}}
+          onOpen={() => {}}
+          renderAnchor={props => <Button {...props}>Anchor</Button>}
+          overlayProps={{ref: refCallback}}
+        >
+          <button type="button">Child</button>
+        </AnchoredOverlay>
+      </BaseStyles>,
+    )
+    expect(refCallback.mock.calls.some(([el]) => el instanceof HTMLDivElement)).toBe(true)
+  })
+
+  it('re-applies overlay refs after a rerender', () => {
+    const refCallback = vi.fn()
+    const renderOverlay = (content: string) => (
+      <BaseStyles>
+        <AnchoredOverlay
+          open
+          onClose={() => {}}
+          onOpen={() => {}}
+          renderAnchor={props => <Button {...props}>Anchor</Button>}
+          overlayProps={{ref: refCallback}}
+        >
+          <button type="button">{content}</button>
+        </AnchoredOverlay>
+      </BaseStyles>
+    )
+    const {rerender} = render(renderOverlay('Initial content'))
+    const initialRefCallCount = refCallback.mock.calls.filter(([element]) => element instanceof HTMLDivElement).length
+
+    rerender(renderOverlay('Updated content'))
+
+    expect(refCallback.mock.calls.filter(([element]) => element instanceof HTMLDivElement).length).toBeGreaterThan(
+      initialRefCallCount,
+    )
   })
 })

@@ -1,19 +1,53 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React, {useState, useRef} from 'react'
 
 import {Button} from '../Button'
 import {AnchoredOverlay} from '.'
 import {Stack} from '../Stack'
-import {Dialog, Spinner, ActionList, ActionMenu} from '..'
+import {Dialog} from '../Dialog'
+import Spinner from '../Spinner'
+import {ActionList} from '../ActionList'
+import {ActionMenu} from '../ActionMenu'
+import Octicon from '../Octicon'
+import Avatar from '../Avatar'
+import Link from '../Link'
+import {LocationIcon, RepoIcon} from '@primer/octicons-react'
+import classes from './AnchoredOverlay.features.stories.module.css'
 
-const meta = {
+const meta = preview.meta({
   title: 'Components/AnchoredOverlay/Dev',
   component: AnchoredOverlay,
-} satisfies Meta<typeof AnchoredOverlay>
+})
 
-export default meta
+const hoverCard = (
+  <Stack gap="condensed" style={{padding: '16px'}}>
+    <Stack direction="horizontal" gap="condensed" justify="space-between">
+      <Avatar src="https://avatars.githubusercontent.com/u/7143434?v=4" size={48} />
+      <Button size="small">Follow</Button>
+    </Stack>
+    <Stack direction="horizontal" gap="none">
+      <span className={classes.UserName}>monalisa</span>
+      <span className={classes.UserMeta}>
+        <Link inline muted href="#">
+          Monalisa Octocat
+        </Link>
+      </span>
+    </Stack>
+    <span className={classes.Bio}>
+      Former beach cat and champion swimmer. Now your friendly octopus with a normal face.
+    </span>
+    <Stack direction="horizontal" gap="none">
+      <Octicon className={classes.Icon} icon={LocationIcon} />
+      <span className={classes.MetaMuted}>Interwebs</span>
+    </Stack>
+    <Stack direction="horizontal" gap="none">
+      <Octicon className={classes.Icon} icon={RepoIcon} />
+      <span className={classes.MetaMuted}>Owns this repository</span>
+    </Stack>
+  </Stack>
+)
 
-export const RepositionAfterContentGrows = () => {
+export const RepositionAfterContentGrows = meta.story(() => {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -57,9 +91,9 @@ export const RepositionAfterContentGrows = () => {
       </AnchoredOverlay>
     </Stack>
   )
-}
+})
 
-export const ScrollRecalculation = () => {
+export const ScrollRecalculation = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -119,9 +153,9 @@ export const ScrollRecalculation = () => {
       </div>
     </div>
   )
-}
+})
 
-export const WindowScrollRecalculation = () => {
+export const WindowScrollRecalculation = meta.story(() => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -171,9 +205,9 @@ export const WindowScrollRecalculation = () => {
       <div style={{height: '120vh'}} />
     </div>
   )
-}
+})
 
-export const RepositionAfterContentGrowsWithinDialog = () => {
+export const RepositionAfterContentGrowsWithinDialog = meta.story(() => {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -219,7 +253,7 @@ export const RepositionAfterContentGrowsWithinDialog = () => {
       </Stack>
     </Dialog>
   )
-}
+})
 
 function LazyAnchoredOverlay() {
   const [wasTriggered, setWasTriggered] = useState(false)
@@ -287,7 +321,7 @@ function LazyActionMenu() {
   )
 }
 
-export const WithAnchoredOverlay = {
+export const WithAnchoredOverlay = meta.story({
   render: () => <LazyAnchoredOverlay />,
   parameters: {
     docs: {
@@ -297,9 +331,9 @@ export const WithAnchoredOverlay = {
       },
     },
   },
-}
+})
 
-export const WithActionMenu = {
+export const WithActionMenu = meta.story({
   render: () => <LazyActionMenu />,
   parameters: {
     docs: {
@@ -308,7 +342,7 @@ export const WithActionMenu = {
       },
     },
   },
-}
+})
 
 const ManyOverlaysItem = ({index}: {index: number}) => {
   const [open, setOpen] = useState(false)
@@ -326,7 +360,7 @@ const ManyOverlaysItem = ({index}: {index: number}) => {
   )
 }
 
-export const ManyOverlays = () => {
+export const ManyOverlays = meta.story(() => {
   const count = 50
   const items = Array.from({length: count}, (_, i) => i)
   return (
@@ -344,4 +378,71 @@ export const ManyOverlays = () => {
       <div style={{height: '120vh'}} />
     </div>
   )
+})
+
+const gridPositions = [
+  {row: 'start', col: 'start'},
+  {row: 'start', col: 'center'},
+  {row: 'start', col: 'end'},
+  {row: 'center', col: 'start'},
+  {row: 'center', col: 'center'},
+  {row: 'center', col: 'end'},
+  {row: 'end', col: 'start'},
+  {row: 'end', col: 'center'},
+  {row: 'end', col: 'end'},
+]
+
+export const AnchorPositionGridFallbackDisabled = meta.story(() => {
+  return <AnchorPositionGridFallback cssAnchorPositioningSettings={{fallbackStrategy: 'none'}} />
+})
+
+const AnchorPositionGridFallback = ({
+  cssAnchorPositioningSettings,
+}: {
+  cssAnchorPositioningSettings: {fallbackStrategy: 'none' | 'opposite-side'}
+}) => {
+  const [openCell, setOpenCell] = useState<string | null>(null)
+
+  return (
+    <div className={classes.AnchorGridContainer}>
+      <div className={classes.AnchorGrid}>
+        <div className={classes.AnchorGridInner}>
+          {gridPositions.map(({row, col}) => {
+            const key = `${row}-${col}`
+            const isCenter = row === 'center' && col === 'center'
+
+            return (
+              <div key={key} className={classes.AnchorGridCell}>
+                <span className={classes.AnchorGridLabel}>
+                  {row} / {col}
+                </span>
+                {isCenter ? (
+                  <AnchoredOverlay
+                    open={openCell === key}
+                    onOpen={() => setOpenCell(key)}
+                    onClose={() => setOpenCell(null)}
+                    renderAnchor={props => <Button {...props}>Anchor</Button>}
+                    overlayProps={{
+                      role: 'dialog',
+                      'aria-modal': true,
+                      'aria-label': 'Anchor Position Grid Demo',
+                    }}
+                    focusZoneSettings={{disabled: true}}
+                    preventOverflow={false}
+                    cssAnchorPositioningSettings={cssAnchorPositioningSettings}
+                  >
+                    <div className={classes.FlexColFill}>{hoverCard}</div>
+                  </AnchoredOverlay>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
 }
+
+export const AnchorPositionGridFallbackOppositeSide = meta.story(() => {
+  return <AnchorPositionGridFallback cssAnchorPositioningSettings={{fallbackStrategy: 'opposite-side'}} />
+})

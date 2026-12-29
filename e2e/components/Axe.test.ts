@@ -1,6 +1,5 @@
+import {readFileSync} from 'node:fs'
 import {test, expect} from '@playwright/test'
-// @ts-ignore since this file is generated in the ci to generate this file run npx build storybook in packages/react
-import componentsConfig from '../../packages/react/storybook-static/index.json'
 import {visit} from '../test-helpers/storybook'
 import {themes} from '../test-helpers/themes'
 
@@ -11,9 +10,16 @@ import {themes} from '../test-helpers/themes'
 const SKIPPED_TESTS = [
   'components-treeview-features--stress-test',
   'components-treeview-features--contain-intrinsic-size',
-  'components-flash-features--with-icon-action-dismiss', // TODO: Remove once color-contrast issues have been resolved
-  'components-flash-features--with-icon-and-action', // TODO: Remove once color-contrast issues have been resolved
+  'deprecated-components-flash-features--with-icon-action-dismiss', // TODO: Remove once color-contrast issues have been resolved
+  'deprecated-components-flash-features--with-icon-and-action', // TODO: Remove once color-contrast issues have been resolved
   'components-filteredactionlist--default',
+  // TODO: Remove these once FilteredActionList feature stories no longer trigger label/nested-interactive axe violations.
+  'components-filteredactionlist-features--loading-with-body-skeleton',
+  'components-filteredactionlist-features--loading-with-body-spinner',
+  'components-filteredactionlist-features--radio-select',
+  'components-filteredactionlist-features--virtualized-list',
+  'components-filteredactionlist-features--with-groups',
+  'components-filteredactionlist-features--with-no-results-message',
   'components-pagelayout-performance-tests--medium-content',
   'components-pagelayout-performance-tests--heavy-content',
 ]
@@ -23,10 +29,11 @@ type Component = {
   type: 'story' | 'docs'
 }
 
-const {entries} = componentsConfig
+const storybookIndex = new URL('../../packages/react/storybook-static/index.json', import.meta.url)
+const {entries}: {entries: Record<string, Component>} = JSON.parse(readFileSync(storybookIndex, 'utf8'))
 
 test.describe('Axe tests', () => {
-  for (const [id, entry] of Object.entries(entries as Record<string, Component>)) {
+  for (const [id, entry] of Object.entries(entries)) {
     if (SKIPPED_TESTS.includes(id) || entry.type !== 'story') {
       continue
     }

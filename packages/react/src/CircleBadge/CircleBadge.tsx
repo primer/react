@@ -13,10 +13,24 @@ const variantSizes = {
 }
 
 export type CircleBadgeProps<As extends React.ElementType> = {
+  /**
+   * Styles the badge to `display: inline`
+   * @default false
+   */
   inline?: boolean
+  /**
+   * Creates a smaller or larger badge. Has no effect if the `size` prop is set
+   * @default 'medium'
+   */
   variant?: keyof typeof variantSizes
+  /** Sets the size of the badge in pixels. Overrides the `variant` prop when set */
   size?: number
+  /**
+   * The element or component to render the badge as.
+   * @default 'div'
+   */
   as?: As
+  /** Class name for custom styling */
   className?: string
 } & React.ComponentPropsWithRef<React.ElementType extends As ? 'a' : As>
 
@@ -28,12 +42,12 @@ const sizeStyles = ({size, variant = 'medium'}: CircleBadgeProps<React.ElementTy
   }
 }
 
-const CircleBadge = <As extends React.ElementType>({as: Component = 'div', ...props}: CircleBadgeProps<As>) => (
+const CircleBadge = <As extends React.ElementType>({as: Component = 'div', inline, ...props}: CircleBadgeProps<As>) => (
   <Component
     {...props}
     data-component="CircleBadge"
     className={clsx(styles.CircleBadge, props.className)}
-    data-inline={props.inline ? '' : undefined}
+    data-inline={inline ? '' : undefined}
     style={sizeStyles(props)}
   />
 )
