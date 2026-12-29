@@ -55,18 +55,26 @@ const getItemWithActiveDescendant = (
   return {index, text, selected}
 }
 
-const getAnnouncementState = (
-  items: FilteredActionListProps['items'],
-  loading: boolean,
-  message?: {title: string; description: string},
-  filterValue?: string,
-) =>
-  JSON.stringify({
-    items: items.map((item, index) => [item.id ?? item.text ?? index, item.text, item.selected]),
-    loading,
-    message,
-    filterValue,
+type Items = FilteredActionListProps['items']
+
+function sameOptions(previous: Items, current: Items) {
+  if (previous === current) return true
+  if (previous.length !== current.length) return false
+
+  return current.every((item, index) => {
+    const before = previous[index]
+    return (
+      (item.id ?? item.text ?? index) === (before.id ?? before.text ?? index) &&
+      item.text === before.text &&
+      item.selected === before.selected
+    )
   })
+}
+
+function getCountAnnouncement(items: Items) {
+  const selected = items.filter(item => item.selected).length
+  return `${items.length} item${items.length > 1 ? 's' : ''} available, ${selected} selected.`
+}
 
 export const useAnnouncements = (
   items: FilteredActionListProps['items'],
@@ -79,11 +87,6 @@ export const useAnnouncements = (
   filterValue?: string,
 ) => {
   const usingRovingTabindex = focusManagement === 'roving-tabindex'
-
-  const liveRegion = document.querySelector('live-region')
-
-  // Notify user of the number of items available
-  const selectedItems = items.filter(item => item.selected).length
 
   const announce = useCallback(
     (...args: Parameters<typeof liveRegionAnnounce>): ReturnType<typeof liveRegionAnnounce> | undefined => {
@@ -103,9 +106,10 @@ export const useAnnouncements = (
   useEffect(() => cancelPendingListAnnouncement, [cancelPendingListAnnouncement, enabled, usingRovingTabindex])
 
   const onInputFocus = useCallback(() => {
+    if (!enabled) return
+    const liveRegion = document.querySelector('live-region')
     if (usingRovingTabindex) {
-      const announcementText = `${items.length} item${items.length > 1 ? 's' : ''} available, ${selectedItems} selected.`
-      announce(announcementText, {
+      announce(getCountAnnouncement(items), {
         delayMs,
         from: liveRegion ? liveRegion : undefined, // announce will create a liveRegion if it doesn't find one
       })
@@ -129,19 +133,30 @@ export const useAnnouncements = (
         from: liveRegion ? liveRegion : undefined, // announce will create a liveRegion if it doesn't find one
       })
     })
-  }, [announce, inputRef, items, listContainerRef, liveRegion, selectedItems, usingRovingTabindex])
+  }, [announce, enabled, inputRef, items, listContainerRef, usingRovingTabindex])
 
-  const announcementState = getAnnouncementState(items, loading, message, filterValue)
-  const previousAnnouncementState = useRef(announcementState)
+  const title = message?.title
+  const description = message?.description
+  const previousAnnouncementState = useRef({items, loading, title, description, filterValue})
   useEffect(
     function announceListUpdates() {
-      if (previousAnnouncementState.current === announcementState) return
-      previousAnnouncementState.current = announcementState
+      const previous = previousAnnouncementState.current
+      previousAnnouncementState.current = {items, loading, title, description, filterValue}
+
+      // Compare only the fields a screen reader announcement depends on. A
+      // changed query already needs announcing, even if all options still match.
+      const skipAnnouncement =
+        !enabled ||
+        (filterValue === previous.filterValue &&
+          loading === previous.loading &&
+          title === previous.title &&
+          description === previous.description &&
+          sameOptions(previous.items, items))
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Updates can come from props, independently of input events.
+      if (skipAnnouncement) return
 
       cancelPendingListAnnouncement()
-      // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Updates can come from props, independently of input events.
-      if (!enabled) return
-
+      const liveRegion = document.querySelector('live-region')
       liveRegion?.clear() // clear previous announcements
 
       let frameId: number | undefined
@@ -162,16 +177,13 @@ export const useAnnouncements = (
 
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (items.length === 0 && !loading) {
-        schedule(() => `${message?.title}. ${message?.description}`, {delayMs})
+        schedule(() => `${title}. ${description}`, {delayMs})
         return
       }
 
       const options = {delayMs, from: liveRegion ?? undefined}
       if (usingRovingTabindex) {
-        schedule(
-          () => `${items.length} item${items.length > 1 ? 's' : ''} available, ${selectedItems} selected.`,
-          options,
-        )
+        schedule(() => getCountAnnouncement(items), options)
       } else {
         // Give @primer/behaviors a frame to update active-descendant, then
         // read focus when the delay ends so intervening navigation is included.
@@ -193,17 +205,15 @@ export const useAnnouncements = (
     },
     [
       announce,
-      announcementState,
       cancelPendingListAnnouncement,
       enabled,
       items,
       listContainerRef,
-      liveRegion,
       usingRovingTabindex,
-      message?.title,
-      message?.description,
+      title,
+      description,
+      filterValue,
       loading,
-      selectedItems,
     ],
   )
 

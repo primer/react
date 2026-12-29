@@ -237,6 +237,46 @@ describe('SelectPanel state synchronization', () => {
     )
   }
 
+  it('keeps unchanged options from rendering while typing and uses the latest selection handler', async () => {
+    const leadingVisual = vi.fn(() => <span />)
+    const panelItems = synchronizedItems.map(item => ({...item, leadingVisual}))
+    const onSelect = vi.fn()
+
+    function Panel() {
+      const [filter, setFilter] = React.useState('')
+      return (
+        <SelectPanel
+          title="Items"
+          open
+          onOpenChange={() => {}}
+          items={panelItems}
+          selected={[]}
+          onSelectedChange={(selection: ItemInput[]) => onSelect(filter, selection)}
+          filterValue={filter}
+          onFilterChange={setFilter}
+          loading={false}
+        />
+      )
+    }
+
+    render(<Panel />)
+    const input = page.getByRole('combobox')
+    await expect.element(input).toHaveFocus()
+    expect(leadingVisual).toHaveBeenCalled()
+    leadingVisual.mockClear()
+
+    await userEvent.keyboard('i')
+    await expect.element(input).toHaveValue('i')
+    expect(leadingVisual).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{ArrowDown}')
+    await expect
+      .element(input)
+      .toHaveAttribute('aria-activedescendant', page.getByRole('option', {name: 'item two'}).element().id)
+    await userEvent.keyboard('{Enter}')
+    expect(onSelect).toHaveBeenCalledWith('i', [panelItems[1]])
+  })
+
   it('does not commit a follow-up update when mounted closed with preloaded items', async () => {
     const [Wrap, counter] = createRenderCounter()
 
