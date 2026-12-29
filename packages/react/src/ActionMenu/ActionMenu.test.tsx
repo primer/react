@@ -859,8 +859,8 @@ describe('ActionMenu', () => {
       await expect.element(subSubmenu).toBeVisible()
     })
 
-    it('does not open top-level menu on right arrow key press', async () => {
-      HTMLRender(<ExampleWithSubmenus />)
+    it('opens top-level menu on left and right arrow key press', async () => {
+      HTMLRender(<Example />)
 
       const baseAnchor = page.getByRole('button', {name: 'Toggle Menu', exact: true})
       act(() => {
@@ -868,8 +868,37 @@ describe('ActionMenu', () => {
       })
 
       await userEvent.keyboard('{ArrowRight}')
+      await expect.element(page.getByRole('menu')).toBeInTheDocument()
+      await expect.element(baseAnchor).toHaveAttribute('aria-expanded', 'true')
+      await expect.element(page.getByRole('menuitem', {name: 'New file', exact: true})).toHaveFocus()
+
+      await userEvent.keyboard('{Escape}')
       await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
-      await expect.element(baseAnchor).not.toHaveAttribute('aria-expanded', 'true')
+
+      act(() => {
+        baseAnchor.element().focus()
+      })
+      await userEvent.keyboard('{ArrowLeft}')
+      await expect.element(page.getByRole('menu')).toBeInTheDocument()
+      await expect.element(baseAnchor).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('moves focus to first and last item with PageUp and PageDown', async () => {
+      HTMLRender(<Example />)
+
+      const baseAnchor = page.getByRole('button', {name: 'Toggle Menu', exact: true})
+      await userEvent.click(baseAnchor)
+
+      const firstItem = page.getByRole('menuitem', {name: 'New file', exact: true})
+      act(() => {
+        firstItem.element().focus()
+      })
+
+      await userEvent.keyboard('{PageDown}')
+      await expect.element(page.getByRole('menuitem', {name: 'Github', exact: true})).toHaveFocus()
+
+      await userEvent.keyboard('{PageUp}')
+      await expect.element(firstItem).toHaveFocus()
     })
 
     it('opens submenus on enter or right arrow key press', async () => {

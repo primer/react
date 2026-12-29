@@ -23,7 +23,7 @@ export const useMenuInitialFocus = (
         if (event.detail !== 0) setOpeningGesture('mouse-click')
       }
       const keydownHandler = (event: KeyboardEvent) => {
-        if (['Space', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.code)) {
+        if (['Space', 'Enter', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
           setOpeningGesture(event.code)
         }
       }
@@ -41,7 +41,7 @@ export const useMenuInitialFocus = (
   /**
    * Pick the first element to focus based on the key used to open the Menu
    * Click: anchor
-   * ArrowDown | Space | Enter: first element
+   * ArrowDown | ArrowLeft | ArrowRight | Space | Enter: first element
    * ArrowUp: last element
    */
   React.useEffect(
@@ -54,7 +54,10 @@ export const useMenuInitialFocus = (
       if (openingGesture === 'mouse-click') {
         if (anchorRef?.current) anchorRef.current.focus()
         else throw new Error('For focus management, please attach anchorRef')
-      } else if (openingGesture && ['ArrowDown', 'Space', 'Enter'].includes(openingGesture)) {
+      } else if (
+        openingGesture &&
+        ['ArrowDown', 'Space', 'Enter', 'ArrowLeft', 'ArrowRight'].includes(openingGesture)
+      ) {
         const firstElement = iterable.next().value
         /** We push imperative focus to the next tick to prevent React's batching */
         setTimeout(() => firstElement?.focus())
