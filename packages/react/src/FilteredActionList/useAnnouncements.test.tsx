@@ -171,8 +171,10 @@ describe('useAnnouncements', () => {
     act(() => vi.advanceTimersByTime(250))
     expect(announce).toHaveBeenCalledExactlyOnceWith('1 item available, 1 selected.', {delayMs: 500, from: undefined})
 
+    vi.mocked(announce).mockClear()
     rerender({selected: true})
     act(() => vi.advanceTimersByTime(250))
+    expect(announce).not.toHaveBeenCalled()
   })
 
   it('announces an unchanged empty state when the filter value changes', async () => {
