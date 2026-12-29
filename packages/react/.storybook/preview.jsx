@@ -58,13 +58,25 @@ for (const flag of featureFlagEnvList) {
 
 export default definePreview({
   globalTypes: {
-    appearance: {},
     colorScheme: {
       name: 'Theme',
       description: 'Switch themes',
       toolbar: {
         icon: 'contrast',
         items: [...primerThemes, {value: 'all', left: '', title: 'All'}],
+        showName: true,
+        dynamicTitle: true,
+      },
+    },
+    appearance: {
+      name: 'Appearance',
+      description: 'Switch component appearance',
+      toolbar: {
+        icon: 'paintbrush',
+        items: [
+          {value: 'legacy', title: 'Legacy'},
+          {value: 'modern', title: 'Modern'},
+        ],
         showName: true,
         dynamicTitle: true,
       },
@@ -77,11 +89,14 @@ export default definePreview({
   },
   initialGlobals: {
     colorScheme: 'light',
+    appearance: 'legacy',
     featureFlags: Object.fromEntries(defaultFeatureFlags),
   },
   decorators: [
     (Story, context) => {
-      const {colorScheme, appearance} = context.globals
+      const {colorScheme} = context.globals
+      // Keep the default stories and visual tests on ThemeProvider's implicit legacy appearance.
+      const appearance = context.globals.appearance === 'legacy' ? undefined : context.globals.appearance
       useEffect(() => {
         const colorMode = colorScheme.startsWith('light') ? 'light' : 'dark'
         document.body.setAttribute('data-color-mode', colorMode)
