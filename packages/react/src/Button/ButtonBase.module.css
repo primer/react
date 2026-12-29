@@ -731,3 +731,64 @@
   transition: 80ms ease-in;
   transition-property: color, background-color, border-color;
 }
+
+@scope ([data-appearance='modern']) to ([data-appearance='legacy']) {
+  .ButtonBase:where([data-component='Button']) {
+    font-weight: var(--base-text-weight-semibold);
+    -webkit-font-smoothing: antialiased;
+
+    &:where(:not([data-variant='link'])) {
+      /* stylelint-disable-next-line primer/borders -- No matching 8px radius token. */
+      border-radius: 8px;
+
+      & :where(.Label) {
+        /* stylelint-disable-next-line primer/typography -- Match the control label height. */
+        line-height: var(--base-size-20);
+      }
+
+      &:where([data-size='small']) .Label {
+        line-height: var(--base-text-lineHeight-normal);
+      }
+
+      /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- Only inspect this button's leading slot. */
+      &:where(:not([data-icon-only-counter]):has(> .ButtonContent > [data-component='leadingVisual'])) {
+        padding-inline: var(--base-size-8) var(--base-size-12);
+
+        &:where([data-size='small']) {
+          padding-inline: var(--base-size-6) var(--base-size-8);
+        }
+
+        &:where([data-size='large']) {
+          padding-inline: var(--base-size-12) var(--base-size-16);
+        }
+      }
+
+      /* stylelint-disable-next-line selector-pseudo-class-disallowed-list -- Match the existing Button keybinding selector. */
+      &:has([data-kbd-chord]) {
+        padding-inline: calc(var(--base-size-12) - var(--base-size-2)) var(--base-size-8);
+
+        &:where([data-size='small']) {
+          padding-inline: var(--base-size-8) var(--base-size-6);
+        }
+
+        &:where([data-size='large']) {
+          padding-inline: var(--base-size-12) calc(var(--base-size-12) - var(--base-size-2));
+        }
+      }
+    }
+
+    & .ButtonContent > :not(:last-child) {
+      margin-right: var(--base-size-6);
+    }
+
+    &:where([data-size='small'], [data-size='large']) {
+      gap: var(--base-size-6);
+    }
+
+    &[aria-expanded='true']:where(
+        [data-variant='invisible']:not(:disabled, [aria-disabled='true'], [data-inactive='true'], :hover, :active)
+      ) {
+      background-color: var(--button-invisible-bgColor-rest);
+    }
+  }
+}
