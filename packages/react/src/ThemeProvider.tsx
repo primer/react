@@ -13,7 +13,7 @@ export type ColorModeWithAuto = ColorMode | 'auto'
 
 export type ThemeProviderProps = {
   /**
-   * Sets the appearance of descendant components that support it.
+   * Sets the appearance of supporting descendants, including those rendered through Primer portals.
    * Inherits from the nearest ancestor provider that sets an appearance, or defaults to `legacy`.
    * Has no effect with `contextOnly`.
    */

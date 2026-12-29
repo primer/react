@@ -17,11 +17,12 @@ describe('Avatar', () => {
     )
     const {rerender} = render(example())
     const avatar = page.getByRole('img', {name: 'Primer'})
-    await expect.element(avatar).not.toHaveStyle({boxShadow: 'none'})
+    const noBorder = {boxShadow: 'none', outlineStyle: 'none'}
+    await expect.element(avatar).not.toHaveStyle(noBorder)
     rerender(example(true))
-    await expect.element(avatar).toHaveStyle({boxShadow: 'none'})
+    await expect.element(avatar).toHaveStyle(noBorder)
     rerender(example(false))
-    await expect.element(avatar).not.toHaveStyle({boxShadow: 'none'})
+    await expect.element(avatar).not.toHaveStyle(noBorder)
   })
 
   describe('Avatar data-component attribute', () => {
