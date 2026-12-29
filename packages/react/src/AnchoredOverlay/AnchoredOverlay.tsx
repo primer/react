@@ -249,7 +249,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       }
       // Prevent the browser's native popovertarget toggle so React
       // stays the single source of truth for popover visibility.
-      if (cssAnchorPositioning) {
+      if (shouldRenderAsPopover) {
         event.preventDefault()
       }
       if (!open) {
@@ -258,7 +258,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         onClose?.('anchor-click')
       }
     },
-    [open, onOpen, onClose, cssAnchorPositioning],
+    [open, onOpen, onClose, shouldRenderAsPopover],
   )
 
   const positionChange = (position: AnchorPosition | undefined) => {

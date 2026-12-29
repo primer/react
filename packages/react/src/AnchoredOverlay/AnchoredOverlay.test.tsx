@@ -4,6 +4,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, render} from '@testing-library/react'
 import {AnchoredOverlay} from '../AnchoredOverlay'
 import {Button} from '../Button'
+import {ActionMenu} from '../ActionMenu'
+import {ActionList} from '../ActionList'
 import BaseStyles from '../BaseStyles'
 import type {AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {implementsClassName} from '../utils/testing'
@@ -541,6 +543,128 @@ describe('AnchoredOverlay native CSS positioning behavior', () => {
 
   afterEach(async () => {
     await page.viewport(viewport.width, viewport.height)
+  })
+
+  it('opens a portal picker from an overflow item, closes the menu, and restores focus', async () => {
+    function Example() {
+      const [open, setOpen] = useState(false)
+      const anchorRef = useRef<HTMLButtonElement>(null)
+      return (
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            renderAs="portal"
+            anchorRef={anchorRef}
+            overlayProps={{role: 'dialog', 'aria-label': 'Picker'}}
+            renderAnchor={({onClick, ...anchorProps}) => (
+              <ActionMenu anchorRef={anchorRef}>
+                <ActionMenu.Button {...anchorProps}>Overflow</ActionMenu.Button>
+                <ActionMenu.Overlay>
+                  <ActionList>
+                    <ActionList.Item
+                      onSelect={event => {
+                        if ('button' in event) onClick?.(event)
+                      }}
+                    >
+                      Open picker
+                    </ActionList.Item>
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
+            )}
+          >
+            <Button onClick={() => setOpen(false)}>Close picker</Button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      )
+    }
+
+    render(<Example />)
+    const overflow = page.getByRole('button', {name: 'Overflow', exact: true})
+    await userEvent.click(overflow)
+    await userEvent.click(page.getByRole('menuitem', {name: 'Open picker'}))
+
+    const picker = page.getByRole('dialog', {name: 'Picker'})
+    await expect.element(picker).toHaveAttribute('data-anchor-position', 'true')
+    await expect.element(picker).not.toHaveAttribute('popover')
+    await expect.element(picker).toBeVisible()
+    await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+
+    await userEvent.click(page.getByRole('button', {name: 'Close picker'}))
+    await expect.element(picker).not.toBeInTheDocument()
+    await expect.element(overflow).toHaveFocus()
+  })
+
+  it('prevents native toggling only when rendering a popover, including after renderAs changes', async () => {
+    const onOpen = vi.fn()
+    const onClose = vi.fn()
+    const onAnchorClick = vi.fn()
+    function Example({renderAs}: {renderAs: 'portal' | 'popover'}) {
+      const [open, setOpen] = useState(false)
+      const handleOpen = useCallback(() => {
+        onOpen()
+        setOpen(true)
+      }, [])
+      const handleClose = useCallback(() => {
+        onClose()
+        setOpen(false)
+      }, [])
+      return (
+        <BaseStyles>
+          <AnchoredOverlay
+            open={open}
+            onOpen={handleOpen}
+            onClose={handleClose}
+            renderAs={renderAs}
+            overlayProps={{role: 'dialog', 'aria-label': 'Picker'}}
+            renderAnchor={({onClick, ...anchorProps}) => (
+              <Button
+                {...anchorProps}
+                onClick={event => {
+                  onClick?.(event)
+                  onAnchorClick(event.defaultPrevented)
+                }}
+              >
+                Toggle picker
+              </Button>
+            )}
+          >
+            <Button>Picker content</Button>
+          </AnchoredOverlay>
+        </BaseStyles>
+      )
+    }
+
+    const {rerender} = render(<Example renderAs="portal" />)
+    const anchor = page.getByRole('button', {name: 'Toggle picker'})
+    const picker = page.getByRole('dialog', {name: 'Picker'})
+    for (const renderAs of ['portal', 'popover', 'portal'] as const) {
+      rerender(<Example renderAs={renderAs} />)
+      onOpen.mockClear()
+      onClose.mockClear()
+      onAnchorClick.mockClear()
+      await userEvent.click(anchor)
+      await expect.element(picker).toHaveAttribute('data-anchor-position', 'true')
+      await expect.element(picker).toBeVisible()
+      expect(onOpen).toHaveBeenCalledTimes(1)
+      expect(onClose).not.toHaveBeenCalled()
+      expect(onAnchorClick).toHaveBeenLastCalledWith(renderAs === 'popover')
+      if (renderAs === 'popover') {
+        await expect.element(anchor).toHaveAttribute('popovertarget', picker.element().id)
+        expect(picker.element().matches(':popover-open')).toBe(true)
+      } else {
+        await expect.element(anchor).not.toHaveAttribute('popovertarget')
+      }
+
+      await userEvent.click(anchor)
+      await expect.element(picker).not.toBeInTheDocument()
+      expect(onOpen).toHaveBeenCalledTimes(1)
+      expect(onClose).toHaveBeenCalledTimes(1)
+      expect(onAnchorClick).toHaveBeenCalledTimes(2)
+      expect(onAnchorClick).toHaveBeenLastCalledWith(renderAs === 'popover')
+    }
   })
 
   it.each([
