@@ -1,4 +1,4 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React from 'react'
 import {PageLayout} from './PageLayout'
 import {Placeholder} from '../Placeholder'
@@ -12,12 +12,12 @@ import TabNav from '../TabNav'
 import classes from './PageLayout.features.stories.module.css'
 import {defaultPaneWidth} from './usePaneWidth'
 
-export default {
+const meta = preview.meta({
   title: 'Components/PageLayout/Features',
   component: PageLayout,
-} as Meta<typeof PageLayout>
+})
 
-export const PullRequestPage = () => (
+export const PullRequestPage = meta.story(() => (
   <PageLayout>
     <PageLayout.Header>
       <div className={classes.HeaderStack}>
@@ -73,225 +73,236 @@ export const PullRequestPage = () => (
       </div>
     </PageLayout.Pane>
   </PageLayout>
-)
+))
 
-export const StickyPane: StoryFn = args => (
-  <PageLayout rowGap="none" columnGap="none" padding="none" containerWidth="full">
-    <PageLayout.Header padding="normal" divider="line">
-      <Placeholder label="Header" height={64} />
-    </PageLayout.Header>
-    <PageLayout.Content padding="normal" width="large">
-      <div className={classes.ContentGrid}>
-        {Array.from({length: args.numParagraphsInContent}).map((_, i) => {
-          const testId = `content${i}`
-          return (
-            <p key={i} className={classes.Paragraph}>
-              <span data-testid={testId}>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
-                ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius tellus
-                et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus. Donec sit amet
-                massa purus. Nunc sem lectus, bibendum a sapien nec, tristique tempus felis. Ut porttitor auctor tellus
-                in imperdiet. Ut blandit tincidunt augue, quis fringilla nunc tincidunt sed. Vestibulum auctor euismod
-                nisi. Nullam tincidunt est in mi tincidunt dictum. Sed consectetur aliquet velit ut ornare.
-              </span>
-            </p>
-          )
-        })}
-      </div>
-    </PageLayout.Content>
-    <PageLayout.Pane
-      position="start"
-      resizable
-      padding="normal"
-      divider="line"
-      sticky={args.sticky}
-      aria-label="Side pane"
-    >
-      <div className={classes.ContentGrid}>
-        {Array.from({length: args.numParagraphsInPane}).map((_, i) => {
-          const testId = `paragraph${i}`
-          return (
-            <p key={i} className={classes.Paragraph}>
-              <span data-testid={testId}>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
-                ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius tellus
-                et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus. Donec sit amet
-                massa purus.
-              </span>
-            </p>
-          )
-        })}
-        <p>
-          Donec sit amet massa purus.{' '}
-          <Link inline href="#foo">
-            Plura de lorem Ispum.
-          </Link>
-        </p>
-      </div>
-    </PageLayout.Pane>
-    <PageLayout.Footer padding="normal" divider="line">
-      <Placeholder label="Footer" height={64} />
-    </PageLayout.Footer>
-  </PageLayout>
-)
-
-StickyPane.args = {
-  sticky: true,
-  numParagraphsInPane: 10,
-  numParagraphsInContent: 30,
-}
-
-StickyPane.argTypes = {
-  sticky: {
-    type: 'boolean',
-  },
-  numParagraphsInPane: {
-    type: 'number',
-  },
-  numParagraphsInContent: {
-    type: 'number',
-  },
-}
-
-export const NestedScrollContainer: StoryFn = args => (
-  <div className={classes.NestedScrollContainer}>
-    <Placeholder label="Above scroll container" height={120} />
-    <div className={classes.OverflowAuto}>
+export const StickyPane = meta
+  .type<{args: {sticky: boolean; numParagraphsInPane: number; numParagraphsInContent: number}}>()
+  .story({
+    render: args => (
       <PageLayout rowGap="none" columnGap="none" padding="none" containerWidth="full">
         <PageLayout.Header padding="normal" divider="line">
           <Placeholder label="Header" height={64} />
         </PageLayout.Header>
         <PageLayout.Content padding="normal" width="large">
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-          <div className={classes.ContentGrid} tabIndex={0} role="region" aria-label="Page content">
-            {Array.from({length: args.numParagraphsInContent}).map((_, i) => (
-              <p key={i} className={classes.Paragraph}>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
-                ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius tellus
-                et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus. Donec sit amet
-                massa purus. Nunc sem lectus, bibendum a sapien nec, tristique tempus felis. Ut porttitor auctor tellus
-                in imperdiet. Ut blandit tincidunt augue, quis fringilla nunc tincidunt sed. Vestibulum auctor euismod
-                nisi. Nullam tincidunt est in mi tincidunt dictum. Sed consectetur aliquet velit ut ornare.
-              </p>
-            ))}
+          <div className={classes.ContentGrid}>
+            {Array.from({length: args.numParagraphsInContent}).map((_, i) => {
+              const testId = `content${i}`
+              return (
+                <p key={i} className={classes.Paragraph}>
+                  <span data-testid={testId}>
+                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
+                    ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius
+                    tellus et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus.
+                    Donec sit amet massa purus. Nunc sem lectus, bibendum a sapien nec, tristique tempus felis. Ut
+                    porttitor auctor tellus in imperdiet. Ut blandit tincidunt augue, quis fringilla nunc tincidunt sed.
+                    Vestibulum auctor euismod nisi. Nullam tincidunt est in mi tincidunt dictum. Sed consectetur aliquet
+                    velit ut ornare.
+                  </span>
+                </p>
+              )
+            })}
           </div>
         </PageLayout.Content>
-        <PageLayout.Pane position="start" padding="normal" divider="line" sticky aria-label="Side pane">
+        <PageLayout.Pane
+          position="start"
+          resizable
+          padding="normal"
+          divider="line"
+          sticky={args.sticky}
+          aria-label="Side pane"
+        >
           <div className={classes.ContentGrid}>
-            {Array.from({length: args.numParagraphsInPane}).map((_, i) => (
-              <p key={i} className={classes.Paragraph}>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
-                ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius tellus
-                et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus. Donec sit amet
-                massa purus.
-              </p>
-            ))}
+            {Array.from({length: args.numParagraphsInPane}).map((_, i) => {
+              const testId = `paragraph${i}`
+              return (
+                <p key={i} className={classes.Paragraph}>
+                  <span data-testid={testId}>
+                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
+                    ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius
+                    tellus et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus.
+                    Donec sit amet massa purus.
+                  </span>
+                </p>
+              )
+            })}
+            <p>
+              Donec sit amet massa purus.{' '}
+              <Link inline href="#foo">
+                Plura de lorem Ispum.
+              </Link>
+            </p>
           </div>
         </PageLayout.Pane>
         <PageLayout.Footer padding="normal" divider="line">
           <Placeholder label="Footer" height={64} />
         </PageLayout.Footer>
       </PageLayout>
-    </div>
-    <Placeholder label="Below scroll container" height={120} />
-  </div>
-)
+    ),
+    args: {
+      sticky: true,
+      numParagraphsInPane: 10,
+      numParagraphsInContent: 30,
+    },
+    argTypes: {
+      sticky: {
+        type: 'boolean',
+      },
+      numParagraphsInPane: {
+        type: 'number',
+      },
+      numParagraphsInContent: {
+        type: 'number',
+      },
+    },
+  })
 
-NestedScrollContainer.args = {
-  numParagraphsInPane: 10,
-  numParagraphsInContent: 30,
-}
-
-NestedScrollContainer.argTypes = {
-  numParagraphsInPane: {
-    type: 'number',
-  },
-  numParagraphsInContent: {
-    type: 'number',
-  },
-}
-
-export const CustomStickyHeader: StoryFn = args => (
-  // a box to create a sticky top element that will be on the consumer side and outside of the PageLayout component
-  <div data-testid="story-window">
-    <header data-testid="sticky-header" className={classes.StickyHeader} style={{height: args.offsetHeader}}>
-      Custom sticky header
-    </header>
-    <PageLayout rowGap="none" columnGap="none" padding="none" containerWidth="full">
-      <PageLayout.Content padding="normal" width="large">
-        <div className={classes.ContentGrid} data-testid="scrollContainer">
-          {Array.from({length: args.numParagraphsInContent}).map((_, i) => {
-            const testId = `content${i}`
-            return (
-              <p key={i} className={classes.Paragraph}>
-                <span data-testid={testId}>
-                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin vitae orci et magna consectetur
-                  ullamcorper eget ac purus. Nam at enim id lorem tempus egestas a non ipsum. Maecenas imperdiet ante
-                  quam, at varius lorem molestie vel. Sed at eros consequat, varius tellus et, auctor felis. Donec
-                  pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus. Donec sit amet massa purus. Nunc sem
-                  lectus, bibendum a sapien nec, tristique tempus felis. Ut porttitor auctor tellus in imperdiet. Ut
-                  blandit tincidunt augue, quis fringilla nunc tincidunt sed. Vestibulum auctor euismod nisi. Nullam
-                  tincidunt est in mi tincidunt dictum. Sed consectetur aliquet velit ut ornare.
-                </span>
-              </p>
-            )
-          })}
+export const NestedScrollContainer = meta
+  .type<{args: {numParagraphsInPane: number; numParagraphsInContent: number}}>()
+  .story({
+    render: args => (
+      <div className={classes.NestedScrollContainer}>
+        <Placeholder label="Above scroll container" height={120} />
+        <div className={classes.OverflowAuto}>
+          <PageLayout rowGap="none" columnGap="none" padding="none" containerWidth="full">
+            <PageLayout.Header padding="normal" divider="line">
+              <Placeholder label="Header" height={64} />
+            </PageLayout.Header>
+            <PageLayout.Content padding="normal" width="large">
+              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+              <div className={classes.ContentGrid} tabIndex={0} role="region" aria-label="Page content">
+                {Array.from({length: args.numParagraphsInContent}).map((_, i) => (
+                  <p key={i} className={classes.Paragraph}>
+                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
+                    ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius
+                    tellus et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus.
+                    Donec sit amet massa purus. Nunc sem lectus, bibendum a sapien nec, tristique tempus felis. Ut
+                    porttitor auctor tellus in imperdiet. Ut blandit tincidunt augue, quis fringilla nunc tincidunt sed.
+                    Vestibulum auctor euismod nisi. Nullam tincidunt est in mi tincidunt dictum. Sed consectetur aliquet
+                    velit ut ornare.
+                  </p>
+                ))}
+              </div>
+            </PageLayout.Content>
+            <PageLayout.Pane position="start" padding="normal" divider="line" sticky aria-label="Side pane">
+              <div className={classes.ContentGrid}>
+                {Array.from({length: args.numParagraphsInPane}).map((_, i) => (
+                  <p key={i} className={classes.Paragraph}>
+                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
+                    ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius
+                    tellus et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus.
+                    Donec sit amet massa purus.
+                  </p>
+                ))}
+              </div>
+            </PageLayout.Pane>
+            <PageLayout.Footer padding="normal" divider="line">
+              <Placeholder label="Footer" height={64} />
+            </PageLayout.Footer>
+          </PageLayout>
         </div>
-      </PageLayout.Content>
-      <PageLayout.Pane
-        position="start"
-        padding="normal"
-        divider="line"
-        aria-label="Aside pane"
-        sticky
-        offsetHeader={args.offsetHeader}
-      >
-        <div className={classes.ContentGrid}>
-          {Array.from({length: args.numParagraphsInPane}).map((_, i) => {
-            const testId = `paragraph${i}`
-            return (
-              <p key={i} className={classes.Paragraph}>
-                <span data-testid={testId}>
-                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
-                  ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius
-                  tellus et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus. Donec
-                  sit amet massa purus.
-                </span>
-              </p>
-            )
-          })}
-        </div>
-      </PageLayout.Pane>
-      <PageLayout.Footer padding="normal" divider="line">
-        <Placeholder label="Footer" height={64} />
-      </PageLayout.Footer>
-    </PageLayout>
-  </div>
-)
+        <Placeholder label="Below scroll container" height={120} />
+      </div>
+    ),
+    args: {
+      numParagraphsInPane: 10,
+      numParagraphsInContent: 30,
+    },
+    argTypes: {
+      numParagraphsInPane: {
+        type: 'number',
+      },
+      numParagraphsInContent: {
+        type: 'number',
+      },
+    },
+  })
 
-CustomStickyHeader.args = {
-  sticky: true,
-  offsetHeader: '8rem',
-  numParagraphsInPane: 10,
-  numParagraphsInContent: 30,
-}
+export const CustomStickyHeader = meta
+  .type<{
+    args: {offsetHeader: string | number; numParagraphsInPane: number; numParagraphsInContent: number}
+  }>()
+  .story({
+    render: args => (
+      // a box to create a sticky top element that will be on the consumer side and outside of the PageLayout component
+      <div data-testid="story-window">
+        <header data-testid="sticky-header" className={classes.StickyHeader} style={{height: args.offsetHeader}}>
+          Custom sticky header
+        </header>
+        <PageLayout rowGap="none" columnGap="none" padding="none" containerWidth="full">
+          <PageLayout.Content padding="normal" width="large">
+            <div className={classes.ContentGrid} data-testid="scrollContainer">
+              {Array.from({length: args.numParagraphsInContent}).map((_, i) => {
+                const testId = `content${i}`
+                return (
+                  <p key={i} className={classes.Paragraph}>
+                    <span data-testid={testId}>
+                      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin vitae orci et magna consectetur
+                      ullamcorper eget ac purus. Nam at enim id lorem tempus egestas a non ipsum. Maecenas imperdiet
+                      ante quam, at varius lorem molestie vel. Sed at eros consequat, varius tellus et, auctor felis.
+                      Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus. Donec sit amet massa purus.
+                      Nunc sem lectus, bibendum a sapien nec, tristique tempus felis. Ut porttitor auctor tellus in
+                      imperdiet. Ut blandit tincidunt augue, quis fringilla nunc tincidunt sed. Vestibulum auctor
+                      euismod nisi. Nullam tincidunt est in mi tincidunt dictum. Sed consectetur aliquet velit ut
+                      ornare.
+                    </span>
+                  </p>
+                )
+              })}
+            </div>
+          </PageLayout.Content>
+          <PageLayout.Pane
+            position="start"
+            padding="normal"
+            divider="line"
+            aria-label="Aside pane"
+            sticky
+            offsetHeader={args.offsetHeader}
+          >
+            <div className={classes.ContentGrid}>
+              {Array.from({length: args.numParagraphsInPane}).map((_, i) => {
+                const testId = `paragraph${i}`
+                return (
+                  <p key={i} className={classes.Paragraph}>
+                    <span data-testid={testId}>
+                      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam at enim id lorem tempus egestas a non
+                      ipsum. Maecenas imperdiet ante quam, at varius lorem molestie vel. Sed at eros consequat, varius
+                      tellus et, auctor felis. Donec pulvinar lacinia urna nec commodo. Phasellus at imperdiet risus.
+                      Donec sit amet massa purus.
+                    </span>
+                  </p>
+                )
+              })}
+            </div>
+          </PageLayout.Pane>
+          <PageLayout.Footer padding="normal" divider="line">
+            <Placeholder label="Footer" height={64} />
+          </PageLayout.Footer>
+        </PageLayout>
+      </div>
+    ),
+    args: {
+      sticky: true,
+      offsetHeader: '8rem',
+      numParagraphsInPane: 10,
+      numParagraphsInContent: 30,
+    },
+    argTypes: {
+      sticky: {
+        type: 'boolean',
+      },
+      offsetHeader: {
+        type: 'string',
+      },
+      numParagraphsInPane: {
+        type: 'number',
+      },
+      numParagraphsInContent: {
+        type: 'number',
+      },
+    },
+  })
 
-CustomStickyHeader.argTypes = {
-  sticky: {
-    type: 'boolean',
-  },
-  offsetHeader: {
-    type: 'string',
-  },
-  numParagraphsInPane: {
-    type: 'number',
-  },
-  numParagraphsInContent: {
-    type: 'number',
-  },
-}
-
-export const ResizablePane: StoryFn = () => (
+export const ResizablePane = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Header>
       <Placeholder height={64} label="Header" />
@@ -306,9 +317,9 @@ export const ResizablePane: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const ScrollContainerWithinPageLayoutPane: StoryFn = () => (
+export const ScrollContainerWithinPageLayoutPane = meta.story(() => (
   <div className={classes.NestedScrollContainer}>
     <div className={classes.OverflowAuto}>
       <Placeholder label="Above inner scroll container" height={120} />
@@ -330,9 +341,9 @@ export const ScrollContainerWithinPageLayoutPane: StoryFn = () => (
       <Placeholder label="Beneath inner scroll container" height={120} />
     </div>
   </div>
-)
+))
 
-export const CustomPaneWidths: StoryFn = () => (
+export const CustomPaneWidths = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Header>
       <Placeholder height={64} label="Header" />
@@ -347,9 +358,9 @@ export const CustomPaneWidths: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const WithCustomPaneHeading: StoryFn = () => (
+export const WithCustomPaneHeading = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Header>
       <Placeholder height={64} label="Header" />
@@ -367,9 +378,9 @@ export const WithCustomPaneHeading: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const SidebarStart: StoryFn = () => (
+export const SidebarStart = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Sidebar position="start" aria-label="Navigation sidebar">
       <Placeholder height={800} label="Sidebar (Start)" />
@@ -384,9 +395,9 @@ export const SidebarStart: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const SidebarEnd: StoryFn = () => (
+export const SidebarEnd = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Sidebar position="end" aria-label="Inspector sidebar">
       <Placeholder height={800} label="Sidebar (End)" />
@@ -401,9 +412,9 @@ export const SidebarEnd: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const ResizableSidebar: StoryFn = () => (
+export const ResizableSidebar = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Sidebar
       resizable
@@ -431,9 +442,9 @@ export const ResizableSidebar: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const SidebarWithPaneResizable: StoryFn = () => (
+export const SidebarWithPaneResizable = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Sidebar
       style={{height: 'auto'}}
@@ -457,93 +468,97 @@ export const SidebarWithPaneResizable: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const ResizableSidebarWithoutPersistence: StoryFn = () => {
-  const [currentWidth, setCurrentWidth] = React.useState<number>(300)
+export const ResizableSidebarWithoutPersistence = meta.story({
+  render: () => {
+    const [currentWidth, setCurrentWidth] = React.useState<number>(300)
 
-  return (
-    <PageLayout containerWidth="full">
-      <PageLayout.Sidebar
-        resizable
-        position="start"
-        currentWidth={currentWidth}
-        onResizeEnd={setCurrentWidth}
-        aria-label="Resizable sidebar (controlled)"
-        style={{height: 'auto'}}
-        width={{min: '200px', default: '300px', max: '600px'}}
-      >
-        <Placeholder height="100%" label={`Sidebar (controlled, width: ${currentWidth}px)`} />
-      </PageLayout.Sidebar>
-      <PageLayout.Header>
-        <Placeholder height={64} label="Header" />
-      </PageLayout.Header>
-      <PageLayout.Content>
-        <Placeholder height={640} label="Content" />
-      </PageLayout.Content>
-      <PageLayout.Footer>
-        <Placeholder height={64} label="Footer" />
-      </PageLayout.Footer>
-    </PageLayout>
-  )
-}
-ResizableSidebarWithoutPersistence.storyName = 'Resizable sidebar without persistence'
+    return (
+      <PageLayout containerWidth="full">
+        <PageLayout.Sidebar
+          resizable
+          position="start"
+          currentWidth={currentWidth}
+          onResizeEnd={setCurrentWidth}
+          aria-label="Resizable sidebar (controlled)"
+          style={{height: 'auto'}}
+          width={{min: '200px', default: '300px', max: '600px'}}
+        >
+          <Placeholder height="100%" label={`Sidebar (controlled, width: ${currentWidth}px)`} />
+        </PageLayout.Sidebar>
+        <PageLayout.Header>
+          <Placeholder height={64} label="Header" />
+        </PageLayout.Header>
+        <PageLayout.Content>
+          <Placeholder height={640} label="Content" />
+        </PageLayout.Content>
+        <PageLayout.Footer>
+          <Placeholder height={64} label="Footer" />
+        </PageLayout.Footer>
+      </PageLayout>
+    )
+  },
+  name: 'Resizable sidebar without persistence',
+})
 
-export const ResizableSidebarWithCustomPersistence: StoryFn = () => {
-  const key = 'page-layout-features-stories-custom-persistence-sidebar-width'
+export const ResizableSidebarWithCustomPersistence = meta.story({
+  render: () => {
+    const key = 'page-layout-features-stories-custom-persistence-sidebar-width'
 
-  // Read initial width from localStorage (CSR only), falling back to medium preset
-  const getInitialWidth = (): number => {
-    if (typeof window !== 'undefined') {
-      const storedWidth = localStorage.getItem(key)
-      if (storedWidth !== null) {
-        const parsed = parseFloat(storedWidth)
-        if (!isNaN(parsed) && parsed > 0) {
-          return parsed
+    // Read initial width from localStorage (CSR only), falling back to medium preset
+    const getInitialWidth = (): number => {
+      if (typeof window !== 'undefined') {
+        const storedWidth = localStorage.getItem(key)
+        if (storedWidth !== null) {
+          const parsed = parseFloat(storedWidth)
+          if (!isNaN(parsed) && parsed > 0) {
+            return parsed
+          }
         }
       }
+      return defaultPaneWidth.medium
     }
-    return defaultPaneWidth.medium
-  }
 
-  const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
-  useIsomorphicLayoutEffect(() => {
-    setCurrentWidth(getInitialWidth())
-  }, [])
+    const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
+    useIsomorphicLayoutEffect(() => {
+      setCurrentWidth(getInitialWidth())
+    }, [])
 
-  const handleWidthChange = (width: number) => {
-    setCurrentWidth(width)
-    localStorage.setItem(key, width.toString())
-  }
+    const handleWidthChange = (width: number) => {
+      setCurrentWidth(width)
+      localStorage.setItem(key, width.toString())
+    }
 
-  return (
-    <PageLayout containerWidth="full">
-      <PageLayout.Sidebar
-        resizable
-        position="start"
-        currentWidth={currentWidth}
-        onResizeEnd={handleWidthChange}
-        aria-label="Resizable sidebar (custom persistence)"
-        style={{height: 'auto'}}
-        width={{min: '200px', default: `${defaultPaneWidth.medium}px`, max: '600px'}}
-      >
-        <Placeholder height="100%" label={`Sidebar (width: ${currentWidth}px)`} />
-      </PageLayout.Sidebar>
-      <PageLayout.Header>
-        <Placeholder height={64} label="Header" />
-      </PageLayout.Header>
-      <PageLayout.Content>
-        <Placeholder height={640} label="Content" />
-      </PageLayout.Content>
-      <PageLayout.Footer>
-        <Placeholder height={64} label="Footer" />
-      </PageLayout.Footer>
-    </PageLayout>
-  )
-}
-ResizableSidebarWithCustomPersistence.storyName = 'Resizable sidebar with custom persistence'
+    return (
+      <PageLayout containerWidth="full">
+        <PageLayout.Sidebar
+          resizable
+          position="start"
+          currentWidth={currentWidth}
+          onResizeEnd={handleWidthChange}
+          aria-label="Resizable sidebar (custom persistence)"
+          style={{height: 'auto'}}
+          width={{min: '200px', default: `${defaultPaneWidth.medium}px`, max: '600px'}}
+        >
+          <Placeholder height="100%" label={`Sidebar (width: ${currentWidth}px)`} />
+        </PageLayout.Sidebar>
+        <PageLayout.Header>
+          <Placeholder height={64} label="Header" />
+        </PageLayout.Header>
+        <PageLayout.Content>
+          <Placeholder height={640} label="Content" />
+        </PageLayout.Content>
+        <PageLayout.Footer>
+          <Placeholder height={64} label="Footer" />
+        </PageLayout.Footer>
+      </PageLayout>
+    )
+  },
+  name: 'Resizable sidebar with custom persistence',
+})
 
-export const StickySidebar: StoryFn = () => (
+export const StickySidebar = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Sidebar sticky position="start" aria-label="Sticky sidebar">
       <Placeholder height={200} label="Sticky Sidebar" />
@@ -558,9 +573,9 @@ export const StickySidebar: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
+))
 
-export const SidebarFullscreenResponsiveVariant: StoryFn = () => (
+export const SidebarFullscreenResponsiveVariant = meta.story(() => (
   <PageLayout containerWidth="full">
     <PageLayout.Sidebar position="start" responsiveVariant="fullscreen" aria-label="Fullscreen sidebar">
       <Placeholder height={800} label="Sidebar (fullscreen at narrow)" />
@@ -575,175 +590,183 @@ export const SidebarFullscreenResponsiveVariant: StoryFn = () => (
       <Placeholder height={64} label="Footer" />
     </PageLayout.Footer>
   </PageLayout>
-)
-export const ResizablePaneWithoutPersistence: StoryFn = () => {
-  const [currentWidth, setCurrentWidth] = React.useState<number>(defaultPaneWidth.medium)
+))
+export const ResizablePaneWithoutPersistence = meta.story({
+  render: () => {
+    const [currentWidth, setCurrentWidth] = React.useState<number>(defaultPaneWidth.medium)
 
-  return (
-    <PageLayout>
-      <PageLayout.Header>
-        <Placeholder height={64} label="Header" />
-      </PageLayout.Header>
-      <PageLayout.Pane resizable currentWidth={currentWidth} onResizeEnd={setCurrentWidth} aria-label="Side pane">
-        <Placeholder height={320} label={`Pane (resizable, not persisted, width: ${currentWidth}px)`} />
-      </PageLayout.Pane>
-      <PageLayout.Content>
-        <Placeholder height={640} label="Content" />
-      </PageLayout.Content>
-      <PageLayout.Footer>
-        <Placeholder height={64} label="Footer" />
-      </PageLayout.Footer>
-    </PageLayout>
-  )
-}
-ResizablePaneWithoutPersistence.storyName = 'Resizable pane without persistence'
+    return (
+      <PageLayout>
+        <PageLayout.Header>
+          <Placeholder height={64} label="Header" />
+        </PageLayout.Header>
+        <PageLayout.Pane resizable currentWidth={currentWidth} onResizeEnd={setCurrentWidth} aria-label="Side pane">
+          <Placeholder height={320} label={`Pane (resizable, not persisted, width: ${currentWidth}px)`} />
+        </PageLayout.Pane>
+        <PageLayout.Content>
+          <Placeholder height={640} label="Content" />
+        </PageLayout.Content>
+        <PageLayout.Footer>
+          <Placeholder height={64} label="Footer" />
+        </PageLayout.Footer>
+      </PageLayout>
+    )
+  },
+  name: 'Resizable pane without persistence',
+})
 
-export const ResizablePaneWithCustomPersistence: StoryFn = () => {
-  const key = 'page-layout-features-stories-custom-persistence-pane-width'
+export const ResizablePaneWithCustomPersistence = meta.story({
+  render: () => {
+    const key = 'page-layout-features-stories-custom-persistence-pane-width'
 
-  // Read initial width from localStorage (CSR only), falling back to medium preset
-  const getInitialWidth = (): number => {
-    if (typeof window !== 'undefined') {
-      const storedWidth = localStorage.getItem(key)
-      if (storedWidth !== null) {
-        const parsed = parseFloat(storedWidth)
-        if (!isNaN(parsed) && parsed > 0) {
-          return parsed
+    // Read initial width from localStorage (CSR only), falling back to medium preset
+    const getInitialWidth = (): number => {
+      if (typeof window !== 'undefined') {
+        const storedWidth = localStorage.getItem(key)
+        if (storedWidth !== null) {
+          const parsed = parseFloat(storedWidth)
+          if (!isNaN(parsed) && parsed > 0) {
+            return parsed
+          }
         }
       }
+      return defaultPaneWidth.medium
     }
-    return defaultPaneWidth.medium
-  }
 
-  const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
-  useIsomorphicLayoutEffect(() => {
-    setCurrentWidth(getInitialWidth())
-  }, [])
+    const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
+    useIsomorphicLayoutEffect(() => {
+      setCurrentWidth(getInitialWidth())
+    }, [])
 
-  const handleWidthChange = (width: number) => {
-    setCurrentWidth(width)
-    localStorage.setItem(key, width.toString())
-  }
+    const handleWidthChange = (width: number) => {
+      setCurrentWidth(width)
+      localStorage.setItem(key, width.toString())
+    }
 
-  return (
-    <PageLayout>
-      <PageLayout.Header>
-        <Placeholder height={64} label="Header" />
-      </PageLayout.Header>
-      <PageLayout.Pane
-        width={{min: '256px', default: `${defaultPaneWidth.medium}px`, max: '600px'}}
-        resizable
-        currentWidth={currentWidth}
-        onResizeEnd={handleWidthChange}
-        aria-label="Side pane"
-      >
-        <Placeholder height={320} label={`Pane (width: ${currentWidth}px)`} />
-      </PageLayout.Pane>
-      <PageLayout.Content>
-        <Placeholder height={640} label="Content" />
-      </PageLayout.Content>
-      <PageLayout.Footer>
-        <Placeholder height={64} label="Footer" />
-      </PageLayout.Footer>
-    </PageLayout>
-  )
-}
-ResizablePaneWithCustomPersistence.storyName = 'Resizable pane with custom persistence'
+    return (
+      <PageLayout>
+        <PageLayout.Header>
+          <Placeholder height={64} label="Header" />
+        </PageLayout.Header>
+        <PageLayout.Pane
+          width={{min: '256px', default: `${defaultPaneWidth.medium}px`, max: '600px'}}
+          resizable
+          currentWidth={currentWidth}
+          onResizeEnd={handleWidthChange}
+          aria-label="Side pane"
+        >
+          <Placeholder height={320} label={`Pane (width: ${currentWidth}px)`} />
+        </PageLayout.Pane>
+        <PageLayout.Content>
+          <Placeholder height={640} label="Content" />
+        </PageLayout.Content>
+        <PageLayout.Footer>
+          <Placeholder height={64} label="Footer" />
+        </PageLayout.Footer>
+      </PageLayout>
+    )
+  },
+  name: 'Resizable pane with custom persistence',
+})
 
-export const ResizablePaneWithNumberWidth: StoryFn = () => {
-  const key = 'page-layout-features-stories-number-width'
+export const ResizablePaneWithNumberWidth = meta.story({
+  render: () => {
+    const key = 'page-layout-features-stories-number-width'
 
-  // Read initial width from localStorage (CSR only), falling back to medium preset
-  const getInitialWidth = (): number => {
-    if (typeof window !== 'undefined') {
-      const storedWidth = localStorage.getItem(key)
-      if (storedWidth !== null) {
-        const parsed = parseInt(storedWidth, 10)
-        if (!isNaN(parsed) && parsed > 0) {
-          return parsed
+    // Read initial width from localStorage (CSR only), falling back to medium preset
+    const getInitialWidth = (): number => {
+      if (typeof window !== 'undefined') {
+        const storedWidth = localStorage.getItem(key)
+        if (storedWidth !== null) {
+          const parsed = parseInt(storedWidth, 10)
+          if (!isNaN(parsed) && parsed > 0) {
+            return parsed
+          }
         }
       }
+      return defaultPaneWidth.medium
     }
-    return defaultPaneWidth.medium
-  }
 
-  const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
+    const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
 
-  const handleWidthChange = (newWidth: number) => {
-    setCurrentWidth(newWidth)
-    localStorage.setItem(key, newWidth.toString())
-  }
+    const handleWidthChange = (newWidth: number) => {
+      setCurrentWidth(newWidth)
+      localStorage.setItem(key, newWidth.toString())
+    }
 
-  return (
-    <PageLayout>
-      <PageLayout.Header>
-        <Placeholder height={64} label="Header" />
-      </PageLayout.Header>
-      <PageLayout.Pane
-        width="medium"
-        resizable
-        currentWidth={currentWidth}
-        onResizeEnd={handleWidthChange}
-        aria-label="Side pane"
-      >
-        <Placeholder height={320} label={`Pane (width: ${currentWidth}px)`} />
-      </PageLayout.Pane>
-      <PageLayout.Content>
-        <Placeholder height={640} label="Content" />
-      </PageLayout.Content>
-      <PageLayout.Footer>
-        <Placeholder height={64} label="Footer" />
-      </PageLayout.Footer>
-    </PageLayout>
-  )
-}
-ResizablePaneWithNumberWidth.storyName = 'Resizable pane with number width'
+    return (
+      <PageLayout>
+        <PageLayout.Header>
+          <Placeholder height={64} label="Header" />
+        </PageLayout.Header>
+        <PageLayout.Pane
+          width="medium"
+          resizable
+          currentWidth={currentWidth}
+          onResizeEnd={handleWidthChange}
+          aria-label="Side pane"
+        >
+          <Placeholder height={320} label={`Pane (width: ${currentWidth}px)`} />
+        </PageLayout.Pane>
+        <PageLayout.Content>
+          <Placeholder height={640} label="Content" />
+        </PageLayout.Content>
+        <PageLayout.Footer>
+          <Placeholder height={64} label="Footer" />
+        </PageLayout.Footer>
+      </PageLayout>
+    )
+  },
+  name: 'Resizable pane with number width',
+})
 
-export const ResizablePaneWithControlledWidth: StoryFn = () => {
-  const key = 'page-layout-features-stories-controlled-width'
+export const ResizablePaneWithControlledWidth = meta.story({
+  render: () => {
+    const key = 'page-layout-features-stories-controlled-width'
 
-  // Read initial width from localStorage (CSR only), falling back to medium preset
-  const getInitialWidth = (): number => {
-    if (typeof window !== 'undefined') {
-      const storedWidth = localStorage.getItem(key)
-      if (storedWidth !== null) {
-        const parsed = parseInt(storedWidth, 10)
-        if (!isNaN(parsed) && parsed > 0) {
-          return parsed
+    // Read initial width from localStorage (CSR only), falling back to medium preset
+    const getInitialWidth = (): number => {
+      if (typeof window !== 'undefined') {
+        const storedWidth = localStorage.getItem(key)
+        if (storedWidth !== null) {
+          const parsed = parseInt(storedWidth, 10)
+          if (!isNaN(parsed) && parsed > 0) {
+            return parsed
+          }
         }
       }
+      return defaultPaneWidth.medium
     }
-    return defaultPaneWidth.medium
-  }
 
-  const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
+    const [currentWidth, setCurrentWidth] = React.useState<number>(getInitialWidth)
 
-  const handleWidthChange = (newWidth: number) => {
-    setCurrentWidth(newWidth)
-    localStorage.setItem(key, newWidth.toString())
-  }
+    const handleWidthChange = (newWidth: number) => {
+      setCurrentWidth(newWidth)
+      localStorage.setItem(key, newWidth.toString())
+    }
 
-  return (
-    <PageLayout>
-      <PageLayout.Header>
-        <Placeholder height={64} label="Header" />
-      </PageLayout.Header>
-      <PageLayout.Pane
-        width={{min: '256px', default: '296px', max: '600px'}}
-        resizable
-        currentWidth={currentWidth}
-        onResizeEnd={handleWidthChange}
-        aria-label="Side pane"
-      >
-        <Placeholder height={320} label={`Pane (current: ${currentWidth}px)`} />
-      </PageLayout.Pane>
-      <PageLayout.Content>
-        <Placeholder height={640} label="Content" />
-      </PageLayout.Content>
-      <PageLayout.Footer>
-        <Placeholder height={64} label="Footer" />
-      </PageLayout.Footer>
-    </PageLayout>
-  )
-}
-ResizablePaneWithControlledWidth.storyName = 'Resizable pane with controlled width (new API)'
+    return (
+      <PageLayout>
+        <PageLayout.Header>
+          <Placeholder height={64} label="Header" />
+        </PageLayout.Header>
+        <PageLayout.Pane
+          width={{min: '256px', default: '296px', max: '600px'}}
+          resizable
+          currentWidth={currentWidth}
+          onResizeEnd={handleWidthChange}
+          aria-label="Side pane"
+        >
+          <Placeholder height={320} label={`Pane (current: ${currentWidth}px)`} />
+        </PageLayout.Pane>
+        <PageLayout.Content>
+          <Placeholder height={640} label="Content" />
+        </PageLayout.Content>
+        <PageLayout.Footer>
+          <Placeholder height={64} label="Footer" />
+        </PageLayout.Footer>
+      </PageLayout>
+    )
+  },
+  name: 'Resizable pane with controlled width (new API)',
+})

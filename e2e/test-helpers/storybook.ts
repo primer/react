@@ -5,7 +5,7 @@ import type {Page} from '@playwright/test'
 import {kebabCase} from 'change-case'
 import {waitForImages} from './waitForImages'
 
-const AVATAR_IMAGE_PATH = path.join(__dirname, '../../packages/react/static/mock-avatar.png')
+const AVATAR_IMAGE_PATH = path.join(import.meta.dirname, '../../packages/react/static/mock-avatar.png')
 
 type Value =
   | string
@@ -19,23 +19,14 @@ interface Options {
   id: string
   args?: Record<string, string | boolean>
   globals?: Record<string, Value>
-  storybook?: 'react' | 'styled-react'
 }
 
-const {STORYBOOK_URL = 'http://localhost:6006', STYLED_REACT_STORYBOOK_URL = 'http://localhost:6007'} = process.env
-
-function getStorybookUrl(storybook: 'react' | 'styled-react' = 'react'): string {
-  if (storybook === 'react') {
-    return STORYBOOK_URL
-  }
-  return STYLED_REACT_STORYBOOK_URL
-}
+const {STORYBOOK_URL = 'http://localhost:6006'} = process.env
 
 async function visit(page: Page, options: Options) {
   const {id, args, globals} = options
-  const storybookURL = getStorybookUrl(options.storybook)
   // In CI, the static server strips `.html` extensions
-  const url = process.env.CI ? new URL(`${storybookURL}/iframe`) : new URL(`${storybookURL}/iframe.html`)
+  const url = process.env.CI ? new URL(`${STORYBOOK_URL}/iframe`) : new URL(`${STORYBOOK_URL}/iframe.html`)
 
   url.searchParams.set('id', id)
   url.searchParams.set('viewMode', 'story')

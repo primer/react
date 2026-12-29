@@ -8,12 +8,21 @@ import {clsx} from 'clsx'
 import classes from './LabelGroup.module.css'
 
 export type LabelGroupProps = {
-  /** Customize the element type of the rendered container */
+  /**
+   * Customize the element type of the rendered container
+   *
+   * @default 'ul'
+   */
   as?: React.ElementType
-  /** How hidden tokens should be shown. `'inline'` shows the hidden tokens after the visible tokens. `'overlay'` shows all tokens in an overlay that appears on top of the visible tokens. */
+  /**
+   * How hidden tokens should be shown. `'inline'` shows the hidden tokens after the visible tokens. `'overlay'` shows all tokens in an overlay that appears on top of the visible tokens.
+   *
+   * @default 'overlay'
+   */
   overflowStyle?: 'inline' | 'overlay'
   /** How many tokens to show. `'auto'` truncates the tokens to fit in the parent container. Passing a number will truncate after that number tokens. If this is undefined, tokens will never be truncated. */
   visibleChildCount?: 'auto' | number
+  /** Class name(s) for custom styling */
   className?: string
 }
 // Calculates the width of the overlay to cover the labels/tokens and the expand button.

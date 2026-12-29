@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status                                                              |
-| -------- | ------------------------------------------------------------------- |
-| Approved | ✅                                                                  |
-| Adopted  | 🚧, remaining work in: https://github.com/github/primer/issues/4892 |
+| Stage          | State                                                            |
+| -------------- | ---------------------------------------------------------------- |
+| Status         | Accepted ✅                                                      |
+| Implementation | Adopted ✅ in [#7230](https://github.com/primer/react/pull/7230) |
 
 ## Context
 
@@ -28,7 +28,7 @@ In components, we see the following scenarios in Primer React:
 - Announce a message programmatically, such as the number of results for a query
 
 Currently, contributors may reach for roles such as `alert` or `status` to
-achieve these scenarios. They may also add `aria-live="assertive"` or `aria-live="polite"` with an an `aria-atomic="true"` to an element explicitly.
+achieve these scenarios. They may also add `aria-live="assertive"` or `aria-live="polite"` with an `aria-atomic="true"` to an element explicitly.
 However, both of these approaches do not announce consistently across screen
 readers. This could be due to live regions being injected dynamically into the document (this includes loading content into the document via React), dynamically changing the visibility of a live region, or some other technique causing an announcement to not be announced.
 

@@ -1,55 +1,56 @@
+import preview from '../../.storybook/preview'
 import {BoldIcon, ChevronDownIcon} from '@primer/octicons-react'
 import {IconButton} from '.'
 import {Stack} from '../Stack'
 import classes from './IconButton.dev.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/IconButton/Dev',
-}
+})
 
-export const CustomSize = () => (
+export const CustomSize = meta.story(() => (
   <IconButton
     aria-label="Expand"
     variant="primary"
     size="small"
-    icon={ChevronDownIcon}
+    icon={<ChevronDownIcon />}
     className={classes.CustomSize}
   />
-)
+))
 
-export const CustomSizeWithMedia = () => (
+export const CustomSizeWithMedia = meta.story(() => (
   <IconButton
     aria-label="Expand"
     variant="primary"
     size="small"
-    icon={ChevronDownIcon}
+    icon={<ChevronDownIcon />}
     className={classes.CustomSizeWithMedia}
   />
-)
+))
 
-export const CustomIconColor = () => (
+export const CustomIconColor = meta.story(() => (
   <IconButton
     aria-label="Expand"
     variant="invisible"
     size="small"
-    icon={ChevronDownIcon}
+    icon={<ChevronDownIcon />}
     className={classes.CustomIconColor}
   />
-)
+))
 
-export const CustomSizeWithStyleProp = () => (
+export const CustomSizeWithStyleProp = meta.story(() => (
   <span className={classes.BoxBorder}>
     <IconButton
-      icon={BoldIcon}
+      icon={<BoldIcon />}
       aria-label="Bold"
       size="large"
       variant="invisible"
       style={{width: '20px', height: '28px'}}
     />
   </span>
-)
+))
 
-export const IconButtonWithinFlexContainer = () => (
+export const IconButtonWithinFlexContainer = meta.story(() => (
   <Stack direction="horizontal">
     <span>
       Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore
@@ -58,6 +59,6 @@ export const IconButtonWithinFlexContainer = () => (
       Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
     </span>
 
-    <IconButton icon={BoldIcon} aria-label="Icon button" />
+    <IconButton icon={<BoldIcon />} aria-label="Icon button" />
   </Stack>
-)
+))

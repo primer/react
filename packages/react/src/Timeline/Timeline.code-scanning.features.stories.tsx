@@ -1,7 +1,6 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import type {ComponentProps} from '../utils/types'
-import {FeatureFlags} from '../FeatureFlags'
 import Timeline from './Timeline'
 import {
   CheckIcon,
@@ -172,7 +171,7 @@ const ConfigPill = ({category}: {category: string}) => (
  */
 const SubRow = ({children}: {children: React.ReactNode}) => <div className={classes.SubRow}>{children}</div>
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Events/Code Scanning',
   component: Timeline,
   subcomponents: {
@@ -183,17 +182,7 @@ export default {
     'Timeline.Break': Timeline.Break,
     'Timeline.Actions': Timeline.Actions,
   },
-  decorators: [
-    // File-scoped: render every story in the future-state list semantics
-    // (`<ol>`/`<li>`). The `primer_react_timeline_list_semantics` flag is merged
-    // on main; this opts these stories into the DOM the timeline will ship.
-    Story => (
-      <FeatureFlags flags={{primer_react_timeline_list_semantics: true}}>
-        <Story />
-      </FeatureFlags>
-    ),
-  ],
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
 /**
  * The Detected event group — `CodeScanTimeline.eventDetected` (audit § 1).
@@ -213,7 +202,7 @@ export default {
  *  - Reappeared in branch (REAPPEARED): `shield` icon, "Reappeared in branch
  *    {ref}"; demonstrates the optional "in configuration {category}" pill.
  */
-export const EventDetected = () => (
+export const EventDetected = meta.story(() => (
   <Examples>
     {/* First detected — ALERT_CREATED. Bare shield badge, bold body, a path
         sub-row, and a right-aligned tool-version Label (Timeline.Actions). */}
@@ -296,7 +285,7 @@ export const EventDetected = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Fixed / Config-deleted event group — `CodeScanTimeline.eventFixed`
@@ -315,7 +304,7 @@ export const EventDetected = () => (
  * (`MonoPill`); when the category is empty the live ERB substitutes "API
  * Upload".
  */
-export const EventFixed = () => (
+export const EventFixed = meta.story(() => (
   <RealisticTimeline>
     {/* Fixed — selected ref → SOLID purple shield-check */}
     <VariantSection label="Fixed in branch (current ref)">
@@ -379,7 +368,7 @@ export const EventFixed = () => (
       </Timeline>
     </VariantSection>
   </RealisticTimeline>
-)
+))
 
 /**
  * The Closed-by-user event group — `CodeScanTimeline.eventClosedByUser`
@@ -393,7 +382,7 @@ export const EventFixed = () => (
  * positive", "used in tests", "won't fix". When `resolution_note` is present the
  * shared row appends a `note` sub-row (`show_resolution_note?`).
  */
-export const EventClosedByUser = () => (
+export const EventClosedByUser = meta.story(() => (
   <Examples>
     {/* Closed as false positive — with a resolution-note sub-row */}
     <VariantSection label="Closed as false positive">
@@ -461,7 +450,7 @@ export const EventClosedByUser = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Reopened event group — `CodeScanTimeline.eventReopened` (audit § 4).
@@ -471,7 +460,7 @@ export const EventClosedByUser = () => (
  * event — circle avatar + bold login. Copy is a fixed "reopened this". Single
  * variant.
  */
-export const EventReopened = () => (
+export const EventReopened = meta.story(() => (
   <Examples>
     <VariantSection label="Reopened">
       <Timeline aria-label="Code scanning alert timeline">
@@ -488,7 +477,7 @@ export const EventReopened = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Dismissal-requested event group — `CodeScanTimeline.eventDismissalRequested`
@@ -506,7 +495,7 @@ export const EventReopened = () => (
  * `Primer::Alpha::Dialog` show-button, `scheme: :primary, size: :small`, label
  * "Review request"). It is mapped here to the `Timeline.Actions` right slot.
  */
-export const EventDismissalRequested = () => (
+export const EventDismissalRequested = meta.story(() => (
   <Examples>
     <VariantSection label="Requested to dismiss">
       <Timeline aria-label="Code scanning alert timeline">
@@ -529,7 +518,7 @@ export const EventDismissalRequested = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Dismissal-reviewed event group — `CodeScanTimeline.eventDismissalReviewed`
@@ -545,7 +534,7 @@ export const EventDismissalRequested = () => (
  * FEATURE-GATED: like the request event, this only renders when
  * `delegated_dismissal_enabled?` is true for the repo.
  */
-export const EventDismissalReviewed = () => (
+export const EventDismissalReviewed = meta.story(() => (
   <Examples>
     {/* Approved — check icon + reviewer-comment sub-row */}
     <VariantSection label="Approved dismissal">
@@ -580,4 +569,4 @@ export const EventDismissalReviewed = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))

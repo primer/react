@@ -5,6 +5,17 @@ import {themes} from '../test-helpers/themes'
 // TODO: remove the color contrast rule once the construct issue is fixed
 test.describe('PageHeader', () => {
   test.describe('Files Page', () => {
+    test('reads the file path before the title and actions @aat', async ({page}) => {
+      await visit(page, {id: 'components-pageheader-examples--files-page'})
+
+      await expect(page.getByRole('banner', {name: 'PageHeader.tsx'})).toMatchAriaSnapshot(`
+        - navigation "Breadcrumbs"
+        - heading "PageHeader.tsx" [level=1]
+        - button "Copy to clipboard"
+        - button "More file actions"
+      `)
+    })
+
     for (const theme of themes) {
       test.describe(theme, () => {
         test('default @vrt', async ({page}) => {
@@ -23,6 +34,19 @@ test.describe('PageHeader', () => {
   })
 
   test.describe('Files Page on Narrow Viewport', () => {
+    test('reads the context row before the file path and title @aat', async ({page}) => {
+      await page.setViewportSize({width: 375, height: 768})
+      await visit(page, {id: 'components-pageheader-examples--files-page-on-narrow-viewport'})
+
+      await expect(page.getByRole('banner', {name: 'PageHeader.tsx'})).toMatchAriaSnapshot(`
+        - link "Files"
+        - button "Main"
+        - button "More file actions"
+        - navigation "Breadcrumbs"
+        - heading "PageHeader.tsx" [level=1]
+      `)
+    })
+
     for (const theme of themes) {
       test.describe(theme, () => {
         test('default @vrt', async ({page}) => {

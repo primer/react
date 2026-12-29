@@ -5,9 +5,21 @@ import {useFormControlContext} from './_FormControlContext'
 import type {FCWithSlotMarker} from '../utils/types'
 
 export type FormControlValidationProps = {
+  /**
+   * Changes the visual style to match the validation status
+   */
   variant: FormValidationStatus
+  /**
+   * May be used to override the ID assigned by FormControl's React Context
+   */
   id?: string
+  /**
+   * Class name(s) for custom styling.
+   */
   className?: string
+  /**
+   * Inline styles applied to the validation message element.
+   */
   style?: React.CSSProperties
 }
 

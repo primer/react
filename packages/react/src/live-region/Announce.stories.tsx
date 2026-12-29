@@ -1,13 +1,13 @@
+import preview from '../../.storybook/preview'
 import {useEffect, useState} from 'react'
 import {Announce} from './Announce'
-import type {StoryObj} from '@storybook/react-vite'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/Announce',
   component: Announce,
-}
+})
 
-export const Default = () => {
+export const Default = meta.story(() => {
   const [message, setMessage] = useState('Default message')
 
   useEffect(() => {
@@ -20,10 +20,10 @@ export const Default = () => {
   }, [])
 
   return <Announce>{message}</Announce>
-}
+})
 
-export const Playground: StoryObj = {
+export const Playground = meta.story({
   render: args => {
     return <Announce {...args}>Example message</Announce>
   },
-}
+})

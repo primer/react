@@ -1,13 +1,13 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import {useRef, useState} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {ChevronDownIcon, ChevronRightIcon} from '@primer/octicons-react'
 import {useRovingTabIndex} from '../TreeView/useRovingTabIndex'
 import classes from './useRovingTabIndex.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Hooks/useRovingTabIndex',
-} as Meta
+})
 
 function TreeItem({
   label,
@@ -66,7 +66,7 @@ function TreeItem({
   )
 }
 
-export const BasicRovingTabIndex = () => {
+export const BasicRovingTabIndex = meta.story(() => {
   const [lastKey, setLastKey] = useState('none')
   const containerRef = useRef<HTMLUListElement>(null)
   const mouseDownRef = useRef(false)
@@ -104,4 +104,4 @@ export const BasicRovingTabIndex = () => {
       </ul>
     </div>
   )
-}
+})

@@ -1,4 +1,4 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {SegmentedControl} from '.'
 import SegmentedControlIconButton from './SegmentedControlIconButton'
 import SegmentedControlButton from './SegmentedControlButton'
@@ -6,14 +6,14 @@ import {EyeIcon, FileCodeIcon, PeopleIcon} from '@primer/octicons-react'
 
 const excludedControlKeys = ['variant']
 
-export default {
+const meta = preview.meta({
   title: 'Components/SegmentedControl/Dev',
   component: SegmentedControl,
   subcomponents: {SegmentedControlButton, SegmentedControlIconButton},
   parameters: {controls: {exclude: excludedControlKeys}},
-} as Meta<typeof SegmentedControl>
+})
 
-export const WithAriaDisabled = () => {
+export const WithAriaDisabled = meta.story(() => {
   const handleOnClick = () => {
     alert('Button clicked!')
   }
@@ -49,9 +49,9 @@ export const WithAriaDisabled = () => {
       </SegmentedControl.IconButton>
     </SegmentedControl>
   )
-}
+})
 
-export const WithDisabled = () => {
+export const WithDisabled = meta.story(() => {
   const handleOnClick = () => {
     alert('Button clicked!')
   }
@@ -87,9 +87,9 @@ export const WithDisabled = () => {
       </SegmentedControl.IconButton>
     </SegmentedControl>
   )
-}
+})
 
-export const WithCss = () => (
+export const WithCss = meta.story(() => (
   <SegmentedControl aria-label="File view" className="testCustomClassnameMono">
     <SegmentedControl.Button
       defaultSelected
@@ -106,4 +106,4 @@ export const WithCss = () => (
       Blame
     </SegmentedControl.Button>
   </SegmentedControl>
-)
+))

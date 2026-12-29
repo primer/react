@@ -9,6 +9,9 @@ import {Tooltip} from '../TooltipV2'
 import type {FCWithSlotMarker} from '../utils/types'
 
 export type SegmentedControlIconButtonProps = {
+  /**
+   * Accessible label for the button. It is also shown in the tooltip unless `description` is set.
+   */
   'aria-label': string
   /** The icon that represents the segmented control item */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -19,7 +22,11 @@ export type SegmentedControlIconButtonProps = {
   defaultSelected?: boolean
   /** Supplementary description that renders inside tooltip in place of the label.*/
   description?: string
-  /** The direction for the tooltip.*/
+  /**
+   * The direction for the tooltip.
+   *
+   * @default 's'
+   */
   tooltipDirection?: TooltipDirection
   /** Whether the button is disabled. */
   disabled?: boolean

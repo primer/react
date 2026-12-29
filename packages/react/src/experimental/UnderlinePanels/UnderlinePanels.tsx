@@ -49,13 +49,15 @@ export type UnderlinePanelsProps = {
    */
   defaultValue?: string
   /**
-   * Fires whenever the selected tab changes, for every selection method including arrow keys.
+   * Called whenever the selected tab changes, for every selection method: pointer, Enter/Space, and Arrow/Home/End keys.
    * Unlike `UnderlinePanels.Tab`'s `onSelect`, which only fires on click and Enter/Space.
    */
   onChange?: ({value}: {value: string}) => void
   /**
-   * `'automatic'` (default) selects on focus/arrow keys; `'manual'` only moves focus until
-   * Enter/Space/click. Prefer `'manual'` when displaying a panel is not instant.
+   * Controls how tabs are activated with the keyboard. `'automatic'` selects on focus (Arrow/Home/End select immediately); `'manual'` moves focus only and commits selection on Enter, Space, or click.
+   * Prefer `'manual'` when displaying a panel is not instant (e.g. it triggers a network request).
+   *
+   * @default 'automatic'
    */
   activationMode?: 'automatic' | 'manual'
   /**
@@ -64,6 +66,8 @@ export type UnderlinePanelsProps = {
   id?: string
   /**
    * Loading state for all counters. It displays loading animation for individual counters until all are resolved. It is needed to prevent multiple layout shift.
+   *
+   * @default false
    */
   loadingCounters?: boolean
   /**
@@ -71,7 +75,9 @@ export type UnderlinePanelsProps = {
    */
   className?: string
   /**
-   * Element type for the tab container
+   * The HTML element or React component used to render the outermost element.
+   *
+   * @default 'div'
    */
   as?: React.ElementType
 }
@@ -84,11 +90,13 @@ export type TabProps = PropsWithChildren<{
    */
   value?: string
   /**
-   * Whether this is the selected tab
+   * Whether this is the selected tab. For more information about `aria-selected`, see [MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-selected).
+   *
+   * @default false
    */
   'aria-selected'?: boolean
   /**
-   * Callback that will trigger both on click selection and keyboard selection.
+   * Called when the tab is selected by click, Enter, or Space. It doesn't fire on arrow-key navigation; use the container's `onChange` for every selection method.
    */
   onSelect?: (event: React.KeyboardEvent<HTMLButtonElement> | React.MouseEvent<HTMLButtonElement>) => void
   /**
@@ -96,7 +104,7 @@ export type TabProps = PropsWithChildren<{
    */
   counter?: number | string
   /**
-   *  Icon rendered before the tab text label
+   * Icon rendered before the tab text label
    */
   icon?: FC<IconProps>
 }>
@@ -147,19 +155,21 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
 
   const [tabs, tabPanels, tabsHaveIcons, selectedFromProps, tabValues, panelValues] = useMemo(() => {
     // Derived in render (not an effect) to avoid an empty-tablist frame.
-    let tabIndex = 0
-    let panelIndex = 0
+    const indices = {
+      tab: 0,
+      panel: 0,
+    }
 
     const childrenWithProps = Children.map(children, child => {
       if (isValidElement<TabProps & WithValue>(child) && (child.type === Tab || isSlot(child, Tab))) {
-        const value = child.props.value ?? `${tabIndex}`
-        tabIndex++
+        const value = child.props.value ?? `${indices.tab}`
+        indices.tab++
         return cloneElement(child, {value})
       }
 
       if (isValidElement<PanelProps & WithValue>(child) && (child.type === Panel || isSlot(child, Panel))) {
-        const value = child.props.value ?? `${panelIndex}`
-        panelIndex++
+        const value = child.props.value ?? `${indices.panel}`
+        indices.panel++
         return cloneElement(child, {value})
       }
       return child
@@ -334,16 +344,8 @@ const UnderlinePanels: FCWithSlotMarker<UnderlinePanelsProps> = ({
           className={clsx(className, classes.StyledUnderlineWrapper)}
           {...props}
         >
-          <UnderlineItemList
-            ref={listRef}
-            role={tabListProps.role}
-            aria-label={tabListProps['aria-label']}
-            aria-labelledby={tabListProps['aria-labelledby']}
-            aria-orientation={tabListProps['aria-orientation']}
-            onKeyDown={tabListProps.onKeyDown}
-          >
-            {tabs}
-          </UnderlineItemList>
+          {/* @ts-expect-error ref needs a non nullable ref */}
+          <UnderlineItemList {...tabListProps}>{tabs}</UnderlineItemList>
         </UnderlineWrapper>
         {tabPanels}
       </Tabs>

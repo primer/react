@@ -44,8 +44,11 @@ Root.displayName = 'Details'
 export type SummaryProps<As extends React.ElementType> = {
   /**
    * HTML element to render summary as.
+   *
+   * @default 'summary'
    */
   as?: As
+  /** Content of the summary. */
   children?: React.ReactNode
 } & React.ComponentPropsWithoutRef<React.ElementType extends As ? As : 'summary'>
 

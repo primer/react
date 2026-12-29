@@ -1,0 +1,172 @@
+{
+  "id": "legacy_action_menu",
+  "name": "ActionMenu",
+  "status": "deprecated",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/deprecated",
+  "props": [
+    {
+      "name": "renderAnchor",
+      "derive": true,
+      "type": "((props: React.HTMLAttributes<HTMLElement>) => React.ReactElement) | null"
+    },
+    {
+      "name": "anchorRef",
+      "derive": true
+    },
+    {
+      "name": "anchorId",
+      "derive": true
+    },
+    {
+      "name": "items",
+      "derive": true
+    },
+    {
+      "name": "role",
+      "derive": true
+    },
+    {
+      "name": "id",
+      "derive": true
+    },
+    {
+      "name": "aria-label",
+      "derive": true
+    },
+    {
+      "name": "renderItem",
+      "derive": true
+    },
+    {
+      "name": "renderGroup",
+      "derive": true,
+      "type": "(props: GroupProps) => React.ReactElement"
+    },
+    {
+      "name": "variant",
+      "derive": true
+    },
+    {
+      "name": "selectionVariant",
+      "derive": true
+    },
+    {
+      "name": "showItemDividers",
+      "derive": true
+    },
+    {
+      "name": "className",
+      "derive": true
+    },
+    {
+      "name": "groupMetadata",
+      "derive": true,
+      "type": "GroupProps[]"
+    },
+    {
+      "name": "anchorContent",
+      "derive": true
+    },
+    {
+      "name": "onAction",
+      "derive": true
+    },
+    {
+      "name": "open",
+      "derive": true
+    },
+    {
+      "name": "setOpen",
+      "derive": true
+    },
+    {
+      "name": "overlayProps",
+      "derive": true
+    }
+  ],
+  "subcomponents": [
+    {
+      "name": "ActionMenu.Item",
+      "props": [
+        {
+          "name": "text",
+          "derive": true
+        },
+        {
+          "name": "description",
+          "derive": true
+        },
+        {
+          "name": "descriptionVariant",
+          "derive": true
+        },
+        {
+          "name": "leadingVisual",
+          "derive": true
+        },
+        {
+          "name": "trailingIcon",
+          "derive": true
+        },
+        {
+          "name": "trailingText",
+          "derive": true
+        },
+        {
+          "name": "trailingVisual",
+          "derive": true
+        },
+        {
+          "name": "variant",
+          "derive": true
+        },
+        {
+          "name": "showDivider",
+          "derive": true
+        },
+        {
+          "name": "selected",
+          "derive": true
+        },
+        {
+          "name": "selectionVariant",
+          "derive": true
+        },
+        {
+          "name": "groupId",
+          "derive": true
+        },
+        {
+          "name": "disabled",
+          "derive": true
+        },
+        {
+          "name": "onAction",
+          "derive": true
+        },
+        {
+          "name": "id",
+          "derive": true
+        },
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "role",
+          "derive": true
+        },
+        {
+          "name": "item",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "ActionMenu.Divider",
+      "props": []
+    }
+  ]
+}

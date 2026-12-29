@@ -1,9 +1,9 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
 import Timeline from './Timeline'
 import {GitCommitIcon} from '@primer/octicons-react'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Dev',
   component: Timeline,
   subcomponents: {
@@ -12,9 +12,9 @@ export default {
     'Timeline.Body': Timeline.Body,
     'Timeline.Break': Timeline.Break,
   },
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <Timeline>
     <Timeline.Item>
       <Timeline.Badge>
@@ -23,4 +23,4 @@ export const Default = () => (
       <Timeline.Body>This is a message</Timeline.Body>
     </Timeline.Item>
   </Timeline>
-)
+))

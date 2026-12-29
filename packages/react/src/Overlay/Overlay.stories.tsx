@@ -1,5 +1,6 @@
-import {useState, useRef, type ComponentProps} from 'react'
-import type {Args, Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
+import {useState, useRef} from 'react'
+import type {Args} from '@storybook/react-vite'
 import {XIcon} from '@primer/octicons-react'
 import {Button, IconButton} from '../Button'
 import Text from '../Text'
@@ -7,7 +8,7 @@ import {useFocusTrap} from '../hooks/useFocusTrap'
 import Overlay from '../Overlay'
 import classes from './Overlay.stories.module.css'
 
-export default {
+const meta = preview.type<{args: Args}>().meta({
   title: 'Private/Components/Overlay',
   component: Overlay,
   argTypes: {
@@ -215,103 +216,44 @@ export default {
       },
     },
   },
-} as Meta<ComponentProps<typeof Overlay>>
+})
 
-export const Default = (args: Args) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const confirmButtonRef = useRef<HTMLButtonElement>(null)
-  const anchorRef = useRef<HTMLDivElement>(null)
-  const closeOverlay = () => setIsOpen(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  useFocusTrap({
-    containerRef,
-    disabled: !isOpen,
-  })
-  return (
-    <div ref={anchorRef}>
-      <Button
-        ref={buttonRef}
-        onClick={() => {
-          setIsOpen(!isOpen)
-        }}
-      >
-        Open overlay
-      </Button>
-      {isOpen || args.open ? (
-        <Overlay
-          initialFocusRef={confirmButtonRef}
-          returnFocusRef={buttonRef}
-          ignoreClickRefs={[buttonRef]}
-          onEscape={closeOverlay}
-          onClickOutside={closeOverlay}
-          width="large"
-          anchorSide="inside-right"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Sample overlay"
-          ref={containerRef}
+export const Default = meta.story({
+  render: (args: Args) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const confirmButtonRef = useRef<HTMLButtonElement>(null)
+    const anchorRef = useRef<HTMLDivElement>(null)
+    const closeOverlay = () => setIsOpen(false)
+    const containerRef = useRef<HTMLDivElement>(null)
+    useFocusTrap({
+      containerRef,
+      disabled: !isOpen,
+    })
+    return (
+      <div ref={anchorRef}>
+        <Button
+          ref={buttonRef}
+          onClick={() => {
+            setIsOpen(!isOpen)
+          }}
         >
-          <div className={classes.FullHeightContent}>
-            <IconButton
-              aria-label="Close"
-              onClick={closeOverlay}
-              icon={XIcon}
-              variant="invisible"
-              className={classes.CloseButtonOverlay}
-            />
-            <Text>Look! an overlay</Text>
-          </div>
-        </Overlay>
-      ) : null}
-    </div>
-  )
-}
-Default.args = {
-  open: false,
-}
-Default.argTypes = {
-  open: {
-    control: false,
-    visible: false,
-  },
-}
-export const Playground = (args: Args) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const confirmButtonRef = useRef<HTMLButtonElement>(null)
-  const anchorRef = useRef<HTMLDivElement>(null)
-  const closeOverlay = () => setIsOpen(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  useFocusTrap({
-    containerRef,
-    disabled: !isOpen,
-  })
-  return (
-    <div ref={anchorRef}>
-      <Button
-        ref={buttonRef}
-        onClick={() => {
-          setIsOpen(!isOpen)
-        }}
-      >
-        Open overlay
-      </Button>
-      {isOpen || args.open ? (
-        <Overlay
-          initialFocusRef={confirmButtonRef}
-          returnFocusRef={buttonRef}
-          ignoreClickRefs={[buttonRef]}
-          onEscape={closeOverlay}
-          onClickOutside={closeOverlay}
-          width={args.width}
-          height={args.height}
-          aria-modal={args.role === 'dialog'}
-          aria-label={args.role === 'dialog' ? 'Sample overlay' : undefined}
-          ref={containerRef}
-          {...args}
-        >
-          <div className={classes.ResponsiveWidth}>
+          Open overlay
+        </Button>
+        {isOpen || args.open ? (
+          <Overlay
+            initialFocusRef={confirmButtonRef}
+            returnFocusRef={buttonRef}
+            ignoreClickRefs={[buttonRef]}
+            onEscape={closeOverlay}
+            onClickOutside={closeOverlay}
+            width="large"
+            anchorSide="inside-right"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sample overlay"
+            ref={containerRef}
+          >
             <div className={classes.FullHeightContent}>
               <IconButton
                 aria-label="Close"
@@ -322,70 +264,139 @@ export const Playground = (args: Args) => {
               />
               <Text>Look! an overlay</Text>
             </div>
-          </div>
-        </Overlay>
-      ) : null}
-    </div>
-  )
-}
-Playground.args = {
-  width: 'auto',
-  height: 'auto',
-  side: 'outside-bottom',
-  preventOverflow: 'false',
-  role: 'dialog',
-  visibility: 'visible',
-  open: false,
-}
-Playground.argTypes = {
-  width: {
-    type: {
-      name: 'enum',
-      value: ['small', 'medium', 'large', 'xlarge', 'xxlarge', 'auto'],
+          </Overlay>
+        ) : null}
+      </div>
+    )
+  },
+  args: {
+    open: false,
+    onClickOutside: () => {},
+    onEscape: () => {},
+    returnFocusRef: {current: null},
+  },
+  argTypes: {
+    open: {
+      control: false,
+      visible: false,
     },
   },
-  height: {
-    type: {
-      name: 'enum',
-      value: ['xsmall', 'small', 'medium', 'large', 'xlarge', 'auto', 'initial'],
+})
+export const Playground = meta.story({
+  render: (args: Args) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const confirmButtonRef = useRef<HTMLButtonElement>(null)
+    const anchorRef = useRef<HTMLDivElement>(null)
+    const closeOverlay = () => setIsOpen(false)
+    const containerRef = useRef<HTMLDivElement>(null)
+    useFocusTrap({
+      containerRef,
+      disabled: !isOpen,
+    })
+    return (
+      <div ref={anchorRef}>
+        <Button
+          ref={buttonRef}
+          onClick={() => {
+            setIsOpen(!isOpen)
+          }}
+        >
+          Open overlay
+        </Button>
+        {isOpen || args.open ? (
+          <Overlay
+            {...args}
+            initialFocusRef={confirmButtonRef}
+            returnFocusRef={buttonRef}
+            ignoreClickRefs={[buttonRef]}
+            onEscape={closeOverlay}
+            onClickOutside={closeOverlay}
+            width={args.width}
+            height={args.height}
+            aria-modal={args.role === 'dialog'}
+            aria-label={args.role === 'dialog' ? 'Sample overlay' : undefined}
+            ref={containerRef}
+          >
+            <div className={classes.ResponsiveWidth}>
+              <div className={classes.FullHeightContent}>
+                <IconButton
+                  aria-label="Close"
+                  onClick={closeOverlay}
+                  icon={XIcon}
+                  variant="invisible"
+                  className={classes.CloseButtonOverlay}
+                />
+                <Text>Look! an overlay</Text>
+              </div>
+            </div>
+          </Overlay>
+        ) : null}
+      </div>
+    )
+  },
+  args: {
+    width: 'auto',
+    height: 'auto',
+    side: 'outside-bottom',
+    preventOverflow: false,
+    role: 'dialog',
+    visibility: 'visible',
+    open: false,
+    onClickOutside: () => {},
+    onEscape: () => {},
+    returnFocusRef: {current: null},
+  },
+  argTypes: {
+    width: {
+      type: {
+        name: 'enum',
+        value: ['small', 'medium', 'large', 'xlarge', 'xxlarge', 'auto'],
+      },
+    },
+    height: {
+      type: {
+        name: 'enum',
+        value: ['xsmall', 'small', 'medium', 'large', 'xlarge', 'auto', 'initial'],
+      },
+    },
+    side: {
+      type: {
+        name: 'enum',
+        value: [
+          'inside-top',
+          'inside-bottom',
+          'inside-left',
+          'inside-right',
+          'inside-center',
+          'outside-top',
+          'outside-bottom',
+          'outside-left',
+          'outside-right',
+        ],
+      },
+    },
+    open: {
+      control: false,
+      visible: false,
+    },
+    portalContainerName: {
+      control: false,
+    },
+    style: {
+      control: false,
+    },
+    preventOverflow: {
+      type: 'boolean',
+    },
+    role: {
+      type: 'string',
+    },
+    visibility: {
+      type: {
+        name: 'enum',
+        value: ['visible', 'hidden'],
+      },
     },
   },
-  side: {
-    type: {
-      name: 'enum',
-      value: [
-        'inside-top',
-        'inside-bottom',
-        'inside-left',
-        'inside-right',
-        'inside-center',
-        'outside-top',
-        'outside-bottom',
-        'outside-left',
-        'outside-right',
-      ],
-    },
-  },
-  open: {
-    control: false,
-    visible: false,
-  },
-  portalContainerName: {
-    control: false,
-  },
-  style: {
-    control: false,
-  },
-  preventOverflow: {
-    type: 'boolean',
-  },
-  role: {
-    type: 'string',
-  },
-  visibility: {
-    type: {
-      name: 'enum',
-      value: ['visible', 'hidden'],
-    },
-  },
-}
+})

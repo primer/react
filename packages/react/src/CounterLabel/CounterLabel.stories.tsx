@@ -1,14 +1,14 @@
-import type {StoryFn, Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import CounterLabel from './CounterLabel'
 
-export default {
+const meta = preview.meta({
   title: 'Components/CounterLabel',
   component: CounterLabel,
-} as Meta<typeof CounterLabel>
+})
 
-export const Default: StoryFn<typeof CounterLabel> = () => <CounterLabel>12</CounterLabel>
+export const Default = meta.story(() => <CounterLabel>12</CounterLabel>)
 
-export const Playground: StoryObj<typeof CounterLabel> = {
+export const Playground = meta.story({
   render: args => <CounterLabel {...args}>12</CounterLabel>,
   args: {
     variant: 'primary',
@@ -19,4 +19,4 @@ export const Playground: StoryObj<typeof CounterLabel> = {
       options: ['primary', 'secondary'],
     },
   },
-}
+})

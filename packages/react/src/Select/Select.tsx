@@ -10,6 +10,9 @@ export type SelectProps = Omit<
   Omit<React.ComponentProps<'select'>, 'size'> & Omit<StyledWrapperProps, 'variant' | 'contrast'>,
   'multiple' | 'hasLeadingVisual' | 'hasTrailingVisual' | 'as'
 > & {
+  /**
+   * Placeholder text to show when no option is selected. When `required` is set, this option is hidden from the dropdown menu.
+   */
   placeholder?: string
 }
 
@@ -80,9 +83,16 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   },
 ) as PolymorphicForwardRefComponent<'select', SelectProps>
 
-const Option: React.FC<React.PropsWithChildren<React.HTMLProps<HTMLOptionElement> & {value: string}>> = props => (
-  <option {...props} data-component="Select.Option" />
-)
+const Option: React.FC<
+  React.PropsWithChildren<
+    React.HTMLProps<HTMLOptionElement> & {
+      /**
+       * The value submitted with the form when this option is selected.
+       */
+      value: string
+    }
+  >
+> = props => <option {...props} data-component="Select.Option" />
 
 const OptGroup: React.FC<React.PropsWithChildren<React.HTMLProps<HTMLOptGroupElement>>> = props => (
   <optgroup {...props} data-component="Select.OptGroup" />

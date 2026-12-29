@@ -1,13 +1,13 @@
-import type {StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {AriaAlert} from './AriaAlert'
 import {VisuallyHidden} from '../VisuallyHidden'
 
-export default {
+const meta = preview.meta({
   title: 'Components/AriaAlert/Features',
   component: AriaAlert,
-}
+})
 
-export const VisuallyHiddenStory: StoryObj = {
+export const VisuallyHiddenStory = meta.story({
   name: 'VisuallyHidden',
   render: () => {
     return (
@@ -19,4 +19,4 @@ export const VisuallyHiddenStory: StoryObj = {
       </>
     )
   },
-}
+})

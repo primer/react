@@ -2,10 +2,10 @@
 
 ## Status
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | ✅     |
+| Stage          | State       |
+| -------------- | ----------- |
+| Status         | Accepted ✅ |
+| Implementation | Adopted ✅  |
 
 ## Context
 
@@ -69,6 +69,9 @@ The other reasons for change are to utilise css variables for theming and improv
 3. Keep styled-components underneath for supporting sx prop.
 
    Keep backward compatibility, we might change this in the future
+
+> [!WARNING]
+> Decision 3 is superseded. v38.0.0 removed `sx` ([#7032](https://github.com/primer/react/pull/7032)), `Box` ([#7015](https://github.com/primer/react/pull/7015)), and styled-components ([#7027](https://github.com/primer/react/pull/7027)). The interim compatibility package from [ADR 022](./adr-022-styled-react.md) was removed in [#8872](https://github.com/primer/react/pull/8872). Decisions 1 and 2 still apply. The code example below shows the transitional pattern; for current guidance, see [Authoring CSS](../authoring-css.md).
 
 Code example:
 

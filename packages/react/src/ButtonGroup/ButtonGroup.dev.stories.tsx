@@ -1,11 +1,11 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import ButtonGroup from './ButtonGroup'
 import {Button, IconButton, LinkButton} from '../Button'
 import {CopilotIcon} from '@primer/octicons-react'
 import BaseStyles from '../BaseStyles'
 import {Tooltip} from '../TooltipV2'
 
-const meta: Meta<typeof ButtonGroup> = {
+const meta = preview.meta({
   title: 'Components/ButtonGroup/Dev',
   component: ButtonGroup,
   decorators: [
@@ -18,11 +18,9 @@ const meta: Meta<typeof ButtonGroup> = {
       )
     },
   ],
-}
+})
 
-export default meta
-
-export const LinkAndButtonWithTooltip2 = () => (
+export const LinkAndButtonWithTooltip2 = meta.story(() => (
   <ButtonGroup style={{paddingLeft: '8px'}}>
     <Tooltip text="Additional info about the link">
       <Button as="a" href="https://primer.style">
@@ -31,9 +29,9 @@ export const LinkAndButtonWithTooltip2 = () => (
     </Tooltip>
     <IconButton icon={CopilotIcon} aria-label="Open GitHub Copilot chat" />
   </ButtonGroup>
-)
+))
 
-export const ButtonAndLinkWithTooltip2 = () => (
+export const ButtonAndLinkWithTooltip2 = meta.story(() => (
   <ButtonGroup style={{paddingLeft: '8px'}}>
     <IconButton icon={CopilotIcon} aria-label="Open GitHub Copilot chat" />
     <Tooltip text="Additional info about the link">
@@ -42,16 +40,16 @@ export const ButtonAndLinkWithTooltip2 = () => (
       </Button>
     </Tooltip>
   </ButtonGroup>
-)
+))
 
-export const ButtonGroupSingleButton = () => (
+export const ButtonGroupSingleButton = meta.story(() => (
   <ButtonGroup>
     <IconButton icon={CopilotIcon} aria-label="Open GitHub Copilot chat" />
     <div></div>
   </ButtonGroup>
-)
+))
 
-export const LinkButtonWithIconButtons = () => (
+export const LinkButtonWithIconButtons = meta.story(() => (
   <ButtonGroup>
     <LinkButton size="small" style={{color: 'deeppink'}} href="https://primer.style">
       Small link
@@ -60,4 +58,4 @@ export const LinkButtonWithIconButtons = () => (
     <IconButton icon={CopilotIcon} aria-label="Open GitHub Copilot chat" />
     <IconButton icon={CopilotIcon} aria-label="Open GitHub Copilot chat" />
   </ButtonGroup>
-)
+))

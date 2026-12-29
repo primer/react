@@ -1,0 +1,26 @@
+{
+  "id": "scrollable_region",
+  "name": "ScrollableRegion",
+  "status": "draft",
+  "a11yReviewed": false,
+  "stories": [],
+  "importPath": "@primer/react/experimental",
+  "props": [
+    {
+      "name": "aria-label",
+      "derive": true
+    },
+    {
+      "name": "aria-labelledby",
+      "derive": true
+    },
+    {
+      "name": "children",
+      "type": "React.ReactNode"
+    },
+    {
+      "name": "className",
+      "type": "string"
+    }
+  ]
+}

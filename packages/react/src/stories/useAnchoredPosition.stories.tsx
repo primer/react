@@ -1,12 +1,12 @@
+import preview from '../../.storybook/preview'
 import React from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {useAnchoredPosition} from '../hooks'
 import type {AnchorSide} from '@primer/behaviors'
 import Portal, {registerPortalRoot} from '../Portal'
 import {Button} from '../Button'
 import classes from './AnchoredPosition.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Hooks/useAnchoredPosition',
   argTypes: {
     anchorX: {
@@ -50,7 +50,7 @@ export default {
       control: {type: 'boolean'},
     },
   },
-} as Meta
+})
 
 interface FloatProps extends React.ComponentPropsWithRef<'div'> {
   top?: number
@@ -106,54 +106,56 @@ const Anchor = ({children, top, left, width, height, style, ...props}: AnchorPro
   </div>
 )
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const UseAnchoredPosition = (args: any) => {
-  const {floatingElementRef, anchorElementRef, position} = useAnchoredPosition(
-    {
-      side: `${args.anchorPosition ?? 'outside'}-${args.anchorSide ?? 'bottom'}` as AnchorSide,
-      align: args.anchorAlignment ?? 'start',
-      anchorOffset: args.anchorOffset && parseInt(args.anchorOffset, 10),
-      alignmentOffset: args.alignmentOffset && parseInt(args.alignmentOffset, 10),
-      allowOutOfBounds: args.allowOutOfBounds ?? undefined,
-    },
-    [
-      args.anchorY,
-      args.anchorX,
-      args.anchorPosition,
-      args.anchorSide,
-      args.anchorAlignment,
-      args.anchorOffset,
-      args.alignmentOffset,
-      args.allowOutOfBounds,
-      args.floatHeight,
-      args.floatWidth,
-    ],
-  )
+export const UseAnchoredPosition = meta.story({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  render: (args: any) => {
+    const {floatingElementRef, anchorElementRef, position} = useAnchoredPosition(
+      {
+        side: `${args.anchorPosition ?? 'outside'}-${args.anchorSide ?? 'bottom'}` as AnchorSide,
+        align: args.anchorAlignment ?? 'start',
+        anchorOffset: args.anchorOffset && parseInt(args.anchorOffset, 10),
+        alignmentOffset: args.alignmentOffset && parseInt(args.alignmentOffset, 10),
+        allowOutOfBounds: args.allowOutOfBounds ?? undefined,
+      },
+      [
+        args.anchorY,
+        args.anchorX,
+        args.anchorPosition,
+        args.anchorSide,
+        args.anchorAlignment,
+        args.anchorOffset,
+        args.alignmentOffset,
+        args.allowOutOfBounds,
+        args.floatHeight,
+        args.floatWidth,
+      ],
+    )
 
-  return (
-    <div className={classes.Container}>
-      <Anchor
-        top={args.anchorY ?? 0}
-        left={args.anchorX ?? 0}
-        width={args.anchorWidth}
-        height={args.anchorHeight}
-        ref={anchorElementRef as React.RefObject<HTMLDivElement>}
-      >
-        Anchor Element
-      </Anchor>
-      <Float
-        top={position?.top ?? 0}
-        left={position?.left ?? 0}
-        width={args.floatWidth ?? 150}
-        height={args.floatHeight ?? 150}
-        ref={floatingElementRef as React.RefObject<HTMLDivElement>}
-      >
-        Floating element
-      </Float>
-    </div>
-  )
-}
-export const CenteredOnScreen = () => {
+    return (
+      <div className={classes.Container}>
+        <Anchor
+          top={args.anchorY ?? 0}
+          left={args.anchorX ?? 0}
+          width={args.anchorWidth}
+          height={args.anchorHeight}
+          ref={anchorElementRef as React.RefObject<HTMLDivElement>}
+        >
+          Anchor Element
+        </Anchor>
+        <Float
+          top={position?.top ?? 0}
+          left={position?.left ?? 0}
+          width={args.floatWidth ?? 150}
+          height={args.floatHeight ?? 150}
+          ref={floatingElementRef as React.RefObject<HTMLDivElement>}
+        >
+          Floating element
+        </Float>
+      </div>
+    )
+  },
+})
+export const CenteredOnScreen = meta.story(() => {
   const {floatingElementRef, anchorElementRef, position} = useAnchoredPosition({
     side: 'inside-center',
     align: 'center',
@@ -175,9 +177,9 @@ export const CenteredOnScreen = () => {
       </Float>
     </div>
   )
-}
+})
 
-export const ComplexAncestry = () => {
+export const ComplexAncestry = meta.story(() => {
   const [recalculateSignal, setRecalculateSignal] = React.useState(0)
   const {floatingElementRef, anchorElementRef, position} = useAnchoredPosition(
     {
@@ -223,7 +225,7 @@ export const ComplexAncestry = () => {
       <Button onClick={onRecalculateClick}>Click to recalculate floating position</Button>
     </>
   )
-}
+})
 
 const Nav = ({children, ...props}: React.ComponentPropsWithoutRef<'nav'>) => (
   <nav className={classes.Nav} {...props}>
@@ -254,7 +256,7 @@ documentation for more info.
 
 */
 
-export const WithPortal = () => {
+export const WithPortal = meta.story(() => {
   const [showMenu, setShowMenu] = React.useState(false)
   const mainRef = React.useRef<HTMLElement>(null)
 
@@ -315,4 +317,4 @@ export const WithPortal = () => {
       </div>
     </Main>
   )
-}
+})

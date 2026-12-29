@@ -1,6 +1,5 @@
-import {render, renderHook, screen, within} from '@testing-library/react'
+import {act, render, renderHook, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {act} from 'react'
 import {hydrateRoot, type Root} from 'react-dom/client'
 import {renderToString} from 'react-dom/server'
 import {describe, expect, it, vi} from 'vitest'
@@ -218,11 +217,11 @@ describe('DataTable grouping', () => {
     ])
     expect(result.current.bodies.map(body => body.key)).toEqual([
       'rows:start',
-      'group:5',
-      'group:public',
-      'rows:after:public',
-      'group:empty',
-      'rows:after:empty',
+      'group:number:5',
+      'group:string:public',
+      'rows:after:string:public',
+      'group:string:empty',
+      'rows:after:string:empty',
     ])
     expect(result.current.bodies.map(body => body.rows.length)).toEqual([2, 2, 2, 2, 0, 2])
     const rowHeaderIds: string[] = []
@@ -414,6 +413,29 @@ describe('DataTable grouping', () => {
       expect(rowHeader).toHaveAttribute('headers', `${groupHeader.id} ${columnHeaders[0].id}`)
       expect(cell).toHaveAttribute('headers', `${groupHeader.id} ${rowHeader.id} ${columnHeaders[1].id}`)
     }
+  })
+
+  it('sorts each contiguous row run and each group on the first render with an initial sort', () => {
+    render(<DataTable data={mixedData} columns={columns} initialSortColumn="name" />)
+
+    expect(screen.getByRole('columnheader', {name: 'Repository'})).toHaveAttribute('aria-sort', 'ascending')
+    expect(screen.getAllByRole('rowheader').map(header => header.textContent)).toEqual([
+      'outside-a',
+      'outside-z',
+      'alpha',
+      'zeta',
+      'beta',
+      'gamma',
+      'middle-a',
+      'middle-z',
+      'tail-a',
+      'tail-z',
+    ])
+    expect(
+      screen
+        .getAllByRole('columnheader', {name: /Internal|Public|Empty/})
+        .map(header => header.closest('tbody')?.getAttribute('data-group-id')),
+    ).toEqual(['5', 'public', 'empty'])
   })
 
   it('preserves grouped row order when sorting is external', async () => {

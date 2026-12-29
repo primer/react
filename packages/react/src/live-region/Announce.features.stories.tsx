@@ -1,14 +1,14 @@
-import type {StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {useEffect, useState} from 'react'
 import {Announce} from './Announce'
 import {VisuallyHidden} from '../VisuallyHidden'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/Announce/Features',
   component: Announce,
-}
+})
 
-export const VisuallyHiddenStory: StoryObj = {
+export const VisuallyHiddenStory = meta.story({
   name: 'VisuallyHidden',
   render: () => {
     return (
@@ -20,9 +20,9 @@ export const VisuallyHiddenStory: StoryObj = {
       </>
     )
   },
-}
+})
 
-export const WithDelay = () => {
+export const WithDelay = meta.story(() => {
   const [message, setMessage] = useState('Default message')
 
   useEffect(() => {
@@ -35,4 +35,4 @@ export const WithDelay = () => {
   }, [])
 
   return <Announce delayMs={1000}>{message}</Announce>
-}
+})

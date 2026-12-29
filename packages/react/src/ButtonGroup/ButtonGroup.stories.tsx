@@ -1,9 +1,18 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import ButtonGroup from './ButtonGroup'
+import type {ComponentProps} from 'react'
 import type {ButtonProps} from '../Button'
 import {Button} from '../Button'
 
-export default {
+type ButtonGroupStoryArgs = ComponentProps<typeof ButtonGroup> &
+  ButtonProps & {
+    buttonCount: number
+    theme?: unknown
+    forwardedAs?: string
+    sx?: unknown
+  }
+
+const meta = preview.type<{args: ButtonGroupStoryArgs}>().meta({
   title: 'Components/ButtonGroup',
   component: ButtonGroup,
   argTypes: {
@@ -13,50 +22,54 @@ export default {
     forwardedAs: {table: {disable: true}},
     sx: {table: {disable: true}},
   },
-} as Meta<typeof ButtonGroup>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <ButtonGroup>
     <Button>Button 1</Button>
     <Button>Button 2</Button>
     <Button>Button 3</Button>
   </ButtonGroup>
-)
+))
 
-export const Playground: StoryFn<ButtonProps & {buttonCount: number}> = args => {
-  const {buttonCount = 3, ...buttonProps} = args
-  const buttons = Array.from({length: buttonCount}, (_, i) => (
-    <Button key={i} {...buttonProps}>
-      {`Button ${i + 1}`}
-    </Button>
-  ))
+export const Playground = meta.story({
+  render: args => {
+    const {buttonCount = 3, as, ref, theme, forwardedAs, sx, ...buttonProps} = args
+    void [as, ref, theme, forwardedAs, sx]
+    const buttons = Array.from({length: buttonCount}, (_, i) => (
+      <Button key={i} {...buttonProps}>
+        {`Button ${i + 1}`}
+      </Button>
+    ))
 
-  return <ButtonGroup>{buttons}</ButtonGroup>
-}
-Playground.args = {
-  size: 'medium',
-  disabled: false,
-  buttonCount: 3,
-}
-Playground.argTypes = {
-  size: {
-    control: {
-      type: 'radio',
-    },
-    options: ['small', 'medium'],
+    return <ButtonGroup>{buttons}</ButtonGroup>
   },
-  disabled: {
-    control: {
-      type: 'boolean',
+  args: {
+    size: 'medium',
+    disabled: false,
+    buttonCount: 3,
+    children: null,
+  },
+  argTypes: {
+    size: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'medium'],
+    },
+    disabled: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    buttonCount: {
+      control: {
+        type: 'number',
+        min: 2,
+        max: 6,
+        step: 1,
+      },
+      description: 'Number of buttons in the group (2-6)',
     },
   },
-  buttonCount: {
-    control: {
-      type: 'number',
-      min: 2,
-      max: 6,
-      step: 1,
-    },
-    description: 'Number of buttons in the group (2-6)',
-  },
-}
+})

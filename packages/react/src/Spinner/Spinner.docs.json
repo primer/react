@@ -5,37 +5,32 @@
   "name": "Spinner",
   "props": [
     {
-      "description": "Sets the width and height of the spinner.",
       "name": "size",
-      "type": "'small' | 'medium' | 'large'"
+      "derive": true
     },
     {
-      "defaultValue": "Loading",
-      "description": "Sets the text conveyed by assistive technologies such as screen readers. Set to `null` if the loading state is displayed in a text node somewhere else on the page.",
       "name": "srText",
-      "type": "string | null"
+      "derive": true
     },
     {
-      "deprecated": true,
-      "description": "Sets the text conveyed by assistive technologies such as screen readers.",
       "name": "aria-label",
-      "type": "string"
+      "derive": true
     },
     {
-      "defaultValue": "",
-      "description": "",
       "name": "className",
-      "type": "string"
+      "derive": true
+    },
+    {
+      "name": "style",
+      "derive": true
     },
     {
       "name": "data-*",
       "type": "string"
     },
     {
-      "defaultValue": "false",
-      "description": "Controls whether and how long to delay rendering the spinner. Set to `true` to delay by 1000ms, `'short'` to delay by 300ms, `'long'` to delay by 1000ms, or provide a custom number of milliseconds.",
       "name": "delay",
-      "type": "boolean | 'short' | 'long' | number"
+      "derive": true
     }
   ],
   "status": "alpha",

@@ -1,5 +1,4 @@
 // This legacy snapshot is intentionally frozen for @primer/react compatibility.
-// Active color scheme generation lives in @primer/styled-react.
 
 type Scheme = keyof typeof colors
 type SchemeValue = Record<'colors' | 'shadows', Partial<typeof colors.light>>

@@ -12,10 +12,27 @@ import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 type HeadingLevels = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 type HeadingVariants = 'large' | 'medium' | 'small'
 export type ActionListHeadingProps = {
+  /**
+   * The level of the heading.
+   */
   as: HeadingLevels
+  /**
+   * The visual size of the heading, independent of its level.
+   */
   size?: HeadingVariants
+  /**
+   * Visually hides the heading while keeping it available to assistive technologies.
+   *
+   * @default false
+   */
   visuallyHidden?: boolean
+  /**
+   * Class name applied to the heading element.
+   */
   className?: string
+  /**
+   * Inline styles applied to the heading element.
+   */
   style?: React.CSSProperties
 }
 

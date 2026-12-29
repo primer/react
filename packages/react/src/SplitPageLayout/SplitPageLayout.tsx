@@ -12,7 +12,10 @@ import type {WithSlotMarker} from '../utils/types'
 // ----------------------------------------------------------------------------
 // SplitPageLayout
 
-export type SplitPageLayoutProps = {className?: string}
+export type SplitPageLayoutProps = {
+  /** Class name for custom styling. */
+  className?: string
+}
 
 export const Root: React.FC<React.PropsWithChildren<SplitPageLayoutProps>> = props => {
   return (

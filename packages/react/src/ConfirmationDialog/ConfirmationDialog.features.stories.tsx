@@ -1,6 +1,6 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import {useState, useCallback} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {Button} from '../Button'
 import {ActionMenu} from '../ActionMenu'
 import {ActionList} from '../ActionList'
@@ -8,12 +8,12 @@ import {ConfirmationDialog} from './ConfirmationDialog'
 import {useConfirm} from './useConfirm'
 import classes from './ConfirmationDialog.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Components/ConfirmationDialog/Features',
   component: ConfirmationDialog,
-} as Meta<typeof ConfirmationDialog>
+})
 
-export const ShorthandHook = () => {
+export const ShorthandHook = meta.story(() => {
   const confirm = useConfirm()
   const onButtonClick = useCallback(
     async (event: React.MouseEvent) => {
@@ -43,9 +43,9 @@ export const ShorthandHook = () => {
       </Button>
     </div>
   )
-}
+})
 
-export const ShorthandHookFromActionMenu = () => {
+export const ShorthandHookFromActionMenu = meta.story(() => {
   const confirm = useConfirm()
   const [text, setText] = useState('open me')
   const onButtonClick = useCallback(async () => {
@@ -66,9 +66,9 @@ export const ShorthandHookFromActionMenu = () => {
       </ActionMenu>
     </div>
   )
-}
+})
 
-export const LoadingStates = () => {
+export const LoadingStates = meta.story(() => {
   const [isOpen, setIsOpen] = useState(false)
   const [isConfirmLoading, setIsConfirmLoading] = useState(false)
   const [isCancelLoading, setIsCancelLoading] = useState(false)
@@ -121,4 +121,4 @@ export const LoadingStates = () => {
       )}
     </div>
   )
-}
+})

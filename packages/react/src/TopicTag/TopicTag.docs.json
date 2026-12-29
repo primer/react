@@ -8,13 +8,11 @@
   "props": [
     {
       "name": "as",
-      "type": "React.ElementType",
-      "description": "The HTML element or React component to render as the root element"
+      "derive": true
     },
     {
       "name": "className",
-      "type": "string",
-      "description": "Provide a class name for styling on the outermost element"
+      "derive": true
     }
   ],
   "subcomponents": [

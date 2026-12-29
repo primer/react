@@ -1,22 +1,22 @@
+import preview from '../../../.storybook/preview'
 import Avatar from '../../Avatar'
 import CounterLabel from '../../CounterLabel'
 import Heading from '../../Heading'
 import Label from '../../Label'
 import SideNav from '../../SideNav'
 import Text from '../../Text'
-import type {Meta} from '@storybook/react-vite'
 import type {ComponentProps} from '../../utils/types'
 import Octicon from '../../Octicon'
 import {DotIcon, MailIcon, PersonIcon, SmileyIcon, ZapIcon} from '@primer/octicons-react'
 
 import classes from './SideNav.dev.stories.module.css'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SideNav>}>().meta({
   title: 'Deprecated/Components/SideNav/Dev',
   component: SideNav,
-} as Meta<ComponentProps<typeof SideNav>>
+})
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <SideNav bordered aria-label="Main">
     <SideNav.Link href="#account">
       <Text>Account</Text>
@@ -31,9 +31,9 @@ export const Default = () => (
       <Text>Notifications</Text>
     </SideNav.Link>
   </SideNav>
-)
+))
 
-export const FullVariant = () => (
+export const FullVariant = meta.story(() => (
   <SideNav bordered aria-label="Main">
     <SideNav.Link href="#url">
       <Text>Text Only</Text>
@@ -63,9 +63,9 @@ export const FullVariant = () => (
       <Text>and some more content</Text>
     </SideNav.Link>
   </SideNav>
-)
+))
 
-export const LightweightVariant = () => (
+export const LightweightVariant = meta.story(() => (
   <div
     style={{
       borderWidth: 'var(--borderWidth-thin)',
@@ -107,9 +107,9 @@ export const LightweightVariant = () => (
       </SideNav.Link>
     </SideNav>
   </div>
-)
+))
 
-export const LightweightNestedVariant = () => (
+export const LightweightNestedVariant = meta.story(() => (
   <SideNav bordered aria-label="Main">
     <SideNav.Link href="#url">
       <Octicon size={16} icon={PersonIcon} />
@@ -137,4 +137,4 @@ export const LightweightNestedVariant = () => (
       <Text>Emails</Text>
     </SideNav.Link>
   </SideNav>
-)
+))

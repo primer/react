@@ -1,5 +1,37 @@
 # @primer/mcp
 
+## 1.1.4
+
+### Patch Changes
+
+- [#8989](https://github.com/primer/react/pull/8989) [`52e6fb8`](https://github.com/primer/react/commit/52e6fb8ebac81c583625fdfed2a68bf3d2f6954a) Thanks [@adierkens](https://github.com/adierkens)! - Banner: Keep usage guidelines available for both the stable and experimental imports.
+- Updated dependencies [[`55e871a`](https://github.com/primer/react/commit/55e871a4e4915be88ae4cea8348b958ebb109655), [`52e6fb8`](https://github.com/primer/react/commit/52e6fb8ebac81c583625fdfed2a68bf3d2f6954a), [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6), [`cc48130`](https://github.com/primer/react/commit/cc48130055d8bf1c7ff59d7e54cb58d0929fdc1d), [`f6b9a43`](https://github.com/primer/react/commit/f6b9a438646955e11d99c81f552340497b690ac6), [`9fa3cde`](https://github.com/primer/react/commit/9fa3cdea838e155f09c24e6c0ebded856892c4b0), [`9fa3cde`](https://github.com/primer/react/commit/9fa3cdea838e155f09c24e6c0ebded856892c4b0), [`70c86e6`](https://github.com/primer/react/commit/70c86e6fc0e8a979ef0051e9a06bd8ba9b321691), [`3a87b76`](https://github.com/primer/react/commit/3a87b767beab6427e343327fd8f1e93a6b6f1111), [`fd69ec4`](https://github.com/primer/react/commit/fd69ec4a95041490399e3b4397bc6d1aefc6b66a), [`a3cf225`](https://github.com/primer/react/commit/a3cf2256d753ec2c846d8e7a239d6e93b93d0e1a), [`29beb51`](https://github.com/primer/react/commit/29beb515eb68d43e8bcd5d901560a3e2ef0760e7), [`dcfe3fe`](https://github.com/primer/react/commit/dcfe3fee9022183b71c44288d8eb44ba1aa83781), [`5e0e703`](https://github.com/primer/react/commit/5e0e7037ac67b59cf8e629f14e5caf81b0bb7c6c)]:
+  - @primer/react@38.50.0
+
+## 1.1.3
+
+### Patch Changes
+
+- [#8784](https://github.com/primer/react/pull/8784) [`13d5ff6`](https://github.com/primer/react/commit/13d5ff6748035c94260818ba220935f583c648bd) Thanks [@joshblack](https://github.com/joshblack)! - Guidelines: Avoid returning homepage content when a component has no guidelines page.
+- Updated dependencies [[`4fc8b82`](https://github.com/primer/react/commit/4fc8b82cd8f2dbc0fcc0fd1ded8393abf7fbba41), [`92a1fca`](https://github.com/primer/react/commit/92a1fca80cd63c2b729141a38a4a93ec27c47a43), [`24ce6b2`](https://github.com/primer/react/commit/24ce6b2c48dc3e301f03717f565a1427dc15d9d0), [`1588875`](https://github.com/primer/react/commit/15888757f6681f615efcf88e0218b70c2165c390), [`6075e98`](https://github.com/primer/react/commit/6075e98c6ea8fefb1d20f3918a0c133e77a68c9a), [`16c41d3`](https://github.com/primer/react/commit/16c41d3e57bb7358d887c613aaeb22aaea3a0d97), [`31c717c`](https://github.com/primer/react/commit/31c717c3901f0940af23c40e0c54de9f54f9036c), [`998b471`](https://github.com/primer/react/commit/998b471a4ad78c7c23426038ef0c4a5261fc41cf), [`d2dd516`](https://github.com/primer/react/commit/d2dd516adc1eb82657df80a07e91b9a86a295165), [`5817eb9`](https://github.com/primer/react/commit/5817eb9d2ec60193a933f09bfb3446eb479950cc), [`77a8d08`](https://github.com/primer/react/commit/77a8d088f1528d8b2101254d45ddf880b1e317dd), [`cb71c93`](https://github.com/primer/react/commit/cb71c93fada0adb063905e1894fe1667c0e3c3fa), [`f0918eb`](https://github.com/primer/react/commit/f0918eb4ed19fe94a336840041d844857bddab23), [`78abbdf`](https://github.com/primer/react/commit/78abbdf9d3c7bdef81bb54814288cc4f84aaf3ac)]:
+  - @primer/react@38.47.0
+
+## 1.1.2
+
+### Patch Changes
+
+- [#8582](https://github.com/primer/react/pull/8582) [`e0524db`](https://github.com/primer/react/commit/e0524db5b12eea7a2b1537c895f83491eac4288d) Thanks [@Pranay623](https://github.com/Pranay623)! - Update component MCP tools to match on the slug of components for HTTP requests to primer.style
+- Updated dependencies [[`c29b6fe`](https://github.com/primer/react/commit/c29b6fec94c8b18b4f59f7935740ab7b94598ecc), [`6f52273`](https://github.com/primer/react/commit/6f522732b1370954fd1de47b806864c6a46886c5), [`746d76a`](https://github.com/primer/react/commit/746d76ae7a21ba675ebb4282dd5771c351aeb8f3), [`746d76a`](https://github.com/primer/react/commit/746d76ae7a21ba675ebb4282dd5771c351aeb8f3), [`746d76a`](https://github.com/primer/react/commit/746d76ae7a21ba675ebb4282dd5771c351aeb8f3), [`c29b6fe`](https://github.com/primer/react/commit/c29b6fec94c8b18b4f59f7935740ab7b94598ecc), [`0d5607c`](https://github.com/primer/react/commit/0d5607c3b29ab090a0a97d1532fdc3a066a37d3d)]:
+  - @primer/react@38.43.0
+
+## 1.1.1
+
+### Patch Changes
+
+- [#8530](https://github.com/primer/react/pull/8530) [`7b4281b`](https://github.com/primer/react/commit/7b4281bdbd6475ed2bfc6837ae724d18aad50469) Thanks [@joshfarrant](https://github.com/joshfarrant)! - MCP: Correct component usage-guideline routes and ConfirmationDialog documentation URLs.
+- Updated dependencies [[`1bab81a`](https://github.com/primer/react/commit/1bab81a0eb3f613c8d6b4abd36bd92d0ac6cedc4), [`013ab30`](https://github.com/primer/react/commit/013ab3078785ee90afe8a7562576fe0a26001b96), [`f71dce4`](https://github.com/primer/react/commit/f71dce4869dedf4cb8460ed2fa8e18edc0604198), [`1528a48`](https://github.com/primer/react/commit/1528a483f9efa41fdb4bea7793c49bcde6fb4220), [`78ba2e0`](https://github.com/primer/react/commit/78ba2e08bc194f36b023e126a3084468aabff2ac), [`6d14fa0`](https://github.com/primer/react/commit/6d14fa092e3e9e470991dab7f8e753bfb265a905), [`e236683`](https://github.com/primer/react/commit/e236683d5c21c1d4b8121d35f4960986f5cd3a5f), [`66a9f31`](https://github.com/primer/react/commit/66a9f31611c642209f66ed68b7d43712b09dbd88)]:
+  - @primer/react@38.42.0
+
 ## 1.1.0
 
 ### Minor Changes

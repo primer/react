@@ -5,22 +5,23 @@
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 ## Table of Contents
 
-* [Strategy](#strategy)
-* [Unit Tests](#unit-tests)
-  * [Overview](#overview)
-  * [Running Tests](#running-tests)
-* [Visual Regression Tests](#visual-regression-tests)
-  * [Overview](#overview)
-  * [Prerequisites](#prerequisites)
-  * [Components](#components)
-    * [Visual Regression Testing](#visual-regression-testing)
-    * [Accessibility Verification Testing](#accessibility-verification-testing)
-* [Interaction Tests](#interaction-tests)
-  * [As A Part Of Unit Tests](#as-a-part-of-unit-tests)
-  * [Storybook Interaction Tests](#storybook-interaction-tests)
-* [Continuous Integration](#continuous-integration)
-* [FAQ](#faq)
-  * [Why am I seeing `browserType.launch: Executable doesn't exist at ../path`?](#why-am-i-seeing-browsertypelaunch-executable-doesnt-exist-at-path)
+- [Strategy](#strategy)
+- [Unit Tests](#unit-tests)
+  - [Overview](#overview)
+  - [Browser locator pilot](#browser-locator-pilot)
+  - [Snapshots](#snapshots)
+  - [Running Tests](#running-tests)
+  - [React Server Component Tests](#react-server-component-tests)
+- [Interaction Tests](#interaction-tests)
+  - [As A Part Of Unit Tests](#as-a-part-of-unit-tests)
+- [Visual Regression Tests](#visual-regression-tests)
+  - [Prerequisites](#prerequisites)
+  - [Components](#components)
+    - [Visual Regression Testing](#visual-regression-testing)
+    - [Accessibility Verification Testing](#accessibility-verification-testing)
+- [Continuous Integration](#continuous-integration)
+- [FAQ](#faq)
+  - [Why am I seeing `browserType.launch: Executable doesn't exist at ../path`?](#why-am-i-seeing-browsertypelaunch-executable-doesnt-exist-at-path)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 <!-- prettier-ignore-end -->
@@ -74,6 +75,42 @@ To make assertions about the elements we use [Vitest](https://vitest.dev/) and [
 
 \*: Read about the [differences between `fireEvent` and `UserEvent`](https://testing-library.com/docs/user-event/intro/#differences-from-fireevent).
 
+### Browser locator pilot
+
+The Button and TreeView suites pilot [Vitest Browser locators](https://vitest.dev/api/browser/locators.html) and browser-backed interactions. Component tests already run in Chromium through Vitest's Playwright provider; this pilot changes the test APIs, not the runner or browser environment.
+
+Keep RTL for `render`, `rerender`, `unmount`, `renderHook`, cleanup, and explicit React `act` boundaries. Import browser queries and interactions from `vitest/browser`:
+
+```tsx
+import {render} from '@testing-library/react'
+import {expect, it, vi} from 'vitest'
+import {page, userEvent} from 'vitest/browser'
+import {Button} from '@primer/react'
+
+it('calls onClick', async () => {
+  const onClick = vi.fn()
+  render(<Button onClick={onClick}>Submit</Button>)
+
+  const button = page.getByRole('button', {name: 'Submit', exact: true})
+  await expect.element(button).toBeVisible()
+  await userEvent.click(button)
+  expect(onClick).toHaveBeenCalledTimes(1)
+})
+```
+
+Use `expect.element` for eventual DOM assertions and `expect.poll` for eventual computed values, such as live-region messages. Keep ordinary `expect` for synchronous contracts. Prefer role and accessible-name queries, but don't change what a test asserts just to remove a DOM lookup:
+
+- Locators resolve again when used. An expanded TreeView can make a previously unique partial name match several items. Use an exact name or scope the locator; don't hide ambiguity with `.first()`.
+- DOM presence and visibility are different contracts. Button's loading announcement is checked by its exact ID and text because the spinner also contains "Loading".
+- Keep intentional synthetic events for disabled-click suppression, event cancellation, and specific event payloads. Browser actions wait for actionable elements and don't expose the result of `dispatchEvent`.
+- Keep the pointer-only TreeView chevron's programmatic `.click()` exception inside `act`; browser pointer focus on it emits a known focus-zone warning.
+- Await browser interactions directly, without wrapping them in `act`. The browser setup leaves React's act environment to RTL instead of forcing `IS_REACT_ACT_ENVIRONMENT` on for the whole suite.
+- Keep programmatic focus in `act` when testing focus redirection. Preserve fake timers and synchronous assertions after explicit timer advancement.
+- Import `act` from `@testing-library/react` for manual updates, including focus, timers, hooks, and hydration. RTL scopes the act environment to that operation and restores it afterward.
+- Use `.element()` for snapshots, computed styles, structural checks, or capturing a particular node before it unmounts. A locator follows current DOM state; it doesn't retain the identity of a detached node.
+
+The pilot leaves shared helpers, Node/SSR tests, and the separate Playwright visual and accessibility suites unchanged. It doesn't require removing RTL dependencies.
+
 ### Snapshots
 
 We are slowly moving away from using snapshots as a way to test visual changes of our components. You can read more about the decision in this [ADR](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-011-snapshot-tests.md). We are in the process of migrating our existing snapshot tests to use [Playwright](https://playwright.dev/) for visual regression testing. If you are writing a new test and you need to test the visual changes of the component, please refer to the [Visual Regression Tests](#visual-regression-tests) section.
@@ -84,9 +121,18 @@ We are slowly moving away from using snapshots as a way to test visual changes o
 | :------------------ | :----------------------- |
 | Run unit tests      | `npm test`               |
 | Run a specific test | `npm test ComponentName` |
+| Run with coverage   | `npm run test:coverage`  |
 | Update snapshots    | `npm test -- -u`         |
 
+Run `npm run test:coverage` from the repository root to see a summary in the terminal.
+Open `coverage/index.html` to inspect uncovered branches and lines, or use `coverage/coverage-summary.json` for per-file totals.
+The report includes untested source files under `packages/*/src` and `script`. Use it to find behaviors worth testing, not as a percentage target.
+
 By default, Vitest fails when tests emit unexpected console output in CI. For local debugging, it is disabled unless you opt in with `VITEST_FAIL_ON_CONSOLE=true`.
+
+### React Server Component Tests
+
+Tests named `*.rsc.test.tsx` render components inside a React Server Component boundary using [`vitest-plugin-rsc`](https://github.com/storybookjs/vitest-plugin-rsc). They run in their own `@primer/react (rsc)` Vitest project (`packages/react/vitest.config.rsc.mts`) because the plugin needs browser mode, and they are excluded from the main browser project. Server Components require React 19, so the project has no tests when React 18 is installed and runs in the React 19 CI job.
 
 ## Interaction Tests
 
@@ -94,13 +140,7 @@ By default, Vitest fails when tests emit unexpected console output in CI. For lo
 
 We write our unit tests from a user perspective rather than focusing on implementation details. Simulating events to test user interactions is a core part of our testing practice.
 
-We write user interaction tests leveraging [@testing-library/react](https://testing-library.com/docs/react-testing-library/intro/)’s [userEvent](<[userEvent](https://testing-library.com/docs/user-event/intro/)>) testing helper.
-
-### Storybook Interaction Tests
-
-We use [Storybook interactions tests](https://storybook.js.org/docs/react/writing-tests/interaction-testing) to simulate and test some complex user interactions. They are particularly useful for cases where writing unit tests is not practical due to the limitation of the mock browser functionalities of JSDOM. For example testing out a component's overflow behaviour whose responsiveness is managed by its own dynamic width.
-
-Storybook tests are authored within the components's source directory with the file name of `interactions.stories.tsx`
+For browser-backed interactions, use locators and `userEvent` from `vitest/browser`, keeping RTL for rendering and lifecycle helpers. Follow the [browser locator pilot](#browser-locator-pilot) for examples and guidance.
 
 ## Visual Regression Tests
 
@@ -201,6 +241,28 @@ Unit tests are included in the `test` job, Playwright tests are included in the 
 
 The results of the Playwright test run are uploaded at the end of the job and are available
 to download and view locally.
+
+CI also retains native JSON test reports for 30 days to collect timing data for
+future duration-based sharding. No sharding behavior is changed by this collection.
+
+| Workflow                | Artifact                                                           | Contents                                          |
+| :---------------------- | :----------------------------------------------------------------- | :------------------------------------------------ |
+| CI                      | `vitest-timings-react-18`, `vitest-timings-react-19`               | `vitest-timings.json` from Vitest's JSON reporter |
+| Build Reports (VRT/AAT) | `playwright-timings-vrt-<shard>`, `playwright-timings-aat-<shard>` | `results.json` from Playwright's JSON reporter    |
+| vrt (snapshot updates)  | `playwright-timings-snapshots-<shard>`                             | `results.json` from Playwright's JSON reporter    |
+| Stress Tests            | `playwright-timings-stress`                                        | `results.json` from Playwright's JSON reporter    |
+
+Download these artifacts from the workflow run's **Artifacts** section, or use
+`gh run download <run-id> --pattern '*-timings-*' --dir test-timings`.
+Keep each artifact in its own directory so reports from different shards or
+React versions are not overwritten. Vitest reports include file `startTime` and
+`endTime` timestamps and assertion `duration` values; Playwright reports include
+test file names, titles, projects, and each attempt's `duration`, `status`, and
+`retry` index. Durations and timestamp differences are in milliseconds. Use the
+workflow run's commit and artifact name to distinguish environments and shards.
+Uploads run even when tests fail, provided the test runner produced a report;
+an interrupted run may not have one. Existing console, HTML/blob, and flaky-test
+reports are unchanged.
 
 If you notice that `vrt` or `avt` are failing, you can view the report of the
 failing run by visiting the CI workflow, clicking into the job that has failed

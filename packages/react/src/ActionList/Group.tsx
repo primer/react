@@ -9,10 +9,12 @@ import classes from './ActionList.module.css'
 import groupClasses from './Group.module.css'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {GroupHeadingTrailingAction} from './GroupHeadingTrailingAction'
+import {LeadingVisual} from './Visuals'
 import {useFeatureFlag} from '../FeatureFlags'
 import {GroupContext} from './GroupContext'
 
 const GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG = 'primer_react_action_list_group_heading_trailing_action'
+const GROUP_HEADING_LEADING_VISUAL_FEATURE_FLAG = 'primer_react_action_list_group_heading_leading_visual'
 
 type HeadingProps = {
   as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
@@ -51,9 +53,13 @@ export type ActionListGroupProps = React.HTMLAttributes<HTMLLIElement> & {
    *
    * - `"filled"` - Superimposed on a background, offset from nearby content
    * - `"subtle"` - Relatively less offset from nearby content
+   *
+   * @default 'subtle'
    */
   variant?: 'filled' | 'subtle'
   /**
+   * Text for the group heading. Use `ActionList.GroupHeading` instead.
+   *
    * @deprecated (Use `ActionList.GroupHeading` instead. i.e. <ActionList.Group title="Group title"> → <ActionList.GroupHeading>Group title</ActionList.GroupHeading>)
    */
   title?: string
@@ -129,9 +135,26 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
 export type ActionListGroupHeadingProps = Pick<ActionListGroupProps, 'variant' | 'auxiliaryText'> &
   Omit<ActionListHeadingProps, 'as'> &
   React.HTMLAttributes<HTMLElement> & {
+    /**
+     * The level of the heading. It is required for lists (enforced at runtime in development), and should not be set for `menu` or `listbox` roles such as `ActionMenu`, where group headings are presentational.
+     */
     as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+    /**
+     * Element that wraps the heading and its auxiliary text.
+     *
+     * @default 'div'
+     */
     headingWrapElement?: 'div' | 'li'
+    /** @internal */
     _internalBackwardCompatibleTitle?: string
+    /**
+     * Style variations. Usage is discretionary.
+     *
+     * - `"filled"` - Superimposed on a background, offset from nearby content
+     * - `"subtle"` - Relatively less offset from nearby content
+     *
+     * @default 'subtle'
+     */
     variant?: 'filled' | 'subtle'
   }
 
@@ -157,18 +180,22 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
   const {role: listRole} = React.useContext(ListContext)
   const {groupHeadingId} = React.useContext(GroupContext)
   const trailingActionEnabled = useFeatureFlag(GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG)
+  const leadingVisualEnabled = useFeatureFlag(GROUP_HEADING_LEADING_VISUAL_FEATURE_FLAG)
 
-  // When the feature flag is on, extract a single
-  // ActionList.GroupHeading.TrailingAction child so it renders as a sibling
-  // of the heading element (inside the HeadingWrap) instead of inside the
-  // heading itself. When the flag is off, we fall through to the previous
-  // behavior so existing usage is unaffected.
-  const [slots, childrenWithoutSlots] = useSlots(children, {
-    trailingAction: GroupHeadingTrailingAction,
-  })
+  // When a feature flag is on, extract the matching
+  // ActionList.GroupHeading.LeadingVisual / .TrailingAction child so it renders
+  // as a sibling of the heading element (inside the HeadingWrap) instead of
+  // inside the heading itself. The config only includes enabled slots, so a
+  // disabled feature passes its child through unchanged (legacy behavior) and is
+  // never stripped from the heading content by the other feature.
+  const slotConfig: Record<string, typeof LeadingVisual | typeof GroupHeadingTrailingAction> = {}
+  if (leadingVisualEnabled) slotConfig.leadingVisual = LeadingVisual
+  if (trailingActionEnabled) slotConfig.trailingAction = GroupHeadingTrailingAction
+  const [slots, childrenWithoutSlots] = useSlots(children, slotConfig)
 
-  const trailingAction = trailingActionEnabled ? slots.trailingAction : null
-  const headingChildren = trailingActionEnabled ? childrenWithoutSlots : children
+  const leadingVisual = slots.leadingVisual ?? null
+  const trailingAction = slots.trailingAction ?? null
+  const headingChildren = childrenWithoutSlots
 
   if (trailingAction) {
     invariant(
@@ -202,11 +229,13 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
           className={groupClasses.GroupHeadingWrap}
           aria-hidden="true"
           data-variant={variant}
+          data-has-leading-visual={leadingVisual ? '' : undefined}
           // TODO: next-major: switch for data-component="ActionList.GroupHeading" next major
           data-component="GroupHeadingWrap"
           as={headingWrapElement}
           {...props}
         >
+          {leadingVisual}
           <span className={clsx(className, groupClasses.GroupHeading)} id={groupHeadingId}>
             {_internalBackwardCompatibleTitle ?? headingChildren}
           </span>
@@ -217,11 +246,13 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
         <HeadingWrap
           className={groupClasses.GroupHeadingWrap}
           data-variant={variant}
+          data-has-leading-visual={leadingVisual ? '' : undefined}
           data-has-trailing-action={trailingAction ? '' : undefined}
           as={headingWrapElement}
           // TODO: next-major: switch for data-component="ActionList.GroupHeading" next major
           data-component="GroupHeadingWrap"
         >
+          {leadingVisual}
           <Heading
             className={clsx(className, groupClasses.GroupHeading)}
             as={as || 'h3'}
@@ -244,8 +275,12 @@ Group.displayName = 'ActionList.Group'
 Group.__SLOT__ = Symbol('ActionList.Group')
 GroupHeadingImpl.__SLOT__ = Symbol('ActionList.GroupHeading')
 
-// Expose GroupHeadingTrailingAction as ActionList.GroupHeading.TrailingAction
-// so the API mirrors the visual nesting (the action lives inside the heading).
+// Expose the shared ActionList.LeadingVisual and GroupHeadingTrailingAction as
+// ActionList.GroupHeading.LeadingVisual / .TrailingAction so the API mirrors the
+// visual nesting (the visual and action live inside the heading). Reusing
+// ActionList.LeadingVisual keeps group-heading visuals consistent with item
+// visuals, the same way NavList.LeadingVisual reuses it.
 export const GroupHeading = Object.assign(GroupHeadingImpl, {
+  LeadingVisual,
   TrailingAction: GroupHeadingTrailingAction,
 })

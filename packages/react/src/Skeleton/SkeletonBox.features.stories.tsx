@@ -1,14 +1,14 @@
+import preview from '../../.storybook/preview'
 import {type ComponentProps} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {SkeletonBox} from './SkeletonBox'
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof SkeletonBox>}>().meta({
   title: 'Components/Skeleton/SkeletonBox/Features',
   component: SkeletonBox,
-} as Meta<ComponentProps<typeof SkeletonBox>>
+})
 
-export const CustomHeight = () => <SkeletonBox height="4rem" />
+export const CustomHeight = meta.story(() => <SkeletonBox height="4rem" />)
 
-export const CustomWidth = () => <SkeletonBox width="300px" />
+export const CustomWidth = meta.story(() => <SkeletonBox width="300px" />)
 
-export const WithDelay = () => <SkeletonBox delay="long" />
+export const WithDelay = meta.story(() => <SkeletonBox delay="long" />)

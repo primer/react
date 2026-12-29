@@ -1,5 +1,5 @@
+import preview from '../../.storybook/preview'
 import React, {useCallback, useEffect} from 'react'
-import type {Meta} from '@storybook/react-vite'
 import {Button} from '../Button'
 import Flash from '../Flash'
 import {Stack} from '../Stack'
@@ -8,9 +8,9 @@ import {useFocusTrap} from '../hooks/useFocusTrap'
 import {useOnEscapePress} from '../hooks/useOnEscapePress'
 import classes from './FocusTrap.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Hooks/useFocusTrap',
-} as Meta
+})
 
 // Helper styles for visual aid in this story
 const HelperGlobalStyling = () => (
@@ -35,7 +35,7 @@ const MarginButton = ({children, ...props}: React.ComponentProps<typeof Button>)
   </Button>
 )
 
-export const FocusTrap = () => {
+export const FocusTrap = meta.story(() => {
   const [trapEnabled, setTrapEnabled] = React.useState(false)
   const {containerRef} = useFocusTrap({disabled: !trapEnabled})
 
@@ -76,9 +76,9 @@ export const FocusTrap = () => {
       </Stack>
     </>
   )
-}
+})
 
-export const RestoreFocus = () => {
+export const RestoreFocus = meta.story(() => {
   const [trapEnabled, setTrapEnabled] = React.useState(false)
   const {containerRef} = useFocusTrap({disabled: !trapEnabled, restoreFocusOnCleanUp: true})
 
@@ -119,9 +119,9 @@ export const RestoreFocus = () => {
       </Stack>
     </>
   )
-}
+})
 
-export const RestoreFocusMinimal = () => {
+export const RestoreFocusMinimal = meta.story(() => {
   const [enabled, setEnabled] = React.useState(false)
   const toggleButtonRef = React.useRef<HTMLButtonElement>(null)
   const {containerRef} = useFocusTrap({
@@ -208,9 +208,9 @@ export const RestoreFocusMinimal = () => {
       </Stack>
     </>
   )
-}
+})
 
-export const CustomInitialFocus = () => {
+export const CustomInitialFocus = meta.story(() => {
   const [trapEnabled, setTrapEnabled] = React.useState(false)
   const {containerRef, initialFocusRef} = useFocusTrap({disabled: !trapEnabled})
 
@@ -256,7 +256,7 @@ export const CustomInitialFocus = () => {
       </Stack>
     </>
   )
-}
+})
 
 function useKeyPressListener(key: string, handler: () => void, capture = false) {
   const listener = useCallback(
@@ -293,7 +293,7 @@ function ToggleableButton({name}: {name: string}) {
   )
 }
 
-export const DynamicFocusTrapContents = () => {
+export const DynamicFocusTrapContents = meta.story(() => {
   const [trapEnabled, setTrapEnabled] = React.useState(false)
   const {containerRef} = useFocusTrap({disabled: !trapEnabled})
 
@@ -323,9 +323,9 @@ export const DynamicFocusTrapContents = () => {
       </Stack>
     </>
   )
-}
+})
 
-export const MultipleFocusTraps = () => {
+export const MultipleFocusTraps = meta.story(() => {
   const [trapEnabled1, setTrapEnabled1] = React.useState(false)
   const [trapEnabled2, setTrapEnabled2] = React.useState(false)
 
@@ -408,4 +408,4 @@ export const MultipleFocusTraps = () => {
       </Stack>
     </>
   )
-}
+})

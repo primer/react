@@ -48,6 +48,7 @@ const IconButton = forwardRef(
           data-component="IconButton"
           type="button"
           aria-label={ariaLabel}
+          aria-keyshortcuts={keyshortcuts ?? undefined}
           disabled={disabled}
           {...props}
           // @ts-expect-error StyledButton wants both Anchor and Button refs

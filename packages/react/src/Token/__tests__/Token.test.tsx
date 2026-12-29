@@ -1,6 +1,6 @@
+import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
-import {render as HTMLRender, fireEvent} from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import {render as HTMLRender, act} from '@testing-library/react'
 import type React from 'react'
 import Token from '../Token'
 import type {TokenSizeKeys} from '../TokenBase'
@@ -12,24 +12,34 @@ import issueClasses from '../IssueLabelToken.module.css'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const testTokenComponent = (Component: React.ComponentType<React.PropsWithChildren<any>>) => {
-  it('renders with a remove button', () => {
+  it('renders with a remove button', async () => {
     const onRemoveMock = vi.fn()
-    const {container} = HTMLRender(<Component text="token" onRemove={onRemoveMock} />)
-    expect(container.querySelector('button')).toBeInTheDocument()
+    HTMLRender(<Component text="token" onRemove={onRemoveMock} />)
+    await expect.element(page.getByRole('button')).toBeInTheDocument()
   })
 
   it('renders button inside the token when the token also has a remove button', () => {
     const onRemoveMock = vi.fn()
-    const {getByText} = HTMLRender(<Component as="button" text="token" onRemove={onRemoveMock} />)
+    HTMLRender(<Component as="button" text="token" onRemove={onRemoveMock} />)
 
-    expect(getByText('token').tagName.toLowerCase()).toEqual('button')
+    expect(
+      page
+        .getByRole('button', {name: /^token/})
+        .element()
+        .tagName.toLowerCase(),
+    ).toEqual('button')
   })
 
   it('renders anchor inside the token when the token also has a remove button', () => {
     const onRemoveMock = vi.fn()
-    const {getByText} = HTMLRender(<Component as="a" text="token" onRemove={onRemoveMock} />)
+    HTMLRender(<Component as="a" text="token" onRemove={onRemoveMock} />)
 
-    expect(getByText('token').tagName.toLowerCase()).toEqual('a')
+    expect(
+      page
+        .getByText(/^token/)
+        .element()
+        .tagName.toLowerCase(),
+    ).toEqual('a')
   })
 
   it('renders all sizes', () => {
@@ -45,58 +55,73 @@ const testTokenComponent = (Component: React.ComponentType<React.PropsWithChildr
   })
 
   it('calls onRemove when the user clicks the remove button', async () => {
-    const user = userEvent.setup()
     const onRemove = vi.fn()
-    const {getByRole} = HTMLRender(<Component text="token" onRemove={onRemove} />)
+    HTMLRender(<Component text="token" onRemove={onRemove} />)
 
-    await user.click(getByRole('button'))
+    await userEvent.click(page.getByRole('button'))
 
     expect(onRemove).toHaveBeenCalled()
   })
 
-  it('calls onRemove when the user keys Backspace on a focused Token', () => {
+  it.each(['a', 'button'] as const)(
+    'makes the remove button keyboard focusable for an interactive "%s" token',
+    async as => {
+      const onRemove = vi.fn()
+      HTMLRender(<Component as={as} href="#" text="label" onRemove={onRemove} />)
+      const removeButton = page.getByRole('button', {name: 'Remove label', exact: true})
+      await expect.element(removeButton).toBeInTheDocument()
+      expect(removeButton.element().getAttribute('tabindex')).not.toEqual('-1')
+      expect(removeButton.element().closest('[aria-hidden="true"]')).toBeNull()
+      await userEvent.click(removeButton)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('calls onRemove when the user keys Backspace on a focused Token', async () => {
     const onRemoveMock = vi.fn()
-    const {getByText} = HTMLRender(<Component text="token" onRemove={onRemoveMock} />)
-    const domNode = getByText('token')
-    fireEvent.keyDown(domNode, {key: 'Backspace'})
+    HTMLRender(<Component text="token" onRemove={onRemoveMock} tabIndex={0} data-testid="token" />)
+    const domNode = page.getByTestId('token')
+    act(() => domNode.element().focus())
+    await expect.element(domNode).toHaveFocus()
+    await userEvent.keyboard('{Backspace}')
 
     expect(onRemoveMock).toHaveBeenCalled()
   })
 
   it('adds className to rendered component', () => {
-    const {getByText} = HTMLRender(<Component text="token" className="testing-class" />)
-    const domNode = getByText('token')
+    HTMLRender(<Component text="token" className="testing-class" />)
+    const domNode = page.getByText('token')
 
-    expect(domNode.parentElement).toHaveClass('testing-class')
+    expect(domNode.element().parentElement).toHaveClass('testing-class')
   })
 
   it('renders with correct data-cursor-is-interactive attribute for button element', () => {
-    const {getByText} = HTMLRender(<Component as="button" text="token" />)
-    const domNode = getByText('token')
+    HTMLRender(<Component as="button" text="token" />)
+    const domNode = page.getByText('token')
 
-    expect(domNode.parentElement).toHaveAttribute('data-cursor-is-interactive', 'true')
+    expect(domNode.element().parentElement).toHaveAttribute('data-cursor-is-interactive', 'true')
   })
 
   it('renders with correct data-cursor-is-interactive attribute for anchor element', () => {
-    const {getByText} = HTMLRender(<Component as="a" text="token" />)
-    const domNode = getByText('token')
+    HTMLRender(<Component as="a" text="token" />)
+    const domNode = page.getByText('token')
 
-    expect(domNode.parentElement).toHaveAttribute('data-cursor-is-interactive', 'true')
+    expect(domNode.element().parentElement).toHaveAttribute('data-cursor-is-interactive', 'true')
   })
 
   it('renders with correct data-cursor-is-interactive attribute for span with onClick', () => {
     const onClick = vi.fn()
-    const {getByText} = HTMLRender(<Component text="token" onClick={onClick} />)
-    const domNode = getByText('token')
+    HTMLRender(<Component text="token" onClick={onClick} />)
+    const domNode = page.getByText('token')
 
-    expect(domNode.parentElement).toHaveAttribute('data-cursor-is-interactive', 'true')
+    expect(domNode.element().parentElement).toHaveAttribute('data-cursor-is-interactive', 'true')
   })
 
   it('renders with correct data-cursor-is-interactive attribute for non-interactive span', () => {
-    const {getByText} = HTMLRender(<Component text="token" />)
-    const domNode = getByText('token')
+    HTMLRender(<Component text="token" />)
+    const domNode = page.getByText('token')
 
-    expect(domNode.parentElement).toHaveAttribute('data-cursor-is-interactive', 'false')
+    expect(domNode.element().parentElement).toHaveAttribute('data-cursor-is-interactive', 'false')
   })
 }
 

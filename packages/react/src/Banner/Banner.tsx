@@ -37,7 +37,10 @@ export type BannerProps = React.ComponentPropsWithoutRef<'section'> & {
   description?: React.ReactNode
 
   /**
-   * Specify whether the title of the Banner should be visible or not.
+   * Whether to hide the title visually. The title is still used as the
+   * accessible name.
+   *
+   * @default false
    */
   hideTitle?: boolean
 
@@ -76,21 +79,31 @@ export type BannerProps = React.ComponentPropsWithoutRef<'section'> & {
 
   /**
    * Specify the type of the Banner
+   *
+   * @default 'info'
    */
   variant?: BannerVariant
 
   /**
    * Specify the layout of the Banner. Compact layout will reduce the padding.
+   *
+   * @default 'default'
    */
   layout?: 'default' | 'compact'
 
   /**
-   * Override the default actions layout behavior
+   * Override the responsive layout of the action buttons. 'inline' layout will
+   * display the buttons inline with the title and description, while 'stacked'
+   * layout will always render the buttons in a new row.
+   *
+   * @default 'default'
    */
   actionsLayout?: 'inline' | 'stacked' | 'default'
 
   /**
    * Full width banner specifically for use within confined spaces, such as dialogs, tables, cards, or boxes where available space is limited.
+   *
+   * @default false
    */
   flush?: boolean
 }
@@ -205,7 +218,16 @@ export const Banner = React.forwardRef<HTMLElement, BannerProps>(function Banner
 type HeadingElement = 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
 export type BannerTitleProps<As extends HeadingElement> = {
+  /**
+   * The heading element to render the title as.
+   *
+   * @default 'h2'
+   */
   as?: As
+
+  /**
+   * Class name(s) for custom styling.
+   */
   className?: string
 } & React.ComponentPropsWithoutRef<As extends 'h2' ? 'h2' : As>
 

@@ -65,11 +65,31 @@ function TabNav({children, 'aria-label': ariaLabel, ...rest}: TabNavProps) {
  * @deprecated
  */
 export type TabNavLinkProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement> & {
+  /**
+   * Used when the item is rendered using a component like React Router's `Link`. The path to navigate to.
+   */
   to?: To
+  /**
+   * Whether the tab is selected. Sets `aria-selected` and the selected styles.
+   */
   selected?: boolean
+  /**
+   * The URL the link points to.
+   */
   href?: string
+  /**
+   * Class name applied to the link.
+   */
   className?: string
+  /**
+   * The element or component to render.
+   *
+   * @default 'a'
+   */
   as?: React.ElementType | 'a' | 'button' | 'div'
+  /**
+   * Passed through to the rendered element, so it only takes effect on elements that support `disabled`, such as `button`.
+   */
   disabled?: boolean
 }
 

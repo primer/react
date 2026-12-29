@@ -1,9 +1,55 @@
-import RelativeTime from './RelativeTime'
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
+import type React from 'react'
+import RelativeTime, {type RelativeTimeProps} from './RelativeTime'
 
-const meta: Meta = {
+type RelativeTimeStoryArgs = {
+  children?: React.ReactNode
+  date?: Date | number
+  datetime?: RelativeTimeProps['datetime']
+  second?: '' | RelativeTimeProps['second']
+  minute?: '' | RelativeTimeProps['minute']
+  hour?: '' | RelativeTimeProps['hour']
+  weekday?: '' | RelativeTimeProps['weekday']
+  day?: '' | RelativeTimeProps['day']
+  month?: '' | RelativeTimeProps['month']
+  year?: '' | RelativeTimeProps['year']
+  timeZoneName?: '' | RelativeTimeProps['timeZoneName']
+  format?: RelativeTimeProps['format']
+  tense?: RelativeTimeProps['tense']
+  noTitle?: RelativeTimeProps['noTitle']
+}
+
+function RelativeTimeStoryComponent({
+  date,
+  second,
+  minute,
+  hour,
+  weekday,
+  day,
+  month,
+  year,
+  timeZoneName,
+  ...props
+}: RelativeTimeStoryArgs) {
+  return (
+    <RelativeTime
+      {...props}
+      date={new Date(date ?? 0)}
+      second={second === '' ? undefined : second}
+      minute={minute === '' ? undefined : minute}
+      hour={hour === '' ? undefined : hour}
+      weekday={weekday === '' ? undefined : weekday}
+      day={day === '' ? undefined : day}
+      month={month === '' ? undefined : month}
+      year={year === '' ? undefined : year}
+      timeZoneName={timeZoneName === '' ? undefined : timeZoneName}
+    />
+  )
+}
+
+const meta = preview.type<{args: RelativeTimeStoryArgs}>().meta({
   title: 'Components/RelativeTime',
-  component: RelativeTime,
+  component: RelativeTimeStoryComponent,
   parameters: {
     layout: 'fullscreen',
     controls: {
@@ -12,130 +58,132 @@ const meta: Meta = {
       exclude: /^(getFormatted.*|datetime|as|theme|forwardedAs|.*Callback|update)$/g,
     },
   },
-}
+})
 
-export const Default: StoryFn = () => <RelativeTime date={new Date('2020-01-01T00:00:00Z')} noTitle={true} />
+type Story = ReturnType<typeof meta.story>
 
-export const Playground: StoryFn = args => {
-  const {date, ...rest} = args
-  return <RelativeTime noTitle={true} {...rest} date={new Date(date)} />
-}
+export const Default: Story = meta.story(() => (
+  <RelativeTimeStoryComponent date={new Date('2020-01-01T00:00:00Z')} noTitle={true} />
+))
 
-Playground.args = {
-  date: new Date('2020-01-01T00:00:00Z'),
-  second: '',
-  minute: '',
-  hour: '',
-  weekday: '',
-  day: 'numeric',
-  month: 'short',
-  year: '',
-  timeZoneName: '',
-}
-
-Playground.argTypes = {
-  hour: {
-    type: {
-      name: 'enum',
-      value: ['', 'numeric', '2-digit'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+export const Playground: Story = meta.story({
+  render: args => {
+    const {date, ...rest} = args
+    return <RelativeTimeStoryComponent noTitle={true} {...rest} date={date} />
+  },
+  args: {
+    date: new Date('2020-01-01T00:00:00Z'),
+    second: '',
+    minute: '',
+    hour: '',
+    weekday: '',
+    day: 'numeric',
+    month: 'short',
+    year: '',
+    timeZoneName: '',
+  },
+  argTypes: {
+    hour: {
+      type: {
+        name: 'enum',
+        value: ['', 'numeric', '2-digit'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
-  },
-  minute: {
-    type: {
-      name: 'enum',
-      value: ['', 'numeric', '2-digit'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+    minute: {
+      type: {
+        name: 'enum',
+        value: ['', 'numeric', '2-digit'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
-  },
-  second: {
-    type: {
-      name: 'enum',
-      value: ['', 'numeric', '2-digit'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+    second: {
+      type: {
+        name: 'enum',
+        value: ['', 'numeric', '2-digit'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
-  },
-  weekday: {
-    type: {
-      name: 'enum',
-      value: ['', 'short', 'long', 'narrow'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+    weekday: {
+      type: {
+        name: 'enum',
+        value: ['', 'short', 'long', 'narrow'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
-  },
-  day: {
-    type: {
-      name: 'enum',
-      value: ['', 'numeric', '2-digit'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+    day: {
+      type: {
+        name: 'enum',
+        value: ['', 'numeric', '2-digit'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
-  },
-  month: {
-    type: {
-      name: 'enum',
-      value: ['', 'numeric', '2-digit', 'long', 'short', 'narrow'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+    month: {
+      type: {
+        name: 'enum',
+        value: ['', 'numeric', '2-digit', 'long', 'short', 'narrow'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
-  },
-  year: {
-    type: {
-      name: 'enum',
-      value: ['', 'numeric', '2-digit'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+    year: {
+      type: {
+        name: 'enum',
+        value: ['', 'numeric', '2-digit'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
-  },
-  timeZoneName: {
-    type: {
-      name: 'enum',
-      value: ['', 'long', 'short', 'longOffset', 'shortOffset', 'longGeneric', 'shortGeneric'],
-    },
-    control: {
-      type: 'select',
-      labels: {
-        '': '(None)',
+    timeZoneName: {
+      type: {
+        name: 'enum',
+        value: ['', 'long', 'short', 'longOffset', 'shortOffset', 'longGeneric', 'shortGeneric'],
+      },
+      control: {
+        type: 'select',
+        labels: {
+          '': '(None)',
+        },
       },
     },
+    date: {
+      control: 'date',
+    },
+    format: {
+      control: 'text',
+    },
   },
-  date: {
-    control: 'date',
-  },
-  format: {
-    control: 'text',
-  },
-}
-
-export default meta
+})

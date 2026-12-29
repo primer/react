@@ -1,5 +1,6 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React from 'react'
+import type {ArgTypes} from '@storybook/react-vite'
 import type {DataTableProps} from '../DataTable'
 import {DataTable, Table} from '../DataTable'
 import Label from '../Label'
@@ -7,7 +8,6 @@ import LabelGroup from '../LabelGroup'
 import RelativeTime from '../RelativeTime'
 import type {CellAlignment} from './column'
 import type {UniqueRow} from './row'
-import type {ColWidthArgTypes} from './storyHelpers'
 import {getColumnWidthArgTypes} from './storyHelpers'
 
 // Storybook's Meta type cannot resolve DataTable's overloads without TS2589.
@@ -16,10 +16,26 @@ function DataTableStoryComponent(props: DataTableProps<UniqueRow>) {
   return <DataTable {...props} />
 }
 
-export default {
+const meta = preview.type<{args: DataTableProps<UniqueRow>}>().meta({
   title: 'Experimental/Components/DataTable',
   component: DataTableStoryComponent,
-} as Meta<typeof DataTableStoryComponent>
+})
+
+type ColumnIndex = 0 | 1 | 2 | 3 | 4
+type ColumnWidthArgs = {
+  [key in
+    | `colWidth${ColumnIndex}`
+    | `explicitColWidth${ColumnIndex}`
+    | `minColWidth${ColumnIndex}`
+    | `maxColWidth${ColumnIndex}`]?: string
+}
+type DataTableStoryArgs = DataTableProps<UniqueRow> &
+  ColumnWidthArgs & {
+    align?: CellAlignment
+    pageSize: number
+    defaultPageIndex?: number
+  }
+type ColumnWidthControls = Partial<Pick<ArgTypes<DataTableStoryArgs>, keyof ColumnWidthArgs>>
 
 const now = Date.now()
 const Second = 1000
@@ -127,7 +143,7 @@ function uppercase(input: string): string {
   return input[0].toUpperCase() + input.slice(1)
 }
 
-export const Default = () => (
+export const Default = meta.story(() => (
   <Table.Container>
     <Table.Title as="h2" id="repositories">
       Repositories
@@ -188,23 +204,26 @@ export const Default = () => (
       ]}
     />
   </Table.Container>
-)
+))
 
-export const Playground: StoryObj<DataTableProps<UniqueRow> & ColWidthArgTypes> = {
-  render: (args: DataTableProps<UniqueRow> & ColWidthArgTypes) => {
+export const Playground = meta.type<{args: DataTableStoryArgs}>().story({
+  render: (args: DataTableStoryArgs) => {
+    const tableArgs: Omit<DataTableStoryArgs, 'columns' | 'data'> = args
     const getColWidth = (colIndex: number) => {
-      return args[`colWidth${colIndex}`] !== 'explicit width'
-        ? args[`colWidth${colIndex}`]
-        : args[`explicitColWidth${colIndex}`]
-          ? args[`explicitColWidth${colIndex}`]
+      const colWidthKey = `colWidth${colIndex}` as keyof ColumnWidthArgs
+      const explicitColWidthKey = `explicitColWidth${colIndex}` as keyof ColumnWidthArgs
+      return args[colWidthKey] !== 'explicit width'
+        ? args[colWidthKey]
+        : args[explicitColWidthKey]
+          ? args[explicitColWidthKey]
           : 'grow'
     }
 
     const align = args.align as CellAlignment
 
     const [pageIndex, setPageIndex] = React.useState(0)
-    const start = pageIndex * parseInt(args.pageSize, 10)
-    const end = start + parseInt(args.pageSize, 10)
+    const start = pageIndex * parseInt(String(args.pageSize), 10)
+    const end = start + parseInt(String(args.pageSize), 10)
     const rows = data.slice(start, end)
 
     return (
@@ -216,7 +235,7 @@ export const Playground: StoryObj<DataTableProps<UniqueRow> & ColWidthArgTypes> 
           A subtitle could appear here to give extra context to the data.
         </Table.Subtitle>
         <DataTable
-          {...args}
+          {...tableArgs}
           aria-labelledby="repositories"
           aria-describedby="repositories-subtitle"
           data={rows}
@@ -290,22 +309,22 @@ export const Playground: StoryObj<DataTableProps<UniqueRow> & ColWidthArgTypes> 
         />
         <Table.Pagination
           aria-label="Pagination for Repositories"
-          pageSize={parseInt(args.pageSize, 10)}
+          pageSize={parseInt(String(args.pageSize), 10)}
           totalCount={data.length}
           onChange={({pageIndex}) => {
             setPageIndex(pageIndex)
           }}
-          defaultPageIndex={parseInt(args.defaultPageIndex, 10)}
+          defaultPageIndex={parseInt(String(args.defaultPageIndex), 10)}
         />
       </Table.Container>
     )
   },
   args: {
     cellPadding: 'normal',
-    // @ts-expect-error it seems like args is not being correctly inferred
     pageSize: 5,
+    data: [],
+    columns: [],
   },
-  // @ts-expect-error it seems like arg types with column helpers are not working as intended
   argTypes: {
     align: {
       control: {
@@ -361,6 +380,6 @@ export const Playground: StoryObj<DataTableProps<UniqueRow> & ColWidthArgTypes> 
         value: ['condensed', 'normal', 'spacious'],
       },
     },
-    ...getColumnWidthArgTypes(5),
+    ...(getColumnWidthArgTypes(5) as ColumnWidthControls),
   },
-}
+})

@@ -1,6 +1,5 @@
+import {readFileSync} from 'node:fs'
 import {test, expect} from '@playwright/test'
-// @ts-ignore since this file is generated in the ci to generate this file run npx build storybook in packages/react
-import componentsConfig from '../../packages/react/storybook-static/index.json'
 import {visit} from '../test-helpers/storybook'
 import {themes} from '../test-helpers/themes'
 
@@ -30,10 +29,11 @@ type Component = {
   type: 'story' | 'docs'
 }
 
-const {entries} = componentsConfig
+const storybookIndex = new URL('../../packages/react/storybook-static/index.json', import.meta.url)
+const {entries}: {entries: Record<string, Component>} = JSON.parse(readFileSync(storybookIndex, 'utf8'))
 
 test.describe('Axe tests', () => {
-  for (const [id, entry] of Object.entries(entries as Record<string, Component>)) {
+  for (const [id, entry] of Object.entries(entries)) {
     if (SKIPPED_TESTS.includes(id) || entry.type !== 'story') {
       continue
     }

@@ -1,7 +1,8 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../../.storybook/preview'
+import type {ComponentProps} from 'react'
 import UnderlinePanels from './UnderlinePanels'
 
-const meta: Meta<typeof UnderlinePanels> = {
+const meta = preview.type<{args: Omit<ComponentProps<typeof UnderlinePanels>, 'children'>}>().meta({
   title: 'Experimental/Components/UnderlinePanels',
   component: UnderlinePanels,
   parameters: {
@@ -30,12 +31,11 @@ const meta: Meta<typeof UnderlinePanels> = {
     'aria-label': 'Select a tab',
     id: 'test',
     loadingCounters: false,
+    children: null,
   },
-}
+})
 
-export default meta
-
-export const Default: StoryFn<typeof UnderlinePanels> = () => {
+export const Default = meta.story(() => {
   const tabs = ['Tab 1', 'Tab 2', 'Tab 3']
   const panels = ['Panel 1', 'Panel 2', 'Panel 3']
 
@@ -51,22 +51,24 @@ export const Default: StoryFn<typeof UnderlinePanels> = () => {
       ))}
     </UnderlinePanels>
   )
-}
+})
 
-export const Playgound: StoryFn<typeof UnderlinePanels> = args => {
-  const tabs = ['Tab 1', 'Tab 2', 'Tab 3']
-  const panels = ['Panel 1', 'Panel 2', 'Panel 3']
+export const Playgound = meta.story({
+  render: args => {
+    const tabs = ['Tab 1', 'Tab 2', 'Tab 3']
+    const panels = ['Panel 1', 'Panel 2', 'Panel 3']
 
-  return (
-    <UnderlinePanels {...args}>
-      {tabs.map((tab: string, index: number) => (
-        <UnderlinePanels.Tab key={index} aria-selected={index === 0 ? true : undefined}>
-          {tab}
-        </UnderlinePanels.Tab>
-      ))}
-      {panels.map((panel: string, index: number) => (
-        <UnderlinePanels.Panel key={index}>{panel}</UnderlinePanels.Panel>
-      ))}
-    </UnderlinePanels>
-  )
-}
+    return (
+      <UnderlinePanels {...args}>
+        {tabs.map((tab: string, index: number) => (
+          <UnderlinePanels.Tab key={index} aria-selected={index === 0 ? true : undefined}>
+            {tab}
+          </UnderlinePanels.Tab>
+        ))}
+        {panels.map((panel: string, index: number) => (
+          <UnderlinePanels.Panel key={index}>{panel}</UnderlinePanels.Panel>
+        ))}
+      </UnderlinePanels>
+    )
+  },
+})

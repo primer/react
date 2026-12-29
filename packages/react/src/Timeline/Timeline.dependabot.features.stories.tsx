@@ -1,6 +1,5 @@
-import type {Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import type {ComponentProps} from '../utils/types'
-import {FeatureFlags} from '../FeatureFlags'
 import Timeline from './Timeline'
 import {
   CheckIcon,
@@ -120,7 +119,7 @@ const PushPill = ({sha}: {sha: string}) => (
   </code>
 )
 
-export default {
+const meta = preview.type<{args: ComponentProps<typeof Timeline>}>().meta({
   title: 'Components/Timeline/Events/Dependabot',
   component: Timeline,
   subcomponents: {
@@ -131,17 +130,7 @@ export default {
     'Timeline.Break': Timeline.Break,
     'Timeline.Actions': Timeline.Actions,
   },
-  decorators: [
-    // File-scoped: render every story in the future-state list semantics
-    // (`<ol>`/`<li>`). The `primer_react_timeline_list_semantics` flag is merged
-    // on main; this opts these stories into the DOM the timeline will ship.
-    Story => (
-      <FeatureFlags flags={{primer_react_timeline_list_semantics: true}}>
-        <Story />
-      </FeatureFlags>
-    ),
-  ],
-} as Meta<ComponentProps<typeof Timeline>>
+})
 
 /**
  * The Opened event group — `DepTimeline.eventOpened` (audit § 1).
@@ -155,7 +144,7 @@ export default {
  * only by the optional "from …" clause: no source, a bold `#123` PR link, or a
  * blue push-pill.
  */
-export const EventOpened = () => (
+export const EventOpened = meta.story(() => (
   <Examples>
     {/* Opened — no source */}
     <VariantSection label="Opened">
@@ -205,7 +194,7 @@ export const EventOpened = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Fixed event group — `DepTimeline.eventFixed` (audit § 2).
@@ -220,7 +209,7 @@ export const EventOpened = () => (
  * (unless it is the last). In these stacked, single-event stories we omit the
  * runtime separator — it is a list-position concern, not part of the event.
  */
-export const EventFixed = () => (
+export const EventFixed = meta.story(() => (
   <Examples>
     {/* Fixed — no source */}
     <VariantSection label="Fixed">
@@ -270,7 +259,7 @@ export const EventFixed = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Dismissed event group — `DepTimeline.eventDismissed` (audit § 3).
@@ -285,7 +274,7 @@ export const EventFixed = () => (
  * Manual reasons are `RepositoryVulnerabilityAlert::DISMISS_REASONS` downcased.
  * The optional comment renders as a small sub-row (note octicon + text).
  */
-export const EventDismissed = () => (
+export const EventDismissed = meta.story(() => (
   <Examples>
     {/* Manual — risk is tolerable (with an optional dismissal note) */}
     <VariantSection label="Dismissed as risk is tolerable">
@@ -425,7 +414,7 @@ export const EventDismissed = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Reopened event group — `DepTimeline.eventReopened` (audit § 4).
@@ -436,7 +425,7 @@ export const EventDismissed = () => (
  * actor). Badge: `sync` on `success` (green) for all — the ERB renders
  * `with_badge(bg: :success_emphasis, color: :on_emphasis, icon: :sync)`.
  */
-export const EventReopened = () => (
+export const EventReopened = meta.story(() => (
   <Examples>
     {/* Manual reopen — user actor */}
     <VariantSection label="Reopened">
@@ -524,7 +513,7 @@ export const EventReopened = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Dismissal Request event group — `DepTimeline.eventDismissalRequest`
@@ -549,7 +538,7 @@ export const EventReopened = () => (
  * `.BadgeIcon*` class — the same structure as the muted Dismissed badge.
  * Optional review/resolution notes render via the shared `EventSubRow` sub-row.
  */
-export const EventDismissalRequest = () => (
+export const EventDismissalRequest = meta.story(() => (
   <Examples>
     {/* Dismissal requested — circle user actor, attention/comment badge. When
         `show_dismissal_actions` is true, the live inline template
@@ -632,7 +621,7 @@ export const EventDismissalRequest = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Assignment event group — `AssignmentComponent`
@@ -652,7 +641,7 @@ export const EventDismissalRequest = () => (
  * assign another, self-unassign, unassign another, and a combined assign +
  * unassign example.
  */
-export const EventAssignment = () => (
+export const EventAssignment = meta.story(() => (
   <Examples>
     {/* Self-assigned — actor === assignee (`self_assignment?`) */}
     <VariantSection label="Self-assigned">
@@ -739,7 +728,7 @@ export const EventAssignment = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))
 
 /**
  * The Copilot work event group — `CopilotWorkStartedComponent` /
@@ -759,7 +748,7 @@ export const EventAssignment = () => (
  * - Work finished (`with_badge(icon: "repo-push")`): default (gray) badge, no
  *   right control.
  */
-export const EventCopilotWork = () => (
+export const EventCopilotWork = meta.story(() => (
   <Examples>
     {/* Work started — git-branch badge + optional "View session" right control */}
     <VariantSection label="Work started">
@@ -798,4 +787,4 @@ export const EventCopilotWork = () => (
       </Timeline>
     </VariantSection>
   </Examples>
-)
+))

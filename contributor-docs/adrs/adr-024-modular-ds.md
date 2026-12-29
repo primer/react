@@ -9,6 +9,9 @@
 | Status         | Proposed ⚠️ |
 | Implementation | Pending ⚠️  |
 
+> [!WARNING]
+> This ADR is partially superseded. [ADR 026](./adr-026-parts-based-composition.md) (Accepted) supersedes this ADR as Primer React's direction for parts-based composition. ADR 026 keeps this ADR's spectrum of abstraction and its goal of starting with a configured component and using parts for more control. For conflicts about parts or composition APIs, follow ADR 026.
+
 ## Context
 
 There is a proposal for enabling better pattern creation via modular building

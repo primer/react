@@ -2,7 +2,7 @@
 
 ## Why Migrate?
 
-The `Box` component is a utility component that provides a convenient way to apply styles to elements and is simply a `div` element by default. However, it can be less performant than using standard HTML elements with CSS Modules. It has now been deprecated.
+The `Box` component is a utility component that provides a convenient way to apply styles to elements and is simply a `div` element by default. However, it can be less performant than using standard HTML elements with CSS Modules. It has been removed from `@primer/react` as of v38.0.0 ([#7015](https://github.com/primer/react/pull/7015)), along with the `sx` prop ([#7032](https://github.com/primer/react/pull/7032)).
 
 ### Box using the `sx` prop
 

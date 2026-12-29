@@ -1,5 +1,7 @@
-import {describe, expect, it, beforeEach, afterEach} from 'vitest'
-import {render, screen, act, waitFor} from '@testing-library/react'
+import {describe, expect, it, beforeEach, afterEach, vi} from 'vitest'
+import React, {StrictMode} from 'react'
+import {render, act, waitFor} from '@testing-library/react'
+import {page} from 'vitest/browser'
 import {Announce} from '../Announce'
 import {getLiveRegion} from './test-helpers'
 import {implementsClassName} from '../../utils/testing'
@@ -34,6 +36,37 @@ describe('Announce', () => {
     expect(liveRegion.getMessage('polite')).toBe('')
   })
 
+  it('announces delayed content when rendered in StrictMode', async () => {
+    render(
+      <StrictMode>
+        <Announce delayMs={50}>test</Announce>
+      </StrictMode>,
+    )
+
+    await waitFor(() => {
+      expect(getLiveRegion().getMessage('polite')).toBe('test')
+    })
+  })
+
+  it('does not announce when announceOnShow changes after mount', () => {
+    const {rerender} = render(<Announce announceOnShow={false}>test</Announce>)
+
+    rerender(<Announce announceOnShow>test</Announce>)
+
+    expect(getLiveRegion().getMessage('polite')).toBe('')
+  })
+
+  it('cancels delayed content after unmounting', async () => {
+    const {unmount} = render(<Announce delayMs={50}>test</Announce>)
+
+    unmount()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 75))
+    })
+
+    expect(getLiveRegion().getMessage('polite')).toBe('')
+  })
+
   it('should pass additional props to the container element', () => {
     const {container} = render(<Announce data-testid="container">test</Announce>)
 
@@ -46,7 +79,7 @@ describe('Announce', () => {
         test
       </Announce>,
     )
-    expect(screen.getByTestId('container').tagName).toBe('SPAN')
+    expect(page.getByTestId('container').element().tagName).toBe('SPAN')
   })
 
   it('should not announce the contents of the container if `hidden={false}`', () => {
@@ -121,5 +154,31 @@ describe('Announce', () => {
     })
     // ...and it did so without any extra commit beyond the prop updates.
     expect(counter.updateCount).toBe(changes)
+  })
+
+  it('deduplicates unchanged content after StrictMode mount cleanup', async () => {
+    const liveRegion = getLiveRegion()
+    const announceSpy = vi.spyOn(liveRegion, 'announce')
+
+    const {rerender} = render(
+      <React.StrictMode>
+        <Announce>test</Announce>
+      </React.StrictMode>,
+    )
+
+    expect(liveRegion.getMessage('polite')).toBe('test')
+    expect(announceSpy).toHaveBeenCalledTimes(2)
+
+    rerender(
+      <React.StrictMode>
+        <Announce>
+          test
+          <span />
+        </Announce>
+      </React.StrictMode>,
+    )
+    await act(async () => {})
+
+    expect(announceSpy).toHaveBeenCalledTimes(2)
   })
 })

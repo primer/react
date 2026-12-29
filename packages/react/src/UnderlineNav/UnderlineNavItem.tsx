@@ -1,9 +1,10 @@
 import React, {forwardRef, useRef, useContext} from 'react'
-import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
+import type {StringClassNameForwardRefComponent} from '../internal/types/StringClassNameComponent'
+import {useFunctionClassNameWarning} from '../internal/hooks/useFunctionClassNameWarning'
 import {UnderlineNavContext} from './UnderlineNavContext'
 import {UnderlineItem} from '../internal/components/UnderlineTabbedInterface'
 import classes from './UnderlineNavItem.module.css'
-import {type UnderlineNavItemProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
+import {type UnderlineNavItemOwnProps, UnderlineNavItemsRegistry} from './UnderlineNavItemsRegistry'
 import {useIsClipped} from '../internal/hooks/useOverflowObserver'
 
 export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
@@ -18,6 +19,7 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
     leadingVisual,
     ...props
   } = allProps
+  useFunctionClassNameWarning('UnderlineNav.Item', allProps.className)
   const hrefProps = Component === 'a' ? {href: href ?? '#'} : href === undefined ? {} : {href}
 
   const ref = useRef<HTMLLIElement>(null)
@@ -66,6 +68,6 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
       </UnderlineItem>
     </li>
   )
-}) as PolymorphicForwardRefComponent<'a', UnderlineNavItemProps>
+}) as StringClassNameForwardRefComponent<'a', UnderlineNavItemOwnProps>
 
 UnderlineNavItem.displayName = 'UnderlineNavItem'

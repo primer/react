@@ -12,6 +12,18 @@
       "id": "experimental-components-card-features--with-image"
     },
     {
+      "id": "experimental-components-card-features--compact"
+    },
+    {
+      "id": "experimental-components-card-features--with-link"
+    },
+    {
+      "id": "experimental-components-card-features--with-button"
+    },
+    {
+      "id": "experimental-components-card-features--custom-content"
+    },
+    {
       "id": "experimental-components-card-features--with-metadata"
     },
     {
@@ -30,26 +42,27 @@
   "props": [
     {
       "name": "children",
-      "type": "React.ReactNode",
-      "required": true,
-      "description": "The contents of the card. Provide either `Card.*` subcomponents (for example `Card.Heading`, `Card.Description`, `Card.Metadata`) or any custom content. A card with no children will not render."
+      "derive": true
     },
     {
       "name": "className",
-      "type": "string",
-      "description": "CSS class name(s) for custom styling."
+      "derive": true
     },
     {
       "name": "padding",
-      "type": "'none' | 'condensed' | 'normal'",
-      "defaultValue": "'normal'",
-      "description": "Controls the internal padding of the Card."
+      "derive": true
+    },
+    {
+      "name": "shadow",
+      "derive": true
+    },
+    {
+      "name": "layout",
+      "derive": true
     },
     {
       "name": "borderRadius",
-      "type": "'medium' | 'large'",
-      "defaultValue": "'large'",
-      "description": "Controls the border radius of the Card."
+      "derive": true
     },
     {
       "name": "as",
@@ -64,13 +77,15 @@
       "props": [
         {
           "name": "icon",
-          "type": "React.ElementType",
-          "description": "An Octicon or custom SVG icon to render."
+          "derive": true
         },
         {
           "name": "aria-label",
-          "type": "string",
-          "description": "Accessible label for the icon. When omitted, the icon is treated as decorative."
+          "derive": true
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     },
@@ -79,14 +94,11 @@
       "props": [
         {
           "name": "src",
-          "type": "string",
-          "description": "The image source URL."
+          "derive": true
         },
         {
           "name": "alt",
-          "type": "string",
-          "defaultValue": "\"\"",
-          "description": "Alt text for accessibility. Defaults to empty string (decorative)."
+          "derive": true
         }
       ]
     },
@@ -95,9 +107,52 @@
       "props": [
         {
           "name": "as",
-          "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
-          "defaultValue": "'h3'",
-          "description": "The heading level to render. When the parent Card uses `as=\"section\"`, the heading's `id` is automatically wired to the section's `aria-labelledby`."
+          "derive": true
+        },
+        {
+          "name": "children",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Card.Link",
+      "props": [
+        {
+          "name": "fullCardHitArea",
+          "derive": true
+        },
+        {
+          "name": "href",
+          "derive": true
+        },
+        {
+          "name": "children",
+          "derive": true
+        }
+      ]
+    },
+    {
+      "name": "Card.Button",
+      "props": [
+        {
+          "name": "fullCardHitArea",
+          "derive": true
+        },
+        {
+          "name": "children",
+          "derive": true
+        },
+        {
+          "name": "type",
+          "type": "'button' | 'submit' | 'reset'",
+          "defaultValue": "'button'",
+          "description": "Native button type. Defaults to button to avoid accidentally submitting a surrounding form."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "Disables the button, including its expanded hit area when fullCardHitArea is enabled, and removes it from the tab order. Secondary controls remain independent."
         }
       ]
     },
@@ -106,9 +161,7 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "required": true,
-          "description": "The descriptive text for the card. Rendered inside a `<p>` element so should be flowing text content."
+          "derive": true
         }
       ]
     },
@@ -117,9 +170,7 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "required": true,
-          "description": "Interactive control for the top-right corner of the card."
+          "derive": true
         }
       ]
     },
@@ -128,9 +179,7 @@
       "props": [
         {
           "name": "children",
-          "type": "React.ReactNode",
-          "required": true,
-          "description": "Metadata content for the bottom of the card. Accepts any content: plain text, icons, or other Primer components."
+          "derive": true
         }
       ]
     }

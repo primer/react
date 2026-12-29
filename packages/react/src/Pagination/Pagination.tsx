@@ -108,14 +108,32 @@ function usePaginationPages({
 }
 
 export type PaginationProps = {
+  /** Class name for custom styling */
   className?: string
+  /** The total number of pages. */
   pageCount: number
+  /** The currently selected page. */
   currentPage: number
+  /** Called with event and page number when a page is clicked. */
   onPageChange?: (e: React.MouseEvent, n: number) => void
+  /** A function to generate links based on page number. Defaults to linking to `#<page number>`. */
   hrefBuilder?: (n: number) => string
+  /**
+   * How many pages to always show at the left and right of the component.
+   * @default 1
+   */
   marginPageCount?: number
+  /**
+   * Whether or not to show the individual page links.
+   * @default true
+   */
   showPages?: boolean | ResponsiveValue<boolean>
+  /**
+   * How many pages to display on each side of the currently selected page.
+   * @default 2
+   */
   surroundingPageCount?: number
+  /** Provide a custom component or render prop to render each page link within the component. */
   renderPage?: (props: PageProps) => React.ReactNode
 }
 

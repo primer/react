@@ -23,13 +23,28 @@ type CaretPosition =
   | 'right-top'
 
 type StyledPopoverProps = {
+  /**
+   * Controls the position of the caret.
+   *
+   * @default 'top'
+   */
   caret?: CaretPosition
+  /**
+   * Set to `true` to render the popover using relative positioning.
+   *
+   * @default false
+   */
   relative?: boolean
+  /**
+   * Controls the visibility of the popover.
+   *
+   * @default false
+   */
   open?: boolean
 }
 
 export type PopoverProps = {
-  /** Class name for custom styling */
+  /** Class name for custom styling. */
   className?: string
 } & StyledPopoverProps &
   HTMLProps<HTMLDivElement>
@@ -55,20 +70,34 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(function Popover(
 Popover.displayName = 'Popover'
 
 export type PopoverContentProps = {
+  /** Class name for custom styling. */
   className?: string
+  /**
+   * Sets the width of the popover content.
+   *
+   * @default 'small'
+   */
   width?: 'xsmall' | 'small' | 'large' | 'medium' | 'auto' | 'xlarge'
+  /**
+   * Sets the height of the popover content.
+   *
+   * @default 'fit-content'
+   */
   height?: 'small' | 'large' | 'medium' | 'auto' | 'xlarge' | 'fit-content'
+  /**
+   * Sets the overflow behavior of the popover content.
+   */
   overflow?: 'auto' | 'hidden' | 'scroll' | 'visible'
-  /*
-   * Callback fired when a click is detected outside the popover content
+  /**
+   * Callback fired when a click is detected outside the popover content.
    */
   onClickOutside?: (event: MouseEvent | TouchEvent) => void
-  /*
-   * Callback fired when the Escape key is pressed while the popover is open
+  /**
+   * Callback fired when the Escape key is pressed while the popover is open.
    */
   onEscape?: (event: KeyboardEvent) => void
-  /*
-   * Refs to elements that should be ignored when detecting outside clicks
+  /**
+   * Refs to elements that should be ignored when detecting outside clicks.
    */
   ignoreClickRefs?: React.RefObject<HTMLElement>[]
 } & HTMLProps<HTMLDivElement>

@@ -1,14 +1,14 @@
+import preview from '../../.storybook/preview'
 import type React from 'react'
 import LabelGroup from './LabelGroup'
-import type {Meta, StoryFn} from '@storybook/react-vite'
 import Token from '../Token/Token'
 import Label from '../Label/Label'
 import classes from './LabelGroup.stories.module.css'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/LabelGroup/Features',
   component: LabelGroup,
-}
+})
 
 const ResizableContainer = ({children, ...props}: {children: React.ReactNode}) => (
   <div className={classes.ResizableContainer} {...props}>
@@ -16,7 +16,7 @@ const ResizableContainer = ({children, ...props}: {children: React.ReactNode}) =
   </div>
 )
 
-export const TruncateAuto: StoryFn = () => (
+export const TruncateAuto = meta.story(() => (
   <ResizableContainer>
     <LabelGroup visibleChildCount="auto">
       <Label>One</Label>
@@ -37,9 +37,9 @@ export const TruncateAuto: StoryFn = () => (
       <Label>Sixteen</Label>
     </LabelGroup>
   </ResizableContainer>
-)
+))
 
-export const TruncateAutoWithInteractiveTokens: StoryFn = () => (
+export const TruncateAutoWithInteractiveTokens = meta.story(() => (
   <ResizableContainer>
     <LabelGroup visibleChildCount="auto">
       <Token as="button" text="One" />
@@ -60,9 +60,9 @@ export const TruncateAutoWithInteractiveTokens: StoryFn = () => (
       <Token as="button" text="Sixteen" />
     </LabelGroup>
   </ResizableContainer>
-)
+))
 
-export const TruncateAfterFive: StoryFn = () => (
+export const TruncateAfterFive = meta.story(() => (
   <LabelGroup visibleChildCount={5}>
     <Label>One</Label>
     <Label>Two</Label>
@@ -81,9 +81,9 @@ export const TruncateAfterFive: StoryFn = () => (
     <Label>Fifteen</Label>
     <Label>Sixteen</Label>
   </LabelGroup>
-)
+))
 
-export const TruncateAutoExpandInline: StoryFn = () => (
+export const TruncateAutoExpandInline = meta.story(() => (
   <ResizableContainer>
     <LabelGroup visibleChildCount="auto" overflowStyle="inline">
       <Label>One</Label>
@@ -104,9 +104,9 @@ export const TruncateAutoExpandInline: StoryFn = () => (
       <Label>Sixteen</Label>
     </LabelGroup>
   </ResizableContainer>
-)
+))
 
-export const TruncateAutoExpandInlineWithInteractiveTokens: StoryFn = () => (
+export const TruncateAutoExpandInlineWithInteractiveTokens = meta.story(() => (
   <ResizableContainer>
     <LabelGroup visibleChildCount="auto" overflowStyle="inline">
       <Token as="button" text="One" />
@@ -127,6 +127,4 @@ export const TruncateAutoExpandInlineWithInteractiveTokens: StoryFn = () => (
       <Token as="button" text="Sixteen" />
     </LabelGroup>
   </ResizableContainer>
-)
-
-export default meta
+))

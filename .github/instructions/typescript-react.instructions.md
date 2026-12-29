@@ -34,3 +34,10 @@ Apply the [general coding guidelines](./general-coding.instructions.md) to all c
 - Put feature-specific stories alongside the component (for most components this is `packages/react/src/[ComponentName]/[ComponentName].features.stories.tsx`)
 - Use the `Components/[ComponentName]/Features` Storybook title for feature stories
 - Put examples or scenario-based stories in separate files, such as `[ComponentName].examples.stories.tsx`, when they are distinct from core feature coverage
+
+## Behavior and regression tests
+
+- Test each new public behavior branch, including controlled and uncontrolled behavior and defaults when applicable.
+- Add a regression test for each bug fix that fails without the fix. Use type tests for type-only fixes.
+- Test observable behavior and public contracts, not implementation details. Extend existing suites rather than duplicating coverage.
+- Use the [testing skill](../../.agents/skills/testing/SKILL.md) for script, component, and hook test conventions.

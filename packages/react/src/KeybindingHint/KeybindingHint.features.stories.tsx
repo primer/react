@@ -1,44 +1,44 @@
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import {KeybindingHint, type KeybindingHintProps} from '.'
 import {PlatformOverrideProvider, type Platform} from './platform'
 import classes from './KeybindingHint.features.stories.module.css'
 
-export default {
+const meta = preview.meta({
   title: 'Experimental/Components/KeybindingHint/Features',
   component: KeybindingHint,
-} satisfies Meta<typeof KeybindingHint>
+})
 
 const chord = 'Mod+Shift+K'
 
-export const Condensed = {args: {keys: chord}}
+export const Condensed = meta.story({args: {keys: chord}})
 
-export const Full = {args: {keys: chord, format: 'full'}}
+export const Full = meta.story({args: {keys: chord, format: 'full'}})
 
 const sequence = 'Mod+x y z'
 
-export const SequenceCondensed = {args: {keys: sequence}}
+export const SequenceCondensed = meta.story({args: {keys: sequence}})
 
-export const SequenceFull = {args: {keys: sequence, format: 'full'}}
+export const SequenceFull = meta.story({args: {keys: sequence, format: 'full'}})
 
-export const OnEmphasis: StoryObj<KeybindingHintProps> = {
+export const OnEmphasis = meta.type<{args: KeybindingHintProps}>().story({
   render: args => (
     <div className={classes.EmphasisBackground}>
       <KeybindingHint {...args} />
     </div>
   ),
   args: {keys: chord, variant: 'onEmphasis'},
-}
+})
 
-export const OnPrimary: StoryObj<KeybindingHintProps> = {
+export const OnPrimary = meta.type<{args: KeybindingHintProps}>().story({
   render: args => (
     <div className={classes.PrimaryBackground}>
       <KeybindingHint {...args} />
     </div>
   ),
   args: {keys: chord, variant: 'onPrimary'},
-}
+})
 
-export const Small = {args: {keys: chord, size: 'small'}}
+export const Small = meta.story({args: {keys: chord, size: 'small'}})
 
 const platforms: Array<{platform: Platform; label: string}> = [
   {platform: 'apple', label: 'Apple (macOS / iOS)'},
@@ -53,7 +53,7 @@ const modifierKeys = ['Mod', 'Meta', 'Alt', 'Control', 'Shift']
  * `PlatformOverrideProvider` so all variations can be previewed regardless of the device
  * actually running Storybook.
  */
-export const Platforms: StoryObj<KeybindingHintProps> = {
+export const Platforms = meta.type<{args: Omit<KeybindingHintProps, 'keys'>}>().story({
   render: ({format = 'full', ...args}) => (
     <table className={classes.PlatformTable}>
       <thead>
@@ -86,7 +86,7 @@ export const Platforms: StoryObj<KeybindingHintProps> = {
       </tbody>
     </table>
   ),
-  args: {format: 'full'},
+  args: {format: 'full', keys: chord},
   argTypes: {
     format: {
       control: 'radio',
@@ -94,4 +94,4 @@ export const Platforms: StoryObj<KeybindingHintProps> = {
     },
     keys: {table: {disable: true}},
   },
-}
+})

@@ -66,20 +66,15 @@
   "props": [
     {
       "name": "size",
-      "type": "'small' | 'medium'",
-      "defaultValue": "'medium'"
+      "derive": true
     },
     {
       "name": "variant",
-      "type": "'small' | 'normal'",
-      "defaultValue": "'normal'",
-      "description": "Use `size` instead.",
-      "deprecated": true
+      "derive": true
     },
     {
       "name": "status",
-      "type": "'issueOpened' | 'issueClosed' | 'issueClosedNotPlanned' | 'pullOpened' | 'pullClosed' | 'pullMerged' | 'draft' | 'issueDraft' | 'pullQueued' | 'unavailable' | 'alertOpened' | 'alertFixed' | 'alertDismissed' | 'alertClosed' | 'open' | 'closed' | 'archived'",
-      "required": true
+      "derive": true
     }
   ],
   "subcomponents": []

@@ -1,17 +1,17 @@
-import type {Meta, StoryFn} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import React from 'react'
 import {PageLayout} from '../PageLayout'
 import {NavList} from './NavList'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Components/NavList',
   component: NavList,
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export const Default: StoryFn = () => (
+export const Default = meta.story(() => (
   <PageLayout>
     <PageLayout.Pane position="start">
       <NavList>
@@ -24,6 +24,4 @@ export const Default: StoryFn = () => (
     </PageLayout.Pane>
     <PageLayout.Content></PageLayout.Content>
   </PageLayout>
-)
-
-export default meta
+))

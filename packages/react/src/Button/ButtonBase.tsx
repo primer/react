@@ -10,7 +10,10 @@ import {ConditionalWrapper} from '../internal/components/ConditionalWrapper'
 import {AriaStatus} from '../live-region'
 import {clsx} from 'clsx'
 import classes from './ButtonBase.module.css'
-import {isElement} from 'react-is'
+import {isElement, isValidElementType} from 'react-is'
+import {useFeatureFlag} from '../FeatureFlags'
+
+const BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG = 'primer_react_button_loading_disabled_styles'
 
 const renderModuleVisual = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,6 +33,9 @@ const renderModuleVisual = (
     {loading ? <Spinner size="small" /> : isElement(Visual) ? Visual : <Visual />}
   </span>
 )
+
+const renderIcon = (icon: ButtonProps['icon']): React.ReactNode =>
+  isValidElementType(icon) && typeof icon !== 'string' ? React.createElement(icon) : (icon as React.ReactNode)
 
 type ButtonBaseComponentProps = Omit<ButtonProps, 'notificationIndicator'> & {
   notificationIndicator?: NotificationIndicatorPlacement
@@ -61,6 +67,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
 
   const innerRef = React.useRef<HTMLButtonElement>(null)
   const mergedRef = useMergedRefs(forwardedRef, innerRef)
+  const loadingDisabledStylesEnabled = useFeatureFlag(BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG)
 
   const uuid = useId(id)
   const loadingAnnouncementID = `${uuid}-loading-announcement`
@@ -108,6 +115,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
         data-block={block ? 'block' : null}
         data-inactive={inactive ? true : undefined}
         data-loading={Boolean(loading)}
+        data-loading-disabled-styles={loadingDisabledStylesEnabled ? true : undefined}
         data-no-visuals={!LeadingVisual && !TrailingVisual && !TrailingAction ? true : undefined}
         data-size={size}
         data-variant={variant}
@@ -126,13 +134,11 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
         // @ts-ignore temporary disable as we migrate to css modules, until we remove PolymorphicForwardRefComponent
         onClick={loading ? undefined : onClick}
       >
-        {Icon ? (
+        {Icon !== undefined && Icon !== null ? (
           loading ? (
             <Spinner size="small" />
-          ) : isElement(Icon) ? (
-            Icon
           ) : (
-            <Icon />
+            renderIcon(Icon)
           )
         ) : (
           <>
@@ -194,7 +200,9 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
       </Component>
       {loading && (
         <VisuallyHidden>
-          <AriaStatus id={loadingAnnouncementID}>{loadingAnnouncement}</AriaStatus>
+          <AriaStatus id={loadingAnnouncementID} announceOnShow>
+            {loadingAnnouncement}
+          </AriaStatus>
         </VisuallyHidden>
       )}
     </ConditionalWrapper>

@@ -1,47 +1,47 @@
-import type {StoryFn, Meta} from '@storybook/react-vite'
+import preview from '../../.storybook/preview'
 import Text from './Text'
 
-export default {
+const meta = preview.meta({
   title: 'Components/Text',
   component: Text,
-} as Meta<typeof Text>
+})
 
-export const Default = () => <Text>Default Text</Text>
+export const Default = meta.story(() => <Text>Default Text</Text>)
 
-export const Playground: StoryFn<typeof Text> = args => <Text {...args}>Playground</Text>
-
-Playground.args = {
-  as: 'span',
-  size: 'medium',
-  weight: 'normal',
-}
-
-Playground.argTypes = {
-  as: {
-    type: 'string',
+export const Playground = meta.story({
+  render: args => <Text {...args}>Playground</Text>,
+  args: {
+    as: 'span',
+    size: 'medium',
+    weight: 'normal',
   },
-  ref: {
-    controls: false,
-    table: {
-      disable: true,
+  argTypes: {
+    as: {
+      type: 'string',
+    },
+    ref: {
+      controls: false,
+      table: {
+        disable: true,
+      },
+    },
+    size: {
+      control: {
+        type: 'radio',
+      },
+      options: ['small', 'medium', 'large'],
+    },
+    weight: {
+      control: {
+        type: 'radio',
+      },
+      options: ['light', 'normal', 'medium', 'semibold'],
+    },
+    whiteSpace: {
+      control: {
+        type: 'radio',
+      },
+      options: ['pre', 'normal', 'nowrap', 'pre-wrap', 'pre-line'],
     },
   },
-  size: {
-    control: {
-      type: 'radio',
-    },
-    options: ['small', 'medium', 'large'],
-  },
-  weight: {
-    control: {
-      type: 'radio',
-    },
-    options: ['light', 'normal', 'medium', 'semibold'],
-  },
-  whiteSpace: {
-    control: {
-      type: 'radio',
-    },
-    options: ['pre', 'normal', 'nowrap', 'pre-wrap', 'pre-line'],
-  },
-}
+})

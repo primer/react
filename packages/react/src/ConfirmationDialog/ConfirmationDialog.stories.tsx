@@ -1,14 +1,23 @@
+import preview from '../../.storybook/preview'
 import {useCallback, useRef, useState} from 'react'
-import type {Meta} from '@storybook/react-vite'
+import type {ComponentProps} from 'react'
 import {Button} from '../Button'
 import {ConfirmationDialog} from './ConfirmationDialog'
 
-export default {
+interface PlaygroundProps {
+  open: boolean
+  onClose: ComponentProps<typeof ConfirmationDialog>['onClose']
+  title: ComponentProps<typeof ConfirmationDialog>['title']
+  confirmButtonContent?: ComponentProps<typeof ConfirmationDialog>['confirmButtonContent']
+  cancelButtonContent?: ComponentProps<typeof ConfirmationDialog>['cancelButtonContent']
+}
+
+const meta = preview.type<{args: PlaygroundProps}>().meta({
   title: 'Components/ConfirmationDialog',
   component: ConfirmationDialog,
-} as Meta
+})
 
-export const Default = () => {
+export const Default = meta.story(() => {
   const [isOpen, setIsOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const onDialogClose = useCallback(() => setIsOpen(false), [])
@@ -31,61 +40,59 @@ export const Default = () => {
       )}
     </>
   )
-}
+})
 
-interface PlaygroundProps {
-  open: boolean
-}
+export const Playground = meta.type<{args: PlaygroundProps}>().story({
+  render: ({open, onClose: _onClose, title, ...args}: PlaygroundProps) => {
+    const [isOpen, setIsOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const onDialogClose = useCallback(() => setIsOpen(false), [])
 
-export const Playground = ({open, ...args}: PlaygroundProps) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const onDialogClose = useCallback(() => setIsOpen(false), [])
-
-  return (
-    <>
-      <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
-        Show dialog
-      </Button>
-      {(isOpen || open) && (
-        <ConfirmationDialog
-          title="Delete universe?"
-          onClose={onDialogClose}
-          confirmButtonContent="Delete it!"
-          confirmButtonType="danger"
-          {...args}
-        >
-          Deleting the universe could have disastrous effects, including but not limited to destroying all life on
-          Earth.
-        </ConfirmationDialog>
-      )}
-    </>
-  )
-}
-
-Playground.args = {
-  open: false,
-}
-
-Playground.argTypes = {
-  open: {
-    control: {
-      type: 'boolean',
+    return (
+      <>
+        <Button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
+          Show dialog
+        </Button>
+        {(isOpen || open) && (
+          <ConfirmationDialog
+            title={title}
+            onClose={onDialogClose}
+            confirmButtonContent="Delete it!"
+            confirmButtonType="danger"
+            {...args}
+          >
+            Deleting the universe could have disastrous effects, including but not limited to destroying all life on
+            Earth.
+          </ConfirmationDialog>
+        )}
+      </>
+    )
+  },
+  args: {
+    open: false,
+    onClose: () => {},
+    title: 'Delete universe?',
+  },
+  argTypes: {
+    open: {
+      control: {
+        type: 'boolean',
+      },
+    },
+    title: {
+      control: {
+        type: 'text',
+      },
+    },
+    cancelButtonContent: {
+      control: {
+        type: 'text',
+      },
+    },
+    confirmButtonContent: {
+      control: {
+        type: 'text',
+      },
     },
   },
-  title: {
-    control: {
-      type: 'text',
-    },
-  },
-  cancelButtonContent: {
-    control: {
-      type: 'text',
-    },
-  },
-  confirmButtonContent: {
-    control: {
-      type: 'text',
-    },
-  },
-}
+})

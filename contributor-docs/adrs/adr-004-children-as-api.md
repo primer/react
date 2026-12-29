@@ -2,10 +2,13 @@
 
 ## Status
 
-| Stage    | Status |
-| -------- | ------ |
-| Approved | ✅     |
-| Adopted  | 🚧     |
+| Stage          | State                |
+| -------------- | -------------------- |
+| Status         | Accepted ✅          |
+| Implementation | Adoption awaiting ⏸️ |
+
+> [!NOTE]
+> The decision still applies. Some examples use the `sx` prop, which v38.0.0 removed ([#7032](https://github.com/primer/react/pull/7032)). Read them as illustrations of composition, and use `className` with CSS Modules for style overrides; see [Authoring CSS](../authoring-css.md).
 
 <br/>
 
@@ -265,7 +268,7 @@ For Example, [legacy ActionMenu](https://primer.style/react/deprecated/ActionMen
 
 <br/>
 
-When we see a a prop which resembles “childProps" or `renderChild` on the container/parent, it's a sign that we should surface this detail in the API by creating a composite component:
+When we see a prop which resembles “childProps" or `renderChild` on the container/parent, it's a sign that we should surface this detail in the API by creating a composite component:
 
 ```jsx
 // we created an additional layer so that

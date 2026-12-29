@@ -8,10 +8,25 @@ import classes from './SegmentedControl.module.css'
 import {SegmentedControlActionContext} from './SegmentedControlActionContext'
 
 export interface SegmentedControlActionProps {
+  /**
+   * Accessible label for the action icon button.
+   */
   label: string
+  /**
+   * The icon rendered by the action button.
+   */
   icon: ElementType
+  /**
+   * The handler that gets called when the action button is clicked.
+   */
   onClick?: () => void
+  /**
+   * Whether the action is disabled.
+   */
   disabled?: boolean
+  /**
+   * Whether the action is in a loading state.
+   */
   loading?: boolean
 }
 
