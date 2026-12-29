@@ -6,6 +6,7 @@ import {page, userEvent} from 'vitest/browser'
 import {useAnnounce} from '../useAnnounce'
 import {getLiveRegion} from '../../../live-region/__tests__/test-helpers'
 import {createRenderCounter} from '../../../utils/testing/profiler'
+import type {LiveRegionElement} from '@primer/live-region-element'
 
 describe('useAnnounce', () => {
   beforeEach(() => {
@@ -56,7 +57,11 @@ describe('useAnnounce', () => {
     await act(async () => vi.advanceTimersByTime(1))
     expect(liveRegion.getMessage('polite')).toBe('2 rows selected')
     expect(announceSpy).toHaveBeenCalledTimes(2)
-    expect(announceSpy).toHaveBeenLastCalledWith('2 rows selected', {politeness: 'polite', delayMs: 150})
+    expect(announceSpy).toHaveBeenLastCalledWith('2 rows selected', {
+      politeness: 'polite',
+      delayMs: 150,
+      from: expect.any(HTMLElement),
+    })
   })
 
   it('supports assertive announcements', async () => {
@@ -78,6 +83,36 @@ describe('useAnnounce', () => {
     const liveRegion = getLiveRegion()
     expect(liveRegion.getMessage('assertive')).toBe('Action failed')
     expect(liveRegion.getMessage('polite')).toBe('')
+  })
+
+  it('announces explicit messages inside a modal dialog', async () => {
+    const pageRegion = getLiveRegion()
+    const dialog = document.createElement('dialog')
+    document.body.appendChild(dialog)
+    dialog.showModal()
+
+    function Demo() {
+      const ref = useRef<HTMLDivElement>(null)
+      const {announce} = useAnnounce(ref, {politeness: 'assertive'})
+      return (
+        <div ref={ref}>
+          <button type="button" onClick={() => announce('Action failed')}>
+            Trigger
+          </button>
+        </div>
+      )
+    }
+
+    try {
+      render(<Demo />, {container: dialog})
+      await userEvent.click(page.getByRole('button', {name: 'Trigger'}))
+      await expect
+        .poll(() => dialog.querySelector<LiveRegionElement>('live-region')?.getMessage('assertive'))
+        .toBe('Action failed')
+      expect(pageRegion.getMessage('assertive')).toBe('')
+    } finally {
+      dialog.remove()
+    }
   })
 
   it('deduplicates repeated messages and ignores empty or whitespace-only text', async () => {
