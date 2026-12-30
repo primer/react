@@ -8,7 +8,7 @@ import {SelectPanel} from '../SelectPanel'
 import TextInput from '../TextInput'
 import TextInputWithTokens from '../TextInputWithTokens'
 import Textarea from '../Textarea'
-import {CheckboxOrRadioGroupContext} from '../internal/components/CheckboxOrRadioGroup'
+import {CheckboxGroupListContext, CheckboxOrRadioGroupContext} from '../internal/components/CheckboxOrRadioGroup'
 import ValidationAnimationContainer from '../internal/components/ValidationAnimationContainer'
 import {useSlots} from '../hooks/useSlots'
 import {useId} from '../hooks/useId'
@@ -99,6 +99,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
         isSlot(InputComponent, Radio))
     const isRadioInput =
       React.isValidElement(InputComponent) && (InputComponent.type === Radio || isSlot(InputComponent, Radio))
+    const role = useContext(CheckboxGroupListContext) ? 'listitem' : undefined
 
     const isSelectPanelInput =
       React.isValidElement(InputComponent) &&
@@ -192,7 +193,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
       </>
     )
 
-    return (
+    const control = (
       <FormControlContextProvider
         value={{
           captionId,
@@ -211,6 +212,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
             className={clsx(className, classes.ControlHorizontalLayout)}
             style={style}
             data-component="FormControl"
+            role={role}
           >
             {InputChildren}
           </div>
@@ -221,6 +223,7 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
             className={clsx(className, classes.ControlVerticalLayout)}
             style={style}
             data-component="FormControl"
+            role={role}
           >
             {slots.label}
             {React.isValidElement(InputComponent) &&
@@ -252,6 +255,8 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
         )}
       </FormControlContextProvider>
     )
+
+    return <CheckboxGroupListContext.Provider value={false}>{control}</CheckboxGroupListContext.Provider>
   },
 )
 
