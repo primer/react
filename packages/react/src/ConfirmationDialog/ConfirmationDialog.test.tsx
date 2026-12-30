@@ -162,6 +162,19 @@ describe('ConfirmationDialog', () => {
     await expect.element(page.getByRole('alertdialog')).toHaveAttribute('data-component', 'ConfirmationDialog')
   })
 
+  it('uses its message as the accessible description', () => {
+    render(
+      <ConfirmationDialog title="Test title" onClose={() => {}}>
+        Test content
+      </ConfirmationDialog>,
+    )
+
+    const dialog = page.getByRole('alertdialog').element()
+    const descriptionId = dialog.getAttribute('aria-describedby')
+    expect(descriptionId).toBeTruthy()
+    expect(document.getElementById(descriptionId as string)?.textContent).toContain('Test content')
+  })
+
   it('focuses the primary action when opened and the confirmButtonType is not set', async () => {
     render(<Basic />)
     await userEvent.click(page.getByText('Show dialog'))
