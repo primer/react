@@ -507,3 +507,26 @@ describe('contextOnly', () => {
     expect(page.getByTestId('consumer').element().textContent).toBe('night-light-dark_dimmed')
   })
 })
+
+it('does not throw when matchMedia returns a legacy list without addEventListener', async () => {
+  const addListener = vi.fn()
+  const removeListener = vi.fn()
+  const matchMediaSpy = vi
+    .spyOn(window, 'matchMedia')
+    .mockImplementation(
+      query => ({matches: false, media: query, addListener, removeListener}) as unknown as MediaQueryList,
+    )
+
+  const {unmount} = render(
+    <ThemeProvider colorMode="auto">
+      <span>Hello</span>
+    </ThemeProvider>,
+  )
+
+  await expect.element(page.getByText('Hello', {exact: true})).toBeInTheDocument()
+  expect(addListener).toHaveBeenCalled()
+  unmount()
+  expect(removeListener).toHaveBeenCalled()
+
+  matchMediaSpy.mockRestore()
+})
