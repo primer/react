@@ -43,8 +43,8 @@ function Truncate<As extends React.ElementType = 'div'>(props: TruncateProps<As>
       {...rest}
       ref={ref}
       className={clsx(className, classes.Truncate)}
-      data-expandable={expandable}
-      data-inline={inline}
+      data-expandable={expandable || undefined}
+      data-inline={inline || undefined}
       title={title}
       style={
         {
