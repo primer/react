@@ -52,6 +52,18 @@ describe('Popover', () => {
     await expect.element(page.getByTestId('content')).toHaveAttribute('data-component', 'Popover.Content')
   })
 
+  it('applies `overflow` to Popover.Content without forwarding it to the DOM', () => {
+    const {container} = render(
+      <Popover open>
+        <Popover.Content overflow="auto">content</Popover.Content>
+      </Popover>,
+    )
+    const content = container.querySelector<HTMLElement>('[data-component="Popover.Content"]')!
+
+    expect(getComputedStyle(content).overflow).toBe('auto')
+    expect(content).not.toHaveAttribute('overflow')
+  })
+
   it('renders both elements as a <div>', () => {
     render(<Popover data-testid="popover" />)
     render(<Popover.Content data-testid="content" />)
