@@ -522,6 +522,42 @@ describe('ActionMenu', () => {
     await expect.element(page.getByRole('menuitem').last()).toHaveFocus()
   })
 
+  it('should focus the first item when opened programmatically after ArrowUp', async () => {
+    function ControlledMenu() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <ActionMenu open={open} onOpenChange={setOpen}>
+            <ActionMenu.Button>Edit</ActionMenu.Button>
+            <ActionMenu.Overlay>
+              <ActionList>
+                <ActionList.Item>Cut</ActionList.Item>
+                <ActionList.Item>Paste</ActionList.Item>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+          <Button onClick={() => setOpen(true)}>Open the menu</Button>
+        </>
+      )
+    }
+
+    HTMLRender(<ControlledMenu />)
+    const anchor = page.getByRole('button', {name: 'Edit', exact: true})
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect.element(page.getByRole('menuitem', {name: 'Paste'})).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+    await userEvent.click(page.getByRole('button', {name: 'Open the menu', exact: true}))
+    await expect.element(page.getByRole('menuitem', {name: 'Cut'})).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    await expect.element(anchor).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect.element(page.getByRole('menuitem', {name: 'Paste'})).toHaveFocus()
+  })
+
   it('should close the menu if Tab is pressed and move to next element', async () => {
     HTMLRender(
       <>

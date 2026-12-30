@@ -13,6 +13,11 @@ export const useMenuInitialFocus = (
    */
   const [openingGesture, setOpeningGesture] = React.useState<string | undefined>(undefined)
 
+  React.useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (open) return () => setOpeningGesture(undefined)
+  }, [open])
+
   React.useEffect(
     function inferOpeningKey() {
       const anchorElement = anchorRef?.current
