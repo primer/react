@@ -25,13 +25,6 @@ export type LabelGroupProps = {
   /** Class name(s) for custom styling */
   className?: string
 }
-// Calculates the width of the overlay to cover the labels/tokens and the expand button.
-const getOverlayWidth = (
-  buttonClientRect: DOMRect,
-  containerRef: React.RefObject<HTMLElement>,
-  overlayPaddingPx: number,
-) => overlayPaddingPx + buttonClientRect.right - (containerRef.current?.getBoundingClientRect().left || 0)
-
 const InlineToggle: React.FC<{
   collapseButtonRef: React.RefObject<HTMLButtonElement>
   collapseInlineExpandedChildren: () => void
@@ -65,6 +58,7 @@ const OverlayToggle: React.FC<
     expandButtonRef: React.RefCallback<HTMLButtonElement>
     hiddenItemIds: string[]
     isOverflowShown: boolean
+    isRtl: boolean
     openOverflowOverlay: () => void
     overlayPaddingPx: number
     overlayWidth?: number
@@ -76,6 +70,7 @@ const OverlayToggle: React.FC<
   expandButtonRef,
   hiddenItemIds,
   isOverflowShown,
+  isRtl,
   openOverflowOverlay,
   overlayPaddingPx,
   overlayWidth,
@@ -89,7 +84,9 @@ const OverlayToggle: React.FC<
       width="auto"
       height="auto"
       align="start"
-      side="inside-right"
+      side={isRtl ? 'inside-left' : 'inside-right'}
+      // The CSS anchor positioning path does not yet support inside placement or these offsets.
+      cssAnchorPositioningSettings={{disable: true}}
       // expandButtonRef satisfies React.RefObject<HTMLButtonElement> because we manually set `.current` in the `useCallback` above
       anchorRef={expandButtonRef as unknown as React.RefObject<HTMLButtonElement>}
       anchorOffset={overlayPaddingPx * -1}
@@ -101,7 +98,12 @@ const OverlayToggle: React.FC<
         </Button>
       )}
       focusZoneSettings={{disabled: true}}
-      overlayProps={{role: 'dialog', 'aria-label': `All ${totalLength} labels`, 'aria-modal': true}}
+      overlayProps={{
+        role: 'dialog',
+        'aria-label': `All ${totalLength} labels`,
+        'aria-modal': true,
+        dir: isRtl ? 'rtl' : 'ltr',
+      }}
     >
       <div className={classes.OverlayContainer} style={{width: overlayWidth, padding: `${overlayPaddingPx}px`}}>
         <div className={classes.OverlayInner}>{children}</div>
@@ -129,6 +131,8 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
   const firstHiddenIndexRef = React.useRef<number | undefined>(undefined)
   const [visibilityMap, setVisibilityMap] = React.useState<Record<string, boolean>>({})
   const [isOverflowShown, setIsOverflowShown] = React.useState<boolean>(false)
+  const [isRtl, setIsRtl] = React.useState(false)
+  const [overlayWidth, setOverlayWidth] = React.useState<number>()
   const [buttonClientRect, setButtonClientRect] = React.useState<DOMRect>({
     width: 0,
     right: 0,
@@ -143,15 +147,6 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
 
   const overlayPaddingPx = 8 // var(--base-size-8), hardcoded to do some math
   const hiddenItemIds = Object.keys(visibilityMap).filter(key => !visibilityMap[key])
-
-  // `overlayWidth` is only needed when we render an overlay
-  // if we don't use an overlay, we can skip the width calculation
-  // and save on reflows caused by measuring DOM nodes.
-  const overlayWidth =
-    hiddenItemIds.length && overflowStyle === 'overlay'
-      ? // eslint-disable-next-line react-hooks/refs
-        getOverlayWidth(buttonClientRect, containerRef, overlayPaddingPx)
-      : undefined
 
   const expandButtonRef: React.RefCallback<HTMLButtonElement> = React.useCallback(
     // eslint-disable-next-line react-hooks/immutability
@@ -185,7 +180,20 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
     setVisibilityMap(updatedEntries)
   }, [])
 
-  const openOverflowOverlay = React.useCallback(() => setIsOverflowShown(true), [setIsOverflowShown])
+  const openOverflowOverlay = React.useCallback(() => {
+    const container = containerRef.current
+    const button = (expandButtonRef as unknown as React.RefObject<HTMLButtonElement>).current
+    if (container && button) {
+      const rtl = getComputedStyle(container).direction === 'rtl'
+      const containerRect = container.getBoundingClientRect()
+      const buttonRect = button.getBoundingClientRect()
+      setIsRtl(rtl)
+      setOverlayWidth(
+        overlayPaddingPx + (rtl ? containerRect.right - buttonRect.left : buttonRect.right - containerRect.left),
+      )
+    }
+    setIsOverflowShown(true)
+  }, [expandButtonRef])
 
   const closeOverflowOverlay = React.useCallback(() => {
     setIsOverflowShown(false)
@@ -340,6 +348,7 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
             expandButtonRef={expandButtonRef}
             hiddenItemIds={hiddenItemIds}
             isOverflowShown={isOverflowShown}
+            isRtl={isRtl}
             openOverflowOverlay={openOverflowOverlay}
             overlayPaddingPx={overlayPaddingPx}
             overlayWidth={overlayWidth}

@@ -5,6 +5,7 @@ import {describe, it, expect, vi} from 'vitest'
 import BaseStyles from '../BaseStyles'
 import LabelGroup from '.'
 import Label from '../Label'
+import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName} from '../utils/testing'
 import classes from './LabelGroup.module.css'
 
@@ -143,6 +144,51 @@ describe('LabelGroup', () => {
     const expandButton = page.getByText('+2', {exact: true})
     await userEvent.click(expandButton)
     await expect.element(page.getByRole('button', {name: 'Close', exact: true})).toHaveFocus()
+  })
+
+  it.each([
+    ['ltr', false],
+    ['rtl', false],
+    ['ltr', true],
+    ['rtl', true],
+  ] as const)('covers the labels and expand button in %s with CSS anchors %s', async (direction, cssAnchors) => {
+    render(
+      <ThemeAndStyleContainer>
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: cssAnchors}}>
+          <div dir={direction} style={{width: 300, margin: '40px'}}>
+            <LabelGroup visibleChildCount={3}>
+              <Label>One</Label>
+              <Label>Two</Label>
+              <Label>Three</Label>
+              <Label>Four</Label>
+              <Label>Five</Label>
+            </LabelGroup>
+          </div>
+        </FeatureFlags>
+      </ThemeAndStyleContainer>,
+    )
+
+    const list = page.getByRole('list').element()
+    const label = page.getByText('One', {exact: true}).element()
+    const button = page.getByRole('button', {name: 'Show +2 more', exact: true})
+    const listRect = list.getBoundingClientRect()
+    const labelRect = label.getBoundingClientRect()
+    const buttonRect = button.element().getBoundingClientRect()
+    await userEvent.click(button)
+
+    const dialog = page.getByRole('dialog', {name: 'All 5 labels'})
+    await expect.element(dialog).toBeVisible()
+    await expect.element(dialog).toHaveAttribute('data-anchor-position', 'false')
+    expect(getComputedStyle(dialog.element()).direction).toBe(direction)
+    await expect
+      .poll(() => dialog.element().getBoundingClientRect().left)
+      .toBeLessThanOrEqual(Math.min(labelRect.left, buttonRect.left))
+    await expect
+      .poll(() => dialog.element().getBoundingClientRect().right)
+      .toBeGreaterThanOrEqual(Math.max(labelRect.right, buttonRect.right))
+    const dialogRect = dialog.element().getBoundingClientRect()
+    const expectedWidth = direction === 'rtl' ? listRect.right - buttonRect.left : buttonRect.right - listRect.left
+    expect(dialogRect.width).toBeLessThan(expectedWidth + 40)
   })
 
   it('should expand all tokens in place when overflowStyle="inline"', async () => {
