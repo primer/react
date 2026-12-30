@@ -1,5 +1,5 @@
 import {clsx} from 'clsx'
-import type React from 'react'
+import React from 'react'
 import classes from './InputLabel.module.css'
 
 type BaseProps = {
@@ -34,23 +34,27 @@ export type LegendOrSpanProps = BaseProps & {
 
 type Props = React.PropsWithChildren<LabelProps | LegendOrSpanProps>
 
-function InputLabel({
-  children,
-  disabled,
-  htmlFor,
-  id,
-  required,
-  requiredText,
-  requiredIndicator,
-  visuallyHidden,
-  as = 'label',
-  className,
-  ...props
-}: Props) {
+const InputLabel = React.forwardRef<HTMLElement, Props>(function InputLabel(
+  {
+    children,
+    disabled,
+    htmlFor,
+    id,
+    required,
+    requiredText,
+    requiredIndicator,
+    visuallyHidden,
+    as = 'label',
+    className,
+    ...props
+  },
+  ref,
+) {
   const Component = as
 
   return (
     <Component
+      ref={ref as React.Ref<HTMLLabelElement & HTMLLegendElement & HTMLSpanElement>}
       data-control-disabled={disabled ? '' : undefined}
       data-visually-hidden={visuallyHidden ? '' : undefined}
       htmlFor={htmlFor}
@@ -68,6 +72,6 @@ function InputLabel({
       )}
     </Component>
   )
-}
+})
 
 export {InputLabel}

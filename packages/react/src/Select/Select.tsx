@@ -83,7 +83,8 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   },
 ) as PolymorphicForwardRefComponent<'select', SelectProps>
 
-const Option: React.FC<
+const Option = React.forwardRef<
+  HTMLOptionElement,
   React.PropsWithChildren<
     React.HTMLProps<HTMLOptionElement> & {
       /**
@@ -92,10 +93,14 @@ const Option: React.FC<
       value: string
     }
   >
-> = props => <option {...props} data-component="Select.Option" />
+>(function Option(props, ref) {
+  return <option {...props} ref={ref} data-component="Select.Option" />
+})
 
-const OptGroup: React.FC<React.PropsWithChildren<React.HTMLProps<HTMLOptGroupElement>>> = props => (
-  <optgroup {...props} data-component="Select.OptGroup" />
+const OptGroup = React.forwardRef<HTMLOptGroupElement, React.PropsWithChildren<React.HTMLProps<HTMLOptGroupElement>>>(
+  function OptGroup(props, ref) {
+    return <optgroup {...props} ref={ref} data-component="Select.OptGroup" />
+  },
 )
 
 export default Object.assign(Select, {

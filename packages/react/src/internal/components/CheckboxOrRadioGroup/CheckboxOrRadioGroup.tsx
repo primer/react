@@ -43,15 +43,21 @@ export type CheckboxOrRadioGroupProps = {
   'data-component'?: string
 }
 
-const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGroupProps>> = ({
-  'aria-labelledby': ariaLabelledby,
-  children,
-  disabled = false,
-  id: idProp,
-  required = false,
-  className,
-  'data-component': dataComponentProp,
-}) => {
+const CheckboxOrRadioGroup = React.forwardRef<
+  HTMLFieldSetElement | HTMLDivElement,
+  React.PropsWithChildren<CheckboxOrRadioGroupProps>
+>(function CheckboxOrRadioGroup(
+  {
+    'aria-labelledby': ariaLabelledby,
+    children,
+    disabled = false,
+    id: idProp,
+    required = false,
+    className,
+    'data-component': dataComponentProp,
+  },
+  ref,
+) {
   const [slots, rest] = useSlots(children, {
     caption: CheckboxOrRadioGroupCaption,
     label: CheckboxOrRadioGroupLabel,
@@ -88,6 +94,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
     >
       <div>
         <Component
+          ref={ref as React.Ref<HTMLFieldSetElement & HTMLDivElement>}
           data-component={dataComponentProp}
           className={clsx(className, classes.GroupFieldset)}
           data-validation={validationChild ? '' : undefined}
@@ -149,7 +156,7 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
       </div>
     </CheckboxOrRadioGroupContext.Provider>
   )
-}
+})
 
 export type {CheckboxOrRadioGroupLabelProps} from './CheckboxOrRadioGroupLabel'
 export default Object.assign(CheckboxOrRadioGroup, {

@@ -1,7 +1,7 @@
-import type React from 'react'
+import React from 'react'
 import {useFormControlContext} from './_FormControlContext'
 import {InputLabel} from '../internal/components/InputLabel'
-import type {FCWithSlotMarker} from '../utils/types'
+import type {WithSlotMarker} from '../utils/types'
 
 export type Props = {
   /**
@@ -36,25 +36,28 @@ export type Props = {
   style?: React.CSSProperties
 }
 
-const FormControlLabel: FCWithSlotMarker<
-  React.PropsWithChildren<
-    {
-      /**
-       * Overrides the `htmlFor` set from FormControl's React Context.
-       * The unique identifier for the associated input.
-       */
-      htmlFor?: string
-    } & React.ComponentProps<typeof InputLabel> &
-      Props
-  >
-> = ({as, children, htmlFor, id, visuallyHidden, requiredIndicator = true, requiredText, className, ...props}) => {
+type FormControlLabelProps = React.PropsWithChildren<
+  {
+    /**
+     * Overrides the `htmlFor` set from FormControl's React Context.
+     * The unique identifier for the associated input.
+     */
+    htmlFor?: string
+  } & React.ComponentPropsWithoutRef<typeof InputLabel> &
+    Props
+>
+
+const FormControlLabel = React.forwardRef<HTMLElement, FormControlLabelProps>(function FormControlLabel(
+  {as, children, htmlFor, id, visuallyHidden, requiredIndicator = true, requiredText, className, ...props},
+  ref,
+) {
   const {disabled, id: formControlId, required, isReferenced, labelId} = useFormControlContext()
   const resolvedId = id ?? labelId
 
   /**
    * Ensure we can pass through props correctly, since legend/span accept no defined 'htmlFor'
    */
-  const labelProps: React.ComponentProps<typeof InputLabel> =
+  const labelProps: React.ComponentPropsWithoutRef<typeof InputLabel> =
     as === 'legend' || as === 'span'
       ? {
           as,
@@ -81,11 +84,11 @@ const FormControlLabel: FCWithSlotMarker<
         }
 
   return (
-    <InputLabel {...labelProps} data-component="FormControl.Label">
+    <InputLabel {...labelProps} ref={ref} data-component="FormControl.Label">
       {children}
     </InputLabel>
   )
-}
+}) as WithSlotMarker<React.ForwardRefExoticComponent<FormControlLabelProps & React.RefAttributes<HTMLElement>>>
 
 FormControlLabel.__SLOT__ = Symbol('FormControl.Label')
 

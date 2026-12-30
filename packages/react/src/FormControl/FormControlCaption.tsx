@@ -1,8 +1,9 @@
 import {clsx} from 'clsx'
-import type React from 'react'
+import React from 'react'
 import Text from '../Text'
 import classes from './FormControlCaption.module.css'
 import {useFormControlContext} from './_FormControlContext'
+import type {WithSlotMarker} from '../utils/types'
 
 export type FormControlCaptionProps = React.PropsWithChildren<{
   /**
@@ -19,11 +20,15 @@ export type FormControlCaptionProps = React.PropsWithChildren<{
   style?: React.CSSProperties
 }>
 
-function FormControlCaption({id, children, className, style}: FormControlCaptionProps) {
+const FormControlCaption = React.forwardRef<HTMLSpanElement, FormControlCaptionProps>(function FormControlCaption(
+  {id, children, className, style},
+  ref,
+) {
   const {captionId, disabled} = useFormControlContext()
 
   return (
     <Text
+      ref={ref}
       id={id ?? captionId}
       className={clsx(className, classes.Caption)}
       data-control-disabled={disabled ? '' : undefined}
@@ -33,7 +38,7 @@ function FormControlCaption({id, children, className, style}: FormControlCaption
       {children}
     </Text>
   )
-}
+}) as WithSlotMarker<React.ForwardRefExoticComponent<FormControlCaptionProps & React.RefAttributes<HTMLSpanElement>>>
 
 FormControlCaption.__SLOT__ = Symbol('FormControl.Caption')
 

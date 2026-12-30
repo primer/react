@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {createRef} from 'react'
 import Select from '.'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
@@ -29,6 +30,23 @@ describe('Select', () => {
       .element(select.element().querySelector('optgroup'))
       .toHaveAttribute('data-component', 'Select.OptGroup')
     await expect.element(page.getByText('Choice one', {exact: true})).toHaveAttribute('data-component', 'Select.Option')
+  })
+
+  it('forwards refs to the option and optgroup elements', () => {
+    const optGroupRef = createRef<HTMLOptGroupElement>()
+    const optionRef = createRef<HTMLOptionElement>()
+    const {container} = render(
+      <Select aria-label="Choice">
+        <Select.OptGroup ref={optGroupRef} label="Group one">
+          <Select.Option ref={optionRef} value="one">
+            Choice one
+          </Select.Option>
+        </Select.OptGroup>
+      </Select>,
+    )
+
+    expect(optGroupRef.current).toBe(container.querySelector('optgroup'))
+    expect(optionRef.current).toBe(container.querySelector('option'))
   })
 
   it('renders data-component on placeholder option', async () => {

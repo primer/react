@@ -1,6 +1,6 @@
 import type {IconProps} from '@primer/octicons-react'
 import {AlertFillIcon, CheckCircleFillIcon} from '@primer/octicons-react'
-import type React from 'react'
+import React from 'react'
 import Text from '../../Text'
 import type {FormValidationStatus} from '../../utils/types/FormValidationStatus'
 import classes from './InputValidation.module.css'
@@ -22,15 +22,10 @@ const validationIconMap: Record<
   error: AlertFillIcon,
 }
 
-const InputValidation: React.FC<React.PropsWithChildren<Props>> = ({
-  children,
-  className,
-  id,
-  validationStatus,
-  style,
-  'data-component': dataComponent,
-  ...rest
-}) => {
+const InputValidation = React.forwardRef<HTMLSpanElement, React.PropsWithChildren<Props>>(function InputValidation(
+  {children, className, id, validationStatus, style, 'data-component': dataComponent, ...rest},
+  ref,
+) {
   const IconComponent = validationStatus ? validationIconMap[validationStatus] : undefined
 
   // TODO: use `text-caption-lineHeight` token as a custom property when it's available
@@ -42,6 +37,7 @@ const InputValidation: React.FC<React.PropsWithChildren<Props>> = ({
   return (
     <Text
       {...rest}
+      ref={ref}
       className={clsx(className, classes.InputValidation)}
       data-validation-status={validationStatus}
       style={style}
@@ -69,6 +65,6 @@ const InputValidation: React.FC<React.PropsWithChildren<Props>> = ({
       </span>
     </Text>
   )
-}
+})
 
 export default InputValidation
