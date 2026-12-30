@@ -47,6 +47,19 @@ describe('Radio', () => {
     await expect.element(radio).toHaveAttribute('value', defaultProps.value)
   })
 
+  it('warns when no name is provided outside of a radio group', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    render(<Radio value="mock value" />)
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'Warning:',
+      'A radio input must have a `name` attribute. Pass `name` as a prop directly to each Radio, or nest them in a `RadioGroup` component with a `name` prop',
+    )
+
+    consoleSpy.mockRestore()
+  })
+
   it('renders an active radio when checked attribute is passed', async () => {
     const handleChange = vi.fn()
     render(<Radio {...defaultProps} checked onChange={handleChange} />)

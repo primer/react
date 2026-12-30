@@ -81,6 +81,21 @@ describe('FormControl', () => {
   implementsClassName(FormControl.Caption, captionClasses.Caption)
   implementsClassName(FormControl.Label, inputClasses.Label)
 
+  it('reports a missing label as a development error', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    render(
+      <FormControl id="missing-label">
+        <TextInput />
+      </FormControl>,
+    )
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      "The input field with the id missing-label MUST have a FormControl.Label child.\n\nIf you want to hide the label, pass the 'visuallyHidden' prop to the FormControl.Label component.",
+    )
+    consoleSpy.mockRestore()
+  })
+
   it('renders data-component attributes (vertical, non-choice input)', async () => {
     const {container} = render(
       <FormControl id="test-id">

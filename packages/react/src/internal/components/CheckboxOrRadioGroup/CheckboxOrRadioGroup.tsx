@@ -9,6 +9,7 @@ import VisuallyHidden from '../../../_VisuallyHidden'
 import {useSlots} from '../../../hooks/useSlots'
 import classes from './CheckboxOrRadioGroup.module.css'
 import {clsx} from 'clsx'
+import {warning} from '../../../utils/warning'
 
 export type CheckboxOrRadioGroupProps = {
   /** Class name for custom styling */
@@ -65,12 +66,10 @@ const CheckboxOrRadioGroup: React.FC<React.PropsWithChildren<CheckboxOrRadioGrou
   const captionId = captionChild ? `${id}-caption` : undefined
   const requiredMessageId = required ? `${id}-requiredMessage` : undefined
 
-  if (!labelChild && !ariaLabelledby) {
-    // eslint-disable-next-line no-console
-    console.warn(
-      'A choice group must be labelled using a `CheckboxOrRadioGroup.Label` child, or by passing `aria-labelledby` to the CheckboxOrRadioGroup component.',
-    )
-  }
+  warning(
+    !labelChild && !ariaLabelledby,
+    'A choice group must be labelled using a `CheckboxOrRadioGroup.Label` child, or by passing `aria-labelledby` to the CheckboxOrRadioGroup component.',
+  )
 
   const isLegendVisible = React.isValidElement(labelChild) && !labelChild.props.visuallyHidden
 

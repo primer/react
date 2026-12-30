@@ -17,7 +17,7 @@ import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
 import FormControlValidation from './_FormControlValidation'
 import {FormControlContextProvider} from './_FormControlContextProvider'
-import {warning} from '../utils/warning'
+import {devError, warning} from '../utils/warning'
 import classes from './FormControl.module.css'
 import {isSlot} from '../utils/is-slot'
 
@@ -123,9 +123,8 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
       )
     }
 
-    if (!slots.label) {
-      // eslint-disable-next-line no-console
-      console.error(
+    if (__DEV__ && !slots.label) {
+      devError(
         `The input field with the id ${id} MUST have a FormControl.Label child.\n\nIf you want to hide the label, pass the 'visuallyHidden' prop to the FormControl.Label component.`,
       )
     }
