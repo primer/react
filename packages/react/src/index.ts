@@ -150,7 +150,16 @@ export type {
 export {default as Overlay} from './Overlay'
 export type {OverlayProps} from './Overlay'
 export {default as Pagination} from './Pagination'
-export type {PaginationProps} from './Pagination'
+export type {
+  PaginationProps,
+  PaginationCurrentPageChange,
+  PaginationRootProps,
+  PaginationPreviousProps,
+  PaginationNextProps,
+  PaginationPagesProps,
+  PaginationPageProps,
+  PaginationEllipsisProps,
+} from './Pagination'
 export {default as Popover} from './Popover'
 export type {PopoverProps, PopoverContentProps} from './Popover'
 export {default as Portal, registerPortalRoot, PortalContext} from './Portal'
