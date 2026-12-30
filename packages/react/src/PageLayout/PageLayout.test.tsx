@@ -538,4 +538,58 @@ describe('PageLayout', async () => {
       expect(sidebarWrapper).not.toBeNull()
     })
   })
+
+  describe.each(['ltr', 'rtl'] as const)('resizing (%s)', dir => {
+    const parts = [
+      {name: 'Pane', Part: PageLayout.Pane, position: 'start'},
+      {name: 'Pane', Part: PageLayout.Pane, position: 'end'},
+      {name: 'Sidebar', Part: PageLayout.Sidebar, position: 'start'},
+      {name: 'Sidebar', Part: PageLayout.Sidebar, position: 'end'},
+    ] as const
+
+    async function renderResizable({Part, position}: (typeof parts)[number]) {
+      await page.viewport(1200, 800)
+      render(
+        <div dir={dir}>
+          <PageLayout>
+            <Part resizable position={position} currentWidth={300} onResizeEnd={() => {}}>
+              <Placeholder height={320} label="Resizable" />
+            </Part>
+            <PageLayout.Content>
+              <Placeholder height={640} label="Content" />
+            </PageLayout.Content>
+          </PageLayout>
+        </div>,
+      )
+      const divider = page.getByRole('slider').element() as HTMLElement
+      return {divider, startX: divider.getBoundingClientRect().x}
+    }
+
+    it.each(parts)('moves the divider of a $name at the $position with the pointer', async part => {
+      const {divider, startX} = await renderResizable(part)
+      const drag = (type: string, clientX: number) =>
+        divider.dispatchEvent(new PointerEvent(type, {clientX, pointerId: 1, bubbles: true}))
+
+      drag('pointerdown', startX)
+      for (const distance of [20, -20]) {
+        drag('pointermove', startX + distance)
+        await expect.poll(() => divider.getBoundingClientRect().x - startX).toBeCloseTo(distance, 0)
+      }
+      drag('lostpointercapture', startX)
+    })
+
+    // In left-to-right text, the arrow keys move the divider of a Pane at the end the other way
+    it.each(parts.filter(({name, position}) => dir === 'rtl' || name === 'Sidebar' || position === 'start'))(
+      'moves the divider of a $name at the $position with the arrow keys',
+      async part => {
+        const {divider, startX} = await renderResizable(part)
+
+        divider.focus()
+        await userEvent.keyboard('{ArrowRight}')
+        expect(divider.getBoundingClientRect().x - startX).toBeCloseTo(3, 0)
+        await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
+        expect(divider.getBoundingClientRect().x - startX).toBeCloseTo(-3, 0)
+      },
+    )
+  })
 })
