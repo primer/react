@@ -148,6 +148,78 @@ describe('DataTable bulk actions', () => {
     await expect.element(page.getByRole('button', {name: 'Details', exact: true})).toHaveFocus()
   })
 
+  it.each([false, true])(
+    'uses the latest focus return callback without restarting the observer (portal: %s)',
+    async portal => {
+      const observe = vi.spyOn(MutationObserver.prototype, 'observe')
+      const previous = vi.fn()
+      const current = vi.fn()
+
+      function Action() {
+        const [visible, setVisible] = React.useState(true)
+        const button = visible ? (
+          <button type="button" autoFocus onClick={() => setVisible(false)}>
+            Remove action
+          </button>
+        ) : null
+        return portal ? createPortal(button, document.body) : button
+      }
+
+      function example(onFocusReturn: () => void) {
+        return (
+          <React.StrictMode>
+            <Table.BulkActions selectedCount={1} onFocusReturn={onFocusReturn}>
+              <Action />
+            </Table.BulkActions>
+          </React.StrictMode>
+        )
+      }
+
+      let view: ReturnType<typeof render> | undefined
+      try {
+        view = render(example(previous))
+        const action = page.getByRole('button', {name: 'Remove action', exact: true})
+        await expect.element(action).toHaveFocus()
+        const bodyObservations = () => observe.mock.calls.filter(([target]) => target === document.body).length
+        const initialObservations = bodyObservations()
+        expect(initialObservations).toBeGreaterThan(0)
+
+        view.rerender(example(current))
+        expect(bodyObservations()).toBe(initialObservations)
+
+        await browserUserEvent.click(action)
+        await expect.poll(() => current.mock.calls.length).toBe(1)
+        expect(previous).not.toHaveBeenCalled()
+      } finally {
+        view?.unmount()
+        observe.mockRestore()
+      }
+    },
+  )
+
+  it('disconnects the focus observer when bulk actions unmount', () => {
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe')
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
+    try {
+      const view = render(
+        <Table.BulkActions selectedCount={1}>
+          <button type="button">Action</button>
+        </Table.BulkActions>,
+      )
+
+      act(() => screen.getByRole('button', {name: 'Action'}).focus())
+      const bodyIndex = observe.mock.calls.findLastIndex(([target]) => target === document.body)
+      expect(bodyIndex).toBeGreaterThanOrEqual(0)
+      const bodyObserver = observe.mock.contexts[bodyIndex]
+
+      view.unmount()
+      expect(disconnect.mock.contexts).toContain(bodyObserver)
+    } finally {
+      observe.mockRestore()
+      disconnect.mockRestore()
+    }
+  })
+
   it.each([false, true])('recovers focus after a child-only action removal (portal: %s)', async portal => {
     function Action() {
       const [visible, setVisible] = React.useState(true)
