@@ -72,4 +72,35 @@ test.describe('Checkbox', () => {
       }
     })
   }
+
+  test.describe('reduced motion', () => {
+    test('checkmark shows and hides instantly without animation', async ({page}) => {
+      await page.emulateMedia({reducedMotion: 'reduce'})
+      await visit(page, {id: 'components-checkbox--default'})
+
+      const checkbox = page.getByRole('checkbox', {name: 'Default label'})
+
+      const checkmarkStyle = () =>
+        checkbox.evaluate(element => {
+          const style = getComputedStyle(element, '::before')
+          return {
+            animationName: style.animationName,
+            clipPath: style.clipPath,
+            visibility: style.visibility,
+          }
+        })
+
+      await checkbox.check()
+      await expect(checkbox).toBeChecked()
+      expect(await checkmarkStyle()).toEqual({
+        animationName: 'none',
+        clipPath: 'inset(0px 0px 0px 0px)',
+        visibility: 'visible',
+      })
+
+      await checkbox.uncheck()
+      await expect(checkbox).not.toBeChecked()
+      expect((await checkmarkStyle()).visibility).toBe('hidden')
+    })
+  })
 })
