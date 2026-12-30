@@ -138,6 +138,11 @@
     mask-position 0.2s ease-in-out,
     mask-size 0.2s ease-in-out;
 
+  & > :where([data-component='Avatar']) {
+    width: var(--avatar-stack-size);
+    height: var(--avatar-stack-size);
+  }
+
   /* stylelint-disable-next-line selector-no-qualifying-type */
   .AvatarStack:where([data-shape='circle']) &:is(img) {
     /* stylelint-disable-next-line primer/box-shadow */
