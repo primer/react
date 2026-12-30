@@ -49,6 +49,26 @@ const Basic = ({
   )
 }
 
+const ShorthandHook = () => {
+  const confirm = useConfirm()
+  return (
+    <BaseStyles>
+      <Button
+        onClick={() =>
+          confirm({
+            title: 'Confirm',
+            content: 'Confirm',
+            cancelButtonContent: 'Secondary',
+            confirmButtonContent: 'Primary',
+          })
+        }
+      >
+        Show dialog
+      </Button>
+    </BaseStyles>
+  )
+}
+
 const ShorthandHookFromActionMenu = () => {
   const confirm = useConfirm()
   const [text, setText] = useState('Show menu')
@@ -181,6 +201,17 @@ describe('ConfirmationDialog', () => {
     await userEvent.click(page.getByText('Show dialog'))
     await expect.element(page.getByRole('button', {name: 'Primary'})).not.toHaveFocus()
     await expect.element(page.getByRole('button', {name: 'Secondary'})).toHaveFocus()
+  })
+
+  it('moves focus forward with Tab from the initially focused confirm button', async () => {
+    render(<Basic />)
+    await userEvent.click(page.getByText('Show dialog'))
+    await expect.element(page.getByRole('button', {name: 'Primary'})).toHaveFocus()
+
+    await userEvent.keyboard('{Tab}')
+
+    await expect.element(page.getByRole('button', {name: 'Primary'})).not.toHaveFocus()
+    await expect.element(page.getByRole('button', {name: 'Close'})).toHaveFocus()
   })
 
   it('supports nested `focusTrap`s', async () => {
@@ -344,6 +375,20 @@ describe('ConfirmationDialog', () => {
   implementsClassName(ConfirmationDialog, dialogClasses.Dialog)
 
   describe('useConfirm', () => {
+    it('moves focus forward with Tab from the initially focused confirm button', async () => {
+      render(<ShorthandHook />)
+      await userEvent.click(page.getByText('Show dialog'))
+      await expect.element(page.getByRole('button', {name: 'Primary'})).toHaveFocus()
+
+      await userEvent.keyboard('{Tab}')
+
+      await expect.element(page.getByRole('button', {name: 'Primary'})).not.toHaveFocus()
+      await expect.element(page.getByRole('button', {name: 'Close'})).toHaveFocus()
+
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
     it('removes the host element from the document body when the dialog is closed', async () => {
       render(<ShorthandHookFromActionMenu />)
 
