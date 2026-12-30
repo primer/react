@@ -211,6 +211,89 @@ describe('PageLayout', async () => {
       expect(finalWidth).not.toEqual(initialWidth)
     })
 
+    it('follows pointer movement when the responsive pane position changes', async () => {
+      await page.viewport(1100, 800)
+      try {
+        const {container} = render(
+          <PageLayout>
+            <PageLayout.Pane
+              resizable
+              position={{narrow: 'end', regular: 'start', wide: 'end'}}
+              width={{min: '200px', default: '300px', max: '600px'}}
+              currentWidth={undefined}
+              onResizeEnd={() => {}}
+            >
+              Pane
+            </PageLayout.Pane>
+            <PageLayout.Content>Content</PageLayout.Content>
+          </PageLayout>,
+        )
+        const pane = container.querySelector<HTMLElement>('[data-component="PageLayout.Pane"]')!
+        const divider = page.getByRole('slider').element()
+
+        const dragRight = async (expectedWidth: number) => {
+          act(() => {
+            divider.dispatchEvent(new PointerEvent('pointerdown', {clientX: 300, pointerId: 1, bubbles: true}))
+            divider.dispatchEvent(new PointerEvent('pointermove', {clientX: 340, pointerId: 1, bubbles: true}))
+          })
+          await expect.poll(() => pane.getBoundingClientRect().width).toBe(expectedWidth)
+          act(() => {
+            divider.dispatchEvent(new PointerEvent('lostpointercapture', {pointerId: 1, bubbles: true}))
+          })
+        }
+
+        await dragRight(340)
+        await page.viewport(1500, 800)
+        await dragRight(300)
+      } finally {
+        await page.viewport(1280, 800)
+      }
+    })
+
+    it.each([
+      {name: 'a start pane', position: 'start' as const, direction: 'ltr', expectedWidth: 340},
+      {name: 'an end pane', position: 'end' as const, direction: 'ltr', expectedWidth: 260},
+      {
+        name: 'a responsive start pane in RTL',
+        position: {regular: 'start' as const},
+        direction: 'rtl',
+        expectedWidth: 260,
+      },
+      {name: 'a responsive end pane in RTL', position: {regular: 'end' as const}, direction: 'rtl', expectedWidth: 340},
+    ])('follows pointer movement for $name', async ({position, direction, expectedWidth}) => {
+      await page.viewport(1100, 800)
+      try {
+        const {container} = render(
+          <div dir={direction}>
+            <PageLayout>
+              <PageLayout.Pane
+                resizable
+                position={position}
+                width={{min: '200px', default: '300px', max: '600px'}}
+                currentWidth={undefined}
+                onResizeEnd={() => {}}
+              >
+                Pane
+              </PageLayout.Pane>
+              <PageLayout.Content>Content</PageLayout.Content>
+            </PageLayout>
+          </div>,
+        )
+        const pane = container.querySelector<HTMLElement>('[data-component="PageLayout.Pane"]')!
+        const divider = page.getByRole('slider').element()
+        act(() => {
+          divider.dispatchEvent(new PointerEvent('pointerdown', {clientX: 300, pointerId: 1, bubbles: true}))
+          divider.dispatchEvent(new PointerEvent('pointermove', {clientX: 340, pointerId: 1, bubbles: true}))
+        })
+        await expect.poll(() => pane.getBoundingClientRect().width).toBe(expectedWidth)
+        act(() => {
+          divider.dispatchEvent(new PointerEvent('lostpointercapture', {pointerId: 1, bubbles: true}))
+        })
+      } finally {
+        await page.viewport(1280, 800)
+      }
+    })
+
     it('should set optimization styles during pointer drag', async () => {
       const {container} = render(
         <PageLayout>
