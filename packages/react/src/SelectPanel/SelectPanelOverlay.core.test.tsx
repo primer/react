@@ -177,6 +177,24 @@ describe('ordinary SelectPanel overlay', () => {
     expect(document.body.style.overflow).toBe(previousOverflow)
   })
 
+  it('reports the requested anchor position without moving a fullscreen picker', async () => {
+    await page.viewport(390, 844)
+    const onPositionChange = vi.fn()
+    render(
+      <SelectPanel.Root defaultOpen>
+        <SelectPanel.Trigger>Responsive picker</SelectPanel.Trigger>
+        <SelectPanel.Overlay onPositionChange={onPositionChange} overlayProps={{'aria-label': 'Options'}}>
+          <SelectPanel.CloseButton />
+        </SelectPanel.Overlay>
+      </SelectPanel.Root>,
+    )
+    await expect
+      .poll(() => onPositionChange.mock.lastCall?.[0])
+      .toMatchObject({position: {anchorSide: expect.any(String)}})
+    const panel = page.getByRole('dialog', {name: 'Options'}).element()
+    expect(panel.getBoundingClientRect()).toMatchObject({top: 0, left: 0, width: 390, height: 844})
+  })
+
   it.each(['scroll', 'hidden'])('preserves externally managed body overflow: %s', async overflow => {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = overflow

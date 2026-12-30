@@ -317,14 +317,15 @@ export function FilteredActionList({
     [onSelectAllChange],
   )
 
-  const bodyLoaderHeight = loading && loadingType.appearsInBody ? scrollContainerRef.current?.clientHeight : undefined
-  const showBodyLoader = bodyLoaderHeight !== undefined
+  const showBodyLoader = loading && loadingType.appearsInBody
   // The list is not rendered while the body shows a loader or a message, so the input must not reference it
   const isListRendered = !showBodyLoader && !message
 
   function getBodyContent() {
     if (showBodyLoader) {
-      return <FilteredActionListBodyLoader loadingType={loadingType} height={bodyLoaderHeight} />
+      // Before the body mounts there is no list to match, so the skeleton uses its own height.
+      const bodyHeight = scrollContainerRef.current?.clientHeight ?? 0
+      return <FilteredActionListBodyLoader loadingType={loadingType} height={bodyHeight} />
     }
     if (message) {
       return message

@@ -2,11 +2,12 @@ import {act, render, waitFor} from '@testing-library/react'
 import {describe, expect, it, beforeEach, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import React from 'react'
+import {renderToString} from 'react-dom/server'
 import {SelectPanel, type SelectPanelProps, type ItemInput, type GroupedListProps} from '../SelectPanel'
 import {FeatureFlags} from '../FeatureFlags'
 import type {InitialLoadingType} from './SelectPanel'
 import type {LiveRegionElement} from '@primer/live-region-element'
-import {IconButton} from '../Button'
+import {Button, IconButton} from '../Button'
 import {ArrowLeftIcon} from '@primer/octicons-react'
 import classes from './SelectPanel.test.module.css'
 import {implementsClassName} from '../utils/testing'
@@ -14,6 +15,7 @@ import {getAnchoredPosition} from '@primer/behaviors'
 import type {AnchorPosition} from '@primer/behaviors'
 import {createRenderCounter} from '../utils/testing/profiler'
 import FormControl from '../FormControl'
+import {Dialog} from '../Dialog/Dialog'
 
 // Mock getAnchoredPosition to verify displayInViewport is forwarded
 vi.mock('@primer/behaviors', async () => {
@@ -128,8 +130,73 @@ it.each([undefined, 'error'] as const)(
 )
 
 describe('SelectPanel modal positioning', () => {
+  it('focuses the filter without first focusing the modal close button', async () => {
+    await page.viewport(1012, 768)
+    const inputRef = React.createRef<HTMLInputElement>()
+    const targets: EventTarget[] = []
+    render(
+      <BasicSelectPanel
+        variant="modal"
+        onCancel={() => {}}
+        inputRef={inputRef}
+        overlayProps={{onFocusCapture: (event: React.FocusEvent) => targets.push(event.target)}}
+      />,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Select items', exact: true}))
+    await expect.element(page.getByPlaceholder('Filter items')).toHaveFocus()
+    expect(targets).toEqual([inputRef.current])
+  })
+
+  it('traps focus in a modal hydrated open', async () => {
+    const ui = (
+      <SelectPanel
+        title="Select labels"
+        renderAnchor={props => <Button {...props}>Open</Button>}
+        items={[{text: 'one'}]}
+        selected={[]}
+        onSelectedChange={() => {}}
+        onFilterChange={() => {}}
+        variant="modal"
+        onCancel={() => {}}
+        open
+        onOpenChange={() => {}}
+      />
+    )
+    const container = document.createElement('div')
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      container.innerHTML = renderToString(ui)
+    } finally {
+      errors.mockRestore()
+    }
+    document.body.appendChild(container)
+    try {
+      render(ui, {container, hydrate: true})
+      await expect.element(page.getByRole('combobox')).toHaveFocus()
+      const active = document.querySelector('[data-focus-trap="active"]')
+      expect(active?.contains(page.getByRole('combobox').element())).toBe(true)
+    } finally {
+      container.remove()
+    }
+  })
+
+  it('traps focus in a modal opened together with its enclosing Dialog', async () => {
+    await page.viewport(1012, 768)
+    render(
+      <Dialog title="Outer" onClose={() => {}}>
+        <button type="button">Outer button</button>
+        <BasicSelectPanel variant="modal" onCancel={() => {}} open onOpenChange={() => {}} />
+      </Dialog>,
+    )
+    const filter = page.getByPlaceholder('Filter items')
+    await expect.element(filter).toHaveFocus()
+    act(() => page.getByRole('button', {name: 'Outer button'}).element().focus())
+    await expect.element(filter).toHaveFocus()
+  })
+
   it('fills narrow viewports and restores centered positioning when resized', async () => {
     await page.viewport(375, 768)
+    vi.mocked(getAnchoredPosition).mockClear()
     render(
       <FeatureFlags flags={{primer_react_select_panel_fullscreen_on_narrow: true}}>
         <BasicSelectPanel variant="modal" onCancel={() => {}} />
@@ -153,6 +220,7 @@ describe('SelectPanel modal positioning', () => {
     await expect
       .poll(() => dialog.element().getBoundingClientRect())
       .toMatchObject({x: 0, y: 0, width: 375, height: 768})
+    expect(getAnchoredPosition).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -1046,9 +1114,11 @@ for (const usingRemoveActiveDescendant of [false, true]) {
       function LoadingSelectPanel({
         initialLoadingType = 'spinner',
         items = [],
+        height,
       }: {
         initialLoadingType?: InitialLoadingType
         items?: SelectPanelProps['items']
+        height?: SelectPanelProps['height']
       }) {
         const [open, setOpen] = React.useState(false)
 
@@ -1066,6 +1136,7 @@ for (const usingRemoveActiveDescendant of [false, true]) {
               setOpen(isOpen)
             }}
             initialLoadingType={initialLoadingType}
+            height={height}
           />
         )
       }
@@ -1084,6 +1155,60 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         await userEvent.click(page.getByText('Select items', {exact: true}))
 
         await expect.element(page.getByTestId('filtered-action-list-skeleton')).toBeInTheDocument()
+      })
+
+      /** Rows that don't fit the skeleton wrap into a second column, which is clipped. */
+      const visibleSkeletonRows = (skeleton: Element) => {
+        const rows = Array.from(skeleton.children) as HTMLElement[]
+        return rows.filter(row => row.offsetLeft === rows[0].offsetLeft)
+      }
+      /** 24px per row, minus the padding around the rows and the gap after the last one. */
+      const wholeRows = (height: number) => Math.floor((height - 8) / 24)
+
+      it('sizes the loading skeleton to the panel body, including after a resize', async () => {
+        // A new items array would end the initial load.
+        const noItems: SelectPanelProps['items'] = []
+        const {rerender} = renderWithProp(
+          <LoadingSelectPanel initialLoadingType="skeleton" height="medium" items={noItems} />,
+          usingRemoveActiveDescendant,
+        )
+
+        await userEvent.click(page.getByText('Select items', {exact: true}))
+
+        const skeleton = page.getByTestId('filtered-action-list-skeleton')
+        await expect.element(skeleton).toBeInTheDocument()
+        const body = skeleton.element().closest('[data-component="FilteredActionList.Skeleton"]')!.parentElement!
+        const mediumHeight = body.clientHeight
+        expect(mediumHeight).toBeGreaterThan(3 * 24)
+        expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(mediumHeight))
+
+        rerender(<LoadingSelectPanel initialLoadingType="skeleton" height="large" items={noItems} />)
+        expect(body.clientHeight).toBeGreaterThan(mediumHeight)
+        expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(body.clientHeight))
+      })
+
+      it('follows a height-only viewport resize with the fullscreen loading skeleton', async () => {
+        const viewport = {width: window.innerWidth, height: window.innerHeight}
+        await page.viewport(390, 844)
+        try {
+          render(
+            <FeatureFlags flags={{primer_react_select_panel_fullscreen_on_narrow: true}}>
+              <LoadingSelectPanel initialLoadingType="skeleton" height="medium" />
+            </FeatureFlags>,
+          )
+          await userEvent.click(page.getByText('Select items', {exact: true}))
+          const skeleton = page.getByTestId('filtered-action-list-skeleton')
+          await expect.element(skeleton).toBeInTheDocument()
+          const body = skeleton.element().closest('[data-component="FilteredActionList.Skeleton"]')!.parentElement!
+          expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(body.clientHeight))
+          const before = body.clientHeight
+
+          await page.viewport(390, 1000)
+          await expect.poll(() => body.clientHeight).toBeGreaterThan(before)
+          expect(visibleSkeletonRows(skeleton.element())).toHaveLength(wholeRows(body.clientHeight))
+        } finally {
+          await page.viewport(viewport.width, viewport.height)
+        }
       })
 
       it('displays a loading spinner in the text input if items are already loaded', async () => {

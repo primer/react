@@ -1,14 +1,26 @@
 import type React from 'react'
-import {useCallback, useEffect, useRef, useState, type JSX} from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type JSX,
+} from 'react'
 import type {OverlayProps} from '../Overlay'
 import Overlay from '../Overlay'
 import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
-import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate, useRenderForcingRef} from '../hooks'
+import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate} from '../hooks'
+import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useId} from '../hooks/useId'
 import type {AnchorPosition, AnchorSide, PositionSettings} from '@primer/behaviors'
+import {getFocusableChild} from '@primer/behaviors/utils'
 import {type ResponsiveValue} from '../hooks/useResponsiveValue'
 import {IconButton, type IconButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
@@ -18,6 +30,7 @@ import {useFeatureFlag} from '../FeatureFlags'
 import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
 import {animateOverlay} from '../internal/animateOverlay'
+import {useIsClientRender} from '../internal/hooks/useIsClientRender'
 
 interface AnchoredOverlayPropsWithAnchor {
   /**
@@ -160,71 +173,59 @@ const defaultVariant = {
 
 const defaultCloseButtonProps: Partial<IconButtonProps> = {}
 
-/**
- * An `AnchoredOverlay` provides an anchor that will open a floating overlay positioned relative to the anchor.
- * The overlay can be opened and navigated using keyboard or mouse.
- */
-export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayProps>> = ({
+// Panels sharing an external anchor share the anchor name the first one set. Remove it after the last closes.
+const sharedAnchorNames = new WeakMap<HTMLElement, {name: string; users: number}>()
+
+// Browser support is constant. Use the same non-popover markup on the server and during hydration.
+const subscribe = () => () => {}
+const getServerSnapshot = () => false
+function supportsNativeCSSAnchorPositioning() {
+  const {style, showPopover} = document.documentElement
+  return (
+    typeof showPopover === 'function' &&
+    'anchorName' in style &&
+    'positionTryFallbacks' in style &&
+    'positionVisibility' in style
+  )
+}
+
+// SelectPanel can position the same panel against the viewport across responsive changes.
+export const InternalAnchoredOverlay: React.FC<
+  React.PropsWithChildren<AnchoredOverlayProps & {positionedByViewport?: boolean}>
+> = ({
   renderAnchor,
   anchorRef: externalAnchorRef,
   anchorId: externalAnchorId,
-  children,
   open,
   onOpen,
-  onClose,
-  height,
-  width,
-  overlayProps,
-  focusTrapSettings,
-  focusZoneSettings,
-  side = overlayProps?.['anchorSide'] || 'outside-bottom',
-  align = 'start',
-  alignmentOffset,
-  anchorOffset,
-  displayInViewport,
-  className,
-  pinPosition,
-  variant = defaultVariant,
-  preventOverflow = true,
-  onPositionChange,
-  displayCloseButton = true,
-  closeButtonProps = defaultCloseButtonProps,
   renderAs = 'portal',
-  cssAnchorPositioningSettings,
+  positionedByViewport,
+  ...panelProps
 }) => {
-  const cssAnchorPositioningFlag = useFeatureFlag('primer_react_css_anchor_positioning')
-  // Lazy initial state so feature detection runs once per mount on the client.
-  // Guarded for SSR where `document` is undefined.
-  const [supportsNativeCSSAnchorPositioning] = useState(
-    () =>
-      typeof document !== 'undefined' &&
-      'anchorName' in document.documentElement.style &&
-      'positionTryFallbacks' in document.documentElement.style &&
-      'positionVisibility' in document.documentElement.style,
-  )
-
-  const cssAnchorPositioning =
-    cssAnchorPositioningFlag &&
-    supportsNativeCSSAnchorPositioning &&
+  const {
+    onClose,
+    overlayProps,
+    cssAnchorPositioningSettings,
+    side = overlayProps?.anchorSide ?? 'outside-bottom',
+  } = panelProps
+  const cssEligible =
+    useFeatureFlag('primer_react_css_anchor_positioning') &&
+    !cssAnchorPositioningSettings?.disable &&
     !overlayProps?.portalContainerName &&
-    !cssAnchorPositioningSettings?.disable
-  // Only use Popover API when both CSS anchor positioning is enabled AND renderAs is true
-  const shouldRenderAsPopover = cssAnchorPositioning && renderAs === 'popover'
+    !positionedByViewport
+  const cssAnchorPositioning = useSyncExternalStore(
+    subscribe,
+    cssEligible ? supportsNativeCSSAnchorPositioning : getServerSnapshot,
+    getServerSnapshot,
+  )
   const anchorRef = useProvidedRefOrCreate(externalAnchorRef)
-  const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null)
-  // eslint-disable-next-line react-hooks/refs
-  if (anchorRef.current !== anchorElement) {
-    setAnchorElement(anchorRef.current)
-  }
-  const [overlayRef, updateOverlayRef] = useRenderForcingRef<HTMLDivElement>()
-  const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null)
-  const openingHandledFor = useRef<HTMLElement | null>(null)
-  const visibility = overlayProps?.visibility ?? 'visible'
-  const mergedOverlayRef = useMergedRefs(updateOverlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
   const anchorId = useId(externalAnchorId)
-
-  const onClickOutside = useCallback(() => onClose?.('click-outside'), [onClose])
-  const onEscape = useCallback(() => onClose?.('escape'), [onClose])
+  const generatedId = useId()
+  const popoverId = cssAnchorPositioning && renderAs === 'popover' ? (overlayProps?.id ?? generatedId) : undefined
+  const popoverTargetProps =
+    popoverId !== undefined ? (reactMajorVersion >= 19 ? {popoverTarget: popoverId} : {popovertarget: popoverId}) : {}
+  // Reapply callback refs on parent renders, but not when only the panel's coordinates change.
+  const forwardedRef = overlayProps?.ref
 
   const onAnchorKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -256,187 +257,9 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     [open, onOpen, onClose, cssAnchorPositioning],
   )
 
-  const positionChange = (position: AnchorPosition | undefined) => {
-    if (onPositionChange && position) {
-      onPositionChange({position})
-    }
-  }
-
-  const {position} = useAnchoredPosition(
-    {
-      anchorElementRef: anchorRef,
-      floatingElementRef: overlayRef,
-      pinPosition,
-      side,
-      align,
-      alignmentOffset,
-      anchorOffset,
-      displayInViewport,
-      onPositionChange: positionChange,
-      // Disable position computation, scroll listeners, and resize observers
-      // when the overlay is closed (no floating element to position) or when
-      // native CSS anchor positioning is active (the browser handles it).
-      // Skipping the listeners while closed avoids a wasted re-render on the
-      // first scroll/resize after a close (where `setPosition(undefined)`
-      // would otherwise clear the stale open-position state).
-      enabled: open && !cssAnchorPositioning,
-    },
-
-    [overlayElement],
-  )
-
-  useEffect(() => {
-    // ensure overlay ref gets cleared when closed, so position can reset between closing/re-opening
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (!open && overlayRef.current) {
-      updateOverlayRef(null)
-    }
-  }, [open, overlayRef, updateOverlayRef])
-
-  useFocusZone({
-    containerRef: overlayRef,
-    disabled: !open || (!position && !cssAnchorPositioning),
-    ...focusZoneSettings,
-  })
-  useFocusTrap({
-    containerRef: overlayRef,
-    disabled: !open || (!position && !cssAnchorPositioning),
-    ...focusTrapSettings,
-  })
-
-  const generatedId = useId()
-  const popoverId = overlayProps?.id ?? generatedId
-  const popoverTargetProps = shouldRenderAsPopover
-    ? reactMajorVersion >= 19
-      ? {popoverTarget: popoverId}
-      : {popovertarget: popoverId}
-    : {}
-  const id = generatedId.replaceAll(':', '_') // generated IDs can contain colons, which are invalid in CSS custom property names
-  const anchorName = `--anchored-overlay-anchor-${id}`
-
-  // Manage `anchor-name` on the anchor independently of `open`/`width` so a
-  // parent re-render that re-runs the positioning effect below doesn't
-  // briefly flicker the anchor link off and back on.
-  useEffect(() => {
-    if (!cssAnchorPositioning || !anchorElement) return
-    if (anchorElement.style.getPropertyValue('anchor-name')) return
-    anchorElement.style.setProperty('anchor-name', anchorName)
-    return () => {
-      if (anchorElement.style.getPropertyValue('anchor-name') === anchorName) {
-        anchorElement.style.removeProperty('anchor-name')
-      }
-    }
-  }, [cssAnchorPositioning, anchorElement, anchorName])
-
-  useEffect(() => {
-    if (!open || visibility === 'hidden') {
-      openingHandledFor.current = null
-    }
-    if (!cssAnchorPositioning || !anchorElement) return
-
-    const currentOverlay = overlayRef.current
-    const resolvedAnchorName = anchorElement.style.getPropertyValue('anchor-name') || anchorName
-
-    let pendingPositionFrame: number | null = null
-    let slideAnimation: Animation | undefined
-    if (open && currentOverlay) {
-      currentOverlay.style.setProperty('position-anchor', resolvedAnchorName)
-
-      const positionTryFallbacks = getCSSAnchorPositionTryFallbacks(
-        side,
-        cssAnchorPositioningSettings?.fallbackStrategy ?? 'default',
-      )
-
-      if (positionTryFallbacks) {
-        currentOverlay.style.setProperty('position-try-fallbacks', positionTryFallbacks)
-      } else {
-        currentOverlay.style.removeProperty('position-try-fallbacks')
-      }
-
-      // Defer the getBoundingClientRect read into a `requestAnimationFrame` so the style write above
-      // does not force a synchronous layout.
-      pendingPositionFrame = requestAnimationFrame(() => {
-        pendingPositionFrame = null
-        currentOverlay.style.removeProperty('--anchored-overlay-top-override')
-        const fallbackWidth = width ? parseInt(widthMap[width]) : parseInt(widthMap.small)
-        const result = getDefaultPosition(anchorElement, currentOverlay, fallbackWidth)
-
-        currentOverlay.setAttribute('data-align', result.horizontal)
-        if (result.suggestedSide) {
-          currentOverlay.setAttribute('data-side', result.suggestedSide)
-        }
-
-        const offset = result.horizontal === 'left' ? result.leftOffset : result.rightOffset
-        currentOverlay.style.setProperty(`--anchored-overlay-anchor-offset-${result.horizontal}`, `${offset || 0}px`)
-
-        // Set y-axis offset to prevent overflow if needed.
-        const settledRect = currentOverlay.getBoundingClientRect()
-        const overflowBottom = settledRect.bottom - window.innerHeight
-        if (overflowBottom > 0) {
-          const clampedTop = Math.max(0, settledRect.top - overflowBottom - 8)
-          currentOverlay.style.setProperty('--anchored-overlay-top-override', `${clampedTop}px`)
-        } else {
-          currentOverlay.style.removeProperty('--anchored-overlay-top-override')
-        }
-
-        if (openingHandledFor.current !== currentOverlay && getComputedStyle(currentOverlay).visibility === 'visible') {
-          // Repositioning must not replay an opening, even when its motion was skipped.
-          openingHandledFor.current = currentOverlay
-          // Measure after all placement writes (including CSS fallback flips), before applying a transform.
-          const anchorSide = getResolvedAnchorSide(
-            anchorElement.getBoundingClientRect(),
-            currentOverlay.getBoundingClientRect(),
-          )
-          slideAnimation = animateOverlay(currentOverlay, anchorSide)
-        }
-      })
-
-      // Only call showPopover when shouldRenderAsPopover is enabled
-      if (shouldRenderAsPopover) {
-        try {
-          if (!currentOverlay.matches(':popover-open')) {
-            currentOverlay.showPopover()
-          }
-        } catch {
-          // Ignore if popover is already showing or not supported
-        }
-      }
-    }
-
-    return () => {
-      if (pendingPositionFrame !== null) cancelAnimationFrame(pendingPositionFrame)
-      slideAnimation?.cancel()
-      // The overlay may no longer be in the DOM at this point, so we need to check for its presence before trying to update it.
-      if (currentOverlay) {
-        currentOverlay.style.removeProperty('position-anchor')
-        currentOverlay.style.removeProperty('position-try-fallbacks')
-      }
-    }
-    // overlayRef is a stable ref object; including it in deps is unnecessary.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    cssAnchorPositioning,
-    shouldRenderAsPopover,
-    open,
-    visibility,
-    anchorElement,
-    overlayElement,
-    id,
-    width,
-    side,
-    cssAnchorPositioningSettings?.fallbackStrategy,
-  ])
-
-  const showXIcon = onClose && variant.narrow === 'fullscreen' && displayCloseButton
-  const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']
-  const XButtonAriaLabel = closeButtonProps['aria-label']
-
-  const {className: overlayClassName, _PrivateDisablePortal, ...restOverlayProps} = overlayProps || {}
-
   return (
     <>
       {renderAnchor &&
-        // eslint-disable-next-line react-hooks/refs
         renderAnchor({
           ref: anchorRef,
           id: anchorId,
@@ -448,54 +271,417 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           ...popoverTargetProps,
         })}
       {open ? (
-        <Overlay
-          returnFocusRef={anchorRef}
-          onClickOutside={onClickOutside}
-          ignoreClickRefs={[anchorRef]}
-          onEscape={onEscape}
-          role="none"
-          visibility={cssAnchorPositioning || position ? 'visible' : 'hidden'}
-          height={height}
-          width={width}
-          top={cssAnchorPositioning ? undefined : position?.top || 0}
-          left={cssAnchorPositioning ? undefined : position?.left || 0}
-          responsiveVariant={variant.narrow === 'fullscreen' ? 'fullscreen' : undefined}
-          anchorSide={cssAnchorPositioning ? undefined : position?.anchorSide}
-          className={clsx(className, overlayClassName, cssAnchorPositioning ? classes.AnchoredOverlay : undefined)}
-          preventOverflow={preventOverflow}
-          data-component="AnchoredOverlay"
-          _PrivateDisablePortal={_PrivateDisablePortal}
-          {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
-          {...restOverlayProps}
-          {...(shouldRenderAsPopover ? {id: popoverId} : {})}
-          ref={node => mergedOverlayRef(node)}
-          data-anchor-position={cssAnchorPositioning}
-          data-side={cssAnchorPositioning ? side : position?.anchorSide}
-        >
-          {showXIcon ? (
-            <div className={classes.ResponsiveCloseButtonContainer}>
-              <IconButton
-                {...(closeButtonProps as IconButtonProps)}
-                data-component="AnchoredOverlay.CloseButton"
-                type="button"
-                variant="invisible"
-                icon={XIcon}
-                {...(XButtonAriaLabelledBy
-                  ? {'aria-labelledby': XButtonAriaLabelledBy, 'aria-label': undefined}
-                  : {'aria-label': XButtonAriaLabel ?? 'Close', 'aria-labelledby': undefined})}
-                className={clsx(classes.ResponsiveCloseButton, closeButtonProps.className)}
-                onClick={() => {
-                  onClose('close')
-                }}
-              />
-            </div>
-          ) : null}
-
-          {children}
-        </Overlay>
+        <AnchoredOverlayPanel
+          {...panelProps}
+          side={side}
+          placement={positionedByViewport ? 'viewport' : cssAnchorPositioning ? 'css' : 'js'}
+          anchorRef={anchorRef}
+          anchorName={`--anchored-overlay-anchor-${generatedId.replaceAll(':', '_')}`}
+          popoverId={popoverId}
+          forwardedRef={typeof forwardedRef === 'function' ? node => forwardedRef(node) : forwardedRef}
+        />
       ) : null}
     </>
   )
+}
+
+interface AnchoredOverlayPanelProps
+  extends Omit<AnchoredOverlayProps, 'renderAnchor' | 'anchorId' | 'open' | 'onOpen' | 'renderAs'> {
+  anchorRef: React.RefObject<HTMLElement | null>
+  anchorName: string
+  side: AnchorSide
+  placement: 'viewport' | 'css' | 'js'
+  popoverId?: string
+  forwardedRef?: OverlayProps['ref']
+}
+
+// Keep focus and placement work local to the open panel. Moving it must not rerender the trigger.
+const AnchoredOverlayPanel: React.FC<React.PropsWithChildren<AnchoredOverlayPanelProps>> = ({
+  anchorRef,
+  anchorName,
+  placement,
+  popoverId,
+  forwardedRef,
+  children,
+  onClose,
+  height,
+  width,
+  overlayProps,
+  focusTrapSettings,
+  focusZoneSettings,
+  side,
+  align = 'start',
+  alignmentOffset,
+  anchorOffset,
+  displayInViewport,
+  className,
+  pinPosition,
+  variant = defaultVariant,
+  preventOverflow = true,
+  onPositionChange,
+  displayCloseButton = true,
+  closeButtonProps = defaultCloseButtonProps,
+  cssAnchorPositioningSettings,
+}) => {
+  const shouldRenderAsPopover = popoverId !== undefined
+  const cssAnchorPositioning = placement === 'css'
+  const fallbackStrategy = cssAnchorPositioningSettings?.fallbackStrategy ?? 'default'
+  const isClientRender = useIsClientRender()
+  const [placementOnOpen] = useState(placement)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const mergedOverlayRef = useMergedRefs(overlayRef, forwardedRef)
+  const openingHandledFor = useRef<HTMLElement | null>(null)
+  const onClickOutside = useCallback(() => onClose?.('click-outside'), [onClose])
+  const onEscape = useCallback(() => onClose?.('escape'), [onClose])
+
+  const positionChange = (position: AnchorPosition | undefined) => {
+    if (onPositionChange && position) {
+      onPositionChange({position})
+    }
+  }
+
+  // An enclosing panel that is still to be positioned moves the anchor, so the hook waits for it.
+  const parentPanel = useContext(PanelContext)
+  const waitingForParent = parentPanel.waitingForPosition
+  const measuredOverlayRef = useMemo<React.RefObject<HTMLDivElement | null>>(
+    () => ({
+      get current() {
+        // A parent without an anchor is never positioned.
+        return waitingForParent && parentPanel.getAnchors()[0] ? null : overlayRef.current
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [waitingForParent],
+  )
+  const {position: anchorPosition} = useAnchoredPosition({
+    anchorElementRef: anchorRef,
+    floatingElementRef: measuredOverlayRef,
+    pinPosition: placement === 'js' && pinPosition,
+    side,
+    align,
+    alignmentOffset,
+    anchorOffset,
+    displayInViewport,
+    onPositionChange: onPositionChange && positionChange,
+    // The portal has no node during hydration; position it when the client attaches it.
+    enabled: isClientRender && (placement === 'js' || (placement === 'viewport' && !!onPositionChange)),
+  })
+  const position = placement === 'js' ? anchorPosition : undefined
+
+  // The hook only notifies after a repeated calculation, which can need a resize. Report the first one too.
+  const notifiedPosition = useRef(false)
+  useLayoutEffect(() => {
+    if (anchorPosition && !notifiedPosition.current) {
+      notifiedPosition.current = true
+      positionChange(anchorPosition)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchorPosition])
+
+  // Only delay a new opening. Hiding a focused panel during a responsive change resets focus.
+  const waitingForPosition = placementOnOpen === 'js' && placement === 'js' && !position
+  const visibility = overlayProps?.visibility ?? (waitingForPosition ? 'hidden' : 'visible')
+  const ready = isClientRender && visibility === 'visible'
+
+  // Becoming anchored after being shown fullscreen or as a modal isn't an opening, so it doesn't slide.
+  const [shownUnanchored, setShownUnanchored] = useState(placement === 'viewport' && visibility === 'visible')
+  if (placement === 'viewport' && visibility === 'visible' && !shownUnanchored) setShownUnanchored(true)
+  else if (visibility === 'hidden' && shownUnanchored) setShownUnanchored(false)
+
+  // The settings a panel is shown with choose its initial focus. A trap that changes while open moves focus itself.
+  const trapDisabled = !!focusTrapSettings?.disabled
+  const trapInitialFocusRef = trapDisabled ? undefined : focusTrapSettings?.initialFocusRef
+  const [opening, setOpening] = useState({visibility, trapDisabled, trapInitialFocusRef})
+  if (opening.visibility !== visibility) setOpening({visibility, trapDisabled, trapInitialFocusRef})
+
+  const nativePosition = useRef<{anchor: HTMLElement; panel: HTMLElement; disconnect: () => void} | null>(null)
+
+  useLayoutEffect(() => {
+    if (visibility === 'hidden') openingHandledFor.current = null
+    return () => {
+      nativePosition.current?.disconnect()
+      nativePosition.current = null
+    }
+  }, [cssAnchorPositioning, shouldRenderAsPopover, visibility, anchorName, width, side, fallbackStrategy])
+
+  function syncNativePosition() {
+    if (!cssAnchorPositioning) return
+    const panel = overlayRef.current
+    const anchor = anchorRef.current
+    const previous = nativePosition.current
+    if (previous && (previous.anchor !== anchor || previous.panel !== panel)) {
+      previous.disconnect()
+      nativePosition.current = null
+    }
+    if (!anchor || !panel || nativePosition.current) return
+    if (shownUnanchored) openingHandledFor.current = panel
+
+    let shared = sharedAnchorNames.get(anchor)
+    const name = anchor.style.getPropertyValue('anchor-name')
+    if (shared && shared.name !== name) {
+      sharedAnchorNames.delete(anchor)
+      shared = undefined
+    }
+    if (!name) {
+      anchor.style.setProperty('anchor-name', anchorName)
+      shared = {name: anchorName, users: 0}
+      sharedAnchorNames.set(anchor, shared)
+    }
+    if (shared) shared.users++
+    panel.style.setProperty('position-anchor', name || anchorName)
+    const fallbacks = getCSSAnchorPositionTryFallbacks(side, fallbackStrategy)
+    if (fallbacks) panel.style.setProperty('position-try-fallbacks', fallbacks)
+
+    let animation: Animation | undefined
+    const frame = requestAnimationFrame(() => {
+      panel.style.removeProperty('--anchored-overlay-top-override')
+      const fallbackWidth = width ? parseInt(widthMap[width]) : parseInt(widthMap.small)
+      const result = getDefaultPosition(anchor, panel, fallbackWidth)
+
+      panel.setAttribute('data-align', result.horizontal)
+      if (result.suggestedSide) {
+        panel.setAttribute('data-side', result.suggestedSide)
+      }
+
+      const offset = result.horizontal === 'left' ? result.leftOffset : result.rightOffset
+      panel.style.setProperty(`--anchored-overlay-anchor-offset-${result.horizontal}`, `${offset || 0}px`)
+
+      // Set y-axis offset to prevent overflow if needed.
+      const settledRect = panel.getBoundingClientRect()
+      const overflowBottom = settledRect.bottom - window.innerHeight
+      if (overflowBottom > 0) {
+        const clampedTop = Math.max(0, settledRect.top - overflowBottom - 8)
+        panel.style.setProperty('--anchored-overlay-top-override', `${clampedTop}px`)
+      } else {
+        panel.style.removeProperty('--anchored-overlay-top-override')
+      }
+
+      if (openingHandledFor.current !== panel && getComputedStyle(panel).visibility === 'visible') {
+        // Repositioning must not replay an opening, even when its motion was skipped.
+        openingHandledFor.current = panel
+        // Measure after all placement writes (including CSS fallback flips), before applying a transform.
+        const anchorSide = getResolvedAnchorSide(anchor.getBoundingClientRect(), panel.getBoundingClientRect())
+        animation = animateOverlay(panel, anchorSide)
+      }
+    })
+
+    nativePosition.current = {
+      anchor,
+      panel,
+      disconnect() {
+        cancelAnimationFrame(frame)
+        animation?.cancel()
+        if (shared && --shared.users === 0 && sharedAnchorNames.get(anchor) === shared) {
+          sharedAnchorNames.delete(anchor)
+          if (anchor.style.getPropertyValue('anchor-name') === shared.name) anchor.style.removeProperty('anchor-name')
+        }
+        panel.style.removeProperty('position-anchor')
+        panel.style.removeProperty('position-try-fallbacks')
+        panel.removeAttribute('data-align')
+        panel.style.removeProperty('--anchored-overlay-top-override')
+      },
+    }
+  }
+
+  useLayoutEffect(syncNativePosition)
+
+  const showXIcon = onClose && variant.narrow === 'fullscreen' && displayCloseButton
+  const XButtonAriaLabelledBy = closeButtonProps['aria-labelledby']
+  const XButtonAriaLabel = closeButtonProps['aria-label']
+
+  const {
+    className: overlayClassName,
+    _PrivateDisablePortal,
+    preventFocusOnOpen: overlayPreventsFocus,
+    ...restOverlayProps
+  } = overlayProps || {}
+
+  // A running trap's own target supersedes the overlay's. Without one, prefer what the Tab key can reach, as the trap
+  // does. A focus zone also marks the item it chose that way.
+  const initialFocusTarget = opening.trapInitialFocusRef ?? overlayProps?.initialFocusRef
+  const initialFocusRef = useMemo<React.RefObject<HTMLElement | null>>(
+    () => ({
+      get current() {
+        return initialFocusTarget?.current ?? (overlayRef.current && getFocusableChild(overlayRef.current)) ?? null
+      },
+    }),
+    [initialFocusTarget],
+  )
+
+  const getAnchors = useCallback(() => [anchorRef.current, ...parentPanel.getAnchors()], [anchorRef, parentPanel])
+  // The panel's ref is attached after the effects of the panels nested in it, and the id doesn't find a panel in a
+  // shadow root.
+  const getPopover = useCallback(
+    () => overlayRef.current ?? (popoverId === undefined ? null : document.getElementById(popoverId)),
+    [popoverId],
+  )
+  const isPopoverShown = useCallback(
+    () => (popoverId === undefined ? parentPanel.isPopoverShown() : !!getPopover()?.matches(':popover-open')),
+    [popoverId, parentPanel, getPopover],
+  )
+  const shownPanels = parentPanel.shownPanels + (ready ? 1 : 0)
+  const panelContext = useMemo(
+    () => ({getAnchors, isPopoverShown, waitingForPosition, shownPanels}),
+    [getAnchors, isPopoverShown, waitingForPosition, shownPanels],
+  )
+
+  return (
+    <>
+      <PassiveEffect effect={syncNativePosition} />
+      {ready ? <PanelFocusZone overlayRef={overlayRef} focusZoneSettings={focusZoneSettings} /> : null}
+      <Overlay
+        returnFocusRef={anchorRef}
+        onClickOutside={onClickOutside}
+        ignoreClickRefs={[anchorRef]}
+        onEscape={onEscape}
+        role="none"
+        visibility={visibility}
+        // A hidden panel can't take focus. With the trap disabled, only a target the overlay names does.
+        preventFocusOnOpen={
+          !ready || (overlayPreventsFocus ?? (opening.trapDisabled && !overlayProps?.initialFocusRef))
+        }
+        height={height}
+        width={width}
+        top={position?.top}
+        left={position?.left}
+        responsiveVariant={variant.narrow === 'fullscreen' ? 'fullscreen' : undefined}
+        anchorSide={shownUnanchored ? undefined : position?.anchorSide}
+        className={clsx(className, overlayClassName, cssAnchorPositioning ? classes.AnchoredOverlay : undefined)}
+        preventOverflow={preventOverflow}
+        data-component="AnchoredOverlay"
+        _PrivateDisablePortal={_PrivateDisablePortal}
+        {...(shouldRenderAsPopover ? {popover: 'manual'} : {})}
+        {...restOverlayProps}
+        initialFocusRef={initialFocusRef}
+        {...(shouldRenderAsPopover ? {id: popoverId} : {})}
+        ref={mergedOverlayRef}
+        data-anchor-position={cssAnchorPositioning}
+        data-side={cssAnchorPositioning ? side : position?.anchorSide}
+      >
+        {shouldRenderAsPopover ? (
+          <ShowPopover getPopover={getPopover} isParentShown={parentPanel.isPopoverShown} />
+        ) : null}
+        {showXIcon ? (
+          <div className={classes.ResponsiveCloseButtonContainer}>
+            <IconButton
+              {...(closeButtonProps as IconButtonProps)}
+              data-component="AnchoredOverlay.CloseButton"
+              type="button"
+              variant="invisible"
+              icon={XIcon}
+              {...(XButtonAriaLabelledBy
+                ? {'aria-labelledby': XButtonAriaLabelledBy, 'aria-label': undefined}
+                : {'aria-label': XButtonAriaLabel ?? 'Close', 'aria-labelledby': undefined})}
+              className={clsx(classes.ResponsiveCloseButton, closeButtonProps.className)}
+              onClick={() => {
+                onClose('close')
+              }}
+            />
+          </div>
+        ) : null}
+
+        <PanelContext.Provider value={panelContext}>{children}</PanelContext.Provider>
+      </Overlay>
+      {ready ? (
+        <PanelFocus
+          overlayRef={overlayRef}
+          getAnchors={getAnchors}
+          shownPanels={shownPanels}
+          initialFocusRef={overlayPreventsFocus ? undefined : overlayProps?.initialFocusRef}
+          focusTrapSettings={focusTrapSettings}
+        />
+      ) : null}
+    </>
+  )
+}
+
+// Rendered before the Overlay, so an anchor attached after the panel positions it before the Overlay and its trap focus it.
+function PassiveEffect({effect}: {effect: () => void}) {
+  useEffect(effect)
+  return null
+}
+
+// CSS can only anchor a popover to an element in a parent popover that entered the top layer first. As the panel's first
+// child, this runs before the effects of panels nested in it.
+function ShowPopover({
+  getPopover,
+  isParentShown,
+}: {
+  getPopover: () => HTMLElement | null
+  isParentShown: () => boolean
+}) {
+  const show = () => {
+    const panel = getPopover()
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (panel?.isConnected && !panel.matches(':popover-open')) panel.showPopover()
+  }
+  useLayoutEffect(() => {
+    if (isParentShown()) show()
+  })
+  // An enclosing host can be attached late, which leaves its panels, and those nested in them, to be shown here.
+  useEffect(show)
+  return null
+}
+
+// Rendered before the Overlay, so the zone sees the Overlay's initial focus and can choose which of its items gets it.
+function PanelFocusZone({
+  overlayRef,
+  focusZoneSettings,
+}: {
+  overlayRef: React.RefObject<HTMLElement | null>
+  focusZoneSettings?: Partial<FocusZoneHookSettings>
+}) {
+  useFocusZone({containerRef: overlayRef, ...focusZoneSettings})
+  return null
+}
+
+// Each panel may be portaled, so the DOM doesn't show which panels enclose it.
+const PanelContext = createContext<{
+  // The anchors of a panel and its parents. A trap encloses the panel through any of them.
+  getAnchors: () => Array<HTMLElement | null>
+  // Whether the closest panel that is a popover is in the top layer.
+  isPopoverShown: () => boolean
+  // Whether the panel is hidden until it has a position, which will move the anchors inside it.
+  waitingForPosition: boolean
+  // How many of a panel and its parents are shown. A parent starts its trap when it is shown.
+  shownPanels: number
+}>({getAnchors: () => [], isPopoverShown: () => true, waitingForPosition: false, shownPanels: 0})
+
+interface PanelFocusProps {
+  overlayRef: React.RefObject<HTMLElement | null>
+  getAnchors: () => Array<HTMLElement | null>
+  shownPanels: number
+  initialFocusRef?: React.RefObject<HTMLElement | null>
+  focusTrapSettings?: Partial<FocusTrapHookSettings>
+}
+
+// Rendered after the Overlay, so the trap's effects follow the Overlay's own focus handling on open and on close.
+function PanelFocus({overlayRef, getAnchors, shownPanels, initialFocusRef, focusTrapSettings}: PanelFocusProps) {
+  const [restart, setRestart] = useState<{focused: HTMLElement | null}>()
+  useFocusTrap(
+    {
+      containerRef: overlayRef,
+      ...focusTrapSettings,
+      initialFocusRef: focusTrapSettings?.initialFocusRef ?? initialFocusRef,
+    },
+    [restart],
+  )
+  // An enclosing trap that mounts in the same commit, such as an open Dialog, starts after this one and suspends it.
+  // So does the trap of a hidden parent that is shown. Start this one again once those effects have run, and leave
+  // focus where it was. A sibling or nested trap that started later stays on top.
+  useEffect(() => {
+    const focused = document.activeElement
+    queueMicrotask(() => {
+      const panel = overlayRef.current
+      const active = document.querySelector('[data-focus-trap="active"]')
+      if (panel?.getAttribute('data-focus-trap') !== 'suspended' || !active) return
+      if (!panel.contains(active) && getAnchors().some(anchor => anchor && active.contains(anchor))) {
+        setRestart({focused: focused instanceof HTMLElement && panel.contains(focused) ? focused : null})
+      }
+    })
+  }, [overlayRef, getAnchors, shownPanels])
+  useEffect(() => restart?.focused?.focus(), [restart])
+  return null
 }
 
 function getResolvedAnchorSide(anchor: DOMRect, overlay: DOMRect): AnchorSide | undefined {
@@ -589,4 +775,9 @@ function getCSSAnchorPositionTryFallbacks(
   return undefined
 }
 
+/**
+ * An `AnchoredOverlay` provides an anchor that will open a floating overlay positioned relative to the anchor.
+ * The overlay can be opened and navigated using keyboard or mouse.
+ */
+export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayProps>> = InternalAnchoredOverlay
 AnchoredOverlay.displayName = 'AnchoredOverlay'

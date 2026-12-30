@@ -5,6 +5,8 @@
 }
 
 .LoadingSkeletonRow {
+  width: 100%;
+
   --loading-skeleton-width: 80%;
 
   &:nth-of-type(5n + 2) {
@@ -33,8 +35,21 @@
 }
 
 .LoadingSkeletonContainer {
-  padding: var(--base-size-8);
-  display: flex;
+  position: relative;
   flex-grow: 1;
-  flex-direction: column;
+  overflow: hidden;
+
+  /* Sizes a container that has no height of its own. Falls back to the height of three rows. */
+  &::before {
+    display: block;
+    height: var(--skeleton-height, calc(3 * 16px + 4 * var(--base-size-8)));
+    content: '';
+  }
+}
+
+/* Out of flow, so the rows never size the container. Rows that don't fit wrap into a second column, which is clipped. */
+.LoadingSkeletonRows {
+  position: absolute;
+  inset: var(--base-size-8);
+  overflow: hidden;
 }

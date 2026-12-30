@@ -1079,6 +1079,9 @@ describe('ActionMenu', () => {
       // overlay should still reference it via position-anchor.
       expect(newAnchor.element().style.getPropertyValue('anchor-name')).toBe(initialAnchorName)
       expect(overlay.style.getPropertyValue('position-anchor')).toBe(initialPositionAnchor)
+
+      await userEvent.keyboard('{Escape}')
+      await expect.element(newAnchor).toHaveFocus()
     })
   })
 
