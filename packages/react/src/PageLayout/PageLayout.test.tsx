@@ -1,4 +1,5 @@
 import {describe, it, expect, vi} from 'vitest'
+import {useState} from 'react'
 import {page, userEvent} from 'vitest/browser'
 import {act, render} from '@testing-library/react'
 import 'react-intersection-observer/test-utils'
@@ -169,6 +170,97 @@ describe('PageLayout', async () => {
     expect(page.getByRole('banner').element()).toHaveAccessibleName('header')
     expect(page.getByRole('main').element()).toHaveAccessibleName('content')
     expect(page.getByRole('contentinfo').element()).toHaveAccessibleName('footer')
+  })
+
+  describe.each([
+    ['Pane', PageLayout.Pane],
+    ['Sidebar', PageLayout.Sidebar],
+  ] as const)('%s resize callbacks', (_name, Component) => {
+    it.each([undefined, 350])(
+      'only saves changed gestures and saves a double-click reset once (width %s)',
+      async width => {
+        const onResizeEnd = vi.fn()
+        function Example() {
+          const [currentWidth, setCurrentWidth] = useState(width)
+          return (
+            <PageLayout>
+              <Component
+                resizable
+                currentWidth={currentWidth}
+                onResizeEnd={value => {
+                  onResizeEnd(value)
+                  setCurrentWidth(value)
+                }}
+              >
+                Resizable content
+              </Component>
+              <PageLayout.Content>Content</PageLayout.Content>
+            </PageLayout>
+          )
+        }
+        render(<Example />)
+
+        const handle = page.getByRole('slider')
+        await userEvent.click(handle)
+        expect(onResizeEnd).not.toHaveBeenCalled()
+
+        await userEvent.dblClick(handle)
+        expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(296)
+        onResizeEnd.mockClear()
+
+        act(() => handle.element().focus())
+        await userEvent.keyboard('{ArrowRight}')
+        expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(299)
+        onResizeEnd.mockClear()
+
+        await userEvent.dblClick(handle)
+        expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(296)
+      },
+    )
+
+    it('saves a pointer resize and ignores gestures that end at the same width', async () => {
+      const onResizeEnd = vi.fn()
+      render(
+        <PageLayout>
+          <Component
+            resizable
+            position="start"
+            width={{min: '296px', default: '296px', max: '600px'}}
+            currentWidth={undefined}
+            onResizeEnd={onResizeEnd}
+          >
+            Resizable content
+          </Component>
+          <PageLayout.Content>Content</PageLayout.Content>
+        </PageLayout>,
+      )
+
+      const handle = page.getByRole('slider').element()
+      act(() => handle.focus())
+      await userEvent.keyboard('{ArrowLeft}')
+      expect(onResizeEnd).not.toHaveBeenCalled()
+
+      const movePointer = async (clientX: number) => {
+        await act(async () => {
+          handle.dispatchEvent(new PointerEvent('pointermove', {bubbles: true, clientX, pointerId: 1}))
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+        })
+      }
+
+      act(() => handle.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 300, pointerId: 1})))
+      await movePointer(320)
+      const resizedWidth = Number(handle.getAttribute('aria-valuenow'))
+      expect(resizedWidth).toBeGreaterThan(296)
+      act(() => handle.dispatchEvent(new PointerEvent('lostpointercapture', {bubbles: true, pointerId: 1})))
+      expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(resizedWidth)
+      onResizeEnd.mockClear()
+
+      act(() => handle.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 300, pointerId: 1})))
+      await movePointer(320)
+      await movePointer(300)
+      act(() => handle.dispatchEvent(new PointerEvent('lostpointercapture', {bubbles: true, pointerId: 1})))
+      expect(onResizeEnd).not.toHaveBeenCalled()
+    })
   })
 
   describe('PageLayout.Pane', () => {

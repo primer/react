@@ -232,7 +232,7 @@ type SidebarDividerProps = {
   dragMaxWidthRef: React.MutableRefObject<number>
   getMaxPaneWidth: () => number
   getDefaultWidth: () => number
-  saveWidth: (width: number) => void
+  saveWidth: (width: number, onlyIfChanged?: boolean) => void
 }
 
 const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
@@ -310,7 +310,7 @@ const SidebarDivider = memo<SidebarDividerProps>(function SidebarDivider({
             }
           }}
           onDragEnd={() => {
-            saveWidth(currentWidthRef.current!)
+            saveWidth(currentWidthRef.current!, true)
           }}
           onDoubleClick={() => {
             const resetWidth = getDefaultWidth()
@@ -643,7 +643,7 @@ export type PageLayoutPaneProps = PageLayoutPaneBaseProps &
   (
     | {
         /**
-         * Callback fired when a resize operation ends (drag release or keyboard key up).
+         * Callback fired when a resize changes the width or the divider is double-clicked to reset it.
          * When provided, this callback is used instead of localStorage persistence. Requires `currentWidth`.
          */
         onResizeEnd: (width: number) => void
@@ -881,7 +881,7 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
               }}
               onDragEnd={() => {
                 // Sync React state so parent re-renders use the correct width
-                saveWidth(currentWidthRef.current!)
+                saveWidth(currentWidthRef.current!, true)
               }}
               onDoubleClick={() => {
                 const resetWidth = getDefaultWidth()
@@ -1002,7 +1002,7 @@ export type PageLayoutSidebarProps = PageLayoutSidebarBaseProps &
   (
     | {
         /**
-         * Callback fired when a resize operation ends (drag release or keyboard key up).
+         * Callback fired when a resize changes the width or the divider is double-clicked to reset it.
          * When provided, this callback is used instead of localStorage persistence. Requires `currentWidth`.
          */
         onResizeEnd: (width: number) => void
