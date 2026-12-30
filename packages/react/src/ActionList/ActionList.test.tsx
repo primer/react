@@ -14,6 +14,81 @@ describe('ActionList', () => {
   implementsClassName(ActionList.TrailingVisual, classes.TrailingVisual)
   implementsClassName(ActionList.TrailingAction, classes.TrailingAction)
   implementsClassName(ActionList.Divider, classes.Divider)
+
+  it.each([
+    ['single', 'menuitemradio'],
+    ['multiple', 'menuitemcheckbox'],
+  ] as const)('defaults %s menu items to unchecked', async (selectionVariant, role) => {
+    const renderList = (selected?: boolean) => (
+      <ActionListContainerContext.Provider value={{container: 'ActionMenu'}}>
+        <ActionList selectionVariant={selectionVariant} aria-label="Options">
+          <ActionList.Item selected={selected}>Show whitespace</ActionList.Item>
+        </ActionList>
+      </ActionListContainerContext.Provider>
+    )
+    const {rerender} = HTMLRender(renderList())
+    const item = page.getByRole(role, {name: 'Show whitespace', exact: true})
+
+    await expect.element(item).toHaveAttribute('aria-checked', 'false')
+    rerender(renderList(true))
+    await expect.element(item).toHaveAttribute('aria-checked', 'true')
+    rerender(renderList(false))
+    await expect.element(item).toHaveAttribute('aria-checked', 'false')
+    rerender(renderList())
+    await expect.element(item).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('defaults listbox options to unselected', async () => {
+    HTMLRender(
+      <ActionList role="listbox" selectionVariant="single" aria-label="Options">
+        <ActionList.Item>Unselected</ActionList.Item>
+        <ActionList.Item selected>Selected</ActionList.Item>
+      </ActionList>,
+    )
+
+    await expect
+      .element(page.getByRole('option', {name: 'Unselected', exact: true}))
+      .toHaveAttribute('aria-selected', 'false')
+    await expect
+      .element(page.getByRole('option', {name: 'Selected', exact: true}))
+      .toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('does not add selection attributes to ordinary menu items', async () => {
+    HTMLRender(
+      <ActionListContainerContext.Provider value={{container: 'ActionMenu'}}>
+        <ActionList aria-label="Options">
+          <ActionList.Item>Settings</ActionList.Item>
+        </ActionList>
+      </ActionListContainerContext.Provider>,
+    )
+
+    const item = page.getByRole('menuitem', {name: 'Settings', exact: true})
+    await expect.element(item).not.toHaveAttribute('aria-checked')
+    await expect.element(item).not.toHaveAttribute('aria-selected')
+  })
+
+  it('keeps radio visuals controlled when selection is initially omitted', async () => {
+    const renderList = (selected?: boolean) => (
+      <ActionList selectionVariant="radio" aria-label="Options">
+        <ActionList.Item selected={selected}>Option</ActionList.Item>
+      </ActionList>
+    )
+    const {rerender} = HTMLRender(renderList())
+    const radio = page.getByRole('radio', {includeHidden: true})
+    await expect.element(radio).not.toBeChecked()
+    const spy = vi.spyOn(console, 'error')
+    try {
+      rerender(renderList(true))
+      await expect.element(radio).toBeChecked()
+      rerender(renderList())
+      await expect.element(radio).not.toBeChecked()
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('should warn when selected is provided without a selectionVariant on parent', async () => {
     // we expect console.warn to be called, so we spy on that in the test
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => vi.fn())
