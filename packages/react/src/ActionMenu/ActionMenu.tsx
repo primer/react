@@ -91,12 +91,8 @@ const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
 
   const [combinedOpenState, setCombinedOpenState] = useProvidedStateOrCreate(open, onOpenChange, false)
   const onOpen = React.useCallback(() => setCombinedOpenState(true), [setCombinedOpenState])
-  const isNarrow = useResponsiveValue({narrow: true}, false)
   const onClose: MenuCloseHandler = React.useCallback(
     gesture => {
-      if (isNarrow && open && gesture === 'tab') {
-        return
-      }
       setCombinedOpenState(false)
       // Close the parent stack when an item is selected or the user tabs out of the menu entirely
       switch (gesture) {
@@ -105,7 +101,7 @@ const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
           parentMenuContext.onClose?.(gesture)
       }
     },
-    [setCombinedOpenState, parentMenuContext, open, isNarrow],
+    [setCombinedOpenState, parentMenuContext],
   )
 
   const menuButtonChild = React.Children.toArray(children).find(

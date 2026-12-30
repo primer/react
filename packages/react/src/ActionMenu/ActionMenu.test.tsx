@@ -543,6 +543,83 @@ describe('ActionMenu', () => {
     await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
   })
 
+  it.each(['Tab', 'Shift+Tab'])('closes a controlled anchored menu on narrow screens with %s', async key => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(375, 800)
+    try {
+      const onOpenChange = vi.fn()
+      function ControlledMenu() {
+        const [open, setOpen] = useState(false)
+        return (
+          <>
+            <ActionMenu
+              open={open}
+              onOpenChange={value => {
+                onOpenChange(value)
+                setOpen(value)
+              }}
+            >
+              <ActionMenu.Button>Edit</ActionMenu.Button>
+              <ActionMenu.Overlay>
+                <ActionList>
+                  <ActionList.Item>Cut</ActionList.Item>
+                  <ActionList.Item>Copy</ActionList.Item>
+                </ActionList>
+              </ActionMenu.Overlay>
+            </ActionMenu>
+            <Button>Next</Button>
+          </>
+        )
+      }
+
+      HTMLRender(<ControlledMenu />)
+      await userEvent.click(page.getByRole('button', {name: 'Edit', exact: true}))
+      await expect.element(page.getByRole('menuitem', {name: 'Cut', exact: true})).toHaveFocus()
+      await userEvent.keyboard(key === 'Tab' ? '{Tab}' : '{Shift>}{Tab}{/Shift}')
+
+      expect(onOpenChange).toHaveBeenLastCalledWith(false)
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+      if (key === 'Tab') {
+        await expect.element(page.getByRole('button', {name: 'Next', exact: true})).toHaveFocus()
+      }
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
+  it.each(['Tab', 'Shift+Tab'])('keeps a fullscreen menu open on narrow screens with %s', async key => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(375, 800)
+    try {
+      const onOpenChange = vi.fn()
+      HTMLRender(
+        <ActionMenu open onOpenChange={onOpenChange}>
+          <ActionMenu.Button>Edit</ActionMenu.Button>
+          <ActionMenu.Overlay variant={{narrow: 'fullscreen', regular: 'anchored'}}>
+            <ActionList>
+              <ActionList.Item>Cut</ActionList.Item>
+              <ActionList.Item>Copy</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>,
+      )
+      await expect.element(page.getByRole('menuitem', {name: 'Cut', exact: true})).toHaveFocus()
+      await userEvent.keyboard(key === 'Tab' ? '{Tab}' : '{Shift>}{Tab}{/Shift}')
+
+      expect(onOpenChange).not.toHaveBeenCalled()
+      await expect.element(page.getByRole('menu')).toBeInTheDocument()
+      expect(
+        page
+          .getByRole('menu')
+          .element()
+          .closest('[data-component="ActionMenu.Overlay"]')
+          ?.contains(document.activeElement),
+      ).toBe(true)
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
   it('should wrap focus when ArrowDown is pressed on the last element', async () => {
     HTMLRender(<Example />)
     const button = page.getByRole('button')
