@@ -646,3 +646,81 @@ it('focuses the auto-focus footer button', async () => {
   )
   await expect.element(page.getByRole('button', {name: 'Footer button', exact: true})).toHaveFocus()
 })
+
+describe('Footer button refs', () => {
+  it('sets the ref of a footer button', () => {
+    const ref = React.createRef<HTMLButtonElement>()
+    render(<Dialog onClose={() => {}} footerButtons={[{content: 'Cancel'}, {content: 'Save', ref}]} />)
+
+    expect(ref.current).toBe(page.getByRole('button', {name: 'Save', exact: true}).element())
+  })
+
+  it('sets the ref of a button in Dialog.Buttons', () => {
+    const ref = React.createRef<HTMLButtonElement>()
+    render(
+      <Dialog onClose={() => {}}>
+        <Dialog.Footer>
+          <Dialog.Buttons
+            buttons={[
+              {content: 'Cancel', autoFocus: true},
+              {content: 'Save', ref},
+            ]}
+          />
+        </Dialog.Footer>
+      </Dialog>,
+    )
+
+    expect(ref.current).toBe(page.getByRole('button', {name: 'Save', exact: true}).element())
+  })
+
+  it('sets the ref of a footer button with `autoFocus` and focuses the button', async () => {
+    const ref = React.createRef<HTMLButtonElement>()
+    const {rerender} = render(
+      <Dialog onClose={() => {}} footerButtons={[{content: 'Cancel'}, {content: 'Save', autoFocus: true, ref}]} />,
+    )
+    const save = page.getByRole('button', {name: 'Save', exact: true})
+
+    await expect.element(save).toHaveFocus()
+    expect(ref.current).toBe(save.element())
+
+    rerender(
+      <Dialog onClose={() => {}} footerButtons={[{content: 'Cancel'}, {content: 'Save', autoFocus: true, ref}]} />,
+    )
+    expect(ref.current).toBe(save.element())
+  })
+
+  it('does not change the objects in `footerButtons`', () => {
+    const ref = React.createRef<HTMLButtonElement>()
+    const footerButtons = [
+      {content: 'Cancel', autoFocus: true},
+      {content: 'Save', autoFocus: true, ref},
+    ]
+    render(<Dialog onClose={() => {}} footerButtons={footerButtons} />)
+
+    expect(footerButtons).toEqual([
+      {content: 'Cancel', autoFocus: true},
+      {content: 'Save', autoFocus: true, ref},
+    ])
+    expect(footerButtons[1].ref).toBe(ref)
+  })
+
+  it('focuses the `autoFocus` button of a custom footer that uses the ref it is given', async () => {
+    render(
+      <Dialog
+        onClose={() => {}}
+        footerButtons={[{content: 'Cancel'}, {content: 'Save', autoFocus: true}]}
+        renderFooter={({footerButtons}) => (
+          <Dialog.Footer>
+            {footerButtons?.map(({content, ref}, index) => (
+              <Button key={index} ref={ref as React.RefObject<HTMLButtonElement>}>
+                {content}
+              </Button>
+            ))}
+          </Dialog.Footer>
+        )}
+      />,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Save', exact: true})).toHaveFocus()
+  })
+})
