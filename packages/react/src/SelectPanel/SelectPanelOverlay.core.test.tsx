@@ -1,10 +1,60 @@
 import React from 'react'
-import {render} from '@testing-library/react'
+import {act, fireEvent, render} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName} from '../utils/testing'
 import {SelectPanel} from './SelectPanel'
+
+function ExternallyOpenedPanel({
+  returnBehavior = 'default',
+  mountOnOpen = false,
+}: {
+  returnBehavior?: 'default' | 'explicit' | 'removed' | 'navigate' | 'prevent'
+  mountOnOpen?: boolean
+}) {
+  const [open, setOpen] = React.useState(false)
+  const [showOpener, setShowOpener] = React.useState(true)
+  const destinationRef = React.useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      {showOpener && (
+        <button type="button" onClick={() => setOpen(true)}>
+          External opener
+        </button>
+      )}
+      <button type="button" ref={destinationRef}>
+        Destination
+      </button>
+      {(!mountOnOpen || open) && (
+        <SelectPanel.Root open={open} onOpenChange={setOpen}>
+          <SelectPanel.Overlay
+            variant={{regular: 'modal'}}
+            overlayProps={{
+              'aria-label': 'External picker',
+              ...(returnBehavior === 'explicit' ? {returnFocusRef: destinationRef} : {}),
+              preventFocusOnClose: returnBehavior === 'prevent',
+            }}
+          >
+            <SelectPanel.SearchInput aria-label="Filter external picker" />
+            <SelectPanel.List aria-label="Options">
+              <SelectPanel.Item value="one">One</SelectPanel.Item>
+            </SelectPanel.List>
+            <button
+              type="button"
+              onClick={() => {
+                if (returnBehavior === 'removed') setShowOpener(false)
+                setOpen(false)
+              }}
+            >
+              Save
+            </button>
+          </SelectPanel.Overlay>
+        </SelectPanel.Root>
+      )}
+    </>
+  )
+}
 
 describe('ordinary SelectPanel overlay', () => {
   implementsClassName(({className}) => (
@@ -220,6 +270,111 @@ describe('ordinary SelectPanel overlay', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false, 'close')
     await expect.element(page.getByRole('dialog', {name: 'Controlled options', exact: true})).toBeVisible()
   })
+
+  it.each(['Escape', 'Save'] as const)('returns focus to an external opener after %s', async close => {
+    await page.viewport(1200, 800)
+    render(<ExternallyOpenedPanel />)
+    const opener = page.getByRole('button', {name: 'External opener', exact: true})
+    const dialog = page.getByRole('dialog', {name: 'External picker', exact: true})
+    for (let index = 0; index < 2; index++) {
+      act(() => opener.element().focus())
+      await userEvent.keyboard('{Enter}')
+      await expect.element(page.getByRole('combobox', {name: 'Filter external picker', exact: true})).toHaveFocus()
+      if (close === 'Escape') await userEvent.keyboard('{Escape}')
+      else await userEvent.click(page.getByRole('button', {name: 'Save', exact: true}))
+      await expect.element(dialog).not.toBeInTheDocument()
+      await expect.element(opener).toHaveFocus()
+    }
+  })
+
+  it('returns focus after conditionally mounting an open panel in StrictMode', async () => {
+    await page.viewport(1200, 800)
+    render(
+      <React.StrictMode>
+        <ExternallyOpenedPanel mountOnOpen />
+      </React.StrictMode>,
+    )
+    const opener = page.getByRole('button', {name: 'External opener', exact: true})
+    for (const close of ['Escape', 'Save']) {
+      act(() => opener.element().focus())
+      await userEvent.keyboard('{Enter}')
+      await expect.element(page.getByRole('combobox', {name: 'Filter external picker', exact: true})).toHaveFocus()
+      if (close === 'Escape') await userEvent.keyboard('{Escape}')
+      else await userEvent.click(page.getByRole('button', {name: 'Save', exact: true}))
+      await expect.element(page.getByRole('dialog', {name: 'External picker', exact: true})).not.toBeInTheDocument()
+      await expect.element(opener).toHaveFocus()
+    }
+  })
+
+  it.each(['explicit', 'removed', 'navigate', 'prevent'] as const)(
+    'respects %s return-focus behavior without a trigger',
+    async returnBehavior => {
+      await page.viewport(1200, 800)
+      render(<ExternallyOpenedPanel returnBehavior={returnBehavior} />)
+      const opener = page.getByRole('button', {name: 'External opener', exact: true}).element()
+      act(() => opener.focus())
+      await userEvent.keyboard('{Enter}')
+      const save = page.getByRole('button', {name: 'Save', exact: true})
+      if (returnBehavior === 'navigate') {
+        fireEvent.click(save.element())
+        // The application moves focus after closing, before the queued fallback runs.
+        act(() => page.getByRole('button', {name: 'Destination', exact: true}).element().focus())
+      } else {
+        await userEvent.click(save)
+      }
+      await expect.element(page.getByRole('dialog', {name: 'External picker', exact: true})).not.toBeInTheDocument()
+      if (returnBehavior === 'explicit' || returnBehavior === 'navigate') {
+        await expect.element(page.getByRole('button', {name: 'Destination', exact: true})).toHaveFocus()
+      } else {
+        expect(opener).not.toHaveFocus()
+        if (returnBehavior === 'removed') expect(opener).not.toBeInTheDocument()
+      }
+    },
+  )
+
+  it.each(['search', 'overlay', 'trap'] as const)(
+    'focuses the %s input and contains Tab when mounted already open',
+    async inputType => {
+      await page.viewport(1200, 800)
+      const initialFocusRef = React.createRef<HTMLInputElement>()
+      render(
+        <>
+          <button type="button">Before picker</button>
+          <SelectPanel.Root defaultOpen>
+            <SelectPanel.Overlay
+              variant={{regular: 'modal'}}
+              overlayProps={{
+                'aria-label': 'Initially open picker',
+                ...(inputType === 'overlay' ? {initialFocusRef} : {}),
+              }}
+              focusTrapSettings={inputType === 'trap' ? {initialFocusRef} : undefined}
+            >
+              <SelectPanel.CloseButton />
+              {inputType === 'search' ? (
+                <SelectPanel.SearchInput aria-label="Initial input" />
+              ) : (
+                <input aria-label="Initial input" ref={initialFocusRef} />
+              )}
+              <button type="button">Last control</button>
+            </SelectPanel.Overlay>
+          </SelectPanel.Root>
+          <button type="button">After picker</button>
+        </>,
+      )
+      await expect
+        .element(page.getByRole(inputType === 'search' ? 'combobox' : 'textbox', {name: 'Initial input', exact: true}))
+        .toHaveFocus()
+      const dialog = page.getByRole('dialog', {name: 'Initially open picker', exact: true})
+      for (let index = 0; index < 5; index++) {
+        await userEvent.tab()
+        expect(dialog.element().contains(document.activeElement)).toBe(true)
+      }
+      for (let index = 0; index < 5; index++) {
+        await userEvent.tab({shift: true})
+        expect(dialog.element().contains(document.activeElement)).toBe(true)
+      }
+    },
+  )
 
   it('warns for an unnamed open panel, including an empty aria-label', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

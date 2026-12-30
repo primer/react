@@ -81,6 +81,37 @@ const AnchoredOverlayTestComponent = ({
   return content
 }
 
+it('contains keyboard focus when mounted open with CSS anchor positioning', async () => {
+  await page.viewport(1200, 800)
+  render(
+    <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+      <BaseStyles>
+        <button type="button">Outside overlay</button>
+        <AnchoredOverlay
+          open
+          renderAnchor={props => (
+            <button type="button" {...props}>
+              Anchor
+            </button>
+          )}
+          overlayProps={{role: 'dialog', 'aria-label': 'Initially open overlay'}}
+          focusZoneSettings={{disabled: true}}
+        >
+          <button type="button">First control</button>
+          <button type="button">Last control</button>
+        </AnchoredOverlay>
+      </BaseStyles>
+    </FeatureFlags>,
+  )
+  const dialog = page.getByRole('dialog', {name: 'Initially open overlay', exact: true})
+  await expect.element(dialog).toHaveAttribute('data-anchor-position', 'true')
+  await expect.element(page.getByRole('button', {name: 'First control', exact: true})).toHaveFocus()
+  await userEvent.tab({shift: true})
+  await expect.element(page.getByRole('button', {name: 'Last control', exact: true})).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(page.getByRole('button', {name: 'First control', exact: true})).toHaveFocus()
+})
+
 describe('AnchoredOverlay opening motion', () => {
   let viewport: {width: number; height: number}
 

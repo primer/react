@@ -10,6 +10,7 @@ import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {ParentPanelContext, SelectPanelDialogContext, useSelectPanelContext} from './SelectPanelContext'
 import classes from './SelectPanelOverlay.module.css'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 import {warning} from '../utils/warning'
 
 export interface SelectPanelOverlayProps
@@ -60,11 +61,13 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
   const parent = React.useContext(ParentPanelContext)
   const anchorRef = suppliedAnchorRef ?? state.anchorRef
   const overlayRef = React.useRef<HTMLDivElement>(null)
+  const openerRef = React.useRef<HTMLElement | null>(null)
   const ref = useMergedRefs(overlayRef, overlayProps?.ref ?? null)
   const panelId = overlayProps?.id ?? `${state.id}-panel`
   const {setPanelId, dismiss, requestOpenChange} = state
   const parentInputRef = parent?.inputRef
   const parentAnchorRef = parent?.anchorRef
+  const initialFocusRef = overlayProps?.initialFocusRef ?? focusTrapSettings?.initialFocusRef ?? state.inputRef
   const responsiveVariant = {
     regular: variant?.regular ?? 'anchored',
     narrow: variant?.narrow ?? 'fullscreen',
@@ -89,6 +92,35 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
       setPanelId(panelId)
     }
   }, [panelId, state.panelId, setPanelId])
+
+  const restoreOpenerFocus = useEffectCallback((opener: HTMLElement) => {
+    if (
+      !overlayProps?.preventFocusOnClose &&
+      !overlayRef.current?.isConnected &&
+      opener.isConnected &&
+      opener.ownerDocument.activeElement === opener.ownerDocument.body
+    ) {
+      opener.focus()
+    }
+  })
+
+  useLayoutEffect(() => {
+    if (!state.open) {
+      openerRef.current = null
+      return
+    }
+    const focused = overlayRef.current?.ownerDocument.activeElement
+    if (!openerRef.current && focused instanceof HTMLElement && !overlayRef.current?.contains(focused)) {
+      openerRef.current = focused
+    }
+    // Keep the original opener when StrictMode replays the portal and its focus effects.
+    const opener = openerRef.current
+    if (!opener) return
+    return () => {
+      // Let explicit return targets and enclosing traps restore focus before using the opener fallback.
+      queueMicrotask(() => restoreOpenerFocus(opener))
+    }
+  }, [state.open, restoreOpenerFocus])
 
   React.useEffect(() => {
     if (!state.open || !parentInputRef || !parentAnchorRef) return
@@ -172,7 +204,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
     },
     focusZoneSettings: {disabled: true},
     focusTrapSettings: {
-      initialFocusRef: state.inputRef,
+      initialFocusRef,
       ...(positionedByViewport ? {disabled: !state.open} : {}),
       ...focusTrapSettings,
     },
@@ -181,7 +213,7 @@ export const SelectPanelOverlay: React.FC<SelectPanelOverlayProps> = ({
       'aria-modal': true,
       'aria-labelledby': overlayProps?.['aria-label'] ? undefined : state.labelledBy,
       'aria-describedby': state.describedBy,
-      initialFocusRef: state.inputRef,
+      initialFocusRef,
       ...(positionedByViewport ? {visibility: 'visible', anchorSide: undefined} : {}),
       ...overlayProps,
       id: panelId,

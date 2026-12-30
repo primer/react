@@ -6,7 +6,7 @@ import type {FocusTrapHookSettings} from '../hooks/useFocusTrap'
 import {useFocusTrap} from '../hooks/useFocusTrap'
 import type {FocusZoneHookSettings} from '../hooks/useFocusZone'
 import {useFocusZone} from '../hooks/useFocusZone'
-import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate, useRenderForcingRef} from '../hooks'
+import {useAnchoredPosition, useMergedRefs, useProvidedRefOrCreate} from '../hooks'
 import {useId} from '../hooks/useId'
 import type {AnchorPosition, AnchorSide, PositionSettings} from '@primer/behaviors'
 import {type ResponsiveValue} from '../hooks/useResponsiveValue'
@@ -216,11 +216,11 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   if (anchorRef.current !== anchorElement) {
     setAnchorElement(anchorRef.current)
   }
-  const [overlayRef, updateOverlayRef] = useRenderForcingRef<HTMLDivElement>()
+  const overlayRef = useRef<HTMLDivElement>(null)
   const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null)
   const openingHandledFor = useRef<HTMLElement | null>(null)
   const visibility = overlayProps?.visibility ?? 'visible'
-  const mergedOverlayRef = useMergedRefs(updateOverlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
+  const mergedOverlayRef = useMergedRefs(overlayRef, useMergedRefs(overlayProps?.ref, setOverlayElement))
   const anchorId = useId(externalAnchorId)
 
   const onClickOutside = useCallback(() => onClose?.('click-outside'), [onClose])
@@ -284,14 +284,6 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
 
     [overlayElement],
   )
-
-  useEffect(() => {
-    // ensure overlay ref gets cleared when closed, so position can reset between closing/re-opening
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (!open && overlayRef.current) {
-      updateOverlayRef(null)
-    }
-  }, [open, overlayRef, updateOverlayRef])
 
   useFocusZone({
     containerRef: overlayRef,
