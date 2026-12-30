@@ -272,6 +272,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
                 (debounced) by AriaStatus via a shared live region, so it never
                 triggers an extra React commit while typing. */}
             <AriaStatus
+              as="span"
               announceOnShow={false}
               delayMs={SCREEN_READER_DELAY}
               className={visuallyHiddenClasses.InternalVisuallyHidden}

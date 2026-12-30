@@ -3,6 +3,8 @@ import {page, userEvent} from 'vitest/browser'
 import {render, act} from '@testing-library/react'
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import React, {createRef} from 'react'
+import {hydrateRoot, type Root} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
 import TextInput from '../TextInput'
 import {implementsClassName} from '../utils/testing'
 import {SCREEN_READER_DELAY} from '../utils/character-counter'
@@ -21,6 +23,46 @@ describe('TextInput', () => {
     render(<TextInput name="zipcode" />)
     await expect.element(page.getByRole('textbox')).toHaveAttribute('type', 'text')
     await expect.element(page.getByRole('textbox')).toHaveAttribute('name', 'zipcode')
+  })
+
+  it.each([
+    {loading: true},
+    {loading: false},
+    {loading: true, leadingVisual: 'Search', trailingVisual: 'Results'},
+    {characterLimit: 20},
+    {loading: true, characterLimit: 20},
+  ])('hydrates inside a paragraph with props %o', async props => {
+    const element = (
+      <p>
+        Before <TextInput aria-label="Search" {...props} /> after
+      </p>
+    )
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(element)
+    document.body.appendChild(container)
+    const onRecoverableError = vi.fn()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let root: Root | undefined
+
+    try {
+      const paragraph = container.querySelector('p')
+      const input = paragraph?.querySelector('input')
+      expect(input).not.toBeNull()
+      expect(paragraph).toHaveTextContent('after')
+      expect(container.querySelectorAll('p')).toHaveLength(1)
+
+      await act(async () => {
+        root = hydrateRoot(container, element, {onRecoverableError})
+      })
+
+      expect(onRecoverableError).not.toHaveBeenCalled()
+      expect(consoleError).not.toHaveBeenCalled()
+      expect(paragraph?.querySelector('input')).toBe(input)
+    } finally {
+      await act(async () => root?.unmount())
+      consoleError.mockRestore()
+      container.remove()
+    }
   })
 
   it('renders small', async () => {
