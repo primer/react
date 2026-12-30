@@ -5,6 +5,7 @@ export const useMenuInitialFocus = (
   open: boolean,
   containerRef?: React.RefObject<HTMLElement | null>,
   anchorRef?: React.RefObject<HTMLElement | null>,
+  focusFirstOnClick = false,
 ) => {
   /**
    * We need to pick the first element to focus based on how the menu was opened,
@@ -12,6 +13,11 @@ export const useMenuInitialFocus = (
    * This is why we use set openingKey in state and have 2 effects
    */
   const [openingGesture, setOpeningGesture] = React.useState<string | undefined>(undefined)
+  const focusFirstOnClickRef = React.useRef(focusFirstOnClick)
+
+  React.useEffect(() => {
+    focusFirstOnClickRef.current = focusFirstOnClick
+  }, [focusFirstOnClick])
 
   React.useEffect(
     function inferOpeningKey() {
@@ -40,7 +46,7 @@ export const useMenuInitialFocus = (
 
   /**
    * Pick the first element to focus based on the key used to open the Menu
-   * Click: anchor
+   * Click: anchor, or first element when focusFirstOnClick is true
    * ArrowDown | Space | Enter: first element
    * ArrowUp: last element
    */
@@ -51,7 +57,7 @@ export const useMenuInitialFocus = (
 
       const iterable = iterateFocusableElements(containerRef.current)
 
-      if (openingGesture === 'mouse-click') {
+      if (openingGesture === 'mouse-click' && !focusFirstOnClickRef.current) {
         if (anchorRef?.current) anchorRef.current.focus()
         else throw new Error('For focus management, please attach anchorRef')
       } else if (openingGesture && ['ArrowDown', 'Space', 'Enter'].includes(openingGesture)) {

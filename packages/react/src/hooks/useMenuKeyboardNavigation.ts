@@ -17,8 +17,9 @@ export const useMenuKeyboardNavigation = (
   containerRef?: React.RefObject<HTMLElement | null>,
   anchorRef?: React.RefObject<HTMLElement | null>,
   isSubmenu: boolean = false,
+  focusFirstOnClick = false,
 ) => {
-  useMenuInitialFocus(open, containerRef, anchorRef)
+  useMenuInitialFocus(open, containerRef, anchorRef, focusFirstOnClick)
   useMnemonics(open, containerRef)
   useCloseMenuOnTab(open, onClose, containerRef, anchorRef)
   useMoveFocusToMenuItem(open, containerRef, anchorRef)

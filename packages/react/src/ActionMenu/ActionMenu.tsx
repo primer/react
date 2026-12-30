@@ -340,7 +340,14 @@ const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
   if (!open && anchorLabelReady) {
     setAnchorLabelReady(false)
   }
-  useMenuKeyboardNavigation(open && anchorLabelReady, handleClose, containerRef, anchorRef, isSubmenu)
+  useMenuKeyboardNavigation(
+    open && anchorLabelReady,
+    handleClose,
+    containerRef,
+    anchorRef,
+    isSubmenu,
+    isNarrowFullscreen,
+  )
 
   const responsiveVariant = useResponsiveValue(variant, {regular: 'anchored', narrow: 'anchored'})
 
