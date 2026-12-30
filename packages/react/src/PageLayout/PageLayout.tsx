@@ -10,7 +10,7 @@ import {warning} from '../utils/warning'
 import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes'
 
 import classes from './PageLayout.module.css'
-import type {FCWithSlotMarker, WithSlotMarker} from '../utils/types'
+import type {WithSlotMarker} from '../utils/types'
 import {
   usePaneWidth,
   updateAriaValues,
@@ -80,18 +80,20 @@ export type PageLayoutProps = {
   'data-component'?: string
 }
 
-// TODO: refs
-const Root: React.FC<React.PropsWithChildren<PageLayoutProps>> = ({
-  containerWidth = 'xlarge',
-  padding = 'normal',
-  rowGap = 'normal',
-  columnGap = 'normal',
-  children,
-  className,
-  style,
-  _slotsConfig: slotsConfig,
-  'data-component': dataComponent = 'PageLayout',
-}) => {
+const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayoutProps>>(function PageLayout(
+  {
+    containerWidth = 'xlarge',
+    padding = 'normal',
+    rowGap = 'normal',
+    columnGap = 'normal',
+    children,
+    className,
+    style,
+    _slotsConfig: slotsConfig,
+    'data-component': dataComponent = 'PageLayout',
+  },
+  forwardedRef,
+) {
   const paneRef = useRef<HTMLDivElement>(null)
   const contentWrapperRef = useRef<HTMLDivElement>(null)
   const sidebarRef = useRef<HTMLDivElement>(null)
@@ -114,6 +116,7 @@ const Root: React.FC<React.PropsWithChildren<PageLayoutProps>> = ({
   return (
     <PageLayoutContext.Provider value={memoizedContextValue}>
       <RootWrapper
+        ref={forwardedRef}
         style={style}
         padding={padding}
         className={className}
@@ -129,21 +132,18 @@ const Root: React.FC<React.PropsWithChildren<PageLayoutProps>> = ({
       </RootWrapper>
     </PageLayoutContext.Provider>
   )
-}
+})
 
 const RootWrapper = memo(
-  ({
-    style,
-    padding,
-    children,
-    className,
-    hasSidebar,
-    dataComponent,
-  }: React.PropsWithChildren<
-    Pick<PageLayoutProps, 'style' | 'padding' | 'className'> & {hasSidebar?: boolean; dataComponent: string}
-  >) => {
+  React.forwardRef<
+    HTMLDivElement,
+    React.PropsWithChildren<
+      Pick<PageLayoutProps, 'style' | 'padding' | 'className'> & {hasSidebar?: boolean; dataComponent: string}
+    >
+  >(({style, padding, children, className, hasSidebar, dataComponent}, ref) => {
     return (
       <div
+        ref={ref}
         style={
           {
             '--spacing': `var(--spacing-${padding})`,
@@ -157,7 +157,7 @@ const RootWrapper = memo(
         {children}
       </div>
     )
-  },
+  }),
 )
 
 Root.displayName = 'PageLayout'
@@ -379,18 +379,21 @@ export type PageLayoutHeaderProps = {
   'data-component'?: string
 }
 
-const Header: FCWithSlotMarker<React.PropsWithChildren<PageLayoutHeaderProps>> = ({
-  'aria-label': label,
-  'aria-labelledby': labelledBy,
-  padding = 'none',
-  divider = 'none',
-  dividerWhenNarrow = 'inherit',
-  hidden = false,
-  children,
-  style,
-  className,
-  'data-component': dataComponent = 'PageLayout.Header',
-}) => {
+const Header = React.forwardRef<HTMLElement, React.PropsWithChildren<PageLayoutHeaderProps>>(function Header(
+  {
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    padding = 'none',
+    divider = 'none',
+    dividerWhenNarrow = 'inherit',
+    hidden = false,
+    children,
+    style,
+    className,
+    'data-component': dataComponent = 'PageLayout.Header',
+  },
+  forwardedRef,
+) {
   // Combine divider and dividerWhenNarrow for backwards compatibility
   const dividerProp =
     !isResponsiveValue(divider) && dividerWhenNarrow !== 'inherit'
@@ -401,6 +404,7 @@ const Header: FCWithSlotMarker<React.PropsWithChildren<PageLayoutHeaderProps>> =
 
   return (
     <header
+      ref={forwardedRef}
       aria-label={label}
       aria-labelledby={labelledBy}
       data-component={dataComponent}
@@ -434,7 +438,9 @@ const Header: FCWithSlotMarker<React.PropsWithChildren<PageLayoutHeaderProps>> =
       />
     </header>
   )
-}
+}) as WithSlotMarker<
+  React.ForwardRefExoticComponent<React.PropsWithChildren<PageLayoutHeaderProps> & React.RefAttributes<HTMLElement>>
+>
 Header.displayName = 'PageLayout.Header'
 
 // ----------------------------------------------------------------------------
@@ -478,24 +484,28 @@ export type PageLayoutContentProps = {
 }
 
 // TODO: Account for pane width when centering content
-const Content: FCWithSlotMarker<React.PropsWithChildren<PageLayoutContentProps>> = ({
-  as = 'main',
-  'aria-label': label,
-  'aria-labelledby': labelledBy,
-  width = 'full',
-  padding = 'none',
-  hidden = false,
-  children,
-  className,
-  style,
-  'data-component': dataComponent = 'PageLayout.Content',
-}) => {
+const Content = React.forwardRef<HTMLElement, React.PropsWithChildren<PageLayoutContentProps>>(function Content(
+  {
+    as = 'main',
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    width = 'full',
+    padding = 'none',
+    hidden = false,
+    children,
+    className,
+    style,
+    'data-component': dataComponent = 'PageLayout.Content',
+  },
+  forwardedRef,
+) {
   const Component = as
   const {contentWrapperRef} = React.useContext(PageLayoutContext)
+  const mergedRef = useMergedRefs(forwardedRef, contentWrapperRef)
 
   return (
     <Component
-      ref={contentWrapperRef}
+      ref={mergedRef}
       aria-label={label}
       aria-labelledby={labelledBy}
       data-component={dataComponent}
@@ -516,7 +526,9 @@ const Content: FCWithSlotMarker<React.PropsWithChildren<PageLayoutContentProps>>
       </div>
     </Component>
   )
-}
+}) as WithSlotMarker<
+  React.ForwardRefExoticComponent<React.PropsWithChildren<PageLayoutContentProps> & React.RefAttributes<HTMLElement>>
+>
 Content.displayName = 'PageLayout.Content'
 
 // ----------------------------------------------------------------------------
@@ -1227,18 +1239,21 @@ export type PageLayoutFooterProps = {
   'data-component'?: string
 }
 
-const Footer: FCWithSlotMarker<React.PropsWithChildren<PageLayoutFooterProps>> = ({
-  'aria-label': label,
-  'aria-labelledby': labelledBy,
-  padding = 'none',
-  divider = 'none',
-  dividerWhenNarrow = 'inherit',
-  hidden = false,
-  children,
-  className,
-  style,
-  'data-component': dataComponent = 'PageLayout.Footer',
-}) => {
+const Footer = React.forwardRef<HTMLElement, React.PropsWithChildren<PageLayoutFooterProps>>(function Footer(
+  {
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    padding = 'none',
+    divider = 'none',
+    dividerWhenNarrow = 'inherit',
+    hidden = false,
+    children,
+    className,
+    style,
+    'data-component': dataComponent = 'PageLayout.Footer',
+  },
+  forwardedRef,
+) {
   // Combine divider and dividerWhenNarrow for backwards compatibility
   const dividerProp =
     !isResponsiveValue(divider) && dividerWhenNarrow !== 'inherit'
@@ -1249,6 +1264,7 @@ const Footer: FCWithSlotMarker<React.PropsWithChildren<PageLayoutFooterProps>> =
 
   return (
     <footer
+      ref={forwardedRef}
       aria-label={label}
       aria-labelledby={labelledBy}
       data-component={dataComponent}
@@ -1282,7 +1298,9 @@ const Footer: FCWithSlotMarker<React.PropsWithChildren<PageLayoutFooterProps>> =
       </div>
     </footer>
   )
-}
+}) as WithSlotMarker<
+  React.ForwardRefExoticComponent<React.PropsWithChildren<PageLayoutFooterProps> & React.RefAttributes<HTMLElement>>
+>
 Footer.displayName = 'PageLayout.Footer'
 
 // ----------------------------------------------------------------------------

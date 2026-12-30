@@ -1,4 +1,4 @@
-import type React from 'react'
+import React from 'react'
 import type {
   PageLayoutContentProps,
   PageLayoutFooterProps,
@@ -17,23 +17,26 @@ export type SplitPageLayoutProps = {
   className?: string
 }
 
-export const Root: React.FC<React.PropsWithChildren<SplitPageLayoutProps>> = props => {
-  return (
-    <PageLayout
-      data-component="SplitPageLayout"
-      containerWidth="full"
-      padding="none"
-      columnGap="none"
-      rowGap="none"
-      _slotsConfig={{
-        header: Header,
-        footer: Footer,
-        sidebar: Sidebar,
-      }}
-      {...props}
-    />
-  )
-}
+export const Root = React.forwardRef<HTMLDivElement, React.PropsWithChildren<SplitPageLayoutProps>>(
+  function Root(props, ref) {
+    return (
+      <PageLayout
+        ref={ref}
+        data-component="SplitPageLayout"
+        containerWidth="full"
+        padding="none"
+        columnGap="none"
+        rowGap="none"
+        _slotsConfig={{
+          header: Header,
+          footer: Footer,
+          sidebar: Sidebar,
+        }}
+        {...props}
+      />
+    )
+  },
+)
 
 Root.displayName = 'SplitPageLayout'
 
@@ -42,14 +45,20 @@ Root.displayName = 'SplitPageLayout'
 
 export type SplitPageLayoutHeaderProps = PageLayoutHeaderProps
 
-export const Header: React.FC<React.PropsWithChildren<SplitPageLayoutHeaderProps>> = ({
-  padding = 'normal',
-  divider = 'line',
-  ...props
-}) => {
-  // eslint-disable-next-line primer-react/direct-slot-children
-  return <PageLayout.Header data-component="SplitPageLayout.Header" padding={padding} divider={divider} {...props} />
-}
+export const Header = React.forwardRef<HTMLElement, React.PropsWithChildren<SplitPageLayoutHeaderProps>>(
+  function Header({padding = 'normal', divider = 'line', ...props}, ref) {
+    return (
+      // eslint-disable-next-line primer-react/direct-slot-children
+      <PageLayout.Header
+        ref={ref}
+        data-component="SplitPageLayout.Header"
+        padding={padding}
+        divider={divider}
+        {...props}
+      />
+    )
+  },
+)
 
 Header.displayName = 'SplitPageLayout.Header'
 
@@ -58,13 +67,19 @@ Header.displayName = 'SplitPageLayout.Header'
 
 export type SplitPageLayoutContentProps = PageLayoutContentProps
 
-export const Content: React.FC<React.PropsWithChildren<SplitPageLayoutContentProps>> = ({
-  width = 'large',
-  padding = 'normal',
-  ...props
-}) => {
-  return <PageLayout.Content data-component="SplitPageLayout.Content" width={width} padding={padding} {...props} />
-}
+export const Content = React.forwardRef<HTMLElement, React.PropsWithChildren<SplitPageLayoutContentProps>>(
+  function Content({width = 'large', padding = 'normal', ...props}, ref) {
+    return (
+      <PageLayout.Content
+        ref={ref}
+        data-component="SplitPageLayout.Content"
+        width={width}
+        padding={padding}
+        {...props}
+      />
+    )
+  },
+)
 
 Content.displayName = 'SplitPageLayout.Content'
 
@@ -73,15 +88,13 @@ Content.displayName = 'SplitPageLayout.Content'
 
 export type SplitPageLayoutPaneProps = PageLayoutPaneProps
 
-export const Pane: React.FC<React.PropsWithChildren<SplitPageLayoutPaneProps>> = ({
-  position = 'start',
-  sticky = true,
-  padding = 'normal',
-  divider = 'line',
-  ...props
-}) => {
+export const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<SplitPageLayoutPaneProps>>(function Pane(
+  {position = 'start', sticky = true, padding = 'normal', divider = 'line', ...props},
+  ref,
+) {
   return (
     <PageLayout.Pane
+      ref={ref}
       data-component="SplitPageLayout.Pane"
       position={position}
       sticky={sticky}
@@ -90,7 +103,7 @@ export const Pane: React.FC<React.PropsWithChildren<SplitPageLayoutPaneProps>> =
       {...props}
     ></PageLayout.Pane>
   )
-}
+})
 Pane.displayName = 'SplitPageLayout.Pane'
 
 // ----------------------------------------------------------------------------
@@ -98,22 +111,20 @@ Pane.displayName = 'SplitPageLayout.Pane'
 
 export type SplitPageLayoutSidebarProps = PageLayoutSidebarProps
 
-export const Sidebar: React.FC<React.PropsWithChildren<SplitPageLayoutSidebarProps>> = ({
-  position = 'start',
-  padding = 'normal',
-  divider = 'line',
-  ...props
-}) => {
-  return (
-    <PageLayout.Sidebar
-      data-component="SplitPageLayout.Sidebar"
-      position={position}
-      padding={padding}
-      divider={divider}
-      {...props}
-    />
-  )
-}
+export const Sidebar = React.forwardRef<HTMLDivElement, React.PropsWithChildren<SplitPageLayoutSidebarProps>>(
+  function Sidebar({position = 'start', padding = 'normal', divider = 'line', ...props}, ref) {
+    return (
+      <PageLayout.Sidebar
+        ref={ref}
+        data-component="SplitPageLayout.Sidebar"
+        position={position}
+        padding={padding}
+        divider={divider}
+        {...props}
+      />
+    )
+  },
+)
 
 Sidebar.displayName = 'SplitPageLayout.Sidebar'
 
@@ -122,14 +133,20 @@ Sidebar.displayName = 'SplitPageLayout.Sidebar'
 
 export type SplitPageLayoutFooterProps = PageLayoutFooterProps
 
-export const Footer: React.FC<React.PropsWithChildren<SplitPageLayoutFooterProps>> = ({
-  padding = 'normal',
-  divider = 'line',
-  ...props
-}) => {
-  // eslint-disable-next-line primer-react/direct-slot-children
-  return <PageLayout.Footer data-component="SplitPageLayout.Footer" padding={padding} divider={divider} {...props} />
-}
+export const Footer = React.forwardRef<HTMLElement, React.PropsWithChildren<SplitPageLayoutFooterProps>>(
+  function Footer({padding = 'normal', divider = 'line', ...props}, ref) {
+    return (
+      // eslint-disable-next-line primer-react/direct-slot-children
+      <PageLayout.Footer
+        ref={ref}
+        data-component="SplitPageLayout.Footer"
+        padding={padding}
+        divider={divider}
+        {...props}
+      />
+    )
+  },
+)
 
 Footer.displayName = 'SplitPageLayout.Footer'
 

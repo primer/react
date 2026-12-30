@@ -1,6 +1,7 @@
 import React from 'react'
 import {clsx} from 'clsx'
 import {useOverflow} from '../hooks/useOverflow'
+import {useMergedRefs} from '../hooks/useMergedRefs'
 import classes from './ScrollableRegion.module.css'
 
 type Labelled =
@@ -17,14 +18,12 @@ type Labelled =
 
 type ScrollableRegionProps = React.ComponentPropsWithoutRef<'div'> & Labelled
 
-function ScrollableRegion({
-  'aria-label': label,
-  'aria-labelledby': labelledby,
-  children,
-  className,
-  ...rest
-}: ScrollableRegionProps) {
-  const ref = React.useRef(null)
+const ScrollableRegion = React.forwardRef<HTMLDivElement, ScrollableRegionProps>(function ScrollableRegion(
+  {'aria-label': label, 'aria-labelledby': labelledby, children, className, ...rest},
+  forwardedRef,
+) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const mergedRef = useMergedRefs(forwardedRef, ref)
   const hasOverflow = useOverflow(ref)
   const regionProps = hasOverflow
     ? {
@@ -39,14 +38,14 @@ function ScrollableRegion({
     <div
       {...rest}
       {...regionProps}
-      ref={ref}
+      ref={mergedRef}
       className={clsx(classes.ScrollableRegion, className)}
       data-component="ScrollableRegion"
     >
       {children}
     </div>
   )
-}
+})
 
 export {ScrollableRegion}
 export type {ScrollableRegionProps}
