@@ -66,16 +66,6 @@ describe('Dialog', () => {
     })
   })
 
-  it('focuses the close button when the autoFocus footer button is disabled', async () => {
-    render(
-      <Dialog onClose={() => {}} footerButtons={[{content: 'Save', autoFocus: true, disabled: true}]}>
-        Rename file
-      </Dialog>,
-    )
-
-    await expect.element(page.getByRole('button', {name: 'Close', exact: true})).toHaveFocus()
-  })
-
   it('automatically focuses the footer button when `autoFocus` is true', async () => {
     render(
       <Dialog onClose={() => {}} footerButtons={[{buttonType: 'primary', content: 'Footer button', autoFocus: true}]}>
@@ -84,6 +74,16 @@ describe('Dialog', () => {
     )
 
     await expect.element(page.getByRole('button', {name: 'Footer button', exact: true})).toHaveFocus()
+  })
+
+  it('focuses the close button when the autoFocus footer button is disabled', async () => {
+    render(
+      <Dialog onClose={() => {}} footerButtons={[{content: 'Save', autoFocus: true, disabled: true}]}>
+        Rename file
+      </Dialog>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Close', exact: true})).toHaveFocus()
   })
 
   it('sets data-has-footer when footerButtons are provided', async () => {
