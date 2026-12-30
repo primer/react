@@ -67,7 +67,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           aria-invalid={validationStatus === 'error' ? 'true' : 'false'}
           className={clsx(classes.Select, disabled && classes.Disabled)}
           data-hasplaceholder={Boolean(placeholder)}
-          defaultValue={defaultValue ?? placeholder ?? undefined}
+          defaultValue={defaultValue ?? (placeholder ? '' : undefined)}
           data-component="Select"
         >
           {placeholder && (
