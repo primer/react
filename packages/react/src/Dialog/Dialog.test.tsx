@@ -209,6 +209,41 @@ describe('Dialog', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it.each(['renderHeader', 'slot'])('closes on the first Escape from the close button in a %s header', async mode => {
+    const onClose = vi.fn()
+    const header = (
+      <Dialog.Header>
+        <Dialog.Title>Settings</Dialog.Title>
+        <Dialog.CloseButton onClose={() => onClose('close-button')} />
+      </Dialog.Header>
+    )
+
+    render(
+      <Dialog onClose={onClose} renderHeader={mode === 'renderHeader' ? () => header : undefined}>
+        {mode === 'slot' && header}
+        Body
+      </Dialog>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Close'})).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('escape')
+  })
+
+  it('respects a custom close button handler that cancels Escape', async () => {
+    const onClose = vi.fn()
+    render(
+      <Dialog onClose={onClose}>
+        <Dialog.Header>
+          <Dialog.CloseButton onClose={onClose} onKeyDown={event => event.preventDefault()} />
+        </Dialog.Header>
+      </Dialog>,
+    )
+
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('calls `onClose` when keying "Escape"', async () => {
     const onClose = vi.fn()
 

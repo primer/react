@@ -228,20 +228,6 @@ const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
   const onCloseClick = useCallback(() => {
     onClose('close-button')
   }, [onClose])
-  const onCloseKeyDown = useCallback<React.KeyboardEventHandler>(
-    event => {
-      if (event.key === 'Escape') {
-        // When the close button is focused its tooltip is open, and the
-        // tooltip's own Escape handler (registered on `document`) would
-        // otherwise swallow this keypress. Handle Escape here and stop it from
-        // reaching the document-level handler so the dialog closes on the first
-        // press while keeping the tooltip fully functional.
-        event.stopPropagation()
-        onClose('escape')
-      }
-    },
-    [onClose],
-  )
   return (
     <Dialog.Header>
       <div className={classes.HeaderInner}>
@@ -249,7 +235,7 @@ const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
           <Dialog.Title id={dialogLabelId}>{title ?? 'Dialog'}</Dialog.Title>
           {subtitle && <Dialog.Subtitle id={dialogDescriptionId}>{subtitle}</Dialog.Subtitle>}
         </div>
-        <Dialog.CloseButton onClose={onCloseClick} onKeyDown={onCloseKeyDown} />
+        <Dialog.CloseButton onClose={onCloseClick} />
       </div>
     </Dialog.Header>
   )
@@ -300,7 +286,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
-  const contextValue = React.useMemo(() => ({dialogLabelId}), [dialogLabelId])
+  const contextValue = React.useMemo(() => ({dialogLabelId, onClose}), [dialogLabelId, onClose])
   const autoFocusedFooterButtonRef = useRef<HTMLButtonElement>(null)
   for (const footerButton of footerButtons) {
     if (footerButton.autoFocus) {
@@ -566,12 +552,21 @@ const CloseButton: React.FC<
     onKeyDown?: React.KeyboardEventHandler
   }>
 > = ({onClose, onKeyDown}) => {
+  const dialog = React.useContext(DialogContext)
+
   return (
     <IconButton
       icon={XIcon}
       aria-label="Close"
       onClick={onClose}
-      onKeyDown={onKeyDown}
+      onKeyDown={event => {
+        onKeyDown?.(event)
+        // Handle Escape before the close tooltip's document listener consumes it.
+        if (dialog && event.key === 'Escape' && !event.defaultPrevented && !event.isPropagationStopped()) {
+          event.stopPropagation()
+          dialog.onClose('escape')
+        }
+      }}
       variant="invisible"
       data-component="Dialog.CloseButton"
     />
