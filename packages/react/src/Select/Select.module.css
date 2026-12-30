@@ -9,6 +9,11 @@
   font-size: inherit;
   color: currentColor;
 
+  /* Native <select> doesn't inherit font-family; opt in for the monospace wrapper */
+  :where([data-monospace]) > & {
+    font-family: inherit;
+  }
+
   /* Firefox hacks:
    * 1. Makes Firefox's native dropdown menu's background match the theme.
    *    background-color should be 'transparent', but Firefox uses the background-color on
