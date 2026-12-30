@@ -184,6 +184,24 @@ describe('FilteredActionList', () => {
   })
 })
 
+describe('FilteredActionList virtualization', () => {
+  it('does not re-measure rows when re-rendered without changes', async () => {
+    const reads = vi.fn(() => 32)
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(reads)
+    try {
+      const many = Array.from({length: 20}, (_, i) => ({text: `Item ${i}`, id: i}))
+      const ui = <FilteredActionList items={many} onFilterChange={vi.fn()} virtualized />
+      const {rerender} = render(ui)
+      await vi.waitFor(() => expect(reads).toHaveBeenCalled())
+      const before = reads.mock.calls.length
+      for (let i = 0; i < 5; i++) rerender(<FilteredActionList items={many} onFilterChange={vi.fn()} virtualized />)
+      expect(reads.mock.calls.length).toBe(before)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})
+
 describe('FilteredActionListBodyLoader', () => {
   describe('data-component attributes', () => {
     it('renders FilteredActionList.Spinner with data-component attribute for bodySpinner loading type', () => {
