@@ -224,9 +224,10 @@ const Anchor: WithSlotMarker<
 > = React.forwardRef<HTMLElement, ActionMenuAnchorProps>(({children: child, ...anchorProps}, anchorRef) => {
   const {onOpen, isSubmenu} = React.useContext(MenuContext)
 
-  const openSubmenuOnRightArrow: React.KeyboardEventHandler<HTMLElement> = useCallback(
+  const openSubmenuOnArrow: React.KeyboardEventHandler<HTMLElement> = useCallback(
     event => {
-      if (isSubmenu && event.key === 'ArrowRight' && !event.defaultPrevented) onOpen?.('anchor-key-press')
+      const openKey = getComputedStyle(event.currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+      if (isSubmenu && event.key === openKey && !event.defaultPrevented) onOpen?.('anchor-key-press')
     },
     [isSubmenu, onOpen],
   )
@@ -238,18 +239,18 @@ const Anchor: WithSlotMarker<
 
   const onButtonKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     child.props.onKeyDown?.(event)
-    openSubmenuOnRightArrow(event)
+    openSubmenuOnArrow(event)
     anchorProps.onKeyDown?.(event) // onKeyDown is passed from AnchoredOverlay
   }
 
-  // Add right chevron icon to submenu anchors rendered using `ActionList.Item`
+  // Add a directional chevron icon to submenu anchors rendered using `ActionList.Item`
   const parentActionListContext = useContext(ActionListContainerContext)
   const thisActionListContext = useMemo(
     () =>
       isSubmenu
         ? {
             ...parentActionListContext,
-            defaultTrailingVisual: <ChevronRightIcon />,
+            defaultTrailingVisual: <ChevronRightIcon className={styles.SubmenuChevron} />,
             // Default behavior is to close after selecting; we want to open the submenu instead
             afterSelect: () => onOpen?.('anchor-click'),
           }
@@ -346,9 +347,11 @@ const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
 
   // If the menu anchor is an icon button, we need to label the menu by tooltip that also labelled the anchor.
   const [anchorAriaLabelledby, setAnchorAriaLabelledby] = useState<null | string>(null)
+  const [direction, setDirection] = useState<'ltr' | 'rtl'>('ltr')
   useLayoutEffect(() => {
     if (open) {
       setAnchorAriaLabelledby(anchorRef.current?.getAttribute('aria-labelledby') ?? null)
+      setDirection(anchorRef.current && getComputedStyle(anchorRef.current).direction === 'rtl' ? 'rtl' : 'ltr')
       setAnchorLabelReady(true)
     }
   }, [anchorRef, open])
@@ -378,8 +381,9 @@ const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
       onOpen={onOpen}
       onClose={handleClose}
       align={align}
-      side={side ?? (isSubmenu ? 'outside-right' : 'outside-bottom')}
+      side={side ?? (isSubmenu ? (direction === 'rtl' ? 'outside-left' : 'outside-right') : 'outside-bottom')}
       overlayProps={{
+        dir: direction,
         ...overlayProps,
         'data-component': 'ActionMenu.Overlay',
       }}

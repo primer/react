@@ -156,7 +156,9 @@ function ExampleWithReplaceableAnchor(): JSX.Element {
   )
 }
 
-function ExampleWithSubmenus(): JSX.Element {
+function ExampleWithSubmenus({
+  side,
+}: {side?: React.ComponentProps<typeof ActionMenu.Overlay>['side']} = {}): JSX.Element {
   return (
     <BaseStyles>
       <ActionMenu>
@@ -173,7 +175,7 @@ function ExampleWithSubmenus(): JSX.Element {
               <ActionMenu.Anchor>
                 <ActionList.Item>Paste special</ActionList.Item>
               </ActionMenu.Anchor>
-              <ActionMenu.Overlay>
+              <ActionMenu.Overlay side={side}>
                 <ActionList>
                   <ActionList.Item>Paste plain text</ActionList.Item>
                   <ActionList.Item>Paste formulas</ActionList.Item>
@@ -822,6 +824,68 @@ describe('ActionMenu', () => {
   })
 
   describe('submenus', () => {
+    it.each([false, true])('mirrors nested submenus in RTL (CSS positioning: %s)', async cssAnchorPositioning => {
+      HTMLRender(
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: cssAnchorPositioning}}>
+          <div dir="rtl">
+            <ExampleWithSubmenus />
+          </div>
+        </FeatureFlags>,
+      )
+
+      await userEvent.click(page.getByRole('button', {name: 'Toggle Menu', exact: true}))
+      const submenuAnchor = page.getByRole('menuitem', {name: 'Paste special', exact: true})
+      const chevron = submenuAnchor.element().querySelector('svg')
+      expect(chevron).not.toBeNull()
+      expect(getComputedStyle(chevron!).transform).toBe('matrix(-1, 0, 0, 1, 0, 0)')
+
+      act(() => submenuAnchor.element().focus())
+      await userEvent.keyboard('{ArrowLeft}')
+      await expect.element(submenuAnchor).toHaveAttribute('aria-expanded', 'true')
+
+      const submenu = page.getByRole('menu', {name: 'Paste special', exact: true})
+      await expect.element(submenu).toBeVisible()
+      const overlay = submenu.element().closest('[data-component="ActionMenu.Overlay"]')!
+      expect(getComputedStyle(overlay).direction).toBe('rtl')
+      if (overlay.getAttribute('data-anchor-position') === 'true') {
+        expect(overlay).toHaveAttribute('data-side', 'outside-left')
+      } else {
+        expect(vi.mocked(getAnchoredPosition)).toHaveBeenCalledWith(
+          expect.anything(),
+          submenuAnchor.element(),
+          expect.objectContaining({side: 'outside-left'}),
+        )
+      }
+
+      const nestedAnchor = page.getByRole('menuitem', {name: 'Paste from', exact: true})
+      act(() => nestedAnchor.element().focus())
+      await userEvent.keyboard('{ArrowLeft}')
+      await expect.element(nestedAnchor).toHaveAttribute('aria-expanded', 'true')
+      await expect.element(page.getByRole('menuitem', {name: 'Current clipboard', exact: true})).toHaveFocus()
+      await userEvent.keyboard('{ArrowRight}')
+      await expect.element(nestedAnchor).not.toHaveAttribute('aria-expanded', 'true')
+      await expect.element(submenuAnchor).toHaveAttribute('aria-expanded', 'true')
+      await userEvent.keyboard('{ArrowRight}')
+      await expect.element(submenuAnchor).not.toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('preserves an explicit submenu side in RTL', async () => {
+      HTMLRender(
+        <div dir="rtl">
+          <ExampleWithSubmenus side="outside-right" />
+        </div>,
+      )
+      await userEvent.click(page.getByRole('button', {name: 'Toggle Menu', exact: true}))
+      const submenuAnchor = page.getByRole('menuitem', {name: 'Paste special', exact: true})
+      await userEvent.click(submenuAnchor)
+      await expect.element(page.getByRole('menu', {name: 'Paste special', exact: true})).toBeVisible()
+      expect(vi.mocked(getAnchoredPosition)).toHaveBeenCalledWith(
+        expect.anything(),
+        submenuAnchor.element(),
+        expect.objectContaining({side: 'outside-right'}),
+      )
+    })
+
     it('sets `aria-haspopup` and `aria-expanded` on submenu anchors', async () => {
       HTMLRender(<ExampleWithSubmenus />)
 
