@@ -1,8 +1,24 @@
-import {render, waitFor, act} from '@testing-library/react'
+import {render, waitFor, act, fireEvent} from '@testing-library/react'
 import {it, expect, vi, describe} from 'vitest'
 import {page} from 'vitest/browser'
 import React from 'react'
+import {getAnchoredPosition} from '@primer/behaviors'
+import type {AnchorPosition, PositionSettings} from '@primer/behaviors'
 import {useAnchoredPosition} from '../../hooks/useAnchoredPosition'
+
+type GetAnchoredPosition = (
+  floatingElement: Element,
+  anchorElement: DOMRect | Element,
+  settings?: Partial<PositionSettings>,
+) => AnchorPosition
+
+vi.mock('@primer/behaviors', async () => {
+  const actual = await vi.importActual<{getAnchoredPosition: GetAnchoredPosition}>('@primer/behaviors')
+  return {
+    ...actual,
+    getAnchoredPosition: vi.fn(actual.getAnchoredPosition),
+  }
+})
 
 const Component = ({callback}: {callback: (hookReturnValue: ReturnType<typeof useAnchoredPosition>) => void}) => {
   const floatingElementRef = React.useRef<HTMLDivElement>(null)
@@ -76,6 +92,113 @@ it('should defer initial updatePosition to useEffect when overlay is closed on m
     expect(onPositionChange).toHaveBeenCalledWith(undefined)
   })
 })
+
+it.each(['mounted', 'unmounted', 'replaced', 'constrained', 'unpinned'] as const)(
+  'handles pinned height when the floating element is %s before the animation frame',
+  async state => {
+    const onPositionChange = vi.fn()
+    let position = {top: 100, left: 0, anchorSide: 'outside-top' as const, anchorAlign: 'start' as const}
+    const getAnchoredPositionMock = vi
+      .mocked(getAnchoredPosition)
+      .mockReset()
+      .mockImplementation(() => position)
+    const actualGetAnchoredPosition = (
+      await vi.importActual<{getAnchoredPosition: GetAnchoredPosition}>('@primer/behaviors')
+    ).getAnchoredPosition
+
+    const PositionComponent = ({
+      overlay = 'original',
+      pinPosition = true,
+    }: {
+      overlay?: 'original' | 'unmounted' | 'replacement'
+      pinPosition?: boolean
+    }) => {
+      const floatingElementRef = React.useRef<HTMLDivElement>(null)
+      const anchorElementRef = React.useRef<HTMLDivElement>(null)
+      const {position: anchoredPosition} = useAnchoredPosition(
+        {floatingElementRef, anchorElementRef, pinPosition, side: 'outside-top', onPositionChange},
+        [pinPosition],
+      )
+
+      return (
+        <div>
+          {overlay !== 'unmounted' && (
+            <div
+              key={overlay}
+              data-testid="floating"
+              data-top={anchoredPosition?.top}
+              ref={floatingElementRef}
+              style={{height: overlay === 'original' ? '100px' : '20px'}}
+            />
+          )}
+          <div data-testid="anchor" ref={anchorElementRef} />
+        </div>
+      )
+    }
+
+    const {rerender} = render(<PositionComponent />)
+    const floatingElement = page.getByTestId('floating').element() as HTMLDivElement
+    const anchorElement = page.getByTestId('anchor').element()
+    vi.spyOn(anchorElement, 'getBoundingClientRect').mockReturnValue({
+      top: 300,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      x: 0,
+      y: 300,
+      toJSON: () => ({}),
+    })
+
+    vi.useFakeTimers({toFake: ['requestAnimationFrame', 'cancelAnimationFrame']})
+    const nextFrame = () =>
+      act(() => {
+        vi.advanceTimersToNextFrame()
+      })
+
+    try {
+      floatingElement.style.height = '50px'
+      if (state === 'constrained') floatingElement.style.maxHeight = '50px'
+      position = {top: 120, left: 0, anchorSide: 'outside-top', anchorAlign: 'start'}
+      fireEvent.scroll(window)
+      nextFrame()
+      expect(floatingElement).toHaveAttribute('data-top', '100')
+
+      if (state === 'unmounted') rerender(<PositionComponent overlay="unmounted" />)
+      if (state === 'replaced') rerender(<PositionComponent overlay="replacement" />)
+      if (state === 'unpinned') rerender(<PositionComponent pinPosition={false} />)
+
+      nextFrame()
+
+      if (state === 'unmounted') {
+        expect(floatingElement).not.toBeInTheDocument()
+      } else if (state === 'replaced') {
+        fireEvent.scroll(window)
+        nextFrame()
+        nextFrame()
+        expect(page.getByTestId('floating').element().clientHeight).toBe(20)
+        expect(onPositionChange).toHaveBeenLastCalledWith(position)
+      } else if (state === 'unpinned') {
+        expect(floatingElement.clientHeight).toBe(50)
+        expect(floatingElement).toHaveAttribute('data-top', '120')
+      } else if (state === 'constrained') {
+        expect(floatingElement.clientHeight).toBe(50)
+        expect(floatingElement).toHaveAttribute('data-top', '120')
+        position = {...position, top: 140}
+        fireEvent.scroll(window)
+        nextFrame()
+        expect(floatingElement).toHaveAttribute('data-top', '140')
+      } else {
+        expect(floatingElement.style.height).toBe('100px')
+        expect(floatingElement).toHaveAttribute('data-top', '100')
+      }
+    } finally {
+      vi.useRealTimers()
+      getAnchoredPositionMock.mockReset().mockImplementation(actualGetAnchoredPosition)
+    }
+  },
+)
 
 describe('scroll recalculation', () => {
   it('should recalculate position when window scrolls', async () => {

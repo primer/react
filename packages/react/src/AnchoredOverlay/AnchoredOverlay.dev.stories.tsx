@@ -1,5 +1,6 @@
 import preview from '../../.storybook/preview'
 import React, {useState, useRef} from 'react'
+import {action} from 'storybook/actions'
 
 import {Button} from '../Button'
 import {AnchoredOverlay} from '.'
@@ -88,6 +89,68 @@ export const RepositionAfterContentGrows = meta.story(() => {
         ) : (
           <div style={{height: '300px'}}>content with 300px height</div>
         )}
+      </AnchoredOverlay>
+    </Stack>
+  )
+})
+
+export const PinnedPositionClosesWhileShrinking = meta.story(() => {
+  const [open, setOpen] = useState(false)
+  const [showAll, setShowAll] = useState(true)
+  const itemCount = showAll ? 6 : 2
+
+  const close = () => {
+    setOpen(false)
+    setShowAll(true)
+  }
+
+  return (
+    <Stack direction="vertical" justify="space-between" style={{height: 'calc(100vh - 200px)'}}>
+      <div>
+        What to expect:
+        <ul>
+          <li>Open the overlay above the anchor</li>
+          <li>Select &quot;Show fewer items and close&quot; in the overlay</li>
+          <li>The overlay should shrink, then close on the next frame without a console error</li>
+        </ul>
+      </div>
+      <AnchoredOverlay
+        renderAnchor={props => (
+          <Button {...props} style={{width: 'fit-content'}}>
+            Open overlay
+          </Button>
+        )}
+        open={open}
+        onOpen={() => {
+          action('onOpen')()
+          setOpen(true)
+        }}
+        onClose={() => {
+          action('onClose')()
+          close()
+        }}
+        side="outside-top"
+        pinPosition
+      >
+        <Stack gap="condensed" padding="condensed">
+          <Button
+            onClick={() => {
+              action('Show fewer items and close')()
+              setShowAll(false)
+              // Close after the shrink is measured, before the pinned height is restored.
+              requestAnimationFrame(() => window.setTimeout(close))
+            }}
+          >
+            Show fewer items and close
+          </Button>
+          <ActionList>
+            {Array.from({length: itemCount}, (_, index) => (
+              <ActionList.Item key={index} onSelect={action(`Select item ${index + 1}`)}>
+                Item {index + 1}
+              </ActionList.Item>
+            ))}
+          </ActionList>
+        </Stack>
       </AnchoredOverlay>
     </Stack>
   )
