@@ -12,6 +12,9 @@
       "id": "components-dialog-features--with-custom-renderers"
     },
     {
+      "id": "components-dialog-features--with-unsaved-changes"
+    },
+    {
       "id": "components-dialog-features--stress-test"
     },
     {
@@ -70,6 +73,10 @@
     },
     {
       "name": "onClose",
+      "derive": true
+    },
+    {
+      "name": "closeOnBackdropClick",
       "derive": true
     },
     {
