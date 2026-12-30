@@ -16,6 +16,14 @@
     flex-wrap: wrap;
   }
 
+  &:where([data-truncation='number']) {
+    flex-wrap: wrap;
+
+    & .ItemWrapper--hidden {
+      display: none;
+    }
+  }
+
   &:where([data-list]) {
     padding-inline-start: 0;
     margin-block-start: 0;

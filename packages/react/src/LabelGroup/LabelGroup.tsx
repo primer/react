@@ -20,7 +20,7 @@ export type LabelGroupProps = {
    * @default 'overlay'
    */
   overflowStyle?: 'inline' | 'overlay'
-  /** How many tokens to show. `'auto'` truncates the tokens to fit in the parent container. Passing a number will truncate after that number tokens. If this is undefined, tokens will never be truncated. */
+  /** How many tokens to show. `'auto'` truncates the tokens to fit in the parent container. Passing a number will truncate after that number of tokens and wrap them as needed. If this is undefined, tokens will never be truncated. */
   visibleChildCount?: 'auto' | number
   /** Class name(s) for custom styling */
   className?: string
@@ -307,6 +307,9 @@ const LabelGroup: React.FC<React.PropsWithChildren<LabelGroupProps>> = ({
     <Component
       ref={containerRef}
       data-overflow={overflowStyle === 'inline' && isOverflowShown ? 'inline' : undefined}
+      data-truncation={
+        typeof visibleChildCount === 'number' && Object.keys(visibilityMap).length ? 'number' : undefined
+      }
       data-list={isList || undefined}
       className={clsx(className, classes.Container)}
       data-component="LabelGroup"
