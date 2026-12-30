@@ -1,5 +1,5 @@
 import type React from 'react'
-import {render} from '@testing-library/react'
+import {act, render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
 import BaseStyles from '../BaseStyles'
@@ -15,6 +15,7 @@ const AutoTruncateContainer: React.FC<React.PropsWithChildren & {width?: number}
 )
 
 const observe = vi.fn()
+const NativeIntersectionObserver = window.IntersectionObserver
 
 describe('LabelGroup', () => {
   implementsClassName(LabelGroup, classes.Container)
@@ -128,6 +129,132 @@ describe('LabelGroup', () => {
     await expect.element(expandButton).toBeInTheDocument()
   })
 
+  it('updates fixed-count truncation when children are added or removed', async () => {
+    const names = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+    const group = (count: number) => (
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount={3}>
+          {names.slice(0, count).map(name => (
+            <Label key={name}>{name}</Label>
+          ))}
+        </LabelGroup>
+      </ThemeAndStyleContainer>
+    )
+    const {rerender} = render(group(8))
+
+    await expect.element(page.getByRole('button', {name: 'Show +5 more'})).toBeVisible()
+    rerender(group(2))
+    await expect.element(page.getByRole('button', {name: /Show \+/})).not.toBeInTheDocument()
+    await expect.element(page.getByText('Two', {exact: true})).toBeVisible()
+
+    rerender(group(10))
+    await expect.element(page.getByRole('button', {name: 'Show +7 more'})).toBeVisible()
+    await expect.element(page.getByText('Three', {exact: true})).toBeVisible()
+    await expect.element(page.getByText('Nine', {exact: true})).not.toBeVisible()
+    await expect.element(page.getByText('Ten', {exact: true})).not.toBeVisible()
+  })
+
+  it('updates auto truncation when children are added or removed', async () => {
+    let callback: IntersectionObserverCallback
+    const observed: Element[] = []
+    const observer = vi.spyOn(window, 'IntersectionObserver').mockImplementation(function (onIntersection) {
+      callback = onIntersection
+      return {
+        observe: (element: Element) => observed.push(element),
+        unobserve: vi.fn(),
+        takeRecords: vi.fn(),
+        disconnect: vi.fn(),
+        root: null,
+        rootMargin: '',
+        thresholds: [],
+      }
+    })
+    const names = ['One', 'Two', 'Three', 'Four']
+    const group = (count: number) => (
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount="auto">
+          {names.slice(0, count).map(name => (
+            <Label key={name}>{name}</Label>
+          ))}
+        </LabelGroup>
+      </ThemeAndStyleContainer>
+    )
+    const {container, rerender} = render(group(4))
+    const notify = () => {
+      const entries = Array.from(container.querySelectorAll('[data-index]')).map((target, index) => ({
+        target,
+        isIntersecting: index < 2,
+      }))
+      act(() => callback(entries as IntersectionObserverEntry[], {} as IntersectionObserver))
+    }
+
+    try {
+      notify()
+      await expect.element(page.getByRole('button', {name: 'Show +2 more'})).toBeVisible()
+      rerender(group(1))
+      notify()
+      await expect.element(page.getByRole('button', {name: /Show \+/})).not.toBeInTheDocument()
+
+      rerender(group(4))
+      const addedItem = page.getByText('Four', {exact: true}).element().parentElement
+      expect(observed).toContain(addedItem)
+      notify()
+      await expect.element(page.getByRole('button', {name: 'Show +2 more'})).toBeVisible()
+      await expect.element(page.getByText('Four', {exact: true})).not.toBeVisible()
+    } finally {
+      observer.mockRestore()
+    }
+  })
+
+  it('updates auto truncation with real intersection measurements', async () => {
+    const observer = vi.spyOn(window, 'IntersectionObserver').mockImplementation(function (callback, options) {
+      return new NativeIntersectionObserver(callback, options)
+    })
+    const group = (count: number) => (
+      <ThemeAndStyleContainer>
+        <AutoTruncateContainer width={150}>
+          <LabelGroup visibleChildCount="auto">
+            {['One', 'Two', 'Three', 'Four', 'Five', 'Six'].slice(0, count).map(name => (
+              <Label key={name}>{name}</Label>
+            ))}
+          </LabelGroup>
+        </AutoTruncateContainer>
+      </ThemeAndStyleContainer>
+    )
+    try {
+      const {rerender} = render(group(1))
+      rerender(group(6))
+      await expect.element(page.getByRole('button', {name: /Show \+\d+ more/})).toBeVisible()
+      await expect.element(page.getByText('Six', {exact: true})).not.toBeVisible()
+      rerender(group(1))
+      await expect.element(page.getByRole('button', {name: /Show \+/})).not.toBeInTheDocument()
+      await expect.element(page.getByText('One', {exact: true})).toBeVisible()
+    } finally {
+      observer.mockRestore()
+    }
+  })
+
+  it('only reobserves auto-truncated children when their structure changes', () => {
+    const observer = vi.spyOn(window, 'IntersectionObserver')
+    const group = (names: string[]) => (
+      <LabelGroup visibleChildCount="auto">
+        {names.map(name => (
+          <Label key={name}>{name}</Label>
+        ))}
+      </LabelGroup>
+    )
+    try {
+      const {rerender} = render(group(['One', 'Two']))
+      expect(observer).toHaveBeenCalledTimes(1)
+      rerender(group(['One', 'Two']))
+      expect(observer).toHaveBeenCalledTimes(1)
+      rerender(group(['Two', 'One']))
+      expect(observer).toHaveBeenCalledTimes(2)
+    } finally {
+      observer.mockRestore()
+    }
+  })
+
   it('should expand all tokens into an overlay when overflowStyle="overlay"', async () => {
     render(
       <ThemeAndStyleContainer>
@@ -143,6 +270,68 @@ describe('LabelGroup', () => {
     const expandButton = page.getByText('+2', {exact: true})
     await userEvent.click(expandButton)
     await expect.element(page.getByRole('button', {name: 'Close', exact: true})).toHaveFocus()
+  })
+
+  it('closes the overlay if changing children removes the overflow', async () => {
+    const group = (count: number) => (
+      <LabelGroup visibleChildCount={1}>
+        {['One', 'Two'].slice(0, count).map(name => (
+          <Label key={name}>{name}</Label>
+        ))}
+      </LabelGroup>
+    )
+    const {rerender} = render(group(2))
+    await userEvent.click(page.getByRole('button', {name: 'Show +1 more'}))
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    rerender(group(1))
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+    rerender(group(2))
+    await expect.element(page.getByRole('button', {name: 'Show +1 more'})).toBeVisible()
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps the auto overflow overlay open until the remaining children are measured', async () => {
+    let callback: IntersectionObserverCallback
+    const observer = vi.spyOn(window, 'IntersectionObserver').mockImplementation(function (onIntersection) {
+      callback = onIntersection
+      return {
+        observe: vi.fn(),
+        unobserve: vi.fn(),
+        takeRecords: vi.fn(),
+        disconnect: vi.fn(),
+        root: null,
+        rootMargin: '',
+        thresholds: [],
+      }
+    })
+    const group = (count: number) => (
+      <LabelGroup visibleChildCount="auto">
+        {['One', 'Two', 'Three', 'Four', 'Five'].slice(0, count).map(name => (
+          <Label key={name}>{name}</Label>
+        ))}
+      </LabelGroup>
+    )
+    try {
+      const {container, rerender} = render(group(5))
+      const notify = (visibleCount: number) => {
+        const entries = Array.from(container.querySelectorAll('[data-index]')).map((target, index) => ({
+          target,
+          isIntersecting: index < visibleCount,
+        }))
+        act(() => callback(entries as IntersectionObserverEntry[], {} as IntersectionObserver))
+      }
+      notify(3)
+      await userEvent.click(page.getByRole('button', {name: 'Show +2 more'}))
+      rerender(group(3))
+      await expect.element(page.getByRole('dialog')).toBeVisible()
+      notify(2)
+      await expect.element(page.getByRole('dialog')).toBeVisible()
+      notify(3)
+      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+      await expect.element(page.getByRole('button', {name: /Show \+/})).not.toBeInTheDocument()
+    } finally {
+      observer.mockRestore()
+    }
   })
 
   it('should expand all tokens in place when overflowStyle="inline"', async () => {
@@ -165,6 +354,25 @@ describe('LabelGroup', () => {
     await userEvent.click(expandButton)
 
     await expect.element(fourthLabel).toBeVisible()
+  })
+
+  it('keeps new children visible while inline overflow is expanded and truncates them on collapse', async () => {
+    const group = (count: number) => (
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount={1} overflowStyle="inline">
+          {['One', 'Two', 'Three'].slice(0, count).map(name => (
+            <Label key={name}>{name}</Label>
+          ))}
+        </LabelGroup>
+      </ThemeAndStyleContainer>
+    )
+    const {rerender} = render(group(2))
+    await userEvent.click(page.getByRole('button', {name: 'Show +1 more'}))
+    rerender(group(3))
+    await expect.element(page.getByText('Three', {exact: true})).toBeVisible()
+    await userEvent.click(page.getByRole('button', {name: 'Show less'}))
+    await expect.element(page.getByRole('button', {name: 'Show +2 more'})).toBeVisible()
+    await expect.element(page.getByText('Three', {exact: true})).not.toBeVisible()
   })
 
   it('should focus the collapse button when expanded, and the expand button when collapsed', async () => {
