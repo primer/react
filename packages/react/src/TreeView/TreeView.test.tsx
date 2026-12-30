@@ -2607,15 +2607,46 @@ it.each([
   await expect.element(page.getByRole('treeitem', {name: 'Sibling', exact: true})).toBeInTheDocument()
 })
 
-it('should activate the dialog for trailing action when keyboard shortcut is used', async () => {
+it('runs a single secondary action directly without selecting the tree item', async () => {
+  const onSettings = vi.fn()
+  const onSelect = vi.fn()
+  render(
+    <TreeView aria-label="Files changed">
+      <TreeView.Item
+        id="src"
+        onSelect={onSelect}
+        secondaryActions={[{icon: GearIcon, label: 'Item settings', onClick: onSettings}]}
+      >
+        Source
+      </TreeView.Item>
+    </TreeView>,
+  )
+
+  const item = page.getByRole('treeitem', {name: /^Source/})
+  await userEvent.tab()
+  await expect.element(item).toHaveFocus()
+
+  await userEvent.keyboard('u')
+  expect(onSettings).not.toHaveBeenCalled()
+
+  await userEvent.keyboard('{Control>}{Shift>}u{/Shift}{/Control}')
+  expect(onSettings).toHaveBeenCalledTimes(1)
+  expect(onSelect).not.toHaveBeenCalled()
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+  await expect.element(item).toHaveFocus()
+})
+
+it('returns focus to the tree item after dismissing the secondary actions dialog', async () => {
+  const onSettings = vi.fn()
+  const onComments = vi.fn()
   render(
     <TreeView aria-label="Files changed">
       <TreeView.Item
         id="src"
         defaultExpanded
         secondaryActions={[
-          {icon: GearIcon, label: 'Item settings', onClick: () => {}},
-          {icon: GearIcon, label: 'Item settings', onClick: () => {}},
+          {icon: GearIcon, label: 'Item settings', onClick: onSettings},
+          {icon: GearIcon, label: 'Comments', count: 3, onClick: onComments},
         ]}
       >
         <TreeView.LeadingVisual>
@@ -2649,5 +2680,15 @@ it('should activate the dialog for trailing action when keyboard shortcut is use
 
   await userEvent.keyboard('{Meta>}{Shift>}u{/Shift}{/Meta}')
 
-  await expect.element(page.getByRole('dialog')).toBeInTheDocument()
+  const dialog = page.getByRole('dialog', {name: 'Supplemental actions'})
+  await expect.element(dialog).toBeVisible()
+  await expect.element(dialog.getByText('Item settings')).toBeVisible()
+  await expect.element(dialog.getByText('Comments')).toBeVisible()
+  await expect.element(dialog.getByText(/^3\s*items$/)).toBeVisible()
+
+  await userEvent.keyboard('{Escape}')
+  await expect.element(dialog).not.toBeInTheDocument()
+  await expect.element(treeItem).toHaveFocus()
+  expect(onSettings).not.toHaveBeenCalled()
+  expect(onComments).not.toHaveBeenCalled()
 })
