@@ -44,6 +44,34 @@ describe('Popover', () => {
     })
   }
 
+  it('uses the correct caret position for nested popovers', () => {
+    render(
+      <Popover caret="bottom" open relative>
+        <Popover.Content data-testid="outer-content">
+          Outer
+          <Popover caret="top" open relative>
+            <Popover.Content data-testid="inner-content">Inner</Popover.Content>
+          </Popover>
+        </Popover.Content>
+      </Popover>,
+    )
+
+    const outerContent = page.getByTestId('outer-content').element()
+    const innerContent = page.getByTestId('inner-content').element()
+
+    const outerCaret = window.getComputedStyle(outerContent, '::after')
+    const innerCaret = window.getComputedStyle(innerContent, '::after')
+
+    const outerBackground = window.getComputedStyle(outerContent).backgroundColor
+    const innerBackground = window.getComputedStyle(innerContent).backgroundColor
+
+    expect(outerCaret.borderTopColor).toBe(outerBackground)
+    expect(outerCaret.borderBottomColor).not.toBe(outerBackground)
+
+    expect(innerCaret.borderBottomColor).toBe(innerBackground)
+    expect(innerCaret.borderTopColor).not.toBe(innerBackground)
+  })
+
   it('renders data-component attributes for Popover and Popover.Content', async () => {
     render(<Popover data-testid="popover" />)
     render(<Popover.Content data-testid="content" />)

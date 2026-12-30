@@ -54,9 +54,9 @@
   }
 
   /* Bottom-oriented carets */
-  :where([data-caret='bottom']) &,
-  :where([data-caret='bottom-right']) &,
-  :where([data-caret='bottom-left']) & {
+  :where([data-caret='bottom']) > &,
+  :where([data-caret='bottom-right']) > &,
+  :where([data-caret='bottom-left']) > & {
     &::before,
     &::after {
       top: auto;
@@ -77,8 +77,8 @@
   }
 
   /* Top & Bottom: Right-oriented carets */
-  :where([data-caret='top-right']) &,
-  :where([data-caret='bottom-right']) & {
+  :where([data-caret='top-right']) > &,
+  :where([data-caret='bottom-right']) > & {
     /* stylelint-disable-next-line primer/spacing */
     right: -9px;
     margin-right: 0;
@@ -101,8 +101,8 @@
   }
 
   /* Top & Bottom: Left-oriented carets */
-  :where([data-caret='top-left']) &,
-  :where([data-caret='bottom-left']) & {
+  :where([data-caret='top-left']) > &,
+  :where([data-caret='bottom-left']) > & {
     /* stylelint-disable-next-line primer/spacing */
     left: -9px;
     margin-left: 0;
@@ -120,12 +120,12 @@
   }
 
   /* Right- & Left-oriented carets */
-  :where([data-caret='right']) &,
-  :where([data-caret='right-top']) &,
-  :where([data-caret='right-bottom']) &,
-  :where([data-caret='left']) &,
-  :where([data-caret='left-top']) &,
-  :where([data-caret='left-bottom']) & {
+  :where([data-caret='right']) > &,
+  :where([data-caret='right-top']) > &,
+  :where([data-caret='right-bottom']) > &,
+  :where([data-caret='left']) > &,
+  :where([data-caret='left-top']) > &,
+  :where([data-caret='left-bottom']) > & {
     &::before,
     &::after {
       top: 50%;
@@ -145,9 +145,9 @@
   }
 
   /* Right-oriented carets */
-  :where([data-caret='right']) &,
-  :where([data-caret='right-top']) &,
-  :where([data-caret='right-bottom']) & {
+  :where([data-caret='right']) > &,
+  :where([data-caret='right-top']) > &,
+  :where([data-caret='right-bottom']) > & {
     &::before {
       right: calc(-1 * var(--base-size-16));
       border-left-color: var(--borderColor-default);
@@ -162,9 +162,9 @@
   }
 
   /* Left-oriented carets */
-  :where([data-caret='left']) &,
-  :where([data-caret='left-top']) &,
-  :where([data-caret='left-bottom']) & {
+  :where([data-caret='left']) > &,
+  :where([data-caret='left-top']) > &,
+  :where([data-caret='left-bottom']) > & {
     &::before {
       left: calc(-1 * var(--base-size-16));
       border-right-color: var(--borderColor-default);
@@ -179,8 +179,8 @@
   }
 
   /* Right & Left: Top-oriented carets */
-  :where([data-caret='right-top']) &,
-  :where([data-caret='left-top']) & {
+  :where([data-caret='right-top']) > &,
+  :where([data-caret='left-top']) > & {
     &::before,
     &::after {
       top: var(--base-size-24);
@@ -188,8 +188,8 @@
   }
 
   /* Right & Left: Bottom-oriented carets */
-  :where([data-caret='right-bottom']) &,
-  :where([data-caret='left-bottom']) & {
+  :where([data-caret='right-bottom']) > &,
+  :where([data-caret='left-bottom']) > & {
     &::before,
     &::after {
       top: auto;
