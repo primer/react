@@ -32,6 +32,17 @@ describe('SkeletonBox', () => {
       expect(container.querySelector('div')).toBeInTheDocument()
     })
 
+    it('shows the box when a pending delay is removed and keeps it visible', () => {
+      const {container, rerender} = render(<SkeletonBox delay="long" />)
+      expect(container).toBeEmptyDOMElement()
+
+      rerender(<SkeletonBox />)
+      expect(container.firstChild).toHaveAttribute('data-component', 'SkeletonBox')
+
+      rerender(<SkeletonBox delay="short" />)
+      expect(container.firstChild).toHaveAttribute('data-component', 'SkeletonBox')
+    })
+
     it('should not render immediately when delay is "short"', () => {
       const {container} = render(<SkeletonBox delay="short" />)
       expect(container.querySelector('div')).not.toBeInTheDocument()
