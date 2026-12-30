@@ -10,6 +10,48 @@ addons.setConfig({
   theme,
 })
 
+function AppearanceTool() {
+  const [{appearance}, updateGlobals] = useGlobals()
+  const modern = appearance === 'modern'
+
+  return (
+    <ToggleButton
+      variant="ghost"
+      padding="small"
+      ariaLabel="Modern look"
+      tooltip='Toggle "modern look"'
+      pressed={modern}
+      onClick={() => updateGlobals({appearance: modern ? 'legacy' : 'modern'})}
+    >
+      <svg
+        aria-hidden="true"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect width="16" height="6" x="2" y="2" rx="2" />
+        <path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+        <rect width="4" height="6" x="8" y="16" rx="1" />
+      </svg>
+      {modern && 'Modern'}
+    </ToggleButton>
+  )
+}
+
+addons.register('appearance', () => {
+  addons.add('appearance/tool', {
+    type: types.TOOL,
+    title: 'Modern appearance',
+    match: ({viewMode}) => viewMode === 'story' || viewMode === 'docs',
+    render: AppearanceTool,
+  })
+})
+
 addons.register(ADDON_ID, () => {
   // Register the tool
   addons.add(TOOL_ID, {
