@@ -269,3 +269,15 @@
     display: none;
   }
 }
+
+/* Keep the focused action mounted and visible until focus leaves the group. */
+/* stylelint-disable selector-max-specificity */
+.Banner[data-actions-layout] .BannerActions:focus-within .BannerActionsContainer:focus-within {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.Banner[data-actions-layout] .BannerActions:focus-within .BannerActionsContainer:not(:focus-within) {
+  display: none;
+}
+/* stylelint-enable selector-max-specificity */

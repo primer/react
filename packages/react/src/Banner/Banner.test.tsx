@@ -408,6 +408,77 @@ describe('Banner', () => {
   })
 
   describe('action wrapping', () => {
+    it.each([
+      ['primary', 700, 400],
+      ['secondary', 700, 400],
+      ['primary', 400, 700],
+      ['secondary', 400, 700],
+    ] as const)(
+      'keeps focus on the %s action when the banner width changes from %i to %i',
+      async (action, from, to) => {
+        const onClick = vi.fn()
+        const {container} = render(
+          <>
+            <div style={{width: from}}>
+              <Banner
+                title="test"
+                primaryAction={<Banner.PrimaryAction onClick={onClick}>Primary</Banner.PrimaryAction>}
+                secondaryAction={<Banner.SecondaryAction onClick={onClick}>Secondary</Banner.SecondaryAction>}
+              />
+            </div>
+            <button type="button">Outside</button>
+          </>,
+        )
+        const wrapper = container.firstElementChild as HTMLElement
+        const button = page.getByRole('button', {name: action === 'primary' ? 'Primary' : 'Secondary'})
+        await userEvent.click(button)
+        const focusedButton = button.element()
+        expect(focusedButton).toHaveFocus()
+
+        wrapper.style.width = `${to}px`
+        await expect.element(focusedButton).toBeVisible()
+        expect(focusedButton).toHaveFocus()
+        await userEvent.keyboard('{Enter}')
+        expect(onClick).toHaveBeenCalledTimes(2)
+
+        await userEvent.tab()
+        expect(focusedButton).not.toHaveFocus()
+        await userEvent.click(page.getByRole('button', {name: 'Outside'}))
+        const visibleButton = button.element()
+        expect(visibleButton).not.toBe(focusedButton)
+        expect(visibleButton.closest('[data-primary-action]')).toHaveAttribute(
+          'data-primary-action',
+          to < 500 ? 'leading' : 'trailing',
+        )
+        expect(page.getByRole('button', {name: 'Outside'}).element()).toHaveFocus()
+      },
+    )
+
+    it('keeps focus when inline actions change layout with the viewport', async () => {
+      const viewport = {width: window.innerWidth, height: window.innerHeight}
+      try {
+        await page.viewport(700, 800)
+        render(
+          <Banner
+            title="test"
+            actionsLayout="inline"
+            primaryAction={<Banner.PrimaryAction>Primary</Banner.PrimaryAction>}
+            secondaryAction={<Banner.SecondaryAction>Secondary</Banner.SecondaryAction>}
+          />,
+        )
+        const button = page.getByRole('button', {name: 'Secondary'})
+        await userEvent.click(button)
+        const focusedButton = button.element()
+        await page.viewport(400, 800)
+        await expect.element(focusedButton).toBeVisible()
+        expect(focusedButton).toHaveFocus()
+        await page.viewport(700, 800)
+        expect(focusedButton).toHaveFocus()
+      } finally {
+        await page.viewport(viewport.width, viewport.height)
+      }
+    })
+
     it('wraps long actions within a narrow banner', () => {
       const {container} = render(
         <div style={{width: 280}}>
