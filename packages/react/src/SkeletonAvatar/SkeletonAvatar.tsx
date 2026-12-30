@@ -1,5 +1,4 @@
 import type React from 'react'
-import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import type {AvatarProps} from '../Avatar'
 import {DEFAULT_AVATAR_SIZE} from '../Avatar/Avatar'
 import classes from './SkeletonAvatar.module.css'
@@ -11,6 +10,7 @@ interface SkeletonAvatarProps extends Omit<React.HTMLProps<HTMLElement>, 'size'>
   className?: string
   /**
    * Sets the width and height of the skeleton avatar in pixels.
+   * Omitted responsive sizes use the default size, except wide falls back to regular.
    *
    * @default 20
    */
@@ -33,13 +33,13 @@ function SkeletonAvatar({
   ref,
   ...rest
 }: SkeletonAvatarProps) {
-  const responsive = isResponsiveValue(size)
+  const responsive = typeof size === 'object'
   const cssSizeVars = {} as Record<string, string>
 
   if (responsive) {
-    for (const [key, value] of Object.entries(size)) {
-      cssSizeVars[`--avatarSize-${key}`] = `${value}px`
-    }
+    cssSizeVars['--avatarSize-narrow'] = `${size.narrow ?? DEFAULT_AVATAR_SIZE}px`
+    cssSizeVars['--avatarSize-regular'] = `${size.regular ?? DEFAULT_AVATAR_SIZE}px`
+    cssSizeVars['--avatarSize-wide'] = `${size.wide ?? size.regular ?? DEFAULT_AVATAR_SIZE}px`
   } else {
     cssSizeVars['--avatarSize-regular'] = `${size}px`
   }

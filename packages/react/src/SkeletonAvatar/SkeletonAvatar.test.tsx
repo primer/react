@@ -159,5 +159,34 @@ describe('SkeletonAvatar', () => {
         borderRadius: '50%',
       })
     })
+
+    it.each([
+      {width: 600, sizes: {regular: 40, wide: 64}, expected: 20},
+      {width: 1000, sizes: {narrow: 16, wide: 56}, expected: 20},
+      {width: 1500, sizes: {narrow: 16, regular: 40}, expected: 40},
+      {width: 1500, sizes: {narrow: 16}, expected: 20},
+      {width: 1000, sizes: {}, expected: 20},
+      {width: 1000, sizes: {regular: undefined}, expected: 20},
+      {width: 1500, sizes: {regular: 0}, expected: 0},
+    ])('uses the fallback size at $width px for $sizes', async ({width, sizes, expected}) => {
+      await page.viewport(width, 600)
+      render(<SkeletonAvatar size={sizes} data-testid="avatar" />)
+
+      await expect.element(page.getByTestId('avatar')).toHaveStyle({
+        width: `${expected}px`,
+        height: `${expected}px`,
+      })
+    })
+
+    it('preserves the square shape when the regular size is omitted', async () => {
+      await page.viewport(1000, 600)
+      render(<SkeletonAvatar size={{narrow: 16, wide: 56}} square data-testid="avatar" />)
+
+      await expect.element(page.getByTestId('avatar')).toHaveStyle({
+        width: '20px',
+        height: '20px',
+        borderRadius: '4px',
+      })
+    })
   })
 })
