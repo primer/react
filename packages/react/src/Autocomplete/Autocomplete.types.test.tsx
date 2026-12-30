@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import {LogoGithubIcon} from '@primer/octicons-react'
 import Autocomplete from '.'
 
@@ -36,6 +37,27 @@ export function overlayAcceptsOverlayPropsDirectly() {
   return (
     <Autocomplete>
       <Autocomplete.Overlay width="large" maxHeight="small">
+        <Autocomplete.Menu aria-labelledby="autocompleteLabel" selectedItemIds={[]} items={[]} />
+      </Autocomplete.Overlay>
+    </Autocomplete>
+  )
+}
+
+export function overlayAcceptsDivRef() {
+  return (
+    <Autocomplete>
+      <Autocomplete.Overlay ref={createRef<HTMLDivElement>()}>
+        <Autocomplete.Menu aria-labelledby="autocompleteLabel" selectedItemIds={[]} items={[]} />
+      </Autocomplete.Overlay>
+    </Autocomplete>
+  )
+}
+
+export function overlayRejectsOtherElementRef() {
+  return (
+    <Autocomplete>
+      {/* @ts-expect-error ref must be an HTMLDivElement ref */}
+      <Autocomplete.Overlay ref={createRef<HTMLSpanElement>()}>
         <Autocomplete.Menu aria-labelledby="autocompleteLabel" selectedItemIds={[]} items={[]} />
       </Autocomplete.Overlay>
     </Autocomplete>

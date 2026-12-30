@@ -3,7 +3,7 @@ import {describe, expect, it, vi, beforeEach} from 'vitest'
 import {render as HTMLRender, waitFor, act, within} from '@testing-library/react'
 import rtlUserEvent from '@testing-library/user-event'
 import type React from 'react'
-import {useRef, useState} from 'react'
+import {createRef, useRef, useState} from 'react'
 import BaseStyles from '../BaseStyles'
 import {ActionMenu} from '.'
 import {ActionList} from '../ActionList'
@@ -219,6 +219,28 @@ describe('ActionMenu', () => {
 
     expect(component.baseElement.querySelector('[data-component="ActionMenu.Overlay"]')).not.toBeNull()
     expect(component.baseElement.querySelector('[data-component="AnchoredOverlay"]')).toBeNull()
+  })
+
+  it('forwards the ActionMenu.Overlay ref to the overlay element', async () => {
+    const ref = createRef<HTMLDivElement>()
+    const component = HTMLRender(
+      <BaseStyles>
+        <ActionMenu>
+          <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
+          <ActionMenu.Overlay ref={ref}>
+            <ActionList>
+              <ActionList.Item>New file</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      </BaseStyles>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Toggle Menu'}))
+    await expect.element(page.getByRole('menu')).toBeInTheDocument()
+
+    expect(ref.current).toBe(component.baseElement.querySelector('[data-component="ActionMenu.Overlay"]'))
+    expect(ref.current).not.toBeNull()
   })
 
   it('removes the anchor keydown handler after repeated open and close cycles', async () => {

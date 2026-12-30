@@ -297,16 +297,21 @@ type MenuOverlayProps = Partial<OverlayProps> &
      */
     onPositionChange?: ({position}: {position: AnchorPosition}) => void
   }
-const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
-  children,
-  align = 'start',
-  side,
-  onPositionChange,
-  displayInViewport,
-  'aria-labelledby': ariaLabelledby,
-  variant = defaultVariant,
-  ...overlayProps
-}) => {
+const Overlay: WithSlotMarker<
+  React.ForwardRefExoticComponent<React.PropsWithoutRef<MenuOverlayProps> & React.RefAttributes<HTMLDivElement>>
+> = React.forwardRef<HTMLDivElement, MenuOverlayProps>(function Overlay(
+  {
+    children,
+    align = 'start',
+    side,
+    onPositionChange,
+    displayInViewport,
+    'aria-labelledby': ariaLabelledby,
+    variant = defaultVariant,
+    ...overlayProps
+  },
+  forwardedRef,
+) {
   // we typecast anchorRef as required instead of optional
   // because we know that we're setting it in context in Menu
   const {
@@ -381,6 +386,7 @@ const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
       side={side ?? (isSubmenu ? 'outside-right' : 'outside-bottom')}
       overlayProps={{
         ...overlayProps,
+        ref: forwardedRef,
         'data-component': 'ActionMenu.Overlay',
       }}
       focusZoneSettings={isNarrowFullscreen ? {disabled: true} : {focusOutBehavior: 'wrap'}}
@@ -401,7 +407,7 @@ const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
       </div>
     </AnchoredOverlay>
   )
-}
+})
 
 Menu.displayName = 'ActionMenu'
 

@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import {ActionMenu} from '.'
 
 export function actionButtonWithoutProps() {
@@ -24,4 +25,13 @@ export function actionOverlayWithPreventFocusOnClose() {
 export function actionOverlayWithInvalidPreventFocusOnClose() {
   // @ts-expect-error preventFocusOnClose must be a boolean
   return <ActionMenu.Overlay preventFocusOnClose="true">Menu contents</ActionMenu.Overlay>
+}
+
+export function actionOverlayAcceptsDivRef() {
+  return <ActionMenu.Overlay ref={createRef<HTMLDivElement>()}>Menu contents</ActionMenu.Overlay>
+}
+
+export function actionOverlayRejectsOtherElementRef() {
+  // @ts-expect-error ref must be an HTMLDivElement ref
+  return <ActionMenu.Overlay ref={createRef<HTMLSpanElement>()}>Menu contents</ActionMenu.Overlay>
 }
