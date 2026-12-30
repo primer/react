@@ -440,7 +440,10 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         renderAnchor({
           ref: anchorRef,
           id: anchorId,
-          'aria-haspopup': 'true',
+          // Match the popup role (e.g. LabelGroup's dialog) instead of always
+      // announcing a menu; 'true' is equivalent to 'menu'.
+      'aria-haspopup':
+        overlayProps?.role && overlayProps.role !== 'none' ? overlayProps.role : 'true',
           'aria-expanded': open,
           tabIndex: 0,
           onClick: onAnchorClick,
