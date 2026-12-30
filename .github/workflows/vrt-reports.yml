@@ -31,7 +31,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-turbo-${{ github.job }}-shard-${{ matrix.shard }}-
             ${{ runner.os }}-turbo-${{ github.job }}-
+      - name: Restore node_modules cache
+        id: node-modules-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+            examples/*/node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('.nvmrc', 'package-lock.json') }}
       - name: Install dependencies
+        if: ${{ steps.node-modules-cache.outputs.cache-hit != 'true' }}
         run: npm ci
       - name: Build storybook
         run: npx turbo run build:storybook --filter=@primer/react -- --test
