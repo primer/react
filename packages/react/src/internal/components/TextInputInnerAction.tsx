@@ -46,7 +46,7 @@ const ConditionalTooltip: React.FC<
 > = ({'aria-label': ariaLabel, children, tooltipDirection}) => (
   <>
     {ariaLabel ? (
-      <Tooltip text={ariaLabel} direction={tooltipDirection} className={styles.ConditionalTooltip}>
+      <Tooltip text={ariaLabel} direction={tooltipDirection}>
         {children}
       </Tooltip>
     ) : (
@@ -99,7 +99,7 @@ const TextInputAction = forwardRef<HTMLButtonElement, TextInputActionProps>(
             ref={forwardedRef}
           />
         ) : (
-          <ConditionalTooltip aria-label={ariaLabel}>
+          <ConditionalTooltip aria-label={ariaLabel} tooltipDirection={tooltipDirection}>
             <Button variant={variant} type="button" {...styleProps} {...rest} ref={forwardedRef}>
               {children}
             </Button>

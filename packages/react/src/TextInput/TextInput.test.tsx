@@ -181,18 +181,40 @@ describe('TextInput', () => {
   it('renders trailingAction text button with a tooltip', async () => {
     const handleAction = vi.fn()
     render(
-      <TextInput
-        name="search"
-        placeholder="Search"
-        trailingAction={
-          <TextInput.Action onClick={handleAction} aria-label="Clear input">
-            Clear
-          </TextInput.Action>
-        }
-      />,
+      <div style={{padding: 48}}>
+        <TextInput
+          name="search"
+          placeholder="Search"
+          trailingAction={
+            <TextInput.Action onClick={handleAction} aria-label="Clear input" tooltipDirection="n">
+              Clear
+            </TextInput.Action>
+          }
+        />
+      </div>,
     )
 
-    await expect.element(page.getByRole('button', {name: 'Clear'})).toBeInTheDocument()
+    const button = page.getByRole('button', {name: 'Clear'})
+    const tooltip = page.getByText('Clear input')
+    await expect.element(button).toBeInTheDocument()
+    await expect.element(tooltip).not.toBeVisible()
+    await expect.element(tooltip).toHaveAttribute('data-direction', 'n')
+
+    await userEvent.hover(button)
+    await expect.element(tooltip).toBeVisible()
+    await expect.element(tooltip).toHaveAttribute('data-direction', 'n')
+    await expect
+      .poll(() => tooltip.element().getBoundingClientRect().bottom <= button.element().getBoundingClientRect().top)
+      .toBe(true)
+
+    await userEvent.unhover(button)
+    await expect.element(tooltip).not.toBeVisible()
+    await userEvent.click(page.getByRole('textbox'))
+    await userEvent.tab()
+    await expect.element(button).toHaveFocus()
+    await expect.element(tooltip).toBeVisible()
+    await userEvent.tab()
+    await expect.element(tooltip).not.toBeVisible()
   })
 
   it('renders trailingAction icon button', async () => {
