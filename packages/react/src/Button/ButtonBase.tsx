@@ -131,8 +131,9 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
           loading ? [`${uuid}-label`, ariaLabelledBy].filter(labelID => Boolean(labelID)).join(' ') : ariaLabelledBy
         }
         id={id}
+        // Prevent native activation while keeping the loading control focusable.
         // @ts-ignore temporary disable as we migrate to css modules, until we remove PolymorphicForwardRefComponent
-        onClick={loading ? undefined : onClick}
+        onClick={loading ? (event: React.MouseEvent) => event.preventDefault() : onClick}
       >
         {Icon !== undefined && Icon !== null ? (
           loading ? (
