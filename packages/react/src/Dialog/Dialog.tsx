@@ -45,8 +45,8 @@ export type DialogButtonProps = Omit<ButtonProps, 'content'> & {
   autoFocus?: boolean
 
   /**
-   * A reference to the rendered Button’s DOM node, used together with
-   * `autoFocus` for `focusTrap`’s `initialFocus`.
+   * A reference to the rendered Button’s DOM node. When `autoFocus` is set, it
+   * is also used for `focusTrap`’s `initialFocus`.
    */
   ref?: React.RefObject<HTMLButtonElement | null>
 }
@@ -302,15 +302,27 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   const dialogDescriptionId = useId()
   const contextValue = React.useMemo(() => ({dialogLabelId}), [dialogLabelId])
   const autoFocusedFooterButtonRef = useRef<HTMLButtonElement>(null)
-  for (const footerButton of footerButtons) {
-    if (footerButton.autoFocus) {
-      // eslint-disable-next-line react-hooks/immutability
-      footerButton.ref = autoFocusedFooterButtonRef
-    }
-  }
+  const autoFocusedFooterButton = footerButtons.find(button => button.autoFocus)
+  const footerButtonRef = autoFocusedFooterButton?.ref ?? autoFocusedFooterButtonRef
+  // The footer gets the ref through a copy, so that the button passed by the consumer is left as it is
+  const footerButtonsWithRef = React.useMemo(
+    () =>
+      props.footerButtons?.map(button =>
+        button === autoFocusedFooterButton ? {...button, ref: footerButtonRef} : button,
+      ),
+    [props.footerButtons, autoFocusedFooterButton, footerButtonRef],
+  )
   const [lastMouseDownIsBackdrop, setLastMouseDownIsBackdrop] = useState<boolean>(false)
   const [footerButtonLayout, setFooterButtonLayout] = useState<'scroll' | 'wrap'>('wrap')
-  const defaultedProps = {...props, title, subtitle, role, dialogLabelId, dialogDescriptionId}
+  const defaultedProps = {
+    ...props,
+    title,
+    subtitle,
+    role,
+    footerButtons: footerButtonsWithRef,
+    dialogLabelId,
+    dialogDescriptionId,
+  }
   const onBackdropClick = useCallback(
     (e: SyntheticEvent) => {
       if (e.target === e.currentTarget && lastMouseDownIsBackdrop) {
@@ -331,7 +343,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
 
   useFocusTrap({
     containerRef: dialogRef,
-    initialFocusRef: initialFocusRef ?? autoFocusedFooterButtonRef,
+    initialFocusRef: initialFocusRef ?? footerButtonRef,
     // eslint-disable-next-line react-hooks/refs
     restoreFocusOnCleanUp: returnFocusRef?.current ? false : true,
     returnFocusRef,
@@ -543,7 +555,11 @@ const Buttons: React.FC<
             {...buttonProps}
             // 'normal' value is equivalent to 'default', this is used for backwards compatibility
             variant={buttonType === 'normal' ? 'default' : buttonType}
-            ref={autoFocus && autoFocusCount === 0 ? (autoFocusCount++, mergedRef) : null}
+            ref={
+              autoFocus && autoFocusCount === 0
+                ? (autoFocusCount++, mergedRef)
+                : (buttonProps.ref as React.RefObject<HTMLButtonElement>)
+            }
           >
             {content}
           </Button>
