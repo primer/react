@@ -2,6 +2,7 @@ import type React from 'react'
 import {forwardRef, useCallback} from 'react'
 import type {DialogButtonProps, DialogWidth, DialogHeight} from '../Dialog'
 import {Dialog} from '../Dialog'
+import {useId} from '../hooks/useId'
 
 /**
  * Props to customize the ConfirmationDialog.
@@ -115,6 +116,7 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
     overrideButtonFocus,
   } = props
 
+  const messageId = useId()
   const onCancelButtonClick = useCallback(() => {
     onClose('cancel')
   }, [onClose])
@@ -149,8 +151,9 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
       width={width}
       height={height}
       className={className}
+      aria-describedby={messageId}
     >
-      {children}
+      <div id={messageId}>{children}</div>
     </Dialog>
   )
 })
