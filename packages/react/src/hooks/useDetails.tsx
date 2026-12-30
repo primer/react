@@ -15,9 +15,7 @@ function useDetails({ref, closeOnOutsideClick, defaultOpen, onClickOutside}: Use
   const onClickOutsideInternal = useCallback(
     (event: MouseEvent) => {
       const {current} = customRef
-      const eventTarget = event.target as HTMLElement
-      const closest = eventTarget.closest('details')
-      if (closest !== current) {
+      if (!current || !event.composedPath().includes(current)) {
         onClickOutside && onClickOutside(event)
         if (!event.defaultPrevented) {
           setOpen(false)
