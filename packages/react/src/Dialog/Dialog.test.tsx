@@ -278,6 +278,29 @@ describe('Dialog', () => {
     expect(container.ownerDocument.body).toHaveStyle('overflow: hidden')
   })
 
+  it.each(['left', 'right'] as const)('matches the corners and slide direction of a %s dialog in RTL', position => {
+    const previousDir = document.documentElement.dir
+    try {
+      document.documentElement.dir = 'rtl'
+      render(
+        <Dialog position={position} onClose={() => {}}>
+          Details
+        </Dialog>,
+      )
+
+      const dialog = page.getByRole('dialog').element()
+      const style = getComputedStyle(dialog)
+      expect(style.borderTopRightRadius === '0px').toBe(position === 'left')
+      expect(style.borderTopLeftRadius === '0px').toBe(position === 'right')
+      if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const slide = dialog.getAnimations()[0].effect as KeyframeEffect
+        expect(slide.getKeyframes()[0].transform).toBe(position === 'left' ? 'translateX(100%)' : 'translateX(-100%)')
+      }
+    } finally {
+      document.documentElement.dir = previousDir
+    }
+  })
+
   it('renders with data-position-regular="left" when position="left"', async () => {
     render(<Dialog onClose={() => {}} position="left" />)
     await expect.element(page.getByRole('dialog')).toHaveAttribute('data-position-regular', 'left')
