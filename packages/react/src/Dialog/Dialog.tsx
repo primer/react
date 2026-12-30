@@ -303,7 +303,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   const contextValue = React.useMemo(() => ({dialogLabelId}), [dialogLabelId])
   const autoFocusedFooterButtonRef = useRef<HTMLButtonElement>(null)
   for (const footerButton of footerButtons) {
-    if (footerButton.autoFocus) {
+    if (footerButton.autoFocus && !footerButton.disabled) {
       // eslint-disable-next-line react-hooks/immutability
       footerButton.ref = autoFocusedFooterButtonRef
     }
@@ -517,7 +517,7 @@ const Buttons: React.FC<
     buttons: DialogButtonProps[]
   }>
 > = ({buttons}) => {
-  const providedButtonRef = buttons.find(button => button.autoFocus)?.ref
+  const providedButtonRef = buttons.find(button => button.autoFocus && !button.disabled)?.ref
   const autoFocusRef = useRef<HTMLButtonElement>(null)
   const mergedRef = useMergedRefs(autoFocusRef, providedButtonRef)
   let autoFocusCount = 0
@@ -543,7 +543,7 @@ const Buttons: React.FC<
             {...buttonProps}
             // 'normal' value is equivalent to 'default', this is used for backwards compatibility
             variant={buttonType === 'normal' ? 'default' : buttonType}
-            ref={autoFocus && autoFocusCount === 0 ? (autoFocusCount++, mergedRef) : null}
+            ref={autoFocus && !buttonProps.disabled && autoFocusCount === 0 ? (autoFocusCount++, mergedRef) : null}
           >
             {content}
           </Button>
