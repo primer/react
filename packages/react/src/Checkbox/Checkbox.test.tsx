@@ -89,27 +89,43 @@ describe('Checkbox', () => {
     const checkbox = page.getByRole('checkbox')
 
     await expect.element(checkbox).toBeChecked()
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
 
     await checkbox.click()
 
     await expect.element(checkbox).not.toBeChecked()
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
   })
 
-  it('renders an aria-checked attribute correctly', async () => {
+  it('uses native checked and indeterminate states without aria-checked', async () => {
     const handleChange = vi.fn()
     const {rerender} = render(<Checkbox checked={false} onChange={handleChange} />)
 
     const checkbox = page.getByRole('checkbox')
 
-    await expect.element(checkbox).toHaveAttribute('aria-checked', 'false')
+    await expect.element(checkbox).not.toBeChecked()
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
 
     rerender(<Checkbox checked={true} onChange={handleChange} />)
 
-    await expect.element(checkbox).toHaveAttribute('aria-checked', 'true')
+    await expect.element(checkbox).toBeChecked()
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
 
     rerender(<Checkbox indeterminate checked onChange={handleChange} />)
 
-    await expect.element(checkbox).toHaveAttribute('aria-checked', 'mixed')
+    await expect.element(checkbox).toHaveProperty('indeterminate', true)
+    await expect.element(checkbox).not.toBeChecked()
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
+
+    await checkbox.click()
+
+    await expect.element(checkbox).toHaveProperty('indeterminate', true)
+    await expect.element(checkbox).not.toHaveAttribute('aria-checked')
+
+    rerender(<Checkbox checked onChange={handleChange} />)
+
+    await expect.element(checkbox).toHaveProperty('indeterminate', false)
+    await expect.element(checkbox).toBeChecked()
   })
 
   it('renders an invalid aria state when validation prop indicates an error', async () => {

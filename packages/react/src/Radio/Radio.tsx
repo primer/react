@@ -75,7 +75,6 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
         ref={ref}
         disabled={disabled}
         checked={checked}
-        aria-checked={checked ? 'true' : 'false'}
         required={required}
         onChange={handleOnChange}
         className={clsx(className, sharedClasses.Input, classes.Radio)}

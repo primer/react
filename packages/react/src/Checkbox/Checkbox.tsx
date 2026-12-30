@@ -1,13 +1,6 @@
 import {clsx} from 'clsx'
 import {useMergedRefs} from '../hooks'
-import React, {
-  useContext,
-  useEffect,
-  useRef,
-  type ChangeEventHandler,
-  type InputHTMLAttributes,
-  type ReactElement,
-} from 'react'
+import React, {useContext, useRef, type ChangeEventHandler, type InputHTMLAttributes, type ReactElement} from 'react'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import {CheckboxGroupContext} from '../CheckboxGroup/CheckboxGroupContext'
@@ -81,7 +74,6 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
 
       if (indeterminate && checkboxRef.current) {
         checkboxRef.current.indeterminate = true
-        checkboxRef.current.setAttribute('aria-checked', 'mixed')
       }
     }
     const inputProps = {
@@ -105,18 +97,6 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       }
     }, [indeterminate, checked])
 
-    useEffect(() => {
-      const {current: checkbox} = checkboxRef
-      if (!checkbox) {
-        return
-      }
-
-      if (indeterminate) {
-        checkbox.setAttribute('aria-checked', 'mixed')
-      } else {
-        checkbox.setAttribute('aria-checked', checkbox.checked ? 'true' : 'false')
-      }
-    })
     return (
       <input
         {...inputProps}

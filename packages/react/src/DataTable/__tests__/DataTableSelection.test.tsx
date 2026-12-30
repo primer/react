@@ -53,7 +53,7 @@ describe('DataTable row selection', () => {
     const checkbox = screen.getByRole<HTMLInputElement>('checkbox', {name: 'Select rows'})
     expect(checkboxRef).toHaveBeenLastCalledWith(checkbox)
     expect(checkbox.indeterminate).toBe(true)
-    expect(checkbox).toHaveAttribute('aria-checked', 'mixed')
+    expect(checkbox).not.toHaveAttribute('aria-checked')
     unmount()
     expect(checkboxRef).toHaveBeenLastCalledWith(null)
   })

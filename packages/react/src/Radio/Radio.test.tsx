@@ -120,18 +120,21 @@ describe('Radio', () => {
     const radio = page.getByRole('radio')
 
     await expect.element(radio).toBeChecked()
+    await expect.element(radio).not.toHaveAttribute('aria-checked')
   })
 
-  it('renders an aria-checked attribute correctly', async () => {
+  it('uses the native checked state without aria-checked', async () => {
     const handleChange = vi.fn()
     const {rerender} = render(<Radio {...defaultProps} checked={false} onChange={handleChange} />)
 
     const radio = page.getByRole('radio')
 
-    await expect.element(radio).toHaveAttribute('aria-checked', 'false')
+    await expect.element(radio).not.toBeChecked()
+    await expect.element(radio).not.toHaveAttribute('aria-checked')
 
     rerender(<Radio {...defaultProps} checked={true} onChange={handleChange} />)
 
-    await expect.element(radio).toHaveAttribute('aria-checked', 'true')
+    await expect.element(radio).toBeChecked()
+    await expect.element(radio).not.toHaveAttribute('aria-checked')
   })
 })
