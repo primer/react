@@ -6,6 +6,7 @@ import {AnchoredOverlay} from '../AnchoredOverlay'
 import type {OverlayProps} from '../Overlay'
 import {useProvidedRefOrCreate, useProvidedStateOrCreate, useMenuKeyboardNavigation} from '../hooks'
 import {Divider} from '../ActionList/Divider'
+import {Item} from '../ActionList/Item'
 import {ActionListContainerContext} from '../ActionList/ActionListContainerContext'
 import type {ButtonProps} from '../Button'
 import type {AnchorPosition} from '@primer/behaviors'
@@ -33,6 +34,9 @@ export type MenuContextProps = Pick<
   isSubmenu?: boolean
 }
 const MenuContext = React.createContext<MenuContextProps>({renderAnchor: null, open: false})
+
+const isUnavailableActionListItem = (child: React.ReactElement<{disabled?: boolean; loading?: boolean}>) =>
+  isSlot(child, Item) && Boolean(child.props.disabled || child.props.loading)
 
 export type ActionMenuProps = {
   /**
@@ -152,7 +156,12 @@ const Menu: FCWithSlotMarker<React.PropsWithChildren<ActionMenuProps>> = ({
             // We need to attach the anchor props to the tooltip trigger not the tooltip itself.
             const tooltipTriggerEl = React.cloneElement(
               tooltipTrigger,
-              mergeAnchorHandlers({...anchorProps}, tooltipTrigger.props),
+              mergeAnchorHandlers(
+                isUnavailableActionListItem(tooltipTrigger)
+                  ? {...anchorProps, onClick: undefined, onKeyDown: undefined}
+                  : {...anchorProps},
+                tooltipTrigger.props,
+              ),
             )
             const tooltip = React.cloneElement(anchorChildren, {children: tooltipTriggerEl})
             return React.cloneElement(child, {children: tooltip, ref: anchorRef})
@@ -233,11 +242,13 @@ const Anchor: WithSlotMarker<
 
   const onButtonClick = (event: React.MouseEvent<HTMLElement>) => {
     child.props.onClick?.(event)
+    if (isUnavailableActionListItem(child)) return
     anchorProps.onClick?.(event) // onClick is passed from AnchoredOverlay
   }
 
   const onButtonKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     child.props.onKeyDown?.(event)
+    if (isUnavailableActionListItem(child)) return
     openSubmenuOnRightArrow(event)
     anchorProps.onKeyDown?.(event) // onKeyDown is passed from AnchoredOverlay
   }
