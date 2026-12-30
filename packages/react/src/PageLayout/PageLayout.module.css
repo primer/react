@@ -520,6 +520,7 @@
     &:where([data-position-wide='end']) {
       /* stylelint-disable-next-line primer/spacing */
       margin-left: var(--spacing-column);
+      margin-right: 0;
       flex-direction: row-reverse;
       order: var(--region-order-pane-end);
     }
@@ -527,6 +528,7 @@
     &:where([data-position-wide='start']) {
       /* stylelint-disable-next-line primer/spacing */
       margin-right: var(--spacing-column);
+      margin-left: 0;
       flex-direction: row;
       order: var(--region-order-pane-start);
     }
