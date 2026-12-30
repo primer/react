@@ -190,11 +190,15 @@
     height: 100dvh;
     max-height: unset;
     border-radius: var(--borderRadius-large, var(--borderRadius-large));
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
 
     @media screen and (prefers-reduced-motion: no-preference) {
       animation: Overlay--motion-slideInRight 0.25s cubic-bezier(0.33, 1, 0.68, 1) 1ms 1 normal none running;
+
+      &:where(:dir(rtl)) {
+        animation-name: Overlay--motion-slideInLeft;
+      }
     }
   }
 
@@ -202,11 +206,15 @@
     height: 100dvh;
     max-height: unset;
     border-radius: var(--borderRadius-large, var(--borderRadius-large));
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
 
     @media screen and (prefers-reduced-motion: no-preference) {
       animation: Overlay--motion-slideInLeft 0.25s cubic-bezier(0.33, 1, 0.68, 1) 0s 1 normal none running;
+
+      &:where(:dir(rtl)) {
+        animation-name: Overlay--motion-slideInRight;
+      }
     }
   }
 
