@@ -227,7 +227,9 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   // Extract the variant prop value from the description slot component
   const descriptionVariant = slots.description?.props.variant ?? 'inline'
 
-  const hasTrailingVisualSlot = Boolean(slots.trailingVisual)
+  // The label already announces loading when the spinner replaces the trailing visual.
+  const loadingReplacesTrailingVisual = loading && !inactive && !slots.leadingVisual
+  const hasTrailingVisualSlot = Boolean(slots.trailingVisual) && !loadingReplacesTrailingVisual
   const hasDescriptionSlot = Boolean(slots.description)
 
   const ariaLabelledBy = React.useMemo(() => {
