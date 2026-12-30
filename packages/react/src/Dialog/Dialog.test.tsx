@@ -288,6 +288,28 @@ describe('Dialog', () => {
     await expect.element(page.getByRole('dialog')).toHaveAttribute('data-position-regular', 'right')
   })
 
+  it.each(['left', 'right'] as const)('keeps a %s dialog in view when centered on narrow screens', async regular => {
+    const {innerWidth, innerHeight} = window
+    try {
+      await page.viewport(375, 667)
+      render(
+        <Dialog
+          title="Details"
+          position={{narrow: 'center', regular}}
+          footerButtons={[{content: 'Save'}]}
+          onClose={() => {}}
+        >
+          <div style={{height: 1800}}>Long content</div>
+        </Dialog>,
+      )
+
+      await expect.element(page.getByRole('button', {name: 'Close', exact: true})).toBeInViewport()
+      await expect.element(page.getByRole('button', {name: 'Save'})).toBeInViewport()
+    } finally {
+      await page.viewport(innerWidth, innerHeight)
+    }
+  })
+
   it('renders with data-position-narrow="fullscreen" when narrow position is fullscreen', async () => {
     render(<Dialog onClose={() => {}} position={{narrow: 'fullscreen'}} />)
     await expect.element(page.getByRole('dialog')).toHaveAttribute('data-position-narrow', 'fullscreen')
