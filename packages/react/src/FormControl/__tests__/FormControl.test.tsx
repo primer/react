@@ -359,6 +359,63 @@ describe('FormControl', () => {
         await expect.element(inputNode).toHaveAttribute('aria-describedby', `${fieldId}-validationMessage`)
       })
 
+      it('merges consumer aria-describedby ids with caption and validation ids', async () => {
+        const fieldId = 'mergedDescribedByInput'
+        render(
+          <FormControl id={fieldId}>
+            <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+            <TextInput aria-describedby={`terms-note ${fieldId}-caption`} />
+            <FormControl.Validation variant="error">{ERROR_TEXT}</FormControl.Validation>
+            <FormControl.Caption>{CAPTION_TEXT}</FormControl.Caption>
+          </FormControl>,
+        )
+
+        const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+        await expect
+          .element(inputNode)
+          .toHaveAttribute('aria-describedby', `terms-note ${fieldId}-caption ${fieldId}-validationMessage`)
+      })
+
+      it('merges consumer aria-describedby ids with the caption id for checkbox inputs', async () => {
+        const fieldId = 'mergedDescribedByCheckbox'
+        render(
+          <FormControl id={fieldId}>
+            <Checkbox aria-describedby="terms-note" />
+            <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+            <FormControl.Caption>{CAPTION_TEXT}</FormControl.Caption>
+          </FormControl>,
+        )
+
+        const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+        await expect.element(inputNode).toHaveAttribute('aria-describedby', `terms-note ${fieldId}-caption`)
+      })
+
+      it('keeps consumer aria-describedby ids for checkbox inputs without a caption', async () => {
+        render(
+          <FormControl>
+            <Checkbox aria-describedby="terms-note" />
+            <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+          </FormControl>,
+        )
+
+        const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+        await expect.element(inputNode).toHaveAttribute('aria-describedby', 'terms-note')
+      })
+
+      it('merges consumer aria-describedby ids with the caption id in horizontal layout', async () => {
+        const fieldId = 'mergedDescribedByHorizontal'
+        render(
+          <FormControl id={fieldId} layout="horizontal">
+            <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+            <TextInput aria-describedby="terms-note" />
+            <FormControl.Caption>{CAPTION_TEXT}</FormControl.Caption>
+          </FormControl>,
+        )
+
+        const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+        await expect.element(inputNode).toHaveAttribute('aria-describedby', `terms-note ${fieldId}-caption`)
+      })
+
       it('does not wire htmlFor for SelectPanel, and composes aria-labelledby from label + selected value', async () => {
         const fieldId = 'select-panel-field'
 

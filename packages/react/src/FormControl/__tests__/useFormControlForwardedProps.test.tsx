@@ -76,4 +76,60 @@ describe('useFormControlForwardedProps', () => {
     expect(calls[0].required).toBeFalsy()
     expect(calls[0].xyz).toBe(props.xyz)
   })
+
+  test('merges consumer aria-describedby ids with caption and validation ids without duplicates', () => {
+    const calls: Array<ReturnType<typeof useFormControlForwardedProps>> = []
+
+    function TestComponent() {
+      calls.push(useFormControlForwardedProps({'aria-describedby': 'terms-note test-id-caption'}))
+      return null
+    }
+
+    render(
+      <FormControl id="test-id">
+        <FormControl.Label>Label</FormControl.Label>
+        <TestComponent />
+        <FormControl.Validation variant="error">Invalid</FormControl.Validation>
+        <FormControl.Caption>Hint</FormControl.Caption>
+      </FormControl>,
+    )
+
+    expect(calls[0]['aria-describedby']).toBe('terms-note test-id-caption test-id-validationMessage')
+  })
+
+  test('keeps consumer aria-describedby ids when there is no caption or validation', () => {
+    const calls: Array<ReturnType<typeof useFormControlForwardedProps>> = []
+
+    function TestComponent() {
+      calls.push(useFormControlForwardedProps({'aria-describedby': 'terms-note'}))
+      return null
+    }
+
+    render(
+      <FormControl id="test-id">
+        <FormControl.Label>Label</FormControl.Label>
+        <TestComponent />
+      </FormControl>,
+    )
+
+    expect(calls[0]['aria-describedby']).toBe('terms-note')
+  })
+
+  test('omits aria-describedby when neither consumer nor FormControl provides ids', () => {
+    const calls: Array<ReturnType<typeof useFormControlForwardedProps>> = []
+
+    function TestComponent() {
+      calls.push(useFormControlForwardedProps({}))
+      return null
+    }
+
+    render(
+      <FormControl id="test-id">
+        <FormControl.Label>Label</FormControl.Label>
+        <TestComponent />
+      </FormControl>,
+    )
+
+    expect(calls[0]['aria-describedby']).toBeUndefined()
+  })
 })

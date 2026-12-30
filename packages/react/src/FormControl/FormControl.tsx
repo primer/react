@@ -16,6 +16,7 @@ import {FormControlCaption} from './FormControlCaption'
 import FormControlLabel from './FormControlLabel'
 import FormControlLeadingVisual from './FormControlLeadingVisual'
 import FormControlValidation from './_FormControlValidation'
+import {mergeAriaDescribedBy} from './_FormControlContext'
 import {FormControlContextProvider} from './_FormControlContextProvider'
 import {warning} from '../utils/warning'
 import classes from './FormControl.module.css'
@@ -91,6 +92,10 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
       ),
     )
     const inputProps = React.isValidElement(InputComponent) && InputComponent.props
+    const consumerAriaDescribedBy =
+      inputProps && typeof inputProps === 'object'
+        ? (inputProps as {'aria-describedby'?: string})['aria-describedby']
+        : undefined
     const isChoiceInput =
       React.isValidElement(InputComponent) &&
       (InputComponent.type === Checkbox ||
@@ -157,14 +162,14 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                   id: string
                   disabled: boolean
                   required: boolean
-                  ['aria-describedby']: string
+                  ['aria-describedby']?: string
                 }>,
                 {
                   id,
                   disabled,
                   // allow checkboxes to be required
                   required: required && !isRadioInput,
-                  ['aria-describedby']: captionId as string,
+                  ['aria-describedby']: mergeAriaDescribedBy(consumerAriaDescribedBy, captionId),
                 },
               )
             : null}
@@ -232,9 +237,13 @@ const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
                     required,
                     disabled,
                     validationStatus,
-                    ['aria-describedby']: [validationMessageId, captionId].filter(Boolean).join(' '),
                   },
                   InputComponent.props,
+                  {
+                    // Merge after spreading consumer props so neither the
+                    // consumer's ids nor the caption/validation ids are lost.
+                    ['aria-describedby']: mergeAriaDescribedBy(consumerAriaDescribedBy, validationMessageId, captionId),
+                  },
                 ),
               )}
             {childrenWithoutSlots.filter(
