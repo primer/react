@@ -138,7 +138,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
 
     // The counter and validation state are derived directly from the current
     // length, so they stay in sync with the input without an extra render.
-    const counter = characterLimit ? getCharacterCountState(currentLength, characterLimit) : undefined
+    const counter = characterLimit !== undefined ? getCharacterCountState(currentLength, characterLimit) : undefined
     const isOverLimit = counter?.isOverLimit ?? false
 
     // this class is necessary to style FilterSearch, plz no touchy!
@@ -187,7 +187,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     // Handle input change with character counter
     const handleInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (characterLimit && !isControlled) {
+        if (characterLimit !== undefined && !isControlled) {
           setUncontrolledLength(e.target.value.length)
         }
         onChange?.(e)
@@ -243,7 +243,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
             defaultValue={defaultValue}
             {...inputProps}
             aria-describedby={
-              characterLimit
+              characterLimit !== undefined
                 ? [characterCountStaticMessageId, inputDescribedBy].filter(Boolean).join(' ') || undefined
                 : inputDescribedBy
             }
@@ -266,7 +266,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
           </TextInputInnerVisualSlot>
           {trailingAction}
         </TextInputWrapper>
-        {characterLimit && (
+        {characterLimit !== undefined && (
           <>
             {/* The remaining-count message is derived in render and announced
                 (debounced) by AriaStatus via a shared live region, so it never
