@@ -3,6 +3,8 @@ import {page, userEvent} from 'vitest/browser'
 import {render, act} from '@testing-library/react'
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import React, {createRef} from 'react'
+import {hydrateRoot} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
 import TextInput from '../TextInput'
 import {implementsClassName} from '../utils/testing'
 import {SCREEN_READER_DELAY} from '../utils/character-counter'
@@ -361,6 +363,114 @@ describe('TextInput', () => {
       await expect
         .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
         .toHaveTextContent('15 characters remaining')
+    })
+
+    it('updates the count and validation after a form reset', async () => {
+      render(
+        <form>
+          <TextInput defaultValue="ab" characterLimit={5} />
+          <button type="reset">Reset</button>
+        </form>,
+      )
+      const input = page.getByRole('textbox')
+      await userEvent.type(input, 'cdefgh')
+      await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+
+      await userEvent.click(page.getByRole('button', {name: 'Reset'}))
+      await expect.element(input).toHaveValue('ab')
+      await expect
+        .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+        .toHaveTextContent('3 characters remaining')
+      await expect.element(input).not.toHaveAttribute('aria-invalid', 'true')
+    })
+
+    it('respects cancelled resets and external form ownership', async () => {
+      const {rerender} = render(
+        <>
+          <form id="counter-form" onReset={event => event.preventDefault()}>
+            <button type="reset">Reset</button>
+          </form>
+          <TextInput form="counter-form" defaultValue="ab" characterLimit={5} />
+        </>,
+      )
+      const input = page.getByRole('textbox')
+      await userEvent.type(input, 'cdefgh')
+      await userEvent.click(page.getByRole('button', {name: 'Reset'}))
+      await expect.element(input).toHaveValue('abcdefgh')
+      await expect
+        .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+        .toHaveTextContent('3 characters over')
+
+      rerender(
+        <>
+          <form id="counter-form">
+            <button type="reset">Reset</button>
+          </form>
+          <TextInput form="counter-form" defaultValue="ab" characterLimit={5} />
+        </>,
+      )
+      await userEvent.click(page.getByRole('button', {name: 'Reset'}))
+      await expect.element(input).toHaveValue('ab')
+      await expect
+        .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+        .toHaveTextContent('3 characters remaining')
+    })
+
+    it('counts existing text when a character limit is added', async () => {
+      const {rerender} = render(<TextInput />)
+      const input = page.getByRole('textbox')
+      await userEvent.type(input, 'abcdefgh')
+      rerender(<TextInput characterLimit={5} />)
+      await expect
+        .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+        .toHaveTextContent('3 characters over')
+      await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+
+      rerender(<TextInput />)
+      await userEvent.clear(input)
+      await userEvent.type(input, 'ab')
+      rerender(<TextInput characterLimit={5} />)
+      await expect
+        .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+        .toHaveTextContent('3 characters remaining')
+      await expect.element(input).not.toHaveAttribute('aria-invalid', 'true')
+    })
+
+    it('keeps controlled values authoritative on form reset', async () => {
+      render(
+        <form>
+          <TextInput value="abcdefgh" onChange={() => {}} characterLimit={5} />
+          <button type="reset">Reset</button>
+        </form>,
+      )
+      await userEvent.click(page.getByRole('button', {name: 'Reset'}))
+      await expect.element(page.getByRole('textbox')).toHaveValue('abcdefgh')
+      await expect
+        .element(document.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+        .toHaveTextContent('3 characters over')
+    })
+
+    it('counts text entered before hydration', async () => {
+      const element = <TextInput aria-label="Hydration" defaultValue="ab" characterLimit={5} />
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      container.innerHTML = renderToString(element)
+      const input = container.querySelector('input')!
+      input.value = 'abcdefgh'
+      let root: ReturnType<typeof hydrateRoot> | undefined
+      try {
+        await act(async () => {
+          root = hydrateRoot(container, element)
+        })
+        expect(input.value).toBe('abcdefgh')
+        await expect
+          .element(container.querySelector<HTMLElement>('[data-component="TextInput.CharacterCounter"]'))
+          .toHaveTextContent('3 characters over')
+        await expect.element(input).toHaveAttribute('aria-invalid', 'true')
+      } finally {
+        await act(() => root?.unmount())
+        container.remove()
+      }
     })
 
     it('should show singular "character" when one character remains', async () => {
