@@ -19,7 +19,8 @@
     background-color: var(--bgColor-neutral-muted);
   }
 
-  &:where(:empty) {
+  &:where(:empty),
+  &:where(:empty) + .Label {
     display: none;
   }
 }

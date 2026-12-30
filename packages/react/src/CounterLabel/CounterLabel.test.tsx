@@ -62,6 +62,23 @@ describe('CounterLabel', () => {
     await expect.element(page.getByText('1234', {exact: true})).toHaveAttribute('data-variant', 'primary')
   })
 
+  it('omits empty parentheses from the accessible name until the count loads', async () => {
+    const {rerender} = HTMLRender(
+      <button type="button">
+        Issues<CounterLabel>{undefined}</CounterLabel>
+      </button>,
+    )
+    const button = page.getByRole('button')
+    await expect.element(button).toHaveAccessibleName('Issues')
+
+    rerender(
+      <button type="button">
+        Issues<CounterLabel>{0}</CounterLabel>
+      </button>,
+    )
+    await expect.element(button).toHaveAccessibleName('Issues (0)')
+  })
+
   it('should render visually hidden span correctly for screen readers', () => {
     const {container} = HTMLRender(<CounterLabel>1234</CounterLabel>)
     // Second span renders as visually hidden for screen readers and the content is &nbsp;(counter).
