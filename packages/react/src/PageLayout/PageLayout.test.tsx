@@ -1,4 +1,4 @@
-import {describe, it, expect, vi} from 'vitest'
+import {afterEach, describe, it, expect, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import {act, render} from '@testing-library/react'
 import 'react-intersection-observer/test-utils'
@@ -169,6 +169,46 @@ describe('PageLayout', async () => {
     expect(page.getByRole('banner').element()).toHaveAccessibleName('header')
     expect(page.getByRole('main').element()).toHaveAccessibleName('content')
     expect(page.getByRole('contentinfo').element()).toHaveAccessibleName('footer')
+  })
+
+  describe.each([1400, 1000, 500])('right-to-left text at %ipx', viewportWidth => {
+    const {innerWidth, innerHeight} = window
+    afterEach(() => page.viewport(innerWidth, innerHeight))
+
+    it.each([
+      {position: 'start', responsiveVariant: 'default'},
+      {position: 'end', responsiveVariant: 'default'},
+      {position: 'start', responsiveVariant: 'fullscreen'},
+      {position: {narrow: 'end', regular: 'start', wide: 'end'}, responsiveVariant: 'default'},
+    ] as const)('mirrors the layout with $position and $responsiveVariant', async ({position, responsiveVariant}) => {
+      await page.viewport(viewportWidth, 800)
+      const {container} = render(
+        <PageLayout>
+          <PageLayout.Sidebar
+            position={typeof position === 'string' ? position : 'start'}
+            responsiveVariant={responsiveVariant}
+            divider="line"
+          >
+            Sidebar
+          </PageLayout.Sidebar>
+          <PageLayout.Pane position={position} divider="line">
+            Pane
+          </PageLayout.Pane>
+          <PageLayout.Content>Content</PageLayout.Content>
+        </PageLayout>,
+      )
+      const visible = Array.from(container.querySelectorAll('*')).filter(element => element.checkVisibility())
+      const rects = () => visible.map(element => element.getBoundingClientRect())
+
+      const ltr = rects().map(({left, right}) => ({start: Math.round(left), end: Math.round(right)}))
+      container.dir = 'rtl'
+      const {clientWidth} = document.documentElement
+      const rtl = rects().map(({left, right}) => ({
+        start: Math.round(clientWidth - right),
+        end: Math.round(clientWidth - left),
+      }))
+      expect(rtl).toEqual(ltr)
+    })
   })
 
   describe('PageLayout.Pane', () => {
