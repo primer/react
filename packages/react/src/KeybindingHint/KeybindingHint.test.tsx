@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
+import {createRef} from 'react'
 
 import {KeybindingHint, getAccessibleKeybindingHintString} from '../KeybindingHint'
 import {implementsClassName} from '../utils/testing'
@@ -12,6 +13,13 @@ describe('KeybindingHint', () => {
   it('renders data-component="KeybindingHint" on the root element', async () => {
     render(<KeybindingHint keys="Control" />)
     await expect.element(page.getByTestId('keybinding-hint')).toHaveAttribute('data-component', 'KeybindingHint')
+  })
+
+  it('forwards the ref to the kbd element', () => {
+    const ref = createRef<HTMLElement>()
+    render(<KeybindingHint ref={ref} keys="Control" />)
+    expect(ref.current).toBe(page.getByTestId('keybinding-hint').element())
+    expect(ref.current?.tagName).toBe('KBD')
   })
 
   it('renders condensed keys by default', async () => {

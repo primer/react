@@ -1,3 +1,4 @@
+import {createRef} from 'react'
 import {IssueLabel} from '../IssueLabel'
 
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
@@ -50,5 +51,24 @@ export function shouldSupportAsProp() {
     >
       test
     </IssueLabel>
+  )
+}
+
+export function shouldAcceptElementRefs() {
+  return (
+    <>
+      <IssueLabel ref={createRef<HTMLSpanElement>()}>test</IssueLabel>
+      <IssueLabel ref={createRef<HTMLAnchorElement>()} href="https://github.com">
+        test
+      </IssueLabel>
+      <IssueLabel ref={createRef<HTMLButtonElement>()} onClick={() => {}}>
+        test
+      </IssueLabel>
+      <IssueLabel ref={createRef<HTMLDivElement>()} as="div">
+        test
+      </IssueLabel>
+      {/* @ts-expect-error ref must be an HTMLSpanElement ref */}
+      <IssueLabel ref={createRef<SVGSVGElement>()}>test</IssueLabel>
+    </>
   )
 }

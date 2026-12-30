@@ -1,5 +1,6 @@
 import {clsx} from 'clsx'
-import type {ElementType} from 'react'
+import type {ComponentRef, ElementType, ForwardedRef} from 'react'
+import {fixedForwardRef} from '../utils/modern-polymorphic'
 import classes from './TopicTag.module.css'
 
 type TopicTagProps<As extends ElementType> = {
@@ -16,14 +17,26 @@ type TopicTagProps<As extends ElementType> = {
   className?: string
 } & Omit<React.ComponentPropsWithoutRef<As>, 'as' | 'className'>
 
-function TopicTag<As extends ElementType = 'a'>({as, children, className, ...rest}: TopicTagProps<As>) {
+function TopicTagImpl<As extends ElementType = 'a'>(
+  {as, children, className, ...rest}: TopicTagProps<As>,
+  ref: ForwardedRef<ComponentRef<ElementType extends As ? 'a' : As>>,
+) {
   const BaseComponent = as ?? 'a'
   return (
-    <BaseComponent data-component="TopicTag" {...rest} className={clsx(className, classes.TopicTag)}>
+    <BaseComponent
+      data-component="TopicTag"
+      {...rest}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ref={ref as ForwardedRef<any>}
+      className={clsx(className, classes.TopicTag)}
+    >
       {children}
     </BaseComponent>
   )
 }
+
+/** The ref targets the root element (`a` by default). */
+const TopicTag = fixedForwardRef(TopicTagImpl)
 
 export {TopicTag}
 export type {TopicTagProps}

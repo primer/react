@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
 import {page} from 'vitest/browser'
+import {createRef} from 'react'
 import {IssueLabel} from '../IssueLabel'
 import {implementsClassName} from '../../utils/testing'
 import classes from './IssueLabel.module.css'
@@ -56,6 +57,31 @@ describe('IssueLabel', () => {
       color: 'rgb(255, 0, 0)',
       backgroundColor: 'rgb(0, 0, 255)',
     })
+  })
+
+  it('forwards the ref to the rendered element', () => {
+    const spanRef = createRef<HTMLSpanElement>()
+    const linkRef = createRef<HTMLAnchorElement>()
+    const buttonRef = createRef<HTMLButtonElement>()
+    const divRef = createRef<HTMLDivElement>()
+    render(
+      <>
+        <IssueLabel ref={spanRef}>Span</IssueLabel>
+        <IssueLabel ref={linkRef} href="https://example.com">
+          Link
+        </IssueLabel>
+        <IssueLabel ref={buttonRef} onClick={() => {}}>
+          Button
+        </IssueLabel>
+        <IssueLabel ref={divRef} as="div">
+          Div
+        </IssueLabel>
+      </>,
+    )
+    expect(spanRef.current).toBe(page.getByText('Span').element())
+    expect(linkRef.current).toBe(page.getByRole('link', {name: 'Link'}).element())
+    expect(buttonRef.current).toBe(page.getByRole('button', {name: 'Button'}).element())
+    expect(divRef.current).toBe(page.getByText('Div').element())
   })
 
   it('should support passing extra props to the outermost element', async () => {

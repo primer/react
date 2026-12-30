@@ -1,6 +1,7 @@
 import {page} from 'vitest/browser'
 import {render} from '@testing-library/react'
 import {describe, test, expect} from 'vitest'
+import {createRef} from 'react'
 import {TopicTagGroup} from './TopicTagGroup'
 import {implementsClassName} from '../utils/testing'
 import classes from './TopicTagGroup.module.css'
@@ -19,6 +20,12 @@ describe('TopicTagGroup', () => {
     await expect.element(topicTagGroup).toHaveAttribute('data-testid', 'test')
     await expect.element(topicTagGroup).toHaveAttribute('id', 'test-id')
     await expect.element(topicTagGroup).toHaveAttribute('data-component', 'TopicTag.Group')
+  })
+
+  test('forwards the ref to the root element', () => {
+    const ref = createRef<HTMLDivElement>()
+    const {container} = render(<TopicTagGroup ref={ref}>test</TopicTagGroup>)
+    expect(ref.current).toBe(container.querySelector('[data-component="TopicTag.Group"]'))
   })
 
   test('preserves a consumer-provided data-component value', async () => {

@@ -82,16 +82,11 @@ const AvatarStackBody = ({
   )
 }
 
-const AvatarStack = ({
-  children,
-  variant = 'cascade',
-  shape = 'circle',
-  alignRight,
-  disableExpand,
-  size,
-  className,
-  style,
-}: AvatarStackProps) => {
+/** The ref targets the outer `span` that receives `className` and `style`. */
+const AvatarStack = React.forwardRef<HTMLSpanElement, AvatarStackProps>(function AvatarStack(
+  {children, variant = 'cascade', shape = 'circle', alignRight, disableExpand, size, className, style},
+  forwardedRef,
+) {
   const [hasInteractiveChildren, setHasInteractiveChildren] = useState<boolean | undefined>(false)
   const stackContainer = useRef<HTMLDivElement>(null)
 
@@ -183,6 +178,7 @@ const AvatarStack = ({
 
   return (
     <span
+      ref={forwardedRef}
       data-component="AvatarStack"
       data-variant={variant}
       data-shape={shape}
@@ -213,6 +209,6 @@ const AvatarStack = ({
       </AvatarStackBody>
     </span>
   )
-}
+})
 
 export default AvatarStack

@@ -1,6 +1,7 @@
 import {page, userEvent} from 'vitest/browser'
 import {render} from '@testing-library/react'
 import {describe, test, expect, vi} from 'vitest'
+import {createRef} from 'react'
 import {TopicTag} from '../TopicTag'
 import {implementsClassName} from '../utils/testing'
 import classes from './TopicTag.module.css'
@@ -44,6 +45,23 @@ describe('TopicTag', () => {
     await expect.element(topicTag).toHaveAttribute('data-testid', 'test')
     await expect.element(topicTag).toHaveAttribute('id', 'test-id')
     await expect.element(topicTag).toHaveAttribute('data-component', 'TopicTag')
+  })
+
+  test('forwards the ref to the root element', () => {
+    const linkRef = createRef<HTMLAnchorElement>()
+    const buttonRef = createRef<HTMLButtonElement>()
+    render(
+      <>
+        <TopicTag ref={linkRef} href="#">
+          link
+        </TopicTag>
+        <TopicTag ref={buttonRef} as="button">
+          button
+        </TopicTag>
+      </>,
+    )
+    expect(linkRef.current).toBe(page.getByRole('link', {name: 'link'}).element())
+    expect(buttonRef.current).toBe(page.getByRole('button', {name: 'button'}).element())
   })
 
   test('preserves a consumer-provided data-component value', async () => {
