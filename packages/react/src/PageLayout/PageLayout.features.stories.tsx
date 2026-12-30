@@ -591,6 +591,18 @@ export const SidebarFullscreenResponsiveVariant = meta.story(() => (
     </PageLayout.Footer>
   </PageLayout>
 ))
+
+export const SidebarEndFullscreenResponsiveVariant = meta.story(() => (
+  <PageLayout containerWidth="full">
+    <PageLayout.Content>
+      <Placeholder height={640} label="Content" />
+    </PageLayout.Content>
+    <PageLayout.Sidebar position="end" responsiveVariant="fullscreen" aria-label="Fullscreen sidebar">
+      <Placeholder height={800} label="Sidebar (fullscreen at narrow)" />
+    </PageLayout.Sidebar>
+  </PageLayout>
+))
+
 export const ResizablePaneWithoutPersistence = meta.story({
   render: () => {
     const [currentWidth, setCurrentWidth] = React.useState<number>(defaultPaneWidth.medium)

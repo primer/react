@@ -814,6 +814,7 @@
       left: 0;
       width: 100vw;
       height: 100vh;
+      margin-inline: 0;
       min-width: unset;
       max-width: unset;
       border-radius: 0;

@@ -66,6 +66,9 @@
     },
     {
       "id": "components-pagelayout-features--sidebar-fullscreen-responsive-variant"
+    },
+    {
+      "id": "components-pagelayout-features--sidebar-end-fullscreen-responsive-variant"
     }
   ],
   "importPath": "@primer/react",
