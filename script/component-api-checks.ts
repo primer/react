@@ -197,8 +197,8 @@ export function checkExports(component: string, docGen: DocGenOutput | null | un
 export function checkTypes({run, repoRoot}: {run: boolean; repoRoot: string}) {
   if (!run) return row('TYPE-01', 'NOT MEASURED', 'Type check not run.', 'Pass --type-check to run it')
   try {
-    execFileSync('npx', ['tsc', '--noEmit', '-p', 'packages/react'], {cwd: repoRoot, stdio: 'pipe'})
-    return row('TYPE-01', 'PASS', '`npx tsc --noEmit -p packages/react` exited 0.')
+    execFileSync('npm', ['run', 'type-check', '--workspace', '@primer/react'], {cwd: repoRoot, stdio: 'pipe'})
+    return row('TYPE-01', 'PASS', '`npm run type-check --workspace @primer/react` exited 0.')
   } catch (error) {
     const stdout = error && typeof error === 'object' && 'stdout' in error ? error.stdout : undefined
     const firstError =

@@ -22,7 +22,7 @@
   "scripts": {
     "clean": "rimraf dist",
     "build": "rolldown -c",
-    "type-check": "tsc --noEmit",
+    "type-check": "node ../../node_modules/typescript/bin/tsc --noEmit",
     "watch": "rolldown -c -w",
     "test": "vitest --run",
     "test:watch": "vitest"

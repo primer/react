@@ -41,7 +41,9 @@ type ButtonBaseComponentProps = Omit<ButtonProps, 'notificationIndicator'> & {
   notificationIndicator?: NotificationIndicatorPlacement
 }
 
-const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, forwardedRef): JSX.Element => {
+type ButtonRef = React.ForwardedRef<HTMLElement>
+
+const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, ref: ButtonRef): JSX.Element => {
   const {
     leadingVisual: LeadingVisual,
     trailingVisual: TrailingVisual,
@@ -65,8 +67,8 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
     ...rest
   } = props
 
-  const innerRef = React.useRef<HTMLButtonElement>(null)
-  const mergedRef = useMergedRefs(forwardedRef, innerRef)
+  const innerRef = React.useRef<HTMLElement>(null)
+  const mergedRef = useMergedRefs(ref, innerRef)
   const loadingDisabledStylesEnabled = useFeatureFlag(BUTTON_LOADING_DISABLED_STYLES_FEATURE_FLAG)
 
   const uuid = useId(id)
@@ -85,12 +87,7 @@ const ButtonBase = forwardRef(({children, as: Component = 'button', ...props}, f
     // This runs during render (not in an effect) to avoid a conditional hook call
     // that prevents React Compiler from optimizing this component.
     const el = innerRef.current
-    if (
-      el &&
-      !(el instanceof HTMLButtonElement) &&
-      !((el as unknown) instanceof HTMLAnchorElement) &&
-      !((el as HTMLElement).tagName === 'SUMMARY')
-    ) {
+    if (el && !(el instanceof HTMLButtonElement) && !(el instanceof HTMLAnchorElement) && el.tagName !== 'SUMMARY') {
       // eslint-disable-next-line no-console
       console.warn('This component should be an instanceof a semantic button or anchor')
     }

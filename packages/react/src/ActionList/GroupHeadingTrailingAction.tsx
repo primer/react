@@ -27,8 +27,8 @@ const GroupHeadingTrailingActionImpl = forwardRef(
       variant="invisible"
       size="small"
       tooltipDirection={tooltipDirection}
+      // @ts-expect-error StyledButton wants both Anchor and Button props
       href={href}
-      // @ts-expect-error StyledButton wants both Anchor and Button refs
       ref={forwardedRef}
       data-component="ActionList.GroupHeading.TrailingAction"
       {...props}
