@@ -9,6 +9,12 @@
     },
     {
       "id": "components-subnav-features--selected"
+    },
+    {
+      "id": "components-subnav-features--align-right"
+    },
+    {
+      "id": "components-subnav-features--full"
     }
   ],
   "importPath": "@primer/react",
@@ -51,6 +57,17 @@
           "name": "to",
           "derive": true,
           "type": "string | Partial<Path>"
+        },
+        {
+          "name": "as",
+          "derive": true,
+          "type": "React.ElementType",
+          "defaultValue": "'a'",
+          "description": "The element or component to render, such as React Router's `Link`."
+        },
+        {
+          "name": "className",
+          "derive": true
         }
       ]
     },
