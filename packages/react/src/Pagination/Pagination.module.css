@@ -67,6 +67,16 @@
   color: var(--fgColor-onEmphasis);
   background-color: var(--bgColor-accent-emphasis);
   border-color: transparent;
+
+  /*
+   * Forced colors replace this background, the only thing that marks the current page. Without
+   * `forced-color-adjust: none`, the browser also paints a backplate over the highlight, which hides the number.
+   */
+  @media (forced-colors: active) {
+    color: HighlightText;
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
 }
 
 .Page[aria-current]:focus-visible {
@@ -74,6 +84,12 @@
   outline-offset: -2px;
   /* stylelint-disable-next-line primer/box-shadow */
   box-shadow: inset 0 0 0 3px var(--fgColor-onEmphasis);
+
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+    /* stylelint-disable-next-line primer/box-shadow */
+    box-shadow: inset 0 0 0 3px HighlightText;
+  }
 }
 
 .Page[aria-hidden],
