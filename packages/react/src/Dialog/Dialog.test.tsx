@@ -66,6 +66,14 @@ describe('Dialog', () => {
     })
   })
 
+  it.each(['title', 'subtitle'] as const)('wraps a long word in the %s without scrolling the header', prop => {
+    const word = 'very_long_branch_name_'.repeat(8)
+    render(<Dialog width="small" onClose={() => {}} {...{[prop]: word}} />)
+
+    const header = page.getByText(word).element().closest('[data-component="Dialog.Header"]')!
+    expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth)
+  })
+
   it('automatically focuses the footer button when `autoFocus` is true', async () => {
     render(
       <Dialog onClose={() => {}} footerButtons={[{buttonType: 'primary', content: 'Footer button', autoFocus: true}]}>

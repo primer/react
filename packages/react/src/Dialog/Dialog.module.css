@@ -335,6 +335,7 @@ Add a border between the body and footer if:
 }
 
 .HeaderContent {
+  overflow-wrap: anywhere;
   display: flex;
   padding-inline: var(--base-size-8);
   padding-block: var(--base-size-6);
