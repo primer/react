@@ -106,8 +106,10 @@ function getContentWidth(nav: HTMLElement) {
 }
 
 // A crumb can render several nodes (e.g. a link and a sibling button, or text), so its width is
-// the extent of everything in the item except the separator.
+// the extent of everything in the item except the separator. Engines without Range layout
+// measure the crumb's first element instead.
 function getCrumbWidth(li: HTMLElement, range: Range) {
+  if (typeof range.getBoundingClientRect !== 'function') return li.firstElementChild?.getBoundingClientRect().width ?? 0
   range.selectNodeContents(li)
   const last = li.lastElementChild
   if (last?.classList.contains(classes.ItemSeparator)) range.setEndBefore(last)
