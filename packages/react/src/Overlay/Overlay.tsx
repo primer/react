@@ -31,7 +31,7 @@ type StyledOverlayProps = {
    */
   maxHeight?: keyof Omit<typeof heightMap, 'auto' | 'initial'>
   /**
-   * Sets the maximum width of the overlay, pick from our set list of widths. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`.
+   * Sets the maximum width of the overlay, pick from our set list of widths. `small` corresponds to `256px`, `medium` corresponds to `320px`, `large` corresponds to `480px`, `xlarge` corresponds to `640px`, `xxlarge` corresponds to `960px`. The same viewport limit applies as when `maxWidth` is unset.
    */
   maxWidth?: keyof Omit<typeof widthMap, 'auto'>
   visibility?: 'visible' | 'hidden'
