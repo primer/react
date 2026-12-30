@@ -111,7 +111,9 @@ function getCrumbWidth(li: HTMLElement, range: Range) {
   range.selectNodeContents(li)
   const last = li.lastElementChild
   if (last?.classList.contains(classes.ItemSeparator)) range.setEndBefore(last)
-  return range.getBoundingClientRect().width
+  // Some engines lack Range layout, or expose the method but return no rectangle.
+  const rect = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : undefined
+  return (rect ?? li.firstElementChild?.getBoundingClientRect())?.width ?? 0
 }
 
 const sameFit = (a: Fit, b: Fit) => a.extra === b.extra && a.rootCollapsed === b.rootCollapsed && a.narrow === b.narrow
