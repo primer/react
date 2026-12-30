@@ -1,5 +1,5 @@
 import type React from 'react'
-import {useEffect, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {useEffectCallback} from '../internal/hooks/useEffectCallback'
 
 export type TouchOrMouseEvent = MouseEvent | TouchEvent
@@ -42,7 +42,17 @@ function deregister(id: number) {
 // For auto-incrementing unique identifiers for registered handlers.
 let handlerId = 0
 
-export const useOnOutsideClick = ({containerRef, ignoreClickRefs, onClickOutside}: UseOnOutsideClickSettings) => {
+export const useOnOutsideClick = (settings: UseOnOutsideClickSettings) => {
+  const subscribe = useOutsideClickSubscription(settings)
+  useEffect(subscribe, [subscribe])
+}
+
+// Allocate priority at render time, even when a focus trap subscribes later.
+export function useOutsideClickSubscription({
+  containerRef,
+  ignoreClickRefs,
+  onClickOutside,
+}: Omit<UseOnOutsideClickSettings, 'containerRef'> & {containerRef: React.RefObject<HTMLElement | null>}) {
   const [id] = useState(() => {
     const id = handlerId
     handlerId += 1
@@ -68,7 +78,7 @@ export const useOnOutsideClick = ({containerRef, ignoreClickRefs, onClickOutside
     onClickOutside(event)
   })
 
-  useEffect(() => {
+  return useCallback(() => {
     if (Object.keys(registry).length === 0) {
       // use capture to ensure we get all events
       document.addEventListener('mousedown', handleClick, {capture: true})

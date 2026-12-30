@@ -7,6 +7,7 @@ import Autocomplete from '../Autocomplete'
 import type {AutocompleteMenuInternalProps, AutocompleteMenuItem} from '../Autocomplete/AutocompleteMenu'
 import BaseStyles from '../BaseStyles'
 import {implementsClassName} from '../utils/testing'
+import {createRenderCounter} from '../utils/testing/profiler'
 import classes from './AutocompleteOverlay.module.css'
 import {AutocompleteContext} from './AutocompleteContext'
 
@@ -517,6 +518,49 @@ describe('Autocomplete', () => {
     })
   })
   describe('Autocomplete.Overlay', () => {
+    it('stops positioning after Escape and reopens at the scrolled input without moving focus', async () => {
+      const [Wrap, counter] = createRenderCounter()
+      const scroller = createRef<HTMLDivElement>()
+      render(
+        <div ref={scroller} style={{height: 200, overflow: 'auto'}}>
+          <div style={{paddingBlock: 100}}>
+            <Wrap>
+              <LabelledAutocomplete
+                menuProps={{items: mockItems.slice(0, 2), selectedItemIds: [], 'aria-labelledby': 'autocompleteLabel'}}
+              />
+            </Wrap>
+          </div>
+        </div>,
+      )
+
+      const input = page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL})
+      await userEvent.click(input)
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'true')
+      await userEvent.keyboard('{Escape}')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'false')
+      const before = input.element().getBoundingClientRect()
+      counter.reset()
+      await act(async () => {
+        scroller.current?.scrollTo({top: 40, behavior: 'instant'})
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      })
+
+      const after = input.element().getBoundingClientRect()
+      expect(after.top).toBeLessThan(before.top)
+      expect(input.element()).toHaveFocus()
+      expect(counter.updateCount).toBe(0)
+
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'true')
+      const list = page.getByRole('listbox')
+      await expect.element(list).toBeVisible()
+      const overlay = list.element().closest('[data-component="Autocomplete.Overlay"]')
+      await expect.poll(() => overlay?.getBoundingClientRect().top).toBeCloseTo(after.bottom + 4)
+      expect(overlay?.getBoundingClientRect().left).toBeCloseTo(after.left)
+      expect(input.element()).toHaveFocus()
+    })
+
     implementsClassName(props => {
       // Create a context with showMenu set to true
       const mockContext = {

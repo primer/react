@@ -54,11 +54,12 @@ function AutocompleteOverlay({
 
   const {floatingElementRef, position} = useAnchoredPosition(
     {
+      enabled: showMenu,
       side: 'outside-bottom',
       align: 'start',
-      anchorElementRef: computedAnchorRef as React.RefObject<HTMLElement>,
+      anchorElementRef: computedAnchorRef,
     },
-    [showMenu, selectedItemLength],
+    [selectedItemLength],
   )
 
   const mergedScrollContainerRef = useMergedRefs(scrollContainerRef, floatingElementRef)

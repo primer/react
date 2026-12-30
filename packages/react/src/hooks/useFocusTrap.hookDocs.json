@@ -51,6 +51,11 @@
           "name": "returnFocusRef",
           "type": "React.RefObject<HTMLElement>",
           "description": "If passed, when this focus trap is cleaned up, restore focus to this element instead of element with focus immediately before the focus trap was enabled. Overrides `restoreFocusOnCleanUp`."
+        },
+        {
+          "name": "allowOutsideClick",
+          "type": "boolean",
+          "description": "Allow a click outside the trap to release focus. The trap skips focus restoration for that activation only."
         }
       ]
     },
