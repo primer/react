@@ -1,6 +1,9 @@
 import {describe, expect, it} from 'vitest'
 import {render} from '@testing-library/react'
+import {page} from 'vitest/browser'
 import AvatarStack from '.'
+import Avatar from '../Avatar'
+import {SkeletonAvatar} from '../SkeletonAvatar'
 import {implementsClassName} from '../utils/testing'
 import classes from './AvatarStack.module.css'
 
@@ -64,6 +67,52 @@ describe('AvatarStack', () => {
       await expect.poll(() => (root ? getComputedStyle(root).minWidth : null)).toBe(minimumWidth)
     },
   )
+
+  it.each([
+    {shape: 'square', square: false},
+    {shape: 'circle', square: true},
+    {shape: 'circle', square: false},
+  ] as const)('matches Avatar geometry in a $shape stack with square=$square', async ({shape, square}) => {
+    const {container} = render(
+      <AvatarStack shape={shape} size={40}>
+        <Avatar src="/avatar.png" square={square} />
+        <SkeletonAvatar square={square} />
+        <Avatar src="/avatar.png" square={square} size={{narrow: 24, regular: 32, wide: 64}} />
+        <SkeletonAvatar square={square} size={{narrow: 24, regular: 32, wide: 64}} />
+      </AvatarStack>,
+    )
+    const avatars = container.querySelectorAll<HTMLElement>('[data-component="Avatar"]')
+    const skeletons = container.querySelectorAll<HTMLElement>('[data-component="SkeletonAvatar"]')
+
+    for (const [index, skeleton] of Array.from(skeletons).entries()) {
+      await expect.poll(() => getComputedStyle(avatars[index]).width).toBe('40px')
+      await expect.poll(() => getComputedStyle(skeleton).width).toBe('40px')
+      await expect.poll(() => getComputedStyle(skeleton).height).toBe('40px')
+      expect(getComputedStyle(skeleton).borderRadius).toBe(getComputedStyle(avatars[index]).borderRadius)
+    }
+  })
+
+  it('uses the responsive stack size instead of the skeleton size', async () => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    try {
+      render(
+        <AvatarStack size={{narrow: 24, regular: 40, wide: 64}}>
+          <SkeletonAvatar size={{narrow: 16, regular: 32, wide: 48}} data-testid="skeleton" />
+        </AvatarStack>,
+      )
+
+      for (const {width, size} of [
+        {width: 600, size: '24px'},
+        {width: 1000, size: '40px'},
+        {width: 1500, size: '64px'},
+      ]) {
+        await page.viewport(width, 600)
+        await expect.element(page.getByTestId('skeleton')).toHaveStyle({width: size, height: size})
+      }
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
 
   it('respects alignRight props', async () => {
     const {container} = render(rightAvatarComp)
