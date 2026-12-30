@@ -184,6 +184,17 @@ describe('Select', () => {
     expect(element.validity.valueMissing).toBe(false)
   })
 
+  it('clears the invalid state when validation changes from error to success', async () => {
+    const {rerender} = render(<Select aria-label="Choice" validationStatus="error" />)
+    const select = page.getByRole('combobox', {name: 'Choice'})
+
+    await expect.element(select).toBeInvalid()
+
+    rerender(<Select aria-label="Choice" validationStatus="success" />)
+
+    await expect.element(select).toBeValid()
+  })
+
   it('renders a disabled select input', async () => {
     render(
       <>
