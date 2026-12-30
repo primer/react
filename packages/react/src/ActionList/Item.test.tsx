@@ -345,6 +345,23 @@ describe('ActionList.Item', () => {
     expect(options).toHaveLength(4)
   })
 
+  it('exposes radio selection on listbox options without an accessible radio input', async () => {
+    HTMLRender(
+      <ActionList role="listbox" selectionVariant="radio" aria-label="Sort">
+        <ActionList.Item selected>Newest</ActionList.Item>
+        <ActionList.Item selected={false}>Oldest</ActionList.Item>
+      </ActionList>,
+    )
+
+    await expect
+      .element(page.getByRole('option', {name: 'Newest', exact: true}))
+      .toHaveAttribute('aria-selected', 'true')
+    await expect
+      .element(page.getByRole('option', {name: 'Oldest', exact: true}))
+      .toHaveAttribute('aria-selected', 'false')
+    expect(page.getByRole('radio').all()).toHaveLength(0)
+  })
+
   it('should add `aria-describedby` to items with a description', async () => {
     HTMLRender(
       <ActionList>

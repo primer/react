@@ -148,7 +148,8 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
   /** Infer item role based on the container */
   let inferredItemRole: ActionListItemProps['role']
   if (container === 'ActionMenu') {
-    if (selectionVariant === 'single') inferredItemRole = 'menuitemradio'
+    if (groupSelectionVariant === false) inferredItemRole = 'menuitem'
+    else if (selectionVariant === 'single' || selectionVariant === 'radio') inferredItemRole = 'menuitemradio'
     else if (selectionVariant === 'multiple') inferredItemRole = 'menuitemcheckbox'
     else inferredItemRole = 'menuitem'
   } else if (listRole === 'listbox') {
