@@ -300,6 +300,23 @@ describe('Dialog', () => {
   })
 
   describe('align prop', () => {
+    it.each(['top', 'bottom'] as const)(
+      'keeps a tall dialog clear of both edges when aligned to the %s',
+      async align => {
+        render(
+          <Dialog align={align} onClose={() => {}}>
+            <div style={{height: '200vh'}}>Long content</div>
+          </Dialog>,
+        )
+
+        const dialog = page.getByRole('dialog').element()
+        await Promise.all(dialog.getAnimations().map(animation => animation.finished))
+        const {top, bottom} = dialog.getBoundingClientRect()
+        expect(top).toBeGreaterThanOrEqual(16)
+        expect(window.innerHeight - bottom).toBeGreaterThanOrEqual(16)
+      },
+    )
+
     it('sets data-align="top" on both dialog and backdrop', async () => {
       render(<Dialog onClose={() => {}} align="top" />)
       const dialog = page.getByRole('dialog')
