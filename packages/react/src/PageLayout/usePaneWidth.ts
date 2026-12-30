@@ -373,7 +373,7 @@ export function usePaneWidth({
           currentViewportWidth < DEFAULT_PANE_MAX_WIDTH_DIFF_BREAKPOINT)
       viewportState.lastWidth = currentViewportWidth
 
-      if (crossedBreakpoint) {
+      if (crossedBreakpoint && !constrainToViewport) {
         maxWidthDiffRef.current = getMaxWidthDiffFromViewport()
       }
 
@@ -414,7 +414,7 @@ export function usePaneWidth({
     // Initial calculation on mount — use viewport-based lookup to avoid
     // getComputedStyle which forces a synchronous layout recalc on the
     // freshly-committed DOM tree (measured at ~614ms on large pages).
-    maxWidthDiffRef.current = getMaxWidthDiffFromViewport()
+    maxWidthDiffRef.current = constrainToViewport ? DEFAULT_SIDEBAR_MAX_WIDTH_DIFF : getMaxWidthDiffFromViewport()
     const initialMax = getMaxPaneWidthRef.current()
     maxPaneWidthRef.current = initialMax
     paneRef.current?.style.setProperty('--pane-max-width', `${initialMax}px`)

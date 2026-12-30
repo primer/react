@@ -342,6 +342,28 @@ describe('PageLayout', async () => {
   })
 
   describe('PageLayout.Sidebar', () => {
+    it('can be dragged up to the sidebar viewport limit', async () => {
+      render(
+        <PageLayout>
+          <PageLayout.Sidebar resizable>Sidebar</PageLayout.Sidebar>
+          <PageLayout.Content>Content</PageLayout.Content>
+        </PageLayout>,
+      )
+
+      const sidebar = page.getByText('Sidebar').element()
+      const handle = page.getByRole('slider').element()
+      expect(handle).toHaveAttribute('aria-valuemax', '1024')
+
+      handle.dispatchEvent(new PointerEvent('pointerdown', {button: 0, pointerId: 1, clientX: 296, bubbles: true}))
+      handle.dispatchEvent(new PointerEvent('pointermove', {pointerId: 1, clientX: 1200, bubbles: true}))
+
+      await expect.poll(() => sidebar.getBoundingClientRect().width).toBe(1024)
+      expect(handle).toHaveAttribute('aria-valuenow', '1024')
+      act(() => {
+        handle.dispatchEvent(new PointerEvent('lostpointercapture', {pointerId: 1, bubbles: true}))
+      })
+    })
+
     it.each([
       {padding: 'condensed', expectedPadding: '16px'},
       {padding: 'normal', expectedPadding: '24px'},
