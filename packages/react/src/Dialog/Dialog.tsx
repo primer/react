@@ -389,7 +389,10 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     dialogElement.setAttribute('data-footer-button-layout', 'wrap')
     const bodyHeight = bodyWrapper.clientHeight
 
-    const newLayout = bodyHeight >= MIN_BODY_HEIGHT ? 'wrap' : 'scroll'
+    const isConstrained =
+      bodyHeight < MIN_BODY_HEIGHT &&
+      (bodyWrapper.scrollHeight > bodyHeight || dialogElement.scrollHeight > dialogElement.clientHeight)
+    const newLayout = isConstrained ? 'scroll' : 'wrap'
     dialogElement.setAttribute('data-footer-button-layout', newLayout)
 
     setFooterButtonLayout(newLayout)
