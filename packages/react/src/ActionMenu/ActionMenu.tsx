@@ -16,6 +16,7 @@ import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../uti
 import {Tooltip} from '../TooltipV2/Tooltip'
 import styles from './ActionMenu.module.css'
 import {useResponsiveValue, type ResponsiveValue} from '../hooks/useResponsiveValue'
+import {FocusKeys} from '../hooks/useFocusZone'
 import {isSlot} from '../utils/is-slot'
 import type {FCWithSlotMarker, WithSlotMarker} from '../utils/types/Slots'
 import {DialogContext} from '../Dialog/DialogContext'
@@ -224,9 +225,18 @@ const Anchor: WithSlotMarker<
 > = React.forwardRef<HTMLElement, ActionMenuAnchorProps>(({children: child, ...anchorProps}, anchorRef) => {
   const {onOpen, isSubmenu} = React.useContext(MenuContext)
 
-  const openSubmenuOnRightArrow: React.KeyboardEventHandler<HTMLElement> = useCallback(
+  const openMenuOnArrowKey: React.KeyboardEventHandler<HTMLElement> = useCallback(
     event => {
-      if (isSubmenu && event.key === 'ArrowRight' && !event.defaultPrevented) onOpen?.('anchor-key-press')
+      if (event.defaultPrevented) return
+      // Submenus open with ArrowRight. The accessibility docs also list
+      // ArrowLeft and ArrowRight as opening a top-level menu from its button.
+      if (
+        (isSubmenu && event.key === 'ArrowRight') ||
+        (!isSubmenu && ['ArrowLeft', 'ArrowRight'].includes(event.key))
+      ) {
+        event.preventDefault()
+        onOpen?.('anchor-key-press')
+      }
     },
     [isSubmenu, onOpen],
   )
@@ -238,7 +248,7 @@ const Anchor: WithSlotMarker<
 
   const onButtonKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     child.props.onKeyDown?.(event)
-    openSubmenuOnRightArrow(event)
+    openMenuOnArrowKey(event)
     anchorProps.onKeyDown?.(event) // onKeyDown is passed from AnchoredOverlay
   }
 
@@ -383,7 +393,14 @@ const Overlay: FCWithSlotMarker<React.PropsWithChildren<MenuOverlayProps>> = ({
         ...overlayProps,
         'data-component': 'ActionMenu.Overlay',
       }}
-      focusZoneSettings={isNarrowFullscreen ? {disabled: true} : {focusOutBehavior: 'wrap'}}
+      focusZoneSettings={
+        isNarrowFullscreen
+          ? {disabled: true}
+          : {
+              focusOutBehavior: 'wrap',
+              bindKeys: FocusKeys.ArrowVertical | FocusKeys.HomeAndEnd | FocusKeys.PageUpDown,
+            }
+      }
       onPositionChange={onPositionChange}
       variant={variant}
       displayInViewport={displayInViewport !== undefined ? displayInViewport : isInsideDialog}
