@@ -105,6 +105,44 @@ describe('useTypeaheadFocus', () => {
     await expect.element(page.getByRole('button', {name: 'button 6', exact: true})).toHaveFocus()
   })
 
+  it('adds a mnemonic only when no usable single-key shortcut is provided', async () => {
+    const TestMenu = () => {
+      const ref = React.useRef<HTMLDivElement>(null)
+      useMnemonics(true, ref)
+      return (
+        <div ref={ref}>
+          <button type="button" aria-keyshortcuts="Control+K Alt+S">
+            Search
+          </button>
+          <button type="button" aria-keyshortcuts="F1">
+            Help
+          </button>
+          <button type="button" aria-keyshortcuts="Meta+K X">
+            Exit
+          </button>
+        </div>
+      )
+    }
+
+    render(<TestMenu />)
+    const search = page.getByRole('button', {name: 'Search'})
+    const help = page.getByRole('button', {name: 'Help'})
+    const exit = page.getByRole('button', {name: 'Exit'})
+    await expect.element(search).toHaveAttribute('aria-keyshortcuts', 'Control+K Alt+S s')
+    await expect.element(help).toHaveAttribute('aria-keyshortcuts', 'F1 h')
+    await expect.element(exit).toHaveAttribute('aria-keyshortcuts', 'Meta+K X')
+
+    act(() => exit.element().focus())
+    await userEvent.keyboard('s')
+    await expect.element(search).toHaveFocus()
+    await userEvent.keyboard('h')
+    await expect.element(help).toHaveFocus()
+    await userEvent.keyboard('e')
+    await expect.element(help).toHaveFocus()
+    await userEvent.keyboard('x')
+    await expect.element(exit).toHaveFocus()
+  })
+
   it('aria-keyshortcuts: it should add aria-keyshortcuts to focusable items', async () => {
     render(<Fixture />)
 

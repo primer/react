@@ -506,6 +506,34 @@ describe('ActionMenu', () => {
     await expect.element(page.getByRole('menuitem').all()[3]).toHaveFocus()
   })
 
+  it('uses the first letter for an item with a key combination shortcut', async () => {
+    HTMLRender(
+      <ActionMenu>
+        <ActionMenu.Button>Edit</ActionMenu.Button>
+        <ActionMenu.Overlay>
+          <ActionList>
+            <ActionList.Item>Copy</ActionList.Item>
+            <ActionList.Item aria-keyshortcuts="Meta+K">
+              Search
+              <ActionList.TrailingVisual>⌘K</ActionList.TrailingVisual>
+            </ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Edit'}))
+    const copy = page.getByRole('menuitem', {name: 'Copy'})
+    const search = page.getByRole('menuitem', {name: 'Search', exact: false})
+    await expect.element(copy).toHaveFocus()
+    await expect.element(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K s')
+
+    await userEvent.keyboard('{Meta>}s{/Meta}')
+    await expect.element(copy).toHaveFocus()
+    await userEvent.keyboard('s')
+    await expect.element(search).toHaveFocus()
+  })
+
   it('should select last element when ArrowUp is pressed after opening Menu with click', async () => {
     HTMLRender(<Example />)
 
