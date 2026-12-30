@@ -225,6 +225,27 @@ describe('ActionList.Item', () => {
     const listItems = container.querySelectorAll('li')
     expect(listItems.length).toBe(2)
   })
+  it('uses separate buttons for an explicit list and its trailing action', async () => {
+    const onSelect = vi.fn()
+    const onPin = vi.fn()
+    HTMLRender(
+      <ActionList role="list" aria-label="Links">
+        <ActionList.Item onSelect={onSelect}>
+          Copy link
+          <ActionList.TrailingAction label="Pin" onClick={onPin} />
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    const item = page.getByRole('button', {name: 'Copy link', exact: true})
+    await userEvent.tab()
+    await expect.element(item).toHaveFocus()
+    await userEvent.click(page.getByRole('button', {name: 'Pin', exact: true}))
+    expect(onPin).toHaveBeenCalledTimes(1)
+    expect(onSelect).not.toHaveBeenCalled()
+    await userEvent.click(item)
+    expect(onSelect).toHaveBeenCalledTimes(1)
+  })
   it('should render ActionList.Item as li when item has proper aria role', async () => {
     const {container} = HTMLRender(
       <ActionList role="listbox">
@@ -343,6 +364,39 @@ describe('ActionList.Item', () => {
     const options = page.getByRole('option').all()
     await expect.element(options[0]).toBeInTheDocument()
     expect(options).toHaveLength(4)
+  })
+
+  it('infers options without a selection variant and preserves explicit item roles', async () => {
+    HTMLRender(
+      <ActionList role="listbox" aria-label="Projects">
+        <ActionList.Item selected={false}>Primer</ActionList.Item>
+        <ActionList.Item role="menuitem">Custom role</ActionList.Item>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('option', {name: 'Primer'})).toHaveAttribute('aria-selected', 'false')
+    await expect.element(page.getByRole('menuitem', {name: 'Custom role'})).toBeInTheDocument()
+  })
+
+  it.each([
+    {selectionVariant: undefined, role: 'menuitem', attribute: undefined},
+    {selectionVariant: 'single' as const, role: 'menuitemradio', attribute: 'aria-checked'},
+    {selectionVariant: 'multiple' as const, role: 'menuitemcheckbox', attribute: 'aria-checked'},
+  ])('infers $role in a menu', async ({selectionVariant, role, attribute}) => {
+    const onSelect = vi.fn()
+    HTMLRender(
+      <ActionList role="menu" aria-label="Actions" selectionVariant={selectionVariant}>
+        <ActionList.Item onSelect={onSelect} selected={selectionVariant ? true : undefined}>
+          Rename
+        </ActionList.Item>
+      </ActionList>,
+    )
+    const item = page.getByRole(role, {name: 'Rename'})
+    await expect.element(item).toBeInTheDocument()
+    if (attribute) await expect.element(item).toHaveAttribute(attribute, 'true')
+    await userEvent.tab()
+    await expect.element(item).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(onSelect).toHaveBeenCalledTimes(1)
   })
 
   it('should add `aria-describedby` to items with a description', async () => {

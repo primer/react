@@ -81,7 +81,7 @@ const slotsConfig = {...baseSlots, description: Description}
 
 // Pre-allocated array for selectableRoles check, avoids per-render allocation
 const selectableRoles = ['menuitemradio', 'menuitemcheckbox', 'option', 'treeitem']
-const listRoleTypes = ['listbox', 'menu', 'list', 'tree']
+const listRoleTypes = ['listbox', 'menu', 'tree']
 
 const UnwrappedItem = <As extends React.ElementType = 'li'>(
   {
@@ -147,12 +147,12 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
 
   /** Infer item role based on the container */
   let inferredItemRole: ActionListItemProps['role']
-  if (container === 'ActionMenu') {
+  if (container === 'ActionMenu' || listRole === 'menu') {
     if (selectionVariant === 'single') inferredItemRole = 'menuitemradio'
     else if (selectionVariant === 'multiple') inferredItemRole = 'menuitemcheckbox'
     else inferredItemRole = 'menuitem'
   } else if (listRole === 'listbox') {
-    if (selectionVariant !== undefined && !role) inferredItemRole = 'option'
+    inferredItemRole = 'option'
   } else if (listRole === 'tablist') {
     inferredItemRole = 'tab'
   }
