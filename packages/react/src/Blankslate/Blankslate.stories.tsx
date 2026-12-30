@@ -8,6 +8,7 @@ const meta = preview.meta({
   component: Blankslate,
   subcomponents: {
     'Blankslate.Visual': Blankslate.Visual,
+    'Blankslate.Title': Blankslate.Title,
     'Blankslate.Heading': Blankslate.Heading,
     'Blankslate.Description': Blankslate.Description,
     'Blankslate.Actions': Blankslate.Actions,
@@ -22,7 +23,7 @@ export const Default = meta.story(() => (
     <Blankslate.Visual>
       <BookIcon size="medium" />
     </Blankslate.Visual>
-    <Blankslate.Heading>Welcome to the mona wiki!</Blankslate.Heading>
+    <Blankslate.Title>Welcome to the mona wiki!</Blankslate.Title>
     <Blankslate.Description>
       Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
       document software better, together.
@@ -40,7 +41,7 @@ export const Playground = meta
         <Blankslate.Visual>
           <BookIcon size="medium" />
         </Blankslate.Visual>
-        <Blankslate.Heading>Welcome to the mona wiki!</Blankslate.Heading>
+        <Blankslate.Title>Welcome to the mona wiki!</Blankslate.Title>
         <Blankslate.Description>
           Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and
           document software better, together.

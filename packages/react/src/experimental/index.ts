@@ -40,7 +40,20 @@ export type {
 } from './Banner'
 
 export {Blankslate} from '../Blankslate'
-export type {BlankslateProps} from '../Blankslate'
+export type {
+  BlankslateProps,
+  BlankslatePolymorphicProps,
+  BlankslateState,
+  BlankslateVisualProps,
+  BlankslateTitleProps,
+  BlankslateHeadingProps,
+  BlankslateDescriptionProps,
+  BlankslateActionsProps,
+  BlankslatePrimaryActionProps,
+  BlankslateDefaultActionProps,
+  BlankslateLinkProps,
+  BlankslateSecondaryActionProps,
+} from '../Blankslate'
 
 export {ButtonBase} from '../Button'
 export type {ButtonBaseProps} from '../Button'

@@ -1,8 +1,23 @@
 import {createContext, useContext} from 'react'
 
+export interface BlankslateState {
+  size: 'small' | 'medium' | 'large'
+  border: boolean
+  narrow: boolean
+  spacious: boolean
+}
+
+const defaultState: BlankslateState = {
+  size: 'medium',
+  border: false,
+  narrow: false,
+  spacious: false,
+}
+
 type BlankslateContextType = {
   size: 'small' | 'medium' | 'large'
   compactDefault: boolean
+  state: BlankslateState
 }
 
 const BlankslateContext = createContext<BlankslateContextType | null>(null)
@@ -17,4 +32,8 @@ function useBlankslate(): BlankslateContextType {
 
 const Provider = BlankslateContext.Provider
 
-export {Provider, useBlankslate}
+function useBlankslateState(): BlankslateState {
+  return useContext(BlankslateContext)?.state ?? defaultState
+}
+
+export {Provider, useBlankslate, useBlankslateState}

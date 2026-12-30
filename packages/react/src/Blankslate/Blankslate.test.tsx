@@ -1,8 +1,10 @@
 import {describe, expect, it, vi} from 'vitest'
+import React from 'react'
 import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {Blankslate} from '../Blankslate'
 import {FeatureFlags} from '../FeatureFlags'
+import {Button} from '../Button'
 import {implementsClassName} from '../utils/testing'
 import classes from './Blankslate.module.css'
 
@@ -39,6 +41,296 @@ function getSizePadding(size: 'small' | 'medium' | 'large', compactDefault = fal
 
 describe('Blankslate', () => {
   implementsClassName(Blankslate, classes.Blankslate)
+
+  it('preserves root prop placement and forwards its ref to the outer container', async () => {
+    const ref = React.createRef<HTMLDivElement>()
+    const {container} = render(
+      <Blankslate ref={ref} id="empty-state" className="custom-root" style={{width: 400}} data-testid="outer">
+        <Blankslate.Title>No results</Blankslate.Title>
+      </Blankslate>,
+    )
+    const inner = container.querySelector<HTMLElement>('[data-component="Blankslate"]')!
+
+    expect(ref.current).toBe(container.firstElementChild)
+    await expect.element(ref.current).toHaveAttribute('id', 'empty-state')
+    await expect.element(ref.current).toHaveStyle({width: '400px'})
+    await expect.element(ref.current).not.toHaveClass('custom-root')
+    await expect.element(inner).toHaveClass('custom-root')
+    expect(inner.parentElement).toBe(ref.current)
+    await expect
+      .element(page.getByRole('heading', {name: 'No results'}))
+      .toHaveAttribute('data-component', 'Blankslate.Title')
+    expect(container.querySelector('[role], [aria-live]')).toBeNull()
+  })
+
+  it('preserves Primer-owned part identifiers when ordinary DOM props are spread', async () => {
+    const props = {'data-component': 'consumer', 'data-testid': 'part'}
+    const {container} = render(
+      <Blankslate>
+        <Blankslate.Visual {...props}>Visual</Blankslate.Visual>
+        <Blankslate.Heading {...props}>No results</Blankslate.Heading>
+        <Blankslate.Description {...props}>Try another search.</Blankslate.Description>
+        <Blankslate.Actions {...props} />
+      </Blankslate>,
+    )
+    expect(container.querySelector('[data-component="consumer"]')).toBeNull()
+    expect(container.querySelectorAll('[data-testid="part"]')).toHaveLength(4)
+    await expect
+      .element(page.getByRole('heading', {name: 'No results'}))
+      .toHaveAttribute('data-component', 'Blankslate.Heading')
+  })
+
+  it('customizes native elements and forwards refs to parts rather than action wrappers', async () => {
+    const rootRef = React.createRef<HTMLElement>()
+    const visualRef = React.createRef<HTMLSpanElement>()
+    const titleRef = React.createRef<HTMLHeadingElement>()
+    const descriptionRef = React.createRef<HTMLDivElement>()
+    const actionsRef = React.createRef<HTMLDivElement>()
+    const buttonRef = React.createRef<HTMLButtonElement>()
+    const anchorRef = React.createRef<HTMLAnchorElement>()
+    const linkButtonRef = React.createRef<HTMLButtonElement>()
+    const onClick = vi.fn()
+
+    render(
+      <Blankslate as="section" aria-label="Search results" ref={rootRef}>
+        <Blankslate.Visual ref={visualRef}>Visual</Blankslate.Visual>
+        <Blankslate.Title as="h3" ref={titleRef}>
+          No results
+        </Blankslate.Title>
+        <Blankslate.Description as="div" ref={descriptionRef}>
+          <p>Try another search.</p>
+        </Blankslate.Description>
+        <Blankslate.Actions ref={actionsRef}>
+          <Blankslate.PrimaryAction ref={buttonRef}>Search</Blankslate.PrimaryAction>
+          <Blankslate.DefaultAction as="a" href="#templates" target="_blank" ref={anchorRef}>
+            Browse templates
+          </Blankslate.DefaultAction>
+          <Blankslate.Link as="button" type="button" onClick={onClick} ref={linkButtonRef}>
+            Clear filters
+          </Blankslate.Link>
+        </Blankslate.Actions>
+      </Blankslate>,
+    )
+
+    expect(rootRef.current).toBe(page.getByRole('region', {name: 'Search results'}).element())
+    expect(visualRef.current?.tagName).toBe('SPAN')
+    expect(titleRef.current).toBe(page.getByRole('heading', {level: 3}).element())
+    expect(descriptionRef.current?.tagName).toBe('DIV')
+    expect(actionsRef.current?.children).toHaveLength(3)
+    expect(buttonRef.current).toBe(page.getByRole('button', {name: 'Search', exact: true}).element())
+    expect(anchorRef.current).toBe(page.getByRole('link', {name: 'Browse templates'}).element())
+    await expect.element(anchorRef.current).toHaveAttribute('target', '_blank')
+    await expect.element(anchorRef.current).toHaveAttribute('data-component', 'Button')
+    await expect.element(anchorRef.current!.parentElement).toHaveAttribute('data-component', 'Blankslate.DefaultAction')
+    await userEvent.click(page.getByRole('button', {name: 'Clear filters'}))
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(linkButtonRef.current).toBe(page.getByRole('button', {name: 'Clear filters'}).element())
+  })
+
+  it('merges render element props and refs without moving the title inside another heading', async () => {
+    const partRef = React.createRef<HTMLHeadingElement>()
+    const targetRef = vi.fn()
+    render(
+      <Blankslate>
+        <Blankslate.Title
+          ref={partRef}
+          className="part"
+          style={{marginTop: 8, color: 'red'}}
+          render={
+            <h3 ref={targetRef} className="target" style={{color: 'blue'}}>
+              No results
+            </h3>
+          }
+        >
+          No results
+        </Blankslate.Title>
+      </Blankslate>,
+    )
+    const title = page.getByRole('heading', {name: 'No results', level: 3})
+    await expect.element(title).toHaveClass('part', 'target', 'Blankslate-Heading')
+    await expect.element(title).toHaveStyle({marginTop: '8px', color: 'rgb(0, 0, 255)'})
+    expect(partRef.current).toBe(title.element())
+    expect(targetRef).toHaveBeenCalledWith(title.element())
+    expect(title.element().querySelector('h2, h3')).toBeNull()
+  })
+
+  it('passes effective root state and refs to render callbacks through consumer wrappers', async () => {
+    const ref = React.createRef<HTMLDivElement>()
+    function Content() {
+      return (
+        <>
+          <Blankslate.Visual render={props => <span {...props}>Visual</span>} />
+          <Blankslate.Title>No results</Blankslate.Title>
+          <Blankslate.Description
+            render={(props, state) => <p {...props} data-size={state.size} data-border={state.border} />}
+          >
+            Try another search.
+          </Blankslate.Description>
+          <Blankslate.Actions render={props => <div {...props} />}>
+            <Blankslate.PrimaryAction render={props => <button type="button" {...props} />}>
+              Search
+            </Blankslate.PrimaryAction>
+            <Blankslate.DefaultAction render={props => <button type="button" {...props} />}>
+              Clear
+            </Blankslate.DefaultAction>
+            <Blankslate.Link href="#help" render={props => <a {...props}>{props.children}</a>}>
+              Help
+            </Blankslate.Link>
+          </Blankslate.Actions>
+        </>
+      )
+    }
+
+    render(
+      <FeatureFlags flags={{primer_react_blankslate_compact_default: true}}>
+        <Blankslate border size="small" ref={ref} render={(props, state) => <div {...props} data-size={state.size} />}>
+          <Content />
+        </Blankslate>
+      </FeatureFlags>,
+    )
+
+    await expect.element(ref.current).toHaveAttribute('data-size', 'medium')
+    await expect.element(page.getByText('Try another search.')).toHaveAttribute('data-size', 'medium')
+    await expect.element(page.getByText('Try another search.')).toHaveAttribute('data-border', 'true')
+    await expect.element(page.getByRole('button', {name: 'Search', exact: true})).toHaveAttribute('type', 'button')
+    await expect.element(page.getByRole('link', {name: 'Help'})).toHaveAttribute('href', '#help')
+  })
+
+  it('replaces only the action control and preserves the supplied Primer component identifier', async () => {
+    const partRef = React.createRef<HTMLButtonElement>()
+    const targetRef = React.createRef<HTMLButtonElement>()
+    const onClick = vi.fn()
+    const targetClick = vi.fn()
+    const {container, rerender} = render(
+      <Blankslate>
+        <Blankslate.Actions>
+          <Blankslate.PrimaryAction
+            ref={partRef}
+            onClick={onClick}
+            render={<Button ref={targetRef} variant="primary" onClick={targetClick} />}
+          >
+            Create repository
+          </Blankslate.PrimaryAction>
+        </Blankslate.Actions>
+      </Blankslate>,
+    )
+    const button = page.getByRole('button', {name: 'Create repository'})
+    const action = container.querySelector('[data-component="Blankslate.PrimaryAction"]')
+    expect(button.element().parentElement).toBe(action)
+    expect(partRef.current).toBe(button.element())
+    expect(targetRef.current).toBe(button.element())
+    await expect.element(button).toHaveAttribute('data-component', 'Button')
+    await userEvent.click(button)
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(targetClick).toHaveBeenCalledOnce()
+    expect(onClick.mock.invocationCallOrder[0]).toBeLessThan(targetClick.mock.invocationCallOrder[0])
+
+    rerender(
+      <Blankslate>
+        <Blankslate.PrimaryAction disabled onClick={onClick} render={<Button variant="primary" />}>
+          Create repository
+        </Blankslate.PrimaryAction>
+      </Blankslate>,
+    )
+    await expect.element(button).toBeDisabled()
+  })
+
+  it('supports custom link components through as without losing action styling or refs', async () => {
+    const RouterLink = React.forwardRef<HTMLAnchorElement, React.ComponentPropsWithoutRef<'a'> & {to: string}>(
+      ({to, children, ...props}, ref) => (
+        <a {...props} href={to} ref={ref}>
+          {children}
+        </a>
+      ),
+    )
+    const ref = React.createRef<HTMLAnchorElement>()
+    render(
+      <Blankslate>
+        <Blankslate.Actions>
+          <Blankslate.PrimaryAction as={RouterLink} to="#new" ref={ref}>
+            Create a page
+          </Blankslate.PrimaryAction>
+          <Blankslate.DefaultAction as={RouterLink} to="#templates">
+            Browse templates
+          </Blankslate.DefaultAction>
+          <Blankslate.Link as={RouterLink} to="#help">
+            Help
+          </Blankslate.Link>
+        </Blankslate.Actions>
+      </Blankslate>,
+    )
+    expect(ref.current).toBe(page.getByRole('link', {name: 'Create a page'}).element())
+    await expect.element(ref.current).toHaveAttribute('href', '#new')
+    await expect.element(ref.current).toHaveAttribute('data-variant', 'primary')
+    await expect.element(page.getByRole('link', {name: 'Browse templates'})).toHaveAttribute('data-variant', 'default')
+    await expect.element(page.getByRole('link', {name: 'Help'})).toHaveAttribute('href', '#help')
+    await expect.element(page.getByRole('link', {name: 'Help'})).toHaveAttribute('data-component', 'Link')
+  })
+
+  it('does not call a render target handler when the part handler prevents default', async () => {
+    const targetClick = vi.fn()
+    render(
+      <Blankslate>
+        <Blankslate.DefaultAction onClick={event => event.preventDefault()} render={<Button onClick={targetClick} />}>
+          Clear filters
+        </Blankslate.DefaultAction>
+      </Blankslate>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Clear filters'}))
+    expect(targetClick).not.toHaveBeenCalled()
+  })
+
+  it('rejects conflicting rendering options and targets that cannot receive props or refs', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() =>
+      render(
+        // @ts-expect-error Verify the runtime guard for callers without TypeScript.
+        <Blankslate as="section" render={<div />} />,
+      ),
+    ).toThrow('Blankslate accepts either `as` or `render`, not both.')
+    expect(() => render(<Blankslate.Link render={<>Help</>} />)).toThrow(
+      'Blankslate.Link needs an element that accepts props and a ref.',
+    )
+    spy.mockRestore()
+  })
+
+  it('keeps an empty href as a button and forwards its ref when the shorthand target changes', async () => {
+    const ref = React.createRef<HTMLButtonElement | HTMLAnchorElement>()
+    const renderAction = (href: string) => (
+      <Blankslate>
+        <Blankslate.PrimaryAction href={href} ref={ref}>
+          Create a page
+        </Blankslate.PrimaryAction>
+      </Blankslate>
+    )
+    const {rerender} = render(renderAction(''))
+    expect(ref.current).toBe(page.getByRole('button', {name: 'Create a page'}).element())
+    rerender(renderAction('#new'))
+    expect(ref.current).toBe(page.getByRole('link', {name: 'Create a page'}).element())
+    await expect.element(ref.current).toHaveAttribute('href', '#new')
+  })
+
+  it.each(['Link', 'SecondaryAction'] as const)('forwards native anchor props and refs through %s', async name => {
+    const Component = Blankslate[name]
+    const ref = React.createRef<HTMLAnchorElement>()
+    const onClick = vi.fn(event => event.preventDefault())
+    render(
+      <Blankslate>
+        <Component href="#help" ref={ref} className="custom-link" target="_blank" rel="noreferrer" onClick={onClick}>
+          Help
+        </Component>
+      </Blankslate>,
+    )
+    const link = page.getByRole('link', {name: 'Help'})
+    expect(ref.current).toBe(link.element())
+    await expect.element(link).toHaveClass('custom-link')
+    await expect.element(link).toHaveAttribute('target', '_blank')
+    await expect.element(link).toHaveAttribute('rel', 'noreferrer')
+    await expect.element(link).toHaveAttribute('data-component', 'Link')
+    await expect.element(link.element().parentElement).toHaveAttribute('data-component', 'Blankslate.SecondaryAction')
+    await userEvent.click(link)
+    expect(onClick).toHaveBeenCalledOnce()
+  })
 
   it('should render with border when border is true', async () => {
     const {container} = render(<Blankslate border>Test content</Blankslate>)
