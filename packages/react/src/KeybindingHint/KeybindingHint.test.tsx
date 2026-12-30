@@ -109,6 +109,27 @@ describe('KeybindingHint', () => {
     await expect.element(el).not.toHaveAttribute('aria-hidden')
   })
 
+  describe.each(['ltr', 'rtl'] as const)('between Arabic words in an %s layout', direction => {
+    it.each([
+      {name: 'a chord', keys: 'Control+Shift+K', format: 'condensed', expected: ['⌃', '⇧', 'K']},
+      {name: 'a sequence', keys: 'Control+x y', format: 'condensed', expected: ['⌃', 'X', 'Y']},
+      {name: 'the full format', keys: 'Control+Shift+K', format: 'full', expected: ['Control', '+', 'Shift', '+', 'K']},
+    ] as const)('shows the keys of $name from left to right', ({keys, format, expected}) => {
+      render(
+        <div dir={direction}>
+          بحث <KeybindingHint keys={keys} format={format} /> الآن
+        </div>,
+      )
+
+      const shown = Array.from(page.getByTestId('keybinding-hint').element().querySelectorAll('[aria-hidden]'), el => ({
+        text: el.textContent.trim(),
+        left: el.getBoundingClientRect().left,
+      })).sort((a, b) => a.left - b.left)
+
+      expect(shown.map(({text}) => text)).toEqual(expected)
+    })
+  })
+
   it('accepts className prop', async () => {
     render(<KeybindingHint keys="Control" className="test-class" />)
     await expect.element(page.getByTestId('keybinding-hint')).toHaveClass('test-class')
