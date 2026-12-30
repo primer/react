@@ -65,6 +65,53 @@ function SingleSelectListStory(): JSX.Element {
 describe('ActionList.Item', () => {
   implementsClassName(ActionList.Item, classes.ActionListItem)
   implementsClassName(ActionList.LinkItem)
+  it.each(['ltr', 'rtl'] as const)('places the active indicator at the start in %s', direction => {
+    HTMLRender(
+      <div dir={direction}>
+        <ActionList>
+          <ActionList.LinkItem href="#code" active aria-current="page">
+            Code
+          </ActionList.LinkItem>
+        </ActionList>
+      </div>,
+    )
+
+    const item = page.getByRole('link', {name: 'Code'}).element().closest('li')
+    expect(item).not.toBeNull()
+    const indicator = getComputedStyle(item!, '::after')
+    expect(indicator.content).not.toBe('none')
+    expect(parseFloat(direction === 'ltr' ? indicator.left : indicator.right)).toBeLessThan(0)
+    expect(parseFloat(direction === 'ltr' ? indicator.right : indicator.left)).toBeGreaterThan(0)
+  })
+
+  it.each(['ltr', 'rtl'] as const)('rounds the outer trailing action corners in %s', direction => {
+    HTMLRender(
+      <div dir={direction}>
+        <ActionList>
+          <ActionList.Item>
+            Issues
+            <ActionList.TrailingAction label="Pin" />
+          </ActionList.Item>
+          <ActionList.Item>
+            Pull requests
+            <ActionList.TrailingAction label="Bookmark" icon={BookIcon} />
+          </ActionList.Item>
+        </ActionList>
+      </div>,
+    )
+
+    for (const label of ['Pin', 'Bookmark']) {
+      const style = getComputedStyle(page.getByRole('button', {name: label, exact: true}).element())
+      expect(parseFloat(direction === 'ltr' ? style.borderTopLeftRadius : style.borderTopRightRadius)).toBe(0)
+      expect(parseFloat(direction === 'ltr' ? style.borderBottomLeftRadius : style.borderBottomRightRadius)).toBe(0)
+      expect(parseFloat(direction === 'ltr' ? style.borderTopRightRadius : style.borderTopLeftRadius)).toBeGreaterThan(
+        0,
+      )
+      expect(
+        parseFloat(direction === 'ltr' ? style.borderBottomRightRadius : style.borderBottomLeftRadius),
+      ).toBeGreaterThan(0)
+    }
+  })
   it('should have aria-keyshortcuts applied to the correct element', async () => {
     const {container} = HTMLRender(<SimpleActionList />)
     const linkOptions = container.querySelectorAll('a')

@@ -736,9 +736,9 @@ span wrapping svg or text */
 
 /* trailing action icon button */
 
-.TrailingActionButton {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+.TrailingAction .TrailingActionButton {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
   height: 100%;
 
   /* Preserve width consistency when loading state is active for text buttons only */
