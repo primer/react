@@ -44,6 +44,7 @@ const UnwrappedList = <As extends React.ElementType = 'ul'>(
 
   const ariaLabelledBy = slots.heading ? (slots.heading.props.id ?? headingId) : listLabelledBy
   const listRole = role || listRoleFromContainer
+  const listSelectionVariant = selectionVariant || containerSelectionVariant
   const listRef = useRef<HTMLElement>(null)
   const mergedRef = useMergedRefs(listRef, forwardedRef)
   const itemGapFlag = useFeatureFlag('primer_react_action_list_item_gap')
@@ -64,12 +65,12 @@ const UnwrappedList = <As extends React.ElementType = 'ul'>(
   const listContextValue = React.useMemo(
     () => ({
       variant,
-      selectionVariant: selectionVariant || containerSelectionVariant,
+      selectionVariant: listSelectionVariant,
       showDividers,
       role: listRole,
       headingId,
     }),
-    [variant, selectionVariant, containerSelectionVariant, showDividers, listRole, headingId],
+    [variant, listSelectionVariant, showDividers, listRole, headingId],
   )
 
   // Replaces a CSS `:has([data-has-description])` selector that caused full-subtree
@@ -107,6 +108,7 @@ const UnwrappedList = <As extends React.ElementType = 'ul'>(
         className={clsx(classes.ActionList, className)}
         role={listRole}
         aria-labelledby={ariaLabelledBy}
+        aria-multiselectable={listRole === 'listbox' && listSelectionVariant === 'multiple' ? true : undefined}
         ref={mergedRef}
         data-component="ActionList"
         data-dividers={showDividers}
