@@ -1,11 +1,61 @@
-import {render} from '@testing-library/react'
+import {act, render, renderHook} from '@testing-library/react'
 import {page} from 'vitest/browser'
 import React from 'react'
-import {describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {useTheme as useRootTheme} from '../../useTheme'
 import {ThemeProvider, useTheme} from '../../next'
 
 describe('next ThemeProvider', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses the initial system scheme when media queries cannot listen for changes', () => {
+    vi.stubGlobal('matchMedia', () => ({matches: true}))
+
+    const {result} = renderHook(useTheme, {
+      wrapper: ({children}) => (
+        <ThemeProvider colorMode="auto" contextOnly>
+          {children}
+        </ThemeProvider>
+      ),
+    })
+
+    expect(result.current.colorScheme).toBe('dark')
+  })
+
+  it('skips listeners that cannot be removed in the default mode', () => {
+    const addEventListener = vi.fn()
+    vi.stubGlobal('matchMedia', () => ({matches: true, addEventListener}))
+
+    const {result, unmount} = renderHook(useTheme, {wrapper: ThemeProvider})
+
+    expect(result.current.colorScheme).toBe('light')
+    unmount()
+    expect(addEventListener).not.toHaveBeenCalled()
+  })
+
+  it('follows system changes in auto mode and unsubscribes on unmount', () => {
+    const media = Object.assign(new EventTarget(), {matches: false})
+    const add = vi.spyOn(media, 'addEventListener')
+    const remove = vi.spyOn(media, 'removeEventListener')
+    vi.stubGlobal('matchMedia', () => media)
+
+    const {result, unmount} = renderHook(useTheme, {
+      wrapper: ({children}) => <ThemeProvider colorMode="auto">{children}</ThemeProvider>,
+    })
+    expect(result.current.colorScheme).toBe('light')
+
+    act(() => {
+      media.matches = true
+      media.dispatchEvent(new Event('change'))
+    })
+    expect(result.current.colorScheme).toBe('dark')
+
+    unmount()
+    expect(remove).toHaveBeenCalledWith('change', add.mock.calls[0][1])
+  })
+
   it('shares useTheme and ThemeContext with the root entrypoint', async () => {
     expect(useTheme).toBe(useRootTheme)
 
