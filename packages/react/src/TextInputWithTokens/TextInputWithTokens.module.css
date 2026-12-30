@@ -60,3 +60,14 @@
   color: var(--fgColor-muted);
   font-size: var(--text-body-size-large);
 }
+
+.CharacterCounter {
+  display: flex;
+  align-items: center;
+  gap: var(--control-xsmall-gap);
+  color: var(--fgColor-muted);
+}
+
+.CharacterCounter--error {
+  color: var(--fgColor-danger);
+}
