@@ -289,6 +289,11 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
         ref: forwardedRef,
       }
 
+  const optionProps = _PrivateItemWrapper ? menuItemProps : containerProps
+  const ariaSelected = 'aria-selected' in optionProps ? optionProps['aria-selected'] : undefined
+  const decorativeRadio =
+    itemRole === 'option' && selected !== undefined && (ariaSelected === selected || ariaSelected === String(selected))
+
   const itemContextValue = React.useMemo(
     () => ({
       variant,
@@ -346,7 +351,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
                 the ConditionalTooltip and suppress their own internal tooltips. */}
             <TooltipContext.Provider value={{}}>
               <span className={classes.Spacer} />
-              <Selection selected={selected} className={classes.LeadingAction} />
+              <Selection selected={selected} className={classes.LeadingAction} decorativeRadio={decorativeRadio} />
               <VisualOrIndicator
                 inactiveText={showInactiveIndicator ? inactiveText : undefined}
                 itemHasLeadingVisual={Boolean(slots.leadingVisual)}

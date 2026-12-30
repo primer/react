@@ -1,15 +1,22 @@
 import React from 'react'
 import {CheckIcon} from '@primer/octicons-react'
+import {clsx} from 'clsx'
 import type {ActionListGroupProps} from './Group'
 import {GroupContext} from './GroupContext'
 import {type ActionListProps, type ActionListItemProps, ListContext} from './shared'
 import {VisualContainer} from './Visuals'
-import classes from './ActionList.module.css'
+import inputClasses from '../Checkbox/shared.module.css'
 import Radio from '../Radio'
+import radioClasses from '../Radio/Radio.module.css'
+import classes from './ActionList.module.css'
 import {warning} from '../utils/warning'
 
-type SelectionProps = Pick<ActionListItemProps, 'selected' | 'className'>
-export const Selection: React.FC<React.PropsWithChildren<SelectionProps>> = ({selected, className}) => {
+type SelectionProps = Pick<ActionListItemProps, 'selected' | 'className'> & {decorativeRadio: boolean}
+export const Selection: React.FC<React.PropsWithChildren<SelectionProps>> = ({
+  selected,
+  className,
+  decorativeRadio,
+}) => {
   const {selectionVariant: listSelectionVariant, role: listRole} = React.useContext(ListContext)
   const {selectionVariant: groupSelectionVariant} = React.useContext(GroupContext)
 
@@ -31,8 +38,16 @@ export const Selection: React.FC<React.PropsWithChildren<SelectionProps>> = ({se
   if (selectionVariant === 'radio') {
     return (
       <VisualContainer className={className} data-component="ActionList.Selection">
-        {/* This is just a way to get the visuals from Radio, but it should be ignored in terms of accessibility */}
-        <Radio value="unused" checked={selected} aria-hidden tabIndex={-1} />
+        {decorativeRadio ? (
+          <span
+            aria-hidden="true"
+            className={clsx(inputClasses.Input, radioClasses.Radio)}
+            data-component="Radio"
+            data-indicator-checked={selected}
+          />
+        ) : (
+          <Radio value="unused" checked={selected} aria-hidden tabIndex={-1} />
+        )}
       </VisualContainer>
     )
   }
