@@ -1,4 +1,4 @@
-import {useId, useState} from 'react'
+import {useCallback, useId, useState} from 'react'
 import type {Column} from './column'
 import type {DataTableData, DataTableRowGroup, DataTableRowId, UniqueRow} from './row'
 import {DEFAULT_SORT_DIRECTION, SortDirection, transition, strategies} from './sorting'
@@ -29,7 +29,7 @@ interface Table<Data extends UniqueRow> {
   bodies: Array<RowBody<Data> | RowGroup<Data>>
   actions: {
     sortBy: (header: Header<Data>) => void
-    toggleRowSelection: (row: Row<Data>) => void
+    toggleRowSelection: (rowId: DataTableRowId) => void
     toggleAllRows: () => void
     toggleGroupSelection: (group: RowGroup<Data>) => void
     toggleGroupExpansion: (group: RowGroup<Data>) => void
@@ -44,6 +44,11 @@ interface Table<Data extends UniqueRow> {
     selectedCount: number
   }
   gridTemplateColumns: React.CSSProperties['gridTemplateColumns']
+  /**
+   * Get the cells for a row. This only changes when the columns or the table
+   * structure change, so that memoized rows can depend on it.
+   */
+  getCells: (row: Data, rowId: DataTableRowId, rowIndex: number) => Array<Cell<Data>>
 }
 
 interface Header<Data extends UniqueRow> {
@@ -57,11 +62,11 @@ interface Header<Data extends UniqueRow> {
 interface Row<Data extends UniqueRow> {
   type: 'row'
   id: DataTableRowId
+  index: number
   selectionId: DataTableRowId
   selectionLabelledBy: string | undefined
   selected: boolean
   selectable: boolean
-  getCells: () => Array<Cell<Data>>
   getValue: () => Data
 }
 
@@ -83,7 +88,7 @@ interface RowBody<Data extends UniqueRow> {
   rows: Array<Row<Data>>
 }
 
-interface Cell<Data extends UniqueRow> {
+export interface Cell<Data extends UniqueRow> {
   id: string
   domId: string | undefined
   headers: string | undefined
@@ -168,7 +173,7 @@ export function useTable<Data extends UniqueRow>({
     const sortable = column.sortBy !== undefined && column.sortBy !== false
     return {
       id,
-      domId: hasGroups ? `${tableId}-column-${index}` : undefined,
+      domId: hasGroups ? getColumnHeaderId(tableId, index) : undefined,
       column,
       isSortable() {
         return sortable
@@ -219,16 +224,12 @@ export function useTable<Data extends UniqueRow>({
 
   function createRow(row: Data, rowIndex: number): Row<Data> {
     const rowId = getRowId(row)
-    const rowHeaderIds =
-      hasGroups || rowSelection
-        ? headers.flatMap((header, index) =>
-            header.column.rowHeader ? [`${tableId}-row-${rowIndex}-header-${index}`] : [],
-          )
-        : []
+    const rowHeaderIds = hasGroups || rowSelection ? getRowHeaderIds(columns, tableId, rowIndex) : []
     const selectable = rowSelection && (isRowSelectable?.(row) ?? true)
     return {
       type: 'row',
       id: `${rowId}`,
+      index: rowIndex,
       selectionId: rowId,
       selectionLabelledBy: rowHeaderIds.length > 0 ? rowHeaderIds.join(' ') : undefined,
       selected: selectable && selectedRows.has(rowId),
@@ -236,26 +237,33 @@ export function useTable<Data extends UniqueRow>({
       getValue() {
         return row
       },
-      getCells() {
-        return headers.map((header, index) => {
-          const rowHeader = header.column.rowHeader ?? false
-          return {
-            id: `${rowId}:${header.id}`,
-            domId: (hasGroups || rowSelection) && rowHeader ? `${tableId}-row-${rowIndex}-header-${index}` : undefined,
-            headers: hasGroups ? (rowHeader ? [header.domId] : [...rowHeaderIds, header.domId]).join(' ') : undefined,
-            column: header.column,
-            rowHeader,
-            getValue() {
-              if (header.column.field !== undefined) {
-                return get(row, header.column.field)
-              }
-              throw new Error(`Unable to get value for column header ${header.id}`)
-            },
-          }
-        })
-      },
     }
   }
+
+  const getCells = useCallback(
+    (row: Data, rowId: DataTableRowId, rowIndex: number): Array<Cell<Data>> => {
+      const rowHeaderIds = hasGroups ? getRowHeaderIds(columns, tableId, rowIndex) : []
+      return columns.map((column, index) => {
+        const columnId = column.id ?? column.field
+        const headerId = getColumnHeaderId(tableId, index)
+        const rowHeader = column.rowHeader ?? false
+        return {
+          id: `${rowId}:${columnId}`,
+          domId: (hasGroups || rowSelection) && rowHeader ? getRowHeaderId(tableId, rowIndex, index) : undefined,
+          headers: hasGroups ? (rowHeader ? [headerId] : [...rowHeaderIds, headerId]).join(' ') : undefined,
+          column,
+          rowHeader,
+          getValue() {
+            if (column.field !== undefined) {
+              return get(row, column.field)
+            }
+            throw new Error(`Unable to get value for column header ${columnId}`)
+          },
+        }
+      })
+    },
+    [columns, hasGroups, rowSelection, tableId],
+  )
 
   const bodies: Table<Data>['bodies'] = []
   let rowIndex = 0
@@ -302,16 +310,16 @@ export function useTable<Data extends UniqueRow>({
   const allSelected = selectableCount > 0 && selectedCount === selectableCount
   const someSelected = selectedCount > 0 && !allSelected
 
-  function toggleRowSelection(row: Row<Data>) {
-    if (!row.selectable) {
+  function toggleRowSelection(rowId: DataTableRowId) {
+    if (!selectableRows.some(row => row.selectionId === rowId)) {
       return
     }
 
     const nextSelectedRows = new Set(selectedRows)
-    if (nextSelectedRows.has(row.selectionId)) {
-      nextSelectedRows.delete(row.selectionId)
+    if (nextSelectedRows.has(rowId)) {
+      nextSelectedRows.delete(rowId)
     } else {
-      nextSelectedRows.add(row.selectionId)
+      nextSelectedRows.add(rowId)
     }
     setSelectedRows(nextSelectedRows)
   }
@@ -377,8 +385,21 @@ export function useTable<Data extends UniqueRow>({
       selectedCount,
     },
     gridTemplateColumns,
+    getCells,
     bodies,
   }
+}
+
+function getColumnHeaderId(tableId: string, columnIndex: number) {
+  return `${tableId}-column-${columnIndex}`
+}
+
+function getRowHeaderId(tableId: string, rowIndex: number, columnIndex: number) {
+  return `${tableId}-row-${rowIndex}-header-${columnIndex}`
+}
+
+function getRowHeaderIds<Data extends UniqueRow>(columns: Array<Column<Data>>, tableId: string, rowIndex: number) {
+  return columns.flatMap((column, index) => (column.rowHeader ? [getRowHeaderId(tableId, rowIndex, index)] : []))
 }
 
 /**

@@ -227,7 +227,7 @@ describe('DataTable grouping', () => {
     const rowHeaderIds: string[] = []
     for (const body of result.current.bodies) {
       for (const row of body.rows) {
-        const [rowHeader, cell] = row.getCells()
+        const [rowHeader, cell] = result.current.getCells(row.getValue(), row.selectionId, row.index)
         expect(rowHeader.domId).toBeTruthy()
         expect(rowHeader.headers).toBe(result.current.headers[0].domId)
         expect(cell.domId).toBeUndefined()
@@ -242,7 +242,7 @@ describe('DataTable grouping', () => {
     expect(flatModel.bodies[0].type).toBe('row-body')
     expect(flatModel.bodies[0].rows[0].getValue().name).toBe('zeta')
     expect(flatModel.headers.every(header => header.domId === undefined)).toBe(true)
-    for (const cell of flatModel.bodies[0].rows[0].getCells()) {
+    for (const cell of flatModel.getCells(groups[0].rows[0], groups[0].rows[0].id, 0)) {
       expect(cell.domId).toBeUndefined()
       expect(cell.headers).toBeUndefined()
     }
