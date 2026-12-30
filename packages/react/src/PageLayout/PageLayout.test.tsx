@@ -173,6 +173,44 @@ describe('PageLayout', async () => {
 
   describe('PageLayout.Pane', () => {
     implementsClassName(PageLayout.Pane, classes.PaneWrapper)
+
+    it.each([
+      {offsetHeader: undefined, height: 0},
+      {offsetHeader: 64, height: 64},
+      {offsetHeader: '5rem', height: '5rem'},
+    ])('keeps a sticky pane within the viewport with offsetHeader $offsetHeader', async ({offsetHeader, height}) => {
+      render(
+        <>
+          <div data-testid="sticky-header" style={{position: 'sticky', top: 0, height}} />
+          <PageLayout padding="none" rowGap="none">
+            <PageLayout.Content>
+              <div style={{height: 3000}}>Content</div>
+            </PageLayout.Content>
+            <PageLayout.Pane sticky offsetHeader={offsetHeader} aria-label="Lines">
+              <div style={{height: 2000}}>Start of pane</div>
+              <div>End of pane</div>
+            </PageLayout.Pane>
+          </PageLayout>
+        </>,
+      )
+
+      const pane = page.getByText('End of pane').element().parentElement!
+      const header = page.getByTestId('sticky-header').element()
+      try {
+        window.scrollTo(0, 300)
+        await expect.poll(() => pane.getBoundingClientRect().top).toBeCloseTo(header.getBoundingClientRect().height)
+        expect(pane.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight)
+        expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight)
+
+        pane.scrollTop = pane.scrollHeight
+        const end = page.getByText('End of pane').element().getBoundingClientRect()
+        expect(end.bottom).toBeLessThanOrEqual(window.innerHeight)
+        expect(end.top).toBeGreaterThanOrEqual(header.getBoundingClientRect().bottom)
+      } finally {
+        window.scrollTo(0, 0)
+      }
+    })
+
     it('should support a ref on the element wrapping the contents of Pane', () => {
       const ref = vi.fn()
       render(

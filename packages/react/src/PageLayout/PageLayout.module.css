@@ -479,7 +479,7 @@
       position: sticky;
       /* stylelint-disable-next-line primer/spacing */
       top: var(--offset-header);
-      max-height: 100vh;
+      max-height: calc(100vh - var(--offset-header));
     }
 
     /* Base position (non-responsive) - applies at regular+ viewports */
