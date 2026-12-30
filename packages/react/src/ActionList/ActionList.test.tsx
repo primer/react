@@ -14,6 +14,69 @@ describe('ActionList', () => {
   implementsClassName(ActionList.TrailingVisual, classes.TrailingVisual)
   implementsClassName(ActionList.TrailingAction, classes.TrailingAction)
   implementsClassName(ActionList.Divider, classes.Divider)
+
+  it('renders a single full-width divider above an item with an inline description', () => {
+    const {container} = HTMLRender(
+      <ActionList showDividers>
+        <ActionList.Item>Primer</ActionList.Item>
+        <ActionList.Item>
+          Octicons
+          <ActionList.Description>icons</ActionList.Description>
+          <ActionList.TrailingVisual>12</ActionList.TrailingVisual>
+        </ActionList.Item>
+        <ActionList.Item>Primitives</ActionList.Item>
+      </ActionList>,
+    )
+
+    const items = container.querySelectorAll('[data-component="ActionList.Item"]')
+    const dividerFor = (item: Element) =>
+      window.getComputedStyle(item.querySelector('[data-component="ActionList.Item--DividerContainer"]')!, '::before')
+    const descriptionWrapper = items[1].querySelector('[data-description-variant="inline"]')!
+
+    expect(dividerFor(items[0]).visibility).toBe('hidden')
+    expect(dividerFor(items[1]).visibility).toBe('visible')
+    expect(dividerFor(items[1]).content).toBe('""')
+    expect(dividerFor(items[2]).content).toBe('""')
+    expect(dividerFor(items[1]).width).toBe(dividerFor(items[2]).width)
+    expect(window.getComputedStyle(descriptionWrapper, '::before').content).toBe('none')
+  })
+
+  it('preserves divider visibility for inline descriptions around active items and explicit dividers', async () => {
+    const {container} = HTMLRender(
+      <ActionList showDividers>
+        <ActionList.Item>
+          First
+          <ActionList.Description>inline</ActionList.Description>
+        </ActionList.Item>
+        <ActionList.Item active>
+          Active
+          <ActionList.Description>inline</ActionList.Description>
+        </ActionList.Item>
+        <ActionList.Item>After active</ActionList.Item>
+        <ActionList.Divider />
+        <ActionList.Item>
+          After divider
+          <ActionList.Description>inline</ActionList.Description>
+        </ActionList.Item>
+        <ActionList.Item>
+          Last
+          <ActionList.Description variant="block">block</ActionList.Description>
+        </ActionList.Item>
+      </ActionList>,
+    )
+
+    const items = container.querySelectorAll('[data-component="ActionList.Item"]')
+    const dividerFor = (item: Element) =>
+      window.getComputedStyle(item.querySelector('[data-component="ActionList.Item--DividerContainer"]')!, '::before')
+
+    for (const item of [items[0], items[1], items[2], items[3]]) {
+      expect(dividerFor(item).visibility).toBe('hidden')
+    }
+    expect(dividerFor(items[4]).visibility).toBe('visible')
+    await userEvent.hover(page.getByRole('button', {name: 'After divider', exact: true}))
+    expect(dividerFor(items[4]).visibility).toBe('hidden')
+  })
+
   it('should warn when selected is provided without a selectionVariant on parent', async () => {
     // we expect console.warn to be called, so we spy on that in the test
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => vi.fn())

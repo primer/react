@@ -33,6 +33,7 @@ import {
 import {KeybindingHint} from '../KeybindingHint'
 import {FeatureFlags} from '../FeatureFlags'
 import classes from './ActionList.features.stories.module.css'
+import {expect} from 'storybook/test'
 
 const meta = preview.meta({
   title: 'Components/ActionList/Features',
@@ -211,6 +212,26 @@ export const ItemDividers = meta.story(() => (
     <ActionList.Item>Edit comment</ActionList.Item>
   </ActionList>
 ))
+
+export const ItemDividersWithInlineDescription = meta.story({
+  render: () => (
+    <ActionList showDividers>
+      <ActionList.Item>Primer</ActionList.Item>
+      <ActionList.Item>
+        Octicons
+        <ActionList.Description>icons</ActionList.Description>
+        <ActionList.TrailingVisual>12</ActionList.TrailingVisual>
+      </ActionList.Item>
+      <ActionList.Item>Primitives</ActionList.Item>
+    </ActionList>
+  ),
+  play: async ({canvas, userEvent}) => {
+    const item = canvas.getByRole('button', {name: 'Octicons 12'})
+    await userEvent.click(item)
+    await expect(item).toHaveFocus()
+    await userEvent.unhover(item)
+  },
+})
 
 export const DisableItemGap = meta.story(() => (
   <FeatureFlags flags={{primer_react_action_list_item_gap: true}}>
