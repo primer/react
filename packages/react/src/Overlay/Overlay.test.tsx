@@ -9,6 +9,7 @@ import BaseStyles from '../BaseStyles'
 import {NestedOverlays, MemexNestedOverlays, MemexIssueOverlay, PositionedOverlays} from './Overlay.features.stories'
 import {implementsClassName} from '../utils/testing'
 import classes from './Overlay.module.css'
+import {registerPortalRoot} from '../Portal'
 
 type TestComponentSettings = {
   initialFocus?: 'button'
@@ -85,6 +86,65 @@ const TestComponent = ({
 }
 
 describe('Overlay', () => {
+  it.each([
+    {top: 0, right: 0},
+    {bottom: 0, left: 0},
+  ])('does not inherit positioning from an overlay containing its portal: %o', position => {
+    const returnFocusRef = React.createRef<HTMLButtonElement>()
+    const shared = {
+      returnFocusRef,
+      onEscape: () => {},
+      onClickOutside: () => {},
+      preventFocusOnOpen: true,
+      preventFocusOnClose: true,
+    }
+    const {getByTestId, rerender} = render(
+      <Overlay {...shared} top={100} right={70} bottom={80} left={300} width="small" height="small">
+        <div data-testid="nested-portal-root" />
+      </Overlay>,
+    )
+    registerPortalRoot(getByTestId('nested-portal-root'), 'nested-overlay-position-test')
+
+    rerender(
+      <>
+        <Overlay {...shared} top={100} right={70} bottom={80} left={300} width="small" height="small">
+          <div data-testid="nested-portal-root" />
+        </Overlay>
+        <Overlay
+          {...shared}
+          {...position}
+          position="fixed"
+          width="small"
+          height="small"
+          data-testid="default-overlay"
+        />
+        <Overlay
+          {...shared}
+          {...position}
+          position="fixed"
+          width="small"
+          height="small"
+          portalContainerName="nested-overlay-position-test"
+          data-testid="nested-overlay"
+        />
+      </>,
+    )
+
+    const defaultOverlay = getByTestId('default-overlay')
+    const nestedOverlay = getByTestId('nested-overlay')
+    const defaultRect = defaultOverlay.getBoundingClientRect()
+    const nestedRect = nestedOverlay.getBoundingClientRect()
+    expect(nestedRect.left).toBe(defaultRect.left)
+    expect(nestedRect.top).toBe(defaultRect.top)
+    for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+      expect(getComputedStyle(nestedOverlay)[side]).toBe(getComputedStyle(defaultOverlay)[side])
+    }
+    expect('right' in position ? nestedRect.right : nestedRect.left).toBe('right' in position ? window.innerWidth : 0)
+    expect('bottom' in position ? nestedRect.bottom : nestedRect.top).toBe(
+      'bottom' in position ? window.innerHeight : 0,
+    )
+  })
+
   implementsClassName(props => {
     const returnFocusRef = useRef<HTMLButtonElement>(null)
     return (
