@@ -171,6 +171,39 @@ describe('PageLayout', async () => {
     expect(page.getByRole('contentinfo').element()).toHaveAccessibleName('footer')
   })
 
+  it.each(['Sidebar', 'Pane'] as const)('updates a sticky %s when its content changes overflow', async part => {
+    const Region = PageLayout[part]
+    const layout = (loaded: boolean) => (
+      <PageLayout>
+        <PageLayout.Content>
+          <div style={{height: 1500}}>Content</div>
+        </PageLayout.Content>
+        <Region sticky aria-label="Lines">
+          {loaded ? <div style={{height: 2000}}>Loaded lines</div> : 'Loading'}
+        </Region>
+      </PageLayout>
+    )
+    const {container, rerender} = render(layout(false))
+    const region = container.querySelector<HTMLElement>(`[data-component="PageLayout.${part}"]`)!
+
+    await expect.poll(() => region.scrollHeight <= region.clientHeight).toBe(true)
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    expect(region).not.toHaveAttribute('role')
+    expect(region).not.toHaveAttribute('tabindex')
+    expect(region).not.toHaveAttribute('aria-label')
+
+    rerender(layout(true))
+    await expect.poll(() => region.getAttribute('role')).toBe('region')
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(region).toHaveAttribute('aria-label', 'Lines')
+
+    rerender(layout(false))
+    await expect.poll(() => region.hasAttribute('role')).toBe(false)
+    expect(region).not.toHaveAttribute('tabindex')
+    expect(region).not.toHaveAttribute('aria-label')
+  })
+
   describe('PageLayout.Pane', () => {
     implementsClassName(PageLayout.Pane, classes.PaneWrapper)
     it('should support a ref on the element wrapping the contents of Pane', () => {

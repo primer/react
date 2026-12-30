@@ -137,3 +137,59 @@ describe('ScrollableRegion', () => {
     expect(container).not.toHaveAttribute('aria-label')
   })
 })
+
+describe('ScrollableRegion with changing content', () => {
+  test('tracks overflow caused by text changes', async () => {
+    const content = (text: string) => (
+      <ScrollableRegion
+        aria-label="Example label"
+        data-testid="container"
+        style={{height: 100, width: 100, whiteSpace: 'nowrap'}}
+      >
+        {text}
+      </ScrollableRegion>
+    )
+    const {rerender} = render(content('Loading'))
+    const container = screen.getByTestId('container')
+
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    expect(container).not.toHaveAttribute('role')
+
+    rerender(content('Long content '.repeat(30)))
+    await expect.poll(() => container.getAttribute('role')).toBe('region')
+    expect(container).toHaveAttribute('tabindex', '0')
+    expect(container).toHaveAttribute('aria-label', 'Example label')
+
+    rerender(content('Loading'))
+    await expect.poll(() => container.hasAttribute('role')).toBe(false)
+  })
+
+  test('tracks descendant resizing without a mutation inside the region', async () => {
+    const content = (height: number, loaded = true) => (
+      <div style={{'--content-height': `${height}px`} as React.CSSProperties}>
+        <ScrollableRegion aria-label="Example label" data-testid="container" style={{height: 100}}>
+          {loaded && <div style={{height: 'var(--content-height)'}}>Content</div>}
+        </ScrollableRegion>
+      </div>
+    )
+    const {rerender} = render(content(20, false))
+    const container = screen.getByTestId('container')
+
+    await expect.poll(() => container.clientHeight).toBe(100)
+    rerender(content(20))
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    expect(container).not.toHaveAttribute('role')
+
+    rerender(content(200))
+    await expect.poll(() => container.getAttribute('role')).toBe('region')
+    expect(container).toHaveAttribute('tabindex', '0')
+    expect(container).toHaveAttribute('aria-label', 'Example label')
+
+    rerender(content(20))
+    await expect.poll(() => container.hasAttribute('role')).toBe(false)
+    expect(container).not.toHaveAttribute('tabindex')
+    expect(container).not.toHaveAttribute('aria-label')
+  })
+})
