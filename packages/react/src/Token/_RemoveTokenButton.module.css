@@ -1,7 +1,7 @@
 .TokenButton {
   display: inline-flex;
   padding: 0;
-  margin-left: var(--base-size-4);
+  margin-inline-start: var(--base-size-4);
   font-family: inherit;
   color: currentColor;
   text-decoration: none;
@@ -29,13 +29,13 @@
 .TokenButton[data-size='large'] {
   width: var(--base-size-24);
   height: var(--base-size-24);
-  margin-left: var(--base-size-6);
+  margin-inline-start: var(--base-size-6);
 }
 
 .TokenButton[data-size='xlarge'] {
   width: var(--base-size-32);
   height: var(--base-size-32);
-  margin-left: var(--base-size-6);
+  margin-inline-start: var(--base-size-6);
 }
 
 .TokenButton:hover,

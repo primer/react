@@ -130,6 +130,29 @@ describe('Token components', () => {
     implementsClassName(Token, classes.Token)
     testTokenComponent(Token)
 
+    it.each(['ltr', 'rtl'])('spaces the leading visual and remove button in %s', dir => {
+      const {getByTestId, getByRole, getByText} = HTMLRender(
+        <div dir={dir}>
+          <Token
+            data-testid="token"
+            text="token"
+            size="medium"
+            leadingVisual={() => <span data-testid="visual">+</span>}
+            onRemove={vi.fn()}
+          />
+        </div>,
+      )
+
+      const token = getByTestId('token').getBoundingClientRect()
+      const visual = getByTestId('visual').getBoundingClientRect()
+      const text = getByText('token').getBoundingClientRect()
+      const button = getByRole('button').getBoundingClientRect()
+      expect(dir === 'rtl' ? token.right - visual.right : visual.left - token.left).toBe(7)
+      expect(dir === 'rtl' ? visual.left - text.right : text.left - visual.right).toBe(4)
+      expect(dir === 'rtl' ? text.left - button.right : button.left - text.right).toBe(5)
+      expect(dir === 'rtl' ? button.left : button.right).toBe(dir === 'rtl' ? token.left : token.right)
+    })
+
     it('renders with a leadingVisual', () => {
       const {container} = HTMLRender(
         <Token text="token" leadingVisual={() => <div style={{backgroundColor: 'blue'}} />} />,
