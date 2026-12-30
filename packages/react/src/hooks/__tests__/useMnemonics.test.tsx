@@ -47,7 +47,132 @@ const Fixture = ({
   )
 }
 
+function DynamicFixture({
+  label,
+  shortcut,
+  showExtra,
+  open = true,
+  disabled = false,
+}: {
+  label: string
+  shortcut?: string
+  showExtra?: boolean
+  open?: boolean
+  disabled?: boolean
+}) {
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  useMnemonics(open, containerRef)
+
+  return (
+    <div ref={containerRef}>
+      <button type="button">main</button>
+      <button type="button" aria-keyshortcuts={shortcut} disabled={disabled}>
+        <span>{label}</span>
+      </button>
+      {showExtra && <button type="button">release</button>}
+    </div>
+  )
+}
+
 describe('useTypeaheadFocus', () => {
+  it('updates generated shortcuts as items are added or renamed while open', async () => {
+    const {rerender} = render(<DynamicFixture label="develop" />)
+    const main = page.getByRole('button', {name: 'main', exact: true})
+    await expect.element(page.getByRole('button', {name: 'develop'})).toHaveAttribute('aria-keyshortcuts', 'd')
+
+    rerender(<DynamicFixture label="staging" showExtra />)
+    const staging = page.getByRole('button', {name: 'staging'})
+    const release = page.getByRole('button', {name: 'release'})
+    await expect.element(staging).toHaveAttribute('aria-keyshortcuts', 's')
+    await expect.element(release).toHaveAttribute('aria-keyshortcuts', 'r')
+
+    act(() => main.element().focus())
+    await userEvent.keyboard('d')
+    await expect.element(main).toHaveFocus()
+    await userEvent.keyboard('r')
+    await expect.element(release).toHaveFocus()
+    await userEvent.keyboard('s')
+    await expect.element(staging).toHaveFocus()
+
+    rerender(<DynamicFixture label="" showExtra />)
+    await expect.element(page.getByRole('button', {name: '', exact: true})).not.toHaveAttribute('aria-keyshortcuts')
+  })
+
+  it('preserves explicit shortcuts across updates and refreshes generated shortcuts after reopening', async () => {
+    const {rerender} = render(<DynamicFixture label="develop" />)
+    await expect.element(page.getByRole('button', {name: 'develop'})).toHaveAttribute('aria-keyshortcuts', 'd')
+
+    rerender(<DynamicFixture label="staging" shortcut="x" />)
+    const staging = page.getByRole('button', {name: 'staging'})
+    await expect.element(staging).toHaveAttribute('aria-keyshortcuts', 'x')
+    act(() => page.getByRole('button', {name: 'main'}).element().focus())
+    await userEvent.keyboard('x')
+    await expect.element(staging).toHaveFocus()
+
+    rerender(<DynamicFixture label="staging" open={false} />)
+    rerender(<DynamicFixture label="release" />)
+    await expect.element(page.getByRole('button', {name: 'release'})).toHaveAttribute('aria-keyshortcuts', 'r')
+  })
+
+  it('updates generated shortcuts after reopening and when text nodes change', async () => {
+    const {rerender} = render(<DynamicFixture label="develop" />)
+    await expect.element(page.getByRole('button', {name: 'develop'})).toHaveAttribute('aria-keyshortcuts', 'd')
+
+    rerender(<DynamicFixture label="develop" open={false} />)
+    rerender(<DynamicFixture label="release" />)
+    const release = page.getByRole('button', {name: 'release'})
+    await expect.element(release).toHaveAttribute('aria-keyshortcuts', 'r')
+
+    act(() => {
+      const text = release.element().querySelector('span')?.firstChild
+      if (text) text.nodeValue = 'staging'
+    })
+    await expect.element(page.getByRole('button', {name: 'staging'})).toHaveAttribute('aria-keyshortcuts', 's')
+  })
+
+  it('preserves an explicit shortcut that matches the previously generated shortcut', async () => {
+    const {rerender} = render(<DynamicFixture label="develop" />)
+    await expect.element(page.getByRole('button', {name: 'develop'})).toHaveAttribute('aria-keyshortcuts', 'd')
+
+    rerender(<DynamicFixture label="develop" shortcut="d" />)
+    rerender(<DynamicFixture label="staging" shortcut="d" />)
+    const staging = page.getByRole('button', {name: 'staging'})
+    await expect.element(staging).toHaveAttribute('aria-keyshortcuts', 'd')
+    act(() => page.getByRole('button', {name: 'main'}).element().focus())
+    await userEvent.keyboard('d')
+    await expect.element(staging).toHaveFocus()
+  })
+
+  it('removes generated shortcuts when items become disabled and restores them when enabled', async () => {
+    const {rerender} = render(<DynamicFixture label="develop" />)
+    const item = page.getByRole('button', {name: 'develop'})
+    await expect.element(item).toHaveAttribute('aria-keyshortcuts', 'd')
+
+    rerender(<DynamicFixture label="develop" disabled />)
+    await expect.element(item).not.toHaveAttribute('aria-keyshortcuts')
+    rerender(<DynamicFixture label="release" />)
+    await expect.element(page.getByRole('button', {name: 'release'})).toHaveAttribute('aria-keyshortcuts', 'r')
+
+    rerender(<DynamicFixture label="release" shortcut="x" disabled />)
+    await expect.element(page.getByRole('button', {name: 'release'})).toHaveAttribute('aria-keyshortcuts', 'x')
+  })
+
+  it('cleans up generated shortcuts on close while preserving explicit shortcuts', async () => {
+    const {rerender} = render(<DynamicFixture label="develop" />)
+    const main = page.getByRole('button', {name: 'main'})
+    const item = page.getByRole('button', {name: 'develop'})
+    await expect.element(item).toHaveAttribute('aria-keyshortcuts', 'd')
+
+    rerender(<DynamicFixture label="develop" shortcut="d" />)
+    rerender(<DynamicFixture label="develop" shortcut="d" open={false} />)
+    expect(item.element()).toHaveAttribute('aria-keyshortcuts', 'd')
+    expect(main.element()).not.toHaveAttribute('aria-keyshortcuts')
+
+    rerender(<DynamicFixture label="release" open={false} disabled />)
+    rerender(<DynamicFixture label="release" disabled />)
+    await expect.element(page.getByRole('button', {name: 'release'})).not.toHaveAttribute('aria-keyshortcuts')
+  })
+
   it('First element: when b is pressed, it should move focus the "b"utton 1', async () => {
     render(<Fixture />)
     act(() => page.getByRole('button', {name: 'button 6', exact: true}).element().focus())
