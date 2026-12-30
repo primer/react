@@ -114,9 +114,14 @@ describe('checkFile', () => {
     const result = checkFile(
       'SuppressedRule.tsx',
       `
-        function SuppressedRule() {
-          // eslint-disable-next-line react-hooks/rules-of-hooks
-          return <span />
+        import {useState} from 'react'
+
+        function SuppressedRule({enabled}: {enabled: boolean}) {
+          if (enabled) {
+            // eslint-disable-next-line react-hooks/rules-of-hooks
+            useState(0)
+          }
+          return null
         }
       `,
     )
@@ -126,15 +131,29 @@ describe('checkFile', () => {
     if (!result.ok) {
       expect(result.errors).toHaveLength(1)
       expect(result.errors[0]).toMatchObject({
-        description: 'Found React rule suppression',
-        reason: 'React rule suppression prevents optimization',
+        description: 'This Hook is called conditionally',
+        reason: 'Hooks must always be called in a consistent order and may not be called conditionally',
         suggestions: [
           {
-            description: 'Remove the suppression and address the reported React rule violation',
+            description: 'Call Hooks unconditionally at the top level of the component or custom Hook',
           },
         ],
       })
     }
+  })
+
+  test('does not report a suppression without a compiler violation', () => {
+    expect(
+      checkFile(
+        'SuppressedRule.tsx',
+        `
+          function SuppressedRule() {
+            // eslint-disable-next-line react-hooks/rules-of-hooks
+            return <span />
+          }
+        `,
+      ),
+    ).toEqual({ok: true})
   })
 
   test('reports UTF-16 columns for native diagnostics after non-ASCII text', () => {
