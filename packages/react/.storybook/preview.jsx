@@ -58,7 +58,6 @@ for (const flag of featureFlagEnvList) {
 
 export default definePreview({
   globalTypes: {
-    appearance: {},
     colorScheme: {
       name: 'Theme',
       description: 'Switch themes',
@@ -69,6 +68,7 @@ export default definePreview({
         dynamicTitle: true,
       },
     },
+    appearance: {},
     featureFlags: {
       name: 'Feature flags',
       description: 'Toggle feature flags',
@@ -77,11 +77,14 @@ export default definePreview({
   },
   initialGlobals: {
     colorScheme: 'light',
+    appearance: 'legacy',
     featureFlags: Object.fromEntries(defaultFeatureFlags),
   },
   decorators: [
     (Story, context) => {
-      const {colorScheme, appearance} = context.globals
+      const {colorScheme} = context.globals
+      // Keep the default stories and visual tests on ThemeProvider's implicit legacy appearance.
+      const appearance = context.globals.appearance === 'legacy' ? undefined : context.globals.appearance
       useEffect(() => {
         const colorMode = colorScheme.startsWith('light') ? 'light' : 'dark'
         document.body.setAttribute('data-color-mode', colorMode)
