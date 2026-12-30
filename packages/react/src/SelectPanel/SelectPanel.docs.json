@@ -315,12 +315,12 @@
           "name": "onSubmit",
           "derive": true,
           "type": "(selected: SelectPanelValue[]) => void",
-          "description": "Reserved for submit actions. The current SelectPanel parts do not invoke this callback."
+          "description": "Called by SubmitButton or an owned Form before requesting close. The consumer commits selection."
         },
         {
           "name": "onCancel",
           "derive": true,
-          "description": "Reserved for cancel actions. The current SelectPanel parts do not invoke this callback."
+          "description": "Called by CancelButton before requesting close. The consumer restores any transactional selection."
         },
         {"name": "onDismiss", "derive": true}
       ]
@@ -415,6 +415,11 @@
       "name": "SelectPanel.Item",
       "props": [
         {"name": "value", "derive": true, "description": "Value that identifies this option in the selection."},
+        {
+          "name": "secondaryActions",
+          "derive": true,
+          "description": "Labelled supplemental actions that do not select the option. Cmd/Ctrl+Shift+U invokes a single action or opens a dialog for multiple actions. Search handles this shortcut only when the active option has an enabled action. Consumer-provided aria-keyshortcuts are preserved alongside available action shortcuts. The accessible hint announces Command on Apple platforms and Control elsewhere. If a dialog action removes its option, focus returns to an available search input or enabled option when it would otherwise be lost. Disabled, loading, and inactive options cannot invoke these actions."
+        },
         {"name": "children", "derive": true},
         {"name": "className", "derive": true},
         {"name": "id", "derive": true},
@@ -460,6 +465,155 @@
         {"name": "keyshortcuts", "derive": true},
         {"name": "keybindingHint", "derive": true}
       ]
+    },
+    {
+      "name": "SelectPanel.SubmitButton",
+      "props": [
+        {
+          "name": "form",
+          "type": "string",
+          "description": "ID of a SelectPanel.Form in the same Root. Allows a button outside the Form to use native validation and its cancelable onSubmit handler."
+        },
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "trailingVisual", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "children", "derive": true, "defaultValue": "'Save'"},
+        {"name": "count", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLButtonElement>",
+          "description": "Called before submitting the current selection. Prevent the default event to cancel submission. Buttons associated with a SelectPanel.Form in the same Root use native submission and validation, including sibling buttons with a form attribute."
+        }
+      ]
+    },
+    {
+      "name": "SelectPanel.CancelButton",
+      "props": [
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "trailingVisual", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "children", "derive": true, "defaultValue": "'Cancel'"},
+        {"name": "count", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLButtonElement>",
+          "description": "Called before the root's onCancel callback and close request. Prevent the default event to cancel the action. Restoring committed selection remains the consumer's responsibility."
+        }
+      ]
+    },
+    {
+      "name": "SelectPanel.BackButton",
+      "props": [
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "leadingVisual", "derive": true, "defaultValue": "ChevronLeftIcon"},
+        {"name": "trailingVisual", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "children", "derive": true, "defaultValue": "'Back'"},
+        {"name": "count", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLButtonElement>",
+          "description": "Called before dismissing the panel with the 'back' reason. Prevent the default event to cancel dismissal."
+        }
+      ]
+    },
+    {
+      "name": "SelectPanel.ClearSearchButton",
+      "props": [
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "trailingVisual", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "children", "derive": true, "defaultValue": "'Clear search'"},
+        {"name": "count", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLButtonElement>",
+          "description": "Called before clearing the query and returning focus to the search input. Prevent the default event to cancel the action."
+        }
+      ]
+    },
+    {
+      "name": "SelectPanel.ClearSelectionButton",
+      "props": [
+        {"name": "variant", "derive": true},
+        {"name": "size", "derive": true},
+        {"name": "disabled", "derive": true},
+        {"name": "block", "derive": true},
+        {"name": "loading", "derive": true},
+        {"name": "loadingAnnouncement", "derive": true},
+        {"name": "inactive", "derive": true},
+        {"name": "labelWrap", "derive": true},
+        {"name": "alignContent", "derive": true},
+        {"name": "icon", "derive": true},
+        {"name": "leadingVisual", "derive": true},
+        {"name": "trailingVisual", "derive": true},
+        {"name": "trailingAction", "derive": true},
+        {"name": "children", "derive": true, "defaultValue": "'Clear selection'"},
+        {"name": "count", "derive": true},
+        {"name": "notificationIndicator", "derive": true},
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLButtonElement>",
+          "description": "Called before clearing selection without submitting, closing, or clearing the query. Prevent the default event to cancel the action."
+        }
+      ]
+    },
+    {
+      "name": "SelectPanel.Form",
+      "props": [
+        {
+          "name": "onSubmit",
+          "type": "React.FormEventHandler<HTMLFormElement>",
+          "description": "Called after native validation and before submitting the current selection. Prevent the default event to cancel panel submission. Omit SelectPanel.Form when the panel is already inside a form."
+        }
+      ],
+      "passthrough": {
+        "element": "form",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form"
+      }
     },
     {
       "name": "SelectPanel.Loading",

@@ -124,6 +124,12 @@ export type {
   SelectPanelCloseButtonProps,
   ComposableSelectPanelMessageProps,
   SelectPanelLoadingProps,
+  SelectPanelFormProps,
+  SelectPanelItemAction,
+  SelectPanelOptionProps,
+  SelectPanelValue,
+  SelectPanelDismissReason,
+  SelectPanelOpenChangeReason,
 } from '../SelectPanel'
 export {Tooltip, TooltipRoot, TooltipTrigger, TooltipPopup} from '../TooltipV2'
 export type {

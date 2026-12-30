@@ -1,7 +1,10 @@
 import React from 'react'
 import type {SelectPanelState} from './useSelectPanel'
 
-type SelectPanelShellState = Omit<SelectPanelState<never>, 'selected' | 'selectItem' | 'isSelected'>
+type SelectPanelShellState = Omit<SelectPanelState<never>, 'selected' | 'selectItem' | 'isSelected'> & {
+  forms: ReadonlySet<HTMLFormElement>
+  registerForm: (form: HTMLFormElement) => () => void
+}
 
 export const SelectPanelContext = React.createContext<SelectPanelShellState | null>(null)
 export const ParentPanelContext = React.createContext<SelectPanelShellState | null>(null)

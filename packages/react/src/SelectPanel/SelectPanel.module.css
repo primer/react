@@ -88,6 +88,33 @@
   border-top-color: var(--borderColor-default);
 }
 
+.ItemTrailingVisual {
+  --select-panel-item-padding-block: var(--control-medium-paddingBlock);
+
+  align-self: stretch;
+  align-items: flex-start;
+  gap: var(--control-medium-gap);
+  /* stylelint-disable-next-line primer/spacing */
+  margin-inline-end: calc(var(--control-medium-paddingInline-condensed) * -1);
+
+  &:where([data-size='small']) {
+    --select-panel-item-padding-block: var(--control-small-paddingBlock);
+  }
+
+  &:where([data-size='large']) {
+    --select-panel-item-padding-block: var(--control-large-paddingBlock);
+  }
+}
+
+.ItemActions {
+  display: inline-flex;
+  align-self: stretch;
+  /* stylelint-disable-next-line primer/spacing -- Offset by the item's control padding token to align actions with the row. */
+  margin-block: calc(var(--select-panel-item-padding-block) * -1);
+  pointer-events: auto;
+  align-items: stretch;
+}
+
 .FilteredActionList {
   /* inheriting height and maxHeight ensures that the FilteredActionList is never taller
      than the Overlay (which would break scrolling the items) */
