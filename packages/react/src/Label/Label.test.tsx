@@ -85,4 +85,50 @@ describe('Label', () => {
       await expect.element(page.getByRole('button', {name: 'Clickable'})).toHaveAttribute('aria-disabled', 'true')
     })
   })
+
+  describe('disabled button text colour', () => {
+    const variants = [
+      'default',
+      'primary',
+      'secondary',
+      'accent',
+      'success',
+      'attention',
+      'severe',
+      'danger',
+      'done',
+      'sponsors',
+    ] as const
+
+    function disabledTextColor() {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--button-invisible-fgColor-disabled)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    }
+
+    it.each(variants)('uses the disabled text colour for the %s variant', async variant => {
+      render(
+        <Label as="button" variant={variant} disabled>
+          {variant}
+        </Label>,
+      )
+
+      const button = page.getByRole('button', {name: variant}).element()
+      expect(getComputedStyle(button).color).toBe(disabledTextColor())
+    })
+
+    it.each(variants)('uses the disabled text colour for the %s variant with aria-disabled', async variant => {
+      render(
+        <Label as="button" variant={variant} aria-disabled="true">
+          {variant}
+        </Label>,
+      )
+
+      const button = page.getByRole('button', {name: variant}).element()
+      expect(getComputedStyle(button).color).toBe(disabledTextColor())
+    })
+  })
 })
