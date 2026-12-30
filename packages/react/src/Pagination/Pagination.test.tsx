@@ -17,6 +17,17 @@ describe('Pagination', () => {
     await expect.element(next).not.toHaveAttribute('href')
   })
 
+  it.each([true, false])('disables Previous when the page count drops to zero with showPages=%s', async showPages => {
+    const {rerender} = HTMLRender(<Pagination pageCount={3} currentPage={2} showPages={showPages} />)
+    const previous = page.getByText('Previous', {exact: true})
+    await expect.element(previous).toHaveAttribute('href', '#1')
+
+    rerender(<Pagination pageCount={0} currentPage={2} showPages={showPages} />)
+
+    await expect.element(previous).toHaveAttribute('aria-disabled', 'true')
+    await expect.element(previous).not.toHaveAttribute('href')
+  })
+
   it('should render links instead of anchor tags with the renderPage prop', () => {
     const {container} = HTMLRender(
       <Pagination
