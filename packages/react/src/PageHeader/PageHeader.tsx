@@ -380,7 +380,7 @@ const Title = React.forwardRef<HTMLHeadingElement, React.PropsWithChildren<Title
           rest,
         )}
         data-component="PH_Title"
-        data-hidden={hidden}
+        data-hidden={typeof hidden === 'boolean' ? hidden : undefined}
         {...getHiddenDataAttributes(hidden)}
       >
         {children}
