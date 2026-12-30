@@ -14,6 +14,7 @@ export function useResizeObserver<T extends HTMLElement>(
   target?: RefObject<T | null>,
   depsArray: unknown[] = [],
   enabled: boolean = true,
+  box?: ResizeObserverBoxOptions,
 ) {
   const [targetClientRect, setTargetClientRect] = useState<DOMRect | null>(null)
   const savedCallback = useRef(callback)
@@ -36,7 +37,7 @@ export function useResizeObserver<T extends HTMLElement>(
         savedCallback.current(entries)
       })
 
-      observer.observe(targetEl)
+      observer.observe(targetEl, box ? {box} : undefined)
 
       return () => {
         observer.disconnect()
@@ -63,5 +64,5 @@ export function useResizeObserver<T extends HTMLElement>(
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.current, enabled, ...depsArray])
+  }, [target?.current, enabled, box, ...depsArray])
 }

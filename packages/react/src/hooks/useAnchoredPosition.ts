@@ -141,6 +141,7 @@ export function useAnchoredPosition(
 
   useResizeObserver(updatePosition, undefined, [], enabled) // watches for changes in window size
   useResizeObserver(updatePosition, floatingElementRef as React.RefObject<HTMLElement | null>, [], enabled) // watches for changes in floating element size
+  useResizeObserver(updatePosition, anchorElementRef as React.RefObject<HTMLElement | null>, [], enabled, 'border-box') // watches for changes in anchor size
 
   // Caches the scrollable-ancestor walk (which calls getComputedStyle on every
   // ancestor) keyed by the anchor element, so the scroll-listener effect below can

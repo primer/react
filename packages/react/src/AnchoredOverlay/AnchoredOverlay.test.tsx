@@ -524,6 +524,79 @@ describe.each([true, false])(
   },
 )
 
+describe('AnchoredOverlay anchor resize', () => {
+  let viewport: {width: number; height: number}
+
+  beforeEach(async () => {
+    viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(1000, 800)
+  })
+
+  afterEach(async () => {
+    await page.viewport(viewport.width, viewport.height)
+  })
+
+  it('keeps the overlay aligned when the anchor changes size', async () => {
+    function Demo() {
+      const [label, setLabel] = useState('Filter')
+      const [open, setOpen] = useState(false)
+      return (
+        <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
+          <BaseStyles>
+            <AnchoredOverlay
+              open={open}
+              onOpen={() => setOpen(true)}
+              onClose={() => setOpen(false)}
+              align="end"
+              renderAnchor={props => (
+                <Button {...props} style={{position: 'fixed', left: 220, top: 150}}>
+                  {label}
+                </Button>
+              )}
+              overlayProps={{role: 'dialog', 'aria-label': 'Filter options'}}
+            >
+              <button type="button" onClick={() => setLabel('Filter: closed in the last week')}>
+                Closed
+              </button>
+              <button type="button" onClick={() => setLabel('Filter')}>
+                Reset
+              </button>
+            </AnchoredOverlay>
+          </BaseStyles>
+        </FeatureFlags>
+      )
+    }
+
+    render(<Demo />)
+    await userEvent.click(page.getByRole('button', {name: 'Filter', exact: true}))
+    const overlay = page.getByRole('dialog', {name: 'Filter options'}).element()
+    expect(overlay).toHaveAttribute('data-anchor-position', 'false')
+    const rightEdgeDifference = (label: string) =>
+      overlay.getBoundingClientRect().right -
+      page.getByRole('button', {name: label, exact: true}).element().getBoundingClientRect().right
+
+    await expect.poll(() => rightEdgeDifference('Filter')).toBeCloseTo(0, 0)
+    await userEvent.click(page.getByRole('button', {name: 'Closed', exact: true}))
+    await expect.poll(() => rightEdgeDifference('Filter: closed in the last week')).toBeCloseTo(0, 0)
+    await userEvent.click(page.getByRole('button', {name: 'Reset', exact: true}))
+    await expect.poll(() => rightEdgeDifference('Filter')).toBeCloseTo(0, 0)
+
+    const anchor = page.getByRole('button', {name: 'Filter', exact: true}).element()
+    const originalWidth = anchor.getBoundingClientRect().width
+    anchor.style.paddingRight = '50px'
+    expect(anchor.getBoundingClientRect().width).toBeGreaterThan(originalWidth)
+    await expect.poll(() => rightEdgeDifference('Filter')).toBeCloseTo(0, 0)
+
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(page.getByRole('button', {name: 'Filter', exact: true}))
+    const reopenedOverlay = page.getByRole('dialog', {name: 'Filter options'}).element()
+    anchor.style.paddingRight = '70px'
+    await expect
+      .poll(() => reopenedOverlay.getBoundingClientRect().right - anchor.getBoundingClientRect().right)
+      .toBeCloseTo(0, 0)
+  })
+})
+
 describe('AnchoredOverlay scroll/resize cascade', () => {
   it('does not re-render after close when window scrolls (closed-overlay listeners detached)', async () => {
     // Before the `enabled: open` fix, useAnchoredPosition kept its scroll
