@@ -139,6 +139,19 @@ The general rules do not cover every form of composition:
   consumer prop with an `undefined` value replaces the component value unless
   the prop has special class name, style, or event-handler behavior.
 
+### Exception: selection actions run the consumer `onClick` first
+
+Components with a selection action, such as `onSelect`, `onChange` or closing a menu, run the consumer's `onClick` before their own selection. This is the cancellable consumer step described in "Cancellation is synchronous and one-way".
+
+- Calling `event.preventDefault()` in `onClick` skips the selection and any close that follows.
+- Calling `event.stopPropagation()` does not skip selection.
+- A callback passed as both `onClick` and `onSelect` runs once.
+- Disabled, inactive and loading `ActionList.Item`s run neither callback.
+
+This applies to `ActionList.Item`, `UnderlineNav.Item`, `NavList.Item` with a sub-nav, `TreeView.Item` and `SegmentedControl`. It ships behind the `primer_react_consumer_first_select_handlers` feature flag. With the flag off, these components keep their previous handler order.
+
+`ActionList.LinkItem` is the exception. It closes its menu before the consumer `onClick`, because `preventDefault()` on a link cancels navigation and callers rely on the menu still closing.
+
 ## Consequences
 
 Component behavior and base styling are preserved while consumers retain

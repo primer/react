@@ -421,6 +421,7 @@
         {"name": "role", "derive": true},
         {"name": "as", "derive": true},
         {"name": "onSelect", "derive": true},
+        {"name": "closeOnSelect", "derive": true},
         {"name": "active", "derive": true},
         {"name": "variant", "derive": true},
         {"name": "size", "derive": true},

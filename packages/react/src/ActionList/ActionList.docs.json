@@ -66,6 +66,10 @@
           "derive": true
         },
         {
+          "name": "closeOnSelect",
+          "derive": true
+        },
+        {
           "name": "selected",
           "derive": true
         },
