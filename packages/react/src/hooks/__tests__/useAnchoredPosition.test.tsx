@@ -2,6 +2,7 @@ import {render, waitFor, act} from '@testing-library/react'
 import {it, expect, vi, describe} from 'vitest'
 import {page} from 'vitest/browser'
 import React from 'react'
+import type {AnchorAlignment, AnchorPosition, AnchorSide} from '@primer/behaviors'
 import {useAnchoredPosition} from '../../hooks/useAnchoredPosition'
 
 const Component = ({callback}: {callback: (hookReturnValue: ReturnType<typeof useAnchoredPosition>) => void}) => {
@@ -75,6 +76,77 @@ it('should defer initial updatePosition to useEffect when overlay is closed on m
   await waitFor(() => {
     expect(onPositionChange).toHaveBeenCalledWith(undefined)
   })
+})
+
+it('notifies for side and alignment changes even when coordinates stay the same', async () => {
+  const onPositionChange = vi.fn<(position: AnchorPosition | undefined) => void>()
+  function Test({side, align, enabled = true}: {side: AnchorSide; align: AnchorAlignment; enabled?: boolean}) {
+    const floatingElementRef = React.useRef<HTMLDivElement>(null)
+    const anchorElementRef = React.useRef<HTMLDivElement>(null)
+    useAnchoredPosition(
+      {floatingElementRef, anchorElementRef, side, align, enabled, anchorOffset: 0, onPositionChange},
+      [side, align],
+    )
+    return (
+      <>
+        <div ref={anchorElementRef} style={{position: 'fixed', top: 100, left: 100, width: 0, height: 0}} />
+        <div ref={floatingElementRef} style={{position: 'absolute', width: 0, height: 0}} />
+      </>
+    )
+  }
+
+  const {rerender} = render(
+    <React.StrictMode>
+      <Test side="outside-bottom" align="start" />
+    </React.StrictMode>,
+  )
+  await expect.poll(() => onPositionChange.mock.calls.length).toBe(1)
+  expect(onPositionChange).toHaveBeenLastCalledWith({
+    top: 100,
+    left: 100,
+    anchorSide: 'outside-bottom',
+    anchorAlign: 'start',
+  })
+
+  rerender(
+    <React.StrictMode>
+      <Test side="outside-top" align="start" />
+    </React.StrictMode>,
+  )
+  await expect.poll(() => onPositionChange.mock.calls.length).toBe(2)
+  expect(onPositionChange).toHaveBeenLastCalledWith({
+    top: 100,
+    left: 100,
+    anchorSide: 'outside-top',
+    anchorAlign: 'start',
+  })
+
+  rerender(
+    <React.StrictMode>
+      <Test side="outside-top" align="end" />
+    </React.StrictMode>,
+  )
+  await expect.poll(() => onPositionChange.mock.calls.length).toBe(3)
+  expect(onPositionChange).toHaveBeenLastCalledWith({
+    top: 100,
+    left: 100,
+    anchorSide: 'outside-top',
+    anchorAlign: 'end',
+  })
+
+  rerender(
+    <React.StrictMode>
+      <Test side="outside-top" align="end" enabled={false} />
+    </React.StrictMode>,
+  )
+  expect(onPositionChange).toHaveBeenCalledTimes(3)
+  rerender(
+    <React.StrictMode>
+      <Test side="outside-top" align="end" />
+    </React.StrictMode>,
+  )
+  await expect.poll(() => onPositionChange.mock.calls.length).toBe(4)
+  expect(onPositionChange.mock.calls[3][0]).toEqual(onPositionChange.mock.calls[2][0])
 })
 
 describe('scroll recalculation', () => {

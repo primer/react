@@ -26,6 +26,12 @@ function getScrollableAncestors(element: Element): Array<Element | Window> {
   return scrollables
 }
 
+function positionsEqual(a: AnchorPosition | undefined, b: AnchorPosition | undefined) {
+  return (
+    a?.top === b?.top && a?.left === b?.left && a?.anchorSide === b?.anchorSide && a?.anchorAlign === b?.anchorAlign
+  )
+}
+
 export interface AnchoredPositionHookSettings extends Partial<PositionSettings> {
   floatingElementRef?: React.RefObject<Element | null>
   anchorElementRef?: React.RefObject<Element | null>
@@ -55,7 +61,12 @@ export function useAnchoredPosition(
   const anchorElementRef = useProvidedRefOrCreate(settings?.anchorElementRef)
   const enabled = settings?.enabled ?? true
   const savedOnPositionChange = React.useRef(settings?.onPositionChange)
-  const [position, setPosition] = React.useState<AnchorPosition | undefined>(undefined)
+  const enabledRef = React.useRef(enabled)
+  const lastNotifiedPosition = React.useRef<{position: AnchorPosition | undefined} | undefined>(undefined)
+  const [positionState, setPositionState] = React.useState<{position: AnchorPosition | undefined} | undefined>(
+    undefined,
+  )
+  const position = positionState?.position
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [_, setPrevHeight] = React.useState<number | undefined>(undefined)
 
@@ -88,26 +99,21 @@ export function useAnchoredPosition(
       if (!enabled) return
       if (floatingElementRef.current instanceof Element && anchorElementRef.current instanceof Element) {
         const newPosition = getAnchoredPosition(floatingElementRef.current, anchorElementRef.current, settings)
-        setPosition(prev => {
+        setPositionState(prevState => {
+          const prev = prevState?.position
           if (settings?.pinPosition && topPositionChanged(prev, newPosition)) {
             const anchorTop = anchorElementRef.current?.getBoundingClientRect().top ?? 0
             const elementStillFitsOnTop = anchorTop > (floatingElementRef.current?.clientHeight ?? 0)
 
             if (elementStillFitsOnTop && updateElementHeight()) {
-              return prev
+              return prevState
             }
           }
 
-          if (prev && prev.anchorSide === newPosition.anchorSide) {
-            // if the position hasn't changed, don't update
-            savedOnPositionChange.current?.(newPosition)
-          }
-
-          return newPosition
+          return {position: newPosition}
         })
       } else {
-        setPosition(undefined)
-        savedOnPositionChange.current?.(undefined)
+        setPositionState({position: undefined})
       }
       setPrevHeight(floatingElementRef.current?.clientHeight)
     },
@@ -118,6 +124,23 @@ export function useAnchoredPosition(
   useLayoutEffect(() => {
     savedOnPositionChange.current = settings?.onPositionChange
   }, [settings?.onPositionChange])
+
+  useLayoutEffect(() => {
+    enabledRef.current = enabled
+    if (!enabled) lastNotifiedPosition.current = undefined
+  }, [enabled])
+
+  React.useEffect(() => {
+    // Notify only after React commits the position selected by the state updater.
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (!enabledRef.current || !positionState) return
+    const previous = lastNotifiedPosition.current
+    if (previous && positionsEqual(previous.position, positionState.position)) {
+      return
+    }
+    lastNotifiedPosition.current = positionState
+    savedOnPositionChange.current?.(positionState.position)
+  }, [positionState])
 
   // Defer the first updatePosition to useEffect when the overlay is closed on
   // mount, avoiding paint-blocking cascading setState. If the overlay is already
