@@ -256,6 +256,7 @@ exports[`@primer/react > should not update exports without a semver change 1`] =
   "UnderlineNav",
   "type UnderlineNavItemProps",
   "type UnderlineNavProps",
+  "unregisterPortalRoot",
   "useAnchoredPosition",
   "useColorSchemeVar",
   "useConfirm",
