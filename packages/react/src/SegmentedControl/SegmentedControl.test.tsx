@@ -1,10 +1,13 @@
-import {act, render} from '@testing-library/react'
+import {act, fireEvent, render} from '@testing-library/react'
+import {createRef, forwardRef, useState} from 'react'
+import {renderToString} from 'react-dom/server'
 import {EyeIcon, FileCodeIcon, PeopleIcon, PlusIcon} from '@primer/octicons-react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import BaseStyles from '../BaseStyles'
 import {SegmentedControl} from '../SegmentedControl'
-import {implementsClassName} from '../utils/testing'
+import {Tooltip} from '../TooltipV2'
+import {implementsClassName, withExpectedConsoleError} from '../utils/testing'
 import {asSlot} from '../utils/as-slot'
 import classes from './SegmentedControl.module.css'
 
@@ -458,11 +461,11 @@ describe('SegmentedControl', () => {
       .toHaveAttribute('data-full-width-regular', 'false')
   })
 
-  it('calls the action from the icon action button', async () => {
+  it('renders a small icon action button and calls its action', async () => {
     const handleAddView = vi.fn()
     render(
       <BaseStyles>
-        <SegmentedControl aria-label="File view">
+        <SegmentedControl aria-label="File view" size="small">
           <SegmentedControl.Button defaultSelected count={5}>
             All
           </SegmentedControl.Button>
@@ -474,6 +477,8 @@ describe('SegmentedControl', () => {
     )
 
     const iconActionButton = page.getByRole('button', {name: 'Add view'})
+    const {height, width} = getComputedStyle(iconActionButton.element())
+    expect([height, width]).toEqual(['28px', '28px'])
 
     await expect
       .element(iconActionButton.element().parentElement?.closest<HTMLElement>('[data-component]') ?? null)
@@ -482,6 +487,37 @@ describe('SegmentedControl', () => {
     await userEvent.click(iconActionButton)
 
     expect(handleAddView).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('keeps wrapped segment state and focus when a wrapped action mounts and unmounts', async () => {
+    function WrappedParts() {
+      const [clicks, setClicks] = useState(0)
+      return (
+        <>
+          <SegmentedControl.Button onClick={() => setClicks(clicks + 1)}>{`Views ${clicks}`}</SegmentedControl.Button>
+          {clicks % 2 === 1 && <SegmentedControl.Action label="Add view" icon={PlusIcon} />}
+        </>
+      )
+    }
+
+    const {container} = render(
+      <SegmentedControl aria-label="File view" fullWidth>
+        <WrappedParts />
+      </SegmentedControl>,
+    )
+    const list = page.getByRole('list', {name: 'File view'}).element()
+    expect(Array.from(container.children)).toEqual([list])
+    await userEvent.click(page.getByRole('button', {name: 'Views 0'}))
+
+    const action = page.getByRole('button', {name: 'Add view'})
+    const nextView = page.getByRole('button', {name: 'Views 1'})
+    await expect.element(action).toBeVisible()
+    await expect.element(nextView).toHaveFocus()
+    expect(action.element().getBoundingClientRect().top).toBe(list.getBoundingClientRect().top)
+    await userEvent.click(nextView)
+    await expect.element(action).not.toBeInTheDocument()
+    await expect.element(page.getByRole('button', {name: 'Views 2'})).toHaveFocus()
+    expect(Array.from(container.children)).toEqual([list])
   })
 
   it('disables the knob transition while the number of rendered segments changes', async () => {
@@ -581,5 +617,371 @@ describe('SegmentedControl', () => {
 
     const menuButton = page.getByLabelText('Blame, File view')
     await expect.element(menuButton).toBeInTheDocument()
+  })
+})
+
+function PreviewSegment() {
+  return (
+    <SegmentedControl.Button value="preview" defaultSelected leadingVisual={EyeIcon}>
+      Preview
+    </SegmentedControl.Button>
+  )
+}
+
+function RawSegment({disabled}: {disabled?: boolean}) {
+  return (
+    <SegmentedControl.Button
+      value="raw"
+      disabled={disabled}
+      render={props => (
+        <Tooltip text="Shows unformatted content">
+          <button type="button" {...props} />
+        </Tooltip>
+      )}
+    >
+      Raw
+    </SegmentedControl.Button>
+  )
+}
+
+describe('SegmentedControl parts', () => {
+  it('registers wrapped parts in list order and reuses their metadata in the dropdown', async () => {
+    const onChange = vi.fn()
+    const onAction = vi.fn()
+
+    function WrappedAction() {
+      return <SegmentedControl.Action label="Add view" icon={PlusIcon} onClick={onAction} />
+    }
+
+    await page.viewport(1200, 800)
+    render(
+      <SegmentedControl aria-label="File view" variant={{narrow: 'dropdown'}} onChange={onChange}>
+        <PreviewSegment />
+        <>
+          <SegmentedControl.Divider />
+          <RawSegment />
+        </>
+        <WrappedAction />
+      </SegmentedControl>,
+    )
+    const list = page.getByRole('list', {name: 'File view'})
+    const raw = page.getByRole('button', {name: 'Raw'})
+    await expect.element(raw).toHaveAccessibleDescription('Shows unformatted content')
+    expect(Array.from(list.element().children, item => item.tagName)).toEqual(['LI', 'LI', 'LI'])
+    await userEvent.tab()
+    await userEvent.tab()
+    await expect.element(raw).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(raw).toHaveAttribute('aria-pressed', 'true')
+
+    await page.viewport(420, 800)
+    await userEvent.click(page.getByRole('button', {name: 'Raw, File view'}))
+    await expect.element(page.getByRole('menuitemradio', {name: 'Raw'})).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(page.getByRole('menuitemradio', {name: 'Preview'}))
+    expect(onChange.mock.calls).toEqual([[1], [0]])
+
+    await userEvent.click(page.getByRole('button', {name: 'Preview, File view'}))
+    await userEvent.click(page.getByRole('menuitem', {name: 'Add view'}))
+    expect(onAction).toHaveBeenCalledOnce()
+  })
+
+  it('respects explicit selected={false} across wrapped segments', async () => {
+    function WrappedOption() {
+      return (
+        <SegmentedControl.Button selected={false} defaultSelected={false}>
+          Option
+        </SegmentedControl.Button>
+      )
+    }
+
+    render(
+      <SegmentedControl aria-label="Options">
+        <WrappedOption />
+      </SegmentedControl>,
+    )
+
+    await expect.element(page.getByRole('button', {name: 'Option'})).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('keeps selection by value and reports the current DOM index after reordering', async () => {
+    const onChange = vi.fn()
+    const onValueChange = vi.fn()
+
+    function Example() {
+      const [order, setOrder] = useState(['Preview', 'Raw'])
+      return (
+        <>
+          <button type="button" onClick={() => setOrder(previous => [...previous].reverse())}>
+            Reverse
+          </button>
+          <SegmentedControl aria-label="File view" defaultValue="Raw" onChange={onChange} onValueChange={onValueChange}>
+            {order.map(label => (
+              <SegmentedControl.Button key={label} value={label}>
+                {label}
+              </SegmentedControl.Button>
+            ))}
+          </SegmentedControl>
+        </>
+      )
+    }
+
+    render(<Example />)
+    const raw = page.getByRole('button', {name: 'Raw'})
+    await userEvent.click(page.getByRole('button', {name: 'Reverse'}))
+    await expect.element(raw).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(page.getByRole('button', {name: 'Preview'}))
+    expect(onChange).toHaveBeenCalledWith(1)
+    expect(onValueChange).toHaveBeenCalledWith(
+      expect.objectContaining({value: 'Preview', index: 1, reason: 'item-press', event: expect.anything()}),
+    )
+    await expect.element(raw).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('does not change uncontrolled selection when defaultValue or defaultSelected changes', async () => {
+    const byValue = (defaultValue: string) => (
+      <SegmentedControl aria-label="File view" defaultValue={defaultValue}>
+        <SegmentedControl.Button value="preview">Preview</SegmentedControl.Button>
+        <SegmentedControl.Button value="raw">Raw</SegmentedControl.Button>
+      </SegmentedControl>
+    )
+    const {rerender, unmount} = render(byValue('raw'))
+    rerender(byValue('preview'))
+    await expect.element(page.getByRole('button', {name: 'Raw'})).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+
+    const byFlag = (rawDefault: boolean) => (
+      <SegmentedControl aria-label="File view">
+        <SegmentedControl.Button defaultSelected={!rawDefault}>Preview</SegmentedControl.Button>
+        <SegmentedControl.Button defaultSelected={rawDefault}>Raw</SegmentedControl.Button>
+      </SegmentedControl>
+    )
+    const {rerender: rerenderFlag} = render(byFlag(true))
+    rerenderFlag(byFlag(false))
+    await expect.element(page.getByRole('button', {name: 'Raw'})).toHaveAttribute('aria-pressed', 'true')
+    await expect.element(page.getByRole('button', {name: 'Preview'})).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('preserves link targets in the responsive dropdown', async () => {
+    const onChange = vi.fn()
+    const onClick = vi.fn((event: React.MouseEvent<HTMLAnchorElement>) => event.preventDefault())
+    await page.viewport(420, 800)
+    render(
+      <SegmentedControl aria-label="File view" variant={{narrow: 'dropdown'}} onChange={onChange}>
+        <PreviewSegment />
+        <SegmentedControl.Button as="a" href="#raw" target="_self" rel="nofollow" onClick={onClick}>
+          Raw
+        </SegmentedControl.Button>
+        <SegmentedControl.IconButton
+          aria-label="Blame"
+          icon={EyeIcon}
+          disabled
+          render={<a href="#blame" aria-label="Blame" />}
+          onClick={onClick}
+        />
+      </SegmentedControl>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Preview, File view'}))
+    const raw = page.getByRole('menuitemradio', {name: 'Raw'})
+    expect(raw.element()).toBeInstanceOf(HTMLAnchorElement)
+    await expect.element(raw).toHaveAttribute('href', '#raw')
+    await expect.element(raw).toHaveAttribute('target', '_self')
+    await expect.element(raw).toHaveAttribute('rel', 'nofollow')
+    const blame = page.getByRole('menuitemradio', {name: 'Blame'})
+    await expect.element(blame).toHaveAttribute('href', '#blame')
+    await expect.element(blame).toHaveAttribute('aria-disabled', 'true')
+    expect(fireEvent.click(blame.element())).toBe(false)
+    expect(onClick).not.toHaveBeenCalled()
+    act(() => raw.element().focus())
+    await userEvent.keyboard('{Enter}')
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(1)
+    await expect.element(raw).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('can cancel value selection and does not activate disabled dropdown segments', async () => {
+    const onChange = vi.fn()
+    const onValueChange = vi.fn<NonNullable<React.ComponentProps<typeof SegmentedControl>['onValueChange']>>(details =>
+      details.cancel(),
+    )
+    await page.viewport(420, 800)
+    render(
+      <SegmentedControl
+        aria-label="File view"
+        value="preview"
+        render={(props, state) => <ul {...props} data-index={state.selectedIndex} />}
+        variant={{narrow: 'dropdown'}}
+        onChange={onChange}
+        onValueChange={onValueChange}
+      >
+        <PreviewSegment />
+        <RawSegment disabled />
+        <SegmentedControl.Button value="blame">Blame</SegmentedControl.Button>
+      </SegmentedControl>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Preview, File view'}))
+    const raw = page.getByRole('menuitemradio', {name: 'Raw'})
+    await expect.element(raw).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(raw.element())
+    expect(onValueChange).not.toHaveBeenCalled()
+    await userEvent.click(page.getByRole('menuitemradio', {name: 'Blame'}))
+    expect(onValueChange).toHaveBeenCalledOnce()
+    expect(onChange).not.toHaveBeenCalled()
+    await expect.element(page.getByRole('list', {includeHidden: true})).toHaveAttribute('data-index', '0')
+    await expect.element(page.getByRole('button', {name: 'Preview, File view'})).toBeVisible()
+  })
+
+  it('merges element refs, styles, classes, and handlers in Primer-first order', async () => {
+    const listRef = createRef<HTMLUListElement>()
+    const targetListRef = createRef<HTMLUListElement>()
+    const buttonRef = createRef<HTMLButtonElement>()
+    const targetButtonRef = createRef<HTMLButtonElement>()
+    const calls: string[] = []
+    let shouldCancel = false
+    render(
+      <SegmentedControl
+        aria-label="File view"
+        ref={listRef}
+        className="list-part"
+        render={<ul ref={targetListRef} className="list-target" aria-label="Display mode" />}
+        onChange={() => calls.push('change')}
+      >
+        <PreviewSegment />
+        <SegmentedControl.Button
+          ref={buttonRef}
+          className="button-part"
+          style={{color: 'blue', fontWeight: 600}}
+          onClick={event => {
+            calls.push('part')
+            if (shouldCancel) event.preventDefault()
+          }}
+          render={
+            <button
+              type="button"
+              ref={targetButtonRef}
+              className="button-target"
+              style={{color: 'red'}}
+              onClick={() => calls.push('target')}
+            />
+          }
+        >
+          Raw
+        </SegmentedControl.Button>
+      </SegmentedControl>,
+    )
+    const list = page.getByRole('list', {name: 'Display mode'})
+    const raw = page.getByRole('button', {name: 'Raw'})
+    expect(listRef.current).toBe(list.element())
+    expect(targetListRef.current).toBe(list.element())
+    expect(buttonRef.current).toBe(raw.element())
+    expect(targetButtonRef.current).toBe(raw.element())
+    await expect.element(list).toHaveAttribute('data-component', 'SegmentedControl')
+    expect(list.element().className).toMatch(/list-part list-target$/)
+    expect(raw.element().className).toMatch(/button-part button-target$/)
+    expect(buttonRef.current?.style.color).toBe('red')
+    expect(buttonRef.current?.style.fontWeight).toBe('600')
+    await userEvent.click(raw)
+    expect(calls).toEqual(['change', 'part', 'target'])
+    await expect.element(raw).toHaveAttribute('aria-pressed', 'true')
+    calls.length = 0
+    shouldCancel = true
+    await userEvent.click(raw)
+    expect(calls).toEqual(['change', 'part'])
+
+    const preview = page.getByRole('button', {name: 'Preview'})
+    await userEvent.tab({shift: true})
+    expect(preview.element()).toHaveFocus()
+    await userEvent.keyboard(' ')
+    await expect.element(preview).toHaveAttribute('aria-pressed', 'true')
+    expect(preview.element()).toHaveFocus()
+  })
+
+  it('preserves list items when composing links, icon buttons, dividers, and actions', async () => {
+    const rootRef = createRef<HTMLOListElement>()
+    const linkRef = createRef<HTMLAnchorElement>()
+    const iconRef = createRef<HTMLButtonElement>()
+    const dividerRef = createRef<HTMLLIElement>()
+    const actionRef = createRef<HTMLButtonElement>()
+    const TargetLink = forwardRef<HTMLAnchorElement, React.ComponentPropsWithoutRef<'a'>>(
+      ({children, ...props}, ref) => (
+        <a {...props} ref={ref}>
+          {children}
+        </a>
+      ),
+    )
+    render(
+      <SegmentedControl as="ol" ref={rootRef} aria-label="File view" defaultValue="preview">
+        <SegmentedControl.Button as="a" href="#preview" value="preview" ref={linkRef}>
+          Preview
+        </SegmentedControl.Button>
+        <SegmentedControl.Button as={TargetLink} href="#raw" value="raw" aria-current="page">
+          Raw
+        </SegmentedControl.Button>
+        <SegmentedControl.Divider render={<li ref={dividerRef} />} />
+        <SegmentedControl.IconButton
+          aria-label="Blame"
+          icon={EyeIcon}
+          value="blame"
+          render={(props, {selected}) => <button type="button" {...props} data-active={selected} />}
+          ref={iconRef}
+        />
+        <SegmentedControl.Action label="Add view" icon={PlusIcon} render={<button type="button" ref={actionRef} />} />
+      </SegmentedControl>,
+    )
+    const preview = page.getByRole('link', {name: 'Preview'})
+    const blame = page.getByRole('button', {name: 'Blame'})
+    await expect.element(preview).toHaveAttribute('aria-current', 'true')
+    await expect.element(preview).not.toHaveAttribute('aria-pressed')
+    expect(linkRef.current).toBe(preview.element())
+    expect(iconRef.current).toBe(blame.element())
+    expect(dividerRef.current?.parentElement).toBe(rootRef.current)
+    expect(actionRef.current).toBe(page.getByRole('button', {name: 'Add view'}).element())
+    expect(Array.from(rootRef.current?.children ?? [], item => item.tagName)).toEqual(['LI', 'LI', 'LI', 'LI'])
+    await userEvent.click(blame)
+    await expect.element(blame).toHaveAttribute('data-active', 'true')
+    await expect.element(preview).not.toHaveAttribute('aria-current')
+  })
+
+  it('uses the render target when as is also supplied at runtime', () => {
+    render(
+      // @ts-expect-error as and render are mutually exclusive
+      <SegmentedControl aria-label="File view" as="ul" render={<ol />} />,
+    )
+    expect(page.getByRole('list', {name: 'File view'}).element().tagName).toBe('OL')
+  })
+
+  it('rejects invalid render targets', () => {
+    withExpectedConsoleError(() => {
+      expect(() =>
+        // @ts-expect-error render requires a React element or function
+        render(<SegmentedControl aria-label="File view" render="ul" />),
+      ).toThrow('SegmentedControl `render` must be a React element or a render function.')
+    })
+    withExpectedConsoleError(() => {
+      expect(() => render(<SegmentedControl aria-label="File view" render={<></>} />)).toThrow(
+        'SegmentedControl needs an element that accepts props and a ref.',
+      )
+    })
+  })
+
+  it('renders selected composed segments and a direct action during SSR before dropdown enhancement', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let html: string
+    try {
+      html = renderToString(
+        <SegmentedControl aria-label="File view" defaultValue="raw" variant={{narrow: 'dropdown'}}>
+          <SegmentedControl.Button as="a" href="#raw" value="raw">
+            Raw
+          </SegmentedControl.Button>
+          <SegmentedControl.Action label="Add view" icon={PlusIcon} />
+        </SegmentedControl>,
+      )
+    } finally {
+      error.mockRestore()
+    }
+    expect(html).toMatch(/<a\b(?=[^>]*aria-current="true")(?=[^>]*href="#raw")[^>]*>/)
+    const markup = new DOMParser().parseFromString(html, 'text/html')
+    const action = markup.querySelector('[data-component="SegmentedControl.Action"] button')
+    expect(markup.getElementById(action?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('Add view')
+    expect(html).not.toContain('data-dropdown-ready')
   })
 })

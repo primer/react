@@ -1,21 +1,23 @@
-import type {ButtonHTMLAttributes} from 'react'
-import type React from 'react'
-import type {IconProps} from '@primer/octicons-react'
+import React from 'react'
 import {isElement} from 'react-is'
 import type {TooltipDirection} from '../TooltipV2'
 import classes from './SegmentedControl.module.css'
 import {clsx} from 'clsx'
 import {Tooltip} from '../TooltipV2'
-import type {FCWithSlotMarker} from '../utils/types'
+import {RenderPart} from '../internal/components/RenderPart'
+import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../internal/utils/renderPart'
+import type {WithSlotMarker} from '../utils/types'
+import {mergeProps} from '../utils/mergeProps'
+import {useSegment} from './SegmentedControlContext'
+import type {SegmentClick, SegmentRenderProps, SegmentState, SegmentVisual} from './SegmentedControlContext'
 
-export type SegmentedControlIconButtonProps = {
+export interface SegmentedControlIconButtonOwnProps {
   /**
    * Accessible label for the button. It is also shown in the tooltip unless `description` is set.
    */
   'aria-label': string
   /** The icon that represents the segmented control item */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  icon: React.FunctionComponent<React.PropsWithChildren<IconProps>> | React.ReactElement<any>
+  icon: SegmentVisual
   /** Whether the segment is selected. This is used for controlled SegmentedControls, and needs to be updated using the onChange handler on SegmentedControl. */
   selected?: boolean
   /** Whether the segment is selected. This is used for uncontrolled SegmentedControls to pick one SegmentedControlButton that is selected on the initial render. */
@@ -28,48 +30,117 @@ export type SegmentedControlIconButtonProps = {
    * @default 's'
    */
   tooltipDirection?: TooltipDirection
-  /** Whether the button is disabled. */
+  /**
+   * Whether the button is disabled.
+   * @default false
+   */
   disabled?: boolean
-} & ButtonHTMLAttributes<HTMLButtonElement | HTMLLIElement>
-
-export const SegmentedControlIconButton: FCWithSlotMarker<React.PropsWithChildren<SegmentedControlIconButtonProps>> = ({
-  'aria-label': ariaLabel,
-  icon: Icon,
-  selected,
-  className,
-  description,
-  tooltipDirection,
-  disabled,
-  ...props
-}) => {
-  const {'aria-disabled': ariaDisabled, ...rest} = props
-
-  return (
-    <li
-      className={clsx(classes.Item, className)}
-      data-selected={selected || undefined}
-      data-component="SegmentedControl.IconButton"
-    >
-      <Tooltip
-        type={description ? undefined : 'label'}
-        text={description ? description : ariaLabel}
-        direction={tooltipDirection}
-      >
-        <button
-          type="button"
-          aria-pressed={selected}
-          // If description is provided, we will use the tooltip to describe the button, so we need to keep the aria-label to label the button.
-          aria-label={description ? ariaLabel : undefined}
-          aria-disabled={disabled || ariaDisabled || undefined}
-          className={clsx(classes.Button, classes.IconButton)}
-          {...rest}
-        >
-          <span className={clsx(classes.Content, 'segmentedControl-content')}>{isElement(Icon) ? Icon : <Icon />}</span>
-        </button>
-      </Tooltip>
-    </li>
-  )
+  /** Identifies this segment when the control uses value-based selection. */
+  value?: React.ButtonHTMLAttributes<HTMLButtonElement>['value']
+  /** Class name(s) applied to the list item containing the button. */
+  className?: string
+  /**
+   * Called after selection handling, for both the inline button and its responsive menu item.
+   * `preventDefault()` skips later render-target handlers and prevents menu dismissal, but does not undo selection.
+   */
+  onClick?: SegmentClick
 }
+
+export type SegmentedControlIconButtonProps<As extends React.ElementType = 'button'> = PolymorphicRenderProps<
+  'button',
+  SegmentedControlIconButtonOwnProps,
+  SegmentRenderProps,
+  SegmentState,
+  As
+>
+
+export const SegmentedControlIconButton = React.forwardRef<HTMLButtonElement, SegmentedControlIconButtonProps>(
+  function SegmentedControlIconButton(
+    {
+      as = 'button',
+      render,
+      children: _children,
+      'aria-label': ariaLabel,
+      icon: Icon,
+      selected,
+      className,
+      description,
+      tooltipDirection,
+      disabled,
+      defaultSelected,
+      value,
+      onClick,
+      'aria-disabled': ariaDisabled,
+      ...rest
+    },
+    ref,
+  ) {
+    const {itemRef, isSelected, isLink, targetProps, props, state} = useSegment({
+      label: ariaLabel,
+      icon: Icon,
+      selected,
+      defaultSelected,
+      value,
+      disabled,
+      ariaDisabled,
+      onClick,
+      as,
+      render,
+      linkProps: rest,
+    })
+    const hasCustomLabel =
+      targetProps?.['aria-label'] !== undefined ||
+      targetProps?.['aria-labelledby'] !== undefined ||
+      rest['aria-labelledby'] !== undefined
+    const buttonProps = mergeProps(
+      {
+        ...props,
+        type: isLink ? undefined : ('button' as const),
+        'aria-pressed': isLink ? undefined : isSelected,
+        'aria-current': isLink && isSelected ? true : undefined,
+        'aria-label': description ? ariaLabel : undefined,
+        'aria-disabled': disabled || ariaDisabled || undefined,
+        'data-selected': isSelected ? '' : undefined,
+        className: clsx(classes.Button, classes.IconButton),
+        value: isLink ? undefined : value,
+      },
+      rest,
+    )
+
+    return (
+      <li
+        ref={itemRef}
+        className={clsx(classes.Item, className)}
+        data-selected={isSelected || undefined}
+        data-component="SegmentedControl.IconButton"
+      >
+        <Tooltip
+          type={description || hasCustomLabel ? 'description' : 'label'}
+          text={description ? description : ariaLabel}
+          direction={tooltipDirection}
+        >
+          <RenderPart
+            {...buttonProps}
+            ref={ref}
+            partOptions={{name: 'SegmentedControl.IconButton', as, render, state, dataComponent: null}}
+          >
+            <span className={clsx(classes.Content, 'segmentedControl-content')}>
+              {isElement(Icon) ? Icon : <Icon />}
+            </span>
+          </RenderPart>
+        </Tooltip>
+      </li>
+    )
+  },
+) as WithSlotMarker<
+  PolymorphicRenderComponent<
+    'button',
+    SegmentedControlIconButtonOwnProps,
+    SegmentRenderProps,
+    SegmentState,
+    'button' | 'a' | Exclude<React.ElementType, string>
+  >
+>
 
 SegmentedControlIconButton.__SLOT__ = Symbol('SegmentedControl.IconButton')
 
