@@ -76,4 +76,27 @@ describe('useFormControlForwardedProps', () => {
     expect(calls[0].required).toBeFalsy()
     expect(calls[0].xyz).toBe(props.xyz)
   })
+
+  test('merges an external aria-describedby with the caption and validation ids', () => {
+    const props = {'aria-describedby': 'terms-note'}
+    const calls: Array<ReturnType<typeof useFormControlForwardedProps> & typeof props> = []
+
+    function TestComponent() {
+      calls.push(useFormControlForwardedProps(props))
+      return null
+    }
+
+    render(
+      <FormControl id="describedByInput">
+        <FormControl.Label>Label</FormControl.Label>
+        <TestComponent />
+        <FormControl.Caption>Hint text</FormControl.Caption>
+        <FormControl.Validation variant="error">This field is invalid</FormControl.Validation>
+      </FormControl>,
+    )
+
+    expect(calls[0]['aria-describedby']).toBe(
+      'terms-note describedByInput-validationMessage describedByInput-caption',
+    )
+  })
 })

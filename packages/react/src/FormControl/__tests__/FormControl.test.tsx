@@ -359,7 +359,64 @@ describe('FormControl', () => {
         await expect.element(inputNode).toHaveAttribute('aria-describedby', `${fieldId}-validationMessage`)
       })
 
-      it('does not wire htmlFor for SelectPanel, and composes aria-labelledby from label + selected value', async () => {
+      it('merges a consumer aria-describedby id with the caption id for a checkbox', async () => {
+    render(
+      <FormControl id="describedByInput">
+        <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+        <Checkbox aria-describedby="terms-note" />
+        <FormControl.Caption>{CAPTION_TEXT}</FormControl.Caption>
+      </FormControl>,
+    )
+    const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+    await expect.element(inputNode).toHaveAttribute(
+      'aria-describedby',
+      'terms-note describedByInput-caption',
+    )
+  })
+
+  it('merges a consumer aria-describedby id with the validation and caption ids', async () => {
+    render(
+      <FormControl id="describedByInput">
+        <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+        <TextInput aria-describedby="terms-note" />
+        <FormControl.Caption>{CAPTION_TEXT}</FormControl.Caption>
+        <FormControl.Validation variant="error">{ERROR_TEXT}</FormControl.Validation>
+      </FormControl>,
+    )
+    const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+    await expect.element(inputNode).toHaveAttribute(
+      'aria-describedby',
+      'terms-note describedByInput-validationMessage describedByInput-caption',
+    )
+  })
+
+  it('keeps a consumer aria-describedby id when there is no caption', async () => {
+    render(
+      <FormControl id="describedByInput">
+        <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+        <Checkbox aria-describedby="terms-note" />
+      </FormControl>,
+    )
+    const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+    await expect.element(inputNode).toHaveAttribute('aria-describedby', 'terms-note')
+  })
+
+  it('does not duplicate an aria-describedby id that the consumer already passed', async () => {
+    render(
+      <FormControl id="describedByInput">
+        <FormControl.Label>{LABEL_TEXT}</FormControl.Label>
+        <Checkbox aria-describedby="terms-note describedByInput-caption" />
+        <FormControl.Caption>{CAPTION_TEXT}</FormControl.Caption>
+      </FormControl>,
+    )
+    const inputNode = page.getByLabelText(LABEL_TEXT, {exact: true})
+    await expect.element(inputNode).toHaveAttribute(
+      'aria-describedby',
+      'terms-note describedByInput-caption',
+    )
+  })
+
+  it('does not wire htmlFor for SelectPanel, and composes aria-labelledby from label + selected value', async () => {
         const fieldId = 'select-panel-field'
 
         const {container} = render(
