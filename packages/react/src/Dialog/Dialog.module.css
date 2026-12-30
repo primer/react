@@ -176,7 +176,12 @@
       animation: Overlay--motion-scaleFade 0.2s cubic-bezier(0.33, 1, 0.68, 1) 1ms 1 normal none running;
     }
 
-    /* align margins only apply when regular position is center */
+    /* Leave room opposite the aligned edge even when the body scrolls. */
+    &[data-align='top'],
+    &[data-align='bottom'] {
+      max-height: calc(100dvh - var(--base-size-64) - var(--base-size-16));
+    }
+
     &[data-align='top'] {
       margin-top: var(--base-size-64);
     }
@@ -248,10 +253,14 @@
       width: 100dvw;
       max-width: 100dvw;
       height: auto;
-      max-height: calc(100dvh - 64px);
       border-radius: var(--borderRadius-large, var(--borderRadius-large));
       border-bottom-right-radius: 0;
       border-bottom-left-radius: 0;
+
+      &,
+      &[data-align] {
+        max-height: calc(100dvh - 64px);
+      }
 
       /* reset align margins since position wins at narrow */
       &[data-align] {
@@ -268,9 +277,13 @@
       width: 100%;
       max-width: 100dvw;
       height: 100%;
-      max-height: 100dvh;
       border-radius: unset !important;
       flex-grow: 1;
+
+      &,
+      &[data-align] {
+        max-height: 100dvh;
+      }
 
       /* reset align margins since fullscreen wins at narrow */
       &[data-align] {
