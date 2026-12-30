@@ -203,6 +203,19 @@ describe('Textarea', () => {
       expect(container.textContent).toContain('100 characters remaining')
     })
 
+    it('treats a characterLimit of 0 as a limit', async () => {
+      const {container} = render(<Textarea characterLimit={0} />)
+      const textarea = page.getByRole('textbox')
+
+      expect(container.textContent).toContain('0 characters remaining')
+      await expect.element(textarea).toHaveAccessibleDescription('You can enter up to 0 characters')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'false')
+
+      await userEvent.type(textarea, 'a')
+      expect(container.textContent).toContain('1 character over')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'true')
+    })
+
     it('describes an initially over-limit controlled value alongside the caption', async () => {
       const renderField = (value: string) => (
         <FormControl>

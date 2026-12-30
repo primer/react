@@ -136,9 +136,12 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     )
     const currentLength = isControlled ? String(value).length : uncontrolledLength
 
+    // A limit of 0 is a real limit, so check for a number instead of truthiness.
+    const hasCharacterLimit = typeof characterLimit === 'number'
+
     // The counter and validation state are derived directly from the current
     // length, so they stay in sync with the input without an extra render.
-    const counter = characterLimit ? getCharacterCountState(currentLength, characterLimit) : undefined
+    const counter = hasCharacterLimit ? getCharacterCountState(currentLength, characterLimit) : undefined
     const isOverLimit = counter?.isOverLimit ?? false
 
     // this class is necessary to style FilterSearch, plz no touchy!
@@ -187,12 +190,12 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     // Handle input change with character counter
     const handleInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (characterLimit && !isControlled) {
+        if (hasCharacterLimit && !isControlled) {
           setUncontrolledLength(e.target.value.length)
         }
         onChange?.(e)
       },
-      [onChange, characterLimit, isControlled],
+      [onChange, hasCharacterLimit, isControlled],
     )
 
     const characterCountId = useId()
@@ -243,7 +246,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
             defaultValue={defaultValue}
             {...inputProps}
             aria-describedby={
-              characterLimit
+              hasCharacterLimit
                 ? [characterCountStaticMessageId, inputDescribedBy].filter(Boolean).join(' ') || undefined
                 : inputDescribedBy
             }
@@ -266,7 +269,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
           </TextInputInnerVisualSlot>
           {trailingAction}
         </TextInputWrapper>
-        {characterLimit && (
+        {hasCharacterLimit && (
           <>
             {/* The remaining-count message is derived in render and announced
                 (debounced) by AriaStatus via a shared live region, so it never

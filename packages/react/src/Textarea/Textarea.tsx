@@ -118,20 +118,23 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     )
     const currentLength = isControlled ? String(value).length : uncontrolledLength
 
+    // A limit of 0 is a real limit, so check for a number instead of truthiness.
+    const hasCharacterLimit = typeof characterLimit === 'number'
+
     // The counter and validation state are derived directly from the current
     // length, so they stay in sync with the input without an extra render.
-    const counter = characterLimit ? getCharacterCountState(currentLength, characterLimit) : undefined
+    const counter = hasCharacterLimit ? getCharacterCountState(currentLength, characterLimit) : undefined
     const isOverLimit = counter?.isOverLimit ?? false
 
     // Handle textarea change with character counter
     const handleTextareaChange = useCallback(
       (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        if (characterLimit && !isControlled) {
+        if (hasCharacterLimit && !isControlled) {
           setUncontrolledLength(e.target.value.length)
         }
         onChange?.(e)
       },
-      [onChange, characterLimit, isControlled],
+      [onChange, hasCharacterLimit, isControlled],
     )
 
     const isValid = isOverLimit ? 'error' : validationStatus
@@ -166,7 +169,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             }}
             {...rest}
             aria-describedby={
-              characterLimit
+              hasCharacterLimit
                 ? [characterCountStaticMessageId, rest['aria-describedby'], isOverLimit ? characterCountId : undefined]
                     .filter(Boolean)
                     .join(' ')
@@ -174,7 +177,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             }
           />
         </TextInputBaseWrapper>
-        {characterLimit && (
+        {hasCharacterLimit && (
           <>
             {/* The remaining-count message is derived in render and announced
                 (debounced) by AriaStatus via a shared live region, so it never
