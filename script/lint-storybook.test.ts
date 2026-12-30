@@ -405,6 +405,10 @@ test('CLI reports violations and unmatched patterns with a nonzero exit status',
     assert.equal(passing.status, 0, passing.stderr)
     assert.match(passing.stdout, /Checked 1 story files; 0 convention violations/)
 
+    const overlapping = run(path.join(directory, '*.stories.tsx'), filename.split(path.sep).join('/'))
+    assert.equal(overlapping.status, 0, overlapping.stderr)
+    assert.match(overlapping.stdout, /Checked 1 story files; 0 convention violations/)
+
     writeFileSync(filename, `export default {title: 'Components/Button'}`)
     const failing = run(filename)
     assert.equal(failing.status, 1)

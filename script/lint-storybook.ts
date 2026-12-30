@@ -4,6 +4,11 @@ import {parseArgs} from 'node:util'
 import glob from 'fast-glob'
 import ts from 'typescript'
 
+export function findStoryFiles(pattern: string): string[] {
+  // fast-glob expects forward slashes even for native Windows paths.
+  return glob.sync(pattern.split(path.sep).join('/'), {onlyFiles: true})
+}
+
 export function lintStory(filename: string, source: string): string[] {
   return inspectStory(filename, source) ?? []
 }
@@ -401,7 +406,7 @@ if (import.meta.main) {
     const patterns = positionals.length ? positionals : ['packages/react/src/**/*.stories.{js,jsx,ts,tsx}']
     const files = new Set<string>()
     for (const pattern of patterns) {
-      const matches = glob.sync(pattern, {onlyFiles: true})
+      const matches = findStoryFiles(pattern)
       if (!matches.length) {
         process.stderr.write(`No story files matched: ${pattern}\n`)
         process.exitCode = 1

@@ -1,5 +1,6 @@
 import {test} from 'vitest'
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import {calculateAudit, checks} from './component-api/scorecard.ts'
 import type {Audit, Finding} from './component-api/scorecard.ts'
 import {
@@ -126,10 +127,10 @@ test('verifies citations to files, lines and directories', async () => {
   const audit = createAudit()
   const finding = setGap(audit, 'MERGE-REF', 'F-1')
   const files: Record<string, string> = {
-    '/repo/packages/react/src/TestComponent.tsx': 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl',
+    [path.resolve('/repo/packages/react/src/TestComponent.tsx')]: 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl',
   }
   const readText = async (file: string) => {
-    if (file === '/repo/packages/react/src/TooltipV2') {
+    if (file === path.resolve('/repo/packages/react/src/TooltipV2')) {
       throw Object.assign(new Error('dir'), {code: 'EISDIR'})
     }
     if (!(file in files)) {
