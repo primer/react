@@ -7,8 +7,8 @@
   color: var(--fgColor-muted);
   background-color: transparent;
 
-  &:hover,
-  &:focus {
+  &:hover:not(:disabled, [aria-disabled='true']),
+  &:focus:not(:disabled, [aria-disabled='true']) {
     color: var(--fgColor-default);
   }
 

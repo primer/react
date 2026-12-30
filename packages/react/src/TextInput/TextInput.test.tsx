@@ -208,6 +208,36 @@ describe('TextInput', () => {
     await expect.element(page.getByRole('button', {name: 'Icon label'})).toBeInTheDocument()
   })
 
+  it.each([
+    {label: 'icon', action: <TextInput.Action icon={SearchIcon} aria-label="Clear" disabled />},
+    {label: 'text', action: <TextInput.Action disabled>Clear</TextInput.Action>},
+    {
+      label: 'aria-disabled icon',
+      action: <TextInput.Action icon={SearchIcon} aria-label="Clear" aria-disabled="true" />,
+    },
+  ])('keeps the disabled $label action color on hover', async ({action}) => {
+    render(<TextInput aria-label="Search" trailingAction={action} />)
+
+    await userEvent.hover(page.getByRole('textbox', {name: 'Search'}))
+    const button = page.getByRole('button', {name: 'Clear'})
+    button.element().style.transition = 'none'
+    const color = getComputedStyle(button.element()).color
+    await userEvent.hover(button)
+    expect(button.element().matches(':hover')).toBe(true)
+    expect(getComputedStyle(button.element()).color).toBe(color)
+  })
+
+  it('changes the enabled action color on hover', async () => {
+    render(<TextInput aria-label="Search" trailingAction={<TextInput.Action icon={SearchIcon} aria-label="Clear" />} />)
+
+    await userEvent.hover(page.getByRole('textbox', {name: 'Search'}))
+    const button = page.getByRole('button', {name: 'Clear'})
+    button.element().style.transition = 'none'
+    const color = getComputedStyle(button.element()).color
+    await userEvent.hover(button)
+    expect(getComputedStyle(button.element()).color).not.toBe(color)
+  })
+
   it('focuses the text input if you do not click the input element', async () => {
     const {container} = render(
       <>
