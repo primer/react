@@ -249,6 +249,42 @@ describe('UnderlineNav', () => {
     expect(item.element().className).toContain('UnderlineItem')
   })
 
+  it('merges callback classes from custom links with the base item class', async () => {
+    const CustomLink = ({
+      to,
+      active,
+      className,
+      children,
+      ...props
+    }: Omit<React.ComponentPropsWithoutRef<'a'>, 'className'> & {
+      to: string
+      active: boolean
+      className?: string | ((state: {isActive: boolean}) => string | undefined)
+    }) => (
+      <a {...props} href={to} className={typeof className === 'function' ? className({isActive: active}) : className}>
+        {children}
+      </a>
+    )
+    const className = ({isActive}: {isActive: boolean}) => (isActive ? 'active-link' : undefined)
+    const renderNav = (active: boolean) => (
+      <UnderlineNav aria-label="Repository">
+        <UnderlineNav.Item as={CustomLink} to="/code" active={active} className={className}>
+          Code
+        </UnderlineNav.Item>
+      </UnderlineNav>
+    )
+    const {rerender} = render(renderNav(true))
+    const link = page.getByRole('link', {name: /\bCode$/})
+
+    await expect.element(link).toHaveClass('active-link', classes.UnderlineItem)
+    await expect.element(link).toHaveAttribute('href', '/code')
+    rerender(renderNav(false))
+    await expect.element(link).not.toHaveClass('active-link')
+    await expect.element(link).toHaveClass(classes.UnderlineItem)
+    rerender(renderNav(true))
+    await expect.element(link).toHaveClass('active-link', classes.UnderlineItem)
+  })
+
   it('renders anchor attributes', async () => {
     render(
       <UnderlineNav aria-label="Repository">
