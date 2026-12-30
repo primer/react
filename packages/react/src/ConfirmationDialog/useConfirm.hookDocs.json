@@ -33,13 +33,13 @@
           "name": "cancelButtonContent",
           "type": "React.ReactNode",
           "defaultValue": "Cancel",
-          "description": "The text to use for the cancel button."
+          "description": "The content to use for the cancel action. Null, boolean, or blank string values use the default label."
         },
         {
           "name": "confirmButtonContent",
           "type": "React.ReactNode",
           "defaultValue": "OK",
-          "description": "The text to use for the confirm button."
+          "description": "The content to use for the confirmation action. Null, boolean, or blank string values use the default label."
         },
         {
           "name": "confirmButtonType",

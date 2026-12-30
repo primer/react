@@ -29,13 +29,13 @@ export const Default = meta.story(() => {
       </Button>
       {isOpen && (
         <ConfirmationDialog
-          title="Delete universe?"
+          title="Make repository public"
           onClose={onDialogClose}
-          confirmButtonContent="Delete it!"
-          confirmButtonType="danger"
+          confirmButtonContent="Make public"
+          confirmButtonType="primary"
+          width="large"
         >
-          Deleting the universe could have disastrous effects, including but not limited to destroying all life on
-          Earth.
+          Are you sure you want to change <strong>github/design-quality</strong> to be public?
         </ConfirmationDialog>
       )}
     </>
