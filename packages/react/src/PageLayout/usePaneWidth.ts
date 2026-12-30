@@ -243,7 +243,7 @@ export function usePaneWidth({
 
   const defaultWidth = useMemo(() => getDefaultPaneWidth(width), [width])
   // --- State ---
-  // Current width for React renders (ARIA attributes). Updates go through saveWidth() or clamp on resize.
+  // Requested width for React renders. Viewport constraints do not change this value.
   // Priority order for initial width:
   // 1. currentWidth prop (controlled current value)
   // 2. localStorage (if onResizeEnd is not provided and resizable is true)
@@ -298,6 +298,8 @@ export function usePaneWidth({
 
   // Mutable ref for drag operations - avoids re-renders on every pixel move
   const currentWidthRef = React.useRef(currentWidth)
+  const requestedWidthRef = React.useRef(currentWidth)
+  const lastSyncedWidthRef = React.useRef(currentWidth)
   // Max width for ARIA - SSR uses custom max or a sensible default, updated on mount
   const [maxPaneWidth, setMaxPaneWidth] = React.useState(() => customMaxWidth ?? SSR_DEFAULT_MAX_WIDTH)
   // Track last maxPaneWidth to skip redundant startTransition calls on resize (see #7801)
@@ -305,8 +307,10 @@ export function usePaneWidth({
 
   // Keep currentWidthRef in sync with state (ref is used during drag to avoid re-renders)
   useIsomorphicLayoutEffect(() => {
-    currentWidthRef.current = currentWidth
-  }, [currentWidth])
+    requestedWidthRef.current = currentWidth
+    currentWidthRef.current = resizable ? Math.min(currentWidth, getMaxPaneWidth()) : currentWidth
+    lastSyncedWidthRef.current = currentWidthRef.current
+  }, [currentWidth, getMaxPaneWidth, resizable])
 
   // --- Callbacks ---
   const getDefaultWidth = React.useCallback(() => getDefaultPaneWidth(width), [width])
@@ -316,6 +320,8 @@ export function usePaneWidth({
       // Round to integer — sub-pixel values are meaningless for persistence and ARIA
       const rounded = Math.round(value)
       currentWidthRef.current = rounded
+      requestedWidthRef.current = rounded
+      lastSyncedWidthRef.current = rounded
       // Visual update already done via inline styles - React state sync is non-urgent.
       // In controlled mode, this keeps internal state in sync as a fallback if
       // controlledWidth is later removed (component switches to uncontrolled).
@@ -355,6 +361,10 @@ export function usePaneWidth({
     formatValueTextRef.current = formatValueText
   })
 
+  useIsomorphicLayoutEffect(() => {
+    updateAriaValues(handleRef.current, {current: currentWidthRef.current}, formatValueTextRef.current)
+  })
+
   // Update CSS variable, refs, and ARIA on mount and when the viewport width changes.
   useIsomorphicLayoutEffect(() => {
     if (!resizable) return
@@ -382,12 +392,17 @@ export function usePaneWidth({
       // Update CSS variable for visual clamping (may already be set by throttled update)
       paneRef.current?.style.setProperty('--pane-max-width', `${actualMax}px`)
 
-      // Track if we clamped current width
-      const wasClamped = currentWidthRef.current > actualMax
-      if (wasClamped) {
-        currentWidthRef.current = actualMax
-        paneRef.current?.style.setProperty('--pane-width', `${actualMax}px`)
+      // Preserve the requested width while the viewport temporarily constrains it.
+      // A drag may have changed the live width since the last viewport sync.
+      const isDragging = paneRef.current?.hasAttribute('data-dragging') ?? false
+      if (isDragging || currentWidthRef.current !== lastSyncedWidthRef.current) {
+        requestedWidthRef.current = currentWidthRef.current
       }
+      const effectiveWidth = Math.min(requestedWidthRef.current, actualMax)
+      const widthChanged = effectiveWidth !== currentWidthRef.current
+      currentWidthRef.current = effectiveWidth
+      lastSyncedWidthRef.current = effectiveWidth
+      if (widthChanged || isDragging) paneRef.current?.style.setProperty('--pane-width', `${effectiveWidth}px`)
 
       // Update ARIA via DOM - cheap, no React re-render
       updateAriaValues(
@@ -400,13 +415,10 @@ export function usePaneWidth({
       // startTransition doesn't bail out on same-value updates like normal setState,
       // so we guard explicitly to avoid unnecessary re-renders on every resize tick. (#7801)
       const maxChanged = actualMax !== maxPaneWidthRef.current
-      if (maxChanged || wasClamped) {
+      if (maxChanged) {
         maxPaneWidthRef.current = actualMax
         startTransition(() => {
           setMaxPaneWidth(actualMax)
-          if (wasClamped) {
-            setCurrentWidthState(actualMax)
-          }
         })
       }
     }
@@ -417,6 +429,8 @@ export function usePaneWidth({
     maxWidthDiffRef.current = getMaxWidthDiffFromViewport()
     const initialMax = getMaxPaneWidthRef.current()
     maxPaneWidthRef.current = initialMax
+    currentWidthRef.current = Math.min(currentWidthRef.current, initialMax)
+    lastSyncedWidthRef.current = currentWidthRef.current
     paneRef.current?.style.setProperty('--pane-max-width', `${initialMax}px`)
     updateAriaValues(
       handleRef.current,
