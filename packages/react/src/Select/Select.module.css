@@ -27,6 +27,10 @@
    */
   &:disabled {
     background-color: transparent;
+
+    @media (forced-colors: none) {
+      color: color-mix(in srgb, var(--fgColor-muted) 90%, var(--fgColor-default));
+    }
   }
 
   /* 3. Maintain dark bg color in Firefox on Windows high-contrast mode
