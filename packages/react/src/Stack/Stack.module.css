@@ -300,6 +300,10 @@
       align-items: baseline;
     }
 
+    &[data-align-regular='stretch'] {
+      align-items: stretch;
+    }
+
     &[data-justify-regular='start'] {
       justify-content: flex-start;
     }
@@ -472,6 +476,10 @@
 
     &[data-align-wide='baseline'] {
       align-items: baseline;
+    }
+
+    &[data-align-wide='stretch'] {
+      align-items: stretch;
     }
 
     &[data-justify-wide='start'] {
