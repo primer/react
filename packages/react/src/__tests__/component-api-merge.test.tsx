@@ -18,7 +18,7 @@ import * as deprecated from '../deprecated'
 // the root and each part docs.json lists, and grades parts from a `Default (With Parts)` story when the
 // component has one, and records what happened in the test's meta. The grader reads the
 // results from the Vitest JSON report, so the tests pass whatever the component does.
-// Set VITE_COMPONENT_API_HARNESS to a comma-separated list of components to grade others.
+// Set VITE_COMPONENT_API_HARNESS to a comma-separated list of component names or scorecard IDs.
 
 type HarnessResult = {
   check: string
@@ -34,6 +34,7 @@ declare module 'vitest' {
 
 type DocsProp = {name: string}
 type Docs = {
+  id?: string
   name: string
   status?: string
   importPath?: string
@@ -60,13 +61,19 @@ const entryPoints: Record<string, Record<string, unknown>> = {
   '@primer/react/deprecated': deprecated,
 }
 
-// The docs file and export the grader plans for: a current docs file wins over a deprecated one
-// with the same name, as in the check script, and its importPath picks the entry point.
 function resolveComponent(component: string, files: Record<string, Docs> = docsFiles) {
-  const matches = Object.entries(files).filter(([, docs]) => docs.name === component)
-  const docsEntry = matches.find(([, docs]) => docs.status !== 'deprecated') ?? matches.at(0)
-  const entry = docsEntry?.[1].importPath ? entryPoints[docsEntry[1].importPath] : undefined
-  const value = (entry ?? entries.find(exports => component in exports))?.[component]
+  const all = Object.keys(files)
+    .sort()
+    .map(file => [file, files[file]] as const)
+  const matches = all.filter(([, docs]) => docs.name === component)
+  const docsEntry =
+    matches.find(([, docs]) => docs.status !== 'deprecated') ??
+    matches.at(0) ??
+    all.find(([, docs]) => docs.id === component && docs.status !== 'deprecated')
+  const docs = docsEntry?.[1]
+  const name = docs?.name ?? component
+  const entry = docs?.importPath ? entryPoints[docs.importPath] : undefined
+  const value = (entry ?? entries.find(exports => name in exports))?.[name]
   return {docsEntry, value: value as Record<string, unknown> | undefined}
 }
 const isComponent = (value: unknown) =>
@@ -162,22 +169,26 @@ function storyRunner(label: string, story: Story, meta: StoryMeta): Runner {
   }
 }
 
-async function loadCases(): Promise<Array<StoryCase | {component: string; error: string}>> {
+// An error case names its root by the docs name, as a loaded case does, so the grader doesn't read it as a part.
+type ErrorCase = {component: string; name: string; error: string}
+
+async function loadCases(names = requested, files = docsFiles): Promise<Array<StoryCase | ErrorCase>> {
   return Promise.all(
-    requested.map(async component => {
-      const {docsEntry, value} = resolveComponent(component)
-      if (!docsEntry || !value) return {component, error: `${component} has no docs.json or export`}
+    names.map(async component => {
+      const {docsEntry, value} = resolveComponent(component, files)
+      const name = docsEntry?.[1].name ?? component
+      if (!docsEntry || !value) return {component, name, error: `${component} has no docs.json or export`}
       const found = await findStories(...docsEntry)
-      if ('error' in found) return {component, error: found.error!}
+      if ('error' in found) return {component, name, error: found.error!}
       const partStory = found.parts ?? found.root
       const docs = docsEntry[1]
       const documentsAs = (props?: DocsProp[]) => props?.some(prop => prop.name === 'as') ?? false
       const targets: Target[] = [
-        {name: component, type: value, documentsAs: documentsAs(docs.props), story: found.root},
+        {name: docs.name, type: value, documentsAs: documentsAs(docs.props), story: found.root},
       ]
       for (const part of docs.subcomponents ?? []) {
-        const type = value[part.name.slice(component.length + 1)]
-        if (!part.name.startsWith(`${component}.`) || !isComponent(type)) continue
+        const type = value[part.name.slice(docs.name.length + 1)]
+        if (!part.name.startsWith(`${docs.name}.`) || !isComponent(type)) continue
         targets.push({name: part.name, type, documentsAs: documentsAs(part.props), story: partStory})
       }
       return {component, targets}
@@ -479,6 +490,24 @@ describe('harness', () => {
     expect(value).toBe(next.Tooltip)
   })
 
+  it('resolves a scorecard ID to the matching docs and entry point when two exports share a name', () => {
+    const files = {
+      '../Tooltip/Tooltip.docs.json': {name: 'Tooltip', importPath: '@primer/react/deprecated'},
+      '../TooltipV2/Tooltip.docs.json': {id: 'tooltip_v2', name: 'Tooltip', importPath: '@primer/react/next'},
+    }
+    expect(resolveComponent('Tooltip', files).value).toBe(deprecated.Tooltip)
+    const {docsEntry, value} = resolveComponent('tooltip_v2', files)
+    expect(docsEntry?.[0]).toBe('../TooltipV2/Tooltip.docs.json')
+    expect(value).toBe(next.Tooltip)
+  })
+
+  it('names the root of a case it cannot load by its docs name', async () => {
+    const files = {'../Missing/Missing.docs.json': {id: 'missing_leaf', name: 'Missing'}}
+    expect(await loadCases(['missing_leaf'], files)).toEqual([
+      {component: 'missing_leaf', name: 'Missing', error: 'missing_leaf has no docs.json or export'},
+    ])
+  })
+
   it('keeps consumer props on the first instance when the story re-renders', async () => {
     const Item = (props: React.ComponentProps<'span'>) => <span {...props} />
     // Story hooks run inside the harness's Probe, so this state update re-renders Probe.
@@ -566,7 +595,7 @@ for (const testCase of cases) {
         expect(testCase.error).toBeTypeOf('string')
         task.meta.componentApiHarness = {
           component: testCase.component,
-          part: testCase.component,
+          part: testCase.name,
           results: notRendered([...mergeChecks, 'ACCESS-01'], testCase.error),
         }
       })

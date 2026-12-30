@@ -1,12 +1,13 @@
 import {spawnSync} from 'node:child_process'
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'vitest'
 import assert from 'node:assert/strict'
 import {checks} from './component-api/scorecard.ts'
 import type {Audit} from './component-api/scorecard.ts'
-import {loadReport, renderSummary} from './component-api-report.ts'
+import {componentSlug, loadReport, renderSummary} from './component-api-report.ts'
 import type {SummaryResult} from './component-api-report.ts'
 import {
   artifactPrefix,
@@ -18,7 +19,10 @@ import {
   findPreviousArtifacts,
   listComponents,
   gradeArtifactName,
+  gradingInputs,
+  gradingInputId,
   planRun,
+  sourceDiff,
   touchedComponents,
 } from './component-api-health.ts'
 
@@ -109,6 +113,29 @@ test('lists documented, non-deprecated components that have their own directory'
     mkdirSync(path.join(head, 'packages/react/src/NewThing'), {recursive: true})
     writeFileSync(path.join(head, 'packages/react/src/NewThing/NewThing.docs.json'), '{"name":"NewThing"}')
     assert.deepEqual(await listComponents(head), [{name: 'NewThing', directory: 'packages/react/src/NewThing'}])
+  } finally {
+    rmSync(head, {recursive: true, force: true})
+  }
+})
+
+test('keeps the original grade identity and selects a colliding component by its docs ID', async () => {
+  const head = mkdtempSync(path.join(tmpdir(), 'component-api-head-'))
+  const stable = 'packages/react/src/Banner'
+  const experimental = 'packages/react/src/experimental/Banner'
+  try {
+    mkdirSync(path.join(head, stable), {recursive: true})
+    writeFileSync(path.join(head, stable, 'Banner.docs.json'), '{"name":"Banner","id":"banner","status":"alpha"}')
+    const [original] = await listComponents(head)
+    mkdirSync(path.join(head, experimental), {recursive: true})
+    writeFileSync(
+      path.join(head, experimental, 'Banner.docs.json'),
+      '{"name":"Banner","id":"banner_experimental","status":"draft"}',
+    )
+    const components = await listComponents(head)
+    assert.deepEqual(components, [original, {name: 'banner_experimental', directory: experimental}])
+    const [name] = touchedComponents(components, [`${experimental}/Banner.tsx`])
+    assert.equal(name, 'banner_experimental')
+    assert.notEqual(gradeArtifactName(componentSlug(name)), gradeArtifactName(componentSlug(original.name)))
   } finally {
     rmSync(head, {recursive: true, force: true})
   }
@@ -337,7 +364,7 @@ test('prepare writes the component list, audited source SHA and previous audits'
   try {
     mkdirSync(path.join(dir, 'previous/button'), {recursive: true})
     writeFileSync(path.join(dir, 'previous/button/audit.json'), '{"checks":[]}')
-    const entries = [{name: 'Button', previous: {directory: 'previous/button'}}, {name: 'Action Bar'}]
+    const entries = [{name: 'Button', previous: {directory: 'previous/button', meta: {}}}, {name: 'Action Bar'}]
     writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries, batch: ['Button', 'Action Bar']}))
     const out = path.join(dir, 'grades')
     await commandPrepare({plan: dir, out})
@@ -346,6 +373,20 @@ test('prepare writes the component list, audited source SHA and previous audits'
       sourceSha: sha,
     })
     assert.equal(readFileSync(path.join(out, 'Button.previous.json'), 'utf8'), '{"checks":[]}')
+
+    // A grading input changed, so no diff narrows the re-check.
+    const inputs = (value: string) => Object.fromEntries(gradingInputs.map(input => [input, value]))
+    const changed = [
+      {
+        name: 'Button',
+        directory: 'packages/react/src/Button',
+        inputs: inputs('new'),
+        previous: {directory: 'previous/button', meta: {sourceSha: 'b'.repeat(40), inputs: inputs('old')}},
+      },
+    ]
+    writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({run, entries: changed, batch: ['Button']}))
+    await commandPrepare({plan: dir, out})
+    assert.ok(!existsSync(path.join(out, 'Button.diff')))
 
     // PR runs audit the PR head; rubric links keep the grader's run.sha.
     const prSha = 'a'.repeat(40)
@@ -357,5 +398,71 @@ test('prepare writes the component list, audited source SHA and previous audits'
     assert.equal(JSON.parse(readFileSync(path.join(out, 'components.json'), 'utf8')).sourceSha, prSha)
   } finally {
     rmSync(dir, {recursive: true, force: true})
+  }
+})
+
+test('shared input IDs ignore test files and action pins', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'component-api-inputs-'))
+  const git = (...args: Array<string>) => spawnSync('git', args, {cwd: root, encoding: 'utf8'})
+  const write = (file: string, text: string) => {
+    mkdirSync(path.join(root, path.dirname(file)), {recursive: true})
+    writeFileSync(path.join(root, file), text)
+  }
+  const commit = () => {
+    git('add', '-A')
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
+  }
+  const ids = () => [gradingInputId('packages/doc-gen/src', root), gradingInputId(workflow, root)]
+  const workflow = '.github/workflows/component-api-health.md'
+  try {
+    git('init', '-q')
+    write('packages/doc-gen/src/index.ts', 'export {}')
+    write('packages/doc-gen/src/__tests__/index.test.ts', 'a')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@aaa\n---\nGrade.\n')
+    commit()
+    const before = ids()
+
+    write('packages/doc-gen/src/__tests__/index.test.ts', 'b')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@bbb\n---\nGrade.\n')
+    commit()
+    assert.deepEqual(ids(), before)
+
+    write('packages/doc-gen/src/index.ts', 'export const a = 1')
+    write(workflow, '---\nsteps:\n  - uses: actions/setup-node@bbb\n---\nGrade carefully.\n')
+    commit()
+    assert.notEqual(ids()[0], before[0])
+    assert.notEqual(ids()[1], before[1])
+
+    const body = ids()[1]
+    write(workflow, '---\nsteps:\n  - uses: actions/cache@bbb\n---\nGrade carefully.\n')
+    commit()
+    assert.notEqual(ids()[1], body)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test('prepare diffs a component against the SHA of its previous audit', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'component-api-diff-'))
+  const git = (...args: Array<string>) => spawnSync('git', args, {cwd: root, encoding: 'utf8'}).stdout.trim()
+  const commit = (file: string, text: string) => {
+    mkdirSync(path.join(root, path.dirname(file)), {recursive: true})
+    writeFileSync(path.join(root, file), text)
+    git('add', '-A')
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
+    return git('rev-parse', 'HEAD')
+  }
+  try {
+    git('init', '-q')
+    const from = commit('src/TopicTag/TopicTag.tsx', 'export const id = null\n')
+    commit('src/Other/Other.tsx', 'a\n')
+    const to = commit('src/TopicTag/TopicTag.tsx', 'export const id = "TopicTag"\n')
+    const diff = sourceDiff({from, to, directory: 'src/TopicTag', root}) ?? ''
+    assert.match(diff, /\+export const id = "TopicTag"/)
+    assert.doesNotMatch(diff, /Other/)
+    assert.equal(sourceDiff({from: to, to, directory: 'src/TopicTag', root}), null)
+    assert.match(sourceDiff({from: 'a'.repeat(40), to, directory: 'src/TopicTag', root}) ?? '', /Re-check every row/)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
   }
 })

@@ -32,6 +32,8 @@ How to grade a component. Each check's criteria, weight and ADR sources live in 
 
 For a PR review, pin the base and head and report findings only for API the diff adds or changes.
 
+When two current components share a name, the scorecard uses the existing name for the first and the `docs.json` ID for the other. Use that ID (for example, `banner_experimental`) in the workflow's `components` input, the local commands above, and the audit JSON's `component` field. The `directory` in the checks JSON identifies the source to review.
+
 The harness grades parts from the `Default (With Parts)` story (export `DefaultWithParts`, `storyName = 'Default (With Parts)'`, left out of `docs.json`) when it exists, and from `Default` otherwise. It runs the story's `play` function first.
 
 ## Judgment
