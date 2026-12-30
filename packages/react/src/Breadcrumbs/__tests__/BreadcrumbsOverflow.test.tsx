@@ -441,6 +441,96 @@ describe('Breadcrumbs overflow regressions (real layout)', () => {
     }
   })
 
+  it('does not oscillate between layouts for a crumb with a sibling and whitespace (#8790)', async () => {
+    // Regression test for https://github.com/primer/react/issues/8790 — a space between the link
+    // and the sibling button takes width in the plain (inline-block) li but not in the menu
+    // (inline-grid) li, so the crumb measured wider in the plain layout. The fit check
+    // flip-flopped until React threw "Maximum update depth exceeded" and unmounted the tree.
+    const errors: string[] = []
+    const consoleError = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      errors.push(args.map(String).join(' '))
+    })
+    function CrumbWithPicker() {
+      return (
+        <>
+          <Breadcrumbs.Item href="#repository" selected>
+            repository
+          </Breadcrumbs.Item>{' '}
+          <button type="button" style={{width: 24}}>
+            Switch
+          </button>
+        </>
+      )
+    }
+    const ui = (width: number) => (
+      <div style={{width}}>
+        <Breadcrumbs overflow="menu">
+          <Breadcrumbs.Item key="owner" href="#owner">
+            organization-with-a-long-name
+          </Breadcrumbs.Item>
+          <CrumbWithPicker key="repository" />
+        </Breadcrumbs>
+      </div>
+    )
+    try {
+      const probe = render(ui(800))
+      await nextFrame()
+      expect(menuButton()).toBeNull()
+      const plainWidth = Math.floor(screen.getByRole('list').getBoundingClientRect().width)
+      probe.unmount()
+
+      // The oscillation window sits just below the plain-layout width, within the width of the space.
+      for (let offset = -5; offset <= 1; offset++) {
+        const {unmount} = render(ui(plainWidth + offset))
+        await nextFrame()
+        expect(screen.getByRole('navigation', {name: 'Breadcrumbs'})).toBeInTheDocument()
+        expect(visibleLinks().at(-1)).toBe('repository')
+        unmount()
+      }
+      expect(errors).toEqual([])
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+
+  it('uncollapses when crumb content shrinks under the same keys', async () => {
+    const ui = (width: number, itemWidth: number) => (
+      <div data-testid="container" style={{width}}>
+        <Breadcrumbs overflow="menu">
+          <Breadcrumbs.Item key="owner" href="#owner" style={{width: itemWidth}}>
+            owner
+          </Breadcrumbs.Item>
+          <Breadcrumbs.Item key="repository" href="#repository" selected style={{width: itemWidth}}>
+            repository
+          </Breadcrumbs.Item>
+        </Breadcrumbs>
+      </div>
+    )
+    const {rerender} = render(ui(250, 150))
+    await nextFrame()
+    expect(visibleLinks()).toEqual(['repository'])
+    expect(menuButton()).not.toBeNull()
+
+    rerender(ui(250, 50))
+    await nextFrame()
+    expect(visibleLinks()).toEqual(['owner', 'repository'])
+    expect(menuButton()).toBeNull()
+
+    // Resize callbacks must not retain the stale plain width threshold from before the update.
+    rerender(ui(250, 150))
+    await nextFrame()
+    expect(visibleLinks()).toEqual(['repository'])
+
+    rerender(ui(100, 50))
+    await nextFrame()
+    expect(visibleLinks()).toEqual(['repository'])
+
+    screen.getByTestId('container').style.width = '200px'
+    await nextFrame()
+    expect(visibleLinks()).toEqual(['owner', 'repository'])
+    expect(menuButton()).toBeNull()
+  })
+
   it('collapses when it shares a flex row with a sibling that can shrink', async () => {
     // Mirrors a header region where the crumbs sit beside a search field. If the nav kept its
     // crumbs' width, the sibling would absorb the squeeze and the crumbs would always measure as
