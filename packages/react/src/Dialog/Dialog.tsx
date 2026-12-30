@@ -177,6 +177,11 @@ export interface DialogProps {
    * Additional styles to apply to the dialog
    */
   style?: React.CSSProperties
+  /**
+   * The id of the element that describes the dialog. When not provided, the
+   * subtitle is used as the accessible description.
+   */
+  'aria-describedby'?: string
 }
 
 /**
@@ -297,6 +302,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     initialFocusRef,
     className,
     style,
+    'aria-describedby': ariaDescribedBy,
   } = props
   const dialogLabelId = useId()
   const dialogDescriptionId = useId()
