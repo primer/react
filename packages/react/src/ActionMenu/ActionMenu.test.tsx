@@ -1,9 +1,9 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi, beforeEach} from 'vitest'
-import {render as HTMLRender, waitFor, act, within} from '@testing-library/react'
+import {render as HTMLRender, waitFor, act, within, fireEvent} from '@testing-library/react'
 import rtlUserEvent from '@testing-library/user-event'
 import type React from 'react'
-import {useRef, useState} from 'react'
+import {createRef, useRef, useState} from 'react'
 import BaseStyles from '../BaseStyles'
 import {ActionMenu} from '.'
 import {ActionList} from '../ActionList'
@@ -444,6 +444,126 @@ describe('ActionMenu', () => {
     })
   })
 
+  it('closes when the trigger unmounts on the opening click', async () => {
+    const onOpenChange = vi.fn()
+    function MenuWithTemporaryTrigger() {
+      const [showTrigger, setShowTrigger] = useState(true)
+      const trigger = (
+        <ActionMenu.Button key="trigger" onClick={() => setShowTrigger(false)}>
+          Open menu
+        </ActionMenu.Button>
+      )
+      const overlay = (
+        <ActionMenu.Overlay key="overlay">
+          <ActionList>
+            <ActionList.Item>New file</ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      )
+      return <ActionMenu onOpenChange={onOpenChange}>{showTrigger ? [trigger, overlay] : overlay}</ActionMenu>
+    }
+
+    // Whether the focus hook warns before the menu closes depends on React's effect timing.
+    const warn = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    try {
+      HTMLRender(<MenuWithTemporaryTrigger />)
+      await userEvent.click(page.getByRole('button', {name: 'Open menu'}))
+
+      await expect.poll(() => onOpenChange.mock.calls).toEqual([[true], [false]])
+      await expect.poll(() => document.querySelector('[data-component="ActionMenu.Overlay"]')).toBeNull()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('requests closure once when an open controlled menu loses its external anchor', async () => {
+    const onOpenChange = vi.fn()
+    const anchorRef = createRef<HTMLButtonElement>()
+    const renderMenu = () => (
+      <ActionMenu open anchorRef={anchorRef} onOpenChange={onOpenChange}>
+        <ActionMenu.Overlay>
+          <ActionList>
+            <ActionList.Item>New file</ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
+    )
+    const anchor = (
+      <button type="button" ref={anchorRef}>
+        Open menu
+      </button>
+    )
+    const anchorIn = (container?: 'first' | 'second') => (
+      <>
+        <div>{container === 'first' && anchor}</div>
+        <div>{container === 'second' && anchor}</div>
+      </>
+    )
+    const menu = renderMenu()
+    const component = HTMLRender(
+      <>
+        {menu}
+        {anchorIn('first')}
+      </>,
+    )
+    const item = page.getByRole('menuitem', {name: 'New file'})
+    await expect.element(item).toBeVisible()
+    const itemElement = item.element()
+
+    await act(async () => {
+      component.rerender(
+        <>
+          {menu}
+          {anchorIn('second')}
+        </>,
+      )
+    })
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await act(async () => {
+      component.rerender(
+        <>
+          {menu}
+          {anchorIn()}
+        </>,
+      )
+    })
+    expect(onOpenChange.mock.calls).toEqual([[false]])
+    component.rerender(renderMenu())
+    expect(onOpenChange.mock.calls).toEqual([[false]])
+    expect(itemElement).toBeInTheDocument()
+  })
+
+  it('requests closure once when an open menu loses an external anchor that moved between containers', async () => {
+    const onOpenChange = vi.fn()
+    const first = document.createElement('div')
+    const second = document.createElement('div')
+    const anchor = document.createElement('button')
+    document.body.append(first, second)
+    first.append(anchor)
+    try {
+      HTMLRender(
+        <ActionMenu open anchorRef={{current: anchor}} onOpenChange={onOpenChange}>
+          <ActionMenu.Overlay>
+            <ActionList>
+              <ActionList.Item>New file</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>,
+      )
+      await expect.element(page.getByRole('menuitem', {name: 'New file'})).toBeVisible()
+
+      await act(async () => second.append(anchor))
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      await act(async () => anchor.remove())
+      expect(onOpenChange.mock.calls).toEqual([[false]])
+    } finally {
+      first.remove()
+      second.remove()
+    }
+  })
+
   it('should not close Menu if event is prevented', async () => {
     HTMLRender(<Example />)
     const button = page.getByRole('button')
@@ -520,6 +640,36 @@ describe('ActionMenu', () => {
     await userEvent.keyboard('{ArrowUp}')
 
     await expect.element(page.getByRole('menuitem').last()).toHaveFocus()
+  })
+
+  it('keeps focus on the trigger when ArrowUp is pressed in an empty click-opened menu', async () => {
+    HTMLRender(
+      <BaseStyles>
+        <ActionMenu>
+          <ActionMenu.Button>Toggle Empty Menu</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList />
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      </BaseStyles>,
+    )
+
+    const button = page.getByRole('button', {name: 'Toggle Empty Menu'})
+    await userEvent.click(button)
+    await expect.element(page.getByRole('menu')).toBeInTheDocument()
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.keyDown(button.element(), {key: 'ArrowUp', code: 'ArrowUp'})
+      act(() => {
+        vi.runOnlyPendingTimers()
+      })
+
+      expect(button.element()).toHaveFocus()
+      expect(page.getByRole('menu').element()).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('should close the menu if Tab is pressed and move to next element', async () => {

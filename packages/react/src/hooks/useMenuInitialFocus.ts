@@ -1,5 +1,7 @@
 import React from 'react'
 import {iterateFocusableElements} from '@primer/behaviors/utils'
+import {invariant} from '../utils/invariant'
+import {warning} from '../utils/warning'
 
 export const useMenuInitialFocus = (
   open: boolean,
@@ -52,16 +54,17 @@ export const useMenuInitialFocus = (
       const iterable = iterateFocusableElements(containerRef.current)
 
       if (openingGesture === 'mouse-click') {
-        if (anchorRef?.current) anchorRef.current.focus()
-        else throw new Error('For focus management, please attach anchorRef')
+        invariant(anchorRef, 'For focus management, please provide anchorRef')
+        warning(!anchorRef?.current, 'Menu opened without a mounted trigger')
+        anchorRef?.current?.focus()
       } else if (openingGesture && ['ArrowDown', 'Space', 'Enter'].includes(openingGesture)) {
         const firstElement = iterable.next().value
         /** We push imperative focus to the next tick to prevent React's batching */
         setTimeout(() => firstElement?.focus())
       } else if ('ArrowUp' === openingGesture) {
         const elements = [...iterable]
-        const lastElement = elements[elements.length - 1]
-        setTimeout(() => lastElement.focus())
+        const lastElement = elements.pop()
+        setTimeout(() => lastElement?.focus())
       } else {
         /** if the menu was not opened with the anchor, we default to the first element
          *  for example: with keyboard shortcut (see stories/fixtures)
