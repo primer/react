@@ -14,6 +14,21 @@ export const SelectPanelSelectionContext = React.createContext<Pick<
   'selected' | 'selectItem' | 'isSelected'
 > | null>(null)
 
+export function useSelectPanelFormRegistration() {
+  const [forms, setForms] = React.useState<ReadonlySet<HTMLFormElement>>(() => new Set())
+  const registerForm = React.useCallback((form: HTMLFormElement) => {
+    setForms(current => new Set(current).add(form))
+    return () => {
+      setForms(current => {
+        const next = new Set(current)
+        next.delete(form)
+        return next
+      })
+    }
+  }, [])
+  return {forms, registerForm}
+}
+
 export function useSelectPanelContext() {
   const context = React.useContext(SelectPanelContext)
   if (context === null) {
