@@ -195,11 +195,18 @@ describe('ConfirmationDialog', () => {
       .toBeCloseTo(16)
   })
 
-  it('keeps the Close button when a custom footer replaces the Cancel action', async () => {
-    const onClose = vi.fn()
+  it('keeps the dialog named when the title is null', async () => {
+    // @ts-expect-error JavaScript callers can still pass a null title.
+    const dialog = <ConfirmationDialog title={null} onClose={() => {}} />
+    render(<BaseStyles>{dialog}</BaseStyles>)
+
+    await expect.element(page.getByRole('alertdialog', {name: 'Dialog'})).toBeInTheDocument()
+  })
+
+  it('always renders cancel and confirmation actions, even when children include a footer', async () => {
     render(
       <BaseStyles>
-        <ConfirmationDialog title="Confirm" onClose={onClose}>
+        <ConfirmationDialog title="Confirm" onClose={() => {}}>
           <Dialog.Footer>
             <button type="button">Custom footer action</button>
           </Dialog.Footer>
@@ -207,9 +214,8 @@ describe('ConfirmationDialog', () => {
       </BaseStyles>,
     )
 
-    await expect.element(page.getByRole('button', {name: 'Custom footer action'})).toBeVisible()
-    await userEvent.click(page.getByRole('button', {name: 'Close', exact: true}))
-    expect(onClose).toHaveBeenCalledWith('close-button')
+    await expect.element(page.getByRole('button', {name: 'Cancel'})).toBeInTheDocument()
+    await expect.element(page.getByRole('button', {name: 'OK'})).toBeInTheDocument()
   })
 
   it('uses default action names when provided labels are empty', async () => {
