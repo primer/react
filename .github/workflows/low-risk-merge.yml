@@ -1,0 +1,437 @@
+name: Low-risk merge
+
+# Merges a pull request without a code owner review when a member of
+# @primer/engineer-reviewers waives the review because the change is low risk.
+# The pull request author can waive the review on their own pull request.
+#
+# 1. A member of @primer/engineer-reviewers adds the
+#    `code owner review: waived` label. The `waive` job sets the
+#    `low-risk-merge` commit status on the head commit. This status is the
+#    record of the waiver. A new commit does not have it.
+# 2. The `scan` job runs when a label is added, when a check workflow
+#    completes, when a github-ui status changes, and every 15 minutes. It
+#    finds open pull requests that have the waiver and the `merge-risk: low`
+#    label, and reads their required checks.
+# 3. When all required checks pass, the `act` job merges the commit that has
+#    the waiver. When a required check fails, it removes the waiver label and
+#    comments on the pull request.
+#
+# A pull request with the `merge-risk: high` or `do not merge` label, or a
+# draft pull request, waits. A push removes both labels, so the merge risk
+# must be assessed again for the new commits.
+# Release pull requests and changes to build, dependency, or workflow files
+# cannot use a waiver. The workflow labels them `merge-risk: high`.
+#
+# Setup:
+# - The merge app is a bypass actor on the review rulesets and on the Merge
+#   Queue ruleset. Rulesets ignore bypass actors for auto-merge and for entry
+#   into the merge queue, so the app merges with the REST API. The app is not a
+#   bypass actor on the Status Checks ruleset.
+# - The app private key is a secret of the `low-risk-merge` environment, and
+#   only the main branch can deploy to that environment.
+# - All jobs skip until the PRIMER_MERGE_APP_ID repository variable is set.
+#
+# This workflow never checks out or runs code from a pull request.
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [labeled, unlabeled, synchronize]
+  workflow_run:
+    workflows: [CI, Deploy Preview, Fork Reports]
+    types: [completed]
+  status:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  WAIVER_LABEL: 'code owner review: waived'
+  RISK_LABEL: 'merge-risk: low'
+  HIGH_RISK_LABEL: 'merge-risk: high'
+  WAIVER_TEAM: engineer-reviewers
+  WAIVER_CONTEXT: low-risk-merge
+
+jobs:
+  reset-labels:
+    if: >-
+      github.repository == 'primer/react' &&
+      vars.PRIMER_MERGE_APP_ID != '' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.action == 'synchronize'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Remove merge labels after a push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          remove=()
+          for label in "$RISK_LABEL" "$WAIVER_LABEL"; do
+            if jq -e --arg label "$label" 'index($label) != null' <<< "$LABELS" > /dev/null; then
+              remove+=(--remove-label "$label")
+            fi
+          done
+          if [ ${#remove[@]} -gt 0 ]; then
+            gh pr edit "$PR_URL" "${remove[@]}"
+          fi
+
+      - name: Cancel the waiver on the previous commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BEFORE_SHA/statuses" \
+            --jq "[.[] | select(.context == \"$WAIVER_CONTEXT\")][0].state // empty" || true)
+          if [ "$state" = "pending" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$BEFORE_SHA" \
+              -f state=error \
+              -f context="$WAIVER_CONTEXT" \
+              -f description="New commits were pushed. Assess the merge risk again." > /dev/null
+          fi
+
+  waive:
+    if: >-
+      github.repository == 'primer/react' &&
+      vars.PRIMER_MERGE_APP_ID != '' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'code owner review: waived'
+    runs-on: ubuntu-latest
+    environment: low-risk-merge
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the trusted waiver policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: script/check-low-risk-merge.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Get app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.PRIMER_MERGE_APP_ID }}
+          private-key: ${{ secrets.PRIMER_MERGE_APP_PRIVATE_KEY }}
+          owner: primer
+          repositories: react
+          permission-members: read
+          permission-pull-requests: write
+          permission-statuses: write
+
+      - name: Record the waiver
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SENDER: ${{ github.event.sender.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=$(gh api "orgs/primer/teams/$WAIVER_TEAM/memberships/$SENDER" --jq '.state' 2>/dev/null || true)
+          if [ "$state" != "active" ]; then
+            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label "$WAIVER_LABEL"
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Only members of @primer/$WAIVER_TEAM can waive the code owner review. I removed the \`$WAIVER_LABEL\` label."
+            exit 0
+          fi
+
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          if [ "$(jq -r '.head.sha' <<< "$pr")" != "$HEAD_SHA" ]; then
+            echo "::notice::The pull request changed after the label was added. The reset-labels job removes the label."
+            exit 0
+          fi
+          if ! jq -e --arg label "$WAIVER_LABEL" '[.labels[].name] | index($label) != null' <<< "$pr" > /dev/null; then
+            echo "::notice::The label was removed before the waiver was recorded."
+            exit 0
+          fi
+
+          block_reason=$(bash script/check-low-risk-merge.sh <<< "$pr")
+          if [ -n "$block_reason" ]; then
+            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --add-label "$HIGH_RISK_LABEL" --remove-label "$RISK_LABEL" --remove-label "$WAIVER_LABEL"
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "Code owner review is required. $block_reason"
+            exit 0
+          fi
+
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f state=pending \
+            -f context="$WAIVER_CONTEXT" \
+            -f target_url="$RUN_URL" \
+            -f description="Code owner review waived by @$SENDER. Waiting for required checks." > /dev/null
+
+  revoke:
+    if: >-
+      github.repository == 'primer/react' &&
+      vars.PRIMER_MERGE_APP_ID != '' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.action == 'unlabeled' &&
+      github.event.label.name == 'code owner review: waived'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Mark the waiver as removed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses" \
+            --jq "[.[] | select(.context == \"$WAIVER_CONTEXT\")][0].state // empty")
+          # A newer status that the merge app did not create also cancels the
+          # waiver, because the act job accepts only the app's status.
+          if [ "$state" = "pending" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+              -f state=error \
+              -f context="$WAIVER_CONTEXT" \
+              -f description="The waiver label was removed." > /dev/null
+          fi
+
+  scan:
+    needs: waive
+    if: >-
+      always() &&
+      github.repository == 'primer/react' &&
+      vars.PRIMER_MERGE_APP_ID != '' &&
+      (needs.waive.result == 'success' || needs.waive.result == 'skipped') &&
+      (
+        (github.event_name == 'pull_request_target' &&
+          github.event.action == 'labeled' &&
+          (github.event.label.name == 'code owner review: waived' ||
+            github.event.label.name == 'merge-risk: low')) ||
+        github.event_name == 'workflow_run' ||
+        (github.event_name == 'status' && startsWith(github.event.context, 'github-ui')) ||
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch'
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    outputs:
+      results: ${{ steps.scan.outputs.results }}
+    steps:
+      - name: Find pull requests that are ready
+        id: scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          required=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
+            --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]]')
+
+          prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main \
+            --label "$WAIVER_LABEL" --label "$RISK_LABEL" --limit 100 \
+            --json number,headRefOid,isDraft,labels \
+            --jq '[.[] | select(.isDraft | not)
+              | select(any(.labels[].name; . == "merge-risk: high" or . == "do not merge") | not)
+              | {number, sha: .headRefOid}]')
+
+          results='[]'
+          while read -r pr; do
+            [ -n "$pr" ] || continue
+            number=$(jq -r '.number' <<< "$pr")
+            sha=$(jq -r '.sha' <<< "$pr")
+
+            waiver=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/statuses" \
+              --jq "[.[] | select(.context == \"$WAIVER_CONTEXT\")][0].state // empty")
+            if [ "$waiver" != "pending" ]; then
+              echo "#$number: no active waiver on $sha."
+              continue
+            fi
+
+            runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" \
+              --jq '.check_runs[] | {id, name, app: .app.id, status, conclusion}' | jq -s .)
+            statuses=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/status?per_page=100" \
+              --jq '[.statuses[] | {context, state}]')
+
+            checks=$(jq -n --argjson required "$required" --argjson runs "$runs" --argjson statuses "$statuses" '
+              [$required[] as $r
+                | ([$runs[] | select(.name == $r.context and ($r.integration_id == null or .app == $r.integration_id))] | max_by(.id)) as $run
+                | ([$statuses[] | select(.context == $r.context)][0]) as $status
+                | {context: $r.context, result: (
+                    if $run != null then
+                      if $run.status != "completed" then "pending"
+                      elif ($run.conclusion | IN("success", "neutral", "skipped")) then "pass"
+                      else "fail" end
+                    elif $status != null then
+                      if $status.state == "success" then "pass"
+                      elif $status.state == "pending" then "pending"
+                      else "fail" end
+                    else "pending" end)}]')
+
+            failed=$(jq -r '[.[] | select(.result == "fail") | .context] | join(", ")' <<< "$checks")
+            pending=$(jq -r '[.[] | select(.result == "pending") | .context] | join(", ")' <<< "$checks")
+
+            if [ -n "$failed" ]; then
+              echo "#$number: required checks failed: $failed."
+              results=$(jq -c --argjson n "$number" --arg sha "$sha" --arg reason "Required checks failed: $failed." \
+                '. + [{number: $n, sha: $sha, action: "fail", reason: $reason}]' <<< "$results")
+            elif [ -n "$pending" ]; then
+              echo "#$number: waiting for $pending."
+            else
+              echo "#$number: all required checks passed."
+              results=$(jq -c --argjson n "$number" --arg sha "$sha" \
+                '. + [{number: $n, sha: $sha, action: "merge"}]' <<< "$results")
+            fi
+          done < <(jq -c '.[]' <<< "$prs")
+
+          echo "results=$results" >> "$GITHUB_OUTPUT"
+
+  act:
+    needs: scan
+    if: ${{ github.ref == 'refs/heads/main' && needs.scan.outputs.results != '' && needs.scan.outputs.results != '[]' }}
+    # Runs one at a time. Each run checks the pull request again before it acts.
+    concurrency:
+      group: ${{ github.workflow }}-act
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment: low-risk-merge
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the trusted waiver policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: script/check-low-risk-merge.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Get app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.PRIMER_MERGE_APP_ID }}
+          private-key: ${{ secrets.PRIMER_MERGE_APP_PRIVATE_KEY }}
+          owner: primer
+          repositories: react
+          permission-contents: write
+          permission-members: read
+          permission-pull-requests: write
+          permission-statuses: write
+
+      - name: Merge or report
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_BOT: ${{ steps.app-token.outputs.app-slug }}[bot]
+          RESULTS: ${{ needs.scan.outputs.results }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set +e
+          policy_error=0
+
+          pr_is_eligible() {
+            jq -e --arg sha "$sha" --arg waiver "$WAIVER_LABEL" --arg risk "$RISK_LABEL" --arg high "$HIGH_RISK_LABEL" '
+              .state == "open" and (.draft | not) and .base.ref == "main" and .head.sha == $sha
+              and ([.labels[].name] | index($waiver) != null and index($risk) != null)
+              and ([.labels[].name] | index($high) == null and index("do not merge") == null)
+            ' > /dev/null
+          }
+
+          report_failure() {
+            local number=$1 sha=$2 reason=$3
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$sha" \
+              -f state=failure \
+              -f context="$WAIVER_CONTEXT" \
+              -f target_url="$RUN_URL" \
+              -f description="${reason:0:140}" > /dev/null
+            gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --remove-label "$WAIVER_LABEL"
+            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Low-risk merge did not run: $reason
+
+          Fix the problem, then add the \`$WAIVER_LABEL\` label again. [Workflow run]($RUN_URL)"
+          }
+
+          while read -r item; do
+            number=$(jq -r '.number' <<< "$item")
+            sha=$(jq -r '.sha' <<< "$item")
+            action=$(jq -r '.action' <<< "$item")
+            reason=$(jq -r '.reason // empty' <<< "$item")
+
+            if ! pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number"); then
+              echo "::warning::#$number: could not read the pull request."
+              continue
+            fi
+            if ! pr_is_eligible <<< "$pr"; then
+              echo "#$number: the pull request changed after the scan. Skipped."
+              continue
+            fi
+
+            if ! block_reason=$(bash script/check-low-risk-merge.sh <<< "$pr"); then
+              echo "::error::#$number: could not verify waiver eligibility."
+              policy_error=1
+              continue
+            fi
+
+            waiver=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/statuses" \
+              --jq "[.[] | select(.context == \"$WAIVER_CONTEXT\")][0] // empty")
+            if [ "$(jq -r '.creator.login' <<< "$waiver")" != "$APP_BOT" ] || [ "$(jq -r '.state' <<< "$waiver")" != "pending" ]; then
+              echo "#$number: the merge app did not record an active waiver on $sha. Skipped."
+              continue
+            fi
+
+            # The waiver must come from the newest label event, and a team
+            # member must have added that label. This rejects an old waiver
+            # when the head returns to a commit that was waived before.
+            label_event=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$number/events?per_page=100" \
+              --jq ".[] | select(.event == \"labeled\" and .label.name == \"$WAIVER_LABEL\") | {actor: .actor.login, created_at}" \
+              | jq -s 'last // empty')
+            waived_by=$(jq -r '.actor // empty' <<< "$label_event")
+            if [ -z "$waived_by" ] || [[ "$(jq -r '.created_at' <<< "$waiver")" < "$(jq -r '.created_at' <<< "$label_event")" ]]; then
+              echo "#$number: the waiver is older than the newest label. Skipped."
+              continue
+            fi
+            member=$(gh api "orgs/primer/teams/$WAIVER_TEAM/memberships/$waived_by" --jq '.state' 2>/dev/null)
+            if [ "$member" != "active" ]; then
+              echo "#$number: @$waived_by is not a member of @primer/$WAIVER_TEAM. Skipped."
+              continue
+            fi
+            waived_by="@$waived_by"
+
+            if [ -n "$block_reason" ]; then
+              if ! gh pr edit "$number" --repo "$GITHUB_REPOSITORY" \
+                --add-label "$HIGH_RISK_LABEL" --remove-label "$RISK_LABEL" --remove-label "$WAIVER_LABEL" ||
+                ! gh pr comment "$number" --repo "$GITHUB_REPOSITORY" \
+                  --body "Code owner review is required. $block_reason"; then
+                policy_error=1
+              fi
+              continue
+            fi
+
+            if [ "$action" = "merge" ]; then
+              if ! current_pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number"); then
+                echo "::error::#$number: could not recheck the pull request before merge."
+                policy_error=1
+                continue
+              fi
+              if ! pr_is_eligible <<< "$current_pr" ||
+                ! jq -e --argjson assessed "$pr" '.base.sha == $assessed.base.sha and .head.ref == $assessed.head.ref' \
+                  <<< "$current_pr" > /dev/null; then
+                echo "#$number: the pull request changed during the eligibility check. Skipped."
+                continue
+              fi
+              title=$(jq -r '.title' <<< "$current_pr")
+              if output=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
+                -f merge_method=squash \
+                -f sha="$sha" \
+                -f commit_title="$title (#$number)" \
+                -f commit_message="Code owner review waived by $waived_by." 2>&1); then
+                echo "#$number: merged."
+                continue
+              fi
+              echo "::warning::#$number: $output"
+              reason="GitHub rejected the merge: $output"
+            fi
+
+            report_failure "$number" "$sha" "$reason"
+          done < <(jq -c '.[]' <<< "$RESULTS")
+          exit "$policy_error"
