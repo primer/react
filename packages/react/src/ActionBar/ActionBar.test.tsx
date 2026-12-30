@@ -6,11 +6,54 @@ import ActionBar from './'
 import {BoldIcon, ItalicIcon, CodeIcon} from '@primer/octicons-react'
 import {implementsClassName} from '../utils/testing'
 import classes from './ActionBar.module.css'
+import {isMacOS} from '@primer/behaviors/utils'
 
 describe('ActionBar', () => {
   implementsClassName(ActionBar, classes.Nav)
   afterEach(() => {
     vi.clearAllMocks()
+  })
+
+  it.each(['ltr', 'rtl'] as const)('navigates horizontally in %s and preserves Home and End', async direction => {
+    render(
+      <div dir={direction}>
+        <ActionBar aria-label="Formatting">
+          <ActionBar.IconButton icon={BoldIcon} aria-label="Bold" />
+          <ActionBar.IconButton icon={ItalicIcon} aria-label="Italic" disabled />
+          <ActionBar.IconButton icon={CodeIcon} aria-label="Code" />
+          <ActionBar.Button>Save</ActionBar.Button>
+        </ActionBar>
+      </div>,
+    )
+
+    const first = page.getByRole('button', {name: 'Bold', exact: true})
+    const disabled = page.getByRole('button', {name: 'Italic', exact: true})
+    const second = page.getByRole('button', {name: 'Code', exact: true})
+    const last = page.getByRole('button', {name: 'Save', exact: true})
+    const forward = direction === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}'
+    const backward = direction === 'rtl' ? '{ArrowRight}' : '{ArrowLeft}'
+
+    await userEvent.tab()
+    await expect.element(first).toHaveFocus()
+    await userEvent.keyboard(forward)
+    await expect.element(disabled).toHaveFocus()
+    await userEvent.keyboard(forward)
+    await expect.element(second).toHaveFocus()
+    await userEvent.keyboard(backward)
+    await expect.element(disabled).toHaveFocus()
+    await userEvent.keyboard(backward)
+    await expect.element(first).toHaveFocus()
+    await userEvent.keyboard(backward)
+    await expect.element(last).toHaveFocus()
+    await userEvent.keyboard('{Home}')
+    await expect.element(first).toHaveFocus()
+    await userEvent.keyboard('{End}')
+    await expect.element(last).toHaveFocus()
+    const modifier = isMacOS() ? 'Meta' : 'Control'
+    await userEvent.keyboard(`{${modifier}>}{ArrowLeft}{/${modifier}}`)
+    await expect.element(first).toHaveFocus()
+    await userEvent.keyboard(`{${modifier}>}{ArrowRight}{/${modifier}}`)
+    await expect.element(last).toHaveFocus()
   })
 
   it('renders icon elements in the overflow menu', async () => {
