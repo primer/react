@@ -357,6 +357,21 @@ describe('ActionList data-component attributes', () => {
     expect(divider).toBeInTheDocument()
   })
 
+  it('passes consumer attributes and refs to ActionList.Divider', () => {
+    const ref = createRef<HTMLLIElement>()
+    const {container} = HTMLRender(
+      <ActionList aria-label="List">
+        <ActionList.Item>Item 1</ActionList.Item>
+        <ActionList.Divider data-testid="menu-divider" ref={ref} />
+        <ActionList.Item>Item 2</ActionList.Item>
+      </ActionList>,
+    )
+
+    const divider = container.querySelector('[data-testid="menu-divider"]')
+    expect(divider).toBeInTheDocument()
+    expect(ref.current).toBe(divider)
+  })
+
   it('renders ActionList.Description with data-component attribute', () => {
     const {container} = HTMLRender(
       <ActionList aria-label="List">
