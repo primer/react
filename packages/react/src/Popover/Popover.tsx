@@ -89,7 +89,7 @@ export type PopoverContentProps = {
    */
   overflow?: 'auto' | 'hidden' | 'scroll' | 'visible'
   /**
-   * Callback fired when a click is detected outside the popover content.
+   * Callback fired when a click is detected outside the open popover content.
    */
   onClickOutside?: (event: MouseEvent | TouchEvent) => void
   /**
@@ -118,6 +118,7 @@ const PopoverContent: React.FC<React.PropsWithChildren<PopoverContentProps>> = (
 
   useOnOutsideClick({
     onClickOutside: outsideClickHandler,
+    enabled: open,
     containerRef: divRef,
     ignoreClickRefs: ignoreClickRefs ?? EMPTY_IGNORE_CLICK_REFS,
   })

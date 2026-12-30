@@ -59,6 +59,37 @@ describe('Popover', () => {
     expect(page.getByTestId('content').element().tagName).toEqual('DIV')
   })
 
+  it('calls onClickOutside only while open, including after reopening', async () => {
+    const onClickOutside = vi.fn()
+    const fixture = (open: boolean) => (
+      <>
+        <button type="button">Outside</button>
+        <Popover open={open}>
+          <Popover.Content onClickOutside={onClickOutside}>Content</Popover.Content>
+        </Popover>
+      </>
+    )
+    const {rerender} = render(fixture(false))
+    const outside = page.getByRole('button', {name: 'Outside'})
+
+    await outside.click()
+    expect(onClickOutside).not.toHaveBeenCalled()
+
+    rerender(fixture(true))
+    await page.getByText('Content').click()
+    expect(onClickOutside).not.toHaveBeenCalled()
+    await outside.click()
+    expect(onClickOutside).toHaveBeenCalledTimes(1)
+
+    rerender(fixture(false))
+    await outside.click()
+    expect(onClickOutside).toHaveBeenCalledTimes(1)
+
+    rerender(fixture(true))
+    await outside.click()
+    expect(onClickOutside).toHaveBeenCalledTimes(2)
+  })
+
   it('calls onEscape when the popover is open', async () => {
     const onEscape = vi.fn()
     render(
