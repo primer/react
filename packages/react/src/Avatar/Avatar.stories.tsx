@@ -24,6 +24,7 @@ export const Playground = meta.type<{args: Args}>().story({
       <Avatar
         size={parseSizeFromArgs(args)}
         square={args.square}
+        hideBorder={args.hideBorder}
         src="https://avatars.githubusercontent.com/u/7143434?v=4"
         alt="mona"
       />
@@ -31,6 +32,7 @@ export const Playground = meta.type<{args: Args}>().story({
   },
   args: {
     size: DEFAULT_AVATAR_SIZE,
+    hideBorder: false,
     src: 'https://avatars.githubusercontent.com/u/7143434?v=4',
   },
   argTypes: {

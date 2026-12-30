@@ -58,6 +58,7 @@ for (const flag of featureFlagEnvList) {
 
 export default definePreview({
   globalTypes: {
+    appearance: {},
     colorScheme: {
       name: 'Theme',
       description: 'Switch themes',
@@ -80,7 +81,7 @@ export default definePreview({
   },
   decorators: [
     (Story, context) => {
-      const {colorScheme} = context.globals
+      const {colorScheme, appearance} = context.globals
       useEffect(() => {
         const colorMode = colorScheme.startsWith('light') ? 'light' : 'dark'
         document.body.setAttribute('data-color-mode', colorMode)
@@ -105,7 +106,7 @@ export default definePreview({
         context.globals.showSurroundingElements ?? window.localStorage.getItem('showSurroundingElements') === 'true'
       return context.globals.colorScheme === 'all' ? (
         primerThemes.map(({value: theme}) => (
-          <ThemeProvider key={theme} dayScheme={theme} nightScheme={theme} colorMode="day">
+          <ThemeProvider key={theme} appearance={appearance} dayScheme={theme} nightScheme={theme} colorMode="day">
             <div
               id="story"
               className={clsx(context.globals.colorScheme === 'all' && 'story-wrap-grid', 'story-wrap')}
@@ -123,6 +124,7 @@ export default definePreview({
       ) : (
         <Profiler id="storybook-preview">
           <ThemeProvider
+            appearance={appearance}
             dayScheme={context.globals.colorScheme}
             nightScheme={context.globals.colorScheme}
             colorMode="day"

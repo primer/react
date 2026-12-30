@@ -2,6 +2,7 @@ import React, {useContext} from 'react'
 import {createPortal} from 'react-dom'
 import useLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {useIsClientRender} from '../internal/hooks/useIsClientRender'
+import {AppearanceContext} from '../internal/AppearanceContext'
 import {PortalContext} from './PortalContext'
 import {DEFAULT_PORTAL_CONTAINER_NAME, ensureDefaultPortal, getPortalRoot} from './portalRoot'
 
@@ -27,6 +28,7 @@ export const Portal: React.FC<React.PropsWithChildren<PortalProps>> = ({
   containerName: _containerName,
 }) => {
   const {portalContainerName} = useContext(PortalContext)
+  const appearance = useContext(AppearanceContext)
   // React's server renderer throws on a portal, and portaled content is never part
   // of the server markup. Client-only renders still mount the children in the same
   // commit as the `Portal`, so refs into them are set when the parent's layout
@@ -58,6 +60,16 @@ export const Portal: React.FC<React.PropsWithChildren<PortalProps>> = ({
     div.style.zIndex = '1'
     return div
   })
+
+  // Update the individual host without detaching its children or affecting sibling portals.
+  useLayoutEffect(() => {
+    if (!element) return
+    if (appearance) {
+      element.setAttribute('data-appearance', appearance)
+    } else {
+      element.removeAttribute('data-appearance')
+    }
+  }, [element, appearance])
 
   useLayoutEffect(() => {
     if (!element || !isClientRender) return

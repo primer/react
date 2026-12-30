@@ -7,6 +7,10 @@
   "importPath": "@primer/react/next",
   "props": [
     {
+      "name": "appearance",
+      "derive": true
+    },
+    {
       "name": "colorMode",
       "derive": true,
       "type": "'auto' | 'day' | 'night' | 'light' | 'dark'"

@@ -19,6 +19,11 @@ export type AvatarProps = {
    * @default false
    */
   square?: boolean
+  /**
+   * Hides the avatar border.
+   * @default false
+   */
+  hideBorder?: boolean
   /** URL of the avatar image. */
   src: string
   /**
@@ -32,7 +37,7 @@ export type AvatarProps = {
 } & React.ComponentPropsWithoutRef<'img'>
 
 const Avatar = React.forwardRef<HTMLImageElement, AvatarProps>(function Avatar(
-  {alt = '', size = DEFAULT_AVATAR_SIZE, square = false, className, style, ...rest},
+  {alt = '', size = DEFAULT_AVATAR_SIZE, square = false, hideBorder = false, className, style, ...rest},
   ref,
 ) {
   const isResponsive = isResponsiveValue(size)
@@ -54,6 +59,7 @@ const Avatar = React.forwardRef<HTMLImageElement, AvatarProps>(function Avatar(
       alt={alt}
       data-responsive={isResponsive ? '' : undefined}
       data-square={square ? '' : undefined}
+      data-hide-border={hideBorder ? '' : undefined}
       width={isResponsive ? undefined : size}
       height={isResponsive ? undefined : size}
       style={

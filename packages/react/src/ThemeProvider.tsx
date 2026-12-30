@@ -12,6 +12,12 @@ export type ColorMode = 'day' | 'night' | 'light' | 'dark'
 export type ColorModeWithAuto = ColorMode | 'auto'
 
 export type ThemeProviderProps = {
+  /**
+   * Sets the appearance of supporting descendants, including those rendered through Primer portals.
+   * Inherits from the nearest ancestor provider that sets an appearance, or defaults to `legacy`.
+   * Has no effect with `contextOnly`.
+   */
+  appearance?: 'modern' | 'legacy'
   colorMode?: ColorModeWithAuto
   dayScheme?: string
   nightScheme?: string
@@ -48,7 +54,7 @@ export const ThemeProvider: React.FC<React.PropsWithChildren<ThemeProviderProps>
   )
 
   return (
-    <ThemeProviderBase contextOnly={props.contextOnly} value={contextValue}>
+    <ThemeProviderBase appearance={props.appearance} contextOnly={props.contextOnly} value={contextValue}>
       {children}
     </ThemeProviderBase>
   )

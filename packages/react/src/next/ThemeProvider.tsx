@@ -7,7 +7,7 @@ export const ThemeProvider: React.FC<React.PropsWithChildren<ThemeProviderProps>
   const {value} = useThemeProvider(props)
 
   return (
-    <ThemeProviderBase contextOnly={props.contextOnly} value={value}>
+    <ThemeProviderBase appearance={props.appearance} contextOnly={props.contextOnly} value={value}>
       {children}
     </ThemeProviderBase>
   )
