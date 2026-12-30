@@ -1,5 +1,5 @@
-import {describe, expect, it} from 'vitest'
-import {render} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
+import {act, render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import Details from '..'
 import useDetails from '../../hooks/useDetails'
@@ -71,6 +71,90 @@ describe('Details', () => {
 
     await expect.element(page.getByTestId('summary')).toHaveTextContent('Closed')
     await expect.element(page.getByTestId('details')).not.toHaveAttribute('open')
+  })
+
+  it.each(['mouse', 'keyboard'] as const)('Can open from an outside button using %s', async input => {
+    const onClickOutside = vi.fn()
+    const Component = () => {
+      const {getDetailsProps, setOpen} = useDetails({closeOnOutsideClick: true, onClickOutside})
+      return (
+        <>
+          <Details {...getDetailsProps()} data-testid="details">
+            <Details.Summary>Summary</Details.Summary>
+            Content
+          </Details>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+          <button type="button">Outside</button>
+        </>
+      )
+    }
+
+    render(<Component />)
+
+    const openButton = page.getByRole('button', {name: 'Open', exact: true})
+    const details = page.getByTestId('details')
+    for (let i = 0; i < 2; i++) {
+      if (input === 'mouse') {
+        await userEvent.click(openButton)
+      } else {
+        act(() => openButton.element().focus())
+        await userEvent.keyboard('{Enter}')
+      }
+
+      await expect.element(details).toHaveAttribute('open')
+      expect(onClickOutside).toHaveBeenCalledTimes(i)
+
+      await userEvent.click(page.getByRole('button', {name: 'Outside', exact: true}))
+
+      await expect.element(details).not.toHaveAttribute('open')
+      expect(onClickOutside).toHaveBeenCalledTimes(i + 1)
+    }
+  })
+
+  it('Allows onClickOutside to prevent closing', async () => {
+    const onClickOutside = vi.fn((event: MouseEvent) => event.preventDefault())
+    const Component = () => {
+      const {getDetailsProps} = useDetails({closeOnOutsideClick: true, defaultOpen: true, onClickOutside})
+      return (
+        <>
+          <Details {...getDetailsProps()} data-testid="details">
+            <Details.Summary>Summary</Details.Summary>
+          </Details>
+          <button type="button">Outside</button>
+        </>
+      )
+    }
+
+    render(<Component />)
+
+    await userEvent.click(page.getByRole('button', {name: 'Outside', exact: true}))
+
+    await expect.element(page.getByTestId('details')).toHaveAttribute('open')
+    expect(onClickOutside).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['preventDefault', 'stopPropagation'] as const)('Allows an outside click handler to %s', async method => {
+    const Component = () => {
+      const {getDetailsProps} = useDetails({closeOnOutsideClick: true, defaultOpen: true})
+      return (
+        <>
+          <Details {...getDetailsProps()} data-testid="details">
+            <Details.Summary>Summary</Details.Summary>
+          </Details>
+          <button type="button" onClick={event => event[method]()}>
+            Outside
+          </button>
+        </>
+      )
+    }
+
+    render(<Component />)
+
+    await userEvent.click(page.getByRole('button', {name: 'Outside', exact: true}))
+
+    await expect.element(page.getByTestId('details')).toHaveAttribute('open')
   })
 
   it('Does not toggle when you click inside', async () => {

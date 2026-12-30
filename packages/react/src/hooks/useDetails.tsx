@@ -11,9 +11,13 @@ function useDetails({ref, closeOnOutsideClick, defaultOpen, onClickOutside}: Use
   const [open, setOpen] = useState(defaultOpen)
   const backupRef = useRef(null)
   const customRef = ref ?? backupRef
+  const openOnClickStart = useRef(open)
 
   const onClickOutsideInternal = useCallback(
     (event: MouseEvent) => {
+      if (!openOnClickStart.current) {
+        return
+      }
       const {current} = customRef
       const eventTarget = event.target as HTMLElement
       const closest = eventTarget.closest('details')
@@ -30,9 +34,14 @@ function useDetails({ref, closeOnOutsideClick, defaultOpen, onClickOutside}: Use
   // handles the overlay behavior - closing the menu when clicking outside of it
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (open && closeOnOutsideClick) {
+    if (closeOnOutsideClick) {
+      const handleClickCapture = () => {
+        openOnClickStart.current = open
+      }
+      document.addEventListener('click', handleClickCapture, {capture: true})
       document.addEventListener('click', onClickOutsideInternal)
       return () => {
+        document.removeEventListener('click', handleClickCapture, {capture: true})
         document.removeEventListener('click', onClickOutsideInternal)
       }
     }
