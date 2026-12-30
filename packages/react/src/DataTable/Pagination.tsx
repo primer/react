@@ -1,13 +1,12 @@
 import {ChevronLeftIcon, ChevronRightIcon} from '@primer/octicons-react'
 import type React from 'react'
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import {Button} from '../internal/components/ButtonReset'
 import {AriaStatus} from '../live-region'
 import {VisuallyHidden} from '../VisuallyHidden'
 import {warning} from '../utils/warning'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
-import {viewportRanges} from '../hooks/useResponsiveValue'
-import {buildPaginationModel} from '../Pagination/model'
+import {buildPaginationModel, getHiddenPageRanges} from '../Pagination/model'
 import classes from './Pagination.module.css'
 import {clsx} from 'clsx'
 
@@ -88,20 +87,6 @@ export function Pagination({
     totalCount,
   })
 
-  const getViewportRangesToHidePages = useCallback(() => {
-    if (typeof showPages !== 'boolean') {
-      return Object.keys(showPages).filter(key => !showPages[key as keyof typeof viewportRanges]) as Array<
-        keyof typeof viewportRanges
-      >
-    }
-
-    if (showPages) {
-      return []
-    } else {
-      return Object.keys(viewportRanges) as Array<keyof typeof viewportRanges>
-    }
-  }, [showPages])
-
   const model = useMemo(() => {
     return buildPaginationModel(pageCount, pageIndex + 1, !!showPages, 1, 2)
   }, [pageCount, pageIndex, showPages])
@@ -117,7 +102,7 @@ export function Pagination({
       <Range pageStart={pageStart} pageEnd={pageEnd} totalCount={totalCount} />
       <ol
         className={clsx('TablePaginationSteps', classes.TablePaginationSteps)}
-        data-hidden-viewport-ranges={getViewportRangesToHidePages().join(' ')}
+        data-hidden-viewport-ranges={getHiddenPageRanges(showPages)}
       >
         <Step>
           <Button

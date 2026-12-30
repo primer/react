@@ -1,3 +1,17 @@
+import type {ResponsiveValue} from '../hooks/useResponsiveValue'
+
+export function getHiddenPageRanges(showPages: boolean | ResponsiveValue<boolean>) {
+  if (typeof showPages === 'boolean') {
+    return showPages ? '' : 'narrow regular wide'
+  }
+
+  const {narrow = true, regular = true, wide = regular} = showPages
+  return Object.entries({narrow, regular, wide})
+    .filter(([, visible]) => !visible)
+    .map(([range]) => range)
+    .join(' ')
+}
+
 export function buildPaginationModel(
   pageCount: number,
   currentPage: number,

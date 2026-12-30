@@ -16,6 +16,23 @@ describe('Table.Pagination', () => {
     classes.TablePagination,
   )
 
+  it.each([
+    {showPages: {regular: false, wide: true}, visible: true},
+    {showPages: {regular: false}, visible: false},
+  ])('resolves $showPages at the wide breakpoint', async ({showPages, visible}) => {
+    const {container} = render(<Pagination aria-label="Pages" totalCount={150} pageSize={10} showPages={showPages} />)
+    const pageNumber = container.querySelector('[data-component="Table.Pagination.Page"]')
+
+    await page.viewport(1399, 728)
+    expect(pageNumber).not.toBeVisible()
+    await page.viewport(1400, 728)
+    if (visible) {
+      expect(pageNumber).toBeVisible()
+    } else {
+      expect(pageNumber).not.toBeVisible()
+    }
+  })
+
   it('should support additional props on the navigation landmark', () => {
     const {container} = render(<Pagination aria-label="Pagination" totalCount={100} data-testid="pagination" />)
     expect(container.querySelector('nav')).toHaveAttribute('data-testid', 'pagination')
