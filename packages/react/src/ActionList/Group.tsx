@@ -7,6 +7,9 @@ import {invariant} from '../utils/invariant'
 import {clsx} from 'clsx'
 import classes from './ActionList.module.css'
 import groupClasses from './Group.module.css'
+import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
+import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import {warning} from '../utils/warning'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
 import {GroupHeadingTrailingAction} from './GroupHeadingTrailingAction'
 import {LeadingVisual} from './Visuals'
@@ -133,8 +136,12 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
 }
 
 export type ActionListGroupHeadingProps = Pick<ActionListGroupProps, 'variant' | 'auxiliaryText'> &
-  Omit<ActionListHeadingProps, 'as'> &
+  Omit<ActionListHeadingProps, 'as' | 'size'> &
   React.HTMLAttributes<HTMLElement> & {
+    /**
+     * @deprecated `size` has no effect on `ActionList.GroupHeading` and will be removed in the next major version.
+     */
+    size?: ActionListHeadingProps['size']
     /**
      * The level of the heading. It is required for lists (enforced at runtime in development), and should not be set for `menu` or `listbox` roles such as `ActionMenu`, where group headings are presentational.
      */
@@ -175,8 +182,14 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
   children,
   className,
   headingWrapElement = 'div',
+  visuallyHidden = false,
+  size,
   ...props
 }) => {
+  const hasSize = size !== undefined
+  useDevOnlyEffect(() => {
+    warning(hasSize, 'ActionList.GroupHeading: `size` has no effect and will be removed in the next major version.')
+  }, [hasSize])
   const {role: listRole} = React.useContext(ListContext)
   const {groupHeadingId} = React.useContext(GroupContext)
   const trailingActionEnabled = useFeatureFlag(GROUP_HEADING_TRAILING_ACTION_FEATURE_FLAG)
@@ -236,7 +249,12 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
           {...props}
         >
           {leadingVisual}
-          <span className={clsx(className, groupClasses.GroupHeading)} id={groupHeadingId}>
+          <span
+            className={clsx(className, groupClasses.GroupHeading, {
+              [visuallyHiddenClasses.InternalVisuallyHidden]: visuallyHidden,
+            })}
+            id={groupHeadingId}
+          >
             {_internalBackwardCompatibleTitle ?? headingChildren}
           </span>
           {auxiliaryText && <div className={classes.Description}>{auxiliaryText}</div>}
@@ -254,7 +272,9 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
         >
           {leadingVisual}
           <Heading
-            className={clsx(className, groupClasses.GroupHeading)}
+            className={clsx(className, groupClasses.GroupHeading, {
+              [visuallyHiddenClasses.InternalVisuallyHidden]: visuallyHidden,
+            })}
             as={as || 'h3'}
             id={groupHeadingId}
             {...props}

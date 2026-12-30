@@ -8,6 +8,7 @@ import {ActionMenu} from '../ActionMenu'
 import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName, withExpectedConsoleError} from '../utils/testing'
 import classes from './Group.module.css'
+import visuallyHiddenClasses from '../_VisuallyHidden.module.css'
 
 describe('ActionList.Group', () => {
   afterEach(() => {
@@ -106,6 +107,61 @@ describe('ActionList.Group', () => {
     expect(wrapper).toHaveAttribute('role', 'presentation')
     expect(wrapper).toHaveAttribute('aria-hidden', 'true')
   })
+  it('visually hides ActionList.GroupHeading without forwarding `visuallyHidden` to the DOM', () => {
+    const {getByRole} = HTMLRender(
+      <ActionList>
+        <ActionList.Group>
+          <ActionList.GroupHeading as="h2" visuallyHidden>
+            Group Heading
+          </ActionList.GroupHeading>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    const heading = getByRole('heading', {level: 2})
+    expect(heading).toHaveClass(visuallyHiddenClasses.InternalVisuallyHidden)
+    expect(heading).not.toHaveAttribute('visuallyHidden')
+  })
+
+  it('visually hides the presentational ActionList.GroupHeading without forwarding `visuallyHidden` to the DOM', () => {
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Group>
+          <ActionList.GroupHeading visuallyHidden>Group Heading</ActionList.GroupHeading>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    const label = page.getByText('Group Heading', {exact: true}).element()
+    const wrapper = label.parentElement
+    expect(label).toHaveClass(visuallyHiddenClasses.InternalVisuallyHidden)
+    expect(wrapper).toHaveAttribute('role', 'presentation')
+    expect(wrapper).not.toHaveAttribute('visuallyHidden')
+  })
+
+  it('warns in development when `size` is passed to ActionList.GroupHeading, and not otherwise', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const renderHeading = (size?: 'large') =>
+      HTMLRender(
+        <ActionList>
+          <ActionList.Group>
+            <ActionList.GroupHeading as="h3" size={size}>
+              Group heading
+            </ActionList.GroupHeading>
+          </ActionList.Group>
+        </ActionList>,
+      )
+
+    renderHeading().unmount()
+    expect(warn).not.toHaveBeenCalled()
+
+    const {getByRole} = renderHeading('large')
+    expect(getByRole('heading', {level: 3})).not.toHaveAttribute('size')
+    expect(warn).toHaveBeenCalledWith(
+      'Warning:',
+      'ActionList.GroupHeading: `size` has no effect and will be removed in the next major version.',
+    )
+    warn.mockRestore()
+  })
+
   it('should label the list with the group heading id', async () => {
     const {container} = HTMLRender(
       <ActionList>
