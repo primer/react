@@ -11,6 +11,62 @@ import buttonClasses from '../../Button/ButtonBase.module.css'
 describe('Banner', () => {
   implementsClassName(props => <Banner title="test" {...props} />, classes.Banner)
 
+  it.each([
+    [false, 320, 'default'],
+    [true, 320, 'default'],
+    [false, 700, 'default'],
+    [true, 700, 'default'],
+    [false, 320, 'stacked'],
+    [true, 320, 'stacked'],
+    [false, 700, 'inline'],
+    [true, 700, 'inline'],
+  ] as const)('wraps long content with parts flag %s, width %i, and %s actions', (enabled, width, actionsLayout) => {
+    const word = 'averylongbranchname'.repeat(12)
+    render(
+      <FeatureFlags flags={{primer_react_banner_parts: enabled}}>
+        <div style={{width}}>
+          <StableBanner
+            title={word}
+            description={<a href="#details">{word}</a>}
+            onDismiss={() => {}}
+            actionsLayout={actionsLayout}
+          />
+        </div>
+      </FeatureFlags>,
+    )
+
+    const banner = page.getByRole('region').element()
+    const title = page.getByRole('heading').element()
+    const description = page.getByRole('link', {name: word}).element()
+    expect(banner.scrollWidth).toBeLessThanOrEqual(banner.clientWidth)
+    expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth)
+    expect(description.getBoundingClientRect().right).toBeLessThanOrEqual(banner.getBoundingClientRect().right)
+  })
+
+  it.each([false, true])('keeps actions inside the stable banner with parts flag %s', enabled => {
+    render(
+      <FeatureFlags flags={{primer_react_banner_parts: enabled}}>
+        <div style={{width: 518}}>
+          <StableBanner
+            title="Protect your branches"
+            description="Users now have to turn on two-factor authentication to change a protected branch."
+            primaryAction={<StableBanner.PrimaryAction>Add branch ruleset</StableBanner.PrimaryAction>}
+            secondaryAction={
+              <StableBanner.SecondaryAction>Add classic branch protection rule</StableBanner.SecondaryAction>
+            }
+          />
+        </div>
+      </FeatureFlags>,
+    )
+
+    const banner = page.getByRole('region', {name: 'Protect your branches'}).element()
+    const primary = page.getByRole('button', {name: 'Add branch ruleset'}).element()
+    const secondary = page.getByRole('button', {name: 'Add classic branch protection rule'}).element()
+    expect(banner.scrollWidth).toBeLessThanOrEqual(banner.clientWidth)
+    expect(primary.getBoundingClientRect().right).toBeLessThanOrEqual(banner.getBoundingClientRect().right)
+    expect(secondary.getBoundingClientRect().right).toBeLessThanOrEqual(banner.getBoundingClientRect().right)
+  })
+
   it.each([false, true])('uses matching stable subcomponents with the parts flag set to %s', async enabled => {
     const rootRef = React.createRef<HTMLElement>()
     const actionRef = React.createRef<HTMLAnchorElement>()

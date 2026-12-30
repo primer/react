@@ -1,6 +1,7 @@
 import preview from '../../.storybook/preview'
 import {CopilotIcon, GitPullRequestIcon} from '@primer/octicons-react'
 import {action} from 'storybook/actions'
+import {expect, fn} from 'storybook/test'
 import React from 'react'
 import {Banner} from '../Banner'
 import {Banner as StableBanner} from '..'
@@ -429,6 +430,33 @@ export const WrappingActions = meta.story(() => {
       />
     </Stack>
   )
+})
+
+export const LongContent = meta.story({
+  args: {onDismiss: fn()},
+  render: ({onDismiss}) => (
+    <Stack gap="spacious">
+      <div style={{maxWidth: 320}}>
+        <Banner
+          title="Deployment failed"
+          description="https://example.com/organization/repository/actions/runs/52343692181/artifacts/deployment_logs_production_2026_12_28_attempt_3.zip"
+          variant="critical"
+        />
+      </div>
+      <div style={{maxWidth: 518}}>
+        <Banner
+          title="Protect your branches"
+          description="Users now have to turn on two-factor authentication to change a protected branch."
+          primaryAction={<Banner.PrimaryAction onClick={onDismiss}>Add branch ruleset</Banner.PrimaryAction>}
+          secondaryAction={<Banner.SecondaryAction>Add classic branch protection rule</Banner.SecondaryAction>}
+        />
+      </div>
+    </Stack>
+  ),
+  play: async ({canvas, userEvent, args}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Add branch ruleset'}))
+    await expect(args.onDismiss).toHaveBeenCalled()
+  },
 })
 
 export const WithPartsFlag = meta.story(() => {

@@ -128,6 +128,8 @@
 
 .BannerContent {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   row-gap: var(--base-size-4);
   grid-column-start: 1;
   margin-block: var(--base-size-8);
@@ -251,7 +253,7 @@
 @container banner (min-width: 500px) {
   .BannerContainer {
     display: grid;
-    grid-template-columns: auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   :where(.Banner):not([data-dismissible])
