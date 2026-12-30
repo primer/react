@@ -208,6 +208,56 @@ describe('TextInput', () => {
     await expect.element(page.getByRole('button', {name: 'Icon label'})).toBeInTheDocument()
   })
 
+  it.each(['pointer', 'keyboard'] as const)(
+    'preserves focus moved by a trailing action using the %s',
+    async interaction => {
+      const results = createRef<HTMLHeadingElement>()
+      const onClick = vi.fn()
+      const {container} = render(
+        <>
+          <TextInput
+            aria-label="Search"
+            trailingAction={
+              <TextInput.Action icon={SearchIcon} aria-label="Go to results" onClick={() => results.current?.focus()} />
+            }
+          />
+          <h2 ref={results} tabIndex={-1}>
+            Results
+          </h2>
+        </>,
+      )
+      container.addEventListener('click', onClick)
+
+      const action = page.getByRole('button', {name: 'Go to results'})
+      if (interaction === 'pointer') {
+        const icon = container.querySelector<SVGElement>('button svg')
+        if (!icon) throw new Error('Could not find the action icon')
+        await userEvent.click(page.elementLocator(icon))
+      } else {
+        act(() => action.element().focus())
+        await userEvent.keyboard('{Enter}')
+      }
+
+      expect(results.current).toHaveFocus()
+      expect(onClick).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('keeps focus on a trailing action that does not move focus', async () => {
+    render(
+      <TextInput
+        aria-label="Password"
+        trailingAction={<TextInput.Action icon={SearchIcon} aria-label="Show password" />}
+      />,
+    )
+    const action = page.getByRole('button', {name: 'Show password'})
+
+    await userEvent.click(action)
+    expect(action.element()).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(action.element()).toHaveFocus()
+  })
+
   it('focuses the text input if you do not click the input element', async () => {
     const {container} = render(
       <>
