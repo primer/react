@@ -267,11 +267,7 @@ export type BannerActionsProps = {
 export function BannerActions({primaryAction, secondaryAction}: BannerActionsProps) {
   return (
     <div className={classes.BannerActions} data-component="Banner.Actions">
-      <div className={classes.BannerActionsContainer} data-primary-action="trailing">
-        {secondaryAction ?? null}
-        {primaryAction ?? null}
-      </div>
-      <div className={classes.BannerActionsContainer} data-primary-action="leading">
+      <div className={classes.BannerActionsContainer}>
         {primaryAction ?? null}
         {secondaryAction ?? null}
       </div>

@@ -71,7 +71,7 @@ Place `Banner.Content` and `Banner.Actions` inside `Banner.Container` to use the
 
 Set `hasActions` on `Banner.Root` when adding actions so the banner uses the correct spacing. The prop defaults to `false`.
 
-Children of `Banner.Actions` render once, in the order you provide. To use the standard responsive action ordering, pass `primaryAction` and `secondaryAction` instead:
+Children of `Banner.Actions` render once, in the order you provide. To use the standard action ordering, pass `primaryAction` and `secondaryAction` instead:
 
 ```tsx
 <Banner.Actions
@@ -84,7 +84,7 @@ Children of `Banner.Actions` render once, in the order you provide. To use the s
 />
 ```
 
-Each responsive group renders with `data-component="Banner.ActionGroup"`. To style the groups, pass `className` to `Banner.Actions` and target `[data-component='Banner.ActionGroup']` inside it. Children render without these groups.
+The configured actions render in a group with `data-component="Banner.ActionGroup"`. To style the group, pass `className` to `Banner.Actions` and target `[data-component='Banner.ActionGroup']` inside it. Children render without this group.
 
 Parts can be wrapped in your own components and keep the order you provide. You can also continue using `Banner.Title`, `Banner.Description`, and the action components with the props-based `<Banner>` API.
 

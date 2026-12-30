@@ -278,7 +278,7 @@ describe('Banner', () => {
         />
       </Banner.Root>,
     )
-    expect(container.querySelectorAll('.campaign-actions [data-component="Banner.ActionGroup"]')).toHaveLength(2)
+    expect(container.querySelectorAll('.campaign-actions [data-component="Banner.ActionGroup"]')).toHaveLength(1)
     rerender(
       <Banner.Root aria-label="Account notice" hasActions>
         <Banner.Actions className="campaign-actions">
@@ -692,7 +692,7 @@ describe('Banner', () => {
       />,
     )
 
-    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(2)
+    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(1)
 
     await userEvent.click(page.getByRole('button', {name: 'test primary action'}))
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -708,7 +708,7 @@ describe('Banner', () => {
       />,
     )
 
-    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(2)
+    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(1)
 
     await userEvent.click(page.getByRole('button', {name: 'test secondary action'}))
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -724,8 +724,27 @@ describe('Banner', () => {
       />,
     )
 
-    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(2)
-    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(2)
+    expect(page.getByRole('button', {name: 'test primary action', includeHidden: true}).elements()).toHaveLength(1)
+    expect(page.getByRole('button', {name: 'test secondary action', includeHidden: true}).elements()).toHaveLength(1)
+  })
+
+  it('renders configured action IDs only once, including nested IDs', async () => {
+    const {container} = render(
+      <Banner
+        title="Billing address"
+        onDismiss={() => {}}
+        primaryAction={
+          <Banner.PrimaryAction id="update-address">
+            <span id="action-label">Update address</span>
+          </Banner.PrimaryAction>
+        }
+        secondaryAction={<Banner.SecondaryAction id="later">Later</Banner.SecondaryAction>}
+      />,
+    )
+    expect(container.querySelectorAll('#update-address')).toHaveLength(1)
+    expect(container.querySelectorAll('#action-label')).toHaveLength(1)
+    expect(container.querySelectorAll('#later')).toHaveLength(1)
+    await expect.element(page.getByRole('button', {name: 'Update address'})).toBeVisible()
   })
 
   it('should call `onDismiss` when the dismiss button is activated', async () => {
@@ -942,7 +961,7 @@ describe('Banner', () => {
           />
         </div>,
       )
-      const group = container.querySelector<HTMLElement>('[data-primary-action="leading"]')!
+      const group = container.querySelector<HTMLElement>('[data-component="Banner.ActionGroup"]')!
       const [first, second] = group.querySelectorAll('button')
       expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth)
       expect(second.getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().top)
@@ -959,10 +978,11 @@ describe('Banner', () => {
           />
         </div>,
       )
-      const group = container.querySelector<HTMLElement>('[data-primary-action="trailing"]')!
-      const [secondary, primary] = group.querySelectorAll('button')
+      const group = container.querySelector<HTMLElement>('[data-component="Banner.ActionGroup"]')!
+      const [primary, secondary] = group.querySelectorAll('button')
       expect(getComputedStyle(group).display).toBe('flex')
       expect(primary.getBoundingClientRect().top).toBeCloseTo(secondary.getBoundingClientRect().top, 0)
+      expect(primary.getBoundingClientRect().left).toBeLessThan(secondary.getBoundingClientRect().left)
     })
   })
 })
