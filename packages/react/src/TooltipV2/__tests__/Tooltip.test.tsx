@@ -335,6 +335,25 @@ describe('Tooltip with empty text', () => {
     }
   })
 
+  it('cancels a pending hover on Escape while the text is empty', () => {
+    vi.useFakeTimers()
+    try {
+      const {container, rerender, getByRole} = HTMLRender(<TooltipComponent text="" />)
+      const tooltip = getTooltipElement(container)
+
+      fireEvent.mouseOver(getByRole('button'))
+      fireEvent.keyDown(document, {key: 'Escape'})
+      rerender(<TooltipComponent text="Back again" />)
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
+
+      expect(tooltip.matches(':popover-open')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each(['', ' \t'])('does not open from a pending hover when the text is still empty: %j', text => {
     vi.useFakeTimers()
     try {

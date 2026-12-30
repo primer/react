@@ -57,6 +57,14 @@ export const useOnEscapePress = (
   onEscape: (e: KeyboardEvent) => void,
   callbackDependencies: React.DependencyList = [onEscape],
 ): void => {
+  useOnEscapePressWhen(true, onEscape, callbackDependencies)
+}
+
+export const useOnEscapePressWhen = (
+  enabled: boolean,
+  onEscape: (e: KeyboardEvent) => void,
+  callbackDependencies: React.DependencyList = [onEscape],
+): void => {
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   const escapeCallback = useCallback(onEscape, callbackDependencies)
 
@@ -72,6 +80,7 @@ export const useOnEscapePress = (
     return id
   })
   useEffect(() => {
+    if (!enabled) return
     if (Object.keys(registry).length === 0) {
       document.addEventListener('keydown', handleEscape)
     }
@@ -83,5 +92,5 @@ export const useOnEscapePress = (
         document.removeEventListener('keydown', handleEscape)
       }
     }
-  }, [id, handler])
+  }, [enabled, id, handler])
 }

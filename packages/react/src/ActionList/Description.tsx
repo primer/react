@@ -4,6 +4,7 @@ import {ItemContext} from './shared'
 import classes from './ActionList.module.css'
 import {clsx} from 'clsx'
 import type {FCWithSlotMarker} from '../utils/types/Slots'
+import {useResizeObserver} from '../hooks/useResizeObserver'
 
 export type ActionListDescriptionProps = {
   /**
@@ -45,8 +46,7 @@ export const Description: FCWithSlotMarker<React.PropsWithChildren<ActionListDes
 
   // Extract text content from rendered DOM for tooltip
   React.useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
-    if (truncate && containerRef.current) {
+    if (truncate && variant === 'inline' && containerRef.current) {
       const el = containerRef.current
       const textContent = el.textContent || ''
       // eslint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change
@@ -60,8 +60,22 @@ export const Description: FCWithSlotMarker<React.PropsWithChildren<ActionListDes
             : undefined,
         )
       }
+    } else {
+      setTruncatedText?.(undefined)
     }
-  }, [truncate, props.children, setTruncatedText])
+  }, [truncate, variant, props.children, setTruncatedText])
+
+  useResizeObserver(
+    () => {
+      const el = containerRef.current
+      if (el && setTruncatedText) {
+        setTruncatedText(el.scrollWidth > el.clientWidth ? el.textContent || '' : undefined)
+      }
+    },
+    containerRef,
+    [],
+    Boolean(truncate && variant === 'inline' && setTruncatedText),
+  )
 
   const effectiveTitle = typeof props.children === 'string' ? props.children : computedTitle
 
