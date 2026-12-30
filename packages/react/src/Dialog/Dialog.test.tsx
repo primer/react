@@ -1,7 +1,7 @@
 import React from 'react'
 import {render, fireEvent} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
-import {page, userEvent} from 'vitest/browser'
+import {cdp, page, userEvent} from 'vitest/browser'
 import {Dialog} from './Dialog'
 import {Button} from '../Button'
 import {implementsClassName} from '../utils/testing'
@@ -13,6 +13,19 @@ describe('Dialog', () => {
     render(<Dialog onClose={() => {}}>Pay attention to me</Dialog>)
 
     await expect.element(page.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('shows an outline in forced colors', async () => {
+    const session = cdp()
+    try {
+      await session.send('Emulation.setEmulatedMedia', {features: [{name: 'forced-colors', value: 'active'}]})
+      render(<Dialog onClose={() => {}}>Details</Dialog>)
+
+      const dialog = page.getByRole('dialog').element()
+      expect(getComputedStyle(dialog).outlineStyle).toBe('solid')
+    } finally {
+      await session.send('Emulation.setEmulatedMedia', {features: []})
+    }
   })
 
   it('renders with role "alertdialog" when passed', async () => {

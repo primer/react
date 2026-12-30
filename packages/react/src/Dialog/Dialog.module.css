@@ -144,6 +144,10 @@
   box-shadow: var(--shadow-floating-small);
   opacity: 1;
 
+  @media (forced-colors: active) {
+    outline: 1px solid transparent;
+  }
+
   &:where([data-width='small']) {
     width: 296px;
   }
