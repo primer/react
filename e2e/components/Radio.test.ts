@@ -22,6 +22,23 @@ const stories = [
 ] as const
 
 test.describe('Radio', () => {
+  test('preserves native radio rendering in forced colors', async ({page}) => {
+    await page.emulateMedia({forcedColors: 'active', colorScheme: 'light'})
+    const radio = page.getByRole('radio')
+
+    await visit(page, {id: 'components-radio--playground'})
+    await expect(radio).not.toBeChecked()
+    await expect(radio).toHaveCSS('appearance', 'auto')
+    const unchecked = await radio.screenshot({animations: 'disabled'})
+
+    await visit(page, {id: 'components-radio--playground', args: {checked: true}})
+    await expect(radio).toBeChecked()
+    await expect(radio).toHaveCSS('appearance', 'auto')
+    const checked = await radio.screenshot({animations: 'disabled'})
+
+    expect(checked).not.toEqual(unchecked)
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
