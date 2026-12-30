@@ -1,7 +1,6 @@
 import {clsx} from 'clsx'
 import React from 'react'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
-import {isResponsiveValue} from '../hooks/useResponsiveValue'
 import classes from './Avatar.module.css'
 
 export const DEFAULT_AVATAR_SIZE = 20
@@ -35,13 +34,14 @@ const Avatar = React.forwardRef<HTMLImageElement, AvatarProps>(function Avatar(
   {alt = '', size = DEFAULT_AVATAR_SIZE, square = false, className, style, ...rest},
   ref,
 ) {
-  const isResponsive = isResponsiveValue(size)
+  const isResponsive = typeof size === 'object'
   const cssSizeVars = {} as Record<string, string>
 
   if (isResponsive) {
-    for (const [key, value] of Object.entries(size)) {
-      cssSizeVars[`--avatarSize-${key}`] = `${value}px`
-    }
+    const regular = size.regular ?? size.narrow ?? size.wide ?? DEFAULT_AVATAR_SIZE
+    cssSizeVars['--avatarSize-narrow'] = `${size.narrow ?? regular}px`
+    cssSizeVars['--avatarSize-regular'] = `${regular}px`
+    cssSizeVars['--avatarSize-wide'] = `${size.wide ?? regular}px`
   } else {
     cssSizeVars['--avatarSize-regular'] = `${size}px`
   }
