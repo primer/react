@@ -58,6 +58,22 @@ export function useAnchoredPosition(
   const [position, setPosition] = React.useState<AnchorPosition | undefined>(undefined)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [_, setPrevHeight] = React.useState<number | undefined>(undefined)
+  const pinnedHeight = React.useRef<{element: HTMLElement; value: string; priority: string; applied: string} | null>(
+    null,
+  )
+  const heightFrame = React.useRef<number | null>(null)
+
+  const clearPinnedHeight = () => {
+    if (heightFrame.current !== null) {
+      cancelAnimationFrame(heightFrame.current)
+      heightFrame.current = null
+    }
+    const pinned = pinnedHeight.current
+    if (pinned && pinned.element.style.minHeight === pinned.applied) {
+      pinned.element.style.setProperty('min-height', pinned.value, pinned.priority)
+    }
+    pinnedHeight.current = null
+  }
 
   const topPositionChanged = (prevPosition: AnchorPosition | undefined, newPosition: AnchorPosition) => {
     return (
@@ -73,8 +89,23 @@ export function useAnchoredPosition(
     setPrevHeight(prevHeight => {
       // if the element is trying to shrink in height, restore to old height to prevent it from jumping
       if (prevHeight && prevHeight > (floatingElementRef.current?.clientHeight ?? 0)) {
-        requestAnimationFrame(() => {
-          ;(floatingElementRef.current as HTMLElement).style.height = `${prevHeight}px`
+        const element = floatingElementRef.current
+        if (!(element instanceof HTMLElement)) return prevHeight
+        if (heightFrame.current !== null) cancelAnimationFrame(heightFrame.current)
+        heightFrame.current = requestAnimationFrame(() => {
+          heightFrame.current = null
+          if (floatingElementRef.current !== element) return
+          if (!pinnedHeight.current) {
+            pinnedHeight.current = {
+              element,
+              value: element.style.getPropertyValue('min-height'),
+              priority: element.style.getPropertyPriority('min-height'),
+              applied: '',
+            }
+          }
+          const value = `${prevHeight}px`
+          element.style.minHeight = value
+          pinnedHeight.current.applied = value
         })
         heightUpdated = true
       }
@@ -98,6 +129,13 @@ export function useAnchoredPosition(
             }
           }
 
+          if (!settings?.pinPosition || !['outside-top', 'inside-top'].includes(newPosition.anchorSide)) {
+            if (pinnedHeight.current || heightFrame.current !== null) {
+              if (heightFrame.current !== null) cancelAnimationFrame(heightFrame.current)
+              heightFrame.current = requestAnimationFrame(clearPinnedHeight)
+            }
+          }
+
           if (prev && prev.anchorSide === newPosition.anchorSide) {
             // if the position hasn't changed, don't update
             savedOnPositionChange.current?.(newPosition)
@@ -112,8 +150,12 @@ export function useAnchoredPosition(
       setPrevHeight(floatingElementRef.current?.clientHeight)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
-    [floatingElementRef, anchorElementRef, enabled, ...dependencies],
+    [floatingElementRef, anchorElementRef, enabled, settings?.pinPosition, ...dependencies],
   )
+
+  useLayoutEffect(() => {
+    return clearPinnedHeight
+  }, [enabled, settings?.pinPosition, floatingElementRef])
 
   useLayoutEffect(() => {
     savedOnPositionChange.current = settings?.onPositionChange
