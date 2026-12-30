@@ -16,7 +16,6 @@ import type {PlaygroundArgs} from './AnchoredOverlay.stories'
 import {LocationIcon, RepoIcon} from '@primer/octicons-react'
 import {Stack} from '../Stack/Stack'
 import classes from './AnchoredOverlay.features.stories.module.css'
-import {FeatureFlags} from '../FeatureFlags'
 import {expect, screen} from 'storybook/test'
 
 const meta = preview.type<{args: PlaygroundArgs}>().meta({
@@ -28,7 +27,7 @@ export const OpeningMotionAtViewportEdge = meta.story({
   render: () => {
     const [open, setOpen] = useState(false)
     return (
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
+      <>
         <p>Open the overlay near the bottom edge. It should slide down into its flipped position above the anchor.</p>
         <AnchoredOverlay
           open={open}
@@ -49,7 +48,7 @@ export const OpeningMotionAtViewportEdge = meta.story({
             <Button onClick={() => setOpen(false)}>Close overlay</Button>
           </div>
         </AnchoredOverlay>
-      </FeatureFlags>
+      </>
     )
   },
   play: async ({canvas, userEvent}) => {

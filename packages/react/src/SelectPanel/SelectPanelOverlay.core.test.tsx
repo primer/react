@@ -2,7 +2,6 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
-import {FeatureFlags} from '../FeatureFlags'
 import {implementsClassName} from '../utils/testing'
 import {SelectPanel} from './SelectPanel'
 
@@ -82,14 +81,12 @@ describe('ordinary SelectPanel overlay', () => {
   it.each([undefined, 'custom-panel'])('links the trigger to the native popover with id %s', async id => {
     await page.viewport(1200, 800)
     render(
-      <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
-        <SelectPanel.Root>
-          <SelectPanel.Trigger>Open popover</SelectPanel.Trigger>
-          <SelectPanel.Overlay renderAs="popover" overlayProps={{id, 'aria-label': 'Popover options'}}>
-            <SelectPanel.CloseButton />
-          </SelectPanel.Overlay>
-        </SelectPanel.Root>
-      </FeatureFlags>,
+      <SelectPanel.Root>
+        <SelectPanel.Trigger>Open popover</SelectPanel.Trigger>
+        <SelectPanel.Overlay renderAs="popover" overlayProps={{id, 'aria-label': 'Popover options'}}>
+          <SelectPanel.CloseButton />
+        </SelectPanel.Overlay>
+      </SelectPanel.Root>,
     )
     const trigger = page.getByRole('button', {name: 'Open popover', exact: true})
     await userEvent.click(trigger)

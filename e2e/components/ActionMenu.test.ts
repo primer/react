@@ -65,55 +65,45 @@ const stories: Array<{
   },
 ] as const
 
-const featureFlagVariants = [
-  {flagEnabled: false, suffix: ''},
-  {flagEnabled: true, suffix: '.css-anchor-positioning'},
-] as const
-
 test.describe('ActionMenu', () => {
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
         test.describe(theme, () => {
-          for (const {flagEnabled, suffix} of featureFlagVariants) {
-            test(`default @vrt${suffix}`, async ({page}) => {
-              await visit(page, {
-                id: story.id,
-                globals: {
-                  colorScheme: theme,
-                  featureFlags: {
-                    primer_react_css_anchor_positioning: flagEnabled,
-                  },
-                },
-              })
+          test('default @vrt', async ({page}) => {
+            await visit(page, {
+              id: story.id,
+              globals: {
+                colorScheme: theme,
+              },
+            })
 
-              const buttonNames = story.buttonNames ?? [story.buttonName ?? 'Open menu']
+            const buttonNames = story.buttonNames ?? [story.buttonName ?? 'Open menu']
 
-              // Default state
-              // Open state
+            // Default state
+            // Open state
 
-              if (!story.skipOpen) {
-                for (const buttonName of buttonNames) {
-                  await page.locator('button', {hasText: buttonName}).waitFor()
-                  const button = page.getByRole('button', {name: buttonName})
-                  if (story.title === 'Default') {
-                    // Reopen with a real pointer after the story's play function.
-                    await expect(button).toHaveAttribute('aria-expanded', 'true')
-                    await button.click()
-                    await button.click()
-                  } else if ((await button.getAttribute('aria-expanded')) !== 'true') {
-                    await button.click()
-                  }
+            if (!story.skipOpen) {
+              for (const buttonName of buttonNames) {
+                await page.locator('button', {hasText: buttonName}).waitFor()
+                const button = page.getByRole('button', {name: buttonName})
+                if (story.title === 'Default') {
+                  // Reopen with a real pointer after the story's play function.
+                  await expect(button).toHaveAttribute('aria-expanded', 'true')
+                  await button.click()
+                  await button.click()
+                } else if ((await button.getAttribute('aria-expanded')) !== 'true') {
+                  await button.click()
                 }
               }
-              if (story.title === 'Dev: Within Dialog') {
-                await page
-                  .locator('[data-component="ActionMenu.Button"] [data-component="text"]')
-                  .evaluate(element => element.setAttribute('style', 'visibility: hidden !important'))
-              }
-              await expect(page).toHaveScreenshot(`ActionMenu.${story.title}.${theme}${suffix}.png`)
-            })
-          }
+            }
+            if (story.title === 'Dev: Within Dialog') {
+              await page
+                .locator('[data-component="ActionMenu.Button"] [data-component="text"]')
+                .evaluate(element => element.setAttribute('style', 'visibility: hidden !important'))
+            }
+            await expect(page).toHaveScreenshot(`ActionMenu.${story.title}.${theme}.png`)
+          })
         })
       }
     })

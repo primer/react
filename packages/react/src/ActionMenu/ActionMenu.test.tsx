@@ -1,5 +1,5 @@
 import {page, userEvent} from 'vitest/browser'
-import {describe, expect, it, vi, beforeEach} from 'vitest'
+import {afterEach, describe, expect, it, vi, beforeEach} from 'vitest'
 import {render as HTMLRender, waitFor, act, within} from '@testing-library/react'
 import rtlUserEvent from '@testing-library/user-event'
 import type React from 'react'
@@ -20,7 +20,7 @@ import type {AnchorPosition} from '@primer/behaviors'
 import type {JSX} from 'react'
 import {implementsClassName} from '../utils/testing'
 import {createRenderCounter} from '../utils/testing/profiler'
-import {FeatureFlags} from '../FeatureFlags'
+import {registerPortalRoot} from '../Portal'
 
 // Mock getAnchoredPosition for feature flag tests
 vi.mock('@primer/behaviors', async () => {
@@ -43,12 +43,18 @@ vi.mock('@primer/behaviors', async () => {
   }
 })
 
-function Example({preventFocusOnClose}: {preventFocusOnClose?: boolean} = {}): JSX.Element {
+function Example({
+  preventFocusOnClose,
+  portalContainerName,
+}: {
+  preventFocusOnClose?: boolean
+  portalContainerName?: string
+} = {}): JSX.Element {
   return (
     <BaseStyles>
       <ActionMenu>
         <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
-        <ActionMenu.Overlay preventFocusOnClose={preventFocusOnClose}>
+        <ActionMenu.Overlay preventFocusOnClose={preventFocusOnClose} portalContainerName={portalContainerName}>
           <ActionList>
             <ActionList.Item>New file</ActionList.Item>
             <ActionList.Divider />
@@ -130,29 +136,27 @@ function ExampleWithReplaceableAnchor(): JSX.Element {
   const [anchorKey, setAnchorKey] = useState(0)
 
   return (
-    <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
-      <BaseStyles>
-        <Button key={anchorKey} ref={anchorRef} onClick={() => setOpen(o => !o)}>
-          Open menu
-        </Button>
-        <ActionMenu anchorRef={anchorRef} open={open} onOpenChange={setOpen}>
-          <ActionMenu.Overlay>
-            <ActionList>
-              <ActionList.Item
-                onSelect={event => {
-                  // Prevent the menu from closing so the overlay stays mounted
-                  event.preventDefault()
-                  setAnchorKey(k => k + 1)
-                }}
-              >
-                Switch anchor
-              </ActionList.Item>
-              <ActionList.Item>Item one</ActionList.Item>
-            </ActionList>
-          </ActionMenu.Overlay>
-        </ActionMenu>
-      </BaseStyles>
-    </FeatureFlags>
+    <BaseStyles>
+      <Button key={anchorKey} ref={anchorRef} onClick={() => setOpen(o => !o)}>
+        Open menu
+      </Button>
+      <ActionMenu anchorRef={anchorRef} open={open} onOpenChange={setOpen}>
+        <ActionMenu.Overlay>
+          <ActionList>
+            <ActionList.Item
+              onSelect={event => {
+                // Prevent the menu from closing so the overlay stays mounted
+                event.preventDefault()
+                setAnchorKey(k => k + 1)
+              }}
+            >
+              Switch anchor
+            </ActionList.Item>
+            <ActionList.Item>Item one</ActionList.Item>
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
+    </BaseStyles>
   )
 }
 
@@ -208,6 +212,82 @@ function ExampleWithSubmenus(): JSX.Element {
 
 describe('ActionMenu', () => {
   implementsClassName(ActionMenu.Button)
+
+  it.each([undefined, false, true])(
+    'forwards the positioning opt-out and preserves keyboard behavior (disable=%s)',
+    async disable => {
+      const component = HTMLRender(
+        <BaseStyles>
+          <ActionMenu>
+            <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
+            <ActionMenu.Overlay cssAnchorPositioningSettings={disable === undefined ? undefined : {disable}}>
+              <ActionList>
+                <ActionList.Item>New file</ActionList.Item>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+        </BaseStyles>,
+      )
+      const anchor = page.getByRole('button', {name: 'Toggle Menu'})
+      act(() => anchor.element().focus())
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(page.getByRole('menuitem', {name: 'New file'})).toHaveFocus()
+      const overlay = component.baseElement.querySelector('[data-component="ActionMenu.Overlay"]')
+      expect(overlay).toHaveAttribute('data-anchor-position', String(!disable))
+      expect(overlay).not.toHaveAttribute('cssAnchorPositioningSettings')
+
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument()
+      await expect.element(anchor).toHaveFocus()
+    },
+  )
+
+  it.each([
+    {fallbackStrategy: 'default', expected: ''},
+    {fallbackStrategy: 'none', expected: 'none'},
+    {fallbackStrategy: 'opposite-side', expected: 'flip-block'},
+  ] as const)('forwards the $fallbackStrategy CSS fallback strategy', async ({fallbackStrategy, expected}) => {
+    const component = HTMLRender(
+      <BaseStyles>
+        <ActionMenu open>
+          <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
+          <ActionMenu.Overlay cssAnchorPositioningSettings={{fallbackStrategy}}>
+            <ActionList>
+              <ActionList.Item>New file</ActionList.Item>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      </BaseStyles>,
+    )
+    await expect.element(page.getByRole('menu')).toBeVisible()
+    const overlay = component.baseElement.querySelector<HTMLElement>('[data-component="ActionMenu.Overlay"]')
+    expect(overlay).toHaveAttribute('data-anchor-position', 'true')
+    expect(overlay?.style.getPropertyValue('position-try-fallbacks')).toBe(expected)
+  })
+
+  it.each([undefined, 'start', 'center', 'end'] as const)(
+    'uses native positioning only when alignment is omitted (align=%s)',
+    async align => {
+      const component = HTMLRender(
+        <BaseStyles>
+          <ActionMenu open>
+            <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
+            <ActionMenu.Overlay align={align}>
+              <ActionList>
+                <ActionList.Item>New file</ActionList.Item>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+        </BaseStyles>,
+      )
+
+      await expect.element(page.getByRole('menu')).toBeVisible()
+      expect(component.baseElement.querySelector('[data-component="ActionMenu.Overlay"]')).toHaveAttribute(
+        'data-anchor-position',
+        String(align === undefined),
+      )
+    },
+  )
 
   it('renders data-component attributes for ActionMenu parts', async () => {
     const component = HTMLRender(<Example />)
@@ -314,9 +394,16 @@ describe('ActionMenu', () => {
       {gesture: 'Escape', preventFocusOnClose: true},
       {gesture: 'outside-click', preventFocusOnClose: true},
     ])('handles $gesture with preventFocusOnClose=$preventFocusOnClose', async ({gesture, preventFocusOnClose}) => {
+      const portalName = 'actionMenuPreventFocusTest'
+      const portalRoot = document.createElement('div')
+      document.body.appendChild(portalRoot)
+      registerPortalRoot(portalRoot, portalName)
       HTMLRender(
         <>
-          <Example preventFocusOnClose={preventFocusOnClose} />
+          <Example
+            preventFocusOnClose={preventFocusOnClose}
+            portalContainerName={gesture === 'outside-click' ? portalName : undefined}
+          />
           <Button>Outside</Button>
         </>,
       )
@@ -348,6 +435,7 @@ describe('ActionMenu', () => {
       if (gesture === 'outside-click') {
         await expect.element(page.getByRole('button', {name: 'Outside', exact: true})).toHaveFocus()
       }
+      portalRoot.remove()
     })
 
     it.each([undefined, false, true])(
@@ -732,11 +820,9 @@ describe('ActionMenu', () => {
     it('labels an initially open controlled menu before item focus', async () => {
       const onFocus = vi.fn(() => within(document.body).queryByRole('menu', {name: 'More actions'}) !== null)
       const component = HTMLRender(
-        <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
-          <BaseStyles>
-            <IconButtonActionMenu open onOpenChange={vi.fn()} onFocus={onFocus} />
-          </BaseStyles>
-        </FeatureFlags>,
+        <BaseStyles>
+          <IconButtonActionMenu open onOpenChange={vi.fn()} onFocus={onFocus} />
+        </BaseStyles>,
       )
 
       await expect.element(page.getByRole('menuitem', {name: 'Copy link', exact: true})).toHaveFocus()
@@ -749,11 +835,9 @@ describe('ActionMenu', () => {
     it('uses the tooltip id to name the menu before first item focus', async () => {
       const onFocus = vi.fn(() => within(document.body).queryByRole('menu', {name: 'More actions'}) !== null)
       const component = HTMLRender(
-        <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
-          <BaseStyles>
-            <IconButtonActionMenu onFocus={onFocus} />
-          </BaseStyles>
-        </FeatureFlags>,
+        <BaseStyles>
+          <IconButtonActionMenu onFocus={onFocus} />
+        </BaseStyles>,
       )
       const toggleButton = component.getByRole('button', {name: 'More actions'})
 
@@ -936,89 +1020,29 @@ describe('ActionMenu', () => {
       await expect.element(baseAnchor).not.toHaveAttribute('aria-expanded', 'true')
     })
 
-    it('supports className prop on ActionMenu.Anchor with css anchor positioning flag', async () => {
-      HTMLRender(
-        <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
-          <BaseStyles>
-            <ActionMenu>
-              <ActionMenu.Anchor className="test-class">
-                <Button>Toggle Menu</Button>
-              </ActionMenu.Anchor>
-              <ActionMenu.Overlay>
-                <ActionList>
-                  <ActionList.Item>New file</ActionList.Item>
-                  <ActionList.Divider />
-                  <ActionList.Item>Copy link</ActionList.Item>
-                  <ActionList.Item>Edit file</ActionList.Item>
-                  <ActionList.Item variant="danger" onSelect={event => event.preventDefault()}>
-                    Delete file
-                  </ActionList.Item>
-                  <ActionList.LinkItem href="//github.com" title="anchor" aria-keyshortcuts="s">
-                    GitHub
-                  </ActionList.LinkItem>
-                </ActionList>
-              </ActionMenu.Overlay>
-            </ActionMenu>
-          </BaseStyles>
-        </FeatureFlags>,
-      )
-      const anchor = page.getByRole('button', {name: 'Toggle Menu', exact: true})
-      await expect.element(anchor).toHaveClass('test-class')
-    })
-
-    it('supports className prop on ActionMenu.Button with css anchor positioning flag', async () => {
-      HTMLRender(
-        <FeatureFlags flags={{primer_react_css_anchor_positioning: true}}>
-          <BaseStyles>
-            <ActionMenu>
-              <ActionMenu.Button className="test-class">Toggle Menu</ActionMenu.Button>
-              <ActionMenu.Overlay>
-                <ActionList>
-                  <ActionList.Item>New file</ActionList.Item>
-                  <ActionList.Divider />
-                  <ActionList.Item>Copy link</ActionList.Item>
-                  <ActionList.Item>Edit file</ActionList.Item>
-                  <ActionList.Item variant="danger" onSelect={event => event.preventDefault()}>
-                    Delete file
-                  </ActionList.Item>
-                  <ActionList.LinkItem href="//github.com" title="anchor" aria-keyshortcuts="s">
-                    GitHub
-                  </ActionList.LinkItem>
-                </ActionList>
-              </ActionMenu.Overlay>
-            </ActionMenu>
-          </BaseStyles>
-        </FeatureFlags>,
-      )
-      const button = page.getByRole('button', {name: 'Toggle Menu', exact: true})
-      await expect.element(button).toHaveClass('test-class')
-    })
-
     it('supports className prop on ActionMenu.Anchor', async () => {
       HTMLRender(
-        <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
-          <BaseStyles>
-            <ActionMenu>
-              <ActionMenu.Anchor className="test-class">
-                <Button>Toggle Menu</Button>
-              </ActionMenu.Anchor>
-              <ActionMenu.Overlay>
-                <ActionList>
-                  <ActionList.Item>New file</ActionList.Item>
-                  <ActionList.Divider />
-                  <ActionList.Item>Copy link</ActionList.Item>
-                  <ActionList.Item>Edit file</ActionList.Item>
-                  <ActionList.Item variant="danger" onSelect={event => event.preventDefault()}>
-                    Delete file
-                  </ActionList.Item>
-                  <ActionList.LinkItem href="//github.com" title="anchor" aria-keyshortcuts="s">
-                    GitHub
-                  </ActionList.LinkItem>
-                </ActionList>
-              </ActionMenu.Overlay>
-            </ActionMenu>
-          </BaseStyles>
-        </FeatureFlags>,
+        <BaseStyles>
+          <ActionMenu>
+            <ActionMenu.Anchor className="test-class">
+              <Button>Toggle Menu</Button>
+            </ActionMenu.Anchor>
+            <ActionMenu.Overlay>
+              <ActionList>
+                <ActionList.Item>New file</ActionList.Item>
+                <ActionList.Divider />
+                <ActionList.Item>Copy link</ActionList.Item>
+                <ActionList.Item>Edit file</ActionList.Item>
+                <ActionList.Item variant="danger" onSelect={event => event.preventDefault()}>
+                  Delete file
+                </ActionList.Item>
+                <ActionList.LinkItem href="//github.com" title="anchor" aria-keyshortcuts="s">
+                  GitHub
+                </ActionList.LinkItem>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+        </BaseStyles>,
       )
       const anchor = page.getByRole('button', {name: 'Toggle Menu', exact: true})
       await expect.element(anchor).toHaveClass('test-class')
@@ -1026,27 +1050,25 @@ describe('ActionMenu', () => {
 
     it('supports className prop on ActionMenu.Button', async () => {
       HTMLRender(
-        <FeatureFlags flags={{primer_react_css_anchor_positioning: false}}>
-          <BaseStyles>
-            <ActionMenu>
-              <ActionMenu.Button className="test-class">Toggle Menu</ActionMenu.Button>
-              <ActionMenu.Overlay>
-                <ActionList>
-                  <ActionList.Item>New file</ActionList.Item>
-                  <ActionList.Divider />
-                  <ActionList.Item>Copy link</ActionList.Item>
-                  <ActionList.Item>Edit file</ActionList.Item>
-                  <ActionList.Item variant="danger" onSelect={event => event.preventDefault()}>
-                    Delete file
-                  </ActionList.Item>
-                  <ActionList.LinkItem href="//github.com" title="anchor" aria-keyshortcuts="s">
-                    Github
-                  </ActionList.LinkItem>
-                </ActionList>
-              </ActionMenu.Overlay>
-            </ActionMenu>
-          </BaseStyles>
-        </FeatureFlags>,
+        <BaseStyles>
+          <ActionMenu>
+            <ActionMenu.Button className="test-class">Toggle Menu</ActionMenu.Button>
+            <ActionMenu.Overlay>
+              <ActionList>
+                <ActionList.Item>New file</ActionList.Item>
+                <ActionList.Divider />
+                <ActionList.Item>Copy link</ActionList.Item>
+                <ActionList.Item>Edit file</ActionList.Item>
+                <ActionList.Item variant="danger" onSelect={event => event.preventDefault()}>
+                  Delete file
+                </ActionList.Item>
+                <ActionList.LinkItem href="//github.com" title="anchor" aria-keyshortcuts="s">
+                  GitHub
+                </ActionList.LinkItem>
+              </ActionList>
+            </ActionMenu.Overlay>
+          </ActionMenu>
+        </BaseStyles>,
       )
       const button = page.getByRole('button', {name: 'Toggle Menu', exact: true})
       await expect.element(button).toHaveClass('test-class')
@@ -1242,10 +1264,19 @@ describe('ActionMenu', () => {
 
   describe('displayInViewport behavior', () => {
     const mockGetAnchoredPosition = vi.mocked(getAnchoredPosition)
+    const portalName = 'actionMenuDisplayInViewportTest'
+    let portalRoot: HTMLDivElement
 
     beforeEach(() => {
       // Reset mock before each test
       mockGetAnchoredPosition.mockClear()
+      portalRoot = document.createElement('div')
+      document.body.appendChild(portalRoot)
+      registerPortalRoot(portalRoot, portalName)
+    })
+
+    afterEach(() => {
+      portalRoot.remove()
     })
 
     it('should enable displayInViewport when ActionMenu is inside a dialog', async () => {
@@ -1255,7 +1286,7 @@ describe('ActionMenu', () => {
         <Dialog onClose={() => {}}>
           <ActionMenu>
             <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
-            <ActionMenu.Overlay>
+            <ActionMenu.Overlay portalContainerName={portalName}>
               <ActionList>
                 <ActionList.Item>New file</ActionList.Item>
               </ActionList>
@@ -1285,7 +1316,7 @@ describe('ActionMenu', () => {
       HTMLRender(
         <ActionMenu>
           <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
-          <ActionMenu.Overlay>
+          <ActionMenu.Overlay portalContainerName={portalName}>
             <ActionList>
               <ActionList.Item>New file</ActionList.Item>
             </ActionList>
@@ -1315,7 +1346,7 @@ describe('ActionMenu', () => {
         <Dialog onClose={() => {}}>
           <ActionMenu>
             <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
-            <ActionMenu.Overlay displayInViewport={false}>
+            <ActionMenu.Overlay displayInViewport={false} portalContainerName={portalName}>
               <ActionList>
                 <ActionList.Item>New file</ActionList.Item>
               </ActionList>
@@ -1345,7 +1376,7 @@ describe('ActionMenu', () => {
       HTMLRender(
         <ActionMenu>
           <ActionMenu.Button>Toggle Menu</ActionMenu.Button>
-          <ActionMenu.Overlay displayInViewport={true}>
+          <ActionMenu.Overlay displayInViewport={true} portalContainerName={portalName}>
             <ActionList>
               <ActionList.Item>New file</ActionList.Item>
             </ActionList>

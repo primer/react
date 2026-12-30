@@ -14,7 +14,6 @@ import {IconButton, type IconButtonProps} from '../Button'
 import {XIcon} from '@primer/octicons-react'
 import classes from './AnchoredOverlay.module.css'
 import {clsx} from 'clsx'
-import {useFeatureFlag} from '../FeatureFlags'
 import {widthMap} from '../Overlay/constants'
 import {reactMajorVersion} from '../utils/environment'
 import {animateOverlay} from '../internal/animateOverlay'
@@ -113,6 +112,7 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
   variant?: ResponsiveValue<'anchored', 'anchored' | 'fullscreen'>
   /**
    * Called with the overlay's new position whenever it changes.
+   * Uses JavaScript positioning when provided.
    */
   onPositionChange?: ({position}: {position: AnchorPosition}) => void
   /**
@@ -128,14 +128,16 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
    */
   closeButtonProps?: Partial<IconButtonProps>
   /**
-   * When `"popover"`, uses the Popover API only if the CSS anchor positioning feature flag is enabled
-   * and the browser supports native CSS anchor positioning. Has no effect otherwise.
+   * When `"popover"`, uses the Popover API only when native CSS anchor positioning is active.
+   * Has no effect when JavaScript positioning is used.
    *
    * @default 'portal'
    */
   renderAs?: 'portal' | 'popover'
   /**
    * Settings for CSS anchor positioning behavior when CSS anchor positioning is active.
+   * Explicit `align`, `anchorOffset`, `alignmentOffset`, or `onPositionChange` props use JavaScript
+   * positioning instead to preserve their behavior, as do `inside-*` sides.
    *
    * `fallbackStrategy` controls CSS fallback behavior:
    *
@@ -144,7 +146,7 @@ interface AnchoredOverlayBaseProps extends Pick<OverlayProps, 'height' | 'width'
    * - `"opposite-side"`: only allow fallback to the opposite side.
    *
    * `disable`: When `true`, opts this overlay out of native CSS anchor positioning (and the Popover API)
-   * even if `primer_react_css_anchor_positioning` is enabled and the browser supports it.
+   * even when the browser supports native CSS anchor positioning.
    */
   cssAnchorPositioningSettings?: {fallbackStrategy?: 'default' | 'none' | 'opposite-side'; disable?: boolean}
 }
@@ -178,7 +180,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   focusTrapSettings,
   focusZoneSettings,
   side = overlayProps?.['anchorSide'] || 'outside-bottom',
-  align = 'start',
+  align,
   alignmentOffset,
   anchorOffset,
   displayInViewport,
@@ -192,7 +194,6 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   renderAs = 'portal',
   cssAnchorPositioningSettings,
 }) => {
-  const cssAnchorPositioningFlag = useFeatureFlag('primer_react_css_anchor_positioning')
   // Lazy initial state so feature detection runs once per mount on the client.
   // Guarded for SSR where `document` is undefined.
   const [supportsNativeCSSAnchorPositioning] = useState(
@@ -204,11 +205,15 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
   )
 
   const cssAnchorPositioning =
-    cssAnchorPositioningFlag &&
     supportsNativeCSSAnchorPositioning &&
     !overlayProps?.portalContainerName &&
-    !cssAnchorPositioningSettings?.disable
-  // Only use Popover API when both CSS anchor positioning is enabled AND renderAs is true
+    !cssAnchorPositioningSettings?.disable &&
+    !side.startsWith('inside-') &&
+    align === undefined &&
+    anchorOffset === undefined &&
+    alignmentOffset === undefined &&
+    !onPositionChange
+  // Only use Popover API when native CSS anchor positioning is active.
   const shouldRenderAsPopover = cssAnchorPositioning && renderAs === 'popover'
   const anchorRef = useProvidedRefOrCreate(externalAnchorRef)
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null)
@@ -244,7 +249,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       }
       // Prevent the browser's native popovertarget toggle so React
       // stays the single source of truth for popover visibility.
-      if (cssAnchorPositioning) {
+      if (shouldRenderAsPopover) {
         event.preventDefault()
       }
       if (!open) {
@@ -253,7 +258,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
         onClose?.('anchor-click')
       }
     },
-    [open, onOpen, onClose, cssAnchorPositioning],
+    [open, onOpen, onClose, shouldRenderAsPopover],
   )
 
   const positionChange = (position: AnchorPosition | undefined) => {
@@ -268,7 +273,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
       floatingElementRef: overlayRef,
       pinPosition,
       side,
-      align,
+      align: align ?? 'start',
       alignmentOffset,
       anchorOffset,
       displayInViewport,
@@ -293,14 +298,16 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
     }
   }, [open, overlayRef, updateOverlayRef])
 
+  const overlayReady = cssAnchorPositioning ? Boolean(overlayElement) : Boolean(position)
+
   useFocusZone({
     containerRef: overlayRef,
-    disabled: !open || (!position && !cssAnchorPositioning),
+    disabled: !open || !overlayReady,
     ...focusZoneSettings,
   })
   useFocusTrap({
     containerRef: overlayRef,
-    disabled: !open || (!position && !cssAnchorPositioning),
+    disabled: !open || !overlayReady,
     ...focusTrapSettings,
   })
 
@@ -454,7 +461,7 @@ export const AnchoredOverlay: React.FC<React.PropsWithChildren<AnchoredOverlayPr
           ignoreClickRefs={[anchorRef]}
           onEscape={onEscape}
           role="none"
-          visibility={cssAnchorPositioning || position ? 'visible' : 'hidden'}
+          visibility={overlayReady ? 'visible' : 'hidden'}
           height={height}
           width={width}
           top={cssAnchorPositioning ? undefined : position?.top || 0}

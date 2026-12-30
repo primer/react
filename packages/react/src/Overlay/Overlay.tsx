@@ -9,7 +9,6 @@ import type {AnchorSide} from '@primer/behaviors'
 import type {ForwardRefComponent as PolymorphicForwardRefComponent} from '../utils/polymorphic'
 import classes from './Overlay.module.css'
 import {clsx} from 'clsx'
-import {useFeatureFlag} from '../FeatureFlags'
 import type {heightMap, widthMap} from './constants'
 import {animateOverlay} from '../internal/animateOverlay'
 
@@ -237,8 +236,6 @@ const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
   ): ReactElement<any> => {
     const overlayRef = useRef<HTMLDivElement>(null)
     const mergedOverlayRef = useMergedRefs(forwardedRef, overlayRef)
-    const cssAnchorPositioning = useFeatureFlag('primer_react_css_anchor_positioning')
-
     useOverlay({
       overlayRef,
       returnFocusRef,
@@ -290,7 +287,7 @@ const Overlay = React.forwardRef<HTMLDivElement, internalOverlayProps>(
     // not strictly necessary. However, Portal can still be useful for
     // style isolation. Defaults to false (Portal enabled) for backwards
     // compatibility.
-    if (_PrivateDisablePortal && cssAnchorPositioning) {
+    if (_PrivateDisablePortal) {
       return overlayContent
     }
 
