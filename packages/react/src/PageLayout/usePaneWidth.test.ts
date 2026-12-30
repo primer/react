@@ -32,6 +32,10 @@ describe('usePaneWidth', () => {
   })
 
   describe('initialization', () => {
+    beforeEach(() => {
+      vi.stubGlobal('innerWidth', 1100)
+    })
+
     it('should initialize with default width for preset size', () => {
       const refs = createMockRefs()
       const {result} = renderHook(() =>
@@ -77,6 +81,29 @@ describe('usePaneWidth', () => {
       )
 
       expect(result.current.currentWidth).toBe(400)
+    })
+
+    it.each([
+      {stored: '100', expected: 200},
+      {stored: '700', expected: 500},
+    ])('clamps a stored width to custom bounds without changing storage', ({stored, expected}) => {
+      localStorage.setItem('test-pane', stored)
+      const refs = createMockRefs()
+      const {result} = renderHook(() =>
+        usePaneWidth({
+          width: {min: '200px', default: '350px', max: '500px'},
+          minWidth: 256,
+          resizable: true,
+          widthStorageKey: 'test-pane',
+          ...refs,
+        }),
+      )
+
+      expect(result.current.currentWidth).toBe(expected)
+      expect(result.current.currentWidthRef.current).toBe(expected)
+      expect(refs.handleRef.current).toHaveAttribute('aria-valuenow', String(expected))
+      expect(refs.handleRef.current).toHaveAttribute('aria-valuetext', `Pane width ${expected} pixels`)
+      expect(localStorage.getItem('test-pane')).toBe(stored)
     })
 
     it('should not restore from localStorage when not resizable', () => {
@@ -622,6 +649,27 @@ describe('usePaneWidth', () => {
   })
 
   describe('resize listener', () => {
+    it('uses the sidebar viewport constraint across breakpoint changes', async () => {
+      vi.stubGlobal('innerWidth', 1400)
+      const refs = createMockRefs()
+      const {result} = renderHook(() =>
+        usePaneWidth({
+          width: 'medium',
+          minWidth: 256,
+          resizable: true,
+          constrainToViewport: true,
+          ...refs,
+        }),
+      )
+
+      expect(result.current.maxPaneWidth).toBe(1144)
+      await act(async () => {
+        vi.stubGlobal('innerWidth', 1200)
+        window.dispatchEvent(new Event('resize'))
+      })
+      expect(result.current.maxPaneWidth).toBe(944)
+    })
+
     it('should add debounced resize listener for preset widths', () => {
       const addEventListenerSpy = vi.spyOn(window, 'addEventListener')
       const refs = createMockRefs()
@@ -1099,6 +1147,7 @@ describe('usePaneWidth', () => {
     })
 
     it('should preserve resized width when resizable changes from true to false', () => {
+      vi.stubGlobal('innerWidth', 1000)
       const refs = createMockRefs()
       const {result, rerender} = renderHook(
         ({resizable}) =>
@@ -1128,6 +1177,7 @@ describe('usePaneWidth', () => {
     })
 
     it('should preserve controlled width across resizable toggle', () => {
+      vi.stubGlobal('innerWidth', 1100)
       const refs = createMockRefs()
       const onResizeEnd = vi.fn()
       const {result, rerender} = renderHook(
