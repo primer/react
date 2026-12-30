@@ -158,13 +158,13 @@
 }
 
 .TextInputWrapper {
-  padding-right: 0;
-  padding-left: 0;
+  padding-inline-end: 0;
+  padding-inline-start: 0;
 
   > input,
   > select {
-    padding-right: 0;
-    padding-left: 0;
+    padding-inline-end: 0;
+    padding-inline-start: 0;
   }
 
   /* Repeat and position set for form states (success, error, etc) */
@@ -174,7 +174,7 @@
   background-position: right 8px center;
 
   & > :not(:last-child) {
-    margin-right: var(--base-size-8);
+    margin-inline-end: var(--base-size-8);
   }
 
   & :global(.TextInput-icon) /* stylelint-disable-line selector-class-pattern */,
@@ -186,12 +186,12 @@
 
   /* With leading visual */
   &:where([data-leading-visual]) {
-    padding-left: var(--base-size-8);
+    padding-inline-start: var(--base-size-8);
   }
 
   /* With trailing visual */
   &:where([data-trailing-visual][data-no-trailing-action]) {
-    padding-right: var(--base-size-8);
+    padding-inline-end: var(--base-size-8);
   }
 
   /* Only trailing visual */
@@ -199,31 +199,31 @@
   &:where([data-no-leading-visual][data-trailing-action]) {
     > input,
     > select {
-      padding-left: var(--base-size-8);
+      padding-inline-start: var(--base-size-8);
     }
   }
 
   /* Only leading visual */
   &:where([data-no-trailing-visual][data-no-trailing-action]) > input,
   &:where([data-no-trailing-visual][data-no-trailing-action]) > select {
-    padding-right: var(--base-size-8);
+    padding-inline-end: var(--base-size-8);
   }
 
   /* No visuals at all */
   &:where([data-no-leading-visual][data-no-trailing-visual][data-no-trailing-action]) > input,
   &:where([data-no-leading-visual][data-no-trailing-visual][data-no-trailing-action]) > select {
-    padding-left: var(--base-size-12);
-    padding-right: var(--base-size-12);
+    padding-inline-start: var(--base-size-12);
+    padding-inline-end: var(--base-size-12);
   }
 }
 
 /* Large size input */
 .TextInputWrapper:where([data-size='large']) {
   &:where([data-leading-visual]) {
-    padding-left: var(--base-size-12);
+    padding-inline-start: var(--base-size-12);
   }
 
   &:where([data-trailing-visual][data-no-trailing-action]) {
-    padding-right: var(--base-size-12);
+    padding-inline-end: var(--base-size-12);
   }
 }

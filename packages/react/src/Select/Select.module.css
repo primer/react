@@ -63,7 +63,7 @@
 .ArrowIndicator {
   position: absolute;
   top: 50%;
-  right: var(--base-size-4);
+  inset-inline-end: var(--base-size-4);
   pointer-events: none;
   transform: translateY(-50%);
 }
