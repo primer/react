@@ -85,6 +85,45 @@ describe('Dialog', () => {
     await expect.element(page.getByRole('dialog')).toHaveAttribute('data-has-footer', '')
   })
 
+  it('scrolls the footer only while the body is constrained', async () => {
+    const {innerWidth, innerHeight} = window
+    try {
+      await page.viewport(375, 200)
+      render(
+        <Dialog
+          title="Discard changes?"
+          onClose={() => {}}
+          footerButtons={[
+            {content: 'Keep editing this file'},
+            {content: 'Discard these changes'},
+            {content: 'Save to a new file'},
+          ]}
+        >
+          <div style={{height: 250}}>Details</div>
+        </Dialog>,
+      )
+      const footer = page.getByRole('button', {name: 'Keep editing this file'}).element().parentElement!
+      await expect.poll(() => getComputedStyle(footer).overflowX).toBe('scroll')
+      await page.viewport(375, 667)
+      await expect.poll(() => getComputedStyle(footer).flexWrap).toBe('wrap')
+    } finally {
+      await page.viewport(innerWidth, innerHeight)
+    }
+  })
+
+  it('keeps footer buttons aligned to the end when the body is empty', async () => {
+    render(
+      <Dialog
+        title="Discard changes?"
+        onClose={() => {}}
+        footerButtons={[{content: 'Cancel'}, {content: 'Discard'}]}
+      />,
+    )
+    const footer = page.getByRole('button', {name: 'Cancel'}).element().parentElement!
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    expect(getComputedStyle(footer).justifyContent).toBe('flex-end')
+  })
+
   it('does not set data-has-footer when no footer is rendered', async () => {
     render(
       <Dialog onClose={() => {}} renderFooter={() => null}>
