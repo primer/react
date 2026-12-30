@@ -365,6 +365,104 @@ describe.each([true, false])(
       overlayClasses.Overlay,
     )
 
+    it.each([
+      {width: 1000, displayCloseButton: true, closeHidden: false, expectedFocus: 'One'},
+      {width: 1000, displayCloseButton: false, closeHidden: false, expectedFocus: 'One'},
+      {width: 375, displayCloseButton: true, closeHidden: false, expectedFocus: 'Close'},
+      {width: 375, displayCloseButton: false, closeHidden: false, expectedFocus: 'One'},
+      {width: 375, displayCloseButton: true, closeHidden: true, expectedFocus: 'One'},
+    ])(
+      'focuses $expectedFocus when opened at width $width',
+      async ({width, displayCloseButton, closeHidden, expectedFocus}) => {
+        const viewport = {width: window.innerWidth, height: window.innerHeight}
+        await page.viewport(width, 800)
+        try {
+          function Example() {
+            const [open, setOpen] = useState(false)
+            return (
+              <FeatureFlags flags={{primer_react_css_anchor_positioning: withCSSAnchorPositioningFeatureFlag}}>
+                <AnchoredOverlay
+                  open={open}
+                  onOpen={() => setOpen(true)}
+                  onClose={() => setOpen(false)}
+                  variant={{regular: 'anchored', narrow: 'fullscreen'}}
+                  displayCloseButton={displayCloseButton}
+                  closeButtonProps={{hidden: closeHidden}}
+                  renderAnchor={props => <Button {...props}>Filter</Button>}
+                  overlayProps={{role: 'dialog', 'aria-label': 'Filters'}}
+                >
+                  <Button>One</Button>
+                  <Button>Two</Button>
+                </AnchoredOverlay>
+                <Button>After</Button>
+              </FeatureFlags>
+            )
+          }
+
+          render(<Example />)
+          const anchor = page.getByRole('button', {name: 'Filter'})
+          act(() => anchor.element().focus())
+          await userEvent.keyboard('{Enter}')
+          await expect.element(page.getByRole('button', {name: expectedFocus, exact: true})).toHaveFocus()
+          await userEvent.keyboard('{ArrowDown}')
+          await expect
+            .element(page.getByRole('button', {name: expectedFocus === 'Close' ? 'One' : 'Two'}))
+            .toHaveFocus()
+          await userEvent.keyboard('{Tab}')
+          expect(page.getByRole('dialog', {name: 'Filters'}).element().contains(document.activeElement)).toBe(true)
+        } finally {
+          await page.viewport(viewport.width, viewport.height)
+        }
+      },
+    )
+
+    it('keeps visible overlay controls keyboard accessible when the viewport changes', async () => {
+      const viewport = {width: window.innerWidth, height: window.innerHeight}
+      await page.viewport(1000, 800)
+      try {
+        function Example() {
+          const [open, setOpen] = useState(false)
+          return (
+            <FeatureFlags flags={{primer_react_css_anchor_positioning: withCSSAnchorPositioningFeatureFlag}}>
+              <AnchoredOverlay
+                open={open}
+                onOpen={() => setOpen(true)}
+                onClose={() => setOpen(false)}
+                variant={{regular: 'anchored', narrow: 'fullscreen'}}
+                renderAnchor={props => <Button {...props}>Filter</Button>}
+                overlayProps={{role: 'dialog', 'aria-label': 'Filters'}}
+              >
+                <Button>One</Button>
+                <Button>Two</Button>
+              </AnchoredOverlay>
+            </FeatureFlags>
+          )
+        }
+        render(<Example />)
+        const anchor = page.getByRole('button', {name: 'Filter'})
+        act(() => anchor.element().focus())
+        await userEvent.keyboard('{Enter}')
+        const one = page.getByRole('button', {name: 'One'})
+        await expect.element(one).toHaveFocus()
+        await page.viewport(375, 800)
+        const close = page.getByRole('button', {name: 'Close'})
+        await expect.element(close).toBeVisible()
+        const closeElement = close.element()
+        await expect.poll(() => closeElement.getAttribute('tabindex')).toBe('-1')
+        await userEvent.keyboard('{ArrowUp}')
+        await expect.element(close).toHaveFocus()
+        await userEvent.keyboard('{ArrowDown}')
+        await expect.element(one).toHaveFocus()
+        await page.viewport(1000, 800)
+        await expect.poll(() => closeElement.hasAttribute('hidden')).toBe(true)
+        expect(closeElement).not.toBeVisible()
+        await userEvent.keyboard('{ArrowDown}')
+        await expect.element(page.getByRole('button', {name: 'Two'})).toHaveFocus()
+      } finally {
+        await page.viewport(viewport.width, viewport.height)
+      }
+    })
+
     it('should call onOpen when the anchor is clicked', async () => {
       const mockOpenCallback = vi.fn()
       const mockCloseCallback = vi.fn()
