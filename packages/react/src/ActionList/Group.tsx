@@ -117,11 +117,8 @@ export const Group: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupProp
         {/* Supports new API ActionList.GroupHeading */}
         {!title && slots.groupHeading ? React.cloneElement(slots.groupHeading) : null}
         <ul
-          // if listRole is set (listbox or menu), we don't label the list with the groupHeadingId
-          // because the heading is hidden from the accessibility tree and only used for presentation role.
-          // We will instead use aria-label to label the list. See a line below.
-          aria-labelledby={listRole ? undefined : groupHeadingId}
-          aria-label={ariaLabel ?? (listRole ? (title ?? (slots.groupHeading?.props.children as string)) : undefined)}
+          aria-labelledby={listRole && (ariaLabel != null || title) ? undefined : groupHeadingId}
+          aria-label={ariaLabel ?? (listRole ? title : undefined)}
           role={role || (listRole && 'group')}
           className={groupClasses.GroupList}
         >
@@ -164,7 +161,7 @@ export type ActionListGroupHeadingProps = Pick<ActionListGroupProps, 'variant' |
  * As default, the role of ActionList is "list" and therefore group heading is rendered as a proper heading tag.
  * If the role is "listbox" or "menu" (ActionMenu), the group heading is rendered as a div with presentation role and it is
  * hidden from the accessibility tree due to the limitation of listbox children. https://w3c.github.io/aria/#listbox
- * groups under menu or listbox are labelled by `aria-label`
+ * groups under menu or listbox are labelled by the heading
  */
 const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroupHeadingProps>> = ({
   as,
@@ -174,6 +171,7 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
   auxiliaryText,
   children,
   className,
+  id,
   headingWrapElement = 'div',
   ...props
 }) => {
@@ -236,7 +234,7 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
           {...props}
         >
           {leadingVisual}
-          <span className={clsx(className, groupClasses.GroupHeading)} id={groupHeadingId}>
+          <span className={clsx(className, groupClasses.GroupHeading)} id={groupHeadingId ?? id}>
             {_internalBackwardCompatibleTitle ?? headingChildren}
           </span>
           {auxiliaryText && <div className={classes.Description}>{auxiliaryText}</div>}
@@ -256,7 +254,7 @@ const GroupHeadingImpl: FCWithSlotMarker<React.PropsWithChildren<ActionListGroup
           <Heading
             className={clsx(className, groupClasses.GroupHeading)}
             as={as || 'h3'}
-            id={groupHeadingId}
+            id={groupHeadingId ?? id}
             {...props}
           >
             {_internalBackwardCompatibleTitle ?? headingChildren}

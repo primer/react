@@ -1498,9 +1498,9 @@ for (const usingRemoveActiveDescendant of [false, true]) {
         // listbox should has 3 groups and each have heading
         const groups = page.getByRole('group').elements()
         expect(groups).toHaveLength(3)
-        await expect.element(groups[0]).toHaveAttribute('aria-label', 'Group title 1')
-        await expect.element(groups[1]).toHaveAttribute('aria-label', 'Group title 2')
-        await expect.element(groups[2]).toHaveAttribute('aria-label', 'Group title 3')
+        await expect.element(page.getByRole('group', {name: 'Group title 1', exact: true})).toBeInTheDocument()
+        await expect.element(page.getByRole('group', {name: 'Group title 2', exact: true})).toBeInTheDocument()
+        await expect.element(page.getByRole('group', {name: 'Group title 3', exact: true})).toBeInTheDocument()
 
         expect(page.getByRole('option').elements()).toHaveLength(4)
       })

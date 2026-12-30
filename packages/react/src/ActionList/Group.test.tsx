@@ -120,19 +120,77 @@ describe('ActionList.Group', () => {
     const heading = page.getByText('Group Heading', {exact: true})
     expect(list).toHaveAttribute('aria-labelledby', heading.element().id)
   })
-  it('should NOT label the list with the group heading id when role is specified', async () => {
-    const {container} = HTMLRender(
-      <ActionList role="listbox">
-        <ActionList.Heading as="h1">Heading</ActionList.Heading>
-        <ActionList.Group data-test-id="ActionList.Group">
-          <ActionList.GroupHeading>Group Heading</ActionList.GroupHeading>
-          <ActionList.Item>Item</ActionList.Item>
+  it.each(['menu', 'listbox'] as const)('names a %s group from its rendered heading', async role => {
+    const {rerender} = HTMLRender(
+      <ActionList role={role}>
+        <ActionList.Group>
+          <ActionList.GroupHeading id="food-heading">
+            Dairy <strong>(3)</strong>
+          </ActionList.GroupHeading>
+          <ActionList.Item>Milk</ActionList.Item>
         </ActionList.Group>
       </ActionList>,
     )
-    const list = container.querySelector(`li[data-test-id='ActionList.Group'] > ul`)
-    const heading = page.getByText('Group Heading', {exact: true})
-    expect(list).not.toHaveAttribute('aria-labelledby', heading.element().id)
+
+    const group = page.getByRole('group', {name: 'Dairy (3)', exact: true})
+    await expect.element(group).toHaveAttribute('aria-labelledby', 'food-heading')
+    expect(document.querySelectorAll('[id="food-heading"]')).toHaveLength(1)
+    expect(document.getElementById('food-heading')?.tagName).toBe('SPAN')
+
+    rerender(
+      <ActionList role={role}>
+        <ActionList.Group>
+          <ActionList.GroupHeading id="food-heading">
+            <strong>Fruit</strong>
+          </ActionList.GroupHeading>
+          <ActionList.Item>Apple</ActionList.Item>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('group', {name: 'Fruit', exact: true})).toBeInTheDocument()
+  })
+
+  it.each(['menu', 'listbox'] as const)('preserves explicit labels for %s groups', async role => {
+    HTMLRender(
+      <ActionList role={role}>
+        <ActionList.Group aria-label="Custom label">
+          <ActionList.GroupHeading>
+            Dairy <strong>(3)</strong>
+          </ActionList.GroupHeading>
+          <ActionList.Item>Milk</ActionList.Item>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('group', {name: 'Custom label', exact: true})).toBeInTheDocument()
+  })
+
+  it.each(['menu', 'listbox'] as const)('preserves deprecated title labels for %s groups', async role => {
+    HTMLRender(
+      <ActionList role={role}>
+        <ActionList.Group title="Dairy">
+          <ActionList.Item>Milk</ActionList.Item>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('group', {name: 'Dairy', exact: true})).toBeInTheDocument()
+  })
+
+  it('names a group with a generated heading id', async () => {
+    HTMLRender(
+      <ActionList role="listbox">
+        <ActionList.Group>
+          <ActionList.GroupHeading>
+            <strong>Dairy</strong>
+          </ActionList.GroupHeading>
+          <ActionList.Item>Milk</ActionList.Item>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    const group = page.getByRole('group', {name: 'Dairy', exact: true})
+    await expect.element(group).toBeInTheDocument()
+    const headingId = group.element().getAttribute('aria-labelledby')
+    expect(headingId).toBeTruthy()
+    expect(document.getElementById(headingId!)).toHaveTextContent('Dairy')
   })
 
   it('should label the list with aria-label if it is specified', async () => {
