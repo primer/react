@@ -68,6 +68,25 @@ describe('Tooltip', () => {
     HTMLRender(<TooltipComponent direction="n" />)
     await expect.element(page.getByText('Tooltip text')).toHaveAttribute('data-direction', 'n')
   })
+  it.each([
+    ['ne', 'left', 'e'],
+    ['se', 'right', 'w'],
+    ['nw', 'left', 'e'],
+    ['sw', 'right', 'w'],
+  ] as const)(
+    'resolves %s to a side when the trigger spans the viewport at the %s edge',
+    async (direction, edge, side) => {
+      HTMLRender(
+        <Tooltip text="Tooltip text" direction={direction}>
+          <button type="button" style={{position: 'fixed', top: 0, [edge]: 0, height: '100vh'}}>
+            Preview
+          </button>
+        </Tooltip>,
+      )
+      await userEvent.tab()
+      await expect.element(page.getByText('Tooltip text')).toHaveAttribute('data-direction', side)
+    },
+  )
   it('labels the trigger element by its tooltip when the tooltip type is label', async () => {
     HTMLRender(<TooltipComponent type="label" />)
     const triggerEL = page.getByRole('button')
