@@ -425,7 +425,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
             ref={mergedDialogRef}
             role={role}
             aria-labelledby={dialogLabelId}
-            aria-describedby={dialogDescriptionId}
+            aria-describedby={ariaDescribedBy ?? dialogDescriptionId}
             aria-modal
             {...positionDataAttributes}
             {...(align && {'data-align': align})}
