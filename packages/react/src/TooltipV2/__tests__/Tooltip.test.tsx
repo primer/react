@@ -1,5 +1,5 @@
 import type React from 'react'
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {page, userEvent} from 'vitest/browser'
 import type {TooltipOpenChange, TooltipProps} from '../Tooltip'
 import {Tooltip} from '../Tooltip'
@@ -400,6 +400,133 @@ describe('Tooltip with empty text', () => {
     await expect.element(button).toHaveAccessibleDescription('Not allowed')
     expect(button.element()).toBe(trigger)
     expect(trigger).toHaveFocus()
+  })
+})
+
+describe('Tooltip positioning', () => {
+  const getTooltipElement = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('[data-component="Tooltip"]')!
+  let viewport: {width: number; height: number}
+
+  beforeEach(async () => {
+    viewport = {width: window.innerWidth, height: window.innerHeight}
+    await page.viewport(1000, 800)
+    window.scrollTo(0, 0)
+  })
+
+  afterEach(async () => {
+    await page.viewport(viewport.width, viewport.height)
+  })
+
+  it('repositions when its text, trigger size, or surrounding layout changes', async () => {
+    const example = (text: string, buttonWidth: number, spaceAbove: number) => (
+      <div style={{padding: 100}}>
+        <div style={{height: spaceAbove}} />
+        <Tooltip text={text}>
+          <button type="button" style={{width: buttonWidth}}>
+            Link
+          </button>
+        </Tooltip>
+      </div>
+    )
+    const {container, rerender} = HTMLRender(example('Copy', 80, 0))
+    const button = page.getByRole('button', {name: 'Link', exact: true})
+    const tooltip = getTooltipElement(container)
+    await userEvent.tab()
+    expect(tooltip.matches(':popover-open')).toBe(true)
+
+    const expectAligned = async () => {
+      await expect
+        .poll(() => {
+          const anchor = button.element().getBoundingClientRect()
+          const popup = tooltip.getBoundingClientRect()
+          return Math.abs(anchor.left + anchor.width / 2 - (popup.left + popup.width / 2))
+        })
+        .toBeLessThan(1)
+      await expect
+        .poll(() => {
+          const anchor = button.element().getBoundingClientRect()
+          const popup = tooltip.getBoundingClientRect()
+          return Math.abs(popup.top - anchor.bottom - 4)
+        })
+        .toBeLessThan(1)
+    }
+
+    await expectAligned()
+    rerender(example('The link is on your clipboard', 80, 0))
+    await expectAligned()
+    rerender(example('The link is on your clipboard', 160, 0))
+    await expectAligned()
+    rerender(example('The link is on your clipboard', 160, 50))
+    await expectAligned()
+    expect(button.element()).toHaveFocus()
+  })
+
+  it('repositions when the viewport changes', async () => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    try {
+      await page.viewport(1000, 800)
+      const {container} = HTMLRender(
+        <div style={{paddingTop: 100, textAlign: 'center'}}>
+          <Tooltip text="Copy">
+            <button type="button">Link</button>
+          </Tooltip>
+        </div>,
+      )
+      const button = page.getByRole('button', {name: 'Link', exact: true})
+      const tooltip = getTooltipElement(container)
+      await userEvent.tab()
+      expect(tooltip.matches(':popover-open')).toBe(true)
+      const initialLeft = tooltip.getBoundingClientRect().left
+
+      await page.viewport(600, 800)
+      await expect.poll(() => tooltip.getBoundingClientRect().left).toBeCloseTo(initialLeft - 200, 0)
+      expect(button.element()).toHaveFocus()
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
+  it('repositions the parts when their trigger scrolls', async () => {
+    const {container} = HTMLRender(
+      <div style={{padding: 100}}>
+        <div data-testid="scroller" style={{height: 120, width: 400, overflow: 'auto'}}>
+          <div style={{height: 70}} />
+          <Tooltip.Root>
+            <Tooltip.Trigger>Link</Tooltip.Trigger>
+            <Tooltip.Popup>Copy link</Tooltip.Popup>
+          </Tooltip.Root>
+          <div style={{height: 200}} />
+        </div>
+      </div>,
+    )
+    const button = page.getByRole('button', {name: 'Link', exact: true})
+    const tooltip = container.querySelector('[data-component="Tooltip.Popup"]')!
+    await userEvent.tab()
+    expect(tooltip.matches(':popover-open')).toBe(true)
+    const initialTop = tooltip.getBoundingClientRect().top
+    page.getByTestId('scroller').element().scrollTop = 40
+    await expect.poll(() => tooltip.getBoundingClientRect().top).toBeCloseTo(initialTop - 40, 0)
+    expect(button.element()).toHaveFocus()
+  })
+
+  it('stops monitoring a controlled tooltip after native dismissal', async () => {
+    const {container} = HTMLRender(
+      <Tooltip.Root open>
+        <Tooltip.Trigger>Link</Tooltip.Trigger>
+        <Tooltip.Popup>Copy link</Tooltip.Popup>
+      </Tooltip.Root>,
+    )
+    const button = page.getByRole('button', {name: 'Link', exact: true}).element()
+    const tooltip = container.querySelector<HTMLElement>('[data-component="Tooltip.Popup"]')!
+    expect(tooltip.matches(':popover-open')).toBe(true)
+    const measure = vi.spyOn(button, 'getBoundingClientRect')
+    act(() => tooltip.hidePopover())
+    measure.mockClear()
+
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    expect(measure).not.toHaveBeenCalled()
+    measure.mockRestore()
   })
 })
 

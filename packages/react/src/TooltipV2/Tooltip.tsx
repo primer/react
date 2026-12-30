@@ -540,14 +540,49 @@ function TooltipRootImpl({
           popupEl.showPopover()
           syncingPopoverRef.current = false
         }
-        const {top, left, anchorAlign, anchorSide} = getAnchoredPosition(
-          popupEl,
-          triggerEl,
-          directionToPosition[direction],
-        )
-        setCalculatedDirection(positionToDirection[`${anchorSide}-${anchorAlign}`] ?? direction)
-        popupEl.style.setProperty('--tooltip-top', `${top}px`)
-        popupEl.style.setProperty('--tooltip-left', `${left}px`)
+        const updatePosition = () => {
+          const {top, left, anchorAlign, anchorSide} = getAnchoredPosition(
+            popupEl,
+            triggerEl,
+            directionToPosition[direction],
+          )
+          setCalculatedDirection(positionToDirection[`${anchorSide}-${anchorAlign}`] ?? direction)
+          popupEl.style.setProperty('--tooltip-top', `${top}px`)
+          popupEl.style.setProperty('--tooltip-left', `${left}px`)
+        }
+        const geometry = () => {
+          const anchor = triggerEl.getBoundingClientRect()
+          const popup = popupEl.getBoundingClientRect()
+          const body = document.body.getBoundingClientRect()
+          return [
+            anchor.left,
+            anchor.top,
+            anchor.width,
+            anchor.height,
+            popup.width,
+            popup.height,
+            body.left,
+            body.top,
+            body.width,
+            body.height,
+            window.innerWidth,
+            window.innerHeight,
+          ]
+        }
+        updatePosition()
+        let previousGeometry = geometry()
+        let frame: number
+        const checkPosition = () => {
+          if (!popupEl.isConnected || !triggerEl.isConnected || !popupEl.matches(':popover-open')) return
+          const nextGeometry = geometry()
+          if (nextGeometry.some((value, index) => value !== previousGeometry[index])) {
+            updatePosition()
+            previousGeometry = nextGeometry
+          }
+          frame = requestAnimationFrame(checkPosition)
+        }
+        frame = requestAnimationFrame(checkPosition)
+        return () => cancelAnimationFrame(frame)
       } else if (externallyClosedRef.current) {
         externallyClosedRef.current = false
       } else if (popupEl.matches(':popover-open')) {
