@@ -8,7 +8,7 @@ export type AriaStatusProps<As extends ElementType = 'div'> = PolymorphicProps<
   'div',
   {
     /**
-     * Specify if the content of the element should be announced when this component is rendered and is not hidden
+     * Specify if the content should be announced when rendered or shown via the `hidden` prop
      * @default false
      */
     announceOnShow?: boolean

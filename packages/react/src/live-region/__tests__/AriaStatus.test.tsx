@@ -1,5 +1,5 @@
-import {describe, expect, it, beforeEach, afterEach} from 'vitest'
-import {render} from '@testing-library/react'
+import {describe, expect, it, beforeEach, afterEach, vi} from 'vitest'
+import {act, render} from '@testing-library/react'
 import React from 'react'
 import {page, userEvent} from 'vitest/browser'
 import {AriaStatus} from '../AriaStatus'
@@ -32,6 +32,42 @@ describe('AriaStatus', () => {
 
     const liveRegion = getLiveRegion()
     expect(liveRegion.getMessage('polite')).toBe('test')
+  })
+
+  it('only announces on reveal when announceOnShow is enabled', () => {
+    const liveRegion = getLiveRegion()
+    const announce = vi.spyOn(liveRegion, 'announce')
+    const {rerender} = render(<AriaStatus hidden>test</AriaStatus>)
+
+    rerender(<AriaStatus>test</AriaStatus>)
+    expect(announce).not.toHaveBeenCalled()
+
+    rerender(
+      <AriaStatus hidden announceOnShow>
+        test
+      </AriaStatus>,
+    )
+    rerender(<AriaStatus announceOnShow>test</AriaStatus>)
+    expect(liveRegion.getMessage('polite')).toBe('test')
+    expect(announce).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels a delayed announcement when hidden', () => {
+    vi.useFakeTimers()
+    const {rerender} = render(
+      <AriaStatus announceOnShow delayMs={150}>
+        test
+      </AriaStatus>,
+    )
+
+    rerender(
+      <AriaStatus hidden announceOnShow delayMs={150}>
+        test
+      </AriaStatus>,
+    )
+    act(() => vi.advanceTimersByTime(150))
+    expect(getLiveRegion().getMessage('polite')).toBe('')
+    vi.useRealTimers()
   })
 
   it('should announce on content change', async () => {
