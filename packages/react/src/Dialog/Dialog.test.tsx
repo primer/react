@@ -262,6 +262,24 @@ describe('Dialog', () => {
     expect(onCloseSecond).not.toHaveBeenCalled()
   })
 
+  it('locks a scrollable document element until the last dialog closes', () => {
+    const root = document.documentElement
+    const previousOverflow = root.style.overflowY
+    try {
+      root.style.overflowY = 'scroll'
+      const first = render(<Dialog title="First" onClose={() => {}} />)
+      const second = render(<Dialog title="Second" onClose={() => {}} />)
+
+      expect(getComputedStyle(root).overflowY).toBe('hidden')
+      second.unmount()
+      expect(getComputedStyle(root).overflowY).toBe('hidden')
+      first.unmount()
+      expect(getComputedStyle(root).overflowY).toBe('scroll')
+    } finally {
+      root.style.overflowY = previousOverflow
+    }
+  })
+
   it('changes the <body> style for `overflow` if it is not set to "hidden"', () => {
     document.body.style.overflow = 'scroll'
 

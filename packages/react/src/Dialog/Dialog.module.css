@@ -285,9 +285,11 @@
   }
 }
 
-/*
- * PERFORMANCE OPTIMIZATION: Direct attribute on body - O(1) lookup
- */
+/* The root can scroll independently when the page sets overflow on html. */
+:root[data-dialog-scroll-disabled] {
+  overflow: hidden !important;
+}
+
 /* stylelint-disable-next-line selector-no-qualifying-type */
 body[data-dialog-scroll-disabled] {
   /* stylelint-disable-next-line primer/spacing */
