@@ -15,35 +15,63 @@ describe('StateLabel', () => {
       .toHaveAttribute('data-component', 'StateLabel')
   })
 
-  it('respects the status prop', () => {
-    expect(HTMLRender(<StateLabel status="issueOpened" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="issueClosed" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="issueClosedNotPlanned" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="pullMerged" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="pullQueued" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="alertOpened" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="alertFixed" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="alertDismissed" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="alertClosed" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel status="archived" />).container).toMatchSnapshot()
+  it.each([
+    {status: 'issueOpened', label: 'Issue', iconClass: 'octicon-issue-opened'},
+    {status: 'issueClosed', label: 'Issue', iconClass: 'octicon-issue-closed'},
+    {status: 'issueClosedNotPlanned', label: 'Issue, not planned', iconClass: 'octicon-skip'},
+    {status: 'pullMerged', label: 'Pull request', iconClass: 'octicon-git-merge'},
+    {status: 'pullQueued', label: 'Pull request', iconClass: 'octicon-git-merge-queue'},
+    {status: 'alertOpened', label: 'Alert', iconClass: 'octicon-shield'},
+    {status: 'alertFixed', label: 'Alert', iconClass: 'octicon-shield-check'},
+    {status: 'alertDismissed', label: 'Alert', iconClass: 'octicon-shield-slash'},
+    {status: 'alertClosed', label: 'Alert', iconClass: 'octicon-shield-x'},
+    {status: 'archived', label: 'Archived', iconClass: 'octicon-archive'},
+  ] as const)('respects the status prop for $status', async ({status, label, iconClass}) => {
+    const {container} = HTMLRender(<StateLabel status={status} />)
+    const root = container.querySelector<HTMLElement>('[data-component="StateLabel"]')
+    const icon = page.getByRole('img', {name: label})
+
+    await expect.element(root).toHaveAttribute('data-status', status)
+    await expect.element(root).toHaveAttribute('data-size', 'medium')
+    await expect.element(icon).toHaveClass(iconClass)
   })
 
-  it('respects the deprecated variant prop', () => {
-    expect(HTMLRender(<StateLabel variant="small" status="issueOpened" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel variant="normal" status="issueOpened" />).container).toMatchSnapshot()
+  it('respects the deprecated variant prop', async () => {
+    const {container, rerender} = HTMLRender(<StateLabel variant="small" status="issueOpened" />)
+    const root = container.querySelector<HTMLElement>('[data-component="StateLabel"]')
+    const icon = container.querySelector<SVGElement>('svg')
+
+    await expect.element(root).toHaveAttribute('data-size', 'small')
+    await expect.element(icon).toHaveAttribute('data-size-small', '')
+
+    rerender(<StateLabel variant="normal" status="issueOpened" />)
+    await expect.element(root).toHaveAttribute('data-size', 'medium')
+    await expect.element(container.querySelector<SVGElement>('svg')).not.toHaveAttribute('data-size-small')
   })
 
-  it('respects the size prop', () => {
-    expect(HTMLRender(<StateLabel size="small" status="issueOpened" />).container).toMatchSnapshot()
-    expect(HTMLRender(<StateLabel size="medium" status="issueOpened" />).container).toMatchSnapshot()
+  it('respects the size prop', async () => {
+    const {container, rerender} = HTMLRender(<StateLabel size="small" status="issueOpened" />)
+    const root = container.querySelector<HTMLElement>('[data-component="StateLabel"]')
+
+    await expect.element(root).toHaveAttribute('data-size', 'small')
+    await expect.element(container.querySelector<SVGElement>('svg')).toHaveAttribute('data-size-small', '')
+
+    rerender(<StateLabel size="medium" status="issueOpened" />)
+    await expect.element(root).toHaveAttribute('data-size', 'medium')
+    await expect.element(container.querySelector<SVGElement>('svg')).not.toHaveAttribute('data-size-small')
   })
 
-  it('prefers the size prop over deprecated variant prop', () => {
-    expect(HTMLRender(<StateLabel size="small" variant="normal" status="issueOpened" />).container).toMatchSnapshot()
+  it('prefers the size prop over deprecated variant prop', async () => {
+    const {container} = HTMLRender(<StateLabel size="small" variant="normal" status="issueOpened" />)
+    const root = container.querySelector<HTMLElement>('[data-component="StateLabel"]')
+
+    await expect.element(root).toHaveAttribute('data-size', 'small')
+    await expect.element(container.querySelector<SVGElement>('svg')).toHaveAttribute('data-size-small', '')
   })
 
-  it('renders children', () => {
-    expect(HTMLRender(<StateLabel status="issueOpened">hi</StateLabel>).container).toMatchSnapshot()
+  it('renders children', async () => {
+    HTMLRender(<StateLabel status="issueOpened">hi</StateLabel>)
+    await expect.element(page.getByText('hi')).toBeInTheDocument()
   })
 
   it('adds label to icon', async () => {

@@ -100,15 +100,15 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
-  it('respects block prop', () => {
+  it('respects block prop', async () => {
     render(
       <Button block id="test-button">
         Block
       </Button>,
     )
 
-    const button = page.getByRole('button')
-    expect(button.element()).toMatchSnapshot()
+    const button = page.getByRole('button', {name: 'Block'})
+    await expect.element(button).toHaveAttribute('data-block', 'block')
   })
 
   it('displays a notification indicator on the button boundary', async () => {
@@ -158,59 +158,59 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalledTimes(0)
   })
 
-  it('respects the small size prop', () => {
+  it('respects the small size prop', async () => {
     render(
       <Button size="small" id="test-button">
         Smol
       </Button>,
     )
 
-    const button = page.getByRole('button')
-    expect(button.element()).toMatchSnapshot()
+    const button = page.getByRole('button', {name: 'Smol'})
+    await expect.element(button).toHaveAttribute('data-size', 'small')
   })
 
-  it('respects the large size prop', () => {
+  it('respects the large size prop', async () => {
     render(
       <Button size="large" id="test-button">
         Smol
       </Button>,
     )
 
-    const button = page.getByRole('button')
-    expect(button.element()).toMatchSnapshot()
+    const button = page.getByRole('button', {name: 'Smol'})
+    await expect.element(button).toHaveAttribute('data-size', 'large')
   })
 
-  it('styles primary button appropriately', () => {
+  it('styles primary button appropriately', async () => {
     render(
       <Button variant="primary" id="test-button">
         Primary
       </Button>,
     )
 
-    const button = page.getByRole('button')
-    expect(button.element()).toMatchSnapshot()
+    const button = page.getByRole('button', {name: 'Primary'})
+    await expect.element(button).toHaveAttribute('data-variant', 'primary')
   })
 
-  it('styles invisible button appropriately', () => {
+  it('styles invisible button appropriately', async () => {
     render(
       <Button variant="invisible" id="test-button">
         Invisible
       </Button>,
     )
 
-    const button = page.getByRole('button')
-    expect(button.element()).toMatchSnapshot()
+    const button = page.getByRole('button', {name: 'Invisible'})
+    await expect.element(button).toHaveAttribute('data-variant', 'invisible')
   })
 
-  it('styles danger button appropriately', () => {
+  it('styles danger button appropriately', async () => {
     render(
       <Button variant="danger" id="test-button">
         Danger
       </Button>,
     )
 
-    const button = page.getByRole('button')
-    expect(button.element()).toMatchSnapshot()
+    const button = page.getByRole('button', {name: 'Danger'})
+    await expect.element(button).toHaveAttribute('data-variant', 'danger')
   })
 
   it('makes sure icon button has an aria-label', async () => {
@@ -221,15 +221,16 @@ describe('Button', () => {
     await expect.element(IconOnlyButton).toBeInTheDocument()
   })
 
-  it('respects the alignContent prop', () => {
+  it('respects the alignContent prop', async () => {
     render(
       <Button alignContent="start" id="test-button">
         Align start
       </Button>,
     )
 
-    const button = page.getByRole('button')
-    expect(button.element()).toMatchSnapshot()
+    const button = page.getByRole('button', {name: 'Align start'})
+    const content = button.element().querySelector<HTMLElement>('[data-component="buttonContent"]')
+    await expect.element(content).toHaveAttribute('data-align', 'start')
   })
 
   it('should render the leadingVisual prop before the button content', async () => {

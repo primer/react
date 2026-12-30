@@ -36,7 +36,7 @@ const SlotItem3: React.FC<React.PropsWithChildren<unknown>> = ({children}) => (
 
 describe('ComponentWithSlots', () => {
   it('renders all slots', async () => {
-    const component = render(
+    const {container} = render(
       <ComponentWithSlots>
         <SlotItem1>first</SlotItem1>
         <SlotItem2>second</SlotItem2>
@@ -45,31 +45,41 @@ describe('ComponentWithSlots', () => {
     )
 
     await expect.element(page.getByText('first', {exact: false})).toBeInTheDocument()
-    expect(component.container).toMatchSnapshot()
+    const wrapper = container.firstElementChild
+    const span = wrapper?.querySelector('span')
+    expect(wrapper?.firstChild?.textContent).toBe('first')
+    expect(span).toHaveTextContent('free form second')
   })
 
-  it('renders without any slots', async () => {
-    const component = render(<ComponentWithSlots>free form</ComponentWithSlots>)
-    expect(component.container).toMatchSnapshot()
+  it('renders without any slots', () => {
+    const {container} = render(<ComponentWithSlots>free form</ComponentWithSlots>)
+    const wrapper = container.firstElementChild
+    const span = wrapper?.querySelector('span')
+    expect(wrapper?.childNodes).toHaveLength(1)
+    expect(span).toHaveTextContent('free form')
   })
 
-  it('renders with just one slot', async () => {
-    const component = render(
+  it('renders with just one slot', () => {
+    const {container} = render(
       <ComponentWithSlots>
         <SlotItem1>first</SlotItem1>
         free form
       </ComponentWithSlots>,
     )
-    expect(component.container).toMatchSnapshot()
+    const wrapper = container.firstElementChild
+    const span = wrapper?.querySelector('span')
+    expect(wrapper?.firstChild?.textContent).toBe('first')
+    expect(span).toHaveTextContent('free form')
   })
 
-  it('renders with context passed to children', async () => {
-    const component = render(
+  it('renders with context passed to children', () => {
+    const {container} = render(
       <ComponentWithSlots context={{salutation: 'hi'}}>
         <SlotItem3>third</SlotItem3>
         free form
       </ComponentWithSlots>,
     )
-    expect(component.container).toMatchSnapshot()
+    const span = container.querySelector('span')
+    expect(span).toHaveTextContent('free form hi third')
   })
 })

@@ -136,11 +136,6 @@
       "count": 8
     }
   },
-  "packages/react/src/PageLayout/PageLayout.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 4
-    }
-  },
   "packages/react/src/ProgressBar/ProgressBar.tsx": {
     "@eslint-react/no-children-to-array": {
       "count": 1
@@ -162,28 +157,8 @@
       "count": 15
     }
   },
-  "packages/react/src/StateLabel/__tests__/StateLabel.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 16
-    }
-  },
-  "packages/react/src/TextInput/TextInput.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 5
-    }
-  },
-  "packages/react/src/TextInputWithTokens/TextInputWithTokens.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 11
-    }
-  },
   "packages/react/src/ThemeProvider.tsx": {
     "primer-local/console-warning": {
-      "count": 1
-    }
-  },
-  "packages/react/src/Timeline/__tests__/Timeline.test.tsx": {
-    "primer-local/render-tree-snapshot": {
       "count": 1
     }
   },
@@ -214,29 +189,9 @@
       "count": 1
     }
   },
-  "packages/react/src/__tests__/BaseStyles.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 1
-    }
-  },
-  "packages/react/src/__tests__/Caret.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 3
-    }
-  },
-  "packages/react/src/__tests__/SubNavLink.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 1
-    }
-  },
   "packages/react/src/deprecated/DialogV1/Dialog.tsx": {
     "@eslint-react/no-children-to-array": {
       "count": 1
-    }
-  },
-  "packages/react/src/deprecated/utils/createSlots.test.tsx": {
-    "primer-local/render-tree-snapshot": {
-      "count": 4
     }
   },
   "packages/react/src/experimental/SelectPanel2/SelectPanel.tsx": {
