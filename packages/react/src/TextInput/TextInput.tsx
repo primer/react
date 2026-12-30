@@ -85,6 +85,23 @@ export type TextInputNonPassthroughProps = {
 
 export type TextInputProps = Merge<React.ComponentPropsWithoutRef<'input'>, TextInputNonPassthroughProps>
 
+// `className` styles the wrapper, so it stays a string whatever `as` accepts
+type TextInputOwnProps = TextInputNonPassthroughProps & {
+  /**
+   * Class name(s) for custom styling.
+   */
+  className?: string
+}
+// Native props, `ref` and event handlers follow the `as` element
+type TextInputComponent = PolymorphicForwardRefComponent<'input', TextInputOwnProps>
+
+// A custom `as` control may call `onChange` with its value instead of an event
+function getChangedValue(change: unknown): string | undefined {
+  if (typeof change === 'string') return change
+  const value = (change as {target?: {value?: unknown}} | null)?.target?.value
+  return typeof value === 'string' ? value : undefined
+}
+
 // using forwardRef is important so that other components can autofocus the input
 const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
   (
@@ -154,7 +171,9 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     const focusInput: MouseEventHandler = e => {
       // Don't call focus() if the input itself was clicked on date/time inputs.
       if (e.target !== inputRef.current || !isSegmentedInputType) {
-        inputRef.current?.focus()
+        // A custom `as` component may expose a handle without `focus()`
+        const control: Partial<Pick<HTMLElement, 'focus'>> | null = inputRef.current
+        if (typeof control?.focus === 'function') control.focus()
       }
     }
     const leadingVisualId = useId()
@@ -187,8 +206,9 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
     // Handle input change with character counter
     const handleInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (characterLimit && !isControlled) {
-          setUncontrolledLength(e.target.value.length)
+        const changedValue = getChangedValue(e)
+        if (characterLimit && !isControlled && changedValue !== undefined) {
+          setUncontrolledLength(changedValue.length)
         }
         onChange?.(e)
       },
@@ -296,7 +316,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
       </>
     )
   },
-) as PolymorphicForwardRefComponent<'input', TextInputProps>
+) as TextInputComponent
 
 TextInput.displayName = 'TextInput'
 

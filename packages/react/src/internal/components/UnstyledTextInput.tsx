@@ -3,13 +3,15 @@ import React from 'react'
 import styles from './UnstyledTextInput.module.css'
 import {clsx} from 'clsx'
 
-type ToggledUnstyledTextInputProps = React.ComponentPropsWithoutRef<'input'>
+type ToggledUnstyledTextInputProps = React.ComponentPropsWithoutRef<'input'> & {
+  as?: React.ElementType
+}
 
 const UnstyledTextInput = React.forwardRef<HTMLInputElement, ToggledUnstyledTextInputProps>(function UnstyledTextInput(
-  {className, ...rest},
+  {as: Component = 'input', className, ...rest},
   forwardRef,
 ) {
-  return <input ref={forwardRef} {...rest} className={clsx(className, styles.Input)} />
+  return <Component ref={forwardRef} {...rest} className={clsx(className, styles.Input)} />
 })
 UnstyledTextInput.displayName = 'UnstyledTextInput'
 

@@ -227,7 +227,6 @@
   "packages/react/src/SplitPageLayout/SplitPageLayout.docs.json:SplitPageLayout.Header:data-component:missing-docs:",
   "packages/react/src/SplitPageLayout/SplitPageLayout.docs.json:SplitPageLayout.Pane:data-component:missing-docs:",
   "packages/react/src/SplitPageLayout/SplitPageLayout.docs.json:SplitPageLayout.Sidebar:data-component:missing-docs:",
-  "packages/react/src/TextInput/TextInput.docs.json:TextInput:as:missing-docs:",
   "packages/react/src/TextInput/TextInput.docs.json:TextInput:data-component:missing-docs:",
   "packages/react/src/TextInputWithTokens/TextInputWithTokens.docs.json:TextInputWithTokens:characterLimit:missing-docs:",
   "packages/react/src/TextInputWithTokens/TextInputWithTokens.docs.json:TextInputWithTokens:data-component:missing-docs:",
