@@ -7,7 +7,7 @@ import {BannerContext} from './BannerContext'
 import {RenderPart} from '../../internal/components/RenderPart'
 import type {PolymorphicRenderComponent, PolymorphicRenderProps} from '../../internal/utils/renderPart'
 import {
-  BannerRootImpl,
+  BannerRoot,
   BannerVisualImpl,
   BannerContainer,
   BannerContent,
@@ -109,7 +109,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(func
   const showVisual = leadingVisual !== null && leadingVisual !== false
 
   return (
-    <BannerRootImpl
+    <BannerRoot
       data-component="Banner"
       {...rest}
       tabIndex={-1}
@@ -148,7 +148,7 @@ export const Banner = React.forwardRef<HTMLElement, BannerPolymorphicProps>(func
           variant="invisible"
         />
       ) : null}
-    </BannerRootImpl>
+    </BannerRoot>
   )
 }) as PolymorphicRenderComponent<'section', BannerOwnProps, BannerRenderProps, BannerState>
 

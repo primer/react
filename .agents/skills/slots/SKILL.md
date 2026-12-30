@@ -44,7 +44,6 @@ Slots are the right tool when:
 Slots are **not** the right tool when:
 
 - You just want to render `children` as-is.
-- You need to find _all_ children of a given type (`useSlots` is single-match-per-key — see "Limitations").
 - You need to inspect grandchildren or do per-child transforms with side effects (see `ActionMenu` for the pattern when you have to).
 
 ## Building a slot consumer (parent component)
@@ -79,10 +78,13 @@ useSlots(children, {
 
   // 2. Component + props test fn (variant matching)
   block: [Description, props => props.variant === 'block'],
+
+  // 3. Every matching child, in order
+  actions: [TrailingAction, {multiple: true}],
 })
 ```
 
-Each slot key produces `ReactElement | undefined`. Slots are single-match: the first matching child wins; duplicates emit a dev-mode warning.
+Single slot keys produce `ReactElement | undefined`: the first matching child wins, and duplicates emit a dev-mode warning. Multiple slot keys produce an array of every match, which is empty when nothing matches.
 
 ## Building a slot sub-component (child component)
 
@@ -181,7 +183,8 @@ React.Children.map(children, child => {
 
 ## Limitations and follow-ups
 
-- **`useSlots` is single-match.** It cannot collect _all_ children of a given type into an array. Consumers that need that pattern (e.g. `UnderlinePanels` collecting all `Tab` children, `CheckboxGroup` collecting all `FormControl` children) currently hand-roll the logic. A future extension to `useSlots` may add a multi-match option.
+- **Only direct children match.** `useSlots` doesn't look inside wrappers or fragments. Wrappers need `asSlot`.
+- **Multiple slots disable the all-filled short-circuit**, so every child is matched. Use them only where a parent needs every match. `UnderlinePanels` and `CheckboxGroup` still hand-roll their own collection.
 - **Per-child classification / side-effect transforms** (e.g. `ActionMenu` rewriting Tooltip-wrapped Anchors) are not a slot pattern — keep them as bespoke `Children.map` loops with `isSlot` predicates.
 - **Avoid calling `useSlots` purely for dev-mode warnings** in render-hot paths. Although `useSlots` is implemented as a plain function (no internal React hooks), running it on every render just to compute a dev-only assertion is wasteful — call it in the regular render flow when you also need its output.
 - **Don't call `useSlots` inside `useMemo`, `useCallback`, `useEffect`, or any other callback.** The `react-hooks/rules-of-hooks` lint rule enforces this based on the `use*` naming convention, even though `useSlots` itself doesn't call any React hooks. Always call it at the top level of your component or custom hook. If you need to extract slots before a memoised computation, call `useSlots` first and then reference the result inside `useMemo`.

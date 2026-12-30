@@ -4,7 +4,7 @@ import {PlusIcon} from '@primer/octicons-react'
 import {IconButton} from '../../Button'
 import type {IconButtonProps} from '../../Button'
 import {RenderPart} from '../components/RenderPart'
-import type {PolymorphicRenderComponent, PolymorphicRenderProps} from './renderPart'
+import {forwardRenderPart, type PolymorphicRenderComponent, type PolymorphicRenderProps} from './renderPart'
 
 type RenderProps = React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
 type State = {active: boolean}
@@ -378,4 +378,51 @@ const cases = [
   () => <Part as={dynamicLabelComponent} label="Details" />,
   // @ts-expect-error One possible component requires a label.
   () => <Part as={dynamicLabelComponent} />,
+]
+
+const ForwardedPart = forwardRenderPart<'button', {tone?: 'neutral'}, RenderProps, State>(function ForwardedPart(
+  {as: Component = 'button', render, tone: _tone, ...props},
+  ref,
+) {
+  expectTypeOf(ref).toEqualTypeOf<React.ForwardedRef<HTMLButtonElement>>()
+  return (
+    <RenderPart
+      {...props}
+      ref={ref}
+      partOptions={{name: 'ForwardedPart', as: Component, render, state: {active: true}}}
+    />
+  )
+})
+
+export const forwardRenderPartCases = [
+  () => (
+    <ForwardedPart
+      ref={buttonRef}
+      tone="neutral"
+      onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLButtonElement>()}
+    />
+  ),
+  () => (
+    <ForwardedPart
+      as="a"
+      href="/details"
+      ref={anchorRef}
+      onClick={event => expectTypeOf(event.currentTarget).toEqualTypeOf<EventTarget & HTMLAnchorElement>()}
+    />
+  ),
+  () => <ForwardedPart as={Link} to="/details" ref={anchorRef} />,
+  () => (
+    <ForwardedPart
+      render={(props, state) => {
+        expectTypeOf(state).toEqualTypeOf<State>()
+        return <button {...props} type="button" />
+      }}
+    />
+  ),
+  // @ts-expect-error A custom target keeps its required props.
+  () => <ForwardedPart as={Link} />,
+  // @ts-expect-error The default element needs a button ref.
+  () => <ForwardedPart ref={divRef} />,
+  // @ts-expect-error Own props keep their types.
+  () => <ForwardedPart tone="loud" />,
 ]
