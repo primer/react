@@ -8,6 +8,7 @@
     display: inline-block;
     padding: 0;
     font-size: inherit;
+    font-family: inherit;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
