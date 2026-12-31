@@ -264,6 +264,25 @@ describe('UnderlineNav', () => {
     await expect.element(link).toHaveAttribute('title', 'Docs')
   })
 
+  it('only shows loading counters for overflow items with a counter', async () => {
+    render(
+      <div style={{width: 160}}>
+        <UnderlineNav aria-label="Repository" loadingCounters>
+          <UnderlineNav.Item>Pull requests</UnderlineNav.Item>
+          <UnderlineNav.Item counter={0}>Issues</UnderlineNav.Item>
+          <UnderlineNav.Item>Settings</UnderlineNav.Item>
+        </UnderlineNav>
+      </div>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: /more/i}))
+    const menu = page.getByRole('menu')
+    const issues = menu.getByRole('menuitem', {name: 'Issues'}).element()
+    const settings = menu.getByRole('menuitem', {name: 'Settings'}).element()
+    expect(issues.querySelector(`.${classes.LoadingCounter}`)).toBeInTheDocument()
+    expect(settings.querySelector(`.${classes.LoadingCounter}`)).not.toBeInTheDocument()
+  })
+
   it('passes anchor attributes to overflow menu items', async () => {
     render(
       <div style={{width: 160}}>
