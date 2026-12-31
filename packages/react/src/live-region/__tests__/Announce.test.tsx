@@ -19,6 +19,7 @@ describe('Announce', () => {
     // messages from previous tests
     const liveRegion = getLiveRegion()
     document.body.removeChild(liveRegion)
+    vi.useRealTimers()
   })
 
   it('should have a default politeness of `polite`', () => {
@@ -65,6 +66,42 @@ describe('Announce', () => {
     })
 
     expect(getLiveRegion().getMessage('polite')).toBe('')
+  })
+
+  it.each([
+    {change: 'cleared', hidden: false, text: ''},
+    {change: 'whitespace only', hidden: false, text: '  '},
+    {change: 'hidden', hidden: true, text: 'Loading'},
+  ])('cancels delayed content when $change', async ({hidden, text}) => {
+    vi.useFakeTimers()
+    const liveRegion = getLiveRegion()
+    const announceSpy = vi.spyOn(liveRegion, 'announce')
+    const {rerender} = render(<Announce delayMs={150}>Loading</Announce>)
+    expect(announceSpy).toHaveBeenCalledTimes(1)
+
+    await act(async () => vi.advanceTimersByTime(50))
+    rerender(
+      <Announce delayMs={150} hidden={hidden}>
+        {text}
+      </Announce>,
+    )
+    await act(async () => {})
+    await act(async () => vi.advanceTimersByTime(150))
+
+    expect(liveRegion.getMessage('polite')).toBe('')
+  })
+
+  it.each(['polite', 'assertive'] as const)('announces the same %s message again after a clear', async politeness => {
+    const announceSpy = vi.spyOn(getLiveRegion(), 'announce')
+    const {rerender} = render(<Announce politeness={politeness}>Saved</Announce>)
+
+    rerender(<Announce politeness={politeness}>{''}</Announce>)
+    await act(async () => {})
+    expect(announceSpy).toHaveBeenCalledTimes(1)
+
+    rerender(<Announce politeness={politeness}>Saved</Announce>)
+    await act(async () => {})
+    expect(announceSpy).toHaveBeenCalledTimes(2)
   })
 
   it('should pass additional props to the container element', () => {
