@@ -16,4 +16,9 @@ describe('BranchName', () => {
     const {container} = HTMLRender(<BranchName />)
     await expect.element(container.querySelector<HTMLElement>('[data-component="BranchName"]')).toBeInTheDocument()
   })
+
+  it('does not show the browser default border when rendered as a button', () => {
+    const {getByRole} = HTMLRender(<BranchName as="button">main</BranchName>)
+    expect(getComputedStyle(getByRole('button')).borderWidth).toBe('0px')
+  })
 })
