@@ -1,5 +1,6 @@
 import {act, render} from '@testing-library/react'
 import {EyeIcon, FileCodeIcon, PeopleIcon, PlusIcon} from '@primer/octicons-react'
+import {useState} from 'react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import BaseStyles from '../BaseStyles'
@@ -482,6 +483,43 @@ describe('SegmentedControl', () => {
     await userEvent.click(iconActionButton)
 
     expect(handleAddView).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('keeps the tooltip aligned when a keyboard action adds a segment', async () => {
+    function AddViewExample() {
+      const [added, setAdded] = useState(false)
+      return (
+        <BaseStyles>
+          <SegmentedControl aria-label="File view">
+            <SegmentedControl.Button defaultSelected>Preview</SegmentedControl.Button>
+            {added && <SegmentedControl.Button aria-label="New view">New view</SegmentedControl.Button>}
+            <SegmentedControl.Action label="Add view" icon={PlusIcon} onClick={() => setAdded(true)} />
+          </SegmentedControl>
+        </BaseStyles>
+      )
+    }
+
+    const {container} = render(<AddViewExample />)
+    const preview = page.getByRole('button', {name: 'Preview'})
+    const action = page.getByRole('button', {name: 'Add view'})
+    const tooltip = container.querySelector<HTMLElement>('[data-component="Tooltip"]')!
+    await userEvent.click(preview)
+    await userEvent.tab()
+    await expect.element(action).toHaveFocus()
+    await expect.poll(() => tooltip.matches(':popover-open')).toBe(true)
+
+    const center = (element: Element) => {
+      const {left, width} = element.getBoundingClientRect()
+      return left + width / 2
+    }
+    const initialActionCenter = center(action.element())
+
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('button', {name: 'New view'})).toBeVisible()
+    await expect.element(action).toHaveFocus()
+    expect(center(action.element())).toBeGreaterThan(initialActionCenter)
+    await expect.poll(() => Math.abs(center(tooltip) - center(action.element()))).toBeLessThan(1)
+    expect(tooltip).toBeVisible()
   })
 
   it('disables the knob transition while the number of rendered segments changes', async () => {

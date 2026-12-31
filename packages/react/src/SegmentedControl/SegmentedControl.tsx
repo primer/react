@@ -6,6 +6,7 @@ import SegmentedControlIconButton from './SegmentedControlIconButton'
 import Action from './SegmentedControlAction'
 import Divider from './SegmentedControlDivider'
 import {SegmentedControlActionContext} from './SegmentedControlActionContext'
+import {TooltipAnchorLayoutContext} from '../TooltipV2/TooltipContext'
 import {ActionList} from '../ActionList'
 import {ActionMenu} from '../ActionMenu'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
@@ -279,7 +280,10 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
 
   const inlineActionContent = actionChild && (
     <div className={classes.InlineAction} {...getResponsiveAttributes('variant', variant)}>
-      <SegmentedControlActionContext.Provider value="inline">{actionChild}</SegmentedControlActionContext.Provider>
+      <SegmentedControlActionContext.Provider value="inline">
+        {/* Added or removed segments can move the action without remounting it. */}
+        <TooltipAnchorLayoutContext.Provider value={segmentCount}>{actionChild}</TooltipAnchorLayoutContext.Provider>
+      </SegmentedControlActionContext.Provider>
     </div>
   )
 

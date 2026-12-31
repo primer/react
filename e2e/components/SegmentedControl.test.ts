@@ -79,6 +79,51 @@ const stories = [
 ] as const
 
 test.describe('SegmentedControl', () => {
+  test('aligns the polyfilled action tooltip in a scrolled container @aat', async ({page}) => {
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'showPopover')
+    })
+    await page.setViewportSize({width: 1000, height: 650})
+    await visit(page, {id: 'components-segmentedcontrol-features--variant-narrow-action-menu-with-action'})
+    // Exercise a positioned containing block instead of the polyfill's fixed viewport default.
+    await page.addStyleTag({
+      content: `[popover].\\:popover-open {
+        display: block;
+        position: absolute;
+        inset: var(--tooltip-top) auto auto var(--tooltip-left);
+      }`,
+    })
+
+    await page.locator('#storybook-root').evaluate(root => {
+      Object.assign(root.style, {position: 'relative', overflow: 'auto', height: '260px'})
+      const spacer = document.createElement('div')
+      spacer.style.height = '450px'
+      root.prepend(spacer)
+      root.append(spacer.cloneNode())
+      root.scrollTop = 370
+    })
+
+    const action = page.getByRole('button', {name: 'Add view', exact: true})
+    const tooltip = page.locator('[data-component="Tooltip"].\\:popover-open')
+    await page.getByRole('button', {name: 'Done', exact: true}).focus()
+    await page.keyboard.press('Tab')
+    await expect(action).toBeFocused()
+    await expect(tooltip).toBeVisible()
+
+    const expectAligned = async () => {
+      const triggerBox = (await action.boundingBox())!
+      const tooltipBox = (await tooltip.boundingBox())!
+      expect(Math.abs(tooltipBox.x + tooltipBox.width / 2 - triggerBox.x - triggerBox.width / 2)).toBeLessThan(1)
+      expect(Math.abs(tooltipBox.y - triggerBox.y - triggerBox.height - 4)).toBeLessThan(1)
+    }
+
+    await expectAligned()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', {name: 'New view 1', exact: true})).toBeVisible()
+    await expect(action).toBeFocused()
+    await expectAligned()
+  })
+
   for (const story of stories) {
     test.describe(story.title, () => {
       for (const theme of themes) {
