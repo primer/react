@@ -1,5 +1,5 @@
 import type React from 'react'
-import {render} from '@testing-library/react'
+import {act, render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
 import BaseStyles from '../BaseStyles'
@@ -313,5 +313,64 @@ describe('LabelGroup', () => {
       // account for "show more" button
       expect(list.element().querySelectorAll('li')).toHaveLength(6)
     })
+  })
+
+  it('should not take focus back if it moves elsewhere right after collapsing', async () => {
+    render(
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount={1} overflowStyle="inline">
+          <Label>One</Label>
+          <Label>Two</Label>
+        </LabelGroup>
+        <button type="button">Outside</button>
+      </ThemeAndStyleContainer>,
+    )
+    const outsideButton = page.getByRole('button', {name: 'Outside', exact: true})
+
+    await userEvent.click(page.getByRole('button', {name: 'Show +1 more', exact: true}))
+
+    // Collapse and move focus in the same task, then wait longer than any delayed focus call would take.
+    act(() => (page.getByRole('button', {name: 'Show less', exact: true}).element() as HTMLElement).click())
+    ;(outsideButton.element() as HTMLElement).focus()
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    await expect.element(outsideButton).toHaveFocus()
+  })
+
+  it('should focus the expand button when collapsed, even if the labels are measured late', async () => {
+    let reportIntersections: () => void = () => {}
+    const intersectionObserverSpy = vi.spyOn(window, 'IntersectionObserver').mockImplementation(function (callback) {
+      const targets: Element[] = []
+      const observer = {
+        observe: (target: Element) => targets.push(target),
+        disconnect: () => {},
+      } as unknown as IntersectionObserver
+      // Only the first label fits.
+      reportIntersections = () =>
+        callback(
+          targets.map((target, index) => ({target, isIntersecting: index === 0}) as IntersectionObserverEntry),
+          observer,
+        )
+      return observer
+    })
+
+    render(
+      <ThemeAndStyleContainer>
+        <LabelGroup visibleChildCount="auto" overflowStyle="inline">
+          <Label>One</Label>
+          <Label>Two</Label>
+        </LabelGroup>
+      </ThemeAndStyleContainer>,
+    )
+    act(() => reportIntersections())
+
+    await userEvent.click(page.getByRole('button', {name: 'Show +1 more', exact: true}))
+    await userEvent.click(page.getByRole('button', {name: 'Show less', exact: true}))
+    await new Promise(resolve => setTimeout(resolve, 50))
+    act(() => reportIntersections())
+
+    await expect.element(page.getByRole('button', {name: 'Show +1 more', exact: true})).toHaveFocus()
+
+    intersectionObserverSpy.mockRestore()
   })
 })
