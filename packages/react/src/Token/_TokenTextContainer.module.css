@@ -23,6 +23,12 @@
   appearance: none;
 }
 
+@media (forced-colors: active) {
+  [data-is-selected='true'] > .TokenTextContainer {
+    text-decoration: underline;
+  }
+}
+
 /* Position psuedo-element above text content, but below the
   remove button.
   This ensures the <a> or <button> receives the click no
