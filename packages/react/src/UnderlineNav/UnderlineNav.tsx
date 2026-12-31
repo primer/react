@@ -95,14 +95,14 @@ export const UnderlineNav = forwardRef(
       invariant(ariaLabel, 'Use the `aria-label` prop to provide an accessible label for assistive technology')
     }, [validChildren, ariaLabel])
 
+    const [menuOpen, setMenuOpen] = useState(false)
     const contextValue = useMemo(
       () => ({
         loadingCounters,
+        menuOpen,
       }),
-      [loadingCounters],
+      [loadingCounters, menuOpen],
     )
-
-    const [menuOpen, setMenuOpen] = useState(false)
 
     // Edge case to avoid empty menu: close the menu if it's open but there's no longer an overflow (window resized or items removed)
     if (menuOpen && !isOverflowing) setMenuOpen(false)
