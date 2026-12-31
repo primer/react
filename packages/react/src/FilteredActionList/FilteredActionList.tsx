@@ -37,6 +37,7 @@ export function FilteredActionList({
   inputRef: providedInputRef,
   scrollContainerRef: providedScrollContainerRef,
   groupMetadata,
+  renderItem,
   showItemDividers,
   message,
   messageText,
@@ -90,6 +91,16 @@ export function FilteredActionList({
   const mergedInputRef = useMergedRefs(inputRef, providedInputRef)
 
   const usingRovingTabindex = _PrivateFocusManagement === 'roving-tabindex'
+  const containerContext = useMemo<React.ContextType<typeof ActionListContainerContext>>(
+    () => ({
+      container: 'FilteredActionList',
+      listRole: 'listbox',
+      selectionAttribute: 'aria-selected',
+      selectionVariant,
+      enableFocusZone: true,
+    }),
+    [selectionVariant],
+  )
   const [listContainerElement, setListContainerElement] = useState<HTMLUListElement | null>(null)
   const activeDescendantRef = useRef<HTMLElement>()
 
@@ -351,7 +362,7 @@ export function FilteredActionList({
                     data-input-focused={isInputFocused ? '' : undefined}
                     data-first-child={index === firstGroupIndex && itemIndex === 0 ? '' : undefined}
                     {...item}
-                    renderItem={listProps.renderItem}
+                    renderItem={renderItem}
                   />
                 )
               })}
@@ -383,7 +394,7 @@ export function FilteredActionList({
                 transform: `translateY(${virtualItem.start}px)`,
               }}
               {...item}
-              renderItem={listProps.renderItem}
+              renderItem={renderItem}
             />
           )
         })
@@ -398,7 +409,7 @@ export function FilteredActionList({
             data-input-focused={isInputFocused ? '' : undefined}
             data-first-child={index === 0 ? '' : undefined}
             {...item}
-            renderItem={listProps.renderItem}
+            renderItem={renderItem}
           />
         )
       })
@@ -436,15 +447,7 @@ export function FilteredActionList({
     // Use ActionListContainerContext.Provider only for the old behavior (when feature flag is disabled)
     if (usingRovingTabindex) {
       return (
-        <ActionListContainerContext.Provider
-          value={{
-            container: 'FilteredActionList',
-            listRole: 'listbox',
-            selectionAttribute: 'aria-selected',
-            selectionVariant,
-            enableFocusZone: true,
-          }}
-        >
+        <ActionListContainerContext.Provider value={containerContext}>
           {actionListContent}
         </ActionListContainerContext.Provider>
       )

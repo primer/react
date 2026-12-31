@@ -2,7 +2,7 @@ import {render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import React from 'react'
-import {FilteredActionList} from '../FilteredActionList'
+import {FilteredActionList, type ItemProps} from '../FilteredActionList'
 import {FilteredActionListBodyLoader, FilteredActionListLoadingTypes} from './FilteredActionListLoaders'
 import {implementsClassName} from '../utils/testing'
 import classes from './FilteredActionList.module.css'
@@ -15,6 +15,37 @@ const items = [
 
 describe('FilteredActionList', () => {
   implementsClassName(props => <FilteredActionList items={items} onFilterChange={vi.fn()} {...props} />, classes.Root)
+
+  it('only renders the option whose text changes while filtering', async () => {
+    const renderItem = vi.fn(({text}: ItemProps) => (
+      <li role="option" aria-selected={false}>
+        {text}
+      </li>
+    ))
+
+    function List() {
+      const [filter, setFilter] = React.useState('')
+      return (
+        <FilteredActionList
+          items={[
+            {id: 1, text: 'First'},
+            {id: 2, text: `Second ${filter}`},
+          ]}
+          renderItem={renderItem}
+          onFilterChange={setFilter}
+        />
+      )
+    }
+
+    render(<List />)
+    await userEvent.click(page.getByRole('combobox'))
+    await expect.element(page.getByRole('option', {name: 'First'})).toBeVisible()
+    renderItem.mockClear()
+
+    await userEvent.keyboard('s')
+    await expect.element(page.getByRole('option', {name: 'Second s'})).toBeVisible()
+    expect(renderItem).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({id: 2}))
+  })
 
   it('calls the provided input focus handler', async () => {
     const onFocus = vi.fn()

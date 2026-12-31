@@ -151,6 +151,32 @@ describe('useAnnouncements', () => {
     expect(announce).not.toHaveBeenCalled()
   })
 
+  it('announces selection changes but skips equivalent items when the query is unchanged', () => {
+    vi.useFakeTimers()
+    const {rerender} = renderHook(
+      ({selected}) =>
+        useAnnouncements(
+          [{id: 1, text: 'Start date', selected}],
+          {current: null},
+          {current: null},
+          true,
+          false,
+          undefined,
+          'roving-tabindex',
+        ),
+      {initialProps: {selected: false}},
+    )
+
+    rerender({selected: true})
+    act(() => vi.advanceTimersByTime(250))
+    expect(announce).toHaveBeenCalledExactlyOnceWith('1 item available, 1 selected.', {delayMs: 500, from: undefined})
+
+    vi.mocked(announce).mockClear()
+    rerender({selected: true})
+    act(() => vi.advanceTimersByTime(250))
+    expect(announce).not.toHaveBeenCalled()
+  })
+
   it('announces an unchanged empty state when the filter value changes', async () => {
     const message = {title: 'Nothing found', description: "There's nothing here."}
     const {rerender} = renderHook(
