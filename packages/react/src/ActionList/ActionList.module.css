@@ -506,6 +506,7 @@
   width: 100%;
   color: var(--control-fgColor-rest);
   text-align: left;
+  font-family: inherit;
   user-select: none;
   background-color: transparent;
   border: none;
