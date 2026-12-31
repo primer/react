@@ -1,4 +1,5 @@
 import React, {startTransition, useMemo} from 'react'
+import {useIsClientRender} from '../internal/hooks/useIsClientRender'
 import {canUseDOM} from '../utils/environment'
 import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import cssExports from './PageLayout.module.css'
@@ -256,7 +257,7 @@ export function usePaneWidth({
     // Try localStorage if onResizeEnd is not provided (default persistence behavior)
     // Read directly here instead of via persister to satisfy react-hooks/refs lint rule
     const shouldUseLocalStorage = onResizeEnd === undefined && resizable === true && widthStorageKey !== undefined
-    if (shouldUseLocalStorage) {
+    if (canUseDOM && shouldUseLocalStorage) {
       const storedWidth = localStoragePersister.get(widthStorageKey)
       if (storedWidth !== null) {
         return storedWidth
@@ -293,8 +294,10 @@ export function usePaneWidth({
     }
   }
 
-  // Use controlled width if provided, otherwise use internal state
-  const currentWidth = controlledWidth ?? currentWidthState
+  // Hydrate with the server width so React sees a real change when applying the
+  // saved width. Client-only mounts can use the saved width on the first render.
+  const isClientRender = useIsClientRender()
+  const currentWidth = controlledWidth ?? (isClientRender ? currentWidthState : defaultWidth)
 
   // Mutable ref for drag operations - avoids re-renders on every pixel move
   const currentWidthRef = React.useRef(currentWidth)

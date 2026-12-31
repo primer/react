@@ -781,10 +781,6 @@ const Pane = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLayout
         />
         <div
           ref={mergedPaneRef}
-          // Suppress hydration mismatch for --pane-width when localStorage
-          // provides a width that differs from the server-rendered default.
-          // Not needed when onResizeEnd is provided (localStorage isn't read).
-          suppressHydrationWarning={resizable === true && !onResizeEnd}
           {...(hasOverflow ? overflowProps : {})}
           {...labelProp}
           {...(id && {id: paneId})}
@@ -1125,10 +1121,6 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageLay
         )}
         <div
           ref={mergedSidebarRef}
-          // Suppress hydration mismatch for --pane-width when localStorage
-          // provides a width that differs from the server-rendered default.
-          // Not needed when onResizeEnd is provided (localStorage isn't read).
-          suppressHydrationWarning={resizable === true && !!widthStorageKey && !onResizeEnd}
           {...(hasOverflow ? overflowProps : {})}
           {...labelProp}
           {...(id && {id: sidebarId})}

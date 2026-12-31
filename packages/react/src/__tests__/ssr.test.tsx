@@ -2,8 +2,9 @@
  * Tests that run in a real server environment, where there is no `document`.
  * @vitest-environment node
  */
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {renderToString} from 'react-dom/server'
+import {PageLayout} from '../PageLayout'
 import Portal from '../Portal'
 import Breadcrumbs from '../Breadcrumbs'
 import {Dialog} from '../Dialog/Dialog'
@@ -11,6 +12,29 @@ import {Dialog} from '../Dialog/Dialog'
 describe('server rendering', () => {
   it('has no DOM available', () => {
     expect(typeof document).toEqual('undefined')
+  })
+
+  it('uses default and controlled PageLayout widths without reading server storage', () => {
+    const getItem = vi.fn(() => '420')
+    vi.stubGlobal('localStorage', {getItem})
+    try {
+      const html = renderToString(
+        <PageLayout>
+          <PageLayout.Sidebar resizable currentWidth={360} onResizeEnd={vi.fn()}>
+            Sidebar
+          </PageLayout.Sidebar>
+          <PageLayout.Content>Content</PageLayout.Content>
+          <PageLayout.Pane resizable>Pane</PageLayout.Pane>
+        </PageLayout>,
+      )
+      expect(getItem).not.toHaveBeenCalled()
+      expect(html).toContain('--pane-width:296px')
+      expect(html).toContain('--pane-width:360px')
+      expect(html).toContain('aria-valuenow="296"')
+      expect(html).toContain('aria-valuenow="360"')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('renders Portal without touching the DOM', () => {
