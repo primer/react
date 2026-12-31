@@ -4,7 +4,7 @@ import {useSlots} from '../hooks/useSlots'
 import {ActionListContainerContext} from './ActionListContainerContext'
 import {Description} from './Description'
 import {GroupContext} from './GroupContext'
-import type {ActionListItemProps, ActionListProps} from './shared'
+import type {ActionListItemProps} from './shared'
 import {Selection} from './Selection'
 import {LeadingVisual, TrailingVisual, VisualOrIndicator} from './Visuals'
 import {ItemContext, ListContext} from './shared'
@@ -141,9 +141,7 @@ const UnwrappedItem = <As extends React.ElementType = 'li'>(
     [onSelectUser],
   )
 
-  const selectionVariant: ActionListProps['selectionVariant'] = groupSelectionVariant
-    ? groupSelectionVariant
-    : listSelectionVariant
+  const selectionVariant = groupSelectionVariant ?? listSelectionVariant
 
   /** Infer item role based on the container */
   let inferredItemRole: ActionListItemProps['role']

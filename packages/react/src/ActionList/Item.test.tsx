@@ -345,6 +345,17 @@ describe('ActionList.Item', () => {
     expect(options).toHaveLength(4)
   })
 
+  it('should keep `role="option"` in a listbox group with `selectionVariant={false}`', async () => {
+    HTMLRender(
+      <ActionList role="listbox" selectionVariant="multiple" aria-label="Options">
+        <ActionList.Group selectionVariant={false}>
+          <ActionList.Item>Item 1</ActionList.Item>
+        </ActionList.Group>
+      </ActionList>,
+    )
+    await expect.element(page.getByRole('option', {name: 'Item 1'})).toBeInTheDocument()
+  })
+
   it('should add `aria-describedby` to items with a description', async () => {
     HTMLRender(
       <ActionList>
