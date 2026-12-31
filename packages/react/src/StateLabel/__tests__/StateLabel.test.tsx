@@ -66,11 +66,12 @@ describe('StateLabel', () => {
     await expect.element(page.getByLabelText('Alert')).toBeInTheDocument() // svg
     await expect.element(page.getByText('Closed')).toBeInTheDocument() // text
     screen4.unmount()
+  })
 
-    const screenArchived = HTMLRender(<StateLabel status="archived">Archived</StateLabel>)
-    await expect.element(page.getByLabelText('Archived')).toBeInTheDocument() // svg
+  it('hides the archived icon from assistive technology so "Archived" is announced once', async () => {
+    HTMLRender(<StateLabel status="archived">Archived</StateLabel>)
+    await expect.element(page.getByRole('img')).not.toBeInTheDocument() // svg
     await expect.element(page.getByText('Archived')).toBeInTheDocument() // text
-    screenArchived.unmount()
   })
 
   it('renders open status without an icon', async () => {

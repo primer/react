@@ -487,7 +487,8 @@ exports[`StateLabel > respects the status prop 10`] = `
     data-status="archived"
   >
     <svg
-      aria-label="Archived"
+      aria-hidden="true"
+      aria-label=""
       class="octicon octicon-archive prc-StateLabel-Icon-UdR1Y"
       data-component="Octicon"
       display="inline-block"
@@ -495,7 +496,6 @@ exports[`StateLabel > respects the status prop 10`] = `
       focusable="false"
       height="16"
       overflow="visible"
-      role="img"
       style="vertical-align: text-bottom;"
       viewBox="0 0 16 16"
       width="16"
