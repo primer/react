@@ -166,7 +166,7 @@ export const UnderlineNav = forwardRef(
                         >
                           <span className={classes.OverflowMenuItemLabel}>{menuItemChildren}</span>
 
-                          {loadingCounters ? (
+                          {loadingCounters && counter !== undefined ? (
                             <ActionList.TrailingVisual>
                               <LoadingCounter />
                             </ActionList.TrailingVisual>
