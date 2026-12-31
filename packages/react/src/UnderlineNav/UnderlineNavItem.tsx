@@ -30,7 +30,7 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
   // onto the hidden next row.
   const isOverflowing = useIsClipped(ref)
 
-  UnderlineNavItemsRegistry.useRegisterDescendant(isOverflowing ? allProps : null)
+  const itemId = UnderlineNavItemsRegistry.useRegisterDescendant(isOverflowing ? allProps : null)
 
   const keyDownHandler = React.useCallback(
     (event: React.KeyboardEvent<HTMLAnchorElement>) => {
@@ -50,7 +50,12 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
   )
 
   return (
-    <li className={classes.UnderlineNavItem} ref={ref} aria-hidden={isOverflowing ? true : allProps['aria-hidden']}>
+    <li
+      data-underline-item={itemId}
+      className={classes.UnderlineNavItem}
+      ref={ref}
+      aria-hidden={isOverflowing ? true : allProps['aria-hidden']}
+    >
       <UnderlineItem
         ref={forwardedRef}
         as={Component}
