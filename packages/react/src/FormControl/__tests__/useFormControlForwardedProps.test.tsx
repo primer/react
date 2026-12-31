@@ -76,4 +76,26 @@ describe('useFormControlForwardedProps', () => {
     expect(calls[0].required).toBeFalsy()
     expect(calls[0].xyz).toBe(props.xyz)
   })
+
+  test('merges consumer aria-describedby with caption and validation ids without duplicates', () => {
+    const calls: Array<ReturnType<typeof useFormControlForwardedProps>> = []
+
+    function TestComponent() {
+      calls.push(useFormControlForwardedProps({'aria-describedby': 'consumer-note form-control-id-caption'}))
+      return null
+    }
+
+    render(
+      <FormControl id="form-control-id">
+        <FormControl.Label>Label</FormControl.Label>
+        <TestComponent />
+        <FormControl.Validation variant="error">Error</FormControl.Validation>
+        <FormControl.Caption>Caption</FormControl.Caption>
+      </FormControl>,
+    )
+
+    expect(calls[0]['aria-describedby']).toBe(
+      'form-control-id-validationMessage form-control-id-caption consumer-note',
+    )
+  })
 })
