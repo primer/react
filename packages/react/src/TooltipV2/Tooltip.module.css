@@ -83,6 +83,7 @@
 
     &[data-direction='w']::after {
       position: absolute;
+      right: auto;
       bottom: 0;
       left: 100%;
       display: block;
