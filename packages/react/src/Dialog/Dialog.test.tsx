@@ -262,6 +262,83 @@ describe('Dialog', () => {
     expect(onCloseSecond).not.toHaveBeenCalled()
   })
 
+  it.each([
+    {key: 'Escape', toggleTrigger: false},
+    {key: 'Enter', toggleTrigger: false},
+    {key: 'Escape', toggleTrigger: true},
+  ])(
+    'returns focus to the footer button after closing a nested dialog with $key (trigger toggled: $toggleTrigger)',
+    async ({key, toggleTrigger}) => {
+      function Fixture() {
+        const [innerOpen, setInnerOpen] = React.useState(false)
+        const [triggerDisabled, setTriggerDisabled] = React.useState(false)
+
+        return (
+          <Dialog
+            title="Outer dialog"
+            onClose={() => {}}
+            footerButtons={[
+              {content: 'Back'},
+              {
+                content: 'Proceed',
+                autoFocus: toggleTrigger,
+                disabled: triggerDisabled,
+                onClick: () => setInnerOpen(true),
+              },
+            ]}
+          >
+            {innerOpen && (
+              <Dialog
+                title="Inner dialog"
+                onClose={() => {
+                  setInnerOpen(false)
+                  setTriggerDisabled(false)
+                }}
+              >
+                {toggleTrigger && <Button onClick={() => setTriggerDisabled(true)}>Disable trigger</Button>}
+              </Dialog>
+            )}
+          </Dialog>
+        )
+      }
+
+      render(<Fixture />, {reactStrictMode: true})
+
+      const outer = page.getByRole('dialog', {name: 'Outer dialog', exact: true})
+      const inner = page.getByRole('dialog', {name: 'Inner dialog', exact: true})
+      const outerClose = outer.getByRole('button', {name: 'Close', exact: true})
+      const back = outer.getByRole('button', {name: 'Back', exact: true})
+      const proceed = outer.getByRole('button', {name: 'Proceed', exact: true})
+      if (toggleTrigger) {
+        await userEvent.click(proceed)
+      } else {
+        await expect.element(outerClose).toHaveFocus()
+        await userEvent.tab({shift: true})
+        await expect.element(proceed).toHaveFocus()
+        await userEvent.keyboard('{ArrowLeft}')
+        await expect.element(back).toHaveFocus()
+        expect(fireEvent.keyDown(back.element(), {key: 'ArrowLeft'})).toBe(false)
+        await userEvent.tab()
+        await expect.element(proceed).toHaveFocus()
+        await userEvent.keyboard('{Enter}')
+      }
+
+      await expect.element(inner.getByRole('button', {name: 'Close', exact: true})).toHaveFocus()
+      if (toggleTrigger) {
+        await userEvent.click(inner.getByRole('button', {name: 'Disable trigger', exact: true}))
+        await expect.element(proceed).toBeDisabled()
+      }
+      await userEvent.keyboard(`{${key}}`)
+
+      await expect.element(inner).not.toBeInTheDocument()
+      await expect.element(proceed).toHaveFocus()
+      await userEvent.tab()
+      await expect.element(outerClose).toHaveFocus()
+      await userEvent.tab({shift: true})
+      await expect.element(proceed).toHaveFocus()
+    },
+  )
+
   it('changes the <body> style for `overflow` if it is not set to "hidden"', () => {
     document.body.style.overflow = 'scroll'
 

@@ -2,10 +2,11 @@ import React, {useCallback, useEffect, useRef, useState, type CSSProperties, typ
 import type {ButtonProps} from '../Button'
 import {Button, IconButton} from '../Button'
 import {useMergedRefs, useOnEscapePress} from '../hooks'
-import {useFocusTrap} from '../hooks/useFocusTrap'
+import {isRestoringFocusTo, useFocusTrap} from '../hooks/useFocusTrap'
 import {XIcon} from '@primer/octicons-react'
 import {useFocusZone} from '../hooks/useFocusZone'
 import {FocusKeys} from '@primer/behaviors'
+import {iterateFocusableElements} from '@primer/behaviors/utils'
 import Portal from '../Portal'
 import {useId} from '../hooks/useId'
 import {ScrollableRegion} from '../ScrollableRegion'
@@ -257,13 +258,64 @@ const DefaultHeader: React.FC<React.PropsWithChildren<DialogHeaderProps>> = ({
 const DefaultBody: React.FC<React.PropsWithChildren<DialogProps>> = ({children}) => {
   return <Dialog.Body>{children}</Dialog.Body>
 }
+
 const DefaultFooter: React.FC<React.PropsWithChildren<DialogProps>> = ({footerButtons}) => {
-  const {containerRef: footerRef} = useFocusZone({
+  const footerRef = useRef<HTMLDivElement>(null)
+  useFocusZone({
+    containerRef: footerRef,
     bindKeys: FocusKeys.ArrowHorizontal | FocusKeys.Tab,
-    focusInStrategy: 'closest',
+    focusInStrategy: 'previous',
   })
+
+  useEffect(() => {
+    const footer = footerRef.current
+    if (!footer) return
+
+    const ownerDocument = footer.ownerDocument
+    let reverseEntry = false
+    let mouseEntry = false
+
+    const trackTabDirection = (event: KeyboardEvent) => {
+      reverseEntry = event.key === 'Tab' && event.shiftKey
+      mouseEntry = false
+    }
+    const trackMouseEntry = ({target}: MouseEvent) => {
+      if (target instanceof HTMLElement && target !== ownerDocument.activeElement) {
+        mouseEntry = true
+      }
+    }
+    const redirectEntry = ({target, relatedTarget}: FocusEvent) => {
+      const fromClick = mouseEntry
+      const reverse = reverseEntry
+      mouseEntry = false
+      reverseEntry = false
+      if (!(target instanceof HTMLElement)) return
+
+      if (isRestoringFocusTo(target)) {
+        // The focus zone can re-enroll a just-enabled button after focus moves to it.
+        queueMicrotask(() => {
+          if (ownerDocument.activeElement === target && target.tabIndex === -1) {
+            target.tabIndex = 0
+          }
+        })
+      } else if (!fromClick && relatedTarget instanceof Element && !footer.contains(relatedTarget)) {
+        iterateFocusableElements(footer, {reverse}).next().value?.focus()
+      }
+    }
+
+    // Let the focus zone update its roving tab stop before redirecting ordinary entry into the footer.
+    footer.addEventListener('focusin', redirectEntry)
+    footer.addEventListener('mousedown', trackMouseEntry)
+    ownerDocument.addEventListener('keydown', trackTabDirection, true)
+    return () => {
+      footer.removeEventListener('focusin', redirectEntry)
+      footer.removeEventListener('mousedown', trackMouseEntry)
+      ownerDocument.removeEventListener('keydown', trackTabDirection, true)
+    }
+  }, [])
+
   return footerButtons ? (
-    <Dialog.Footer ref={footerRef as React.RefObject<HTMLDivElement>}>
+    <Dialog.Footer ref={footerRef}>
       <Dialog.Buttons buttons={footerButtons} />
     </Dialog.Footer>
   ) : null
