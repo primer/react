@@ -588,6 +588,32 @@ describe('Button', () => {
     await expect.element(wrapper).toHaveClass(classes.ConditionalWrapperLink)
   })
 
+  it.each([true, 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'] as const)(
+    'hides the icon button tooltip when the popup expands with aria-haspopup=%j',
+    async hasPopup => {
+      const props = {icon: HeartIcon, 'aria-label': 'Heart', 'aria-haspopup': hasPopup}
+      const {rerender} = render(<IconButton {...props} aria-expanded={false} />)
+      const tooltip = page.getByText('Heart', {exact: true})
+
+      await userEvent.tab()
+      expect(tooltip.element().matches(':popover-open')).toBe(true)
+
+      rerender(<IconButton {...props} aria-expanded />)
+      await expect.poll(() => tooltip.element().matches(':popover-open')).toBe(false)
+      await expect.element(page.getByRole('button')).toHaveAccessibleName('Heart')
+    },
+  )
+
+  it.each([undefined, false, 'false'] as const)(
+    'keeps the tooltip available on an expanded icon button with aria-haspopup=%j',
+    async hasPopup => {
+      render(<IconButton icon={HeartIcon} aria-label="Heart" aria-expanded="true" aria-haspopup={hasPopup} />)
+
+      await userEvent.tab()
+      expect(page.getByText('Heart', {exact: true}).element().matches(':popover-open')).toBe(true)
+    },
+  )
+
   it('should render tooltip on an icon button when unsafeDisableTooltip prop is passed as false', async () => {
     render(<IconButton icon={HeartIcon} aria-label="Heart" />)
     const triggerEL = page.getByRole('button')
