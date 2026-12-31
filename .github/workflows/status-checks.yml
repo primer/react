@@ -19,11 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     if: "${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'integration-tests: skipped manually')) || github.event_name == 'merge_group' || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null) }}"
     steps:
-      - name: Explain integration skip workaround for fork pull requests
+      - name: Fork PR - comment .skip-integration-checks to skip integration checks
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          echo '::warning title=Fork PR integration skip workaround::This pull request is from a fork. If integration skip statuses cannot be updated, a maintainer can comment .skip-integration-checks on this PR instead.'
-          echo 'This pull request is from a fork. If integration skip statuses cannot be updated, a maintainer can comment `.skip-integration-checks` on this PR instead.' >> "$GITHUB_STEP_SUMMARY"
+          message='Comment `.skip-integration-checks` on the pull request to skip checks.'
+          echo "::error title=Fork PR integration skip workaround::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
       - name: Generate token for primer
         id: generate_primer_token
