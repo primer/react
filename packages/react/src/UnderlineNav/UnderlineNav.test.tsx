@@ -283,6 +283,23 @@ describe('UnderlineNav', () => {
     await expect.element(menuItem).toHaveAttribute('target', '_blank')
   })
 
+  it('does not forward icon props to overflow menu links', async () => {
+    render(
+      <div style={{width: 160}}>
+        <UnderlineNav aria-label="Repository">
+          <UnderlineNav.Item>First navigation item</UnderlineNav.Item>
+          <UnderlineNav.Item leadingVisual={<IssueOpenedIcon />}>Issues</UnderlineNav.Item>
+          <UnderlineNav.Item icon={<ShieldLockIcon />}>Security</UnderlineNav.Item>
+        </UnderlineNav>
+      </div>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: /more/i}))
+    const menu = page.getByRole('menu')
+    await expect.element(menu.getByRole('menuitem', {name: 'Issues'})).not.toHaveAttribute('leadingvisual')
+    await expect.element(menu.getByRole('menuitem', {name: 'Security'})).not.toHaveAttribute('icon')
+  })
+
   it('supports the deprecated `icon` prop', async () => {
     render(
       <UnderlineNav aria-label="Test">

@@ -156,6 +156,8 @@ export const UnderlineNav = forwardRef(
                   ) : (
                     overflowMenuItems.map(([key, allProps]) => {
                       const {children: menuItemChildren, counter, onSelect, ...menuItemProps} = allProps
+                      delete menuItemProps.leadingVisual
+                      delete menuItemProps.icon
 
                       return (
                         <ActionList.LinkItem
