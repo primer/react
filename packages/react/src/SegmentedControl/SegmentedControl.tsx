@@ -11,6 +11,7 @@ import {ActionMenu} from '../ActionMenu'
 import type {ResponsiveValue} from '../hooks/useResponsiveValue'
 import {useSlots} from '../hooks/useSlots'
 import {getResponsiveAttributes} from '../internal/utils/getResponsiveAttributes'
+import {isVisible} from '../internal/utils/isVisible'
 import type {WidthOnlyViewportRangeKeys} from '../utils/types/ViewportRangeKeys'
 import {isElement} from 'react-is'
 import classes from './SegmentedControl.module.css'
@@ -64,6 +65,7 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
   ...rest
 }) => {
   const segmentedControlContainerRef = useRef<HTMLUListElement>(null)
+  const dropdownButtonRef = useRef<HTMLButtonElement>(null)
   const [slots, segmentChildren] = useSlots(children, {action: Action})
   const actionChild = slots.action
   const segments = segmentChildren.filter(
@@ -156,10 +158,33 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
   const responsiveVariant = typeof variant === 'object' ? variant : undefined
   const hasDropdownVariant = responsiveVariant ? Object.values(responsiveVariant).includes('dropdown') : false
 
+  const handleBlur = (event: React.FocusEvent<HTMLElement>) => {
+    // When a media query hides the focused button, the browser blurs it without a new focus target.
+    const {target, currentTarget, relatedTarget} = event
+    if (relatedTarget || !currentTarget.contains(target) || target.getClientRects().length > 0) return
+
+    if (target !== dropdownButtonRef.current) {
+      dropdownButtonRef.current?.focus()
+      return
+    }
+
+    const list = segmentedControlContainerRef.current
+    if (!list) return
+
+    const buttons = Array.from(list.querySelectorAll<HTMLButtonElement>('button[aria-pressed]:enabled')).filter(
+      isVisible,
+    )
+    const enabled = buttons.filter(button => button.getAttribute('aria-disabled') !== 'true')
+    // Segments use aria-disabled and remain focusable even when none can be activated.
+    const candidates = enabled.length > 0 ? enabled : buttons
+    const next = candidates.find(button => button.getAttribute('aria-pressed') === 'true') ?? candidates.at(0)
+    next?.focus()
+  }
+
   // Render dropdown variant if needed
   const dropdownContent = hasDropdownVariant && (
     <div className={classes.DropdownContainer} {...getResponsiveAttributes('variant', variant)}>
-      <ActionMenu>
+      <ActionMenu anchorRef={dropdownButtonRef}>
         {/*
           The aria-label is only provided as a backup when the designer or engineer neglects to show a label for the SegmentedControl.
           The best thing to do is to have a visual label who's id is referenced using the `aria-labelledby` prop.
@@ -284,7 +309,12 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
   )
 
   return hasDropdownVariant || actionChild ? (
-    <div className={classes.DropdownGroup} data-size={size} {...getResponsiveAttributes('full-width', fullWidth)}>
+    <div
+      className={classes.DropdownGroup}
+      data-size={size}
+      onBlurCapture={hasDropdownVariant ? handleBlur : undefined}
+      {...getResponsiveAttributes('full-width', fullWidth)}
+    >
       {dropdownContent}
       {segmentedControlContent}
       {inlineActionContent}
