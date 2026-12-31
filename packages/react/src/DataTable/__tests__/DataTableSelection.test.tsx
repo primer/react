@@ -509,6 +509,54 @@ function expectSelectionAssociationsToBeComplete(container: HTMLElement) {
 }
 
 describe('Table selection parts', () => {
+  it('names the checkbox from multiple row headers in the requested order before falling back to aria-label', async () => {
+    const row = (labelledBy?: string) => (
+      <Table>
+        <Table.Body>
+          <Table.Row>
+            <Table.RowSelection selected={false} aria-label="Select repository" aria-labelledby={labelledBy} />
+            <Table.Cell scope="row" id="repository">
+              React
+            </Table.Cell>
+            <Table.Cell scope="row" id="owner">
+              Primer
+            </Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table>
+    )
+    const {rerender} = render(row('owner repository'))
+    const checkbox = page.getByRole('checkbox')
+    await expect.element(checkbox).toHaveAccessibleName('Select Primer React')
+
+    rerender(row())
+    await expect.element(checkbox).toHaveAccessibleName('Select repository')
+  })
+
+  it('requests a toggle with Space and waits for the controlled row selection to change', async () => {
+    const onToggleSelect = vi.fn()
+    const row = (selected: boolean) => (
+      <Table>
+        <Table.Body>
+          <Table.Row>
+            <Table.RowSelection selected={selected} onToggleSelect={onToggleSelect} />
+          </Table.Row>
+        </Table.Body>
+      </Table>
+    )
+    const {rerender} = render(row(false))
+    const checkbox = page.getByRole('checkbox', {name: 'Select row', exact: true})
+    await browserUserEvent.tab()
+    await expect.element(checkbox).toHaveFocus()
+    await browserUserEvent.keyboard(' ')
+    expect(onToggleSelect).toHaveBeenCalledTimes(1)
+    await expect.element(checkbox).not.toBeChecked()
+
+    rerender(row(true))
+    await expect.element(checkbox).toBeChecked()
+    await expect.element(checkbox).toHaveFocus()
+  })
+
   it('renders controlled, composable selection controls with stable identifiers and refs', async () => {
     const user = userEvent.setup()
     const headerCheckboxRef = React.createRef<HTMLInputElement>()
