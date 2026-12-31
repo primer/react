@@ -31,6 +31,7 @@
     &[data-responsive='fullscreen']:not([data-variant]) {
       @media screen and (--viewportRange-narrow) {
         top: 0;
+        right: 0;
         left: 0;
       }
     }

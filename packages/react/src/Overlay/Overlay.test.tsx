@@ -85,6 +85,64 @@ const TestComponent = ({
 }
 
 describe('Overlay', () => {
+  it.each([
+    ['ltr', {left: 50}],
+    ['ltr', {right: 50}],
+    ['ltr', {left: 50, right: 50}],
+    ['rtl', {left: 50}],
+    ['rtl', {right: 50}],
+    ['rtl', {left: 50, right: 50}],
+  ] as const)('covers a narrow %s viewport with offsets %j', async (direction, offsets) => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    const previousDirection = document.documentElement.getAttribute('dir')
+    try {
+      await page.viewport(320, 600)
+      document.documentElement.setAttribute('dir', direction)
+      render(
+        <Overlay
+          responsiveVariant="fullscreen"
+          role="dialog"
+          returnFocusRef={React.createRef()}
+          onEscape={() => {}}
+          onClickOutside={() => {}}
+          {...offsets}
+        >
+          Content
+        </Overlay>,
+      )
+
+      const rect = page.getByRole('dialog').element().getBoundingClientRect()
+      expect(rect.left).toBe(0)
+      expect(rect.right).toBe(320)
+    } finally {
+      if (previousDirection === null) document.documentElement.removeAttribute('dir')
+      else document.documentElement.setAttribute('dir', previousDirection)
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
+  it('preserves the right offset on a wide viewport', async () => {
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    try {
+      await page.viewport(1000, 600)
+      render(
+        <Overlay
+          responsiveVariant="fullscreen"
+          right={50}
+          role="dialog"
+          returnFocusRef={React.createRef()}
+          onEscape={() => {}}
+          onClickOutside={() => {}}
+        >
+          Content
+        </Overlay>,
+      )
+      expect(page.getByRole('dialog').element().getBoundingClientRect().right).toBe(950)
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
   implementsClassName(props => {
     const returnFocusRef = useRef<HTMLButtonElement>(null)
     return (
