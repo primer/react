@@ -80,7 +80,7 @@
   align-items: center;
 }
 
-.OverflowMenuItem [aria-current] {
+.OverflowMenuItem [aria-current]:not([aria-current='false']) {
   position: relative;
 
   .OverflowMenuItemLabel {

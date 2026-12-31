@@ -283,6 +283,35 @@ describe('UnderlineNav', () => {
     await expect.element(menuItem).toHaveAttribute('target', '_blank')
   })
 
+  it('does not mark overflow menu items with aria-current="false" as current', async () => {
+    render(
+      <div style={{width: 160}}>
+        <UnderlineNav aria-label="Repository">
+          {Array.from({length: 8}, (_, i) => (
+            <UnderlineNav.Item key={i} href={`/item-${i}`} aria-current={i === 7 ? 'page' : 'false'}>
+              {`Item number ${i}`}
+            </UnderlineNav.Item>
+          ))}
+        </UnderlineNav>
+      </div>,
+    )
+    await userEvent.click(page.getByRole('button', {name: /more/i}))
+    const menu = page.getByRole('menu')
+    const currentLabel = menu
+      .getByRole('menuitem', {name: 'Item number 7'})
+      .element()
+      .querySelector('[class*="OverflowMenuItemLabel"]')
+    const notCurrentLabel = menu
+      .getByRole('menuitem', {name: 'Item number 6'})
+      .element()
+      .querySelector('[class*="OverflowMenuItemLabel"]')
+    expect(currentLabel).not.toBeNull()
+    expect(notCurrentLabel).not.toBeNull()
+    expect(getComputedStyle(currentLabel as Element).fontWeight).not.toBe(
+      getComputedStyle(notCurrentLabel as Element).fontWeight,
+    )
+  })
+
   it('supports the deprecated `icon` prop', async () => {
     render(
       <UnderlineNav aria-label="Test">
