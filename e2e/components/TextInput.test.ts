@@ -238,6 +238,36 @@ test.describe('TextInput', () => {
   })
 
   test.describe('With Trailing Action', () => {
+    test.describe('coarse pointer', () => {
+      test.use({hasTouch: true})
+
+      for (const edge of ['top', 'bottom'] as const) {
+        test(`the action is clickable near the ${edge} of the input @aat`, async ({page}) => {
+          await visit(page, {id: 'components-textinput-features--with-trailing-action'})
+
+          expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+          const button = page.getByRole('button', {name: 'Clear input'})
+          const input = page.getByRole('textbox')
+          const point = await button.evaluate((element, edge) => {
+            const buttonRect = element.getBoundingClientRect()
+            const wrapper = element.closest('.TextInput-wrapper')
+            if (!wrapper) throw new Error('TextInput wrapper not found')
+            const wrapperRect = wrapper.getBoundingClientRect()
+            return {
+              x: buttonRect.left + buttonRect.width / 2,
+              y: edge === 'top' ? wrapperRect.top + 2 : wrapperRect.bottom - 2,
+            }
+          }, edge)
+
+          expect(
+            await button.evaluate((element, {x, y}) => element.contains(document.elementFromPoint(x, y)), point),
+          ).toBe(true)
+          await page.touchscreen.tap(point.x, point.y)
+          await expect(input).toHaveValue('')
+        })
+      }
+    })
+
     for (const theme of themes) {
       test.describe(theme, () => {
         test('default @vrt', async ({page}) => {
