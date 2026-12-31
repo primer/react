@@ -32,9 +32,9 @@ export default defineConfig({
     detectAsyncLeaks: true,
     server: {
       deps: {
-        // Externalized octicons would resolve the root React copy instead of the one used by
-        // this package when the two differ (React 19 CI job), breaking server-rendered icons.
-        inline: [/@primer\/octicons-react/],
+        // Externalized packages would resolve the root React copy instead of the one used by
+        // this package when the two differ (React 19 CI job), breaking server rendering.
+        inline: [/@primer\/octicons-react/, /@tanstack\/react-virtual/],
       },
     },
   },
