@@ -129,6 +129,7 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
     onClick: onCancelButtonClick,
     autoFocus: buttonToFocus === 'cancel',
     loading: cancelButtonLoading,
+    labelWrap: true,
   }
   const confirmButton: DialogButtonProps = {
     content: confirmButtonContent,
@@ -136,6 +137,7 @@ export const ConfirmationDialog = forwardRef<HTMLDivElement, Props>((props, ref)
     onClick: onConfirmButtonClick,
     autoFocus: buttonToFocus === 'confirm',
     loading: confirmButtonLoading,
+    labelWrap: true,
   }
   const footerButtons = [cancelButton, confirmButton]
   return (
