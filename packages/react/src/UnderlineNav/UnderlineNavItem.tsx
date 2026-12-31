@@ -24,7 +24,7 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
 
   const ref = useRef<HTMLLIElement>(null)
 
-  const {loadingCounters} = useContext(UnderlineNavContext)
+  const {loadingCounters, menuOpen} = useContext(UnderlineNavContext)
 
   // Observe the wrapping `<li>` directly so a root-scoped IntersectionObserver can detect when the item is clipped
   // onto the hidden next row.
@@ -62,6 +62,7 @@ export const UnderlineNavItem = forwardRef((allProps, forwardedRef) => {
         icon={leadingVisual ?? Icon}
         loadingCounters={loadingCounters}
         {...props}
+        id={isOverflowing && menuOpen ? undefined : allProps.id}
         tabIndex={isOverflowing ? -1 : allProps.tabIndex}
       >
         {children}

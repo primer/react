@@ -264,6 +264,29 @@ describe('UnderlineNav', () => {
     await expect.element(link).toHaveAttribute('title', 'Docs')
   })
 
+  it('keeps the item id on the visible link while the overflow menu is open', async () => {
+    const {container} = render(
+      <div style={{width: 160}}>
+        <UnderlineNav aria-label="Repository">
+          {Array.from({length: 8}, (_, i) => (
+            <UnderlineNav.Item key={i} href={`/item-${i}`} id={`item-${i}`}>
+              {`Item number ${i}`}
+            </UnderlineNav.Item>
+          ))}
+        </UnderlineNav>
+      </div>,
+    )
+    const original = container.querySelector('#item-7')
+    expect(original).toBeInTheDocument()
+    await userEvent.click(page.getByRole('button', {name: /more/i}))
+    const menuItem = page.getByRole('menuitem', {name: 'Item number 7'})
+    await expect.element(menuItem).toHaveAttribute('id', 'item-7')
+    expect(document.querySelectorAll('#item-7')).toHaveLength(1)
+    await userEvent.keyboard('{Escape}')
+    await expect.element(menuItem).not.toBeInTheDocument()
+    expect(document.getElementById('item-7')).toBe(original)
+  })
+
   it('passes anchor attributes to overflow menu items', async () => {
     render(
       <div style={{width: 160}}>
