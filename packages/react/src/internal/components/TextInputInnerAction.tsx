@@ -99,7 +99,7 @@ const TextInputAction = forwardRef<HTMLButtonElement, TextInputActionProps>(
             ref={forwardedRef}
           />
         ) : (
-          <ConditionalTooltip aria-label={ariaLabel}>
+          <ConditionalTooltip aria-label={rest.disabled ? undefined : ariaLabel}>
             <Button variant={variant} type="button" {...styleProps} {...rest} ref={forwardedRef}>
               {children}
             </Button>
