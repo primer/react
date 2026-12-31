@@ -310,6 +310,44 @@ describe('PageHeader', () => {
     })
   })
 
+  it('restores content and removes the header border when navigation returns on wide viewports', async () => {
+    render(
+      <PageHeader role="banner" hasBorder>
+        <PageHeader.Description hidden={{regular: true, wide: false}}>Project description</PageHeader.Description>
+        <PageHeader.Navigation as="nav" aria-label="Project" hidden={{regular: true, wide: false}}>
+          Project links
+        </PageHeader.Navigation>
+        <PageHeader.Actions hidden={{regular: true}}>Project actions</PageHeader.Actions>
+      </PageHeader>,
+    )
+
+    const header = page.getByRole('banner')
+    const description = page.getByText('Project description')
+    const navigation = page.getByText('Project links')
+    const actions = page.getByText('Project actions')
+    const viewport = {width: window.innerWidth, height: window.innerHeight}
+    try {
+      await page.viewport(767, 600)
+      await expect.element(description).toBeVisible()
+      await expect.element(navigation).toBeVisible()
+      await expect.element(actions).toBeVisible()
+
+      await page.viewport(1399, 600)
+      await expect.element(description).not.toBeVisible()
+      await expect.element(navigation).not.toBeVisible()
+      await expect.element(actions).not.toBeVisible()
+      await expect.element(header).toHaveStyle({borderBlockEndWidth: '1px'})
+
+      await page.viewport(1400, 600)
+      await expect.element(description).toBeVisible()
+      await expect.element(navigation).toBeVisible()
+      await expect.element(actions).not.toBeVisible()
+      await expect.element(header).toHaveStyle({borderBlockEndWidth: '0px'})
+    } finally {
+      await page.viewport(viewport.width, viewport.height)
+    }
+  })
+
   it('forwards rest props to the underlying element in ParentLink', () => {
     render(
       <PageHeader role="banner" aria-label="Title">
