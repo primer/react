@@ -1,7 +1,7 @@
 import {act, render} from '@testing-library/react'
 import {EyeIcon, FileCodeIcon, PeopleIcon, PlusIcon} from '@primer/octicons-react'
 import {page, userEvent} from 'vitest/browser'
-import {describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 import BaseStyles from '../BaseStyles'
 import {SegmentedControl} from '../SegmentedControl'
 import {implementsClassName} from '../utils/testing'
@@ -181,6 +181,78 @@ describe('SegmentedControl', () => {
 
     await expect.element(button).toBeInTheDocument()
     await expect.element(button).toHaveAttribute('aria-haspopup', 'true')
+  })
+
+  describe('responsive dropdown focus', () => {
+    beforeEach(async () => {
+      const {innerWidth, innerHeight} = window
+      await page.viewport(1000, 800)
+      return () => page.viewport(innerWidth, innerHeight)
+    })
+
+    it('moves focus to the dropdown and back to the selected segment without changing selection', async () => {
+      const onChange = vi.fn()
+      render(
+        <SegmentedControl aria-label="File view" variant={{narrow: 'dropdown'}} onChange={onChange}>
+          <SegmentedControl.Button>Preview</SegmentedControl.Button>
+          <SegmentedControl.Button selected>Raw</SegmentedControl.Button>
+        </SegmentedControl>,
+      )
+
+      const list = page.getByRole('list')
+      await userEvent.tab()
+      await expect.element(list.getByRole('button', {name: /Preview/})).toHaveFocus()
+      await page.viewport(420, 800)
+      await expect.element(page.getByRole('button', {name: 'Raw, File view'})).toHaveFocus()
+      await page.viewport(1000, 800)
+      await expect.element(list.getByRole('button', {name: /Raw/})).toHaveFocus()
+      expect(onChange).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      {allDisabled: false, focus: /Preview/},
+      {allDisabled: true, focus: /Raw/},
+    ])(
+      'restores focus to $focus when the selected segment is disabled (all disabled: $allDisabled)',
+      async ({allDisabled, focus}) => {
+        await page.viewport(420, 800)
+        render(
+          <SegmentedControl aria-label="File view" variant={{narrow: 'dropdown'}}>
+            <SegmentedControl.Button aria-disabled={allDisabled}>Preview</SegmentedControl.Button>
+            <SegmentedControl.Button defaultSelected disabled>
+              Raw
+            </SegmentedControl.Button>
+          </SegmentedControl>,
+        )
+
+        const list = page.getByRole('list')
+        await userEvent.tab()
+        await expect.element(page.getByRole('button', {name: 'Raw, File view'})).toHaveFocus()
+        await page.viewport(1000, 800)
+        await expect.element(list.getByRole('button', {name: focus})).toHaveFocus()
+        await expect.element(list.getByRole('button', {name: /Raw/})).toHaveAttribute('aria-pressed', 'true')
+      },
+    )
+
+    it('leaves focus outside the control after tabbing away', async () => {
+      render(
+        <>
+          <SegmentedControl aria-label="File view" variant={{narrow: 'dropdown'}}>
+            <SegmentedControl.Button>Preview</SegmentedControl.Button>
+          </SegmentedControl>
+          <button type="button">Next</button>
+        </>,
+      )
+
+      await userEvent.tab()
+      await userEvent.tab()
+      const next = page.getByRole('button', {name: 'Next'})
+      await expect.element(next).toHaveFocus()
+      await page.viewport(420, 800)
+      await expect.element(next).toHaveFocus()
+      await page.viewport(1000, 800)
+      await expect.element(next).toHaveFocus()
+    })
   })
 
   it('renders the hideLabels variant', async () => {
