@@ -58,7 +58,8 @@ export type TextInputNonPassthroughProps = {
   trailingAction?: React.ReactElement<React.HTMLProps<HTMLButtonElement>>
   /**
    * Optional character limit for the input. If provided, a character counter will be displayed below the input.
-   * When the limit is exceeded, validation styling will be applied.
+   * When the value exceeds the limit, the input uses validation styling and includes the over-limit count in its
+   * accessible description.
    */
   characterLimit?: number
   /**
@@ -244,7 +245,9 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
             {...inputProps}
             aria-describedby={
               characterLimit
-                ? [characterCountStaticMessageId, inputDescribedBy].filter(Boolean).join(' ') || undefined
+                ? [characterCountStaticMessageId, inputDescribedBy, isOverLimit ? characterCountId : undefined]
+                    .filter(Boolean)
+                    .join(' ')
                 : inputDescribedBy
             }
             // TODO: next-major: Remove in favor of data-component="TextInput.Input"
