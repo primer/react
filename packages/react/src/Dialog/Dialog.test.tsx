@@ -537,6 +537,28 @@ describe('Footer button loading states', () => {
   })
 
   describe('scroll disable behavior', () => {
+    it('preserves body padding without counting margins as scrollbar width, even with nested dialogs', () => {
+      const {body, documentElement} = document
+      const {margin, paddingRight} = body.style
+      body.style.margin = '8px'
+      body.style.paddingRight = '24px'
+      try {
+        const scrollbarWidth = window.innerWidth - documentElement.clientWidth
+        const expected = `${24 + scrollbarWidth}px`
+        const outer = render(<Dialog onClose={() => {}}>Outer</Dialog>)
+        expect(getComputedStyle(body).paddingRight).toBe(expected)
+        const inner = render(<Dialog onClose={() => {}}>Inner</Dialog>)
+        expect(getComputedStyle(body).paddingRight).toBe(expected)
+        inner.unmount()
+        expect(getComputedStyle(body).paddingRight).toBe(expected)
+        outer.unmount()
+        expect(getComputedStyle(body).paddingRight).toBe('24px')
+      } finally {
+        body.style.margin = margin
+        body.style.paddingRight = paddingRight
+      }
+    })
+
     it('sets data-dialog-scroll-disabled on body when dialog mounts', () => {
       const {unmount} = render(<Dialog onClose={() => {}}>Dialog content</Dialog>)
 

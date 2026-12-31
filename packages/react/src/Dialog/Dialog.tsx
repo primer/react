@@ -347,13 +347,16 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
 
   React.useEffect(() => {
     const body = document.body
-    const scrollbarWidth = window.innerWidth - body.clientWidth
     const lock = dialogScrollLocks.get(body) ?? {count: 0}
 
+    if (lock.count === 0) {
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+      const paddingRight = parseFloat(getComputedStyle(body).paddingRight)
+      body.style.setProperty('--prc-dialog-scrollgutter', `${paddingRight + scrollbarWidth}px`)
+      body.setAttribute('data-dialog-scroll-disabled', '')
+      dialogScrollLocks.set(body, lock)
+    }
     lock.count++
-    dialogScrollLocks.set(body, lock)
-    body.style.setProperty('--prc-dialog-scrollgutter', `${scrollbarWidth}px`)
-    body.setAttribute('data-dialog-scroll-disabled', '')
 
     return () => {
       lock.count--
