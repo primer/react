@@ -264,6 +264,78 @@ describe('UnderlineNav', () => {
     await expect.element(link).toHaveAttribute('title', 'Docs')
   })
 
+  describe('focus when items move into or out of the overflow menu', () => {
+    function setup(width: number) {
+      const {container} = render(
+        <div style={{width}}>
+          <UnderlineNav aria-label="Repository">
+            {['Code', 'Issues', 'Pull requests', 'Actions'].map(name => (
+              <UnderlineNav.Item key={name} href={`#${name}`}>
+                {name}
+              </UnderlineNav.Item>
+            ))}
+          </UnderlineNav>
+          <button type="button">Outside</button>
+          <span>Content</span>
+        </div>,
+      )
+      return {
+        resize: (next: number) => {
+          container.firstElementChild!.setAttribute('style', `width: ${next}px`)
+        },
+        more: page.getByRole('button', {name: /more/i}),
+        actions: page.getByRole('link', {name: /Actions$/}),
+      }
+    }
+
+    it('moves focus to More when the focused link is clipped', async () => {
+      const {resize, actions, more} = setup(600)
+      await expect.element(actions).toBeVisible()
+      actions.element().focus()
+      resize(180)
+      await expect.element(more).toHaveFocus()
+    })
+
+    it('moves focus to a visible link when More disappears', async () => {
+      const {resize, actions, more} = setup(180)
+      await expect.element(more).toBeVisible()
+      more.element().focus()
+      resize(600)
+      await expect.element(actions).toHaveFocus()
+    })
+
+    it('follows the focused menu item back to its link', async () => {
+      const {resize, more} = setup(180)
+      await userEvent.click(more)
+      await expect.element(page.getByRole('menuitem', {name: 'Pull requests'})).toBeVisible()
+      page.getByRole('menuitem', {name: 'Pull requests'}).element().focus()
+      resize(600)
+      await expect.element(page.getByRole('link', {name: /Pull requests$/})).toHaveFocus()
+    })
+
+    it('does not restore focus after the user leaves the navigation', async () => {
+      const {resize, actions, more} = setup(180)
+      await expect.element(more).toBeVisible()
+      more.element().focus()
+      await userEvent.click(page.getByText('Content'))
+      resize(600)
+      await expect.element(actions).toBeVisible()
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('does not take focus from another control', async () => {
+      const {resize, actions, more} = setup(180)
+      await expect.element(more).toBeVisible()
+      more.element().focus()
+      const outside = page.getByRole('button', {name: 'Outside'})
+      await expect.element(outside).toBeVisible()
+      outside.element().focus()
+      resize(600)
+      await expect.element(actions).toBeVisible()
+      await expect.element(outside).toHaveFocus()
+    })
+  })
+
   it('passes anchor attributes to overflow menu items', async () => {
     render(
       <div style={{width: 160}}>

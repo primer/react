@@ -14,6 +14,7 @@ import {UnderlineNavItemsRegistry, type UnderlineNavItemProps} from './Underline
 import {SkeletonText} from '../SkeletonText'
 import {clsx} from 'clsx'
 import {useDevOnlyEffect} from '../internal/hooks/useDevOnlyEffect'
+import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import {getValidChildren, isCurrent} from './utils'
 
 export type UnderlineNavProps = {
@@ -104,6 +105,26 @@ export const UnderlineNav = forwardRef(
 
     const [menuOpen, setMenuOpen] = useState(false)
 
+    const moreRef = useRef<HTMLButtonElement>(null)
+    const focusedRef = useRef<HTMLElement | null>(null)
+
+    // The browser can drop focus before the overflow registry catches up.
+    useIsomorphicLayoutEffect(() => {
+      const focused = focusedRef.current
+      const list = listRef.current
+      if (!focused || !list || !registeredItems) return
+
+      const id = focused.closest<HTMLElement>('[data-underline-item]')?.getAttribute('data-underline-item')
+      if (focused === moreRef.current && !isOverflowing) {
+        list.lastElementChild?.querySelector<HTMLElement>(':scope > *')?.focus()
+      } else if (id && list.contains(focused) && registeredItems.get(id)) {
+        moreRef.current?.focus()
+      } else if (id && !list.contains(focused) && registeredItems.get(id) === null) {
+        setMenuOpen(false)
+        list.querySelector<HTMLElement>(`[data-underline-item="${id}"] > *`)?.focus()
+      }
+    }, [registeredItems, isOverflowing])
+
     // Edge case to avoid empty menu: close the menu if it's open but there's no longer an overflow (window resized or items removed)
     if (menuOpen && !isOverflowing) setMenuOpen(false)
 
@@ -115,6 +136,14 @@ export const UnderlineNav = forwardRef(
           aria-label={ariaLabel}
           className={clsx(classes.UnderlineWrapper, className)}
           ref={navRef}
+          onFocusCapture={(event: React.FocusEvent<HTMLElement>) => {
+            focusedRef.current = event.target
+          }}
+          onBlurCapture={(event: React.FocusEvent<HTMLElement>) => {
+            if (event.relatedTarget || event.target.checkVisibility({visibilityProperty: true})) {
+              focusedRef.current = null
+            }
+          }}
           data-variant={variant}
           data-overflow-mode="wrap"
           data-hide-icons-breakpoint={hideIconsBreakpoint ?? undefined}
@@ -134,7 +163,7 @@ export const UnderlineNav = forwardRef(
           <div className={classes.MoreButtonContainer}>
             <div className={classes.MoreButtonDivider} />
 
-            <ActionMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <ActionMenu anchorRef={moreRef} open={menuOpen} onOpenChange={setMenuOpen}>
               <ActionMenu.Button
                 className={classes.MoreButton}
                 variant="invisible"
@@ -160,6 +189,7 @@ export const UnderlineNav = forwardRef(
                       return (
                         <ActionList.LinkItem
                           key={key}
+                          data-underline-item={key}
                           onClick={event => onSelect?.(event)}
                           {...(menuItemProps as Omit<typeof menuItemProps, 'as'>)}
                           className={classes.OverflowMenuItem}
