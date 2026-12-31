@@ -419,6 +419,35 @@ describe('NavList.Item with NavList.SubNav', () => {
 })
 
 describe('NavList.GroupExpand', () => {
+  it('focuses the first new item on each uneven page', async () => {
+    const items = Array.from({length: 10}, (_, index) => ({text: `Item ${index + 1}`, href: '#'}))
+    render(
+      <NavList>
+        <NavList.GroupExpand pages={4} items={items} />
+      </NavList>,
+    )
+
+    for (const name of ['Item 1', 'Item 4', 'Item 6', 'Item 9']) {
+      await userEvent.click(page.getByRole('button', {name: 'Show more'}))
+      await expect.element(page.getByRole('link', {name, exact: true})).toHaveFocus()
+    }
+  })
+
+  it('focuses the alert button when the first new item is inactive', async () => {
+    render(
+      <NavList>
+        <NavList.GroupExpand
+          items={[
+            {text: 'Website', href: '#website', inactiveText: 'Unavailable'},
+            {text: 'Docs', href: '#docs'},
+          ]}
+        />
+      </NavList>,
+    )
+    await userEvent.click(page.getByRole('button', {name: 'Show more'}))
+    await expect.element(page.getByRole('button', {name: 'Website'})).toHaveFocus()
+  })
+
   function NavListWithExpand() {
     const items = [
       {text: 'Item 3', href: '#'},

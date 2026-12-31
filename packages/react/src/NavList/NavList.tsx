@@ -17,6 +17,7 @@ import useIsomorphicLayoutEffect from '../utils/useIsomorphicLayoutEffect'
 import classes from '../ActionList/ActionList.module.css'
 import navListClasses from './NavList.module.css'
 import {flushSync} from 'react-dom'
+import {iterateFocusableElements} from '@primer/behaviors/utils'
 import {useSlots} from '../hooks/useSlots'
 import {fixedForwardRef, type PolymorphicProps} from '../utils/modern-polymorphic'
 import HeadingComponent from '../Heading'
@@ -506,11 +507,9 @@ export type NavListGroupExpandProps = {
 export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpandProps>(
   ({label = 'Show more', pages = 0, items, renderItem, ...props}, forwardedRef) => {
     const [currentPage, setCurrentPage] = React.useState(0)
-    const groupId = useId()
 
     const itemsPerPage = items.length / pages
     const amountToShow = pages === 0 ? items.length : Math.ceil(itemsPerPage * currentPage)
-    const focusTargetIndex = currentPage === 1 ? 0 : amountToShow - Math.floor(itemsPerPage)
 
     return (
       <>
@@ -525,17 +524,13 @@ export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpan
                 ...rest
               } = itemArr
               const {icon, label: actionLabel, ...actionProps} = trailingAction || {}
-              const focusTarget = index === focusTargetIndex ? groupId : undefined
 
               if (index < amountToShow) {
                 if (renderItem) {
-                  return renderItem({
-                    ...itemArr,
-                    ['data-expand-focus-target']: focusTarget,
-                  })
+                  return renderItem(itemArr)
                 }
                 return (
-                  <Item {...rest} key={index} data-expand-focus-target={focusTarget}>
+                  <Item {...rest} key={index}>
                     {LeadingVisualIcon ? (
                       <LeadingVisual>
                         <LeadingVisualIcon />
@@ -560,16 +555,20 @@ export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpan
             as="button"
             aria-expanded="false"
             ref={forwardedRef}
-            onSelect={() => {
+            onSelect={event => {
+              // The first new item takes the place of the Show more row.
+              const row = event.currentTarget.closest('li')
+              const list = row?.parentElement
+              const index = row && list ? Array.from(list.children).indexOf(row) : -1
+
               flushSync(() => {
                 setCurrentPage(currentPage + 1)
               })
-              const focusTarget: HTMLElement[] | null = Array.from(
-                document.querySelectorAll(`[data-expand-focus-target="${groupId}"]`),
-              )
 
-              if (focusTarget.length > 0) {
-                focusTarget[focusTarget.length - 1].focus()
+              const firstItem = list?.children[index]
+              if (firstItem instanceof HTMLElement && firstItem !== row) {
+                const target = iterateFocusableElements(firstItem).next().value
+                target?.focus()
               }
             }}
             {...props}
