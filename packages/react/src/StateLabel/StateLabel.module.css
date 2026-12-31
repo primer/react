@@ -127,7 +127,7 @@
 }
 
 .Icon {
-  margin-right: var(--base-size-4);
+  margin-inline-end: var(--base-size-4);
 }
 
 .Icon:where([data-size-small]) {

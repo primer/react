@@ -84,4 +84,15 @@ describe('StateLabel', () => {
     await expect.element(page.getByRole('img')).not.toBeInTheDocument() // svg
     await expect.element(page.getByText('Closed')).toBeInTheDocument() // text
   })
+
+  it.each(['ltr', 'rtl'] as const)('puts the icon spacing between the icon and the text in %s', dir => {
+    const {container} = HTMLRender(
+      <div dir={dir}>
+        <StateLabel status="issueOpened">Open</StateLabel>
+      </div>,
+    )
+    const icon = getComputedStyle(container.querySelector('svg')!)
+    expect(icon.marginInlineStart).toBe('0px')
+    expect(icon.marginInlineEnd).toBe('4px')
+  })
 })
