@@ -30,10 +30,13 @@
       }
     }
 
-    &:focus,
     &:active,
     &:hover {
       z-index: 1;
+    }
+
+    &:focus-within {
+      z-index: 2;
     }
   }
 
@@ -58,10 +61,13 @@
       border-radius: 0;
     }
 
-    &:focus,
     &:active,
     &:hover {
       z-index: 1;
+    }
+
+    &:focus-within {
+      z-index: 2;
     }
 
     &:first-child {
