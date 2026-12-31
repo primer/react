@@ -574,7 +574,7 @@
      * every navigation and combined a general-sibling with a descendant match.
      * The ancestor prefix keeps the original selector specificity (0,4,0).
      */
-    .ActionListItem[data-active='true'] & {
+    .ActionListItem[data-active='true'] & { outline: 2px solid transparent; outline-offset: -2px;
       background: var(--control-transparent-bgColor-selected);
 
       & .ItemLabel {
