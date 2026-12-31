@@ -7,6 +7,7 @@
   /* stylelint-disable-next-line primer/spacing */
   margin-left: 1px;
   font-size: inherit;
+  font-family: inherit;
   color: currentColor;
 
   /* Firefox hacks:
