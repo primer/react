@@ -95,7 +95,7 @@
     /* stylelint-disable-next-line primer/colors */
     background: var(--underlineNav-borderColor-active);
     @media (forced-colors: active)  {
-      /* stylelint-disable-next-line primer/colors  
+      /* stylelint-disable-next-line primer/colors */
       background: Highlight;
    }
   }
