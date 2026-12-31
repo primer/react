@@ -3,6 +3,8 @@ import {page, userEvent} from 'vitest/browser'
 import {render, act} from '@testing-library/react'
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import React, {createRef} from 'react'
+import {hydrateRoot, type Root} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
 import TextInput from '../TextInput'
 import {implementsClassName} from '../utils/testing'
 import {SCREEN_READER_DELAY} from '../utils/character-counter'
@@ -223,6 +225,39 @@ describe('TextInput', () => {
     await expect.element(page.getByLabelText('Search')).not.toHaveFocus()
     await userEvent.click(icon)
     await expect.element(page.getByLabelText('Search')).toHaveFocus()
+  })
+
+  it('applies focused attribute when input with trailingAction is already focused before hydration', async () => {
+    const element = (
+      <TextInput
+        name="search"
+        placeholder="Search"
+        trailingAction={<TextInput.Action aria-label="Clear">Clear</TextInput.Action>}
+      />
+    )
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    let root: Root | undefined
+
+    try {
+      container.innerHTML = renderToString(element)
+      const input = container.querySelector('input')
+      expect(input).not.toBeNull()
+      input!.focus()
+      expect(document.activeElement).toBe(input)
+
+      await act(async () => {
+        root = hydrateRoot(container, element)
+      })
+
+      const wrapper = container.querySelector<HTMLElement>('[data-component="TextInput"]')
+      expect(wrapper).toHaveAttribute('data-focused', 'true')
+    } finally {
+      await act(async () => {
+        root?.unmount()
+      })
+      container.remove()
+    }
   })
 
   it('indicates a busy status to assistive technology', () => {
