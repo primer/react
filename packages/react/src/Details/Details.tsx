@@ -43,7 +43,7 @@ Root.displayName = 'Details'
 
 export type SummaryProps<As extends React.ElementType> = {
   /**
-   * HTML element to render summary as.
+   * Component to render as a summary. Intrinsic element names render a native summary.
    *
    * @default 'summary'
    */
@@ -53,7 +53,7 @@ export type SummaryProps<As extends React.ElementType> = {
 } & React.ComponentPropsWithoutRef<React.ElementType extends As ? As : 'summary'>
 
 function Summary<As extends React.ElementType>({as, children, ...props}: SummaryProps<As>) {
-  const Component = as ?? 'summary'
+  const Component = typeof as === 'string' ? 'summary' : (as ?? 'summary')
   return (
     <Component as={Component === 'summary' ? null : 'summary'} {...props} data-component="Details.Summary">
       {children}
