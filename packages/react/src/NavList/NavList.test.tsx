@@ -540,6 +540,38 @@ describe('NavList.GroupExpand with Group', () => {
     expect(buttonParent.tagName).toEqual('LI')
     expect(buttonParent.parentElement!.tagName).toEqual('UL')
   })
+
+  it('renders string and icon trailingVisual values when expanded', async () => {
+    const FakeIcon = () => <svg aria-hidden="true" data-testid="trailing-icon" />
+    const {container} = render(
+      <NavList aria-label="Main">
+        <NavList.Group title="Projects">
+          <NavList.GroupExpand
+            label="Show more"
+            items={[
+              {text: 'Issues', href: '#issues', trailingVisual: '12'},
+              {text: 'Preview', href: '#preview', trailingVisual: 'beta'},
+              {text: 'Repo', href: '#repo', trailingVisual: FakeIcon},
+            ]}
+          />
+        </NavList.Group>
+      </NavList>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: 'Show more'}))
+
+    const issuesLink = container.querySelector('a[href="#issues"]')
+    expect(issuesLink).toBeInTheDocument()
+    expect(issuesLink?.querySelector('[data-component="ActionList.TrailingVisual"]')).toHaveTextContent('12')
+
+    const previewLink = container.querySelector('a[href="#preview"]')
+    expect(previewLink).toBeInTheDocument()
+    expect(previewLink?.querySelector('[data-component="ActionList.TrailingVisual"]')).toHaveTextContent('beta')
+    expect(previewLink?.querySelector('beta')).toBeNull()
+
+    const repoLink = container.querySelector('a[href="#repo"]')
+    expect(repoLink?.querySelector('[data-testid="trailing-icon"]')).toBeInTheDocument()
+  })
 })
 
 describe('NavList.ShowMoreItem with pages', () => {

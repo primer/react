@@ -544,7 +544,7 @@ export const GroupExpand = React.forwardRef<HTMLButtonElement, NavListGroupExpan
                     {text}
                     {TrailingVisualIcon ? (
                       <TrailingVisual>
-                        <TrailingVisualIcon />
+                        {typeof TrailingVisualIcon === 'string' ? TrailingVisualIcon : <TrailingVisualIcon />}
                       </TrailingVisual>
                     ) : null}
                     {trailingAction ? <TrailingAction {...actionProps} icon={icon} label={actionLabel || ''} /> : null}
