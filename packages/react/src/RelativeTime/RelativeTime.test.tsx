@@ -28,6 +28,16 @@ describe('RelativeTime', () => {
     expect(container.firstChild).toHaveAttribute('data-component', 'RelativeTime')
   })
 
+  it('renders an empty fallback for an invalid datetime', () => {
+    const {container} = render(<RelativeTime datetime="unknown" />)
+    expect(container.firstChild).toBeEmptyDOMElement()
+  })
+
+  it('preserves children for an invalid Date', () => {
+    const {container} = render(<RelativeTime date={new Date(NaN)}>never</RelativeTime>)
+    expect(container.firstChild).toHaveTextContent('never')
+  })
+
   it('renders a date inside', () => {
     const date = new Date('2024-03-07T12:22:48.123Z')
     const {container} = render(<RelativeTime date={date} />)
