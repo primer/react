@@ -1,0 +1,11 @@
+{
+  "name": "react-19-runner-experiment",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@rsbuild/plugin-react": "2.1.1",
+    "@rstest/browser": "1.0.0",
+    "@rstest/core": "1.0.0",
+    "playwright": "1.64.1"
+  }
+}

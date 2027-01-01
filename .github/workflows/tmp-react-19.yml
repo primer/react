@@ -1,0 +1,79 @@
+name: Temporary CI benchmarks
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  screenshot-batches:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'siddharthkp/tmp-ci-react19-20270101'
+    runs-on: vrt-runner
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npx turbo run build:storybook --filter=@primer/react -- --test
+      - name: Compare the same six stories at equal worker concurrency
+        uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
+        with:
+          args: npx playwright test --config=.github/vrt/playwright.config.ts --workers=16
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: screenshot-batches
+          path: .test/screenshots.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  benchmark:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'siddharthkp/tmp-ci-react19-20270101'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [1, 2, 3]
+        variant: [control, vitest-5.1, six-workers, browser-pair]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: node script/setup-react-19.ts
+      - name: Install candidate Vitest
+        if: matrix.variant == 'vitest-5.1'
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund vitest@5.1.2 @vitest/browser@5.1.2 @vitest/browser-playwright@5.1.2 @vitest/coverage-v8@5.1.2
+      - run: npm run build
+      - name: Install isolated Rstest tools
+        if: matrix.variant == 'browser-pair'
+        run: npm ci --prefix .github/react19 --ignore-scripts --no-audit --no-fund
+      - name: Measure React 19
+        uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
+        env:
+          CI: 'true'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: /github/workspace
+        with:
+          args: node .github/react19/run.ts ${{ matrix.variant }} ${{ matrix.trial }}
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: react19-${{ matrix.variant }}-${{ matrix.trial }}
+          path: .test/*.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
