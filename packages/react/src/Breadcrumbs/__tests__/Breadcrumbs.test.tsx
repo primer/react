@@ -143,6 +143,25 @@ describe('Breadcrumbs', () => {
     await expect.element(page.getByText('Item 6')).toBeInTheDocument()
   })
 
+  it('does not render list items for empty children when overflow is wrap', async () => {
+    const {container} = HTMLRender(
+      <Breadcrumbs overflow="wrap">
+        <Breadcrumbs.Item href="/home">Home</Breadcrumbs.Item>
+        {null}
+        {undefined}
+        {false}
+        {true}
+        <Breadcrumbs.Item href="/settings" selected>
+          Settings
+        </Breadcrumbs.Item>
+      </Breadcrumbs>,
+    )
+
+    expect(container.querySelectorAll('nav li')).toHaveLength(2)
+    await expect.element(page.getByRole('link', {name: 'Home'})).toBeInTheDocument()
+    await expect.element(page.getByRole('link', {name: 'Settings'})).toBeInTheDocument()
+  })
+
   it('shows overflow menu when more than 5 items in menu mode', async () => {
     renderWithTheme(
       <Breadcrumbs overflow="menu">

@@ -288,7 +288,11 @@ function Breadcrumbs({className, children, style, overflow = 'wrap', variant = '
   let content: React.ReactNode
   if (!collapsible) {
     if (menuOpen) setMenuOpen(false)
-    content = React.Children.map(children, child => <li className={classes.ItemWrapper}>{child}</li>)
+    content = items.map(item => (
+      <li key={item.key} className={classes.ItemWrapper}>
+        {item}
+      </li>
+    ))
   } else {
     const collapsed = Math.min(Math.max(itemCount - 1, 0), countRule(withRoot, fit.narrow, itemCount) + fit.extra)
     const rootVisible = withRoot && !(collapsed > 0 && fit.rootCollapsed)
