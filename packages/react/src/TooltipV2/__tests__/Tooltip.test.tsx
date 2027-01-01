@@ -60,6 +60,79 @@ function ExampleWithActionMenu({actionMenuTrigger}: {actionMenuTrigger: React.Re
 
 describe('Tooltip', () => {
   implementsClassName(TooltipComponent, classes.Tooltip)
+  it.each([
+    {margin: '8px', maxWidth: '', border: ''},
+    {margin: '24px', maxWidth: '', border: ''},
+    {margin: '0 auto', maxWidth: '300px', border: ''},
+    {margin: '0', maxWidth: '', border: ''},
+    {margin: '24px', maxWidth: '', border: '6px solid transparent'},
+  ])(
+    'positions the tooltip beside its trigger with body margin $margin and border $border',
+    async ({margin, maxWidth, border}) => {
+      const bodyStyle = document.body.style.cssText
+      document.body.style.margin = margin
+      document.body.style.maxWidth = maxWidth
+      document.body.style.border = border
+      const {unmount} = HTMLRender(
+        <>
+          <h1 style={{margin: '40px 0'}}>Title</h1>
+          <main style={{padding: 100, margin: '20px 24px', position: 'relative'}}>
+            <Tooltip text="Copies the link">
+              <button type="button">Copy</button>
+            </Tooltip>
+          </main>
+        </>,
+      )
+      try {
+        const trigger = page.getByRole('button', {name: 'Copy'})
+        act(() => trigger.element().focus())
+        const tooltip = page.getByText('Copies the link')
+        await expect.element(tooltip).toBeVisible()
+        await expect
+          .poll(() => {
+            const anchor = trigger.element().getBoundingClientRect()
+            const popup = tooltip.element().getBoundingClientRect()
+            return {
+              gap: Math.round(popup.top - anchor.bottom),
+              centerOffset: Math.round((popup.left + popup.right - anchor.left - anchor.right) / 2),
+            }
+          })
+          .toEqual({gap: 4, centerOffset: 0})
+      } finally {
+        unmount()
+        document.body.style.cssText = bodyStyle
+      }
+    },
+  )
+  it('positions the tooltip beside its trigger when the page is scrolled', async () => {
+    const bodyStyle = document.body.style.cssText
+    document.body.style.margin = '24px'
+    const {unmount} = HTMLRender(
+      <div style={{height: 2000, paddingTop: 500}}>
+        <Tooltip text="Copies the link">
+          <button type="button">Copy</button>
+        </Tooltip>
+      </div>,
+    )
+    try {
+      window.scrollTo(0, 300)
+      const trigger = page.getByRole('button', {name: 'Copy'})
+      act(() => trigger.element().focus())
+      const tooltip = page.getByText('Copies the link')
+      await expect.element(tooltip).toBeVisible()
+      await expect
+        .poll(() => {
+          const anchor = trigger.element().getBoundingClientRect()
+          const popup = tooltip.element().getBoundingClientRect()
+          return Math.round(popup.top - anchor.bottom)
+        })
+        .toBe(4)
+    } finally {
+      unmount()
+      document.body.style.cssText = bodyStyle
+      window.scrollTo(0, 0)
+    }
+  })
   it('renders `data-direction="s"` by default', async () => {
     HTMLRender(<TooltipComponent />)
     await expect.element(page.getByText('Tooltip text')).toHaveAttribute('data-direction', 's')

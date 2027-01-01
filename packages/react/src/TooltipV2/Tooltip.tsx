@@ -545,9 +545,20 @@ function TooltipRootImpl({
           triggerEl,
           directionToPosition[direction],
         )
+        // Native popovers use document coordinates, while getAnchoredPosition returns body-relative coordinates.
+        const body = popupEl.ownerDocument.body
+        const nativePopover = /native code/.test(body.showPopover.toString())
+        const bodyRect = nativePopover ? body.getBoundingClientRect() : null
+        const bodyStyle = nativePopover ? getComputedStyle(body) : null
         setCalculatedDirection(positionToDirection[`${anchorSide}-${anchorAlign}`] ?? direction)
-        popupEl.style.setProperty('--tooltip-top', `${top}px`)
-        popupEl.style.setProperty('--tooltip-left', `${left}px`)
+        popupEl.style.setProperty(
+          '--tooltip-top',
+          `${top + (bodyRect ? bodyRect.top + window.scrollY : 0) + (parseInt(bodyStyle?.borderTopWidth ?? '', 10) || 0)}px`,
+        )
+        popupEl.style.setProperty(
+          '--tooltip-left',
+          `${left + (bodyRect ? bodyRect.left + window.scrollX : 0) + (parseInt(bodyStyle?.borderLeftWidth ?? '', 10) || 0)}px`,
+        )
       } else if (externallyClosedRef.current) {
         externallyClosedRef.current = false
       } else if (popupEl.matches(':popover-open')) {
