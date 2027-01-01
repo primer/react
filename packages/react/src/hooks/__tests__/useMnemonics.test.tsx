@@ -1,4 +1,4 @@
-import {act, render} from '@testing-library/react'
+import {act, fireEvent, render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {describe, it, expect, vi} from 'vitest'
 import React from 'react'
@@ -184,6 +184,31 @@ describe('useTypeaheadFocus', () => {
 
     await userEvent.keyboard('b')
     await expect.element(textArea).toHaveFocus()
+  })
+
+  it.each([
+    {script: 'Cyrillic', key: 'с', name: 'Сохранить'},
+    {script: 'Greek', key: 'α', name: 'Αποθήκευση'},
+    {script: 'accented Latin', key: 'é', name: 'Éditer'},
+  ])('Non a to z letters: it should move focus to an item starting with a $script letter', async ({key, name}) => {
+    const NonLatinFixture = () => {
+      const containerRef = React.useRef<HTMLDivElement>(null)
+      useMnemonics(true, containerRef)
+
+      return (
+        <div ref={containerRef}>
+          <button type="button">Open</button>
+          <button type="button">{name}</button>
+        </div>
+      )
+    }
+    render(<NonLatinFixture />)
+    const first = page.getByRole('button', {name: 'Open'}).element() as HTMLElement
+    act(() => first.focus())
+
+    // userEvent.keyboard sends no keydown for these characters, so the event is fired directly
+    fireEvent.keyDown(first, {key})
+    await expect.element(page.getByRole('button', {name})).toHaveFocus()
   })
 
   it('Missing ref: when a ref is not attached, typeahead should break the component', async () => {
