@@ -25,11 +25,17 @@ jobs:
         uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
         with:
           args: npx playwright test --config=.github/vrt/playwright.config.ts --workers=16
+      - name: Compare all 400 Stack cases at equal worker concurrency
+        uses: docker://mcr.microsoft.com/playwright:v1.64.1-jammy
+        env:
+          BENCHMARK_STACK: 'true'
+        with:
+          args: npx playwright test --config=.github/vrt/playwright.config.ts --workers=16
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: screenshot-batches
-          path: .test/screenshots.json
+          path: .test/screenshots*.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -41,7 +47,7 @@ jobs:
       fail-fast: false
       matrix:
         trial: [1, 2, 3]
-        variant: [control, vitest-5.1, six-workers, browser-pair]
+        variant: [rotation, browser-pair]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -52,9 +58,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node script/setup-react-19.ts
-      - name: Install candidate Vitest
-        if: matrix.variant == 'vitest-5.1'
-        run: npm install --no-save --ignore-scripts --no-audit --no-fund vitest@5.1.2 @vitest/browser@5.1.2 @vitest/browser-playwright@5.1.2 @vitest/coverage-v8@5.1.2
       - run: npm run build
       - name: Install isolated Rstest tools
         if: matrix.variant == 'browser-pair'
