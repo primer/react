@@ -136,7 +136,7 @@ function OverflowMenu({
     <div className={classes.MenuDetails} data-component="Breadcrumbs.MenuItem">
       <IconButton
         ref={buttonRef}
-        aria-label={`${items.length} more breadcrumb items`}
+        aria-label={`${items.length} more breadcrumb item${items.length === 1 ? '' : 's'}`}
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen(value => !value)}
