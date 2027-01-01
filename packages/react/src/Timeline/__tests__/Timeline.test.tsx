@@ -395,6 +395,24 @@ describe('Timeline.Badge', () => {
 describe('Timeline.Body', () => {
   implementsClassName(Timeline.Body, classes.TimelineBody)
 
+  it('wraps long words before they overlap the actions', () => {
+    const branchName = 'branch'.repeat(20)
+    render(
+      <Timeline style={{width: 520}}>
+        <Timeline.Item>
+          <Timeline.Badge>B</Timeline.Badge>
+          <Timeline.Body>{branchName}</Timeline.Body>
+          <Timeline.Actions>
+            <button type="button">Delete</button>
+          </Timeline.Actions>
+        </Timeline.Item>
+      </Timeline>,
+    )
+
+    const body = page.getByText(branchName).element()
+    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth)
+  })
+
   it.each([false, true])('aligns with badged items when the item has no badge (condensed: %s)', condensed => {
     render(
       <Timeline>
