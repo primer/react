@@ -195,8 +195,10 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
                   key={`segmented-control-action-btn-${index}`}
                   selected={segmentIndex === selectedIndex}
                   onSelect={event => {
-                    isUncontrolled && setSelectedIndexInternalState(segmentIndex)
-                    onChange && onChange(segmentIndex)
+                    if (segmentIndex !== selectedIndex) {
+                      isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                      onChange && onChange(segmentIndex)
+                    }
                     child.props.onClick && child.props.onClick(event as React.MouseEvent<HTMLLIElement>)
                   }}
                 >
@@ -246,8 +248,10 @@ const Root: React.FC<React.PropsWithChildren<SegmentedControlProps>> = ({
                   child.props['aria-disabled'] === 'true' ||
                   child.props['aria-disabled'] === true
                 if (!isDisabled) {
-                  onChange(segmentIndex)
-                  isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                  if (segmentIndex !== selectedIndex) {
+                    onChange(segmentIndex)
+                    isUncontrolled && setSelectedIndexInternalState(segmentIndex)
+                  }
                   child.props.onClick && child.props.onClick(event)
                 }
               }

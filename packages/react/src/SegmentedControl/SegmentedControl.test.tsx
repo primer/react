@@ -316,6 +316,26 @@ describe('SegmentedControl', () => {
     expect(handleChange).toHaveBeenCalledWith(1)
   })
 
+  it('does not call onChange when the clicked segment is already selected', async () => {
+    const handleChange = vi.fn()
+    render(
+      <SegmentedControl aria-label="File view" onChange={handleChange}>
+        {segmentData.map(({label}, index) => (
+          <SegmentedControl.Button selected={index === 0} key={label}>
+            {label}
+          </SegmentedControl.Button>
+        ))}
+      </SegmentedControl>,
+    )
+
+    await userEvent.click(page.getByRole('button', {name: /Preview/}))
+    expect(handleChange).not.toHaveBeenCalled()
+
+    await userEvent.click(page.getByRole('button', {name: /Raw/}))
+    expect(handleChange).toHaveBeenCalledTimes(1)
+    expect(handleChange).toHaveBeenCalledWith(1)
+  })
+
   it('changes selection to the clicked segment even without onChange being passed', async () => {
     render(
       <SegmentedControl aria-label="File view">
@@ -371,6 +391,26 @@ describe('SegmentedControl', () => {
     await userEvent.click(page.getByRole('menuitemradio', {name: 'Raw'}))
 
     expect(handleChange).toHaveBeenCalledWith(1)
+  })
+
+  it('does not call onChange when the selected segment is chosen in the dropdown variant', async () => {
+    const handleChange = vi.fn()
+    render(
+      <BaseStyles>
+        <SegmentedControl aria-label="File view" onChange={handleChange} variant={{narrow: 'dropdown'}}>
+          {segmentData.map(({label}, index) => (
+            <SegmentedControl.Button selected={index === 0} key={label}>
+              {label}
+            </SegmentedControl.Button>
+          ))}
+        </SegmentedControl>
+      </BaseStyles>,
+    )
+    const button = page.getByRole('button', {name: `${segmentData[0].label}, File view`})
+
+    await userEvent.click(button)
+    await userEvent.click(page.getByRole('menuitemradio', {name: 'Preview'}))
+    expect(handleChange).not.toHaveBeenCalled()
   })
 
   it('calls segment button onClick if it is passed when using the dropdown variant', async () => {
