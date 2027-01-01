@@ -1,6 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
-import {render as HTMLRender, act} from '@testing-library/react'
+import {render as HTMLRender, act, fireEvent} from '@testing-library/react'
 import type React from 'react'
 import Token from '../Token'
 import type {TokenSizeKeys} from '../TokenBase'
@@ -86,6 +86,26 @@ const testTokenComponent = (Component: React.ComponentType<React.PropsWithChildr
     await userEvent.keyboard('{Backspace}')
 
     expect(onRemoveMock).toHaveBeenCalled()
+  })
+
+  it.each(['span', 'a', 'button'] as const)('does not allow removal from a disabled %s token', as => {
+    const onRemove = vi.fn()
+    const {container, rerender} = HTMLRender(
+      <Component as={as} text="token" disabled onRemove={onRemove} data-testid="token" />,
+    )
+    const token = page.getByTestId('token').element()
+    expect(token.querySelector('button')).toBeNull()
+    const removeIcon = token.querySelector('[aria-hidden="true"]')
+    expect(removeIcon).not.toBeNull()
+    fireEvent.click(removeIcon!)
+    fireEvent.keyDown(token, {key: 'Backspace'})
+    fireEvent.keyDown(token, {key: 'Delete'})
+    expect(onRemove).not.toHaveBeenCalled()
+
+    rerender(<Component as={as} text="token" onRemove={onRemove} data-testid="token" />)
+    expect(container.querySelector('button')).not.toBeNull()
+    fireEvent.keyDown(page.getByTestId('token').element(), {key: 'Delete'})
+    expect(onRemove).toHaveBeenCalledTimes(1)
   })
 
   it('adds className to rendered component', () => {
