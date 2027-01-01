@@ -25,13 +25,13 @@ export interface TokenProps extends TokenBaseProps {
 const tokenBorderWidthPx = 1
 
 const LeadingVisualContainer: React.FC<React.PropsWithChildren<Pick<TokenBaseProps, 'size'>>> = ({children, size}) => (
-  <div
+  <span
     className={clsx(classes.LeadingVisualContainer, {
       [classes.LargeLeadingVisual]: size && ['large', 'xlarge'].includes(size),
     })}
   >
     {children}
-  </div>
+  </span>
 )
 
 const Token = forwardRef((props, forwardedRef) => {

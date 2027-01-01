@@ -2,6 +2,8 @@ import {page, userEvent} from 'vitest/browser'
 import {describe, expect, it, vi} from 'vitest'
 import {render as HTMLRender, act} from '@testing-library/react'
 import type React from 'react'
+import {hydrateRoot, type Root} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
 import Token from '../Token'
 import type {TokenSizeKeys} from '../TokenBase'
 import {tokenSizes} from '../constants'
@@ -136,6 +138,46 @@ describe('Token components', () => {
       )
       expect(container.firstChild).toBeInTheDocument()
     })
+
+    it.each(['span', 'a', 'button'] as const)(
+      'preserves a server-rendered leading visual inside a paragraph with a %s token',
+      async as => {
+        const LeadingVisual = () => <svg data-testid="visual" aria-hidden="true" />
+        const element = (
+          <p>
+            On <Token as={as} text="main" leadingVisual={LeadingVisual} /> today
+          </p>
+        )
+        const container = document.createElement('div')
+        container.innerHTML = renderToString(element)
+        document.body.appendChild(container)
+        const onRecoverableError = vi.fn()
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+        let root: Root | undefined
+
+        try {
+          const paragraph = container.querySelector('p')
+          const token = paragraph?.querySelector(as)
+          const visual = token?.querySelector('[data-testid="visual"]')
+          expect(paragraph).toHaveTextContent('On main today')
+          expect(visual).toBeInTheDocument()
+
+          await act(async () => {
+            root = hydrateRoot(container, element, {onRecoverableError})
+          })
+
+          expect(onRecoverableError).not.toHaveBeenCalled()
+          expect(consoleError).not.toHaveBeenCalled()
+          expect(container.querySelector('p')).toBe(paragraph)
+          expect(paragraph?.querySelector(as)).toBe(token)
+          expect(token?.querySelector('[data-testid="visual"]')).toBe(visual)
+        } finally {
+          await act(async () => root?.unmount())
+          consoleError.mockRestore()
+          container.remove()
+        }
+      },
+    )
   })
 
   describe('IssueLabelToken', () => {
