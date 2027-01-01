@@ -540,11 +540,10 @@ function TooltipRootImpl({
           popupEl.showPopover()
           syncingPopoverRef.current = false
         }
-        const {top, left, anchorAlign, anchorSide} = getAnchoredPosition(
-          popupEl,
-          triggerEl,
-          directionToPosition[direction],
-        )
+        const {top, left, anchorAlign, anchorSide} = getAnchoredPosition(popupEl, triggerEl, {
+          ...directionToPosition[direction],
+          displayInViewport: true,
+        })
         setCalculatedDirection(positionToDirection[`${anchorSide}-${anchorAlign}`] ?? direction)
         popupEl.style.setProperty('--tooltip-top', `${top}px`)
         popupEl.style.setProperty('--tooltip-left', `${left}px`)

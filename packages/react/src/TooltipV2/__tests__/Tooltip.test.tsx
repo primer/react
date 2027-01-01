@@ -68,6 +68,49 @@ describe('Tooltip', () => {
     HTMLRender(<TooltipComponent direction="n" />)
     await expect.element(page.getByText('Tooltip text')).toHaveAttribute('data-direction', 'n')
   })
+  it.each([
+    {direction: 's' as const, expectedDirection: 'n', edge: 'bottom'},
+    {direction: 'n' as const, expectedDirection: 's', edge: 'top'},
+    {direction: 's' as const, expectedDirection: 's', edge: 'middle'},
+  ])('positions $direction at the viewport $edge on a scrolled page', async ({direction, expectedDirection, edge}) => {
+    HTMLRender(
+      <div style={{height: '300vh', position: 'relative'}}>
+        <div style={{position: 'absolute', top: '150vh', left: '50%'}}>
+          <Tooltip text="Tooltip text" direction={direction === 's' ? undefined : direction}>
+            <button type="button">Button Text</button>
+          </Tooltip>
+        </div>
+      </div>,
+    )
+    const trigger = page.getByRole('button', {name: 'Button Text'})
+    const button = trigger.element()
+    const targetTop =
+      edge === 'bottom'
+        ? window.innerHeight - button.getBoundingClientRect().height - 5
+        : edge === 'top'
+          ? 5
+          : window.innerHeight / 2
+
+    try {
+      window.scrollTo(0, window.scrollY + button.getBoundingClientRect().top - targetTop)
+      expect(window.scrollY).toBeGreaterThan(0)
+      await userEvent.hover(trigger)
+      const tooltip = page.getByText('Tooltip text')
+      await expect.poll(() => tooltip.element().matches(':popover-open')).toBe(true)
+      expect(tooltip.element()).toHaveAttribute('data-direction', expectedDirection)
+      const tooltipRect = tooltip.element().getBoundingClientRect()
+      const buttonRect = button.getBoundingClientRect()
+      expect(tooltipRect.top).toBeGreaterThanOrEqual(0)
+      expect(tooltipRect.bottom).toBeLessThanOrEqual(window.innerHeight)
+      if (edge === 'bottom') {
+        expect(tooltipRect.bottom).toBeLessThanOrEqual(buttonRect.top)
+      } else {
+        expect(tooltipRect.top).toBeGreaterThanOrEqual(buttonRect.bottom)
+      }
+    } finally {
+      window.scrollTo(0, 0)
+    }
+  })
   it('labels the trigger element by its tooltip when the tooltip type is label', async () => {
     HTMLRender(<TooltipComponent type="label" />)
     const triggerEL = page.getByRole('button')
