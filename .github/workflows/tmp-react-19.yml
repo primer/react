@@ -1,15 +1,15 @@
 name: Temporary CI benchmarks
 
 on:
-  pull_request:
-    types: [opened, synchronize]
+  push:
+    branches: ['siddharthkp/tmp-ci-react19-20270101']
 
 permissions:
   contents: read
 
 jobs:
   screenshot-batches:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'siddharthkp/tmp-ci-react19-20270101'
+    if: github.repository == 'primer/react'
     runs-on: vrt-runner
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -35,7 +35,7 @@ jobs:
           retention-days: 7
 
   benchmark:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'siddharthkp/tmp-ci-react19-20270101'
+    if: github.repository == 'primer/react'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
