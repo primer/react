@@ -79,7 +79,7 @@
     color: var(--fgColor-link);
     text-decoration: none;
 
-    &:not([aria-current]) {
+    &:is(:not([aria-current]), [aria-current='false']) {
       &:hover {
         text-decoration: underline;
       }
@@ -89,7 +89,7 @@
       text-decoration: none;
     }
 
-    &[aria-current] {
+    &[aria-current]:not([aria-current='false']) {
       color: var(--fgColor-default);
     }
   }
@@ -108,7 +108,7 @@
       text-decoration: none;
     }
 
-    &[aria-current] {
+    &[aria-current]:not([aria-current='false']) {
       font-weight: var(--base-text-weight-semibold);
     }
   }
