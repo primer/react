@@ -334,6 +334,10 @@
 
   /* Wide viewport */
   @media (--viewportRange-wide) {
+    &:where([data-hidden-wide='false']) {
+      display: block;
+    }
+
     &:where([data-hidden-wide='true']) {
       display: none;
     }
@@ -386,6 +390,10 @@
 
   /* Wide viewport */
   @media (--viewportRange-wide) {
+    &:where([data-is-hidden-wide='false']) {
+      display: flex;
+    }
+
     &:where([data-is-hidden-wide='true']) {
       display: none;
     }
@@ -513,6 +521,10 @@
   }
 
   @media (--viewportRange-wide) {
+    &:where([data-is-hidden-wide='false']) {
+      display: flex;
+    }
+
     &:where([data-is-hidden-wide='true']) {
       display: none;
     }
@@ -693,6 +705,10 @@
 
   /* Wide viewport */
   @media (--viewportRange-wide) {
+    &:where([data-hidden-wide='false']) {
+      display: block;
+    }
+
     &:where([data-hidden-wide='true']) {
       display: none;
     }
@@ -831,6 +847,10 @@
 
   /* Wide viewport */
   @media (--viewportRange-wide) {
+    &:where([data-is-hidden-wide='false']) {
+      display: flex;
+    }
+
     &:where([data-is-hidden-wide='true']) {
       display: none;
     }
