@@ -193,6 +193,7 @@
 .TimelineBody {
   min-width: 0;
   max-width: 100%;
+  overflow-wrap: anywhere;
   /* stylelint-disable-next-line primer/spacing */
   margin-top: calc(var(--base-size-4) + 1px);
   /* stylelint-disable-next-line primer/spacing -- match the space occupied by the badge */
