@@ -21,6 +21,7 @@ const RelativeTime: React.ForwardRefExoticComponent<
   const nativeHourCycle = 'hour-cycle' in props ? props['hour-cycle'] : undefined
 
   if (datetime) date = new Date(datetime)
+  if (date && Number.isNaN(date.getTime())) date = undefined
   return (
     <RelativeTimeComponent
       {...props}
