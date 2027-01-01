@@ -171,6 +171,79 @@ describe('PageLayout', async () => {
     expect(page.getByRole('contentinfo').element()).toHaveAccessibleName('footer')
   })
 
+  it.each([
+    {name: 'pane', Component: PageLayout.Pane},
+    {name: 'sidebar', Component: PageLayout.Sidebar},
+  ])('ends keyboard resizing when the $name divider loses focus', async ({Component}) => {
+    const onResizeEnd = vi.fn()
+    const onClick = vi.fn()
+    const {container} = render(
+      <PageLayout>
+        <Component resizable currentWidth={undefined} onResizeEnd={onResizeEnd}>
+          <button type="button" onClick={onClick}>
+            Resizable area button
+          </button>
+        </Component>
+        <PageLayout.Content>
+          <button type="button" onClick={onClick}>
+            Content button
+          </button>
+        </PageLayout.Content>
+      </PageLayout>,
+    )
+
+    const divider = page.getByRole('slider').element()
+    const area = container.querySelector<HTMLElement>('[data-resizable]')
+    act(() => divider.focus())
+    await userEvent.keyboard('{Tab}')
+    expect(onResizeEnd).not.toHaveBeenCalled()
+
+    act(() => divider.focus())
+    const initialWidth = Number(divider.getAttribute('aria-valuenow'))
+    await userEvent.keyboard('{ArrowRight>}')
+    const resizedWidth = Number(divider.getAttribute('aria-valuenow'))
+    expect(resizedWidth).not.toBe(initialWidth)
+    expect(area).toHaveAttribute('data-dragging', 'true')
+
+    await userEvent.keyboard('{Tab}')
+    expect(divider).not.toHaveFocus()
+    expect(container.querySelectorAll('[data-dragging]')).toHaveLength(0)
+    expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(resizedWidth)
+    await userEvent.keyboard('{/ArrowRight}')
+    expect(onResizeEnd).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(page.getByRole('button', {name: 'Resizable area button'}))
+    await userEvent.click(page.getByRole('button', {name: 'Content button'}))
+    expect(onClick).toHaveBeenCalledTimes(2)
+
+    act(() => divider.focus())
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(onResizeEnd).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not end a pointer resize when the divider loses focus', () => {
+    const onResizeEnd = vi.fn()
+    const {container} = render(
+      <PageLayout>
+        <PageLayout.Pane resizable currentWidth={undefined} onResizeEnd={onResizeEnd}>
+          Pane
+        </PageLayout.Pane>
+        <PageLayout.Content>
+          <button type="button">Content button</button>
+        </PageLayout.Content>
+      </PageLayout>,
+    )
+    const divider = page.getByRole('slider').element()
+    act(() => divider.focus())
+    divider.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 1, bubbles: true}))
+    act(() => page.getByRole('button', {name: 'Content button'}).element().focus())
+    expect(container.querySelector('[data-resizable]')).toHaveAttribute('data-dragging', 'true')
+    expect(onResizeEnd).not.toHaveBeenCalled()
+
+    act(() => divider.dispatchEvent(new PointerEvent('lostpointercapture', {pointerId: 1, bubbles: true})))
+    expect(onResizeEnd).toHaveBeenCalledTimes(1)
+  })
+
   describe('PageLayout.Pane', () => {
     implementsClassName(PageLayout.Pane, classes.PaneWrapper)
     it('should support a ref on the element wrapping the contents of Pane', () => {
