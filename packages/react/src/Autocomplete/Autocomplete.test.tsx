@@ -328,6 +328,26 @@ describe('Autocomplete', () => {
       expect(filterFnMock).toHaveBeenCalled()
     })
 
+    it.each([
+      {order: 'selected first', sortOnCloseFn: undefined, first: 'two'},
+      {order: 'custom', sortOnCloseFn: (a: string, b: string) => Number(b) - Number(a), first: 'three'},
+    ])('opens the overlay in $order order', async ({sortOnCloseFn, first}) => {
+      render(
+        <LabelledAutocomplete
+          menuProps={{
+            items: mockItems.slice(0, 4),
+            selectedItemIds: ['2'],
+            selectionVariant: 'multiple',
+            sortOnCloseFn,
+            ['aria-labelledby']: 'autocompleteLabel',
+          }}
+        />,
+      )
+      await userEvent.click(page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL}))
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.element(page.getByRole('option').first()).toHaveTextContent(first)
+    })
+
     it('calls a custom sort function when the menu closes', async () => {
       const sortOnCloseFnMock = vi.fn(() => 0)
       render(

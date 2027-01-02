@@ -26,8 +26,8 @@ export type AutocompleteMenuItem = MandateProps<ActionListItemProps, 'id'> & {
   trailingVisual?: React.FunctionComponent<React.PropsWithChildren<IconProps>> | React.ReactElement<any>
 }
 
-const getDefaultSortFn = (isItemSelectedFn: (itemId: string) => boolean) => (itemIdA: string, itemIdB: string) =>
-  isItemSelectedFn(itemIdA) === isItemSelectedFn(itemIdB) ? 0 : isItemSelectedFn(itemIdA) ? -1 : 1
+const getDefaultSortFn = (selectedItemIds: string[]) => (a: string, b: string) =>
+  Number(selectedItemIds.includes(b)) - Number(selectedItemIds.includes(a))
 const menuScrollMargins: ScrollIntoViewOptions = {startMargin: 0, endMargin: 8}
 
 function getDefaultItemFilter<T extends AutocompleteMenuItem>(filterValue: string) {
@@ -44,8 +44,6 @@ function getdefaultCheckedSelectionChange<T extends AutocompleteMenuItem>(
     setInputValueFn(text)
   }
 }
-
-const isItemSelected = (itemId: string, selectedItemIds: Array<string>) => selectedItemIds.includes(itemId)
 
 function getItemById<T extends AutocompleteMenuItem>(itemId: string, items: T[]) {
   return items.find(item => item.id === itemId)
@@ -175,7 +173,10 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   const listContainerRef = useRef<HTMLDivElement>(null)
   const allItemsToRenderRef = useRef<T[]>([])
   const [highlightedItem, setHighlightedItem] = useState<T>()
-  const [sortedItemIds, setSortedItemIds] = useState<Array<string>>(items.map(({id: itemId}) => itemId))
+  const [sortedItemIds, setSortedItemIds] = useState(() => {
+    // Opening an overlay remounts the menu, so it cannot rely on the previous close effect.
+    return items.map(item => item.id).sort(sortOnCloseFn ?? getDefaultSortFn(selectedItemIds))
+  })
   const generatedUniqueId = useId(id)
 
   const selectableItems = useMemo(
@@ -333,9 +334,7 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
   }, [highlightedItem, deferredInputValue, selectedItemIds, setAutocompleteSuggestion])
 
   useEffect(() => {
-    const itemIdSortResult = [...sortedItemIds].sort(
-      sortOnCloseFn ? sortOnCloseFn : getDefaultSortFn(itemId => isItemSelected(itemId, selectedItemIds)),
-    )
+    const itemIdSortResult = [...sortedItemIds].sort(sortOnCloseFn ?? getDefaultSortFn(selectedItemIds))
     const sortResultMatchesState =
       itemIdSortResult.length === sortedItemIds.length &&
       itemIdSortResult.every((element, index) => element === sortedItemIds[index])
