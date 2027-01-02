@@ -1,4 +1,4 @@
-import {page} from 'vitest/browser'
+import {cdp, page} from 'vitest/browser'
 import {render} from '@testing-library/react'
 import {createRef} from 'react'
 import {describe, expect, it, vi} from 'vitest'
@@ -73,6 +73,63 @@ describe('Timeline', () => {
     expect(itemRef.mock.lastCall?.[0]).toBeNull()
     expect(breakRef.mock.lastCall?.[0]).toBeNull()
   })
+
+  it.each([undefined, true, false])(
+    'shows the connector in forced-colors mode (showTrailingConnector: %s)',
+    async showTrailingConnector => {
+      render(
+        <>
+          <Timeline showTrailingConnector={showTrailingConnector}>
+            <Timeline.Item>
+              <Timeline.Badge />
+              <Timeline.Body>First event</Timeline.Body>
+            </Timeline.Item>
+            <Timeline.Item condensed>
+              <Timeline.Badge />
+              <Timeline.Body>Second event</Timeline.Body>
+            </Timeline.Item>
+            <Timeline.Item>
+              <Timeline.Body>Third event</Timeline.Body>
+            </Timeline.Item>
+          </Timeline>
+          <div data-testid="system-colors" style={{color: 'CanvasText', backgroundColor: 'Canvas'}} />
+        </>,
+      )
+      const items = page.getByRole('listitem').elements()
+      const probe = page.getByTestId('system-colors').element()
+      const original = items.map(item => getComputedStyle(item, '::before').backgroundColor)
+      const session = cdp()
+
+      try {
+        await session.send('Emulation.setEmulatedMedia', {
+          features: [{name: 'forced-colors', value: 'active'}],
+        })
+        await expect.poll(() => window.matchMedia('(forced-colors: active)').matches).toBe(true)
+
+        const systemText = getComputedStyle(probe).color
+        const systemBackground = getComputedStyle(probe).backgroundColor
+        expect(systemText).not.toBe(systemBackground)
+
+        for (const [index, item] of items.entries()) {
+          const connector = getComputedStyle(item, '::before')
+          if (showTrailingConnector === false && index === items.length - 1) {
+            expect(connector.content).toBe('none')
+          } else {
+            expect(connector.content).not.toBe('none')
+            expect(connector.backgroundColor).toBe(systemText)
+            expect(connector.backgroundColor).not.toBe(systemBackground)
+            expect(connector.width).toBe('2px')
+          }
+        }
+        expect(getComputedStyle(items[1], '::before').maskImage).toContain('linear-gradient')
+      } finally {
+        await session.send('Emulation.setEmulatedMedia', {features: []})
+      }
+
+      await expect.poll(() => window.matchMedia('(forced-colors: active)').matches).toBe(false)
+      expect(items.map(item => getComputedStyle(item, '::before').backgroundColor)).toEqual(original)
+    },
+  )
 
   it('renders with clipSidebar prop (boolean)', () => {
     const {container} = render(<Timeline clipSidebar />)
