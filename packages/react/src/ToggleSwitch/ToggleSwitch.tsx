@@ -130,7 +130,10 @@ const ToggleSwitch = React.forwardRef<HTMLButtonElement, ToggleSwitchProps>(func
 
   const handleToggleClick: MouseEventHandler = useCallback(
     e => {
-      if (disabled || loading) return
+      if (disabled || loading) {
+        e.preventDefault()
+        return
+      }
 
       if (isControlled) {
         // For controlled usage the click is the source of the change, so notify the

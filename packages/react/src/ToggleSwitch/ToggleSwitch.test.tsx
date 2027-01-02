@@ -242,6 +242,54 @@ describe('ToggleSwitch', () => {
     await expect.element(toggleSwitch).toHaveAttribute('type', 'button')
   })
 
+  it.each([
+    ['submit', 'disabled'],
+    ['submit', 'loading'],
+    ['reset', 'disabled'],
+    ['reset', 'loading'],
+  ] as const)('does not %s the form when %s', async (buttonType, state) => {
+    const onFormAction = vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault())
+    render(
+      <form onSubmit={onFormAction} onReset={onFormAction}>
+        <span id="switchLabel">{SWITCH_LABEL_TEXT}</span>
+        <ToggleSwitch
+          aria-labelledby="switchLabel"
+          buttonType={buttonType}
+          disabled={state === 'disabled'}
+          loading={state === 'loading'}
+        />
+      </form>,
+    )
+
+    const button = page.getByRole('button', {name: SWITCH_LABEL_TEXT})
+    await userEvent.tab()
+    await expect.element(button).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(onFormAction).not.toHaveBeenCalled()
+
+    // Browser clicks wait for aria-disabled controls to become enabled.
+    fireEvent.click(button.element())
+    expect(onFormAction).not.toHaveBeenCalled()
+  })
+
+  it.each(['submit', 'reset'] as const)('allows an enabled switch to %s the form', async buttonType => {
+    const onSubmit = vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault())
+    const onReset = vi.fn()
+    render(
+      <form onSubmit={onSubmit} onReset={onReset}>
+        <span id="switchLabel">{SWITCH_LABEL_TEXT}</span>
+        <ToggleSwitch aria-labelledby="switchLabel" buttonType={buttonType} />
+      </form>,
+    )
+
+    const button = page.getByRole('button', {name: SWITCH_LABEL_TEXT})
+    const onFormAction = buttonType === 'submit' ? onSubmit : onReset
+    await userEvent.click(button)
+    expect(onFormAction).toHaveBeenCalledTimes(1)
+    await userEvent.keyboard('{Enter}')
+    expect(onFormAction).toHaveBeenCalledTimes(2)
+  })
+
   it('supports a `ref` on the inner <button> element', () => {
     const ref = vi.fn()
 
