@@ -1,5 +1,6 @@
 import {page, userEvent} from 'vitest/browser'
 import React from 'react'
+import {renderToString} from 'react-dom/server'
 import FormControl from '../FormControl'
 import Textarea from '../Textarea'
 import {render, fireEvent, act} from '@testing-library/react'
@@ -259,6 +260,56 @@ describe('Textarea', () => {
       await userEvent.type(textarea, 'This is too long')
       const icon = container.querySelector('svg')
       expect(icon).toBeInTheDocument()
+    })
+
+    it('updates the count after a reset and when the same character is typed again', async () => {
+      const {container} = render(
+        <form>
+          <Textarea defaultValue="ab" characterLimit={2} />
+          <button type="reset">Reset</button>
+        </form>,
+      )
+      const textarea = page.getByRole('textbox')
+      await userEvent.type(textarea, 'c')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'true')
+
+      await userEvent.click(page.getByRole('button', {name: 'Reset'}))
+      await expect.element(textarea).toHaveValue('ab')
+      await expect.element(container).toHaveTextContent('0 characters remaining')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'false')
+      await expect.element(textarea).toHaveAccessibleDescription('You can enter up to 2 characters')
+
+      await userEvent.type(textarea, 'c')
+      await expect.element(textarea).toHaveAccessibleDescription('You can enter up to 2 characters 1 character over')
+    })
+
+    it('counts text entered while the character limit was disabled', async () => {
+      const {container, rerender} = render(<Textarea />)
+      const textarea = page.getByRole('textbox')
+      await userEvent.type(textarea, 'abcdefgh')
+
+      rerender(<Textarea characterLimit={5} />)
+      await expect.element(container).toHaveTextContent('3 characters over')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'true')
+
+      rerender(<Textarea />)
+      await userEvent.clear(textarea)
+      rerender(<Textarea characterLimit={5} />)
+      await expect.element(container).toHaveTextContent('5 characters remaining')
+      await expect.element(textarea).toHaveAttribute('aria-invalid', 'false')
+    })
+
+    it('counts text entered before hydration', () => {
+      const field = <Textarea characterLimit={5} />
+      const container = document.createElement('div')
+      container.innerHTML = renderToString(field)
+      const textarea = container.querySelector('textarea')!
+      textarea.value = 'abcdefgh'
+
+      render(field, {container, hydrate: true})
+      expect(textarea).toHaveValue('abcdefgh')
+      expect(container.textContent).toContain('3 characters over')
+      expect(textarea).toHaveAttribute('aria-invalid', 'true')
     })
 
     it('should clear error state when back under limit', async () => {
