@@ -1,5 +1,7 @@
 import type {TextareaHTMLAttributes, ReactElement} from 'react'
-import React, {useCallback, useId, useState} from 'react'
+import React, {useCallback, useEffect, useId, useRef, useState} from 'react'
+import {useEffectCallback} from '../internal/hooks/useEffectCallback'
+import {useMergedRefs} from '../hooks/useMergedRefs'
 import {TextInputBaseWrapper} from '../internal/components/TextInputWrapper'
 import type {FormValidationStatus} from '../utils/types/FormValidationStatus'
 import classes from './TextArea.module.css'
@@ -136,6 +138,44 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     const isValid = isOverLimit ? 'error' : validationStatus
 
+    const textareaRef = useRef<HTMLTextAreaElement>(null)
+    const mergedRef = useMergedRefs(textareaRef, ref)
+    const syncLength = useEffectCallback(() => {
+      const length = textareaRef.current?.value.length
+      if (length !== undefined && length !== uncontrolledLength) setUncontrolledLength(length)
+    })
+    const trackLength = !isControlled && counter !== undefined
+
+    useEffect(() => {
+      const textarea = textareaRef.current
+      if (!trackLength || !textarea) return
+
+      const reconcile = () => {
+        syncLength()
+        // React can skip onChange if the next edit repeats the pre-reset value.
+        textarea.addEventListener('input', syncLength, {once: true})
+      }
+      // Include text entered before hydration or before the counter was enabled.
+      reconcile()
+
+      let resetTimeout: ReturnType<typeof setTimeout>
+      const handleReset = (event: Event) => {
+        if (event.target !== textarea.form) return
+        // The browser restores the value after dispatching the reset event.
+        clearTimeout(resetTimeout)
+        resetTimeout = setTimeout(reconcile, 0)
+      }
+
+      // The associated form can change without the textarea remounting.
+      const root = textarea.getRootNode()
+      root.addEventListener('reset', handleReset, true)
+      return () => {
+        clearTimeout(resetTimeout)
+        root.removeEventListener('reset', handleReset, true)
+        textarea.removeEventListener('input', syncLength)
+      }
+    }, [trackLength, syncLength])
+
     return (
       <>
         <TextInputBaseWrapper
@@ -153,7 +193,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             data-auto-size={autoSize || undefined}
             aria-required={required}
             aria-invalid={isValid === 'error' ? 'true' : 'false'}
-            ref={ref}
+            ref={mergedRef}
             disabled={disabled}
             rows={rows}
             cols={cols}
