@@ -374,6 +374,8 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
               data-component="Autocomplete.Menu"
               selectionVariant={selectionVariant} // TODO: make this configurable
               role="listbox"
+              // The input already manages the active option. A second focus zone makes filtered options tabbable.
+              disableFocusZone
               id={`${id}-listbox`}
               aria-labelledby={ariaLabelledBy}
             >

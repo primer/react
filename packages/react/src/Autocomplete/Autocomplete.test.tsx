@@ -2,7 +2,7 @@ import {act, render} from '@testing-library/react'
 import {page, userEvent} from 'vitest/browser'
 import {createRef} from 'react'
 import {describe, expect, it, vi} from 'vitest'
-import type {AutocompleteInputProps} from '../Autocomplete'
+import type {AutocompleteInputProps, AutocompleteOverlayProps} from '../Autocomplete'
 import Autocomplete from '../Autocomplete'
 import type {AutocompleteMenuInternalProps, AutocompleteMenuItem} from '../Autocomplete/AutocompleteMenu'
 import BaseStyles from '../BaseStyles'
@@ -27,9 +27,11 @@ const AUTOCOMPLETE_LABEL = 'Autocomplete field'
 const LabelledAutocomplete = <T extends AutocompleteMenuItem>({
   inputProps = {},
   menuProps,
+  overlayProps,
 }: {
   inputProps?: AutocompleteInputProps
   menuProps: AutocompleteMenuInternalProps<T>
+  overlayProps?: AutocompleteOverlayProps
 }) => {
   const {['aria-labelledby']: ariaLabelledBy, ...menuPropsRest} = menuProps
   const {id = 'autocompleteInput', ...inputPropsRest} = inputProps
@@ -40,7 +42,7 @@ const LabelledAutocomplete = <T extends AutocompleteMenuItem>({
       </label>
       <Autocomplete id="autocompleteId">
         <Autocomplete.Input id={id} {...inputPropsRest} />
-        <Autocomplete.Overlay>
+        <Autocomplete.Overlay {...overlayProps}>
           <Autocomplete.Menu aria-labelledby={ariaLabelledBy} {...menuPropsRest} />
         </Autocomplete.Overlay>
       </Autocomplete>
@@ -517,6 +519,56 @@ describe('Autocomplete', () => {
     })
   })
   describe('Autocomplete.Overlay', () => {
+    it.each([
+      {query: 'z', option: 'zero', shift: false, destination: 'Next'},
+      {query: 'z', option: 'zero', shift: true, destination: 'Previous'},
+      {query: 'o', option: 'one', shift: false, destination: 'Next'},
+    ])(
+      'tabs to the $destination field after filtering the open menu with "$query"',
+      async ({query, option, shift, destination}) => {
+        render(
+          <>
+            <input aria-label="Previous" />
+            <LabelledAutocomplete
+              menuProps={{items: mockItems, selectedItemIds: [], 'aria-labelledby': 'autocompleteLabel'}}
+            />
+            <input aria-label="Next" />
+          </>,
+        )
+        const input = page.getByRole('combobox')
+        await userEvent.type(input, query)
+        await expect.element(input).toHaveAttribute('aria-expanded', 'true')
+        await expect.element(page.getByRole('option')).toHaveTextContent(option)
+
+        await userEvent.tab({shift})
+
+        await expect.element(input).toHaveAttribute('aria-expanded', 'false')
+        await expect.element(page.getByRole('textbox', {name: destination})).toHaveFocus()
+      },
+    )
+
+    it('returns focus to an explicit target when the overlay closes', async () => {
+      const returnFocusRef = createRef<HTMLButtonElement>()
+      render(
+        <>
+          <LabelledAutocomplete
+            menuProps={{items: mockItems, selectedItemIds: [], 'aria-labelledby': 'autocompleteLabel'}}
+            overlayProps={{returnFocusRef}}
+          />
+          <button type="button" ref={returnFocusRef}>
+            Return here
+          </button>
+        </>,
+      )
+      const input = page.getByRole('combobox')
+      await userEvent.type(input, 'z')
+      await expect.element(input).toHaveAttribute('aria-expanded', 'true')
+
+      await userEvent.keyboard('{Escape}')
+
+      await expect.element(page.getByRole('button', {name: 'Return here'})).toHaveFocus()
+    })
+
     implementsClassName(props => {
       // Create a context with showMenu set to true
       const mockContext = {

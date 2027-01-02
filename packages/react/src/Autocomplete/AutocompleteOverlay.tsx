@@ -39,7 +39,13 @@ function AutocompleteOverlay({
   if (autocompleteContext === null) {
     throw new Error('AutocompleteContext returned null values')
   }
-  const overlayProps = {...oldOverlayProps, ...newOverlayProps}
+  const {
+    returnFocusRef,
+    preventFocusOnOpen = true,
+    // Focus normally stays on the input while the menu is open. Restoring it would undo Tab or Shift+Tab.
+    preventFocusOnClose = preventFocusOnOpen && !returnFocusRef,
+    ...overlayProps
+  } = {...oldOverlayProps, ...newOverlayProps}
   const {inputRef, scrollContainerRef, selectedItemLength, setShowMenu, showMenu = false} = autocompleteContext
 
   const computedAnchorRef = useRef<HTMLElement | null>(null)
@@ -73,8 +79,9 @@ function AutocompleteOverlay({
 
   return showMenu ? (
     <Overlay
-      returnFocusRef={inputRef}
-      preventFocusOnOpen={true}
+      returnFocusRef={returnFocusRef ?? inputRef}
+      preventFocusOnOpen={preventFocusOnOpen}
+      preventFocusOnClose={preventFocusOnClose}
       onClickOutside={closeOptionList}
       onEscape={closeOptionList}
       ref={mergedScrollContainerRef}
