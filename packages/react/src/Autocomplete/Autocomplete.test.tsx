@@ -393,6 +393,33 @@ describe('Autocomplete', () => {
       expect(onSelectedChangeMock).toHaveBeenCalledWith([mockItems[0]])
     })
 
+    it.each(['single', 'multiple'] as const)(
+      'reports the correct selected items when choosing another item with selectionVariant=%s',
+      async selectionVariant => {
+        const onSelectedChangeMock = vi.fn()
+        render(
+          <LabelledAutocomplete
+            menuProps={{
+              items: mockItems,
+              selectedItemIds: [mockItems[0].id],
+              selectionVariant,
+              onSelectedChange: onSelectedChangeMock,
+              ['aria-labelledby']: 'autocompleteLabel',
+            }}
+          />,
+        )
+
+        const inputNode = page.getByRole('combobox', {name: AUTOCOMPLETE_LABEL})
+        await userEvent.click(inputNode)
+        await userEvent.keyboard('{ArrowDown}')
+        await userEvent.click(page.getByRole('option', {name: mockItems[1].text, exact: true}))
+
+        expect(onSelectedChangeMock).toHaveBeenCalledExactlyOnceWith(
+          selectionVariant === 'single' ? [mockItems[1]] : [mockItems[0], mockItems[1]],
+        )
+      },
+    )
+
     it('does not close the menu when clicking an item in the menu if selectionVariant=multiple', async () => {
       render(
         <LabelledAutocomplete

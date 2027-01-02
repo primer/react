@@ -188,7 +188,10 @@ function AutocompleteMenu<T extends AutocompleteItemProps>(props: AutocompleteMe
           active: highlightedItem?.id === selectableItem.id,
           selected: selectionVariant === 'multiple' ? selectedItemIds.includes(selectableItem.id) : undefined,
           onAction: (item: T) => {
-            const otherSelectedItemIds = selectedItemIds.filter(selectedItemId => selectedItemId !== item.id)
+            const otherSelectedItemIds =
+              selectionVariant === 'multiple'
+                ? selectedItemIds.filter(selectedItemId => selectedItemId !== item.id)
+                : []
             const newSelectedItemIds = selectedItemIds.includes(item.id)
               ? otherSelectedItemIds
               : [...otherSelectedItemIds, item.id]
