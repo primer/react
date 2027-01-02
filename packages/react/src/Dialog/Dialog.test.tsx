@@ -191,6 +191,42 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledWith('escape')
   })
 
+  it('does not call `onClose` when backdrop closing is disabled', async () => {
+    const onClose = vi.fn()
+    render(
+      <Dialog onClose={onClose} closeOnBackdropClick={false}>
+        Pay attention to me
+      </Dialog>,
+    )
+
+    const dialog = page.getByRole('dialog').element()
+    const backdrop = dialog.parentElement!
+    await userEvent.click(backdrop, {position: {x: 1, y: 1}})
+
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('respects changes to `closeOnBackdropClick` while open', async () => {
+    const onClose = vi.fn()
+    const {rerender} = render(
+      <Dialog onClose={onClose} closeOnBackdropClick>
+        Pay attention to me
+      </Dialog>,
+    )
+
+    rerender(
+      <Dialog onClose={onClose} closeOnBackdropClick={false}>
+        Pay attention to me
+      </Dialog>,
+    )
+
+    const dialog = page.getByRole('dialog').element()
+    const backdrop = dialog.parentElement!
+    await userEvent.click(backdrop, {position: {x: 1, y: 1}})
+
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('does not call `onClose` when click was not originated from backdrop', async () => {
     const onClose = vi.fn()
 
@@ -212,7 +248,11 @@ describe('Dialog', () => {
   it('calls `onClose` when keying "Escape"', async () => {
     const onClose = vi.fn()
 
-    render(<Dialog onClose={onClose}>Pay attention to me</Dialog>)
+    render(
+      <Dialog onClose={onClose} closeOnBackdropClick={false}>
+        Pay attention to me
+      </Dialog>,
+    )
 
     expect(onClose).not.toHaveBeenCalled()
 

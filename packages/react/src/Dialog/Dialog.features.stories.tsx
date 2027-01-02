@@ -162,6 +162,39 @@ export const WithDirectSubcomponents = meta.story({
   },
 })
 
+export const WithUnsavedChanges = meta.story({
+  render: () => {
+    const [isOpen, setIsOpen] = useState(false)
+    const [name, setName] = useState('')
+
+    return (
+      <>
+        <Button
+          onClick={() => {
+            setName('')
+            setIsOpen(true)
+          }}
+        >
+          Edit name
+        </Button>
+        {isOpen && (
+          <Dialog
+            title="Edit name"
+            onClose={() => setIsOpen(false)}
+            closeOnBackdropClick={false}
+            footerButtons={[
+              {content: 'Cancel', onClick: () => setIsOpen(false)},
+              {buttonType: 'primary', content: 'Save', onClick: () => setIsOpen(false)},
+            ]}
+          >
+            <TextInput aria-label="Name" value={name} onChange={event => setName(event.target.value)} />
+          </Dialog>
+        )}
+      </>
+    )
+  },
+})
+
 export const StressTest = meta.story({
   render: ({width, height, subtitle}: DialogStoryProps) => {
     const [isOpen, setIsOpen] = useState(false)

@@ -104,11 +104,20 @@ export interface DialogProps {
 
   /**
    * This method is invoked when a gesture to close the dialog is used (either
-   * an Escape key press, clicking the backdrop, or clicking the "X" in the top-right corner). The
-   * gesture argument indicates the gesture that was used to close the dialog
-   * ('close-button' or 'escape').
+   * an Escape key press, clicking the backdrop unless `closeOnBackdropClick` is
+   * false, or clicking the "X" in the top-right corner). The gesture argument
+   * indicates the gesture that was used to close the dialog
+   * ('close-button' or 'escape'); backdrop clicks are reported as 'escape'.
    */
   onClose: (gesture: 'close-button' | 'escape') => void
+
+  /**
+   * Whether clicking the backdrop invokes `onClose`. Set this to false while
+   * outside clicks should leave the dialog open.
+   *
+   * @default true
+   */
+  closeOnBackdropClick?: boolean
 
   /**
    * The ARIA role to assign to this dialog. See
@@ -287,6 +296,7 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
     renderBody,
     renderFooter,
     onClose,
+    closeOnBackdropClick = true,
     role = 'dialog',
     width = 'xlarge',
     height = 'auto',
@@ -313,11 +323,11 @@ const _Dialog = React.forwardRef<HTMLDivElement, React.PropsWithChildren<DialogP
   const defaultedProps = {...props, title, subtitle, role, dialogLabelId, dialogDescriptionId}
   const onBackdropClick = useCallback(
     (e: SyntheticEvent) => {
-      if (e.target === e.currentTarget && lastMouseDownIsBackdrop) {
+      if (closeOnBackdropClick && e.target === e.currentTarget && lastMouseDownIsBackdrop) {
         onClose('escape')
       }
     },
-    [onClose, lastMouseDownIsBackdrop],
+    [closeOnBackdropClick, onClose, lastMouseDownIsBackdrop],
   )
   const [slots, childrenWithoutSlots] = useSlots(props.children, {
     body: Dialog.Body,
