@@ -166,7 +166,6 @@ export const WithUnsavedChanges = meta.story({
   render: () => {
     const [isOpen, setIsOpen] = useState(false)
     const [name, setName] = useState('')
-    const hasUnsavedChanges = name.length > 0
 
     return (
       <>
@@ -182,7 +181,7 @@ export const WithUnsavedChanges = meta.story({
           <Dialog
             title="Edit name"
             onClose={() => setIsOpen(false)}
-            closeOnBackdropClick={!hasUnsavedChanges}
+            closeOnBackdropClick={false}
             footerButtons={[
               {content: 'Cancel', onClick: () => setIsOpen(false)},
               {buttonType: 'primary', content: 'Save', onClick: () => setIsOpen(false)},
