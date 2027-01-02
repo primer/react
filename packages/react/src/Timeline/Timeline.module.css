@@ -69,6 +69,11 @@
     content: '';
     /* stylelint-disable-next-line primer/colors */
     background-color: var(--borderColor-muted);
+
+    @media (forced-colors: active) {
+      /* Support for Windows Forced Color Mode https://learn.microsoft.com/en-us/fluent-ui/web-components/design-system/high-contrast */
+      background-color: CanvasText;
+    }
   }
 
   &:where([data-condensed]) {
